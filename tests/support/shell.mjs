@@ -5,8 +5,11 @@
  * screen sees what it sees in the app. With `session` (a store, as
  * tests/support/session.mjs makes) the screen is shown to that signed-in user, and the
  * account service is the app's own over the test's Supabase stand-in. Without it the
- * test mounts the account service itself.
+ * test mounts the account service itself. Either way the screen reads under the test's
+ * store of loaded data (tests/support/ui/dom.mjs).
  */
+
+import { withQueries } from './ui/dom.mjs';
 
 export function shellRoot({
   createRoot,
@@ -22,7 +25,7 @@ export function shellRoot({
   return (container) => {
     const root = createRoot(container);
     return {
-      render: (element) => root.render(session ? signedIn(element) : shell(element)),
+      render: (element) => root.render(withQueries(session ? signedIn(element) : shell(element))),
       unmount: () => root.unmount(),
     };
   };

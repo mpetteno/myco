@@ -54,7 +54,8 @@ function standInForSupabase(name, client) {
  * unique within a test file.
  * - `external`: packages left out of the bundle, so the test and the built code share one copy
  *   (React, when the test renders). The runtime of the React Compiler is left out with React.
- *   Bundled, it would look for a React of its own.
+ *   Bundled, it would look for a React of its own. The query library is always left out: the
+ *   store of loaded data a harness provides must be of the copy the built hooks read.
  * - `plugins`: Vite plugins of the test, usually to swap modules for stand-ins.
  * - `supabaseClient`: the expression the built code gets its Supabase client from. By default
  *   the client the test put in `globalThis.__mycoAuthClient`.
@@ -75,7 +76,7 @@ export async function buildModule(
       write: false,
       minify: false,
       lib: { entry, formats: ['es'] },
-      rolldownOptions: { external: external.includes('react') ? [...external, 'react/compiler-runtime'] : external },
+      rolldownOptions: { external: leftOut(external) },
     },
   });
   const output = (Array.isArray(result) ? result[0] : result).output;
@@ -83,6 +84,12 @@ export async function buildModule(
   writeFileSync(file, output.find((item) => item.type === 'chunk').code);
   return file;
 }
+
+const leftOut = (external) => [
+  ...external,
+  ...(external.includes('react') ? ['react/compiler-runtime'] : []),
+  '@tanstack/react-query',
+];
 
 /** Builds `entry` and imports it. Takes what `buildModule` takes. */
 export async function loadModule(entry, name, options) {

@@ -74,7 +74,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   `camelCase.ts` for other logic.
 - A feature area keeps its files in folders named for what they hold, as in
   [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md):
-  `api` (repositories, and the files that turn backend errors into messages),
+  `api` (repositories, the tables of words for their failures, and
+  `queries.ts`, the keys and queries of the area's loaded data),
   `components`, `hooks` (and contexts that exist to provide one), `types`
   (files that export only types) and `utils` (other plain TypeScript). An
   area has only the folders it needs. A sub-area such as `layout-editor/bed`
@@ -302,10 +303,14 @@ lists what breaks them.
    asks for, which calls the repository. It is not copied into `useState`
    and not kept in a context. A reload keeps the last data on screen, and a
    hidden screen does not reload. Each kind of data has one reload policy,
-   set in its query: garden data reloads on window focus when it is out of
-   date; catalogue data does not. No component file imports a repository,
-   and no file listens for window focus to reload.
-   [`server-reads.test.mjs`]
+   set once for all of its queries in `src/app/queryClient.ts`: garden data
+   reloads on window focus when it is out of date; catalogue data does not.
+   An area's keys and queries live in its `api/queries.ts`; a key starts
+   with `garden` or `catalogue`, and no query sets a retry, a fresh time or
+   a focus rule of its own. No component file imports a repository, and no
+   other file listens for window focus to reload. See
+   [Loaded data](architecture.md#loaded-data).
+   [`server-reads.test.mjs`, `queries.test.mjs`]
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of

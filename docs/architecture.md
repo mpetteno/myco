@@ -144,6 +144,42 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
 
+## Loaded data
+
+What the app reads from the server it keeps in one store, a TanStack Query
+client, and reads again by one policy. `src/app/queryClient.ts` makes the
+store and sets the policy by the first word of a query's key, so no feature
+has its own:
+
+| | `garden` data | `catalogue` data |
+| --- | --- | --- |
+| Trusted without asking again for | one minute | one hour; after that it is read again, behind what is shown, when a screen needs it |
+| Read again when the window gets its focus back, or the connection returns | when older than that | never |
+| Kept after its last screen closed | five minutes | the session |
+| A read that failed | tried once more after a second, and only when no answer came | the same |
+| A save that failed | never sent again | never sent again |
+| Without a connection | the read or the save fails at once | the same |
+
+A read that is made again keeps the last answer on screen, and so does one
+that fails: a screen shows the full error only when it has nothing to show.
+Nothing waits for the network to come back, so a save is never sent later
+without the person knowing.
+
+- **One store per person.** `App.tsx` mounts `SignedInQueries` inside the
+  signed-in part of the app, keyed by the account: signing out, or signing in
+  as someone else, drops everything the last person loaded.
+- **Keys and queries** of an area live in its `api/queries.ts`. A key starts
+  with `garden` or `catalogue`; a hook of the area reads the query. No file
+  but the set-up says how long data is trusted, when it is read again or what
+  is retried (`tests/architecture/queries.test.mjs`).
+- **Focus.** The library listens only for the page becoming visible; the
+  set-up also tells it when the window gets its focus back. It is the one
+  file that listens for focus to read data again
+  (`tests/architecture/server-reads.test.mjs`).
+- **Timing.** The library hands loaded data to the screen in the same task
+  as its answer (`notifyManager.setScheduler(queueMicrotask)`), in the app as
+  in the tests.
+
 ## Backend boundary
 
 Myco runs on Supabase: Postgres with Supabase Auth, Storage, PostgREST and Edge
@@ -331,6 +367,13 @@ What the tests share lives in `tests/support/`:
   test put in `globalThis.__mycoAuthClient`; without one, every call throws "No
   stand-in for this call" and is noted, so a repository a UI test forgot to
   replace fails the test instead of showing a lost connection.
+  The query library is always left out of a built module, so the hooks in it
+  and the store a harness provides are of one copy.
+- `ui/dom.mjs` holds the test's store of loaded data (`queries()`): made by
+  the app's own factory with retries off, so a failed read shows at once, a
+  new one for each test and emptied after it. `render` and the shell root of
+  `shell.mjs` put it above what they draw (`withQueries`); a test that mounts
+  `App` hands it over as `createClient`.
 - `stand-ins/` holds one stand-in per repository a UI test replaces, in
   TypeScript. Each one imports the real module's type, types every export as
   the real one and ends with `standsInFor<typeof Real>({ ... })`, so a missing,

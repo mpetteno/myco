@@ -109,17 +109,13 @@ test('a function the React Compiler cannot compile stops the build', async () =>
   );
 });
 
-test(
-  'the query library is left out of every built module, whatever the test lists',
-  { todo: 'red: TanStack Query, with one reload policy (Stage 5)' },
-  async () => {
-    const folder = join(moduleDirectory, 'queries');
-    mkdirSync(folder, { recursive: true });
-    const file = join(folder, 'entry.ts');
-    writeFileSync(file, "export { useQuery } from '@tanstack/react-query';");
-    for (const external of [undefined, ['react', 'react-dom', 'react/jsx-runtime']]) {
-      const built = readFileSync(await buildModule(file, `queries-${external?.length ?? 0}`, { external }), 'utf8');
-      assert.match(built, /from "@tanstack\/react-query"/, 'A built module carries its own copy of the query library.');
-    }
-  },
-);
+test('the query library is left out of every built module, whatever the test lists', async () => {
+  const folder = join(moduleDirectory, 'queries');
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, 'entry.ts');
+  writeFileSync(file, "export { useQuery } from '@tanstack/react-query';");
+  for (const external of [undefined, ['react', 'react-dom', 'react/jsx-runtime']]) {
+    const built = readFileSync(await buildModule(file, `queries-${external?.length ?? 0}`, { external }), 'utf8');
+    assert.match(built, /from "@tanstack\/react-query"/, 'A built module carries its own copy of the query library.');
+  }
+});

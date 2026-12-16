@@ -1,8 +1,8 @@
 /*
- * The store of loaded data and its one policy: how long garden and catalogue data are
- * trusted, what a window focus reads again, which failed read is tried once more, and that
- * nothing waits for the network. Read through the library's own observer, as a screen's hook
- * reads.
+ * The store of loaded data and its one policy (src/app/queryClient.ts): how long garden and
+ * catalogue data are trusted, what a window focus reads again, which failed read is tried
+ * once more, and that nothing waits for the network. Read through the library's own observer,
+ * as a screen's hook reads. See docs/architecture.md, "Loaded data".
  */
 
 import assert from 'node:assert/strict';
@@ -21,8 +21,6 @@ const load = async () => ({
   ...(await loadModule('src/app/queryClient.ts', 'query-client')),
   ...(await loadModule('src/app/SignedInQueries.tsx', 'signed-in-queries', { external })),
 });
-
-const red = { todo: 'red: TanStack Query, with one reload policy (Stage 5)' };
 
 const minute = 60_000;
 const start = Date.parse('2026-05-01T10:00:00Z');
@@ -73,7 +71,7 @@ const counted = (answer = 'data') => {
 
 const lostConnection = () => new TypeError('Failed to fetch');
 
-test('garden data is read again when the window gets its focus back, once it is a minute old', red, async (t) => {
+test('garden data is read again when the window gets its focus back, once it is a minute old', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: start });
   const read = counted();
   const { stop } = screen(await store(), ['garden', 'garden-a', 'records'], read);
@@ -90,34 +88,30 @@ test('garden data is read again when the window gets its focus back, once it is 
   assert.equal(read.count, 2);
 });
 
-test(
-  'catalogue data is never read again on focus; after an hour, a screen that needs it reads it behind what is shown',
-  red,
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: start });
-    const client = await store();
-    const read = counted((count) => `answer ${count}`);
-    const first = screen(client, ['catalogue', 'plants'], read);
-    t.after(first.stop);
-    await settle();
-    t.mock.timers.setTime(start + 59 * minute);
-    const within = screen(client, ['catalogue', 'plants'], read);
-    await settle();
-    within.stop();
-    assert.equal(read.count, 1, 'another screen within the hour');
-    t.mock.timers.setTime(start + 3 * 60 * minute);
-    await focus();
-    assert.equal(read.count, 1, 'a focus hours later');
-    const later = screen(client, ['catalogue', 'plants'], read);
-    t.after(later.stop);
-    assert.equal(later.result.data, 'answer 1', 'the screen opens on what was loaded');
-    await settle();
-    assert.equal(read.count, 2);
-    assert.equal(later.result.data, 'answer 2');
-  },
-);
+test('catalogue data is never read again on focus; after an hour, a screen that needs it reads it behind what is shown', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const client = await store();
+  const read = counted((count) => `answer ${count}`);
+  const first = screen(client, ['catalogue', 'plants'], read);
+  t.after(first.stop);
+  await settle();
+  t.mock.timers.setTime(start + 59 * minute);
+  const within = screen(client, ['catalogue', 'plants'], read);
+  await settle();
+  within.stop();
+  assert.equal(read.count, 1, 'another screen within the hour');
+  t.mock.timers.setTime(start + 3 * 60 * minute);
+  await focus();
+  assert.equal(read.count, 1, 'a focus hours later');
+  const later = screen(client, ['catalogue', 'plants'], read);
+  t.after(later.stop);
+  assert.equal(later.result.data, 'answer 1', 'the screen opens on what was loaded');
+  await settle();
+  assert.equal(read.count, 2);
+  assert.equal(later.result.data, 'answer 2');
+});
 
-test('garden data nobody reads is kept five minutes; catalogue data for the session', red, async (t) => {
+test('garden data nobody reads is kept five minutes; catalogue data for the session', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
   const client = await store();
   for (const key of [
@@ -136,7 +130,7 @@ test('garden data nobody reads is kept five minutes; catalogue data for the sess
   assert.equal(client.getQueryData(['catalogue', 'plants']), 'data');
 });
 
-test('a read that got no answer is tried once more after a second; a refusal is not tried again', red, async (t) => {
+test('a read that got no answer is tried once more after a second; a refusal is not tried again', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
   const client = await store();
   const unanswered = counted(() => Promise.reject(lostConnection()));
@@ -166,7 +160,7 @@ test('a read that got no answer is tried once more after a second; a refusal is 
   assert.equal(refused.count, 1);
 });
 
-test('a reload that fails keeps what was loaded on screen', red, async (t) => {
+test('a reload that fails keeps what was loaded on screen', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: start });
   const client = await store({ retries: false });
   const read = counted((count) => (count === 1 ? 'first' : Promise.reject(lostConnection())));
@@ -180,33 +174,29 @@ test('a reload that fails keeps what was loaded on screen', red, async (t) => {
   assert.equal(shown.result.isRefetchError, true);
 });
 
-test(
-  'without a connection a read and a save are sent at once, and a failed save is never sent again',
-  red,
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
-    const client = await store();
-    onlineManager.setOnline(false);
-    const read = counted(() => Promise.reject(lostConnection()));
-    const shown = screen(client, ['garden', 'garden-a', 'records'], read);
-    t.after(shown.stop);
-    await settle();
-    assert.equal(read.count, 1, 'the read does not wait for the connection');
+test('without a connection a read and a save are sent at once, and a failed save is never sent again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
+  const client = await store();
+  onlineManager.setOnline(false);
+  const read = counted(() => Promise.reject(lostConnection()));
+  const shown = screen(client, ['garden', 'garden-a', 'records'], read);
+  t.after(shown.stop);
+  await settle();
+  assert.equal(read.count, 1, 'the read does not wait for the connection');
 
-    const save = counted(() => Promise.reject(lostConnection()));
-    const saving = new MutationObserver(client, { mutationFn: save });
-    const outcome = saving.mutate().catch((problem) => problem);
-    await settle();
-    assert.equal(save.count, 1, 'the save does not wait for the connection');
-    assert.ok((await outcome) instanceof TypeError);
-    onlineManager.setOnline(true);
-    t.mock.timers.tick(30_000);
-    await settle();
-    assert.equal(save.count, 1);
-  },
-);
+  const save = counted(() => Promise.reject(lostConnection()));
+  const saving = new MutationObserver(client, { mutationFn: save });
+  const outcome = saving.mutate().catch((problem) => problem);
+  await settle();
+  assert.equal(save.count, 1, 'the save does not wait for the connection');
+  assert.ok((await outcome) instanceof TypeError);
+  onlineManager.setOnline(true);
+  t.mock.timers.tick(30_000);
+  await settle();
+  assert.equal(save.count, 1);
+});
 
-test('each signed-in person gets a store of their own', red, async () => {
+test('each signed-in person gets a store of their own', async () => {
   const { createQueryClient, SignedInQueries } = await load();
   const seen = [];
   const Probe = () => {
@@ -228,14 +218,13 @@ test('each signed-in person gets a store of their own', red, async () => {
   assert.equal(seen.at(-1).getQueryData(['garden', 'garden-a', 'records']), undefined);
 });
 
-test('a screen a test mounts reads under the test’s own store', red, async () => {
+test('a screen a test mounts reads under the test’s own store', async () => {
   let seen;
   const Probe = () => {
     seen = useQueryClient();
     return null;
   };
   await render(h(Probe));
-  const { queries } = await import('../../support/ui/dom.mjs');
-  assert.equal(seen, queries());
+  assert.equal(seen, page.queries());
   assert.equal(seen.getDefaultOptions().queries.retry, false, 'a failed read shows at once in a test');
 });

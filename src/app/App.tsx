@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 import { AuthScreen } from '@/features/account/components/AuthScreen';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { PasswordChangeScreen } from '@/features/account/components/PasswordChangeScreen';
@@ -9,9 +11,12 @@ import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 
+import { createQueryClient } from './queryClient';
 import { GardensWorkspace } from './shell/GardensWorkspace';
+import { SignedInQueries } from './SignedInQueries';
 
-export function App() {
+/** `createClient` makes the store of loaded data of each signed-in person; a test passes its own. */
+export function App({ createClient = createQueryClient }: { createClient?: () => QueryClient }) {
   const { t } = useI18n();
   const session = useSession();
   const retry = useRetrySession();
@@ -36,10 +41,12 @@ export function App() {
   const { user } = session;
   if (user.mustChangePassword) return <PasswordChangeScreen email={user.email} />;
   return (
-    <UserLanguageProvider key={user.id}>
-      <CatalogueTranslationsProvider userId={user.id}>
-        <GardensWorkspace />
-      </CatalogueTranslationsProvider>
-    </UserLanguageProvider>
+    <SignedInQueries key={user.id} createClient={createClient}>
+      <UserLanguageProvider key={user.id}>
+        <CatalogueTranslationsProvider userId={user.id}>
+          <GardensWorkspace />
+        </CatalogueTranslationsProvider>
+      </UserLanguageProvider>
+    </SignedInQueries>
   );
 }

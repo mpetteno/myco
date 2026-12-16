@@ -1,8 +1,9 @@
 /*
- * Loaded data follows one policy, set in one file by the first word of a query's key. So
- * every key starts with `garden` or `catalogue` and is made in a feature's api/queries.ts,
- * and no other file says how long data is trusted, when it is read again or whether a failed
- * read is retried: a retry written beside a query would also outlive the tests' "retries off".
+ * Loaded data follows one policy, set in src/app/queryClient.ts by the first word of a
+ * query's key. So every key starts with `garden` or `catalogue` and is made in a feature's
+ * api/queries.ts, and no other file says how long data is trusted, when it is read again or
+ * whether a failed read is retried: a retry written beside a query would also outlive the
+ * tests' "retries off". See docs/architecture.md, "Loaded data".
  */
 
 import assert from 'node:assert/strict';

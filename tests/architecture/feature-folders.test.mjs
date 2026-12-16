@@ -1,6 +1,7 @@
 /*
  * A feature area keeps its files in folders named for what they hold, as in Bulletproof
- * React: api (repositories, and the files that turn backend errors into messages),
+ * React: api (repositories, the tables of words for their failures, and queries.ts, the keys
+ * and queries of the area's loaded data),
  * components, hooks (and contexts that exist to provide one), types (type-only files) and
  * utils (other plain TypeScript). An area has only the folders it needs. Inside components
  * a large area may group its files one level deeper by topic. See docs/code-style.md.
@@ -26,10 +27,11 @@ function misfit(kind, name, text) {
   const hook = /^use[A-Z]\w*\.ts$/.test(name);
   const backend = /(?:Repository|Errors)\.ts$/.test(name);
   if (backend) return kind === 'api' ? undefined : 'a repository or error translator belongs in api';
+  if (name === 'queries.ts') return kind === 'api' ? undefined : 'the queries of an area belong in api';
   if (hook) return kind === 'hooks' ? undefined : 'a hook belongs in hooks';
   switch (kind) {
     case 'api':
-      return 'api holds repositories and error translators';
+      return 'api holds repositories, error translators and queries.ts';
     case 'components':
       return name.endsWith('.tsx') ? undefined : 'components holds .tsx files';
     case 'hooks':
@@ -86,23 +88,19 @@ test('the check finds files outside a type folder or in the wrong one', () => {
   );
 });
 
-test(
-  'the queries of an area sit in its api folder, in queries.ts',
-  { todo: 'red: TanStack Query, with one reload policy (Stage 5)' },
-  () => {
-    const files = {
-      'src/features/a/api/queries.ts': 'export const aKey = [];',
-      'src/features/a/api/aQueries.ts': 'export const aKey = [];',
-      'src/features/a/hooks/queries.ts': 'export const aKey = [];',
-      'src/features/a/utils/queries.ts': 'export const aKey = [];',
-    };
-    assert.deepEqual(
-      misplacedFeatureFiles(Object.keys(files), (path) => files[path]),
-      [
-        'src/features/a/api/aQueries.ts: api holds repositories, error translators and queries.ts',
-        'src/features/a/hooks/queries.ts: the queries of an area belong in api',
-        'src/features/a/utils/queries.ts: the queries of an area belong in api',
-      ],
-    );
-  },
-);
+test('the queries of an area sit in its api folder, in queries.ts', () => {
+  const files = {
+    'src/features/a/api/queries.ts': 'export const aKey = [];',
+    'src/features/a/api/aQueries.ts': 'export const aKey = [];',
+    'src/features/a/hooks/queries.ts': 'export const aKey = [];',
+    'src/features/a/utils/queries.ts': 'export const aKey = [];',
+  };
+  assert.deepEqual(
+    misplacedFeatureFiles(Object.keys(files), (path) => files[path]),
+    [
+      'src/features/a/api/aQueries.ts: api holds repositories, error translators and queries.ts',
+      'src/features/a/hooks/queries.ts: the queries of an area belong in api',
+      'src/features/a/utils/queries.ts: the queries of an area belong in api',
+    ],
+  );
+});

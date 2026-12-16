@@ -2,7 +2,9 @@
  * The jsdom page every UI test runs in. Importing it makes the page, puts the
  * browser globals the app reads on `globalThis`, fills in what jsdom lacks and
  * loads React into that page; a harness or test file then adds only what its
- * screen needs. After each test the page's React root is unmounted and the
+ * screen needs. It also holds the test's store of loaded data, which `render`
+ * and the shell root (tests/support/shell.mjs) put above what they draw. After
+ * each test the page's React root is unmounted, the store emptied and the
  * browser storage cleared; after the file the page is closed.
  */
 
@@ -10,7 +12,10 @@ import assert from 'node:assert/strict';
 import { after, afterEach } from 'node:test';
 import { inspect, isDeepStrictEqual } from 'node:util';
 
+import { QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
+
+import { cleanupModules, loadModule } from '../loader.mjs';
 
 export const dom = new JSDOM(
   '<!doctype html><html lang="en"><head><meta name="theme-color"></head><body><div id="root"></div></body></html>',
@@ -101,10 +106,24 @@ export function setRoot(value) {
 /** The element React renders into. */
 export const container = () => document.getElementById('root');
 
+// The app's own factory, so a test reads under the app's policy.
+const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'dom-query-client');
+
+let queryClient = null;
+
+/**
+ * The test's store of loaded data: made as the app makes it, with retries off so a failed read
+ * shows at once, and a new one for each test.
+ */
+export const queries = () => (queryClient ??= createQueryClient({ retries: false }));
+
+/** `element` under the test's store of loaded data. */
+export const withQueries = (element) => createElement(QueryClientProvider, { client: queries() }, element);
+
 /** Renders `element` into the page, making a plain React root first if there is none. */
 export async function render(element) {
   root ??= createRoot(container());
-  await act(async () => root.render(element));
+  await act(async () => root.render(withQueries(element)));
 }
 
 /**
@@ -142,6 +161,9 @@ export async function unmount() {
 
 afterEach(async () => {
   await unmount();
+  // Also stops the timers that would keep each query, and the test process, for minutes.
+  queryClient?.clear();
+  queryClient = null;
   window.localStorage.clear();
   window.sessionStorage.clear();
   // A screen that reached Supabase without a stand-in would otherwise show a lost connection.
@@ -150,4 +172,7 @@ afterEach(async () => {
   assert.deepEqual(unstubbed, [], 'every Supabase call of the test has a stand-in');
 });
 
-after(() => dom.window.close());
+after(() => {
+  dom.window.close();
+  cleanupModules();
+});
