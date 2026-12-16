@@ -1,6 +1,6 @@
 /*
  * The words for a draft, activity or record request the database refused or did not answer: a
- * message for each refusal code, and any other failure reads as a lost connection. Kept apart
+ * message for each refusal that says more than the one text of its kind. Kept apart
  * from the repositories so the UI tests' stand-ins word their failures the same way.
  * See docs/database.md, "Functions the app calls".
  */
@@ -8,7 +8,7 @@
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-/** The words of this area for each refusal, and for a lost connection. */
+/** The words of this area for each refusal. A draft, activity or record that is denied or gone reads as access removed. */
 export const timelineTexts: ErrorTexts = {
   [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
   [errorCodes.activityGeometry]: 'timeline.activityGeometry',
@@ -29,13 +29,14 @@ export const timelineTexts: ErrorTexts = {
   [errorCodes.transplantAlreadyScheduled]: 'timeline.transplantDateAlreadyScheduled',
   [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
   [errorCodes.seedbedQuantitiesInvalid]: 'seedbed.checkQuantities',
-  [errorCodes.rowChanged]: 'timeline.conflict',
-  [errorCodes.notAllowed]: 'timeline.denied',
-  [errorCodes.notFound]: 'timeline.denied',
+  denied: 'error.accessRemoved',
+  gone: 'error.accessRemoved',
   [errorCodes.bedConflict]: 'history.bedConflict',
   [errorCodes.invalidInput]: 'timeline.invalid',
   [errorCodes.checkFailed]: 'timeline.invalid',
   [errorCodes.numberOutOfRange]: 'timeline.invalid',
   [errorCodes.malformedValue]: 'timeline.invalid',
-  offline: 'timeline.connection',
 };
+
+/** Saving a draft or its planner rows: what the person typed is still on screen. */
+export const draftSaveTexts: ErrorTexts = { ...timelineTexts, offline: 'error.offlineEditsKept' };

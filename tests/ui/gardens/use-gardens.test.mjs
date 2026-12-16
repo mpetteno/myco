@@ -39,7 +39,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
   globalThis.__fixture.failing('deleteGarden', Error('Offline'));
-  await act(async () => assert.rejects(store.remove(store.active), /Could not reach garden storage/));
+  await act(async () => assert.rejects(store.remove(store.active), /Could not connect\. Check your connection/));
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
   let finish;

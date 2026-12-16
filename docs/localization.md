@@ -178,8 +178,11 @@ and the guide's content. Code passes a message key and the screen translates it:
   own with `dataError(key)`, and `toDataError` makes one from whatever the
   Supabase client reported. A screen shows any failure with
   `errorText(problem, t)`, which reads what is not the app's error and has no
-  code as a lost connection. The error's `message` is the English text, for
-  logs. A repository runs a domain check through `validationError`, which
+  code as a lost connection. A lost connection, a change someone else made
+  and an answer the app has no words for have one text each (`error.offline`,
+  `error.conflict`, `error.unknown`); an operation adds a message only to say
+  more than those do. See [Error codes](database.md#error-codes). The error's
+  `message` is the English text, for logs. A repository runs a domain check through `validationError`, which
   returns the check's failure with the key and values that worded it.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).

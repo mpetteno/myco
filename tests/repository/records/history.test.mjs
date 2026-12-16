@@ -96,7 +96,7 @@ test('a record that is not there is gone, and a row without one of its columns f
   fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.loadRecord('garden-a', 'missing'), {
     kind: 'gone',
-    messageKey: 'history.accessRemoved',
+    messageKey: 'error.accessRemoved',
   });
   const { recorded_at: _, ...partial } = row;
   fakeSupabase(() => ({ data: [partial] }));
@@ -168,7 +168,10 @@ test('history queries exclude deleted entries and deletion sends only the select
     p_request_id: 'delete-a',
   });
   fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
-  await assert.rejects(repository.deleteRecord('garden-a', 'event-a', 3, 'delete-a'), /changed in another session/);
+  await assert.rejects(
+    repository.deleteRecord('garden-a', 'event-a', 3, 'delete-a'),
+    /Someone changed this\. Reload and try again\./,
+  );
   fakeSupabase(() => ({ data: [{ ...row, deleted_at: '2026-01-01T00:00:00Z' }] }));
   await assert.rejects(repository.loadRecord('garden-a', 'event-a'), /no longer available/);
 });
@@ -208,7 +211,7 @@ test('drafts are listed in pages with their creator labels and closed state', as
   const { requests: denied } = fakeSupabase(({ url }) =>
     url.pathname.includes('/rpc/') ? { data: [] } : { data: { code: '42501' }, status: 403 },
   );
-  await assert.rejects(repository.listDrafts('garden-a'), /access was removed/);
+  await assert.rejects(repository.listDrafts('garden-a'), /access to the garden was removed/);
   assert.equal(denied.filter(({ url }) => url.pathname.endsWith('garden_drafts')).length, 1);
 });
 
@@ -218,11 +221,12 @@ test('a refused activity request shows the message for its code, and only a chan
   const unchosen = refused('P4525');
   const unknown = refused('XX000');
 
-  assert.equal(stale.messageKey, 'timeline.conflict');
+  assert.equal(stale.messageKey, 'error.conflict');
   assert.equal(stale.kind, 'conflict');
   assert.equal(unchosen.messageKey, 'timeline.invalidTransplantPositions');
   assert.notEqual(unchosen.kind, 'conflict');
-  assert.equal(unknown.messageKey, 'timeline.connection');
+  assert.equal(unknown.messageKey, 'error.unknown');
+  assert.equal(refused(null).messageKey, 'error.offline');
 });
 
 test('the creator labels are asked for beside the draft pages, and a failed labels request still lists the drafts', async () => {

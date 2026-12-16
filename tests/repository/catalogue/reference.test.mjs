@@ -58,7 +58,7 @@ test('cultivar removal passes the selected ID and revision and explains dependen
   for (const [code, message] of [
     ['23503', /living mulch type/],
     ['42501', /Only catalogue administrators/],
-    ['40001', /changed or was already removed/],
+    ['40001', /Someone changed this\. Reload and try again\./],
   ]) {
     fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repo.removeCultivar({ id: 'datterini', version: 4 }), message);

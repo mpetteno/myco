@@ -12,8 +12,8 @@ import { GardenEditor } from '@/features/layout-editor/garden/components/GardenE
 import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
-import { timelineTexts } from '@/features/records/api/timelineErrors';
-import { dataError } from '@/shared/errors/dataError';
+import { draftSaveTexts } from '@/features/records/api/timelineErrors';
+import { dataErrorOfKind } from '@/shared/errors/dataError';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
@@ -65,8 +65,8 @@ export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
       if (!data.saves) data.saves = [];
       data.saves.push(document);
       // A failed save comes out as the draft repository throws it.
-      await passGate(data.save, wordedBy(timelineTexts));
-      if (data.gardenConflict) throw dataError('editor.gardenConflict', { kind: 'conflict' });
+      await passGate(data.save, wordedBy(draftSaveTexts));
+      if (data.gardenConflict) throw dataErrorOfKind('conflict');
       const next = { ...current, ...document, version: current.version + 1 };
       data.currentGarden = next;
       return next;

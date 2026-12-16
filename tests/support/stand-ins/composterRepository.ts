@@ -4,6 +4,7 @@
  * longer the latest; fill levels live in `fillReadings`.
  */
 
+import { fillSaveTexts } from '@/features/composters/api/composterErrors';
 import type * as Real from '@/features/composters/api/composterRepository';
 import { historyTexts } from '@/features/records/api/historyErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
@@ -64,7 +65,7 @@ export const recordFillReading: typeof Real.recordFillReading = async (
   { expected, requestId, percent },
 ) => {
   const data = fixture();
-  await passGate(data.fillSave, wordedBy({}));
+  await passGate(data.fillSave, wordedBy(fillSaveTexts));
   logTo('fillWrites', { gardenId, binId, layout, expected, requestId, percent });
   const reading = {
     id: requestId,

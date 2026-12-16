@@ -43,8 +43,7 @@ export async function loadActivity(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
   const row = await readOne(
     client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle(),
-    // An activity that is not there reads as one the person may not see.
-    { ...timelineTexts, gone: 'timeline.denied' },
+    timelineTexts,
   );
   const selected: Mutable<PlannedTask> = plannedActivityFromRow(row);
   if (selected.greenManureCut && selected.status === 'planned') {

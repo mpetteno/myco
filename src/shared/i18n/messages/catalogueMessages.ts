@@ -34,11 +34,9 @@ export const translationMessages = {
     'The original entry changed since this translation was saved. Review the text before saving.',
   'translation.readOnly': 'Catalogue administrators can edit these translations.',
   'translation.save': 'Save translations',
-  'translation.conflict': 'The entry or translation changed. Refresh before saving again.',
   'translation.permission': 'Only catalogue administrators can edit translations.',
   'translation.invalid': 'Check the language, fields and text lengths.',
   'translation.unavailable': 'Catalogue translations are not available yet.',
-  'translation.connection': 'Could not load or save catalogue translations. Check your connection and try again.',
   'translation.calendars': 'Calendar profiles',
   'translation.care': 'Care guidance',
   'translation.editHint':
@@ -90,15 +88,12 @@ export const translationMessages = {
   'translation.saveMaterial': 'Save mulch type',
   'translation.noMulch': 'No matching mulch types.',
   'translation.errorAdmin': 'Only catalogue administrators can make changes. Refresh to check your access.',
-  'translation.errorStale': 'This entry changed. Refresh the catalogue before editing again.',
   'translation.errorRemoved': 'This entry was removed. Refresh the catalogue.',
+  'catalogue.saveConflict': 'This entry changed or you can no longer edit it. Reload and try again.',
   'translation.errorDuplicate':
     'This name, guidance entry or relationship already exists. Edit the existing entry instead.',
   'translation.errorReference': 'A referenced family or plant type is no longer available. Refresh the catalogue.',
   'translation.errorFields': 'Check required fields, spacing, references and living-mulch eligibility.',
-  'translation.errorConnection': 'Could not reach the plant catalogue. Check your connection and try again.',
-  'translation.errorStaleOrAccess':
-    'This entry changed or your administrator access was removed. Refresh before editing again.',
 } as const;
 
 export const italianCatalogueMessages = {
@@ -134,12 +129,9 @@ export const italianCatalogueMessages = {
     'La voce originale è cambiata dopo il salvataggio della traduzione. Controlla il testo prima di salvare.',
   'translation.readOnly': 'Gli amministratori del catalogo possono modificare queste traduzioni.',
   'translation.save': 'Salva traduzioni',
-  'translation.conflict': 'La voce o la traduzione è cambiata. Aggiorna prima di salvare di nuovo.',
   'translation.permission': 'Solo gli amministratori del catalogo possono modificare le traduzioni.',
   'translation.invalid': 'Controlla la lingua, i campi e la lunghezza dei testi.',
   'translation.unavailable': 'Le traduzioni del catalogo non sono ancora disponibili.',
-  'translation.connection':
-    'Impossibile caricare o salvare le traduzioni del catalogo. Controlla la connessione e riprova.',
   'translation.calendars': 'Profili del calendario',
   'translation.care': 'Indicazioni di cura',
   'translation.editHint':
@@ -193,16 +185,12 @@ export const italianCatalogueMessages = {
   'translation.noMulch': 'Nessun tipo di pacciamatura corrispondente.',
   'translation.errorAdmin':
     'Solo gli amministratori del catalogo possono apportare modifiche. Aggiorna per verificare il tuo accesso.',
-  'translation.errorStale': 'Questa voce è cambiata. Aggiorna il catalogo prima di modificarla di nuovo.',
   'translation.errorRemoved': 'Questa voce è stata rimossa. Aggiorna il catalogo.',
+  'catalogue.saveConflict': 'Questa voce è cambiata oppure non puoi più modificarla. Ricarica e riprova.',
   'translation.errorDuplicate': 'Questo nome, indicazione o relazione esiste già. Modifica la voce esistente.',
   'translation.errorReference': 'Una famiglia o coltura di riferimento non è più disponibile. Aggiorna il catalogo.',
   'translation.errorFields':
     'Controlla i campi obbligatori, le distanze, i riferimenti e l’idoneità alla pacciamatura viva.',
-  'translation.errorConnection':
-    'Impossibile raggiungere il catalogo delle piante. Controlla la connessione e riprova.',
-  'translation.errorStaleOrAccess':
-    'Questa voce è cambiata o il tuo accesso da amministratore è stato rimosso. Aggiorna prima di modificarla di nuovo.',
   'catalogue.accessAdmin': 'Condiviso tra tutti gli orti. Puoi aggiungere, modificare e rimuovere le voci.',
   'catalogue.accessReader': 'Condiviso tra tutti gli orti. Gli amministratori del catalogo gestiscono queste voci.',
   'catalogue.viewPlant': 'Visualizza pianta',
@@ -317,11 +305,8 @@ export const italianCatalogueMessages = {
   'catalogue.cancelRemoval': 'Annulla',
   'catalogue.removing': 'Rimozione…',
   'catalogue.removed': 'Voce del catalogo rimossa.',
-  'catalogue.removalFailed': 'Impossibile rimuovere questa voce. Controlla la connessione e riprova.',
   'catalogue.removalAdminOnly':
     'Solo gli amministratori del catalogo possono rimuovere le voci. Aggiorna per verificare il tuo accesso.',
-  'catalogue.removalStale':
-    'Questa voce è cambiata o è già stata rimossa. Annulla e aggiorna il catalogo prima di riprovare.',
   'catalogue.cultivarInUse':
     'Questa varietà è usata da pacciamatura viva o miscugli di semi. Modifica o rimuovi prima quel riferimento.',
   'catalogue.removalInUse':

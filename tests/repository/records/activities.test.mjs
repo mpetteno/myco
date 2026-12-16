@@ -98,11 +98,11 @@ test('completing other work sends no actual result', async () => {
   assert.equal(requests[0].body.p_actual, null);
 });
 
-test('a stale version is a conflict with the timeline message', async () => {
+test('a stale version is a conflict, in the one text of a conflict', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Activity changed; review again' }, status: 409 }]);
   await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), (error) => {
     assert.equal(error.kind, 'conflict');
-    assert.equal(error.messageKey, 'timeline.conflict');
+    assert.equal(error.messageKey, 'error.conflict');
     return true;
   });
 });
@@ -113,7 +113,7 @@ test('a failed request reads as a lost connection', async () => {
   });
   await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), (error) => {
     assert.notEqual(error.kind, 'conflict');
-    assert.equal(error.messageKey, 'timeline.connection');
+    assert.equal(error.messageKey, 'error.offline');
     return true;
   });
 });

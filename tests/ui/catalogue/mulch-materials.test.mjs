@@ -105,7 +105,7 @@ test('load retry and refreshed administrator revocation remove editing controls'
     types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
   };
   await open(data, true);
-  assert.match(document.body.textContent, /Could not reach the mulch catalogue/);
+  assert.match(document.body.textContent, /Could not connect\. Check your connection and try again\./);
   globalThis.__fixture.mulchLoadError = false;
   await click('Try again');
   await click('Edit Straw');
@@ -139,7 +139,7 @@ test('admin removal confirms the selected material, supports cancellation, and r
   await click('Remove Straw');
   globalThis.__fixture.removalError = '40001';
   await click('Remove from catalogue');
-  assert.match(document.querySelector('dialog').textContent, /changed or was already removed/);
+  assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
   assert.ok(button('Edit Straw'));
   assert.equal(globalThis.__fixture.removals[0].current.version, 3);
   globalThis.__fixture.removalError = '42501';
@@ -209,18 +209,14 @@ test('living mulch is shown without material-management controls and cannot be c
   assert.equal(document.getElementById('mulch-living-plant'), null);
 });
 
-test(
-  'a material someone else changed says so in the words every screen uses',
-  { todo: 'red: one text per kind of failure (Stage 5)' },
-  async () => {
-    await open({
-      isAdmin: true,
-      categories: [organic],
-      types: [{ id: 'straw', name: 'Straw', notes: '', version: 3, categoryId: 'organic' }],
-    });
-    await click('Remove Straw');
-    globalThis.__fixture.removalError = '40001';
-    await click('Remove from catalogue');
-    assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
-  },
-);
+test('a material someone else changed says so in the words every screen uses', async () => {
+  await open({
+    isAdmin: true,
+    categories: [organic],
+    types: [{ id: 'straw', name: 'Straw', notes: '', version: 3, categoryId: 'organic' }],
+  });
+  await click('Remove Straw');
+  globalThis.__fixture.removalError = '40001';
+  await click('Remove from catalogue');
+  assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
+});

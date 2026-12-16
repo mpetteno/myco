@@ -25,10 +25,7 @@ async function deleteChangedGarden() {
 
 test('a delete refused because the garden changed says so', async () => {
   await deleteChangedGarden();
-  assert.match(
-    document.querySelector('[role="alert"]').textContent,
-    /This garden changed in another session\. Reload it before deleting\./,
-  );
+  assert.match(document.querySelector('[role="alert"]').textContent, /Someone changed this\. Reload and try again\./);
 });
 
 test('a delete refused because the garden changed offers Reload and no second delete', async () => {

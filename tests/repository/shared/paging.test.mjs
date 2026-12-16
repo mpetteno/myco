@@ -68,9 +68,9 @@ test('a failed page fails the whole read with the app error', async () => {
           .gt('record_order', after)
           .order('record_order')
           .limit(limit),
-      { 42501: 'history.accessRemoved' },
+      { 42501: 'error.accessRemoved' },
     ),
-    (error) => error.name === 'DataError' && error.kind === 'denied' && error.messageKey === 'history.accessRemoved',
+    (error) => error.name === 'DataError' && error.kind === 'denied' && error.messageKey === 'error.accessRemoved',
   );
 });
 

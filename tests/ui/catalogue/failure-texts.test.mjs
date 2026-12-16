@@ -10,8 +10,6 @@ import { test } from 'node:test';
 
 import { change, CataloguePage, click, open, showCatalogueSection } from '../../support/ui/catalogue.mjs';
 
-const red = { todo: 'red: one text per kind of failure (Stage 5)' };
-
 // A network failure comes back from Supabase with an empty code.
 const noAnswer = () => Promise.reject({ message: 'TypeError: Failed to fetch', code: '' });
 
@@ -41,14 +39,14 @@ async function mixtureSave(fail) {
   return document.body.textContent;
 }
 
-test('a save without a connection reads the same for a product and a seed mixture', red, async () => {
+test('a save without a connection reads the same for a product and a seed mixture', async () => {
   const fail = (data) => (data.saveWait = noAnswer);
   const words = /Could not connect\. Check your connection and try again\./;
   assert.match(await productSave(fail), words);
   assert.match(await mixtureSave(fail), words);
 });
 
-test('an answer the app does not know says something went wrong, not that the connection failed', red, async () => {
+test('an answer the app does not know says something went wrong, not that the connection failed', async () => {
   const fail = (data) => (data.saveError = 'XX000');
   const words = /Something went wrong\. Try again\./;
   assert.match(await productSave(fail), words);
@@ -57,7 +55,7 @@ test('an answer the app does not know says something went wrong, not that the co
   assert.doesNotMatch(mixture, /connection/);
 });
 
-test('a seed mixture someone else changed says so in the words every screen uses', red, async () => {
+test('a seed mixture someone else changed says so in the words every screen uses', async () => {
   assert.match(
     await mixtureSave((data) => (data.saveError = '40001')),
     /Someone changed this\. Reload and try again\./,

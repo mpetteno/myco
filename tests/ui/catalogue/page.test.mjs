@@ -637,7 +637,7 @@ test('saving a product without a connection says so, not that the entry changed'
   data.saveWait = () => Promise.reject({ message: 'TypeError: Failed to fetch', code: '' });
   await click('Save entry');
   const alert = document.querySelector('[role="alert"]')?.textContent ?? '';
-  assert.match(alert, /Could not reach the product catalogue/);
+  assert.match(alert, /Could not connect\. Check your connection and try again\./);
   assert.doesNotMatch(alert, /changed/);
 });
 

@@ -54,7 +54,7 @@ test('a planner save for a draft that is gone, closed, changed or recorded is re
   globalThis.__fixture = workspaceFixture({ drafts: [{ ...draft }], draftActivities: {} });
   await assert.rejects(
     m.saveDraftActivities({ ...draft, id: 'gone' }, undefined, [row]),
-    refusedWith('timeline.denied'),
+    refusedWith('error.accessRemoved'),
   );
   await assert.rejects(
     m.saveDraftActivities({ ...draft, version: 1 }, undefined, [row]),

@@ -35,10 +35,6 @@ export const editorMessages = {
   'editor.removeAccess': 'Remove access for {email}',
   'editor.gardenGone': 'This garden is no longer available, or your access was removed.',
   'editor.requiredRegion': 'Choose a supported garden region.',
-  'editor.gardenConflict':
-    'This garden changed in another session, or your access was removed. Reload the saved version or discard changes and reload your gardens.',
-  'editor.locationConflict': 'Garden changed; reload before changing its location.',
-  'editor.deleteConflict': 'This garden changed in another session. Reload it before deleting.',
   'editor.deleteOwner': 'Only the garden owner can delete this garden.',
   'editor.settingsOwner': 'Only the garden owner can rename it or change its location.',
   'editor.unknownEmail': 'No confirmed account uses this email. Ask them to sign up and confirm their email first.',
@@ -51,10 +47,8 @@ export const editorMessages = {
   'editor.missingBedHistory': 'This bed is not present in this recorded layout.',
   'editor.wholeBed': 'Whole bed',
   'editor.showFor': 'Show for',
-  'editor.permission': 'You do not have permission to access this garden.',
   'editor.invalidStorage':
     'The garden layout, planting or mulch plan is invalid. Check dimensions, positions, spacing and layers.',
-  'editor.connection': 'Could not reach garden storage. Check your connection and try again.',
   'editor.bedSingular': 'bed',
   'editor.bedPlural': 'beds',
   'editor.sideTop': 'top',
@@ -364,10 +358,6 @@ export const italianEditorMessages = {
   'editor.removeAccess': 'Rimuovi accesso per {email}',
   'editor.gardenGone': 'Questo orto non è più disponibile oppure il tuo accesso è stato rimosso.',
   'editor.requiredRegion': 'Scegli una regione supportata per l’orto.',
-  'editor.gardenConflict':
-    'Questo orto è stato modificato in un’altra sessione oppure il tuo accesso è stato rimosso. Ricarica la versione salvata oppure scarta le modifiche e ricarica gli orti.',
-  'editor.locationConflict': 'L’orto è cambiato: ricaricalo prima di modificarne la posizione.',
-  'editor.deleteConflict': 'Questo orto è stato modificato in un’altra sessione. Ricaricalo prima di eliminarlo.',
   'editor.deleteOwner': 'Solo il proprietario può eliminare questo orto.',
   'editor.settingsOwner': 'Solo il proprietario può rinominare questo orto o cambiarne la posizione.',
   'editor.unknownEmail':
@@ -381,10 +371,8 @@ export const italianEditorMessages = {
   'editor.missingBedHistory': 'Questa proda non è presente nella disposizione registrata.',
   'editor.wholeBed': 'Intera proda',
   'editor.showFor': 'Mostra per',
-  'editor.permission': 'Non hai il permesso di accedere a questo orto.',
   'editor.invalidStorage':
     'La disposizione dell’orto, il piano di impianto o la pacciamatura non sono validi. Controlla dimensioni, posizioni, distanze e strati.',
-  'editor.connection': 'Impossibile raggiungere l’archivio degli orti. Controlla la connessione e riprova.',
   'editor.bedSingular': 'proda',
   'editor.bedPlural': 'prode',
   'editor.sideTop': 'superiore',

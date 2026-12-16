@@ -46,7 +46,7 @@ export async function saveReference(
     table,
     '*',
     { values: payload, loaded: current },
-    { ...catalogueTexts, ...photoTexts, conflict: 'translation.errorStaleOrAccess' },
+    { ...catalogueTexts, ...photoTexts, conflict: 'catalogue.saveConflict' },
   );
   return row as ReferenceRow;
 }

@@ -37,12 +37,12 @@ test('a refused call is the app error: its kind, its code name and the words of 
   const { call } = await helpers();
   fakeSupabase([{ data: { code: '40001', message: 'changed' }, status: 409 }]);
   await assert.rejects(
-    call('save_garden_name', { p_garden_id: 'garden-a' }, { texts: { 40001: 'editor.gardenConflict' } }),
+    call('save_garden_name', { p_garden_id: 'garden-a' }, { texts: { 40001: 'notes.conflict' } }),
     (error) =>
       error.name === 'DataError' &&
       error.kind === 'conflict' &&
       error.refusal === 'rowChanged' &&
-      error.messageKey === 'editor.gardenConflict',
+      error.messageKey === 'notes.conflict',
   );
 });
 

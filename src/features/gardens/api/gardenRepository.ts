@@ -18,7 +18,7 @@ import { readAll } from '@/shared/supabase/paging';
 import { integer, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
-import { gardenDeleteTexts, gardenLocationTexts, gardenNameTexts, gardenTexts } from './gardenErrors';
+import { gardenDeleteTexts, gardenSettingsTexts, gardenTexts } from './gardenErrors';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 
@@ -65,7 +65,7 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
   const row = await call(
     'save_garden_location',
     { p_garden_id: current.id, p_expected_version: current.version, p_location: location },
-    { texts: gardenLocationTexts },
+    { texts: gardenSettingsTexts },
   );
   return saved(rowOf(row));
 }
@@ -83,7 +83,7 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
   const row = await call(
     'save_garden_name',
     { p_garden_id: current.id, p_expected_version: current.version, p_name: name.trim() },
-    { texts: gardenNameTexts },
+    { texts: gardenSettingsTexts },
   );
   return saved(rowOf(row));
 }

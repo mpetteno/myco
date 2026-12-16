@@ -362,7 +362,7 @@ test('with a save conflict, the keyboard still selects areas on the drawing', as
   await openBed();
   globalThis.__fixture.gardenConflict = true;
   await click('Add area');
-  assert.match(document.body.textContent, /changed in another session/);
+  assert.match(document.body.textContent, /Someone changed this\. Reload and try again\./);
   assert.equal(canvasProps().mode.readOnly, true);
   assert.equal(canvasProps().selection.keyboard, true, 'the arrow keys still move the selection');
 });
@@ -371,7 +371,7 @@ test('with a save conflict, every bed edit waits for Reload while the camera sti
   await openBed();
   globalThis.__fixture.gardenConflict = true;
   await click('Add area');
-  assert.match(document.body.textContent, /changed in another session/);
+  assert.match(document.body.textContent, /Someone changed this\. Reload and try again\./);
   const saved = globalThis.__fixture.saves.length;
   for (const label of ['Add area', 'Split selected area', 'Remove selected area', 'Add mulch layer', 'Resize area'])
     assert.equal(button(label)?.matches(':disabled') ?? true, true, `${label} waits for Reload`);

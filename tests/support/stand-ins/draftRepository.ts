@@ -11,7 +11,7 @@
 import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { storedRow } from '@/domain/activities/plannerRows';
 import type * as Real from '@/features/records/api/draftRepository';
-import { timelineTexts } from '@/features/records/api/timelineErrors';
+import { draftSaveTexts, timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { wordedBy } from './failures';
@@ -47,7 +47,7 @@ export const saveDraft: typeof Real.saveDraft = async (
   request,
 ) => {
   const data = fixture();
-  await passGate(data.draftSave, timelineFailure);
+  await passGate(data.draftSave, wordedBy(draftSaveTexts));
   logTo('draftWrites', clone({ gardenId, id, version, title, document, request }));
   const previous = data.drafts?.find((value) => value.id === id);
   if (previous && previous.version !== version) throw timelineFailure(refusal(errorCodes.rowChanged));

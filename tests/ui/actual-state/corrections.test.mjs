@@ -80,7 +80,7 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   f().historyEvents[0].document.beds[0].xCm = 225;
   await click('Save correction');
   await submit();
-  assert.match(document.querySelector('dialog').textContent, /changed in another session/);
+  assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
   await click('Cancel');
   assert.equal(canvasProps('garden').beds[0].xCm, 125);
   await click('More');

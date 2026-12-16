@@ -2,7 +2,7 @@
  * Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
  * saves and deletes them through save_garden_note and delete_garden_note, and uploads their
  * photos. A write names the loaded version. A refusal is the app's error in the words of
- * noteTexts (noteErrors.ts); any other failure has no words, and the screen gives its own.
+ * noteErrors.ts.
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
@@ -17,7 +17,7 @@ import { checked, integer, oneOf, optionalText, text } from '@/shared/supabase/r
 import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
-import { noteTexts } from './noteErrors';
+import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from './noteErrors';
 
 const PAGE_SIZE = 20;
 
@@ -61,13 +61,17 @@ export async function listNotes(
     .order('observed_on', { ascending: false })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
-  const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => page.limit(limit), noteTexts);
+  const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => page.limit(limit), noteLoadTexts);
   return { notes: rows.map(fromRow), hasMore };
 }
 
 export function stageNoteImage(gardenId: string, imageId: string, file: File): Promise<string> {
   return uploadStagedPhoto(`${gardenId}/${imageId}`, file, async () => {
-    const stored = await call('stage_note_photo', { p_garden_id: gardenId, p_photo_id: imageId }, { texts: noteTexts });
+    const stored = await call(
+      'stage_note_photo',
+      { p_garden_id: gardenId, p_photo_id: imageId },
+      { texts: noteSaveTexts },
+    );
     return stored === true;
   });
 }
@@ -96,7 +100,7 @@ export async function saveNote(
       p_category: note.category,
       p_photo_path: note.imagePath,
     },
-    { texts: noteTexts },
+    { texts: noteSaveTexts },
   );
 }
 
@@ -108,7 +112,7 @@ export async function deleteNote(gardenId: string, note: Note): Promise<void> {
       p_id: note.id,
       p_expected_version: note.version,
     },
-    { texts: noteTexts },
+    { texts: noteDeleteTexts },
   );
 }
 

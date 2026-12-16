@@ -347,7 +347,7 @@ test('with a save conflict, the garden layout waits for Reload while beds still 
   await act(async () =>
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
   );
-  assert.match(document.body.textContent, /changed in another session/);
+  assert.match(document.body.textContent, /Someone changed this\. Reload and try again\./);
   const saved = globalThis.__fixture.saves.length;
   assert.equal(button('Undo').disabled, true, 'Undo waits for Reload');
   assert.equal(canvasProps('garden').mode.readOnly, true, 'beds cannot be moved on the drawing');

@@ -38,8 +38,11 @@ test('leaving a bed after a failed save shows why, in the language of the app', 
   await click('Select fixture bed');
   await click('Modifica proda');
   await click('Torna all’orto');
-  assert.match(document.body.textContent, /Impossibile caricare o memorizzare la versione/);
-  assert.doesNotMatch(document.body.textContent, /could not be loaded or saved/);
+  assert.match(
+    document.body.textContent,
+    /Connessione non riuscita\. Controlla la connessione e riprova\. Le modifiche sono ancora qui\./,
+  );
+  assert.doesNotMatch(document.body.textContent, /Could not connect/);
   assert.ok(button('Torna all’orto'), 'the bed editor stays open');
 });
 

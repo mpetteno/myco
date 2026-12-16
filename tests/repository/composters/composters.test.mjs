@@ -51,7 +51,7 @@ test('composters saved against a changed layout are a conflict', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Layout changed' }, status: 409 }]);
   await assert.rejects(
     repository.saveActualComposters({ gardenId: 'garden-1', gardenVersion: 7, layout }, 'record-4', details, []),
-    (error) => error.kind === 'conflict' && error.messageKey === 'history.conflict',
+    (error) => error.kind === 'conflict' && error.messageKey === 'error.conflict',
   );
 });
 

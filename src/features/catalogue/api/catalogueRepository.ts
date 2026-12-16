@@ -65,7 +65,7 @@ const cultivarColumns =
   'id,name,notes,version,crop_id,plant_spacing_cm,row_spacing_cm,border_distance_cm,living_mulch_enabled,moon_preference';
 
 // A save that no row answers: the entry changed elsewhere, went away, or the caller may no longer write.
-const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'translation.errorStaleOrAccess' };
+const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'catalogue.saveConflict' };
 
 /** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
 export async function isCatalogueAdmin(userId: string): Promise<boolean> {

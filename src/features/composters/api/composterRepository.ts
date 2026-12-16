@@ -18,6 +18,8 @@ import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
+import { fillLoadTexts, fillSaveTexts } from './composterErrors';
+
 export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
 
 export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
@@ -79,7 +81,7 @@ export async function loadFillReadings(
     .lt('recorded_at', endOfInspectionDay(day))
     .order('reading_order', { ascending: false });
   if (before !== undefined) query = query.lt('reading_order', before);
-  const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => query.limit(limit));
+  const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => query.limit(limit), fillLoadTexts);
   return { readings: rows.map(readingFromRow), hasMore };
 }
 
@@ -87,7 +89,6 @@ export async function recordFillReading(
   { gardenId, binId, layout }: FillTarget,
   { expected, requestId, percent, day }: FillWrite,
 ): Promise<FillReading> {
-  // The screen has its own words for a reading that did not save.
   const data = await call(
     'record_garden_composter_reading',
     {
@@ -101,7 +102,7 @@ export async function recordFillReading(
       p_day: day,
       p_time_zone: browserTimeZone(),
     },
-    { oneRow: true },
+    { oneRow: true, texts: fillSaveTexts },
   );
   return readingFromRow(rowOf(data));
 }

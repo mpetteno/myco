@@ -42,10 +42,9 @@ test('an update that no row answers is a conflict, worded by the caller', async 
       'plant_families',
       columns,
       { values: { name: 'Alliums' }, loaded: { id: 'family-a', version: 3 } },
-      { conflict: 'translation.errorStaleOrAccess' },
+      { conflict: 'catalogue.saveConflict' },
     ),
-    (error) =>
-      error.name === 'DataError' && error.kind === 'conflict' && error.messageKey === 'translation.errorStaleOrAccess',
+    (error) => error.name === 'DataError' && error.kind === 'conflict' && error.messageKey === 'catalogue.saveConflict',
   );
 });
 

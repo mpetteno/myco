@@ -89,7 +89,7 @@ test('validates before writes and reports permission, duplicate and stale-entry 
   fakeSupabase(() => ({ data: [] }));
   await assert.rejects(
     repository.saveFamily(details, { id: familyRow.id, version: 1 }),
-    /changed or your administrator access/,
+    /This entry changed or you can no longer edit it/,
   );
 });
 

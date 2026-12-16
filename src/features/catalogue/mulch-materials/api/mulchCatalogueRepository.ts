@@ -80,7 +80,7 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
     'mulch_types',
     columns,
     { values: payload, loaded: current },
-    { ...mulchTexts, conflict: 'mulch.errorStaleOrAccess' },
+    { ...mulchTexts, conflict: 'catalogue.saveConflict' },
   );
   return fromRow(row);
 }

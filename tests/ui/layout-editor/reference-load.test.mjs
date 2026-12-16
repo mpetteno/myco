@@ -12,7 +12,7 @@ const alert = () => document.querySelector('[role="alert"]')?.textContent ?? '';
 
 test('a bed opened while the plant catalogue cannot load says so and offers Retry', async () => {
   await openBed(bed, { catalogueLoadError: true });
-  assert.match(alert(), /Could not reach the plant catalogue/);
+  assert.match(alert(), /Could not connect\. Check your connection and try again\./);
   assert.ok(button('Retry references'));
 });
 
@@ -20,7 +20,7 @@ test('Retry references clears the error', async () => {
   await openBed(bed, { catalogueLoadError: true });
   globalThis.__fixture.catalogueLoadError = false;
   await click('Retry references');
-  assert.doesNotMatch(alert(), /Could not reach the plant catalogue/);
+  assert.doesNotMatch(alert(), /Could not connect/);
 });
 
 test('Retry references loads the catalogue again', async () => {
@@ -34,5 +34,5 @@ test('Retry references loads the catalogue again', async () => {
 
 test('a bed opened while the mulch materials cannot load says so', async () => {
   await openBed(bed, { mulchLoadError: true });
-  assert.match(alert(), /Could not reach the mulch catalogue/);
+  assert.match(alert(), /Could not connect\. Check your connection and try again\./);
 });

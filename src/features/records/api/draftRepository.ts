@@ -16,7 +16,7 @@ import { readAll } from '@/shared/supabase/paging';
 import { optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
-import { timelineTexts } from './timelineErrors';
+import { draftSaveTexts, timelineTexts } from './timelineErrors';
 
 /** The draft as the person saved it: `currentVersion` is the one they saw, none for a new draft. */
 export type DraftChange = {
@@ -62,8 +62,7 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
 export async function loadDraft(id: string): Promise<GardenDraft> {
   const row = await readOne(
     getSupabaseClient().from('garden_drafts').select(`${draftColumns},document`).eq('id', id).maybeSingle(),
-    // A draft that is not there reads as one the person may not see.
-    { ...timelineTexts, gone: 'timeline.denied' },
+    timelineTexts,
   );
   return draft(row);
 }
@@ -85,7 +84,7 @@ export async function saveDraft(
       p_title: title,
       p_document: document,
     },
-    { oneRow: true, texts: timelineTexts },
+    { oneRow: true, texts: draftSaveTexts },
   );
   return draft(rowOf(data));
 }
@@ -149,7 +148,7 @@ export async function saveDraftActivities(
       p_request_id: requestId,
       p_activities: rows.map(storedRow),
     },
-    { oneRow: true, texts: timelineTexts },
+    { oneRow: true, texts: draftSaveTexts },
   );
   return activityList(rowOf(data));
 }

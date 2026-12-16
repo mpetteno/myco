@@ -79,21 +79,21 @@ test('empty scopes make no requests and lost access fails without reading privat
   assert.equal(requests.length, 1);
 });
 
-test('storage errors preserve conflicts, permission failures and connection messages', async () => {
+test('task failures read as a conflict, a lost connection, removed access or an unknown answer', async () => {
   const taskError = (problem) => api.toDataError(problem, api.taskTexts);
   const conflict = taskError({ code: '40001' });
   assert.equal(conflict.kind, 'conflict');
   assert.match(conflict.message, /Reload/);
-  assert.match(taskError(new Error('This task is no longer planned.')).message, /task storage/);
-  assert.match(taskError(new TypeError('Failed to fetch')).message, /task storage/);
-  assert.match(taskError({ code: '42501' }).message, /access|permission/i);
+  assert.match(taskError(new TypeError('Failed to fetch')).message, /Could not connect/);
+  assert.match(taskError({ code: '42501' }).message, /access to the garden was removed/);
+  assert.match(taskError({ code: 'XX000' }).message, /Something went wrong/);
 });
 
 test('a failed activity or record read fails the whole load', async () => {
   fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens') ? { data: [{ id: 'garden' }] } : { data: { code: '42501' }, status: 403 },
   );
-  await assert.rejects(api.loadWork(['garden']), /access was removed/);
+  await assert.rejects(api.loadWork(['garden']), /access to the garden was removed/);
   fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens')
       ? { data: [{ id: 'garden' }] }
@@ -101,7 +101,7 @@ test('a failed activity or record read fails the whole load', async () => {
         ? { data: [row] }
         : { data: { code: 'PGRST205' }, status: 404 },
   );
-  await assert.rejects(api.loadWork(['garden']), /task storage/);
+  await assert.rejects(api.loadWork(['garden']), /Something went wrong\. Try again\./);
 });
 
 test('activity reads carry the checklist, area scope, seedbed plan and green manure links', async () => {

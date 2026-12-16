@@ -1,8 +1,10 @@
 /*
- * Each area maps the refusal codes it can meet to its own message. Several tables
- * map the same code, so the architecture check, which accepts a code any table maps,
- * would not notice a row gone from one of them. These tests name each table's rows for
- * the codes that more than one table maps.
+ * One table of what each area says for a failure. A lost connection, a change someone else made
+ * and an answer the app does not know read the same everywhere, in the one text of the kind;
+ * an area's own table says more only where the row here names another key: who may do it, what
+ * to check, where to go back to. Several tables word the same code, so the architecture check,
+ * which accepts a code any table words, would not notice a row gone from one of them.
+ * See docs/database.md, "Error codes".
  */
 
 import assert from 'node:assert/strict';
@@ -11,58 +13,75 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
-const mappers = await loadModule('tests/repository/shared/error-codes-modules.ts', 'error-codes');
+const m = await loadModule('tests/repository/shared/error-codes-modules.ts', 'error-codes');
 
 after(cleanupModules);
 
-const refusal = (code) => ({ code, message: 'Refused' });
+// A network failure, as the Supabase client reports it.
+const noAnswer = { message: 'TypeError: Failed to fetch', code: '' };
 
-// What a repository throws when the database refuses its request with `code`.
-async function refused(code, call) {
-  fakeSupabase([{ data: refusal(code), status: 400 }]);
+const failure = (problem) => (problem === 'no answer' ? noAnswer : { code: problem, message: 'Refused' });
+
+// What a repository throws when its request fails with `problem`.
+async function thrownBy(problem, call) {
+  fakeSupabase(
+    problem === 'no answer'
+      ? () => {
+          throw new TypeError('Failed to fetch');
+        }
+      : [{ data: failure(problem), status: 400 }],
+  );
   try {
     await call();
   } catch (error) {
     return error;
   }
-  return assert.fail('The request was not refused');
+  return assert.fail('The request did not fail');
 }
 
-// How each area words a refusal: through its mapper or its table of words, or, where the
-// table is the repository's own, by asking the repository while the database refuses.
-const worded = {
-  timeline: (code) => mappers.toDataError(refusal(code), mappers.timelineTexts),
-  history: (code) => mappers.toDataError(refusal(code), mappers.historyTexts),
-  tasks: (code) => mappers.toDataError(refusal(code), mappers.taskTexts),
-  notes: (code) => mappers.toDataError(refusal(code), mappers.noteTexts),
-  catalogue: (code) => mappers.toDataError(refusal(code), mappers.catalogueTexts),
-  mulch: (code) => mappers.toDataError(refusal(code), mappers.mulchTexts),
-  products: (code) => mappers.toDataError(refusal(code), mappers.productSaveTexts),
-  translations: (code) =>
-    refused(code, () =>
-      mappers.saveEntryTranslations({ entity: 'crop', entry_id: 'crop-a', source_version: 1 }, [
+const wordedBy = (texts) => (problem) => m.toDataError(failure(problem), texts);
+
+// How each area words a failure: by its table of words, or, where the table is the repository's
+// own, by asking the repository while the request fails.
+const areas = {
+  timeline: wordedBy(m.timelineTexts),
+  draftSave: wordedBy(m.draftSaveTexts),
+  history: wordedBy(m.historyTexts),
+  tasks: wordedBy(m.taskTexts),
+  noteLoad: wordedBy(m.noteLoadTexts),
+  noteSave: wordedBy(m.noteSaveTexts),
+  noteDelete: wordedBy(m.noteDeleteTexts),
+  fillLoad: wordedBy(m.fillLoadTexts),
+  fillSave: wordedBy(m.fillSaveTexts),
+  gardens: wordedBy(m.gardenTexts),
+  gardenDelete: wordedBy(m.gardenDeleteTexts),
+  gardenSettings: wordedBy(m.gardenSettingsTexts),
+  sharing: wordedBy(m.sharingTexts),
+  account: wordedBy(m.authTexts),
+  catalogue: wordedBy(m.catalogueTexts),
+  mulch: wordedBy(m.mulchTexts),
+  products: wordedBy(m.productSaveTexts),
+  removal: wordedBy(m.removalTexts('crop')),
+  translations: (problem) =>
+    thrownBy(problem, () =>
+      m.saveEntryTranslations({ entity: 'crop', entry_id: 'crop-a', source_version: 1 }, [
         { locale: 'it', fields: { name: 'Porro' } },
       ]),
     ),
-  transfer: (code) => refused(code, () => mappers.importCatalogue({ format: 'myco-catalogue', tables: {} })),
-  gardens: (code) => mappers.toDataError(refusal(code), mappers.gardenTexts),
-  gardenDelete: (code) => mappers.toDataError(refusal(code), mappers.gardenDeleteTexts),
-  gardenName: (code) => mappers.toDataError(refusal(code), mappers.gardenNameTexts),
-  gardenLocation: (code) => mappers.toDataError(refusal(code), mappers.gardenLocationTexts),
-  sharing: (code) => mappers.toDataError(refusal(code), mappers.sharingTexts),
+  transfer: (problem) => thrownBy(problem, () => m.importCatalogue({ format: 'myco-catalogue', tables: {} })),
 };
 
-// The message key an area gives a refusal: some give the error, some the key itself.
-const keyOf = async (area, code) => {
-  const result = await worded[area](code);
-  return typeof result === 'string' ? result : result.messageKey;
-};
+// The one text of each kind. XX000 is a code the app has no name for.
+const everywhere = { 'no answer': 'error.offline', 40001: 'error.conflict', XX000: 'error.unknown' };
 
-const cases = {
+const accessRemoved = { 42501: 'error.accessRemoved', P0002: 'error.accessRemoved' };
+
+// What each area says: the one text of the kind, and below it what the area's table says more.
+const expected = {
   timeline: {
-    40001: 'timeline.conflict',
-    42501: 'timeline.denied',
-    P0002: 'timeline.denied',
+    ...everywhere,
+    ...accessRemoved,
+    23505: 'timeline.activityPlanned',
     P4501: 'seedbed.balanceExceeded',
     P4503: 'history.bedConflict',
     22023: 'timeline.invalid',
@@ -70,41 +89,84 @@ const cases = {
     22003: 'timeline.invalid',
     '22P02': 'timeline.invalid',
   },
+  // What the person typed is still on screen.
+  draftSave: { ...everywhere, ...accessRemoved, 'no answer': 'error.offlineEditsKept' },
   history: {
-    40001: 'history.conflict',
-    42501: 'history.accessRemoved',
-    P0002: 'history.accessRemoved',
+    ...everywhere,
+    ...accessRemoved,
     P4501: 'seedbed.balanceExceeded',
     P4503: 'history.bedConflict',
+    P4522: 'timeline.workFutureDate',
     22023: 'history.invalid',
     23514: 'history.invalid',
   },
   tasks: {
-    40001: 'calendar.conflict',
-    42501: 'calendar.noAccess',
-    P0002: 'calendar.noAccess',
+    ...everywhere,
+    ...accessRemoved,
     P4503: 'history.bedConflict',
     22023: 'calendar.invalid',
     23514: 'calendar.invalid',
   },
-  notes: { 40001: 'notes.conflict', 42501: 'notes.unavailable' },
+  // A changed or deleted note says where to go back to; an answer without words says what did not work.
+  noteLoad: { ...everywhere, 40001: 'notes.conflict', 42501: 'error.accessRemoved', XX000: 'notes.loadFailed' },
+  noteSave: {
+    ...everywhere,
+    40001: 'notes.conflict',
+    42501: 'error.accessRemoved',
+    P0002: 'notes.deleted',
+    P4522: 'notes.invalidDate',
+    P4630: 'notes.targetUnavailable',
+    P4631: 'notes.imageExpired',
+    XX000: 'notes.saveFailed',
+    22023: 'notes.saveFailed',
+  },
+  noteDelete: { ...everywhere, 40001: 'notes.conflict', P0002: 'notes.deleted', XX000: 'notes.deleteFailed' },
+  fillLoad: { ...everywhere, XX000: 'composter.loadFailed', 42501: 'composter.loadFailed' },
+  fillSave: { ...everywhere, XX000: 'composter.saveFailed', 22023: 'composter.saveFailed' },
+  gardens: { ...everywhere, 42501: 'error.accessRemoved', 23514: 'editor.invalidStorage' },
+  // Who may do it.
+  gardenDelete: { ...everywhere, 42501: 'editor.deleteOwner', 23514: 'editor.invalidStorage' },
+  gardenSettings: { ...everywhere, 42501: 'editor.settingsOwner', P0002: 'editor.gardenGone' },
+  sharing: {
+    ...everywhere,
+    P0002: 'editor.unknownEmail',
+    22023: 'editor.ownerEmail',
+    42501: 'editor.sharingPermission',
+  },
+  // No one else edits an account: its service asks for another try.
+  account: {
+    ...everywhere,
+    40001: 'error.unknown',
+    invalid_credentials: 'auth.credentials',
+    same_password: 'auth.samePassword',
+  },
   catalogue: {
-    40001: 'translation.errorStale',
+    ...everywhere,
     42501: 'translation.errorAdmin',
+    P0002: 'translation.errorRemoved',
     23505: 'translation.errorDuplicate',
     23514: 'translation.errorFields',
     22003: 'translation.errorFields',
   },
   mulch: {
+    ...everywhere,
     42501: 'translation.errorAdmin',
     23505: 'mulch.duplicateMaterial',
     23514: 'mulch.invalidMaterial',
   },
-  // Any refusal without words of its own reads as a conflict.
-  products: { 23505: 'ground.invalid', 23514: 'ground.invalid', 42501: 'ground.conflict', 40001: 'ground.conflict' },
+  // A save no row answers, or a changed row: the entry changed or may no longer be edited.
+  products: {
+    ...everywhere,
+    40001: 'catalogue.saveConflict',
+    42501: 'translation.errorAdmin',
+    23505: 'ground.invalid',
+    23514: 'ground.invalid',
+  },
+  removal: { ...everywhere, 42501: 'catalogue.removalAdminOnly', 23503: 'catalogue.cropInUse' },
   translations: {
-    40001: 'translation.conflict',
+    ...everywhere,
     42501: 'translation.permission',
+    P0002: 'translation.errorRemoved',
     22023: 'translation.invalid',
     23514: 'translation.invalid',
     22003: 'translation.invalid',
@@ -112,65 +174,35 @@ const cases = {
   },
   // Any other refusal of a table constraint says the file's data is wrong.
   transfer: {
+    ...everywhere,
     42501: 'catalogueTransfer.errorAccess',
     55000: 'catalogueTransfer.errorDisabled',
     22023: 'catalogueTransfer.invalidFile',
     23503: 'catalogueTransfer.errorData',
     57014: 'catalogueTransfer.errorTimeout',
   },
-  gardens: { 42501: 'editor.permission', 23514: 'editor.invalidStorage' },
-  gardenDelete: { 40001: 'editor.deleteConflict', 42501: 'editor.deleteOwner', 23514: 'editor.invalidStorage' },
-  gardenName: { 40001: 'editor.gardenConflict', 42501: 'editor.settingsOwner', P0002: 'editor.gardenGone' },
-  gardenLocation: { 40001: 'editor.locationConflict', 42501: 'editor.settingsOwner', P0002: 'editor.gardenGone' },
-  sharing: { P0002: 'editor.unknownEmail', 22023: 'editor.ownerEmail', 42501: 'editor.sharingPermission' },
 };
 
-for (const [area, codes] of Object.entries(cases))
-  test(`${area} gives its own message for the codes other tables also map`, async () => {
-    for (const [code, key] of Object.entries(codes)) assert.equal(await keyOf(area, code), key, `${area} ${code}`);
+test('every area is in the table', () => assert.deepEqual(Object.keys(expected), Object.keys(areas)));
+
+for (const [area, rows] of Object.entries(expected))
+  test(`${area}: each failure reads as the table says`, async () => {
+    for (const [problem, key] of Object.entries(rows))
+      assert.equal((await areas[area](problem)).messageKey, key, `${area}, ${problem}`);
   });
 
-test('a timeline request refused as a duplicate reads as work already planned, not as a lost connection', async () =>
-  assert.equal(await keyOf('timeline', '23505'), 'timeline.activityPlanned'));
-
-test('a date after today reads as such in history and in notes', async () => {
-  assert.equal(await keyOf('history', 'P4522'), 'timeline.workFutureDate');
-  assert.equal(await keyOf('notes', 'P4522'), 'notes.invalidDate');
+test('no answer is offline and a stale version is a conflict, in every area', async () => {
+  for (const [area, worded] of Object.entries(areas)) {
+    assert.equal((await worded('no answer')).kind, 'offline', area);
+    assert.equal((await worded('40001')).kind, 'conflict', area);
+  }
 });
 
-test('a stale version is a conflict for every area that gives an error', async () => {
-  for (const area of ['timeline', 'history', 'tasks', 'catalogue', 'translations', 'transfer'])
-    assert.equal((await worded[area]('40001')).kind, 'conflict', area);
-});
-
-test('a timeline failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
-  const own = mappers.dataError('timeline.plannedActivityChanged');
-  const timeline = (problem) => mappers.toDataError(problem, mappers.timelineTexts);
+test('a failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
+  const own = m.dataError('timeline.plannedActivityChanged');
+  const timeline = (problem) => m.toDataError(problem, m.timelineTexts);
   assert.equal(timeline(own), own);
   const fault = timeline(new TypeError("Cannot read properties of undefined (reading 'id')"));
-  assert.equal(fault.messageKey, 'timeline.connection');
-  assert.equal(timeline(new Error('Answer lost')).messageKey, 'timeline.connection');
-});
-
-test('a catalogue entry removed by someone else reads as removed, apart from one that changed', async () => {
-  assert.equal(await keyOf('catalogue', 'P0002'), 'translation.errorRemoved');
-  assert.equal(await keyOf('translations', 'P0002'), 'translation.errorRemoved');
-});
-
-test('a bed record that overlaps the recorded garden reads as a bed conflict under its own code', async () => {
-  for (const area of ['timeline', 'history', 'tasks'])
-    assert.equal(await keyOf(area, 'P4503'), 'history.bedConflict', area);
-});
-
-test('a note someone deleted reads as deleted', async () =>
-  assert.equal(await keyOf('notes', 'P0002'), 'notes.deleted'));
-
-test('a catalogue transfer that gets no answer reads as a lost connection', async () => {
-  fakeSupabase(() => {
-    throw new TypeError('Failed to fetch');
-  });
-  await assert.rejects(mappers.importCatalogue({ format: 'myco-catalogue', tables: {} }), {
-    kind: 'offline',
-    messageKey: 'catalogueTransfer.errorConnection',
-  });
+  assert.equal(fault.messageKey, 'error.offline');
+  assert.equal(timeline(new Error('Answer lost')).messageKey, 'error.offline');
 });

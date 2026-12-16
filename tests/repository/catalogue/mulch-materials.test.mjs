@@ -78,7 +78,7 @@ test('validates before writing and reports duplicates, revoked access and confli
   fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.saveMulchType(row, row), /entry changed/);
   fakeSupabase(() => ({ data: { code: 'PGRST205' }, status: 404 }));
-  await assert.rejects(repository.loadMulchCatalogue('admin-a'), /Could not reach the mulch catalogue/);
+  await assert.rejects(repository.loadMulchCatalogue('admin-a'), /Something went wrong\. Try again\./);
 });
 
 test('removes mulch through the admin RPC with the loaded revision and reports failures', async () => {
@@ -88,8 +88,8 @@ test('removes mulch through the admin RPC with the loaded revision and reports f
   assert.deepEqual(requests[0].body, { p_entry_id: row.id, p_expected_version: row.version });
   for (const [code, message] of [
     ['42501', /Only catalogue administrators/],
-    ['40001', /changed or was already removed/],
-    ['unknown', /Could not remove/],
+    ['40001', /Someone changed this\. Reload and try again\./],
+    ['unknown', /Something went wrong\. Try again\./],
   ]) {
     fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repository.removeMulchType(row), message);

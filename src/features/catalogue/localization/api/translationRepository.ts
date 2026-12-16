@@ -19,14 +19,12 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
 
 const translationTexts: ErrorTexts = {
-  [errorCodes.rowChanged]: 'translation.conflict',
   [errorCodes.notFound]: 'translation.errorRemoved',
   [errorCodes.notAllowed]: 'translation.permission',
   [errorCodes.checkFailed]: 'translation.invalid',
   [errorCodes.invalidInput]: 'translation.invalid',
   [errorCodes.numberOutOfRange]: 'translation.invalid',
   [errorCodes.malformedValue]: 'translation.invalid',
-  offline: 'translation.connection',
 };
 
 export async function loadTranslations(userId: string): Promise<TranslationData> {

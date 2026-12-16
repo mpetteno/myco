@@ -183,6 +183,9 @@ else:
   `error` itself and never throws a plain `Error` or a bare object. The words
   of a failure are a table (`ErrorTexts`) beside the repository, in a
   `*Errors.ts` file, so a test stand-in words its failures with the same table.
+  The table holds only what the operation says differently: a lost connection,
+  a change someone else made and an unknown answer read the same everywhere
+  (see [Error codes](database.md#error-codes)).
   A screen shows the error as it was thrown, with `errorText`.
   `tests/repository/shared/offline.test.mjs` calls every exported function of
   every repository while no answer comes and expects an `offline` `DataError`;

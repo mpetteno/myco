@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { DataError, dataError, errorText, toDataError, validationError } = await loadModule(
+const { DataError, dataError, dataErrorOfKind, errorText, otherwise, toDataError, validationError } = await loadModule(
   'src/shared/errors/dataError.ts',
   'data-error',
 );
@@ -84,34 +84,47 @@ test('an HTTP status without a code gives its kind', () => {
 test('a DataError passes through unchanged', () => {
   const error = dataError('calendar.selectionStale');
   assert.equal(toDataError(error), error);
-  assert.equal(toDataError(error, { offline: 'editor.connection' }), error);
+  assert.equal(toDataError(error, { offline: 'error.offlineEditsKept' }), error);
 });
 
 test('the caller’s table words a failure by its code, else by its kind', () => {
   const texts = {
     P0002: 'editor.unknownEmail',
     invalid_credentials: 'auth.credentials',
-    conflict: 'editor.gardenConflict',
-    offline: 'editor.connection',
+    conflict: 'notes.conflict',
+    offline: 'error.offlineEditsKept',
   };
   const unknownEmail = toDataError({ code: 'P0002', message: 'No account' }, texts);
   assert.ok(unknownEmail instanceof DataError);
   assert.deepEqual([unknownEmail.kind, unknownEmail.messageKey], ['gone', 'editor.unknownEmail']);
   assert.match(unknownEmail.message, /^No confirmed account uses this email/, 'the message is the English text');
-  assert.equal(toDataError({ code: '40001' }, texts).messageKey, 'editor.gardenConflict');
-  assert.equal(toDataError({ code: '' }, texts).messageKey, 'editor.connection');
+  assert.equal(toDataError({ code: '40001' }, texts).messageKey, 'notes.conflict');
+  assert.equal(toDataError({ code: '' }, texts).messageKey, 'error.offlineEditsKept');
   // A code the app has no name for is a refusal once the call has words for it.
   const credentials = toDataError({ code: 'invalid_credentials', status: 400 }, texts);
   assert.deepEqual([credentials.kind, credentials.messageKey], ['refused', 'auth.credentials']);
-  // Without a table the error has its kind and no words of its own.
-  assert.equal(toDataError({ code: '40001' }).messageKey, undefined);
 });
 
-test('a failure the table has no words for reads as its lost connection', () => {
-  const texts = { 42501: 'editor.permission', offline: 'editor.connection' };
-  for (const code of ['P0002', 'PGRST301', '57014'])
-    assert.equal(toDataError({ code }, texts).messageKey, 'editor.connection', code);
+test('a failure the table has no words for reads as the one text of its kind', () => {
+  const texts = { 42501: 'editor.settingsOwner' };
+  assert.equal(toDataError({ code: '' }, texts).messageKey, 'error.offline');
+  assert.equal(toDataError({ code: '40001' }, texts).messageKey, 'error.conflict');
+  assert.equal(toDataError({ code: '40001' }).messageKey, 'error.conflict', 'without a table too');
+  // Only a lost connection and someone else’s change have a text of their own.
+  for (const code of ['P0002', 'PGRST301', '57014', 'XX000'])
+    assert.equal(toDataError({ code }, texts).messageKey, 'error.unknown', code);
   assert.equal(toDataError({ code: 'P0002' }, texts).kind, 'gone', 'the kind stays what the code says');
+  assert.equal(dataErrorOfKind('conflict').messageKey, 'error.conflict');
+  assert.equal(dataErrorOfKind('gone', { gone: 'error.accessRemoved' }).messageKey, 'error.accessRemoved');
+});
+
+test('otherwise words what is neither a lost connection nor a conflict, and later rows say more', () => {
+  const texts = { ...otherwise('notes.saveFailed'), 42501: 'error.accessRemoved' };
+  assert.equal(toDataError({ code: 'XX000' }, texts).messageKey, 'notes.saveFailed');
+  assert.equal(toDataError({ code: 'P0002' }, texts).messageKey, 'notes.saveFailed');
+  assert.equal(toDataError({ code: '42501' }, texts).messageKey, 'error.accessRemoved');
+  assert.equal(toDataError({ code: '' }, texts).messageKey, 'error.offline');
+  assert.equal(toDataError({ code: '40001' }, texts).messageKey, 'error.conflict');
 });
 
 test('the app’s own refusal carries its key, its values and its kind', () => {
@@ -122,7 +135,7 @@ test('the app’s own refusal carries its key, its values and its kind', () => {
     ['refused', 'planting.validation.minimum', { minimum: 30 }],
   );
   assert.match(refused.message, /30/, 'the message is the English text, for logs');
-  assert.equal(dataError('ground.conflict', { kind: 'conflict' }).kind, 'conflict');
+  assert.equal(dataError('catalogue.saveConflict', { kind: 'conflict' }).kind, 'conflict');
 });
 
 test('a check worded with a translator becomes an invalid error with the key that worded it', () => {
@@ -142,7 +155,7 @@ test('errorText words anything that was thrown', () => {
     errorText(dataError('planting.validation.minimum', { values: { minimum: 30 } }), t),
     'planting.validation.minimum {"minimum":30}',
   );
-  assert.equal(errorText(toDataError({ code: '42501' }, { 42501: 'editor.permission' }), t), 'editor.permission');
+  assert.equal(errorText(toDataError({ code: '42501' }, { 42501: 'editor.settingsOwner' }), t), 'editor.settingsOwner');
   // Stage 2's rule: what is not the app's error and has no code reads as a lost connection.
   assert.equal(errorText(new Error('Fixture: a fault in a hook'), t), 'error.offline');
   assert.equal(errorText({ message: 'TypeError: Failed to fetch', code: '' }, t), 'error.offline');

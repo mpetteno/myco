@@ -37,7 +37,7 @@ test('a refused read of the notes is the app error, in the words of the notes', 
   fakeSupabase([{ data: { code: '42501', message: 'denied' }, status: 403 }]);
   await assert.rejects(repository.listNotes('garden-1', {}), (error) => {
     assert.equal(error.kind, 'denied');
-    assert.equal(error.messageKey, 'notes.unavailable');
+    assert.equal(error.messageKey, 'error.accessRemoved');
     return true;
   });
   fakeSupabase(() => {
@@ -45,8 +45,7 @@ test('a refused read of the notes is the app error, in the words of the notes', 
   });
   await assert.rejects(repository.listNotes('garden-1', {}), (error) => {
     assert.equal(error.kind, 'offline');
-    // No words of its own: the screen says the notes did not load.
-    assert.equal(error.messageKey, undefined);
+    assert.equal(error.messageKey, 'error.offline');
     return true;
   });
 });

@@ -36,7 +36,7 @@ test('a composter that fails to save keeps the form as typed and says why', asyn
   f().failing('saveComposter');
   const records = f().historyEvents.length;
   await act(async () => composterForm().requestSubmit());
-  assert.match(alerts(), /Could not reach layout history/);
+  assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
   assert.equal(document.getElementById('composter-side').value, '100');
   assert.equal(f().historyEvents.length, records);
 });
@@ -44,9 +44,12 @@ test('a composter that fails to save keeps the form as typed and says why', asyn
 test('a fill level that fails to save stays chosen and says it was not saved', async () => {
   await openBin();
   await change(document.getElementById('composter-fill-level'), '60');
-  f().failing('saveFillReading');
+  f().failing('saveFillReading', { message: 'Refused', code: 'XX000' });
   await click('Save fill level');
   assert.match(alerts(), /Could not save the fill level/);
+  f().failing('saveFillReading');
+  await click('Save fill level');
+  assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
   assert.equal(document.getElementById('composter-fill-level').value, '60');
   assert.equal(f().fillReadings?.length ?? 0, 0);
 });
@@ -56,6 +59,6 @@ test('a fill level refused because the readings changed asks for a refresh', asy
   await change(document.getElementById('composter-fill-level'), '60');
   f().failing('saveFillReading', { message: 'Refused', code: '40001' });
   await click('Save fill level');
-  assert.match(alerts(), /The fill level or recorded layout changed/);
+  assert.match(alerts(), /Someone changed this\. Reload and try again\./);
   assert.equal(document.getElementById('composter-fill-level').value, '60');
 });

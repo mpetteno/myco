@@ -108,7 +108,7 @@ test('garden Notes retains the draft and retries the same image after an upload 
   await selectFile(new File(['photo'], 'tomato.png', { type: 'image/png' }));
   assert.ok(currentForm().querySelector('img'));
   await submit();
-  assert.match(currentForm().textContent, /Could not save/);
+  assert.match(currentForm().textContent, /Could not upload the photo\. Try again\./);
   assert.equal(currentForm().querySelector('textarea').value, 'First tomato');
   assert.equal(f().noteWrites, undefined);
   await submit();

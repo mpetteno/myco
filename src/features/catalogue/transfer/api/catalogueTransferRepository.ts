@@ -16,7 +16,6 @@ const transferTexts: ErrorTexts = {
   [errorCodes.importDisabled]: 'catalogueTransfer.errorDisabled',
   [errorCodes.invalidInput]: 'catalogueTransfer.invalidFile',
   [errorCodes.timedOut]: 'catalogueTransfer.errorTimeout',
-  offline: 'catalogueTransfer.errorConnection',
 };
 
 export const exportCatalogue = (): Promise<CatalogueExport> => run<CatalogueExport>(call('export_catalogue'));

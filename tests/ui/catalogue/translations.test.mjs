@@ -302,7 +302,10 @@ test('failed and pending field-language saves retain both drafts, block duplicat
   fixture.error = { code: '40001' };
   await act(async () => finish());
   assert.equal(element('translation-name').value, 'Carota draft');
-  assert.match(document.querySelector('dialog').textContent, /La voce o la traduzione è cambiata/);
+  assert.match(
+    document.querySelector('dialog').textContent,
+    /Qualcuno ha modificato questo elemento\. Ricarica e riprova\./,
+  );
   assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carota');
   fixture.error = null;
   fixture.gate = null;
@@ -351,10 +354,7 @@ test('readers can view field languages without write controls; a failed load lea
   fixture.loadError = { code: 'PGRST205' };
   await render('it', { provider: { initial: undefined } });
   await openName();
-  assert.match(
-    document.querySelector('dialog').textContent,
-    /Impossibile caricare o salvare le traduzioni del catalogo/,
-  );
+  assert.match(document.querySelector('dialog').textContent, /Qualcosa è andato storto\. Riprova\./);
   assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carrot');
   assert.equal(fixture.calls.length, 0);
 });

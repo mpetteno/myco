@@ -259,28 +259,52 @@ activity will make; completing it applies them to the latest record with
 Functions raise standard codes for common cases and `P45xx`/`P46xx` for cases
 the app explains with a specific message.
 
-| Code | Meaning |
-| --- | --- |
-| `42501` | Not yours: not signed in, not a member, not the owner or not an administrator, or an id that belongs to another garden |
-| `40001` | The row changed since the user loaded it |
-| `22023`, `23514` | Invalid input or document, or a request id used for another request |
-| `P0002` | Gone: no such row in this garden, or a catalogue entry someone removed. Deleting a row that is gone succeeds quietly instead |
-| `P4501`, `P4502` | Seedbed balance exceeded; seedbed quantities invalid (a bad title, note or request id is `22023`) |
-| `P4503` | A bed record conflicts with the recorded garden on that date |
-| `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |
-| `P4514` | This draft version has already been recorded |
-| `P4515`–`P4519` | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
-| `P4522` | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future` |
-| `P4523`, `P4524` | Draft has open activities; draft is closed |
-| `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
-| `P4630`, `P4631` | Note target unavailable; photo upload expired |
+| Code | Kind | Meaning |
+| --- | --- | --- |
+| `42501` | denied | Not yours: not signed in, not a member, not the owner or not an administrator, or an id that belongs to another garden |
+| `40001` | conflict | The row changed since the user loaded it |
+| `P0002` | gone | No such row in this garden, or a catalogue entry someone removed. Deleting a row that is gone succeeds quietly instead |
+| `22023`, `23514` | invalid | Invalid input or document, or a request id used for another request |
+| `22003`, `22001`, `22P02` | invalid | A number out of range, a text too long, a value in the wrong form |
+| `23505` | refused | A duplicate: a name the catalogue already has, or work already planned |
+| `23503` | refused | Other rows still use this one, such as a catalogue entry in use, or it points to a row that is gone |
+| `55000` | refused | The catalogue import is switched off in this environment |
+| `57014` | refused | The statement ran past its time limit, as a catalogue import that is too large does |
+| `P4501`, `P4502` | refused | Seedbed balance exceeded; seedbed quantities invalid (a bad title, note or request id is `22023`) |
+| `P4503` | refused | A bed record conflicts with the recorded garden on that date |
+| `P4510`–`P4513` | refused | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |
+| `P4514` | refused | This draft version has already been recorded |
+| `P4515`–`P4519` | refused | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
+| `P4522` | refused | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future` |
+| `P4523`, `P4524` | refused | Draft has open activities; draft is closed |
+| `P4525`, `P4526` | refused | Transplant positions or counts invalid; a transplant is already scheduled for that date |
+| `P4630`, `P4631` | refused | Note target unavailable; photo upload expired |
 
 The app names each code once, in `src/shared/supabase/errorCodes.ts`, and gives
-each name a kind there: denied, gone, conflict, invalid or refused. A failure
-without a code is offline, and a code without a name is unknown. A repository
-maps the names to messages in one table and builds the failure with
-`toDataError` from `src/shared/errors/dataError.ts`, which takes the table's
-words by code, else by kind. When a migration
+each name its kind there. A failure without a code takes its kind from the
+answer's HTTP status; with no answer at all it is offline. A code without a
+name is unknown. A repository builds the failure with `toDataError` from
+`src/shared/errors/dataError.ts`, which words it from the operation's table
+(`ErrorTexts`), by code, else by kind.
+
+Three kinds read the same on every screen, so no table words them: a lost
+connection (`error.offline`), a change someone else made (`error.conflict`)
+and an answer the app has no words for (`error.unknown`). A table holds only
+what its operation says differently: who may do it ("Only the garden owner
+can…"), what to check, or where to go back to. The few that differ on purpose:
+
+- A garden's requests say `error.accessRemoved` when the person may no longer
+  read or change the garden.
+- Saving a draft or its plan says `error.offlineEditsKept`: the same lost
+  connection, and that the edits are still on screen.
+- A catalogue save that no row answers says `catalogue.saveConflict`: the
+  entry changed, or the person may no longer edit it.
+- Notes and fill levels name what did not work ("Could not save the note")
+  for a failure without other words: their tables start with
+  `otherwise(key)`.
+
+`tests/repository/shared/error-codes.test.mjs` holds one table of what every
+area says for each failure. When a migration
 raises a new `P4xxx` code, add its name and a message for it:
 `tests/architecture/error-codes.test.mjs` fails until both exist and the name has
 a kind, and whenever a

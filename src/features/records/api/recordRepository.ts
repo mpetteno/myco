@@ -10,7 +10,7 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot, RecordKind } from '@/domain/records/gardenHistory';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { dataError } from '@/shared/errors/dataError';
+import { dataError, dataErrorOfKind } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, readOne } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
@@ -50,7 +50,7 @@ export function recordFromRow(row: Row): GardenEvent {
 /** A record row carries the whole garden as it stood after the record: its scene. */
 export function recordWithSceneFromRow(value: unknown): GardenEventSnapshot {
   const row = rowOf(value);
-  if (row.deleted_at) throw dataError('history.accessRemoved');
+  if (row.deleted_at) throw dataErrorOfKind('gone', historyTexts);
   const document = row.scene;
   if (!isScene(document)) throw dataError('history.invalidLayout');
   return { ...recordFromRow(row), document };
@@ -65,7 +65,7 @@ export async function loadRecord(gardenId: string, id: string): Promise<GardenEv
       .eq('id', id)
       .is('deleted_at', null)
       .maybeSingle(),
-    { ...historyTexts, gone: 'history.accessRemoved' },
+    historyTexts,
   );
   return recordWithSceneFromRow(row);
 }
@@ -74,7 +74,7 @@ export async function loadRecord(gardenId: string, id: string): Promise<GardenEv
 export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot[]> {
   const client = getSupabaseClient();
   const garden = await dataOf(client.from('gardens').select('id').eq('id', gardenId).maybeSingle(), historyTexts);
-  if (!garden) throw dataError('history.accessRemoved');
+  if (!garden) throw dataErrorOfKind('gone', historyTexts);
   const rows = await readAllAfter(
     'record_order',
     (after, limit) =>

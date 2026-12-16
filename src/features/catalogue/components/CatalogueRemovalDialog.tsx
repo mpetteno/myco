@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { DataError } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -36,9 +36,7 @@ export function CatalogueRemovalDialog({
       await onRemove();
       onRemoved();
     } catch (problem) {
-      setError(
-        problem instanceof DataError && problem.messageKey ? t(problem.messageKey) : t('catalogue.removalFailed'),
-      );
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setPending(false);

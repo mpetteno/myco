@@ -112,11 +112,11 @@ test('garden save failures display the active language without changing or retry
   await openBed(bed, { locale: 'it' });
   globalThis.__fixture.failing('saveGarden', { code: '42501' });
   await click('Aggiungi area');
-  assert.match(document.body.textContent, /Questa versione non è disponibile oppure il tuo accesso è stato rimosso/);
+  assert.match(document.body.textContent, /Non è più disponibile oppure il tuo accesso all’orto è stato rimosso\./);
   assert.match(document.body.textContent, /Le modifiche attuali non sono salvate/);
   const saved = structuredClone(globalThis.__fixture.saves);
   await renderEditorLocale('en');
-  assert.match(document.body.textContent, /This garden version is unavailable, or your access was removed/);
+  assert.match(document.body.textContent, /This is no longer available, or your access to the garden was removed\./);
   assert.deepEqual(globalThis.__fixture.saves, saved);
 });
 

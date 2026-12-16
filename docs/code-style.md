@@ -398,8 +398,11 @@ Beside these:
   only `DataError`. It does not read the client's `error` and does not throw
   a plain `Error` or a bare object. A screen shows what was thrown with
   `errorText`, and asks the error's `kind`, never its message key, when it
-  must act on a failure. See
-  [Backend boundary](architecture.md#backend-boundary).
+  must act on a failure. A lost connection, a change someone else made and an
+  unknown answer have one text each: a table of words adds a row only to say
+  more than that text does. See
+  [Backend boundary](architecture.md#backend-boundary) and
+  [Error codes](database.md#error-codes).
   [`backend-boundary.test.mjs`, `offline.test.mjs`]
 - **Colours.** A colour written as a number lives in
   `shared/theme/canvasPalette.ts`. A class list that sets a colour and is

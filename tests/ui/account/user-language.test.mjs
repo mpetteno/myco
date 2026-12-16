@@ -225,6 +225,6 @@ test('language persistence rejects signed-out or switched users and unsupported 
   await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'fr'), { kind: 'invalid' });
   assert.equal(fixture.updates.length, 0);
   fixture.sessionError = Error('Session unavailable');
-  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'it'), /Unable to reach the account service/);
+  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'it'), /Could not connect\. Check your connection/);
   assert.equal(fixture.updates.length, 0);
 });
