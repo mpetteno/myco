@@ -130,3 +130,33 @@ test("completing work sends the browser's time zone", async () => {
   await repository.completePlan(planned(), details, 'request-2');
   assert.equal(requests[0].body.p_time_zone, browserZone);
 });
+
+test(
+  'a review is one request, and says whether its draft version is recorded',
+  { todo: 'red: functions return what callers need (Stage 4)' },
+  async () => {
+    const answer = { base: {}, baseId: 'record-7', baseVersion: 2, proposals: [], related: [], recorded: true };
+    const { requests } = fakeSupabase([{ data: { ...answer, transplantReservations: [] } }]);
+    const result = await repository.reviewDraftActivities(source);
+    assert.equal(requests.length, 1);
+    assert.equal(result.recorded, true);
+  },
+);
+
+test(
+  'completing or recording work reads the activity from an answer that also carries its record',
+  { todo: 'red: functions return what callers need (Stage 4)' },
+  async () => {
+    const record = { id: 'record-8', version: 1 };
+    fakeSupabase([
+      { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
+      { data: { activity: row({ activity_type: 'layout', status: 'completed' }), record } },
+    ]);
+    const completed = await repository.completePlan(planned(), details, 'request-2');
+    assert.equal(completed.id, 'activity-1');
+    assert.equal(completed.status, 'completed');
+    const recorded = await repository.recordDraftActivity({ source, review }, { row: {}, details }, 'request-3');
+    assert.equal(recorded.activityType, 'layout');
+    assert.equal(recorded.status, 'completed');
+  },
+);

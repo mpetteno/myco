@@ -1651,3 +1651,54 @@ test('green manure cutting leaves history intact if the area has no layer capaci
   );
   assert.equal((await review(draft)).related.find((task) => task.id === cut.id).status, 'planned');
 });
+
+test(
+  'the review says whether its draft version is recorded, and completed work comes back with its record',
+  { todo: 'red: functions return what callers need (Stage 4)' },
+  async () => {
+    const garden = await createGarden(layout([neighbour]));
+    const draft = await save(garden, layout([neighbour, cropArea]));
+    const info = await review(draft);
+    assert.equal(info.recorded, false);
+    const call = async (sql, values) => (await one(`select public.${sql} as result`, values)).result;
+    const recordValues = [
+      garden,
+      draft.id,
+      draft.version,
+      info.baseId,
+      info.baseVersion,
+      id(),
+      work('layout', '', areaScope),
+      '2026-03-02',
+    ];
+    const recordRow = () => call("record_garden_activity($1,$2,$3,'UTC',$4,$5,$6,$7,$8,'',true,null)", recordValues);
+    const prepared = await recordRow();
+    assert.equal(prepared.activity.status, 'completed');
+    assert.equal(prepared.record.id, prepared.activity.completion_record_id);
+    assert.deepEqual(
+      prepared.record.scene,
+      (await one('select scene from public.garden_records where id=$1', [prepared.record.id])).scene,
+    );
+    assert.deepEqual(await recordRow(), prepared);
+
+    const [care] = await schedule(draft, await review(draft), [work('care')]);
+    const request = id();
+    const complete = () =>
+      call("complete_garden_activity($1,$2,$3,$4,$5,'UTC','',true)", [
+        garden,
+        care.id,
+        care.version,
+        request,
+        plantingDate,
+      ]);
+    const logged = await complete();
+    assert.equal(logged.activity.id, care.id);
+    assert.equal(logged.activity.status, 'completed');
+    assert.equal(logged.record, null);
+    assert.deepEqual(await complete(), logged);
+
+    const whole = await save(garden, layout([neighbour, cropArea]));
+    await record(whole, plantingDate);
+    assert.equal((await review(whole)).recorded, true);
+  },
+);
