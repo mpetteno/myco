@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import { createLeaveGuards, nextGuard } from './leaveGuards';
+import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
 import { type Destination, WorkspaceNavigationContext } from './workspaceNavigationContext';
 
@@ -28,7 +28,8 @@ export function WorkspaceNavigation({
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
   const applyingIntent = useRef(false);
-  const [intent, setIntent] = useState<{ action: () => void }>();
+  // What the person asked to do. The forms inside `within` are asked about first; without it, all of them.
+  const [intent, setIntent] = useState<{ action: () => void; within?: Element | null }>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // The forms already saved or discarded while this leave is asked, by guard key.
@@ -37,7 +38,7 @@ export function WorkspaceNavigation({
   // The prompt follows the guards while it is open. The rest of the time a form registers
   // without the workspace rendering again.
   const registered = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.list);
-  const guard = nextGuard(registered, answered);
+  const guard = nextGuard(askedGuards(registered, intent?.within), answered);
   const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
     signOutChecks.current.push(callback);
     return () => {
@@ -53,11 +54,11 @@ export function WorkspaceNavigation({
     return null;
   }
   const request = useCallback(
-    (action: () => void) => {
-      if (guards.active() && !applyingIntent.current) {
+    (action: () => void, within?: Element | null) => {
+      if (askedGuards(guards.list(), within).length && !applyingIntent.current) {
         setError('');
         setAnswered(noneAnswered);
-        setIntent({ action });
+        setIntent({ action, within });
       } else action();
     },
     [guards],
@@ -73,7 +74,7 @@ export function WorkspaceNavigation({
   }, [destination]);
   // Saves or discards the form asked about, then asks about the next one, or leaves when none is left.
   async function leave({ save }: { save: boolean }) {
-    const guard = nextGuard(guards.list(), answered);
+    const guard = nextGuard(askedGuards(guards.list(), intent?.within), answered);
     if (!intent || saving || guard?.pending || (save && guard?.saveUnavailable)) return;
     setSaving(true);
     setError('');
@@ -84,7 +85,7 @@ export function WorkspaceNavigation({
       }
       if (!save) guard?.discard();
       const nowAnswered = guard ? new Set(answered).add(guard.key) : answered;
-      if (nextGuard(guards.list(), nowAnswered)) {
+      if (nextGuard(askedGuards(guards.list(), intent.within), nowAnswered)) {
         setAnswered(nowAnswered);
         return;
       }
@@ -113,6 +114,7 @@ export function WorkspaceNavigation({
             onNavigate(next);
           }),
         request,
+        changedWithin: (within) => !!within && askedGuards(guards.list(), within).length > 0,
         register: guards.register,
         suspended: !!intent,
         registerBeforeSignOut,

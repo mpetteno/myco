@@ -298,6 +298,14 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   focus goes to the first field in error. Only what no single field explains
   is an `ErrorText` beside the button. [`fields.test.mjs`,
   `date-field.test.mjs`]
+- A form that can lose what was typed registers its changes with
+  `useFormLeave` (`shared/navigation/workspaceNavigationContext.ts`) and
+  puts the ref it returns on its `<form>`. Leaving the screen then asks to
+  save, discard or stay, and so does the `Sheet` the form is drawn in when
+  it is closed by Escape, a press outside, its X or the phone's back arrow.
+  A sheet asks only about the forms inside it, and closes at once when none
+  has changes. A form's own Cancel button closes without asking: the person
+  chose it. [`sheet-leave.test.mjs`]
 - A button that shows only an icon is the kit's `IconButton`: its `label`
   is required, and is the name a screen reader says and the tooltip. A
   button whose action takes time gets `busy` while it runs and a

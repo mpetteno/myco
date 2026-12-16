@@ -8,6 +8,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
@@ -17,6 +18,9 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { GardenLocationFields } from './GardenLocationFields';
 
+// The text fields before anything is typed.
+const blankFields = { name: '', width: '', length: '' };
+
 // What is wrong, by the field it is shown under; `form` is for what no single field explains.
 type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
 
@@ -25,12 +29,15 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   'use no memo';
   const { t } = useI18n();
   const [location, setLocation] = useState<GardenLocation>();
-  const [name, setName] = useState('');
-  const [width, setWidth] = useState('');
-  const [length, setLength] = useState('');
+  const [{ name, width, length }, setFields] = useState(blankFields);
+  // How often the form was discarded. The location fields keep their own text, so they start again with it.
+  const [discards, setDiscards] = useState(0);
   const [pending, setPending] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
-  const { form, refuse } = useInvalidFocus();
+  // Leaving the form with something typed, or closing the sheet it is in, asks first.
+  const dirty = pending || !!(name || width || length || location);
+  const leave = useFormLeave({ dirty, pending, submit, discard });
+  const { form, refuse } = useInvalidFocus(leave);
   const busy = useRef(false);
   // One id for every press until a garden is made, so a retry after a lost answer cannot make a second one.
   const gardenId = useRef(crypto.randomUUID());
@@ -39,9 +46,16 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   const failedFields = useRef<string>(undefined),
     warnedFields = useRef<string>(undefined);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function discard() {
+    setFields(blankFields);
+    setLocation(undefined);
+    setProblems({});
+    setDiscards((count) => count + 1);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) return false;
     const widthCm = parseDimensionCm(width),
       lengthCm = parseDimensionCm(length);
     if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {
@@ -52,14 +66,14 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         region: validGardenLocation(location) ? undefined : t('location.required'),
       });
       refuse();
-      return;
+      return false;
     }
     const document = { name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location };
     const fields = JSON.stringify(document);
     if (failedFields.current !== undefined && fields !== failedFields.current && fields !== warnedFields.current) {
       warnedFields.current = fields;
       setProblems({ form: t('workspace.gardenMayExist') });
-      return;
+      return false;
     }
     busy.current = true;
     setPending(true);
@@ -68,9 +82,11 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       await onCreate(document, gardenId.current);
       gardenId.current = crypto.randomUUID();
       failedFields.current = warnedFields.current = undefined;
+      return true;
     } catch (problem) {
       failedFields.current ??= fields;
       setProblems({ form: errorText(problem, t) });
+      return false;
     } finally {
       busy.current = false;
       setPending(false);
@@ -87,7 +103,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         disabled={pending}
         value={name}
         error={problems.name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => setFields((fields) => ({ ...fields, name: event.target.value }))}
       />
       <NumberField
         id="new-garden-width"
@@ -98,7 +114,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         disabled={pending}
         value={width}
         error={problems.width}
-        onChange={(event) => setWidth(event.target.value)}
+        onChange={(event) => setFields((fields) => ({ ...fields, width: event.target.value }))}
       />
       <NumberField
         id="new-garden-length"
@@ -109,9 +125,15 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         disabled={pending}
         value={length}
         error={problems.length}
-        onChange={(event) => setLength(event.target.value)}
+        onChange={(event) => setFields((fields) => ({ ...fields, length: event.target.value }))}
       />
-      <GardenLocationFields value={location} onChange={setLocation} disabled={pending} error={problems.region} />
+      <GardenLocationFields
+        key={discards}
+        value={location}
+        onChange={setLocation}
+        disabled={pending}
+        error={problems.region}
+      />
       <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
         <ErrorText role="alert">{problems.form}</ErrorText>

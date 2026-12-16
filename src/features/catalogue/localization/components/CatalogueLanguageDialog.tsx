@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import { type LanguageFormHandle, LanguageForm } from './LanguageForm';
+import { LanguageForm } from './LanguageForm';
 
 // What the dialog shows: a hint to save first, a failed read, a missing entry, the form or nothing yet.
 type DialogView = 'saveFirst' | 'failed' | 'unavailable' | 'form' | 'waiting';
@@ -31,7 +31,6 @@ export function CatalogueLanguageDialog({
     state = useCatalogueTranslations();
   const [revision, setRevision] = useState(0),
     [pending, setPending] = useState(false);
-  const bridge = useRef<LanguageFormHandle>(null);
   // The form starts over on what was read: its fields are a copy of the translations it opened with.
   async function reload() {
     await state.refresh();
@@ -45,7 +44,7 @@ export function CatalogueLanguageDialog({
     <Sheet
       title={t('language.dialog')}
       dismissible={!pending}
-      onClose={() => (bridge.current ? bridge.current.close() : onClose())}
+      onClose={onClose}
       phone={{ full: true, onNavigateAway: onClose }}
     >
       {view === 'saveFirst' && <p>{t('language.saveFirst')}</p>}
@@ -65,7 +64,6 @@ export function CatalogueLanguageDialog({
           initialField={field}
           readOnly={readOnly || !!sourceChanged}
           sourceChanged={!!sourceChanged}
-          bridge={bridge}
           onClose={onClose}
           onReload={reload}
           onPending={setPending}

@@ -1,5 +1,5 @@
-import { useImperativeHandle, useState } from 'react';
-import type { FormEvent, Ref } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 
 import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
 import type { ContentLanguage, TranslationEntry } from '@/domain/catalogue/catalogueTranslation';
@@ -14,14 +14,11 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 import { LanguageField } from './LanguageField';
 
-export type LanguageFormHandle = { close: () => void };
-
 export function LanguageForm({
   entry,
   initialField,
   readOnly,
   sourceChanged,
-  bridge,
   onClose,
   onReload,
   onPending,
@@ -30,7 +27,6 @@ export function LanguageForm({
   initialField: string;
   readOnly: boolean;
   sourceChanged: boolean;
-  bridge: Ref<LanguageFormHandle>;
   onClose: () => void;
   onReload: () => Promise<void>;
   onPending: (pending: boolean) => void;
@@ -43,13 +39,6 @@ export function LanguageForm({
   const [confirm, setConfirm] = useState(false);
   const draft = useLanguageDraft({ entry, readOnly, onPending });
   const { fields, baseline, original, pending, error, dirty, submit } = draft;
-  useImperativeHandle(bridge, () => ({
-    close: () => {
-      if (pending) return;
-      if (dirty) setConfirm(true);
-      else onClose();
-    },
-  }));
   return (
     <>
       <div hidden={confirm} inert={confirm}>

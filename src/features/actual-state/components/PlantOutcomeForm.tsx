@@ -69,7 +69,7 @@ export function PlantOutcomeForm({
   const today = dayKey();
   // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
   const dirty = saving || !blankFields(fields, today);
-  const form = useFormLeave({ dirty, pending: saving, submit: save, discard: onClose });
+  const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });
   const label = t(outcomeActionLabels[kind]);
 
   async function save() {
@@ -202,6 +202,15 @@ function outcomeGroups(
 }
 
 // Fields as a new form has them: today's date, no comment and no weight.
+// Discards the form: empties the fields, which outlive the sheet and would come back at the next
+// opening, then closes it.
+function discarding(onFields: (fields: OutcomeFields) => void, onClose: () => void): () => void {
+  return () => {
+    onFields({ date: dayKey(), notes: '', weights: {} });
+    onClose();
+  };
+}
+
 function blankFields({ date, notes, weights }: OutcomeFields, today: string): boolean {
   return date === today && !notes.trim() && Object.values(weights).every((weight) => !weight.trim());
 }

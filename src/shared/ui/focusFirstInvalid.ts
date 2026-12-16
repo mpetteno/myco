@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
+type InvalidFocus = { form: RefObject<HTMLFormElement | null>; refuse: () => void };
+
 /** Focuses the first field of the form that the browser or the app marks invalid, if any. */
 export function focusFirstInvalid(form: HTMLFormElement | null): void {
   for (const element of form?.elements ?? []) {
@@ -23,13 +25,14 @@ export function focusFirstInvalid(form: HTMLFormElement | null): void {
 /**
  * For a form that gives its fields their errors: `form` is the form's ref, and `refuse`,
  * called when a submit is refused, focuses the first invalid field once the errors of that
- * submit are drawn.
+ * submit are drawn. A form that already has a ref, as from `useFormLeave`, passes it.
  */
-export function useInvalidFocus(): { form: RefObject<HTMLFormElement | null>; refuse: () => void } {
-  const form = useRef<HTMLFormElement>(null);
+export function useInvalidFocus(given?: RefObject<HTMLFormElement | null>): InvalidFocus {
+  const own = useRef<HTMLFormElement>(null);
+  const form = given ?? own;
   const [refusals, setRefusals] = useState(0);
   useEffect(() => {
     if (refusals) focusFirstInvalid(form.current);
-  }, [refusals]);
+  }, [refusals, form]);
   return { form, refuse: () => setRefusals((count) => count + 1) };
 }

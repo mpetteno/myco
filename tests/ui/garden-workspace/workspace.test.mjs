@@ -33,6 +33,7 @@ import {
   latestRecorded,
   move,
   open,
+  openDialogs,
   openPageAlone,
   planDay,
   planRows,
@@ -614,7 +615,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   assert.equal(button('Select plants'), undefined);
 });
 
-test('values brought back by reopening the harvest form still ask before leaving', async () => {
+test('the harvest form with a comment asks before the page is left and before its sheet closes', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
   await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
@@ -626,12 +627,14 @@ test('values brought back by reopening the harvest form still ask before leaving
   await click('Mark harvested');
   const comment = () => currentForm().querySelector('textarea');
   await change(comment(), 'Picked early');
-  await click('Close');
-  await click('Mark harvested');
-  assert.equal(comment().value, 'Picked early', 'reopening brings the comment back');
   const leaving = new window.Event('beforeunload', { cancelable: true });
   window.dispatchEvent(leaving);
   assert.equal(leaving.defaultPrevented, true, 'leaving asks first');
+  // The fields outlive the sheet, so its X asks too: closing it would only hide them.
+  await click('Close');
+  assert.equal(openDialogs().at(-1), 'Unsaved changes');
+  await click('Stay');
+  assert.equal(comment().value, 'Picked early');
 });
 
 test('after a save refused for good, discarding changes leaves for the gardens still available', async () => {

@@ -68,23 +68,19 @@ async function openOutcomeForm() {
   await click('Mark dead');
 }
 
-test(
-  'Escape in the record dialog with a changed day asks before it closes',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async (t) => {
-    await openRecordDialog(t);
-    await change(field('Date'), '2026-02-03');
-    await escape();
-    assert.deepEqual(openDialogs(), ['Record done', prompt]);
-    await click('Stay');
-    assert.deepEqual(openDialogs(), ['Record done']);
-    assert.equal(field('Date').value, '2026-02-03');
+test('Escape in the record dialog with a changed day asks before it closes', async (t) => {
+  await openRecordDialog(t);
+  await change(field('Date'), '2026-02-03');
+  await escape();
+  assert.deepEqual(openDialogs(), ['Record done', prompt]);
+  await click('Stay');
+  assert.deepEqual(openDialogs(), ['Record done']);
+  assert.equal(field('Date').value, '2026-02-03');
 
-    await escape();
-    await click('Discard and leave');
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+  await escape();
+  await click('Discard and leave');
+  assert.deepEqual(openDialogs(), []);
+});
 
 test('a sheet whose form has no changes closes on Escape, and Cancel closes a changed one at once', async (t) => {
   await openRecordDialog(t);
@@ -97,118 +93,94 @@ test('a sheet whose form has no changes closes on Escape, and Cancel closes a ch
   assert.deepEqual(openDialogs(), []);
 });
 
-test(
-  'a press outside the record dialog and its X ask too',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async (t) => {
-    await openRecordDialog(t);
-    await change(field('Date'), '2026-02-03');
-    await pressOutside();
-    assert.deepEqual(openDialogs(), ['Record done', prompt]);
-    await click('Stay');
-    await click('Close');
-    assert.deepEqual(openDialogs(), ['Record done', prompt]);
-  },
-);
+test('a press outside the record dialog and its X ask too', async (t) => {
+  await openRecordDialog(t);
+  await change(field('Date'), '2026-02-03');
+  await pressOutside();
+  assert.deepEqual(openDialogs(), ['Record done', prompt]);
+  await click('Stay');
+  await click('Close');
+  assert.deepEqual(openDialogs(), ['Record done', prompt]);
+});
 
-test(
-  'a sheet the browser closes on a second Escape opens again and asks',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async (t) => {
-    await openRecordDialog(t);
-    await change(field('Date'), '2026-02-03');
-    const sheet = document.querySelector('dialog[open]');
-    // What Chromium does on a second Escape, even though the sheet cancelled the first.
-    await act(async () => {
-      sheet.close();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    assert.equal(sheet.open, true);
-    assert.deepEqual(openDialogs(), ['Record done', prompt]);
-    assert.equal(field('Date').value, '2026-02-03');
-  },
-);
+test('a sheet the browser closes on a second Escape opens again and asks', async (t) => {
+  await openRecordDialog(t);
+  await change(field('Date'), '2026-02-03');
+  const sheet = document.querySelector('dialog[open]');
+  // What Chromium does on a second Escape, even though the sheet cancelled the first.
+  await act(async () => {
+    sheet.close();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  assert.equal(sheet.open, true);
+  assert.deepEqual(openDialogs(), ['Record done', prompt]);
+  assert.equal(field('Date').value, '2026-02-03');
+});
 
-test(
-  'Escape in the harvest and loss form asks, and Discard empties the form for the next opening',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async () => {
-    await openOutcomeForm();
-    await change(field('Comment'), 'Lost to frost.');
-    await escape();
-    assert.deepEqual(openDialogs(), ['Mark dead', prompt]);
-    await click('Stay');
-    assert.equal(field('Comment').value, 'Lost to frost.');
+test('Escape in the harvest and loss form asks, and Discard empties the form for the next opening', async () => {
+  await openOutcomeForm();
+  await change(field('Comment'), 'Lost to frost.');
+  await escape();
+  assert.deepEqual(openDialogs(), ['Mark dead', prompt]);
+  await click('Stay');
+  assert.equal(field('Comment').value, 'Lost to frost.');
 
-    await escape();
-    await click('Discard and leave');
-    assert.deepEqual(openDialogs(), []);
-    await click('Mark dead');
-    assert.equal(field('Comment').value, '');
-  },
-);
+  await escape();
+  await click('Discard and leave');
+  assert.deepEqual(openDialogs(), []);
+  await click('Mark dead');
+  assert.equal(field('Comment').value, '');
+});
 
-test(
-  'Escape in the seedbed loss form with a typed count asks before it closes',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async () => {
-    const sown = {
-      id: 'sowing',
-      taskId: 'sowing',
-      order: 1,
-      date: '2026-03-01',
-      notes: '',
-      kind: 'seedbed_sowing',
-      changes: [{ crop: plant, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
-    };
-    await open({ seedbedEvents: [sown], historyEvents: [] });
-    await switchPage('inspect');
-    await switchView('seedbed');
-    await click('Record loss or discard');
-    await change(field('Crop'), plant.id);
-    await change(field('Lost'), '2');
-    await escape();
-    assert.equal(openDialogs().at(-1), prompt);
-    await click('Stay');
-    assert.equal(field('Lost').value, '2');
-  },
-);
+test('Escape in the seedbed loss form with a typed count asks before it closes', async () => {
+  const sown = {
+    id: 'sowing',
+    taskId: 'sowing',
+    order: 1,
+    date: '2026-03-01',
+    notes: '',
+    kind: 'seedbed_sowing',
+    changes: [{ crop: plant, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
+  };
+  await open({ seedbedEvents: [sown], historyEvents: [] });
+  await switchPage('inspect');
+  await switchView('seedbed');
+  await click('Record loss or discard');
+  await change(field('Crop'), plant.id);
+  await change(field('Lost'), '2');
+  await escape();
+  assert.equal(openDialogs().at(-1), prompt);
+  await click('Stay');
+  assert.equal(field('Lost').value, '2');
+});
 
-test(
-  'Escape in the manual sowing form with a typed quantity asks before it closes',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async () => {
-    const family = { id: 'family', name: 'Family', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
-    const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Tomato' };
-    await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
-    await editDraft();
-    await click('Plan draft');
-    await click('Seedbed planning');
-    await click('Add manual sowing');
-    await change(document.getElementById('seedbed-crop'), tomato.id);
-    await change(document.getElementById('seedbed-manual-quantity'), '7');
-    await escape();
-    assert.equal(openDialogs().at(-1), prompt);
-    await click('Stay');
-    assert.equal(document.getElementById('seedbed-manual-quantity').value, '7');
-  },
-);
+test('Escape in the manual sowing form with a typed quantity asks before it closes', async () => {
+  const family = { id: 'family', name: 'Family', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
+  const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Tomato' };
+  await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
+  await editDraft();
+  await click('Plan draft');
+  await click('Seedbed planning');
+  await click('Add manual sowing');
+  await change(document.getElementById('seedbed-crop'), tomato.id);
+  await change(document.getElementById('seedbed-manual-quantity'), '7');
+  await escape();
+  assert.equal(openDialogs().at(-1), prompt);
+  await click('Stay');
+  assert.equal(document.getElementById('seedbed-manual-quantity').value, '7');
+});
 
-test(
-  'Create garden with a typed name asks before its sheet closes, and Discard closes it',
-  { todo: 'red: a sheet closes without asking about the form in it (Stage 5)' },
-  async () => {
-    await open();
-    await click('Choose garden. Current garden: Garden.');
-    await click('Create another garden');
-    assert.deepEqual(openDialogs(), ['Create garden']);
-    await change(document.querySelector('dialog[open] input[id$="new-garden-name"]'), 'Orchard');
-    await escape();
-    assert.deepEqual(openDialogs(), ['Create garden', prompt]);
-    await click('Stay');
-    assert.equal(document.querySelector('dialog[open] input[id$="new-garden-name"]').value, 'Orchard');
-    await escape();
-    await click('Discard and leave');
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+test('Create garden with a typed name asks before its sheet closes, and Discard closes it', async () => {
+  await open();
+  await click('Choose garden. Current garden: Garden.');
+  await click('Create another garden');
+  assert.deepEqual(openDialogs(), ['Create garden']);
+  await change(document.querySelector('dialog[open] input[id$="new-garden-name"]'), 'Orchard');
+  await escape();
+  assert.deepEqual(openDialogs(), ['Create garden', prompt]);
+  await click('Stay');
+  assert.equal(document.querySelector('dialog[open] input[id$="new-garden-name"]').value, 'Orchard');
+  await escape();
+  await click('Discard and leave');
+  assert.deepEqual(openDialogs(), []);
+});

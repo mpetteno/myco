@@ -2,7 +2,6 @@ import type { ReactNode, Ref } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 import { Button } from './Button';
 import { subduedText } from './classNames';
@@ -61,7 +60,6 @@ export function EditorSidebar({
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
   const phone = usePhoneLayout();
-  const navigation = useWorkspaceNavigation();
   function closePanel() {
     onClose();
     document.getElementById(returnFocusId)?.focus();
@@ -73,7 +71,7 @@ export function EditorSidebar({
         bodyRef={bodyRef}
         tools={actions}
         dismissible={!closeDisabled}
-        onClose={() => (navigation ? navigation.request(onClose) : onClose())}
+        onClose={onClose}
         phone={{ full: true, backLabel: phoneBackLabel ?? t('editor.hideControls') }}
         focus={{ returnId: returnFocusId }}
       >

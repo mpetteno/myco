@@ -13,6 +13,8 @@ export type LeaveGuard = {
   discard: () => void;
   /** True while the form is saving. */
   pending: boolean;
+  /** The form on the page, when it is drawn: a sheet asks only about the forms inside it. */
+  element: () => HTMLFormElement | null;
   /** Why the form cannot be saved now. */
   saveUnavailable?: string;
   /** Shown in the prompt in place of the general explanation. */
@@ -51,6 +53,14 @@ export function createLeaveGuards(): LeaveGuards {
       };
     },
   };
+}
+
+/**
+ * The guards a leave asks: all of them, or only those whose form is inside `within` when a sheet
+ * is closed. A form on the page under the sheet is not being left.
+ */
+export function askedGuards(guards: readonly LeaveGuard[], within?: Element | null): readonly LeaveGuard[] {
+  return within ? guards.filter((guard) => within.contains(guard.element())) : guards;
 }
 
 /** The guard to ask next while leaving: the last registered one whose form was not answered yet. */
