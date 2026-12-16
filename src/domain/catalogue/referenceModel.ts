@@ -137,7 +137,7 @@ const spacing: Field[] = [
   { key: 'border_distance_cm', label: 'catalogue.label.minimum_border_distance_cm', type: 'number', min: 5, step: 5 },
 ];
 
-export const moonPreferenceField: Field = {
+const moonPreferenceField: Field = {
   key: 'moon_preference',
   label: 'planning.moonPreference',
   choices: moonPreferences,

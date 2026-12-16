@@ -58,9 +58,6 @@ export type TransplantSupply = {
   readonly window?: DateRange;
 };
 
-export const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>
-  JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);
-
 /** The supplies of a transplant: per crop and destination, the sowings to choose from and the window of the chosen one. */
 export function transplantBatches(
   lines: readonly SeedbedPlanLine[],
@@ -176,3 +173,6 @@ function withWindow(
   if (!start) return batch;
   return { ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }
+
+const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>
+  JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);

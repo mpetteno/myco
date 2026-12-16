@@ -90,6 +90,11 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   [lint: `react-budgets/component-file`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
+- Every file is reached from `src/main.tsx`, and every value a file exports
+  is imported by another file: one that only its own file uses is not
+  exported. Types are not counted, since a return type and a props type are
+  exported for whoever needs to name them. A value only tests import is
+  listed in the test as a seam. [`reachable.test.mjs`]
 - An import inside a folder is relative; one that leaves the folder starts at
   `@/`, also between the type folders of one area
   (`@/features/planning/hooks/usePlanRows`). Which layer may import which is in

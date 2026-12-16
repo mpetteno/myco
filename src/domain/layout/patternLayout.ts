@@ -39,43 +39,6 @@ export type PatternRowLayout = RowLayout & {
   readonly candidates: number;
 };
 
-/** The rows of one area and the plants each crop would have along them. */
-export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayout {
-  const entries = patternComponents(area.pattern),
-    first = entries[0];
-  const proxy = {
-    ...area,
-    plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : GRID_SIZE_CM,
-    minimumClearanceCm: patternMinimum(area),
-    cropName: first.crop.name,
-  };
-  const rows = balancedAreaLayout(proxy, t),
-    margins = effectiveClearances(proxy);
-  const alongOrigin = rows.alongWidth ? area.xCm : area.yCm,
-    alongSize = rows.alongWidth ? area.widthCm : area.lengthCm;
-  const near = rows.alongWidth ? margins.left : margins.top,
-    far = rows.alongWidth ? margins.right : margins.bottom;
-  const row = { start: alongOrigin, end: alongOrigin + alongSize };
-  const planted = { start: row.start + near, end: row.end - far };
-  const bands = entries.map((entry) => band(entry, planted, row));
-  const alternating = area.pattern.kind === 'alternating';
-  const inRowBand =
-    area.pattern.kind === 'in-row'
-      ? band({ ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) }, planted, row)
-      : null;
-  const candidates = candidateCount(rows.rows, bands, inRowBand, area.pattern.kind);
-  const mixedError =
-    area.pattern.kind !== 'single' &&
-    (!rows.rows ||
-      (inRowBand
-        ? inRowBand.count < entries.length
-        : bands.some((b) => !b.count || b.intervalEnd <= b.intervalStart)) ||
-      (alternating && rows.rows < entries.length))
-      ? t('planting.validation.componentFit')
-      : null;
-  return { ...rows, bands, inRowBand, candidates, error: rows.error ?? mixedError };
-}
-
 /** Lays out every row area of a plan, in order. The error says why the rows cannot be planted:
  * one does not fit, there are too many rows or plants, or no plant fits at all. */
 export function layoutRowAreas(
@@ -126,4 +89,41 @@ function candidateCount(
       0,
     );
   return rowCount * bands.reduce((sum, b) => sum + b.count, 0);
+}
+
+// The rows of one area and the plants each crop would have along them.
+function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayout {
+  const entries = patternComponents(area.pattern),
+    first = entries[0];
+  const proxy = {
+    ...area,
+    plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : GRID_SIZE_CM,
+    minimumClearanceCm: patternMinimum(area),
+    cropName: first.crop.name,
+  };
+  const rows = balancedAreaLayout(proxy, t),
+    margins = effectiveClearances(proxy);
+  const alongOrigin = rows.alongWidth ? area.xCm : area.yCm,
+    alongSize = rows.alongWidth ? area.widthCm : area.lengthCm;
+  const near = rows.alongWidth ? margins.left : margins.top,
+    far = rows.alongWidth ? margins.right : margins.bottom;
+  const row = { start: alongOrigin, end: alongOrigin + alongSize };
+  const planted = { start: row.start + near, end: row.end - far };
+  const bands = entries.map((entry) => band(entry, planted, row));
+  const alternating = area.pattern.kind === 'alternating';
+  const inRowBand =
+    area.pattern.kind === 'in-row'
+      ? band({ ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) }, planted, row)
+      : null;
+  const candidates = candidateCount(rows.rows, bands, inRowBand, area.pattern.kind);
+  const mixedError =
+    area.pattern.kind !== 'single' &&
+    (!rows.rows ||
+      (inRowBand
+        ? inRowBand.count < entries.length
+        : bands.some((b) => !b.count || b.intervalEnd <= b.intervalStart)) ||
+      (alternating && rows.rows < entries.length))
+      ? t('planting.validation.componentFit')
+      : null;
+  return { ...rows, bands, inRowBand, candidates, error: rows.error ?? mixedError };
 }

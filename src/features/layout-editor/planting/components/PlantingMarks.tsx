@@ -5,11 +5,6 @@ import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
-export const areaColor = (index: number, dark = false): string => {
-  const colors = canvasPalette(dark).plants;
-  return colors[index % colors.length];
-};
-
 export function plantColor(key: string, dark = false): string {
   let hash = 0;
   for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -114,3 +109,8 @@ function markColor(
   if (mark.colorKey) return plantColor(mark.colorKey, dark);
   return areaColor(mark.areaIndex, dark);
 }
+
+const areaColor = (index: number, dark = false): string => {
+  const colors = canvasPalette(dark).plants;
+  return colors[index % colors.length];
+};

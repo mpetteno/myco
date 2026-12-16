@@ -103,27 +103,49 @@ export function unusedExports(files = sourceFiles(), read = readSource) {
 }
 
 // Values that only tests import: a part a test drives by itself, or a function a stand-in must match.
-const testSeams = [];
+const testSeams = [
+  'src/domain/advice/suggestionEngine.ts monthInWindow',
+  'src/domain/advice/suggestionEngine.ts rotationAdvice',
+  'src/domain/catalogue/calendarMonths.ts normalizeWindows',
+  'src/domain/catalogue/catalogue.ts validateSpacing',
+  'src/domain/catalogue/catalogueTranslation.ts catalogueEntities',
+  'src/domain/catalogue/catalogueTranslation.ts translatableCatalogueFields',
+  'src/domain/layout/areaMeasurements.ts actualClearances',
+  'src/domain/layout/areaPlan.ts areaLabel',
+  'src/domain/layout/composter.ts findComposterPosition',
+  'src/domain/layout/mulchEstimate.ts formatMulchQuantity',
+  'src/domain/layout/resizeAreas.ts resizeAreas',
+  'src/domain/layout/rowPattern.ts IN_ROW_SEQUENCES',
+  'src/domain/seedbed/seedbed.ts MAX_CROP_KEY_LENGTH',
+  'src/features/account/api/authRepository.ts toAppUser',
+  'src/features/account/components/AuthServiceProvider.tsx AuthServiceProvider',
+  'src/features/catalogue/products/api/groundRepository.ts loadGroundCatalogue',
+  'src/features/composters/api/composterRepository.ts endOfInspectionDay',
+  'src/features/layout-editor/mulch/utils/mulchRendering.ts mulchColor',
+  'src/features/layout-editor/mulch/utils/mulchRendering.ts paintMulch',
+  'src/features/layout-editor/planting/components/PlantingMarks.tsx plantColor',
+];
 
-// Values written ahead of the code that will use them. Stage 6 empties this list.
-const builtAhead = [];
+// Values written ahead of the code that will use them: the planner-row reads and saves of Stage 4,
+// which the planner takes up in Stage 6. A value added in one change and used in the next goes
+// here for that time. Stage 6 empties this list.
+const builtAhead = [
+  'src/features/actual-state/api/draftRepository.ts loadDraftActivities',
+  'src/features/actual-state/api/draftRepository.ts saveDraftActivities',
+];
 
 test('every file under src is reachable from src/main.tsx', () => {
   assert.ok(existsSync(join(root, 'src/main.tsx')));
   assert.deepEqual(unreachable(), [], 'Delete the file, or import it from the part of the app that uses it.');
 });
 
-test(
-  'every value a file exports is imported by another file of src',
-  { todo: 'red: no exported value without an importer (Stage 5)' },
-  () => {
-    assert.deepEqual(
-      unusedExports(),
-      [...testSeams, ...builtAhead].sort(),
-      'Drop the export keyword, or import the value where it is used. A name that is imported now is deleted from its list.',
-    );
-  },
-);
+test('every value a file exports is imported by another file of src', () => {
+  assert.deepEqual(
+    unusedExports(),
+    [...testSeams, ...builtAhead].sort(),
+    'Drop the export keyword, or import the value where it is used. A name that is imported now is deleted from its list.',
+  );
+});
 
 test('the export check counts values, follows renames and re-exports, and leaves types alone', () => {
   const files = {

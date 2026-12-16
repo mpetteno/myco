@@ -89,17 +89,6 @@ export function regionalGrowingWindow(
   return { status: months.status, windows: monthRanges(monthlySegments(from), months) };
 }
 
-/** A variety's own preference, "any" included, replaces its crop's. Undefined means any moon. */
-export function effectiveMoonPreference(
-  references: ReferenceData | null,
-  plant: TimingPlant,
-): MoonDirection | undefined {
-  const crop = references?.crops.find((row) => row.id === plant.id);
-  const cultivar = references?.plant_cultivars.find((row) => row.id === plant.cultivarId && row.crop_id === plant.id);
-  const phase = cultivar?.moon_preference ?? crop?.moon_preference;
-  return phase === 'waxing' || phase === 'waning' ? phase : undefined;
-}
-
 export function suggestedDay(range: DateRange): string {
   const days = rangeDays(range);
   const middle = (days.length - 1) / 2;
@@ -283,4 +272,12 @@ function rangeDays(range: DateRange) {
     { length: 1 + (last - first) / MILLIS_PER_DAY },
     (_, index) => new Date(first + index * MILLIS_PER_DAY),
   );
+}
+
+// A variety's own preference, "any" included, replaces its crop's. Undefined means any moon.
+function effectiveMoonPreference(references: ReferenceData | null, plant: TimingPlant): MoonDirection | undefined {
+  const crop = references?.crops.find((row) => row.id === plant.id);
+  const cultivar = references?.plant_cultivars.find((row) => row.id === plant.cultivarId && row.crop_id === plant.id);
+  const phase = cultivar?.moon_preference ?? crop?.moon_preference;
+  return phase === 'waxing' || phase === 'waning' ? phase : undefined;
 }

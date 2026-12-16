@@ -47,24 +47,6 @@ export function rowWork(suggestion: Suggestion, { source, review }: PlanContext,
       );
 }
 
-/** A row's title: what is done, the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area. */
-export function rowTitle(activity: TitledActivity, context: PlanContext, { t, display }: PlanLanguage): string {
-  const {
-    source: { garden },
-    review,
-  } = context;
-  const crop =
-    (activity.type === 'seedbed_sowing' || activity.transplantCropKey || activity.transplantBatch) &&
-    activity.seedbedPlan?.length === 1
-      ? display.plant(activity.seedbedPlan[0].crop)
-      : undefined;
-  const name = t(activityNameKey(activity, garden));
-  const scoped = activity.type !== 'seedbed_sowing' || !crop;
-  const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('timeline.whole');
-  const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
-  return activityTitle(name, crop, scoped && !omitArea ? area : undefined);
-}
-
 /** The row with what was saved for it. The activity, the place and the crop stay the row's own. */
 export function withDraftDetails(row: PlannerRow, saved: SavedPlanRow): PlannerRow {
   const {
@@ -128,4 +110,22 @@ function activityNameKey(activity: TitledActivity, garden: DraftSource['garden']
   if (activity.greenManureCut) return 'greenManure.cut';
   if (greenManureArea(garden, activity)) return 'greenManure.sow';
   return activityTypeLabels[activity.type];
+}
+
+// A row's title: what is done, the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area.
+function rowTitle(activity: TitledActivity, context: PlanContext, { t, display }: PlanLanguage): string {
+  const {
+    source: { garden },
+    review,
+  } = context;
+  const crop =
+    (activity.type === 'seedbed_sowing' || activity.transplantCropKey || activity.transplantBatch) &&
+    activity.seedbedPlan?.length === 1
+      ? display.plant(activity.seedbedPlan[0].crop)
+      : undefined;
+  const name = t(activityNameKey(activity, garden));
+  const scoped = activity.type !== 'seedbed_sowing' || !crop;
+  const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('timeline.whole');
+  const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
+  return activityTitle(name, crop, scoped && !omitArea ? area : undefined);
 }
