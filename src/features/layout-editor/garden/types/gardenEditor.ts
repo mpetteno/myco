@@ -45,6 +45,8 @@ export type GardenViewActions = {
   readonly undo: () => void;
   readonly redo: () => void;
   readonly removeBed: (id: string) => void;
+  /** Takes back the removal of the bed, the last change, and selects the bed. */
+  readonly restoreBed: (id: string) => void;
   readonly showBed: (id: string, advice?: { areaId?: string; date: string }) => void;
   readonly editBed: (id: string) => void;
   readonly openPanel: (next: GardenPanel) => void;

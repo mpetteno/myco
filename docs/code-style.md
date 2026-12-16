@@ -323,6 +323,13 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   a rejection as the failure, so the caller keeps no busy flag and no error
   text: it closes the dialog when the action succeeded.
   [`confirm-sheet.test.mjs`]
+- A removal that can be taken back is not asked about: it happens at once
+  and the screen shows the app's one Undo message with `useUndoMessage`
+  (`shared/ui/undoMessages.ts`). `show` takes what was removed ("Bed
+  removed"), how to take it back, and what gets the focus then. The screen
+  calls `dismiss` when another change makes that Undo mean something else.
+  The shell holds the message (`UndoToastHost`), and the `Sheet` opened last
+  draws it, so it is never under a pop-up. [`undo-toast.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).

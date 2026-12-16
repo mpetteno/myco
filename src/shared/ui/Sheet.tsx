@@ -16,6 +16,7 @@ import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
 import { PageHeader } from './PageHeader';
 import { SheetHeader } from './SheetHeader';
+import { UndoToast } from './UndoToast';
 
 /** How a sheet shows on a phone. */
 export type SheetPhone = {
@@ -177,6 +178,7 @@ export function Sheet({
             </div>
           </section>
         </div>
+        <UndoToast />
       </dialog>
     </ScreenNavigationScope>
   );

@@ -10,17 +10,21 @@ import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
 import { useGardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import { useBedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
+import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import { gardenEditorScene } from '@/features/layout-editor/garden/utils/gardenEditorScene';
 import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useLatest } from '@/shared/hooks/useLatest';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { useUndoMessage } from '@/shared/ui/undoMessages';
 
 import { useGardenCanvasState } from './useGardenCanvasState';
 import { useGardenLayout } from './useGardenLayout';
@@ -40,6 +44,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
   const [bedDraftValid, setBedDraftValid] = useState(true);
   const persistence = useGardenPersistence(garden, actions.onSaved, session.save);
+  const undoMessage = useUndoMessage();
+  const canvasId = useScopedId(gardenCanvasId);
   const layout = useGardenLayout(
     {
       name: garden.name,
@@ -48,7 +54,11 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
       seedbed: garden.seedbed,
       composters: garden.composters,
     },
-    persistence.enqueue,
+    // Any change after a removal makes "Undo" mean something else, so its message goes.
+    (document) => {
+      undoMessage.dismiss();
+      persistence.enqueue(document);
+    },
   );
   const cropColors = useGardenCropColors(layout.beds);
   const handlers = gardenViewActions({
@@ -57,7 +67,15 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     scopeBed,
     setPanning: canvas.setPanning,
     setAdviceSelection,
+    onBedRemoved: (id) =>
+      undoMessage.show({
+        text: t('editor.bedRemoved'),
+        // Pressed in a later render than the one that showed it.
+        onUndo: () => latest.current.restoreBed(id),
+        focus: () => document.getElementById(canvasId),
+      }),
   });
+  const latest = useLatest(handlers);
   const scene = gardenEditorScene(view, layout, session, persistence);
   const { editingBed, flags } = scene;
   // Only the validity callback is a dependency: the rest of the session does not change this handler.

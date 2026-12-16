@@ -53,45 +53,37 @@ test('More bed actions hold only the actions of the bed', async () => {
 // The Undo message as a person sees it, or null when none shows.
 const undoToast = () => document.querySelector('[data-undo-toast]');
 
-test(
-  'Delete bed says “Bed removed” with Undo, which restores the bed, selects it and focuses the drawing',
-  { todo: 'red: there is no Undo message yet (Stage 5)' },
-  async () => {
-    await openBed();
-    await click('Back to garden');
-    const original = structuredClone(canvasProps('garden').beds[0]);
-    await click('More bed actions');
-    await click('Delete bed');
-    assert.equal(canvasProps('garden').beds.length, 0);
-    assert.equal(undoToast().querySelector('[role="status"]').textContent, 'Bed removed');
+test('Delete bed says “Bed removed” with Undo, which restores the bed, selects it and focuses the drawing', async () => {
+  await openBed();
+  await click('Back to garden');
+  const original = structuredClone(canvasProps('garden').beds[0]);
+  await click('More bed actions');
+  await click('Delete bed');
+  assert.equal(canvasProps('garden').beds.length, 0);
+  assert.equal(undoToast().querySelector('[aria-live]').textContent, 'Bed removed');
 
-    await act(async () =>
-      [...undoToast().querySelectorAll('button')].find((item) => item.textContent === 'Undo').click(),
-    );
-    assert.deepEqual(canvasProps('garden').beds[0], original);
-    assert.equal(canvasProps('garden').selection.selectedId, original.id);
-    assert.equal(document.activeElement, document.querySelector('[data-editor-drawing]'));
-    assert.equal(undoToast(), null);
-    assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0], original);
-  },
-);
+  await act(async () =>
+    [...undoToast().querySelectorAll('button')].find((item) => item.textContent === 'Undo').click(),
+  );
+  assert.deepEqual(canvasProps('garden').beds[0], original);
+  assert.equal(canvasProps('garden').selection.selectedId, original.id);
+  assert.equal(document.activeElement, document.querySelector('[data-editor-drawing]'));
+  assert.equal(undoToast(), null);
+  assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0], original);
+});
 
-test(
-  'the Undo message of a removed bed goes with the next change to the garden',
-  { todo: 'red: there is no Undo message yet (Stage 5)' },
-  async () => {
-    await openBed();
-    await click('Back to garden');
-    await act(async () =>
-      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
-    );
-    assert.ok(undoToast());
-    // Undo in the header takes the removal back: the message would now undo something else.
-    await click('Undo');
-    assert.equal(canvasProps('garden').beds.length, 1);
-    assert.equal(undoToast(), null);
-  },
-);
+test('the Undo message of a removed bed goes with the next change to the garden', async () => {
+  await openBed();
+  await click('Back to garden');
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.ok(undoToast());
+  // Undo in the header takes the removal back: the message would now undo something else.
+  await click('Undo');
+  assert.equal(canvasProps('garden').beds.length, 1);
+  assert.equal(undoToast(), null);
+});
 
 test('garden deletion undo preserves a complete bed and queues restoration behind a pending delete save', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) });

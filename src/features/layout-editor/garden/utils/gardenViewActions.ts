@@ -18,6 +18,8 @@ export type ViewActionScope = {
   readonly scopeBed: string | undefined;
   readonly setPanning: Dispatch<SetStateAction<boolean>>;
   readonly setAdviceSelection: Dispatch<SetStateAction<CropIdeasSelection | undefined>>;
+  /** Told once a bed was removed, with its id. */
+  readonly onBedRemoved: (id: string) => void;
 };
 
 /** Every action of the editor's controls, for this render. */
@@ -59,16 +61,22 @@ function selectionActions({ view, layout }: ViewActionScope) {
   return { selectBed, selectObject, undo, redo };
 }
 
-// Opening a bed in its editor, and removing one.
-function bedActions({ view, layout, scopeBed }: ViewActionScope) {
+// Opening a bed in its editor, removing one and taking the removal back.
+function bedActions({ view, layout, scopeBed, onBedRemoved }: ViewActionScope) {
   const { setBedAdvice, setResizingBedId, setSelectedBedId, setPanel, setEditingBedId } = view;
   function removeBed(id: string) {
-    if (scopeBed) return;
+    if (scopeBed || !layout.beds.some((bed) => bed.id === id)) return;
     setResizingBedId(null);
     layout.deleteBed(id);
     setSelectedBedId(null);
     setPanel(null);
     setEditingBedId(null);
+    onBedRemoved(id);
+  }
+  function restoreBed(id: string) {
+    setResizingBedId(null);
+    layout.undo();
+    setSelectedBedId(id);
   }
   function showBed(id: string, advice?: { areaId?: string; date: string }) {
     setBedAdvice(advice);
@@ -81,7 +89,7 @@ function bedActions({ view, layout, scopeBed }: ViewActionScope) {
     if (scopeBed && scopeBed !== id) return;
     showBed(id);
   }
-  return { removeBed, showBed, editBed };
+  return { removeBed, restoreBed, showBed, editBed };
 }
 
 // Opening a panel or the draft history, and starting or ending a resize.
