@@ -196,6 +196,27 @@ export async function closeDialog() {
   if (document.querySelector('dialog')) await click('Close');
 }
 
+/** The titles of the open dialogs, the one opened last at the end. */
+export const openDialogs = () =>
+  [...document.querySelectorAll('dialog[open]')].map((dialog) => dialog.querySelector('h2')?.textContent);
+
+/** Presses Escape in the dialog opened last, as the browser reports it: a `cancel` the dialog may refuse. */
+export async function escape() {
+  const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+  assert.ok(dialog, 'No open dialog');
+  await act(async () => dialog.dispatchEvent(new window.Event('cancel', { cancelable: true })));
+}
+
+/** Presses and releases on the backdrop of the dialog opened last: a press outside its panel. */
+export async function pressOutside() {
+  const backdrop = [...document.querySelectorAll('dialog[open]')].at(-1)?.firstElementChild;
+  assert.ok(backdrop, 'No open dialog');
+  await act(async () => {
+    backdrop.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+}
+
 export async function inspectAction(label) {
   await closeDialog();
   await click('More');
