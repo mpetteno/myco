@@ -198,3 +198,25 @@ test('a keyed error from the save keeps its key, so the banner words it in the r
   assert.equal(queue.getSnapshot().state, 'error');
   assert.equal(queue.getSnapshot().translationKey, 'workspace.noDrafts');
 });
+
+test(
+  'a save refused with a key and values keeps the values',
+  { todo: 'red: the save queue keeps the whole error (Stage 5)' },
+  async () => {
+    const refused = new GardenStorageError('Leave at least 30 cm.', {
+      translationKey: 'planting.validation.minimum',
+      values: { minimum: 30 },
+    });
+    const queue = new GardenSaveQueue(
+      initial,
+      async () => {
+        throw refused;
+      },
+      () => {},
+    );
+    queue.enqueue(document('Autosaved'));
+    await assert.rejects(queue.flush());
+    assert.equal(queue.getSnapshot().error, refused);
+    assert.deepEqual(queue.getSnapshot().error.values, { minimum: 30 });
+  },
+);
