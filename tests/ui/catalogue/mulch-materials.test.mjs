@@ -208,3 +208,19 @@ test('living mulch is shown without material-management controls and cannot be c
   );
   assert.equal(document.getElementById('mulch-living-plant'), null);
 });
+
+test(
+  'a material someone else changed says so in the words every screen uses',
+  { todo: 'red: one text per kind of failure (Stage 5)' },
+  async () => {
+    await open({
+      isAdmin: true,
+      categories: [organic],
+      types: [{ id: 'straw', name: 'Straw', notes: '', version: 3, categoryId: 'organic' }],
+    });
+    await click('Remove Straw');
+    globalThis.__fixture.removalError = '40001';
+    await click('Remove from catalogue');
+    assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
+  },
+);

@@ -696,6 +696,26 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
   );
 });
 
+// The same words as a note the person may no longer delete: tests/ui/notes/failed-delete.test.mjs.
+test(
+  'a draft the person may no longer save says the access was removed, and a lost connection that the edits are kept',
+  { todo: 'red: one text per kind of failure (Stage 5)' },
+  async () => {
+    await open();
+    await editDraft();
+    const banner = () => visible('[role="alert"]').find((item) => /not saved/.test(item.textContent));
+    f().failing('saveDraft', { code: '42501' });
+    await move(75);
+    assert.match(banner().textContent, /This is no longer available, or your access to the garden was removed\./);
+    f().failing('saveDraft');
+    await click('Retry save');
+    assert.match(
+      banner().textContent,
+      /Could not connect\. Check your connection and try again\. Your edits are still here\./,
+    );
+  },
+);
+
 test('a new save failure shows its own message, not the text of an earlier failed retry', async () => {
   await open();
   await editDraft();
