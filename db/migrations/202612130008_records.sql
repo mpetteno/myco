@@ -16,8 +16,8 @@ create table public.garden_records (
   bed_id text,
   -- The bed's name in the scene, set by the scene trigger, for lists.
   bed_name text,
-  title text not null check (length(btrim(title)) between 1 and 120),
-  notes text not null default '' check (length(notes) <= 2000),
+  title private.title_text not null,
+  notes private.notes_text not null default '',
   scene jsonb not null,
   -- True when only positions changed: layouts show the record, activity lists skip it.
   layout_only boolean not null default false,
@@ -189,8 +189,8 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_request_id is null or p_draft_version is null or p_draft_version < 1
     or p_date is null or p_date not between date '0001-01-01' and date '9999-12-31'
-    or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
-    or (p_bed_id is not null and length(btrim(p_bed_id)) not between 1 and 128) then
+    or p_title is null or not private.valid_title(p_title) or not private.valid_notes(coalesce(p_notes, ''))
+    or (p_bed_id is not null and not private.valid_id(p_bed_id)) then
     raise exception 'Check the recorded draft details' using errcode = '22023';
   end if;
   request_hash := private.request_hash(jsonb_build_array('record-draft', p_draft_id, p_draft_version, p_date,
@@ -243,11 +243,11 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_request_id is null or p_record_date is null
     or p_record_date not between date '0001-01-01' and date '9999-12-31'
-    or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
+    or p_title is null or not private.valid_title(p_title) or not private.valid_notes(coalesce(p_notes, ''))
     or not private.valid_scene(p_document)
     or p_kind is null or p_kind not in ('layout', 'bed')
     or (p_kind = 'layout' and p_bed_id is not null)
-    or (p_kind = 'bed' and (p_bed_id is null or length(btrim(p_bed_id)) not between 1 and 128
+    or (p_kind = 'bed' and (p_bed_id is null or not private.valid_id(p_bed_id)
       or private.scene_bed(p_document, p_bed_id) is null)) then
     raise exception 'Check the record''s document, scope and details' using errcode = '22023';
   end if;
@@ -362,7 +362,7 @@ begin
   if p_record_id is null or p_seen_record_id is null or p_seen_record_version is null or p_time_zone is null
     or p_occurred_on is null or p_occurred_on < date '0001-01-01'
     or coalesce(p_outcome, '') not in ('picked', 'harvested', 'dead')
-    or length(coalesce(btrim(p_title), '')) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
+    or not private.valid_title(coalesce(p_title, '')) or not private.valid_notes(coalesce(p_notes, ''))
     or jsonb_typeof(p_groups) is distinct from 'array' then
     raise exception 'Check the outcome details' using errcode = '22023';
   end if;
@@ -459,7 +459,7 @@ declare
 begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_time_zone is null
-    or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
+    or p_title is null or not private.valid_title(p_title) or not private.valid_notes(coalesce(p_notes, ''))
     or jsonb_typeof(p_composters) is distinct from 'array' then
     raise exception 'Check the composter change' using errcode = '22023';
   end if;

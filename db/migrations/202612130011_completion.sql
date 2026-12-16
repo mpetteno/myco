@@ -112,7 +112,7 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_activity_id is null or p_request_id is null or p_expected_version is null or p_completed_date is null
     or p_completed_date not between date '0001-01-01' and date '9999-12-31'
-    or length(coalesce(p_notes, '')) > 2000 or p_confirmed is distinct from true then
+    or not private.valid_notes(coalesce(p_notes, '')) or p_confirmed is distinct from true then
     raise exception 'Review and confirm the completed work' using errcode = '22023';
   end if;
   perform private.check_not_future(p_completed_date, p_time_zone);
@@ -162,7 +162,7 @@ begin
           raise exception 'Enter whole seedbed quantities' using errcode='P4502';
         end if;
         quantity := (actual->>field)::numeric;
-        if quantity<>trunc(quantity) or quantity not between 0 and 2147483647
+        if quantity<>trunc(quantity) or quantity not between 0 and private.max_integer()
           or (planned_home_grown=0 and home_grown=0 and quantity<>0) then
           raise exception 'Enter whole seedbed quantities for seedbed stock' using errcode='P4502';
         end if;
@@ -190,7 +190,7 @@ begin
             raise exception 'Enter whole seedbed quantities' using errcode='P4502';
           end if;
           quantity := (actual->>field)::numeric;
-          if quantity<>trunc(quantity) or quantity not between 0 and 2147483647 then
+          if quantity<>trunc(quantity) or quantity not between 0 and private.max_integer() then
             raise exception 'Enter whole seedbed quantities' using errcode='P4502';
           end if;
         end loop;
@@ -245,7 +245,7 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_draft_id is null or p_request_id is null or p_time_zone is null or p_seen_record_version is null
     or p_confirmed is distinct from true or jsonb_typeof(p_activity) is distinct from 'object'
-    or p_completed_date is null or length(coalesce(p_notes, '')) > 2000 then
+    or p_completed_date is null or not private.valid_notes(coalesce(p_notes, '')) then
     raise exception 'Review and confirm the completed activity' using errcode = '22023';
   end if;
   hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_seen_record_id, p_seen_record_version,

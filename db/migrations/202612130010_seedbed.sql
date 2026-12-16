@@ -15,7 +15,7 @@ create table public.garden_seedbed_events (
   event_order bigint generated always as identity,
   event_date date not null check (event_date between date '0001-01-01' and date '9999-12-31'),
   kind text not null check (kind in ('seedbed_sowing', 'transplant', 'seedbed_loss', 'seedbed_discard')),
-  notes text not null check (length(notes) <= 2000),
+  notes private.notes_text not null,
   -- [{ crop, sown, transplanted, lost, discarded, area? }]
   changes jsonb not null check (jsonb_typeof(changes) = 'array'),
   deleted_at timestamptz,
@@ -75,13 +75,13 @@ declare
   garden public.gardens; activity public.garden_activities; plant jsonb; hash text;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_request_id is null or p_title is null or length(btrim(p_title)) not between 1 and 120
-    or length(coalesce(p_notes, '')) > 2000 then
+  if p_request_id is null or p_title is null or not private.valid_title(p_title)
+    or not private.valid_notes(coalesce(p_notes, '')) then
     raise exception 'Check the title and notes' using errcode = '22023';
   end if;
   if p_kind is null or p_kind not in ('seedbed_loss', 'seedbed_discard')
     or p_date is null or p_date not between date '0001-01-01' and date '9999-12-31'
-    or p_count is null or p_count not between 1 and 2147483647 or p_crop_key is null then
+    or p_count is null or p_count not between 1 and private.max_integer() or p_crop_key is null then
     raise exception 'Check the seedbed crop, quantity and date' using errcode = 'P4502';
   end if;
   perform private.check_not_future(p_date, p_time_zone);

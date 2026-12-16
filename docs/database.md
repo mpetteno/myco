@@ -285,6 +285,14 @@ the same limit first, to explain it. The app declares each limit once:
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
 | Note text and the name of what a note is about | `src/domain/notes/noteModel.ts` |
 
+The migrations write the shared lengths and numbers once too, in
+`0001_foundation`: `private.valid_name`, `valid_title`, `valid_id`,
+`valid_notes`, `max_safe_integer` and `max_integer`, and the column types made
+from them, `private.name_text`, `title_text`, `notes_text` and `measure_cm`. A
+column's check runs with the rights of whoever writes the row, so the helpers
+these types call are granted to signed-in users. Checks of values that may be
+empty, or that measure text before trimming, keep their number.
+
 A screen takes the limit from there, for a field's `maxLength` as much as for a
 check. When a migration changes a limit, change the constant with it:
 `tests/database/layout-document/limits.test.mjs` builds a value at each limit

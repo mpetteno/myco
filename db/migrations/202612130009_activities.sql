@@ -28,8 +28,8 @@ create table public.garden_activities (
   area_number integer,
 
   planned_date date not null check (planned_date between date '0001-01-01' and date '9999-12-31'),
-  title text not null check (length(btrim(title)) between 1 and 120),
-  notes text not null default '' check (length(notes) <= 2000),
+  title private.title_text not null,
+  notes private.notes_text not null default '',
   work_recap text not null default '' check (length(work_recap) <= 4000),
   work_items jsonb not null default '[]' check (private.valid_work_items(work_items)),
 
@@ -375,8 +375,8 @@ begin
     planned := (item->>'plannedDate')::date;
     if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
       or planned is null or planned not between date '0001-01-01' and date '9999-12-31'
-      or coalesce(length(btrim(item->>'title')),0) not between 1 and 120
-      or length(coalesce(item->>'notes',''))>2000 or length(coalesce(item->>'workRecap',''))>4000
+      or not private.valid_title(coalesce(item->>'title',''))
+      or not private.valid_notes(coalesce(item->>'notes','')) or length(coalesce(item->>'workRecap',''))>4000
       or not private.valid_work_items(coalesce(item->'workItems','[]'))
       or (item_area is not null and item_bed is null)
       or (item_type='seedbed_sowing' and item_bed is not null) then
@@ -576,7 +576,7 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_activity_id is null or p_request_id is null or p_expected_version is null or p_expected_version < 1 or p_cancel is null
     or p_planned_date is null or p_planned_date not between date '0001-01-01' and date '9999-12-31'
-    or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
+    or p_title is null or not private.valid_title(p_title) or not private.valid_notes(coalesce(p_notes, ''))
     or p_work_recap is null or length(p_work_recap) > 4000 or not private.valid_work_items(p_work_items) then
     raise exception 'Check planned activity details' using errcode = '22023';
   end if;

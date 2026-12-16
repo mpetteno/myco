@@ -32,17 +32,17 @@ declare field text; value numeric;
 begin
   if jsonb_typeof(plant) is distinct from 'object' then return false; end if;
   foreach field in array array['id','name'] loop
-    if jsonb_typeof(plant->field) is distinct from 'string' or length(btrim(plant->>field)) not between 1 and 128 then return false; end if;
+    if jsonb_typeof(plant->field) is distinct from 'string' or not private.valid_id(plant->>field) then return false; end if;
   end loop;
   if jsonb_typeof(plant->'typeVersion') is distinct from 'number' then return false; end if;
   value := (plant->>'typeVersion')::numeric;
-  if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
+  if value < 1 or value <> trunc(value) or value > private.max_safe_integer() then return false; end if;
   if plant ?| array['cultivarId','cultivarName','cultivarVersion'] then
-    if jsonb_typeof(plant->'cultivarId') is distinct from 'string' or length(btrim(plant->>'cultivarId')) not between 1 and 128
-      or jsonb_typeof(plant->'cultivarName') is distinct from 'string' or length(btrim(plant->>'cultivarName')) not between 1 and 100
+    if jsonb_typeof(plant->'cultivarId') is distinct from 'string' or not private.valid_id(plant->>'cultivarId')
+      or jsonb_typeof(plant->'cultivarName') is distinct from 'string' or not private.valid_name(plant->>'cultivarName')
       or jsonb_typeof(plant->'cultivarVersion') is distinct from 'number' then return false; end if;
     value := (plant->>'cultivarVersion')::numeric;
-    if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
+    if value < 1 or value <> trunc(value) or value > private.max_safe_integer() then return false; end if;
   end if;
   return true;
 end; $$;
@@ -53,21 +53,21 @@ declare field text; value numeric;
 begin
   if not private.valid_crop_identity(plant) then return false; end if;
   foreach field in array array['familyId','familyName'] loop
-    if jsonb_typeof(plant->field) is distinct from 'string' or length(btrim(plant->>field)) not between 1 and 128 then return false; end if;
+    if jsonb_typeof(plant->field) is distinct from 'string' or not private.valid_id(plant->>field) then return false; end if;
   end loop;
   if jsonb_typeof(plant->'familyVersion') is distinct from 'number' then return false; end if;
   value := (plant->>'familyVersion')::numeric;
-  if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
+  if value < 1 or value <> trunc(value) or value > private.max_safe_integer() then return false; end if;
   foreach field in array array['plantSpacingCm','rowSpacingCm'] loop
     if jsonb_typeof(plant->field)='null' then continue; end if;
     if jsonb_typeof(plant->field) is distinct from 'number' then return false; end if;
     value := (plant->>field)::numeric;
-    if value <= 0 or value > 9007199254740991 then return false; end if;
+    if value <= 0 or value > private.max_safe_integer() then return false; end if;
   end loop;
   if plant ? 'borderDistanceCm' then
     if jsonb_typeof(plant->'borderDistanceCm') is distinct from 'number' then return false; end if;
     value := (plant->>'borderDistanceCm')::numeric;
-    if value < 5 or value > 9007199254740991 or mod(value,5)<>0 then return false; end if;
+    if value < 5 or value > private.max_safe_integer() or mod(value,5)<>0 then return false; end if;
   end if;
   return true;
 end; $$;
@@ -88,16 +88,16 @@ begin
     or jsonb_typeof(material->'id') is distinct from 'string'
     or length(material->>'id') > 128 or length(btrim(material->>'id')) = 0
     or jsonb_typeof(material->'name') is distinct from 'string'
-    or length(btrim(material->>'name')) not between 1 and 100
+    or not private.valid_name(material->>'name')
     or jsonb_typeof(material->'notes') is distinct from 'string'
-    or length(material->>'notes') > 2000
+    or not private.valid_notes(material->>'notes')
     or jsonb_typeof(material->'version') is distinct from 'number' then return false; end if;
   value := (material->>'version')::numeric;
-  if value <> trunc(value) or value < 1 or value > 9007199254740991 then return false; end if;
+  if value <> trunc(value) or value < 1 or value > private.max_safe_integer() then return false; end if;
   foreach field in array array['categoryId', 'cropId', 'cultivarId'] loop
     if jsonb_typeof(material->field) is distinct from 'null' and material ? field
       and (jsonb_typeof(material->field) is distinct from 'string'
-        or length(btrim(material->>field)) not between 1 and 128) then return false; end if;
+        or not private.valid_id(material->>field)) then return false; end if;
   end loop;
   if jsonb_typeof(material->'cultivarId') = 'string'
     and jsonb_typeof(material->'cropId') is distinct from 'string' then return false; end if;
@@ -110,18 +110,18 @@ begin
   if material ? 'defaultDepthCm' then
     if mode is distinct from 'bulk' or jsonb_typeof(material->'defaultDepthCm') is distinct from 'number' then return false; end if;
     value := (material->>'defaultDepthCm')::numeric;
-    if value <= 0 or value > 9007199254740991 then return false; end if;
+    if value <= 0 or value > private.max_safe_integer() then return false; end if;
   end if;
   if layer ? 'depthCm' then
     if living or mode = 'sheet' or jsonb_typeof(layer->'depthCm') is distinct from 'number' then return false; end if;
     value := (layer->>'depthCm')::numeric;
-    if value <= 0 or value > 9007199254740991 then return false; end if;
+    if value <= 0 or value > private.max_safe_integer() then return false; end if;
   end if;
   -- kg/m³ for bulk, kg/m² for sheet. A NaN arrives as null and is refused.
   if layer ? 'weightPerUnit' then
     if living or jsonb_typeof(layer->'weightPerUnit') is distinct from 'number' then return false; end if;
     value := (layer->>'weightPerUnit')::numeric;
-    if value <= 0 or value > 9007199254740991 then return false; end if;
+    if value <= 0 or value > private.max_safe_integer() then return false; end if;
   end if;
   return true;
 end;
@@ -137,13 +137,13 @@ declare
   component_keys text[] := array[]::text[];
 begin
   if jsonb_typeof(mixture) is distinct from 'object'
-    or jsonb_typeof(mixture->'id') is distinct from 'string' or length(btrim(mixture->>'id')) not between 1 and 128
-    or jsonb_typeof(mixture->'name') is distinct from 'string' or length(btrim(mixture->>'name')) not between 1 and 100
-    or jsonb_typeof(mixture->'notes') is distinct from 'string' or length(mixture->>'notes') > 2000
+    or jsonb_typeof(mixture->'id') is distinct from 'string' or not private.valid_id(mixture->>'id')
+    or jsonb_typeof(mixture->'name') is distinct from 'string' or not private.valid_name(mixture->>'name')
+    or jsonb_typeof(mixture->'notes') is distinct from 'string' or not private.valid_notes(mixture->>'notes')
     or jsonb_typeof(mixture->'version') is distinct from 'number'
     or jsonb_typeof(mixture->'components') is distinct from 'array' then return false; end if;
   value := (mixture->>'version')::numeric;
-  if value < 1 or value <> trunc(value) or value > 9007199254740991
+  if value < 1 or value <> trunc(value) or value > private.max_safe_integer()
     or not private.valid_mixture_size(jsonb_array_length(mixture->'components')) then return false; end if;
   for component in select jsonb_array_elements(mixture->'components') loop
     if not private.valid_plant_snapshot(component->'crop')
@@ -233,20 +233,20 @@ begin
     plant := entry->'crop';
     if not private.valid_plant_snapshot(plant) or jsonb_typeof(entry->'plantSpacingCm') is distinct from 'number' then return -1; end if;
     value := (entry->>'plantSpacingCm')::numeric;
-    if value<=0 or value>9007199254740986 then return -1; end if;
+    if value<=0 or value>(private.max_safe_integer() - 5) then return -1; end if;
     minimum := greatest(minimum,coalesce((plant->>'borderDistanceCm')::numeric,15));
   end loop;
   if kind<>'single' and (select count(distinct jsonb_build_array(e->'crop'->'id',e->'crop'->'cultivarId')) from jsonb_array_elements(entries) e)<2 then return -1; end if;
   foreach field in array array['xCm','yCm','widthCm','lengthCm'] loop
     if jsonb_typeof(area->field) is distinct from 'number' then return -1; end if;
     value := (area->>field)::numeric;
-    if value<0 or value>9007199254740991 or mod(value,5)<>0 then return -1; end if;
+    if value<0 or value>private.max_safe_integer() or mod(value,5)<>0 then return -1; end if;
   end loop;
   if (area->>'widthCm')::numeric<5 or (area->>'lengthCm')::numeric<5
     or coalesce(area->>'rowDirection','') not in ('width','length')
     or jsonb_typeof(area->'rowSpacingCm') is distinct from 'number' then return -1; end if;
   value := (area->>'rowSpacingCm')::numeric;
-  if value<=0 or value>9007199254740986 then return -1; end if;
+  if value<=0 or value>(private.max_safe_integer() - 5) then return -1; end if;
   if jsonb_typeof(area->'rowCount')='number' then
     chosen_rows := (area->>'rowCount')::numeric;
     if chosen_rows<1 or chosen_rows>20000 or chosen_rows<>trunc(chosen_rows) then return -1; end if;
@@ -256,7 +256,7 @@ begin
     for side,clearance in select * from jsonb_each(area->'clearancesCm') loop
       if side not in ('top','right','bottom','left') or jsonb_typeof(clearance) is distinct from 'number' then return -1; end if;
       value := clearance::numeric;
-      if value<minimum or value>9007199254740991 or mod(value,5)<>0 then return -1; end if;
+      if value<minimum or value>private.max_safe_integer() or mod(value,5)<>0 then return -1; end if;
     end loop;
   end if;
   select * into layout from private.pattern_layout(area);
@@ -316,7 +316,7 @@ begin
     for area in select jsonb_array_elements(plan->'areas') loop
       if jsonb_typeof(area) is distinct from 'object'
         or jsonb_typeof(area->'id') is distinct from 'string'
-        or length(btrim(area->>'id')) not between 1 and 128 or area->>'id' = any(area_ids)
+        or not private.valid_id(area->>'id') or area->>'id' = any(area_ids)
         or jsonb_typeof(area->'name') is distinct from 'string' or length(area->>'name') > 100
         or coalesce(area->>'kind', '') not in ('rows', 'broadcast', 'unplanted')
         or coalesce(area->>'purpose', '') not in ('crop', 'green_manure')
@@ -327,7 +327,7 @@ begin
       foreach field in array array['xCm', 'yCm', 'widthCm', 'lengthCm'] loop
         if jsonb_typeof(area->field) is distinct from 'number' then return false; end if;
         value := (area->>field)::numeric;
-        if value < 0 or value > 9007199254740991 or mod(value, 5) <> 0 then return false; end if;
+        if value < 0 or value > private.max_safe_integer() or mod(value, 5) <> 0 then return false; end if;
       end loop;
       if (area->>'widthCm')::numeric < 5 or (area->>'lengthCm')::numeric < 5
         or (area->>'xCm')::numeric + (area->>'widthCm')::numeric > bed_width
@@ -394,7 +394,7 @@ declare
   value numeric;
 begin
   if w is null or l is null or beds is null
-    or w < 5 or l < 5 or w > 9007199254740991 or l > 9007199254740991
+    or w < 5 or l < 5 or w > private.max_safe_integer() or l > private.max_safe_integer()
     or w % 5 <> 0 or l % 5 <> 0 or jsonb_typeof(beds) is distinct from 'array' then
     return false;
   end if;
@@ -403,14 +403,14 @@ begin
       or jsonb_typeof(bed->'id') is distinct from 'string'
       or jsonb_typeof(bed->'name') is distinct from 'string'
       or length(btrim(bed->>'id')) = 0 or length(bed->>'id') > 128
-      or length(btrim(bed->>'name')) not between 1 and 100 then
+      or not private.valid_name(bed->>'name') then
       return false;
     end if;
     foreach field in array array['xCm', 'yCm', 'widthCm', 'lengthCm'] loop
       if jsonb_typeof(bed->field) is distinct from 'number' then return false; end if;
       value := (bed->>field)::numeric;
       if value <> trunc(value) or mod(value, 5) <> 0
-        or value < 0 or value > 9007199254740991 then return false; end if;
+        or value < 0 or value > private.max_safe_integer() then return false; end if;
     end loop;
     if (bed->>'widthCm')::numeric < 5 or (bed->>'lengthCm')::numeric < 5
       or (bed->>'xCm')::numeric + (bed->>'widthCm')::numeric > w
@@ -448,7 +448,7 @@ begin
       or jsonb_typeof(bin->'id') is distinct from 'string'
       or (bin->>'id') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
       or jsonb_typeof(bin->'name') is distinct from 'string'
-      or length(btrim(bin->>'name')) not between 1 and 100
+      or not private.valid_name(bin->>'name')
       or jsonb_typeof(bin->'xCm') is distinct from 'number'
       or jsonb_typeof(bin->'yCm') is distinct from 'number' then
       return false;
@@ -459,16 +459,16 @@ begin
       and jsonb_typeof(bin->'heightCm')='number' then
       size_cm := (bin->>'radiusCm')::numeric * 2;
       height_cm := (bin->>'heightCm')::numeric;
-      if height_cm < 1 or height_cm > 9007199254740991 or height_cm <> trunc(height_cm) then return false; end if;
+      if height_cm < 1 or height_cm > private.max_safe_integer() or height_cm <> trunc(height_cm) then return false; end if;
     else
       return false;
     end if;
 
     x_cm := (bin->>'xCm')::numeric;
     y_cm := (bin->>'yCm')::numeric;
-    if size_cm < 5 or size_cm > 9007199254740991 or mod(size_cm, 5) <> 0
+    if size_cm < 5 or size_cm > private.max_safe_integer() or mod(size_cm, 5) <> 0
       or mod(x_cm, 5) <> 0 or mod(y_cm, 5) <> 0
-      or greatest(abs(x_cm), abs(y_cm), abs(x_cm + size_cm), abs(y_cm + size_cm)) > 9007199254740991 then
+      or greatest(abs(x_cm), abs(y_cm), abs(x_cm + size_cm), abs(y_cm + size_cm)) > private.max_safe_integer() then
       return false;
     end if;
     footprint := jsonb_build_object('id',bin->'id','xCm',x_cm,'yCm',y_cm,'widthCm',size_cm,'lengthCm',size_cm);
@@ -489,12 +489,12 @@ declare
 begin
   if jsonb_typeof(scene) is distinct from 'object'
     or jsonb_typeof(scene->'name') is distinct from 'string'
-    or length(btrim(scene->>'name')) not between 1 and 100
+    or not private.valid_name(scene->>'name')
     or jsonb_typeof(scene->'dimensions') is distinct from 'object' then return false; end if;
   foreach field in array array['widthCm', 'lengthCm'] loop
     if jsonb_typeof(scene->'dimensions'->field) is distinct from 'number' then return false; end if;
     value := (scene->'dimensions'->>field)::numeric;
-    if value < 5 or value > 9007199254740991 or mod(value, 5) <> 0 then return false; end if;
+    if value < 5 or value > private.max_safe_integer() or mod(value, 5) <> 0 then return false; end if;
   end loop;
   garden_width := (scene#>>'{dimensions,widthCm}')::bigint;
   garden_length := (scene#>>'{dimensions,lengthCm}')::bigint;
@@ -544,7 +544,7 @@ begin
     if not private.valid_crop_identity(item->'crop')
       or jsonb_typeof(item->'seeds') is distinct from 'number' then return false; end if;
     quantity := (item->>'seeds')::numeric;
-    if quantity <> trunc(quantity) or quantity not between 1 and 2147483647 then return false; end if;
+    if quantity <> trunc(quantity) or quantity not between 1 and private.max_integer() then return false; end if;
   end loop;
 
   return not exists (
@@ -638,7 +638,7 @@ begin
       linked := linked + source_count;
       seen_sources := seen_sources || jsonb_build_array(identity);
     end loop;
-    if linked + buffer not between 1 and 2147483647 or (line->>'planned')::numeric <> linked + buffer then return false; end if;
+    if linked + buffer not between 1 and private.max_integer() or (line->>'planned')::numeric <> linked + buffer then return false; end if;
   end loop;
   return true;
 end;
@@ -654,7 +654,7 @@ begin
   for item in select value from jsonb_array_elements(p_items) loop
     if jsonb_typeof(item)<>'object'
       or jsonb_typeof(item->'id') is distinct from 'string'
-      or length(btrim(item->>'id')) not between 1 and 128
+      or not private.valid_id(item->>'id')
       or item->>'id'=any(seen)
       or jsonb_typeof(item->'text') is distinct from 'string'
       or length(btrim(item->>'text')) not between 1 and 500

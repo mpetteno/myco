@@ -38,10 +38,10 @@ $$;
 
 create table public.plant_families (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
-  plant_spacing_cm numeric check (plant_spacing_cm > 0 and plant_spacing_cm <= 9007199254740991),
-  row_spacing_cm numeric check (row_spacing_cm > 0 and row_spacing_cm <= 9007199254740991),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
+  plant_spacing_cm private.measure_cm,
+  row_spacing_cm private.measure_cm,
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -52,13 +52,13 @@ create unique index plant_families_name_idx on public.plant_families(lower(btrim
 create table public.plant_types (
   id uuid primary key default gen_random_uuid(),
   family_id uuid not null references public.plant_families(id),
-  name text not null check (length(btrim(name)) between 1 and 100),
+  name private.name_text not null,
   scientific_name text not null default '' check (length(scientific_name) <= 200),
-  notes text not null default '' check (length(notes) <= 2000),
-  plant_spacing_cm numeric check (plant_spacing_cm > 0 and plant_spacing_cm <= 9007199254740991),
-  row_spacing_cm numeric check (row_spacing_cm > 0 and row_spacing_cm <= 9007199254740991),
+  notes private.notes_text not null default '',
+  plant_spacing_cm private.measure_cm,
+  row_spacing_cm private.measure_cm,
   border_distance_cm numeric not null default 15 check (
-    border_distance_cm between 5 and 9007199254740991 and mod(border_distance_cm, 5) = 0),
+    border_distance_cm between 5 and private.max_safe_integer() and mod(border_distance_cm, 5) = 0),
   living_mulch_enabled boolean not null default false,
   moon_preference text not null default 'any' check (moon_preference in ('any', 'waxing', 'waning')),
   version bigint not null default 1 check (version > 0),
@@ -72,12 +72,12 @@ create unique index plant_types_family_name_idx on public.plant_types(family_id,
 create table public.plant_cultivars (
   id uuid primary key default gen_random_uuid(),
   plant_type_id uuid not null references public.plant_types(id),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
-  plant_spacing_cm numeric check (plant_spacing_cm > 0 and plant_spacing_cm <= 9007199254740991),
-  row_spacing_cm numeric check (row_spacing_cm > 0 and row_spacing_cm <= 9007199254740991),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
+  plant_spacing_cm private.measure_cm,
+  row_spacing_cm private.measure_cm,
   border_distance_cm numeric check (
-    border_distance_cm between 5 and 9007199254740991 and mod(border_distance_cm, 5) = 0),
+    border_distance_cm between 5 and private.max_safe_integer() and mod(border_distance_cm, 5) = 0),
   living_mulch_enabled boolean,
   moon_preference text check (moon_preference in ('any', 'waxing', 'waning')),
   photo_path text unique references public.photo_uploads(path),
@@ -94,7 +94,7 @@ create unique index plant_cultivars_name_idx on public.plant_cultivars(plant_typ
 
 create table public.product_categories (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (length(btrim(name)) between 1 and 100),
+  name private.name_text not null,
   rate_amount numeric,
   rate_unit text,
   -- Marks the category bed preparation uses for this kind of amendment. Not
@@ -105,15 +105,15 @@ create table public.product_categories (
   updated_at timestamptz not null default now(),
   -- Both or neither: with one side empty a plain "or" check would be unknown, which passes.
   constraint product_categories_rate check (num_nonnulls(rate_amount, rate_unit) in (0, 2) and (rate_amount is null
-    or (rate_amount > 0 and rate_amount <= 9007199254740991 and rate_unit in ('g', 'kg', 'mL', 'L'))))
+    or (rate_amount > 0 and rate_amount <= private.max_safe_integer() and rate_unit in ('g', 'kg', 'mL', 'L'))))
 );
 create unique index product_categories_name_idx on public.product_categories(lower(btrim(name)));
 
 create table public.products (
   id uuid primary key default gen_random_uuid(),
   category_id uuid not null references public.product_categories(id),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
   rate_amount numeric,
   rate_unit text,
   archived boolean not null default false,
@@ -122,7 +122,7 @@ create table public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint products_rate check (num_nonnulls(rate_amount, rate_unit) in (0, 2) and (rate_amount is null
-    or (rate_amount > 0 and rate_amount <= 9007199254740991 and rate_unit in ('g', 'kg', 'mL', 'L'))))
+    or (rate_amount > 0 and rate_amount <= private.max_safe_integer() and rate_unit in ('g', 'kg', 'mL', 'L'))))
 );
 create unique index products_name_idx on public.products(lower(btrim(name)));
 
@@ -134,7 +134,7 @@ create table public.preparation_rates (
   cultivar_id uuid,
   category_id uuid references public.product_categories(id),
   product_id uuid references public.products(id),
-  rate_amount numeric not null check (rate_amount > 0 and rate_amount <= 9007199254740991),
+  rate_amount numeric not null check (rate_amount > 0 and rate_amount <= private.max_safe_integer()),
   rate_unit text not null check (rate_unit in ('g', 'kg', 'mL', 'L')),
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
@@ -149,8 +149,8 @@ create table public.preparation_rates (
 create table public.mulch_categories (
   id uuid primary key default gen_random_uuid(),
   code text not null unique check (code in ('organic', 'synthetic', 'living')),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -160,8 +160,8 @@ create table public.mulch_types (
   id uuid primary key default gen_random_uuid(),
   -- Never the living category: living mulch is chosen as a plant; see private.refuse_living_material.
   category_id uuid not null references public.mulch_categories(id),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
   -- How quantities are estimated: by volume from a depth, or by covered surface.
   estimate_mode text,
   default_depth_cm numeric,
@@ -174,7 +174,7 @@ create table public.mulch_types (
   updated_at timestamptz not null default now(),
   constraint mulch_estimate_mode check (estimate_mode is null or estimate_mode in ('bulk', 'sheet')),
   constraint mulch_default_depth check (default_depth_cm is null or (
-    estimate_mode is not distinct from 'bulk' and default_depth_cm > 0 and default_depth_cm <= 9007199254740991))
+    estimate_mode is not distinct from 'bulk' and default_depth_cm > 0 and default_depth_cm <= private.max_safe_integer()))
 );
 create unique index mulch_types_name_idx on public.mulch_types(lower(btrim(name)));
 
@@ -194,9 +194,9 @@ create table public.plant_guidance (
   monthly_feed boolean,
   reduce_water_before_harvest boolean,
   stop_water_before_harvest boolean,
-  watering_notes text check (length(watering_notes) <= 2000),
+  watering_notes private.notes_text,
   irrigation_l_m2_per_watering numeric check (
-    irrigation_l_m2_per_watering > 0 and irrigation_l_m2_per_watering <= 9007199254740991),
+    irrigation_l_m2_per_watering > 0 and irrigation_l_m2_per_watering <= private.max_safe_integer()),
   seedbed_transplant_min_days integer,
   seedbed_transplant_max_days integer,
   seedbed_survival_percent integer check (seedbed_survival_percent between 1 and 100),
@@ -219,7 +219,7 @@ create table public.plant_depths (
   planting_method text not null default 'seed' check (
     planting_method in ('seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant')),
   depth_cm numeric not null check (depth_cm > 0 and depth_cm <= 1000),
-  notes text not null default '' check (length(notes) <= 2000),
+  notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -238,7 +238,7 @@ create table public.companion_rules (
   plant_type_b_id uuid references public.plant_types(id) on delete cascade,
   cultivar_b_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('companion', 'caution')),
-  notes text not null default '' check (length(notes) <= 2000),
+  notes private.notes_text not null default '',
   first_key text generated always as (coalesce(
     'family:' || family_a_id::text, 'plant:' || plant_type_a_id::text, 'cultivar:' || cultivar_a_id::text)) stored,
   second_key text generated always as (coalesce(
@@ -262,7 +262,7 @@ create table public.rotation_rules (
   previous_plant_type_id uuid references public.plant_types(id) on delete cascade,
   previous_cultivar_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('favourable_after', 'avoid_after')),
-  notes text not null default '' check (length(notes) <= 2000),
+  notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -280,8 +280,8 @@ create table public.rotation_rules (
 create table public.calendar_profiles (
   id uuid primary key default gen_random_uuid(),
   code text not null unique check (code ~ '^[a-z][a-z0-9_-]{0,63}$'),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -306,7 +306,7 @@ create table public.plant_calendar_entries (
   activity text not null check (activity in ('seedbed_sowing', 'direct_sowing', 'transplant', 'harvest')),
   planting_method text not null default 'seed' check (
     planting_method in ('seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant')),
-  notes text not null default '' check (length(notes) <= 2000),
+  notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -330,8 +330,8 @@ create table public.calendar_windows (
 
 create table public.seed_mixtures (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (length(btrim(name)) between 1 and 100),
-  notes text not null default '' check (length(notes) <= 2000),
+  name private.name_text not null,
+  notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -377,8 +377,8 @@ begin
   for pair in select * from jsonb_each(p_fields) loop
     if not pair.key = any(allowed) or jsonb_typeof(pair.value) not in ('string', 'null') then return false; end if;
     if jsonb_typeof(pair.value) = 'string' and (
-      (pair.key = 'name' and length(btrim(pair.value #>> '{}')) not between 1 and 100)
-      or (pair.key <> 'name' and length(pair.value #>> '{}') > 2000)) then return false; end if;
+      (pair.key = 'name' and not private.valid_name(pair.value #>> '{}'))
+      or (pair.key <> 'name' and not private.valid_notes(pair.value #>> '{}'))) then return false; end if;
   end loop;
   return true;
 end;

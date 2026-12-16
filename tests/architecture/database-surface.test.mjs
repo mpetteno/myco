@@ -249,16 +249,21 @@ test('the column check catches a misspelt column and one the reader cannot read'
 
 // The columns of each kind of row the called functions return: a table's row,
 // keyed by the table, or the function's own columns, keyed by the function.
+// Each column is [name, type, base type]: a shared column type such as
+// `private.name_text` is sent as the type it is made from.
 async function returnedRows(database, names) {
   const { rows } = await database.query(
     `select case when t.typrelid <> 0 then t.typname else p.proname end as kind,
       case when t.typrelid <> 0 then
-        (select json_agg(json_build_array(a.attname, format_type(a.atttypid, a.atttypmod)) order by a.attnum)
-        from pg_attribute a where a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped)
+        (select json_agg(json_build_array(a.attname, format_type(a.atttypid, a.atttypmod),
+            format_type(case when at.typtype = 'd' then at.typbasetype else a.atttypid end, null)) order by a.attnum)
+        from pg_attribute a join pg_type at on at.oid = a.atttypid
+        where a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped)
       else
-        (select json_agg(json_build_array(arg.name, format_type(arg.type, null)) order by arg.position)
+        (select json_agg(json_build_array(arg.name, format_type(arg.type, null),
+            format_type(case when at.typtype = 'd' then at.typbasetype else arg.type end, null)) order by arg.position)
         from unnest(p.proargnames, p.proallargtypes, p.proargmodes::text[])
-          with ordinality as arg(name, type, mode, position) where arg.mode = 't')
+          with ordinality as arg(name, type, mode, position) join pg_type at on at.oid = arg.type where arg.mode = 't')
       end as columns
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_type t on t.oid = p.prorettype
     where n.nspname = 'public' and p.proname = any($1)`,
@@ -294,11 +299,11 @@ async function functionRowProblems(database, fixture, names) {
     for (const name of names.filter((name) => !Object.hasOwn(row, name))) problems.push(`${kind}: no ${name}`);
     for (const key of Object.keys(row).filter((key) => !names.includes(key)))
       problems.push(`${kind}: no column ${key}`);
-    for (const [name, type] of columns) {
+    for (const [name, type, base] of columns) {
       const value = row[name];
       if (value === null || value === undefined) continue;
       const kindOfValue = Array.isArray(value) ? 'array' : typeof value;
-      const expected = sentAs(type);
+      const expected = sentAs(base);
       const fits = expected === 'json' || (type.endsWith('[]') ? kindOfValue === 'array' : kindOfValue === expected);
       if (!fits) problems.push(`${kind}: ${name} is sent as ${type.endsWith('[]') ? 'an array' : `a ${expected}`}`);
     }
@@ -380,12 +385,22 @@ test('the check catches a function and a table that hosted Supabase opens to vis
 });
 
 test('signed-in users reach private functions only through policies and constraints', async () => {
-  // These four run under the caller's rights inside row and storage policies.
+  // Four run under the caller's rights inside row and storage policies; the limits run inside
+  // the checks of the shared column types, on rows signed-in users write directly.
   assert.deepEqual(
     await column(`select p.proname as name from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`),
-    ['can_upload_catalogue_photo', 'can_upload_note_photo', 'is_catalogue_admin', 'my_garden_ids'],
+    [
+      'can_upload_catalogue_photo',
+      'can_upload_note_photo',
+      'is_catalogue_admin',
+      'max_safe_integer',
+      'my_garden_ids',
+      'valid_name',
+      'valid_notes',
+      'valid_title',
+    ],
   );
 });
 

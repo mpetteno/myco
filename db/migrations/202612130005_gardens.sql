@@ -8,10 +8,10 @@ create table public.gardens (
   id uuid primary key default gen_random_uuid(),
   -- The person creating the garden; the row policy refuses anyone else.
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  name text not null check (length(btrim(name)) between 1 and 100),
+  name private.name_text not null,
   -- Size of the empty garden before anything is recorded.
-  width_cm bigint not null check (width_cm between 5 and 9007199254740991 and width_cm % 5 = 0),
-  length_cm bigint not null check (length_cm between 5 and 9007199254740991 and length_cm % 5 = 0),
+  width_cm bigint not null check (width_cm between 5 and private.max_safe_integer() and width_cm % 5 = 0),
+  length_cm bigint not null check (length_cm between 5 and private.max_safe_integer() and length_cm % 5 = 0),
   location jsonb not null,
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),

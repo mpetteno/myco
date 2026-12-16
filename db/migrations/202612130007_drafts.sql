@@ -7,7 +7,7 @@
 create table public.garden_drafts (
   id uuid primary key,
   garden_id uuid not null references public.gardens(id) on delete cascade,
-  title text not null check (length(btrim(title)) between 1 and 120),
+  title private.title_text not null,
   document jsonb not null,
   -- Counts saves of the title and document; activities remember the version they were scheduled from.
   version bigint not null default 1 check (version > 0),
@@ -96,7 +96,7 @@ begin
       or item - array['id', 'activityType', 'activityKey', 'bedId', 'areaId', 'plannedDate', 'title', 'notes',
         'workRecap', 'workItems', 'transplantCropKey', 'transplantBatch', 'sowingBatchId', 'sowingPlan',
         'greenManureDraft', 'greenManureCut'] <> '{}'::jsonb
-      or jsonb_typeof(item->'id') is distinct from 'string' or length(btrim(item->>'id')) not between 1 and 128
+      or jsonb_typeof(item->'id') is distinct from 'string' or not private.valid_id(item->>'id')
       or item->>'id' = any(ids)
       or kind is null or kind not in ('layout', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant')
       or jsonb_typeof(item->'bedId') is distinct from 'string' or length(item->>'bedId') > 128
@@ -104,7 +104,7 @@ begin
       or jsonb_typeof(item->'plannedDate') is distinct from 'string'
       or (item->>'plannedDate' <> '' and not private.valid_day(item->'plannedDate'))
       or jsonb_typeof(item->'title') is distinct from 'string' or length(btrim(item->>'title')) > 120
-      or jsonb_typeof(item->'notes') is distinct from 'string' or length(item->>'notes') > 2000
+      or jsonb_typeof(item->'notes') is distinct from 'string' or not private.valid_notes(item->>'notes')
       or not private.optional_text(item, 'workRecap', 4000)
       or (item ? 'workItems' and not private.valid_work_items(item->'workItems'))
       or (item ? 'activityKey' and (jsonb_typeof(item->'activityKey') is distinct from 'string' or item->>'activityKey' = ''))
@@ -112,7 +112,7 @@ begin
         or length(item->>'transplantCropKey') not between 1 and 257))
       or (item ? 'sowingPlan') <> (item ? 'sowingBatchId')
       or (item ? 'sowingBatchId' and (kind <> 'seedbed_sowing' or jsonb_typeof(item->'sowingBatchId') is distinct from 'string'
-        or length(btrim(item->>'sowingBatchId')) not between 1 and 128
+        or not private.valid_id(item->>'sowingBatchId')
         or jsonb_typeof(item->'sowingPlan') is distinct from 'array' or jsonb_array_length(item->'sowingPlan') <> 1)) then
       return false;
     end if;
@@ -133,7 +133,7 @@ begin
       or (batch->>'seedbedCount')::numeric <> trunc((batch->>'seedbedCount')::numeric)
       or (batch->>'seedbedCount')::numeric not between 0 and jsonb_array_length(batch->'positions')
       or (batch ? 'sowingBatchId' and (jsonb_typeof(batch->'sowingBatchId') is distinct from 'string'
-        or length(batch->>'sowingBatchId') not between 1 and 128))) then
+        or not private.valid_id(batch->>'sowingBatchId')))) then
       return false;
     end if;
 
@@ -141,9 +141,9 @@ begin
     line := item#>'{sowingPlan,0}';
     if line is not null and (not private.valid_crop_identity(line->'crop')
       or jsonb_typeof(line->'planned') is distinct from 'number' or (line->>'planned')::numeric <> trunc((line->>'planned')::numeric)
-      or (line->>'planned')::numeric not between 1 and 2147483647
+      or (line->>'planned')::numeric not between 1 and private.max_integer()
       or jsonb_typeof(line->'buffer') is distinct from 'number' or (line->>'buffer')::numeric <> trunc((line->>'buffer')::numeric)
-      or (line->>'buffer')::numeric not between 0 and 2147483647
+      or (line->>'buffer')::numeric not between 0 and private.max_integer()
       or jsonb_typeof(line->'sources') is distinct from 'array') then
       return false;
     end if;
@@ -154,7 +154,7 @@ begin
         or jsonb_typeof(source->'areaNumber') is distinct from 'number'
         or jsonb_typeof(source->'count') is distinct from 'number'
         or (source->>'count')::numeric <> trunc((source->>'count')::numeric)
-        or (source->>'count')::numeric not between 0 and 2147483647 then
+        or (source->>'count')::numeric not between 0 and private.max_integer() then
         return false;
       end if;
     end loop;
@@ -170,7 +170,7 @@ begin
       or (manure ? 'cutDetails' and (jsonb_typeof(manure->'cutDetails') is distinct from 'object'
         or (manure->'cutDetails') - array['title', 'notes', 'workRecap', 'workItems'] <> '{}'::jsonb
         or jsonb_typeof(manure#>'{cutDetails,title}') is distinct from 'string' or length(btrim(manure#>>'{cutDetails,title}')) > 120
-        or jsonb_typeof(manure#>'{cutDetails,notes}') is distinct from 'string' or length(manure#>>'{cutDetails,notes}') > 2000
+        or jsonb_typeof(manure#>'{cutDetails,notes}') is distinct from 'string' or not private.valid_notes(manure#>>'{cutDetails,notes}')
         or not private.optional_text(manure->'cutDetails', 'workRecap', 4000)
         or ((manure->'cutDetails') ? 'workItems' and not private.valid_work_items(manure#>'{cutDetails,workItems}'))))) then
       return false;
@@ -179,7 +179,7 @@ begin
     if cut is not null and (jsonb_typeof(cut) is distinct from 'object'
       or cut - array['profile', 'sowingId', 'nextCropDate'] <> '{}'::jsonb
       or coalesce(cut->>'profile', '') not in ('autumn', 'spring')
-      or jsonb_typeof(cut->'sowingId') is distinct from 'string' or length(btrim(cut->>'sowingId')) not between 1 and 128
+      or jsonb_typeof(cut->'sowingId') is distinct from 'string' or not private.valid_id(cut->>'sowingId')
       or (cut ? 'nextCropDate' and not private.valid_day(cut->'nextCropDate'))) then
       return false;
     end if;
@@ -254,7 +254,7 @@ declare
 begin
   garden := private.lock_garden(p_garden_id);
   -- The table's trigger checks the document itself.
-  if p_draft_id is null or p_request_id is null or p_title is null or length(btrim(p_title)) not between 1 and 120
+  if p_draft_id is null or p_request_id is null or p_title is null or not private.valid_title(p_title)
     or jsonb_typeof(p_document) is distinct from 'object' then
     raise exception 'Check draft title and garden layout' using errcode = '22023';
   end if;
