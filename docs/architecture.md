@@ -159,8 +159,23 @@ else:
   interfaces because most behaviour lives in the database. The PGlite tests
   check that behaviour against the real SQL.
 - **`src/shared/supabase/`** holds the client, the codes the database refuses
-  a request with (`errorCodes.ts`) and the paging rule (`paging.ts`), whose
-  `readAll` every whole-list read goes through.
+  a request with (`errorCodes.ts`) and the helpers a repository asks the
+  database through. Each helper throws the app's one error, `DataError`, in
+  the words the caller hands it:
+  - `paging.ts`: `readAll` reads a whole list page by page, `readAllAfter`
+    reads one by key, so a row added meanwhile is neither skipped nor read
+    twice, and `readPage` reads one page of a list a person pages through.
+  - `database.ts`: `readOne` reads one row (no row is `gone`), `saveRow`
+    updates a catalogue row where its version still matches or inserts a new
+    one (no row back is a `conflict`), and `call` runs a database function.
+    The table, the columns and the arguments stay written out at the call, so
+    `tests/architecture/database-surface.test.mjs` checks them against the
+    database.
+  - `rows.ts`: the checked column readers. A row arrives as loose JSON; a
+    reader returns a column in its type or fails with the column's name.
+
+  The client is made with the library's own read retries off: a read is asked
+  once, and the app decides about a second try.
 - **Auth** has an explicit interface, `AuthPort` in
   `features/account/types/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`,
   `mustChangePassword`;

@@ -29,4 +29,8 @@ export const recordWithSceneFromRow: typeof Real.recordWithSceneFromRow = () => 
   throw new Error('The stand-in reads no database rows');
 };
 
-standsInFor<typeof Real>({ loadRecords, loadRecord, recordWithSceneFromRow });
+export const recordFromRow: typeof Real.recordFromRow = () => {
+  throw new Error('The stand-in reads no database rows');
+};
+
+standsInFor<typeof Real>({ loadRecords, loadRecord, recordFromRow, recordWithSceneFromRow });

@@ -11,7 +11,6 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
-const todo = { todo: 'red: readAllAfter and readPage (Stage 5)' };
 let loaded;
 const helpers = () => (loaded ??= loadModule('src/shared/supabase/paging.ts', 'paging'));
 after(cleanupModules);
@@ -19,7 +18,7 @@ after(cleanupModules);
 const records = (from, count) =>
   Array.from({ length: count }, (_, index) => ({ id: `record-${from + index}`, record_order: from + index }));
 
-test('a list is read by key: each request asks for the rows after the last one read', todo, async () => {
+test('a list is read by key: each request asks for the rows after the last one read', async () => {
   const { readAllAfter } = await helpers();
   const { client, requests } = fakeSupabase([{ data: records(1, 200) }, { data: records(201, 5) }]);
   const rows = await readAllAfter('record_order', (after, limit) =>
@@ -41,7 +40,7 @@ test('a list is read by key: each request asks for the rows after the last one r
   );
 });
 
-test('a page that is not full ends the read', todo, async () => {
+test('a page that is not full ends the read', async () => {
   const { readAllAfter } = await helpers();
   const { client, requests } = fakeSupabase([{ data: records(1, 3) }]);
   const rows = await readAllAfter('record_order', (after, limit) =>
@@ -56,7 +55,7 @@ test('a page that is not full ends the read', todo, async () => {
   assert.equal(requests.length, 1);
 });
 
-test('a failed page fails the whole read with the app error', todo, async () => {
+test('a failed page fails the whole read with the app error', async () => {
   const { readAllAfter } = await helpers();
   const { client } = fakeSupabase([{ data: records(1, 200) }, { data: { code: '42501' }, status: 403 }]);
   await assert.rejects(
@@ -75,7 +74,7 @@ test('a failed page fails the whole read with the app error', todo, async () => 
   );
 });
 
-test('a row without its order column fails by that name, not with a second request', todo, async () => {
+test('a row without its order column fails by that name, not with a second request', async () => {
   const { readAllAfter } = await helpers();
   const { client, requests } = fakeSupabase([{ data: records(1, 200).map(({ id }) => ({ id })) }]);
   await assert.rejects(
@@ -87,7 +86,7 @@ test('a row without its order column fails by that name, not with a second reque
   assert.equal(requests.length, 1);
 });
 
-test('a page asks for one row more than it shows and says whether more follow', todo, async () => {
+test('a page asks for one row more than it shows and says whether more follow', async () => {
   const { readPage } = await helpers();
   const { client, requests } = fakeSupabase([{ data: records(1, 21) }, { data: records(21, 20) }]);
   const read = () =>

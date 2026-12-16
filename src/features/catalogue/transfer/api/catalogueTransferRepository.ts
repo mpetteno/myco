@@ -8,10 +8,10 @@
 import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
 import { DataError, dataError, messageForCode, toDataError } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
-import { getSupabaseClient } from '@/shared/supabase/client';
+import { call } from '@/shared/supabase/database';
 import { errorCodes, errorCodeOf, CONSTRAINT_CLASS } from '@/shared/supabase/errorCodes';
 
-const transferMessages: ErrorTexts = {
+const transferTexts: ErrorTexts = {
   [errorCodes.notAllowed]: 'catalogueTransfer.errorAccess',
   [errorCodes.importDisabled]: 'catalogueTransfer.errorDisabled',
   [errorCodes.invalidInput]: 'catalogueTransfer.invalidFile',
@@ -19,22 +19,30 @@ const transferMessages: ErrorTexts = {
   offline: 'catalogueTransfer.errorConnection',
 };
 
+/**
+ * The app's error for a failed export or import. Any refusal of a table constraint that the
+ * table above has no words for says the file's data is wrong.
+ */
 export function catalogueTransferError(problem: unknown): DataError {
-  // Any other refusal of a table constraint says the file's data is wrong.
-  const constraint = !(problem instanceof DataError) && !messageForCode(problem, transferMessages);
-  if (constraint && errorCodeOf(problem)?.startsWith(CONSTRAINT_CLASS)) return dataError('catalogueTransfer.errorData');
-  return toDataError(problem, transferMessages);
+  // What the call helper threw carries the database's own answer as its cause.
+  const refusal = problem instanceof DataError && problem.cause ? problem.cause : problem;
+  if (refusal instanceof DataError) return refusal;
+  const constraint = !messageForCode(refusal, transferTexts) && errorCodeOf(refusal)?.startsWith(CONSTRAINT_CLASS);
+  return constraint ? dataError('catalogueTransfer.errorData') : toDataError(refusal, transferTexts);
 }
 
-export const exportCatalogue = (): Promise<CatalogueExport> => call<CatalogueExport>('export_catalogue');
+export const exportCatalogue = (): Promise<CatalogueExport> => run<CatalogueExport>(call('export_catalogue'));
 
-export const catalogueImportEnabled = (): Promise<boolean> => call<boolean>('catalogue_import_enabled');
+export const catalogueImportEnabled = (): Promise<boolean> => run<boolean>(call('catalogue_import_enabled'));
 
 export const importCatalogue = (data: CatalogueExport): Promise<CatalogueImportResult> =>
-  call<CatalogueImportResult>('import_catalogue', { p_data: data });
+  run<CatalogueImportResult>(call('import_catalogue', { p_data: data }));
 
-async function call<T>(name: string, args?: object): Promise<T> {
-  const { data, error } = await getSupabaseClient().rpc(name, args);
-  if (error) throw catalogueTransferError(error);
-  return data as T;
+// Waits for a call and words its failure. The answer is the function's own JSON, not checked here.
+async function run<T>(request: Promise<unknown>): Promise<T> {
+  try {
+    return (await request) as T;
+  } catch (problem) {
+    throw catalogueTransferError(problem);
+  }
 }

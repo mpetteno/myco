@@ -13,13 +13,13 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { activityFromRow, loadWork } from '@/features/records/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodes } from '@/shared/supabase/errorCodes';
+import { readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
 import type { Row } from './recordingRepository';
-import { timelineError } from './timelineErrors';
+import { timelineError, timelineTexts } from './timelineErrors';
 
 /** What a completed activity actually used: seedbed counts, or an amount of product. */
 export type ActualResult = { readonly actual?: readonly SeedbedActual[] };
@@ -43,9 +43,12 @@ const activityColumns =
 
 export async function loadActivity(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
-  const { data, error } = await client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle();
-  if (error || !data) throw timelineError(error ?? { code: errorCodes.notAllowed });
-  const selected: Mutable<PlannedTask> = plannedActivityFromRow(data);
+  const row = await readOne(
+    client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle(),
+    // An activity that is not there reads as one the person may not see.
+    { ...timelineTexts, gone: 'timeline.denied' },
+  );
+  const selected: Mutable<PlannedTask> = plannedActivityFromRow(row);
   if (selected.greenManureCut && selected.status === 'planned') {
     const sowing = await client
       .from('garden_activities')

@@ -8,51 +8,35 @@
 import type { GardenTask } from '@/domain/activities/workModel';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { activityFromRow } from '@/features/records/api/taskRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
+import { timelineError, timelineTexts } from '@/features/records/api/timelineErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+import { readAllAfter } from '@/shared/supabase/paging';
+import { checked, integer, oneOf, optionalText, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
-type SeedbedEventRow = {
-  id: string;
-  activity_id: string;
-  record_id: string | null;
-  event_order: number;
-  event_date: string;
-  kind: SeedbedEvent['kind'];
-  notes: string;
-  changes: SeedbedEvent['changes'];
-};
+const isSeedbedEventKind = oneOf<SeedbedEvent['kind']>([
+  'seedbed_sowing',
+  'transplant',
+  'seedbed_loss',
+  'seedbed_discard',
+]);
 
 export async function loadRecordedSeedbed(gardenId: string): Promise<SeedbedEvent[]> {
-  const events: SeedbedEvent[] = [];
-  let cursor = 0;
-  while (true) {
-    const { data, error } = await getSupabaseClient()
-      .from('garden_seedbed_events')
-      .select('id,activity_id,record_id,event_order,event_date,kind,notes,changes')
-      .eq('garden_id', gardenId)
-      .is('deleted_at', null)
-      .gt('event_order', cursor)
-      .order('event_order')
-      .limit(READ_PAGE_SIZE);
-    if (error) throw timelineError(error);
-    const rows = data as readonly SeedbedEventRow[];
-    for (const row of rows) {
-      events.push({
-        id: row.id,
-        taskId: row.activity_id,
-        layoutEventId: row.record_id ?? undefined,
-        order: Number(row.event_order),
-        date: row.event_date,
-        kind: row.kind,
-        notes: row.notes,
-        changes: row.changes,
-      });
-    }
-    if (rows.length < READ_PAGE_SIZE) return events;
-    cursor = Number(rows.at(-1)!.event_order);
-  }
+  const rows = await readAllAfter(
+    'event_order',
+    (after, limit) =>
+      getSupabaseClient()
+        .from('garden_seedbed_events')
+        .select('id,activity_id,record_id,event_order,event_date,kind,notes,changes')
+        .eq('garden_id', gardenId)
+        .is('deleted_at', null)
+        .gt('event_order', after)
+        .order('event_order')
+        .limit(limit),
+    timelineTexts,
+  );
+  return rows.map(seedbedEventFromRow);
 }
 
 export async function recordSeedbedAdjustment(
@@ -75,4 +59,18 @@ export async function recordSeedbedAdjustment(
     .single();
   if (error) throw timelineError(error);
   return activityFromRow(data as Record<string, unknown>);
+}
+
+// The changes are JSON the database wrote itself; their shape is not checked here.
+function seedbedEventFromRow(row: Row): SeedbedEvent {
+  return {
+    id: text(row, 'id'),
+    taskId: text(row, 'activity_id'),
+    layoutEventId: optionalText(row, 'record_id'),
+    order: integer(row, 'event_order'),
+    date: text(row, 'event_date'),
+    kind: checked(row, 'kind', isSeedbedEventKind),
+    notes: text(row, 'notes'),
+    changes: row.changes as SeedbedEvent['changes'],
+  };
 }

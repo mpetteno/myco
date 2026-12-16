@@ -17,7 +17,7 @@ const event = (order) => ({
   record_id: null,
   event_order: order,
   event_date: '2026-03-02',
-  kind: 'sowing',
+  kind: 'seedbed_sowing',
   notes: '',
   changes: [],
 });

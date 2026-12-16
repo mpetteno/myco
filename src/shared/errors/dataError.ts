@@ -30,9 +30,11 @@ type DataErrorDetails = {
  */
 export type ErrorTexts = Readonly<Record<string, TranslationKey>>;
 
-const gardenMessages: ErrorTexts = {
+/** The words of the garden requests; they move to the gardens with step 17. */
+export const gardenTexts: ErrorTexts = {
   [errorCodes.notAllowed]: 'editor.permission',
   [errorCodes.checkFailed]: 'editor.invalidStorage',
+  offline: 'editor.connection',
 };
 
 export class DataError extends Error {
@@ -107,6 +109,14 @@ export function toDataError(problem: unknown, texts: ErrorTexts = {}): DataError
 }
 
 /**
+ * A failure the app read out of an answer that did come: no row where one was asked for
+ * (`gone`), an update that changed none (`conflict`). Worded as toDataError words that kind.
+ */
+export function dataErrorOfKind(kind: ErrorKind, texts: ErrorTexts = {}): DataError {
+  return new DataError(kind, { messageKey: textIn(texts, kind) ?? textIn(texts, 'offline') });
+}
+
+/**
  * What a person reads for anything that was thrown: the error's message in their language, or
  * its own words. What is not the app's error and has no words reads as a lost connection.
  */
@@ -133,7 +143,7 @@ export function changedElsewhere(problem: unknown): boolean {
  * operation: a code outside both tables reads as a lost connection.
  */
 export function gardenStorageError(error: unknown, texts: ErrorTexts = {}): DataError {
-  return toDataError(error, { ...gardenMessages, offline: 'editor.connection', ...texts });
+  return toDataError(error, { ...gardenTexts, ...texts });
 }
 
 const textIn = (texts: ErrorTexts, name: string): TranslationKey | undefined =>

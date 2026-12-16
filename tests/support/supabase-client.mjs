@@ -20,6 +20,8 @@ export function fakeSupabase(answer) {
   const reply = Array.isArray(answer) ? () => answer.shift() ?? assert.fail('Unexpected request') : answer;
   const client = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    // As the app's client: a read that got no answer is not asked again by the library.
+    db: { retry: false },
     global: {
       fetch: async (input, init = {}) => {
         const request = {

@@ -6,12 +6,12 @@
 
 import { referenceTables } from '@/domain/catalogue/referenceModel';
 import type { ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueError, catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
-import { dataError } from '@/shared/errors/dataError';
-import { photoError } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
@@ -41,11 +41,13 @@ export async function saveReference(
   payload: Record<string, unknown>,
   current?: ReferenceRow,
 ): Promise<ReferenceRow> {
-  const query = getSupabaseClient().from(table);
-  const { data, error } = current
-    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
-    : await query.insert(payload).select('*').single();
-  if (error) throw photoError(error) ? error : catalogueError(error);
-  if (!data) throw dataError('translation.errorStaleOrAccess');
-  return data as ReferenceRow;
+  // A photo the database no longer accepts keeps its own words. No row back: the entry changed
+  // elsewhere, went away, or the caller may no longer write.
+  const row = await saveRow(
+    table,
+    '*',
+    { values: payload, loaded: current },
+    { ...catalogueTexts, ...photoTexts, conflict: 'translation.errorStaleOrAccess' },
+  );
+  return row as ReferenceRow;
 }

@@ -92,6 +92,17 @@ test('reports missing records and unsupported stored layouts', async () => {
   await assert.rejects(repository.loadRecord('garden-a', 'event-a'), /unsupported or invalid layout/);
 });
 
+test('a record that is not there is gone, and a row without one of its columns fails by that name', async () => {
+  fakeSupabase(() => ({ data: [] }));
+  await assert.rejects(repository.loadRecord('garden-a', 'missing'), {
+    kind: 'gone',
+    messageKey: 'history.accessRemoved',
+  });
+  const { recorded_at: _, ...partial } = row;
+  fakeSupabase(() => ({ data: [partial] }));
+  await assert.rejects(repository.loadRecord('garden-a', 'event-a'), { kind: 'unknown', message: /recorded_at/ });
+});
+
 test('a bed record loads its own scene in one read', async () => {
   const displayed = { ...document, name: 'Frozen actual garden' };
   const { requests } = fakeSupabase(() => ({

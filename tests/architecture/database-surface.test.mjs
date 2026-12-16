@@ -49,16 +49,24 @@ const callers = [...files('src', /Repository\.ts$/), ...files('supabase/function
   source: readFileSync(join(root, path), 'utf8'),
 }));
 
-// The functions each `.rpc(` call may name: a literal, or every name of the table it
+// A database function is called through the client's `.rpc(` or the app's `call(` helper
+// (src/shared/supabase/database.ts).
+const functionCall = String.raw`(?:\.rpc|(?<![\w.$])call)\(\s*`;
+
+// The functions each such call may name: a literal, or every name of the table it
 // indexes, as in `.rpc(deleteFunctions[kind], …)` with `const deleteFunctions = { … }`.
 function rpcCalls(source) {
-  return [...source.matchAll(/\.rpc\(\s*(?:'([a-z_]+)'|([A-Za-z_$][\w$]*)\[)/g)].map((match) => {
-    if (match[1]) return { start: match.index + '.rpc'.length, names: [match[1]] };
+  return [...source.matchAll(new RegExp(`${functionCall}(?:'([a-z_]+)'|([A-Za-z_$][\\w$]*)\\[)`, 'g'))].map((match) => {
+    const start = match.index + match[0].indexOf('(');
+    if (match[1]) return { start, names: [match[1]] };
     const table = source.match(new RegExp(`^const ${match[2]}\\b[^=]*=\\s*\\{([^}]*)\\}`, 'm'));
     const names = table ? [...table[1].matchAll(/:\s*'([a-z_]+)'/g)].map((item) => item[1]) : [];
-    return { start: match.index + '.rpc'.length, names, table: match[2] };
+    return { start, names, table: match[2] };
   });
 }
+
+// A table is named by the client's `.from(` or the app's `saveRow(` helper.
+const tableName = /(?:(?<!storage)\.from|(?<![\w.$])saveRow)\(\s*'([a-z_]+)'/g;
 
 test('every public function is called by a repository or an Edge Function', async () => {
   const functions = await column(`select p.proname as name from pg_proc p
@@ -80,7 +88,7 @@ async function missingNames(database, sources) {
       .flatMap(({ names, table }) => (table && !names.length ? [`table ${table}`] : names))
       .filter((name) => !functions.has(name))
       .map((name) => `${path}: rpc ${name}`),
-    ...[...source.matchAll(/(?<!storage)\.from\(\s*'([a-z_]+)'/g)]
+    ...[...source.matchAll(tableName)]
       .filter((match) => !relations.has(match[1]))
       .map((match) => `${path}: table ${match[1]}`),
   ]);
@@ -144,23 +152,19 @@ test('the parameter check catches a misspelt parameter and a missing one', async
   ]);
 });
 
-test(
-  'a call through the call helper is checked like any other',
-  { todo: 'red: the database check reads the call helper (Stage 5)' },
-  async () => {
-    const source = `
+test('a call through the call helper is checked like any other', async () => {
+  const source = `
       const saved = await call('save_garden_name', { p_garden_id: id, p_expected_version: version, p_nam: name });
       const gone = await call('no_such_function');
     `;
-    assert.deepEqual(await parameterProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
-      'src/probeRepository.ts: save_garden_name has no parameter p_nam',
-      'src/probeRepository.ts: save_garden_name needs p_name',
-    ]);
-    assert.deepEqual(await missingNames(db, [{ path: 'src/probeRepository.ts', source }]), [
-      'src/probeRepository.ts: rpc no_such_function',
-    ]);
-  },
-);
+  assert.deepEqual(await parameterProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: save_garden_name has no parameter p_nam',
+    'src/probeRepository.ts: save_garden_name needs p_name',
+  ]);
+  assert.deepEqual(await missingNames(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: rpc no_such_function',
+  ]);
+});
 
 // The text of a string the source writes: a literal, a template whose parts are such
 // strings, or a top-level constant holding one. Null when it is built any other way.
@@ -238,6 +242,14 @@ function namedColumns(source) {
       for (const column of items.map(columnOf).filter(Boolean)) named.push({ table: match[1], column, call: call[1] });
     }
   }
+  // `saveRow('table', columns, …)` selects its second argument.
+  for (const match of source.matchAll(/(?<![\w.$])saveRow\(\s*'([a-z_]+)'\s*,/g)) {
+    const [, columns = ''] = argumentList(callArguments(source, match.index + 'saveRow'.length));
+    const text = stringText(source, columns);
+    if (text === null) continue;
+    for (const column of argumentList(text).map(columnOf).filter(Boolean))
+      named.push({ table: match[1], column, call: 'select' });
+  }
   return named;
 }
 
@@ -281,23 +293,20 @@ test('the column check catches a misspelt column and one the reader cannot read'
   ]);
 });
 
-test(
-  'the column check reads a row saved through saveRow',
-  { todo: 'red: the database check reads saveRow (Stage 5)' },
-  async () => {
-    const source = `
-      const columns = 'id,name,colour';
-      const row = await saveRow('gardens', columns, { values, loaded }, texts);
-      const other = await saveRow('no_such_table', 'id', { values });
-    `;
-    assert.deepEqual(await columnProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
-      'src/probeRepository.ts: select names gardens.colour, which does not exist',
-    ]);
-    assert.deepEqual(await missingNames(db, [{ path: 'src/probeRepository.ts', source }]), [
-      'src/probeRepository.ts: table no_such_table',
-    ]);
-  },
-);
+test('the column check reads a row saved through saveRow', async () => {
+  const source = `
+    const columns = 'id,name,colour';
+    const row = await saveRow('gardens', columns, { values, loaded }, texts);
+    const other = await saveRow('no_such_table', 'id', { values });
+  `;
+  assert.deepEqual(await columnProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: select names gardens.colour, which does not exist',
+    'src/probeRepository.ts: select names no_such_table.id, which does not exist',
+  ]);
+  assert.deepEqual(await missingNames(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: table no_such_table',
+  ]);
+});
 
 // The columns of each kind of row the called functions return: a table's row,
 // keyed by the table, or the function's own columns, keyed by the function.
@@ -370,7 +379,11 @@ async function functionRowProblems(database, fixture, names) {
 }
 
 const calledFunctions = [
-  ...new Set(callers.flatMap(({ source }) => [...source.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((match) => match[1]))),
+  ...new Set(
+    callers.flatMap(({ source }) =>
+      [...source.matchAll(new RegExp(`${functionCall}'([a-z_]+)'`, 'g'))].map((match) => match[1]),
+    ),
+  ),
 ];
 
 test('the rows repository tests answer function calls with match what the functions return', async () => {

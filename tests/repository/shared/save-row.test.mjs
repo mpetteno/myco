@@ -1,5 +1,5 @@
 /*
- * saveRow, one of the shared database helpers and the one way a catalogue row is saved: an update
+ * saveRow of src/shared/supabase/database.ts, the one way a catalogue row is saved: an update
  * names the loaded id and version, a new row is one insert, and an update that changes no row
  * is a conflict.
  */
@@ -10,14 +10,13 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
-const todo = { todo: 'red: saveRow (Stage 5)' };
 let loaded;
 const helpers = () => (loaded ??= loadModule('src/shared/supabase/database.ts', 'save-row'));
 after(cleanupModules);
 
 const columns = 'id,name,version';
 
-test('a loaded row is saved with one PATCH that names its id and version', todo, async () => {
+test('a loaded row is saved with one PATCH that names its id and version', async () => {
   const { saveRow } = await helpers();
   const { requests } = fakeSupabase([{ data: [{ id: 'family-a', name: 'Alliums', version: 4 }] }]);
   const row = await saveRow('plant_families', columns, {
@@ -35,7 +34,7 @@ test('a loaded row is saved with one PATCH that names its id and version', todo,
   assert.deepEqual(body, { name: 'Alliums' });
 });
 
-test('an update that no row answers is a conflict, worded by the caller', todo, async () => {
+test('an update that no row answers is a conflict, worded by the caller', async () => {
   const { saveRow } = await helpers();
   fakeSupabase([{ data: [] }]);
   await assert.rejects(
@@ -50,7 +49,7 @@ test('an update that no row answers is a conflict, worded by the caller', todo, 
   );
 });
 
-test('without a loaded row the save is one POST', todo, async () => {
+test('without a loaded row the save is one POST', async () => {
   const { saveRow } = await helpers();
   const { requests } = fakeSupabase([{ data: { id: 'family-b', name: 'Brassicas', version: 1 }, status: 201 }]);
   const row = await saveRow('plant_families', columns, { values: { name: 'Brassicas' } });
@@ -62,7 +61,7 @@ test('without a loaded row the save is one POST', todo, async () => {
   assert.deepEqual(requests[0].body, { name: 'Brassicas' });
 });
 
-test('a refused save is the app error of its code, in the words of the caller', todo, async () => {
+test('a refused save is the app error of its code, in the words of the caller', async () => {
   const { saveRow } = await helpers();
   fakeSupabase([{ data: { code: '23505', message: 'duplicate key' }, status: 409 }]);
   await assert.rejects(

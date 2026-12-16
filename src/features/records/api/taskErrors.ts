@@ -8,7 +8,8 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const taskMessages: ErrorTexts = {
+/** The words of this area for each refusal, and for a lost connection. */
+export const taskTexts: ErrorTexts = {
   [errorCodes.rowChanged]: 'calendar.conflict',
   [errorCodes.invalidInput]: 'calendar.invalid',
   [errorCodes.checkFailed]: 'calendar.invalid',
@@ -20,5 +21,5 @@ const taskMessages: ErrorTexts = {
 
 export function taskError(problem: unknown): DataError {
   // Only the app's own errors keep their text; any other error reads as a lost connection.
-  return toDataError(problem, taskMessages);
+  return toDataError(problem, taskTexts);
 }

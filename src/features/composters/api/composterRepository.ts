@@ -5,15 +5,17 @@
  * against an older state. See docs/saved-gardens.md, "Composters".
  */
 
+import { fillLevels } from '@/domain/layout/composter';
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { historyError } from '@/features/records/api/historyErrors';
 import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { readPage } from '@/shared/supabase/paging';
+import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
-
-type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
 
 export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
 
@@ -34,6 +36,8 @@ export type FillTarget = { gardenId: string; binId: string; layout: RecordedLayo
 export type FillWrite = { expected: string | null; requestId: string; percent: FillLevel; day: string };
 
 const PAGE_SIZE = 20;
+
+const isFillLevel = oneOf(fillLevels);
 
 /** Saves the composters as today's record; the app offers this only on today's layout. */
 export async function saveActualComposters(
@@ -81,15 +85,10 @@ export async function loadFillReadings(
     .eq('garden_id', gardenId)
     .eq('composter_id', binId)
     .lt('recorded_at', endOfInspectionDay(day))
-    .order('reading_order', { ascending: false })
-    .limit(PAGE_SIZE + 1);
+    .order('reading_order', { ascending: false });
   if (before !== undefined) query = query.lt('reading_order', before);
-  const { data, error } = await query;
-  if (error) throw error;
-  return {
-    readings: (data as readonly ReadingRow[]).slice(0, PAGE_SIZE).map(readingFromRow),
-    hasMore: data.length > PAGE_SIZE,
-  };
+  const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => query.limit(limit));
+  return { readings: rows.map(readingFromRow), hasMore };
 }
 
 export async function recordFillReading(
@@ -110,12 +109,14 @@ export async function recordFillReading(
     })
     .single();
   if (error) throw error;
-  return readingFromRow(data as ReadingRow);
+  return readingFromRow(rowOf(data));
 }
 
-const readingFromRow = (row: ReadingRow): FillReading => ({
-  id: row.id,
-  order: Number(row.reading_order),
-  percent: row.percent,
-  recordedAt: row.recorded_at,
-});
+function readingFromRow(row: Row): FillReading {
+  return {
+    id: text(row, 'id'),
+    order: integer(row, 'reading_order'),
+    percent: checked(row, 'percent', isFillLevel),
+    recordedAt: text(row, 'recorded_at'),
+  };
+}

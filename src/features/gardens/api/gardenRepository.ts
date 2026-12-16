@@ -11,24 +11,16 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { gardenStorageError, dataError, validationError } from '@/shared/errors/dataError';
+import { gardenStorageError, gardenTexts, dataError, validationError } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { readOne } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
+import { integer, rowOf, rowsOf, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
-
-type Row = {
-  id: string;
-  owner_id: string;
-  name: string;
-  width_cm: number;
-  length_cm: number;
-  version: number;
-  updated_at: string;
-  location?: GardenLocation | null;
-};
 
 const deleteMessages: ErrorTexts = {
   [errorCodes.rowChanged]: 'editor.deleteConflict',
@@ -49,14 +41,15 @@ export async function listGardens(): Promise<GardenSummary[]> {
     client.from('gardens').select(columns).order('updated_at', { ascending: false }).order('id').range(from, to),
   );
   if (error) throw gardenStorageError(error);
-  return (data as readonly Row[]).map(summary);
+  return rowsOf(data).map(summary);
 }
 
 export async function loadGarden(id: string): Promise<SavedGarden> {
-  const { data, error } = await getSupabaseClient().from('gardens').select(columns).eq('id', id).maybeSingle();
-  if (error) throw gardenStorageError(error);
-  if (!data) throw dataError('editor.gardenGone');
-  return saved(data);
+  const row = await readOne(getSupabaseClient().from('gardens').select(columns).eq('id', id).maybeSingle(), {
+    ...gardenTexts,
+    gone: 'editor.gardenGone',
+  });
+  return saved(row);
 }
 
 /**
@@ -73,7 +66,7 @@ export async function createGarden(ownerId: string, document: GardenDocument, id
     .single();
   if (error?.code === errorCodes.duplicate) return loadGarden(id);
   if (error) throw gardenStorageError(error);
-  return saved(data);
+  return saved(rowOf(data));
 }
 
 export async function saveGardenLocation(current: SavedGarden, location: GardenLocation): Promise<SavedGarden> {
@@ -84,7 +77,7 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
     p_location: location,
   });
   if (error) throw gardenStorageError(error, locationMessages);
-  return saved(data as Row);
+  return saved(rowOf(data));
 }
 
 export async function deleteGarden(current: SavedGarden): Promise<void> {
@@ -103,17 +96,18 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
     p_name: name.trim(),
   });
   if (error) throw gardenStorageError(error, nameMessages);
-  return saved(data as Row);
+  return saved(rowOf(data));
 }
 
+// The location is JSON the database checked when it was saved.
 const summary = (row: Row): GardenSummary => ({
-  id: row.id,
-  ownerId: row.owner_id,
-  name: row.name,
-  dimensions: { widthCm: row.width_cm, lengthCm: row.length_cm },
-  version: row.version,
-  updatedAt: row.updated_at,
-  ...(row.location ? { location: row.location } : {}),
+  id: text(row, 'id'),
+  ownerId: text(row, 'owner_id'),
+  name: text(row, 'name'),
+  dimensions: { widthCm: integer(row, 'width_cm'), lengthCm: integer(row, 'length_cm') },
+  version: integer(row, 'version'),
+  updatedAt: text(row, 'updated_at'),
+  ...(row.location ? { location: row.location as GardenLocation } : {}),
 });
 
 function saved(row: Row): SavedGarden {

@@ -9,7 +9,8 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const timelineMessages: ErrorTexts = {
+/** The words of this area for each refusal, and for a lost connection. */
+export const timelineTexts: ErrorTexts = {
   [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
   [errorCodes.activityGeometry]: 'timeline.activityGeometry',
   [errorCodes.activityBackdated]: 'timeline.activityBackdated',
@@ -43,5 +44,5 @@ const timelineMessages: ErrorTexts = {
 export function timelineError(problem: unknown): DataError {
   // Only the app's own errors keep their text; any other error without a code, a programming
   // fault included, reads as a lost connection.
-  return toDataError(problem, timelineMessages);
+  return toDataError(problem, timelineTexts);
 }

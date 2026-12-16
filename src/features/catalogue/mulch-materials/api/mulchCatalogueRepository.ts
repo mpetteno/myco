@@ -18,11 +18,14 @@ import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalR
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { dataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 
-import { mulchCatalogueError } from './mulchCatalogueErrors';
+import { mulchCatalogueError, mulchTexts } from './mulchCatalogueErrors';
 
 const columns = 'id,name,notes,version,category_id,estimate_mode,default_depth_cm,role';
+
+const categoryColumns = 'id,code,name,notes,version';
 
 type MulchRow = {
   id: string;
@@ -45,7 +48,9 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
   const [types, admin, categoryResult] = await Promise.all([
     readAll((from, to) => client.from('mulch_types').select(columns).order('name').order('id').range(from, to)),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
-    readAll((from, to) => client.from('mulch_categories').select('*').order('name').order('id').range(from, to)),
+    readAll((from, to) =>
+      client.from('mulch_categories').select(categoryColumns).order('name').order('id').range(from, to),
+    ),
   ]);
   if (types.error) throw mulchCatalogueError(types.error);
   if (admin.error) throw mulchCatalogueError(admin.error);
@@ -72,13 +77,14 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
       default_depth_cm: details.defaultDepthCm ?? null,
     }),
   };
-  const query = getSupabaseClient().from('mulch_types');
-  const { data, error } = current
-    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
-    : await query.insert(payload).select(columns).single();
-  if (error) throw mulchCatalogueError(error);
-  if (!data) throw dataError('mulch.errorStaleOrAccess');
-  return fromRow(data);
+  // No row back: the entry changed elsewhere, went away, or the caller may no longer write.
+  const row = await saveRow(
+    'mulch_types',
+    columns,
+    { values: payload, loaded: current },
+    { ...mulchTexts, conflict: 'mulch.errorStaleOrAccess' },
+  );
+  return fromRow(row as MulchRow);
 }
 
 const fromRow = (row: MulchRow): MulchType => ({

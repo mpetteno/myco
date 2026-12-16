@@ -12,7 +12,8 @@ import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const catalogueMessages: ErrorTexts = {
+/** The words of the catalogue for each refusal, and for a lost connection. */
+export const catalogueTexts: ErrorTexts = {
   [errorCodes.notAllowed]: 'translation.errorAdmin',
   [errorCodes.rowChanged]: 'translation.errorStale',
   [errorCodes.notFound]: 'translation.errorRemoved',
@@ -53,7 +54,7 @@ export function catalogueRemovalError(kind: CatalogueRemovalKind, problem: unkno
 }
 
 export function catalogueError(problem: unknown): DataError {
-  return toDataError(problem, catalogueMessages);
+  return toDataError(problem, catalogueTexts);
 }
 
 export function catalogueErrorMessage(problem: unknown, t: Translator = english): string {

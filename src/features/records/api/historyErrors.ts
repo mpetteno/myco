@@ -8,7 +8,8 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const historyMessages: ErrorTexts = {
+/** The words of this area for each refusal, and for a lost connection. */
+export const historyTexts: ErrorTexts = {
   [errorCodes.notAllowed]: 'history.accessRemoved',
   [errorCodes.notFound]: 'history.accessRemoved',
   [errorCodes.rowChanged]: 'history.conflict',
@@ -21,5 +22,5 @@ const historyMessages: ErrorTexts = {
 };
 
 export function historyError(problem: unknown): DataError {
-  return toDataError(problem, historyMessages);
+  return toDataError(problem, historyTexts);
 }

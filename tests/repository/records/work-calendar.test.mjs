@@ -20,6 +20,23 @@ const row = {
   version: 2,
 };
 
+// The columns every row of garden_record_summaries has.
+const record = {
+  garden_id: 'garden',
+  record_date: '2026-11-25',
+  notes: '',
+  recorded_at: '2026-11-25T09:00:00Z',
+  actor_id: null,
+  bed_id: null,
+  bed_name: null,
+  activity_planned_date: null,
+  version: 1,
+  updated_at: '2026-11-25T09:00:00Z',
+  deleted_at: null,
+  layout_only: false,
+  plant_outcome: null,
+};
+
 test('work reads are permission-checked and paginated independently, retaining deleted and layout-only records', async () => {
   const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('gardens')
@@ -29,26 +46,8 @@ test('work reads are permission-checked and paginated independently, retaining d
           ? Array.from({ length: 200 }, (_, i) => ({ ...row, id: `task-${i}`, activity_order: i + 1 }))
           : [{ ...row, activity_order: 201 }]
         : [
-            {
-              id: 'event',
-              garden_id: 'garden',
-              record_order: 1,
-              record_date: '2026-11-25',
-              kind: 'layout',
-              title: 'Removed',
-              notes: '',
-              deleted_at: '2026-11-26',
-            },
-            {
-              id: 'move',
-              garden_id: 'garden',
-              record_order: 2,
-              record_date: '2026-11-25',
-              kind: 'bed',
-              title: 'Moved',
-              notes: '',
-              layout_only: true,
-            },
+            { ...record, id: 'event', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
+            { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
           ],
   }));
   const result = await api.loadWork(['garden']);

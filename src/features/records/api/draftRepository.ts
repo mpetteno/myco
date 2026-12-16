@@ -11,11 +11,11 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodes } from '@/shared/supabase/errorCodes';
+import { readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 
 import { type Row } from './recordingRepository';
-import { timelineError } from './timelineErrors';
+import { timelineError, timelineTexts } from './timelineErrors';
 
 /** The draft as the person saved it: `currentVersion` is the one they saw, none for a new draft. */
 export type DraftChange = {
@@ -63,13 +63,12 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
 }
 
 export async function loadDraft(id: string): Promise<GardenDraft> {
-  const { data, error } = await getSupabaseClient()
-    .from('garden_drafts')
-    .select(`${draftColumns},document`)
-    .eq('id', id)
-    .maybeSingle();
-  if (error || !data) throw timelineError(error ?? { code: errorCodes.notAllowed });
-  return draft(data);
+  const row = await readOne(
+    getSupabaseClient().from('garden_drafts').select(`${draftColumns},document`).eq('id', id).maybeSingle(),
+    // A draft that is not there reads as one the person may not see.
+    { ...timelineTexts, gone: 'timeline.denied' },
+  );
+  return draft(row);
 }
 
 export async function saveDraft(

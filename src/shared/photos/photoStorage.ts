@@ -14,7 +14,8 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 export const PHOTO_PREPARE_FAILED = 'photo-prepare';
 export const PHOTO_UPLOAD_FAILED = 'photo-upload';
 
-const photoMessages: ErrorTexts = {
+/** The words for each photo failure. */
+export const photoTexts: ErrorTexts = {
   [PHOTO_PREPARE_FAILED]: 'notes.imagePreparationFailed',
   [PHOTO_UPLOAD_FAILED]: 'notes.uploadFailed',
   [errorCodes.photoUploadExpired]: 'notes.imageExpired',
@@ -22,5 +23,5 @@ const photoMessages: ErrorTexts = {
 
 /** The message for a photo failure, whichever storage provider raised it. */
 export function photoError(problem: unknown): TranslationKey | undefined {
-  return messageForCode(problem, photoMessages);
+  return messageForCode(problem, photoTexts);
 }

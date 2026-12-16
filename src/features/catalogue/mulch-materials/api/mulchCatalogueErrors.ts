@@ -7,7 +7,8 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const mulchMessages: ErrorTexts = {
+/** The words of the mulch catalogue for each refusal, and for a lost connection. */
+export const mulchTexts: ErrorTexts = {
   [errorCodes.notAllowed]: 'translation.errorAdmin',
   [errorCodes.duplicate]: 'mulch.duplicateMaterial',
   [errorCodes.checkFailed]: 'mulch.invalidMaterial',
@@ -16,5 +17,5 @@ const mulchMessages: ErrorTexts = {
 };
 
 export function mulchCatalogueError(problem: unknown): DataError {
-  return toDataError(problem, mulchMessages);
+  return toDataError(problem, mulchTexts);
 }

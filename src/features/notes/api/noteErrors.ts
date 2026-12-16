@@ -5,13 +5,14 @@
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
-import { messageForCode } from '@/shared/errors/dataError';
+import { DataError, messageForCode } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { photoError } from '@/shared/photos/photoStorage';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const noteMessages: ErrorTexts = {
+/** The words of the notes for each refusal. */
+export const noteTexts: ErrorTexts = {
   [errorCodes.rowChanged]: 'notes.conflict',
   [errorCodes.notAllowed]: 'notes.unavailable',
   [errorCodes.notFound]: 'notes.deleted',
@@ -20,5 +21,6 @@ const noteMessages: ErrorTexts = {
 };
 
 export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {
-  return messageForCode(error, noteMessages) ?? photoError(error) ?? fallback;
+  if (error instanceof DataError) return error.messageKey ?? fallback;
+  return messageForCode(error, noteTexts) ?? photoError(error) ?? fallback;
 }

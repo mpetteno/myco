@@ -74,7 +74,7 @@ test('validates before sending writes and exposes storage, network and unavailab
   );
   assert.equal(requests.length, 0);
   await assert.rejects(repository.listGardens(), /Check your connection/);
-  await assert.rejects(repository.loadGarden(row.id), /no longer available/);
+  await assert.rejects(repository.loadGarden(row.id), { kind: 'gone', messageKey: 'editor.gardenGone' });
   await assert.rejects(repository.createGarden('owner-1', document), /Check your connection/);
 });
 

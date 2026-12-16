@@ -8,12 +8,29 @@
 import { DataError, messageForCode } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
-import { photoError } from '@/shared/photos/photoStorage';
+import { photoError, photoTexts } from '@/shared/photos/photoStorage';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
 
 const productMessages: ErrorTexts = {
   [errorCodes.duplicate]: 'ground.invalid',
   [errorCodes.checkFailed]: 'ground.invalid',
+};
+
+/**
+ * The words of a product or category save, as groundSaveError chooses them for a failure the
+ * database reports: its own for a photo, a duplicate and a failed check, the conflict text for
+ * any other refusal and for a save that no row answers, and the lost connection for no answer.
+ */
+export const productSaveTexts: ErrorTexts = {
+  ...photoTexts,
+  ...productMessages,
+  denied: 'ground.conflict',
+  gone: 'ground.conflict',
+  conflict: 'ground.conflict',
+  invalid: 'ground.conflict',
+  refused: 'ground.conflict',
+  unknown: 'ground.conflict',
+  offline: 'ground.connection',
 };
 
 /** The message for a product or category the database did not save. */

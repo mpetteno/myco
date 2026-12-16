@@ -1,16 +1,19 @@
 /*
  * Reads and saves products, their categories and preparation rates, straight to their tables,
  * and holds the hook that keeps that catalogue loaded; it reloads on retry or refresh, not on
- * window focus. A refusal is thrown as the database gives it and a stale version as a conflict;
+ * window focus. A failed read is thrown as the database gives it; a refused save is the app's
+ * error in the words of productSaveTexts, and a save that no row answers a conflict.
  * groundErrors.ts chooses the message. See docs/catalogues.md, "Products and preparation".
  */
 
 import { useEffect, useState } from 'react';
 
 import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
-import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
+
+import { productSaveTexts } from './groundErrors';
 
 // The tables an administrator's client writes; preparation rates arrive only with a catalogue import.
 type Tables = { products: Product; product_categories: ProductCategory };
@@ -23,19 +26,28 @@ export type ProductCatalogueState = {
   retry: () => void;
 };
 
+const productColumns = 'id,category_id,name,notes,rate_amount,rate_unit,archived,photo_path,version';
+
+const categoryColumns = 'id,name,rate_amount,rate_unit,preparation_kind,version';
+
+const rateColumns = 'id,crop_id,cultivar_id,category_id,product_id,rate_amount,rate_unit,version';
+
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
   const client = getSupabaseClient();
-  async function rows<T>(table: keyof Tables | 'preparation_rates', order: string) {
-    const { data, error } = await readAll((from, to) =>
-      client.from(table).select('*').order(order).order('id').range(from, to),
-    );
-    if (error) throw error;
-    return data as T[];
-  }
   const [products, categories, rates, admin] = await Promise.all([
-    rows<Product>('products', 'name'),
-    rows<ProductCategory>('product_categories', 'name'),
-    rows<PreparationRate>('preparation_rates', 'crop_id'),
+    rows<Product>(
+      readAll((from, to) => client.from('products').select(productColumns).order('name').order('id').range(from, to)),
+    ),
+    rows<ProductCategory>(
+      readAll((from, to) =>
+        client.from('product_categories').select(categoryColumns).order('name').order('id').range(from, to),
+      ),
+    ),
+    rows<PreparationRate>(
+      readAll((from, to) =>
+        client.from('preparation_rates').select(rateColumns).order('crop_id').order('id').range(from, to),
+      ),
+    ),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
   if (admin.error) throw admin.error;
@@ -47,15 +59,10 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
   values: Partial<Omit<Tables[T], 'id' | 'version'>>,
   current?: Pick<Tables[T], 'id' | 'version'>,
 ): Promise<Tables[T]> {
-  const query = getSupabaseClient().from(table);
-  const payload: Record<string, unknown> = { ...values };
-  const { data, error } = current
-    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
-    : await query.insert(payload).select('*').single();
-  if (error) throw error;
-  // No row: the version changed or the entry is gone.
-  if (!data) throw dataError('ground.conflict', { kind: 'conflict' });
-  return data;
+  const columns = table === 'products' ? productColumns : categoryColumns;
+  // No row back is a conflict: the version changed or the entry is gone.
+  const row = await saveRow(table, columns, { values: { ...values }, loaded: current }, productSaveTexts);
+  return row as Tables[T];
 }
 
 export function useGroundCatalogue(
@@ -92,4 +99,11 @@ export function useGroundCatalogue(
     loading: enabled && result?.key !== key,
     retry: () => setRevision((value) => value + 1),
   };
+}
+
+// The rows of one table as the type that names its columns; a failed read is thrown as it came.
+async function rows<T>(read: Promise<{ data: readonly unknown[]; error: unknown }>): Promise<T[]> {
+  const { data, error } = await read;
+  if (error) throw error;
+  return data as T[];
 }
