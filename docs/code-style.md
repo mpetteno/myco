@@ -201,8 +201,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   most six `useState`. Past
   that, split the component or pass children, and move state that belongs
   together into a reducer with named events (see [State](#state)). A hook
-  does not hand out its setters. [lint: `react-budgets/max-props`,
-  `react-budgets/max-use-state`]
+  does not hand out its setters, and no type carries one: a member or a
+  parameter is never typed `Dispatch<SetStateAction<…>>`. [lint:
+  `react-budgets/max-props`, `react-budgets/max-use-state`;
+  `setters.test.mjs`]
   - Every value counts, however it is passed: a prop typed as an object
     written in place counts as its members, a rest element as what lies
     behind it, and a props type from another file is read there. A prop is
@@ -317,7 +319,7 @@ lists what breaks them.
    passes down values and actions named for what they do, never a setter. A
    child does not copy its state up through a callback or an effect. Pass
    `children` or a slot so that layers that only forward drop out.
-   [lint: `react-budgets/max-props`]
+   [lint: `react-budgets/max-props`; `setters.test.mjs`]
 10. **Context carries values that rarely change, or one screen's state and
     actions apart.** App-wide: the person, the language, the theme,
     services. For one screen: the provider sits at the top of the screen,
