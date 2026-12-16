@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { BedDetails, BedPlans } from '@/domain/layout/bed';
+import type { BedDetails, BedPlanSave } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
@@ -64,7 +64,7 @@ export type BedPageFrame = {
 export type BedPageActions = {
   onSaveDetails: (details: BedDetails) => string | null;
   /** Saves the plan; with a size, the bed takes that size in the same change (Undo across a resize). */
-  onSavePlan: (plans: BedPlans, size?: GardenDimensions) => string | null;
+  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
   onPosition?: (position: { xCm: number; yCm: number }) => string | null;
   beforeLeaving: () => Promise<string | null>;
   onBack: () => void;

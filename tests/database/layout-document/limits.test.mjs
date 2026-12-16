@@ -67,8 +67,8 @@ const plant = { id: 'type-a', name: 'Type A', typeVersion: 1 };
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a', transplantOnly: true };
 
 const cases = [
-  ['the name of a bed', 'MAX_NAME_LENGTH', gardens, (n) => [{ ...bed, name: text(n) }], 'red: no limit (Stage 4)'],
-  ['the identifier of a bed', 'MAX_ID_LENGTH', gardens, (n) => [{ ...bed, id: text(n) }], 'red: no limit (Stage 4)'],
+  ['the name of a bed', 'MAX_NAME_LENGTH', gardens, (n) => [{ ...bed, name: text(n) }]],
+  ['the identifier of a bed', 'MAX_ID_LENGTH', gardens, (n) => [{ ...bed, id: text(n) }]],
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],
   ['the identifier of an area', 'MAX_ID_LENGTH', plans, (n) => [rows({ id: text(n) })]],
   ['the areas of a bed', 'MAX_AREAS', plans, (n) => list(n, (i) => rows({ id: `area-${i}`, xCm: i * 100 }))],

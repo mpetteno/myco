@@ -10,7 +10,7 @@ import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import { bedsOverlap, findFreePosition, isInsideGarden } from '@/domain/layout/bed';
-import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '@/domain/layout/bed';
+import type { Bed, BedBounds, BedDetails, BedCopy, BedPlanSave } from '@/domain/layout/bed';
 import { getBedMovePosition } from '@/domain/layout/bedMovement';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import { getPastedBed } from '@/domain/layout/bedOperations';
@@ -45,7 +45,7 @@ export type GardenLayout = GardenDocument & {
   deleteBed: (bedId: string) => void;
   renameGarden: (name: string) => string | null;
   /** Saves a bed's plan; with a size, the bed takes it in the same change. */
-  saveBedPlan: (bedId: string, plans: BedPlans, size?: GardenDimensions) => string | null;
+  saveBedPlan: (bedId: string, plans: BedPlanSave, size?: GardenDimensions) => string | null;
   saveComposter: (details: ComposterDetails, id?: string, onCreated?: (id: string) => void) => string | null;
   moveComposter: (id: string, proposed: BedPosition) => void;
   deleteComposter: (id: string) => void;
@@ -160,16 +160,14 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     return null;
   }
 
-  function saveBedPlan(bedId: string, plans: BedPlans, size?: GardenDimensions): string | null {
+  function saveBedPlan(bedId: string, plans: BedPlanSave, size?: GardenDimensions): string | null {
     const current = snapshot.current.beds.find((item) => item.id === bedId);
     if (!current) return t('editor.selectBedFirst');
     const bed = size ? { ...current, ...size } : current;
     const problem = size ? bedPlacementError(snapshot.current, bed, t) : null;
     if (problem) return problem;
-    if (plans.areaPlan) {
-      const invalid = validateAreaPlan(plans.areaPlan, bed, t);
-      if (invalid) return invalid;
-    }
+    const invalid = validateAreaPlan(plans.areaPlan, bed, t);
+    if (invalid) return invalid;
     const beds = snapshot.current.beds.map((item) => (item.id === bedId ? bed : item));
     setBeds(plannedBeds(beds, bedId, plans));
     return null;

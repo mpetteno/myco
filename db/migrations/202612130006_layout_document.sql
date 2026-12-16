@@ -266,7 +266,9 @@ language sql immutable set search_path = '' as $$
     else coalesce(area#>'{pattern,entries}', '[]'::jsonb) end
 $$;
 
--- Area plans of every bed. A bed without a plan is valid.
+-- Area plans of every bed. A bed without a plan is valid, also one whose plan an earlier
+-- version had: Undo of a bed's first plan, or a copy of an older layout, saves one. A bed
+-- with no plan reviews as one with no areas, so nothing compares it with what came before.
 create function private.valid_area_plans(beds jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare
@@ -381,7 +383,8 @@ begin
     if jsonb_typeof(bed) <> 'object'
       or jsonb_typeof(bed->'id') is distinct from 'string'
       or jsonb_typeof(bed->'name') is distinct from 'string'
-      or length(btrim(bed->>'id')) = 0 or length(btrim(bed->>'name')) = 0 then
+      or length(btrim(bed->>'id')) = 0 or length(bed->>'id') > 128
+      or length(btrim(bed->>'name')) not between 1 and 100 then
       return false;
     end if;
     foreach field in array array['xCm', 'yCm', 'widthCm', 'lengthCm'] loop
