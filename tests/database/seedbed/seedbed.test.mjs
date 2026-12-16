@@ -22,17 +22,16 @@ const createGarden = async (name) =>
     )
   ).id;
 
-const review = async (gardenId, draftId, version, today) =>
-  (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draftId, version, today])).info;
+const review = async (gardenId, draftId, version) =>
+  (await row("select public.review_garden_draft($1,$2,$3,'UTC') as info", [gardenId, draftId, version])).info;
 
-const schedule = async (gardenId, draftId, version, today, rows, request = crypto.randomUUID()) => {
-  const info = await review(gardenId, draftId, version, today);
+const schedule = async (gardenId, draftId, version, rows, request = crypto.randomUUID()) => {
+  const info = await review(gardenId, draftId, version);
   return (
-    await db.query('select * from public.schedule_garden_activities($1,$2,$3,$4,$5,$6,$7,$8)', [
+    await db.query("select * from public.schedule_garden_activities($1,$2,$3,'UTC',$4,$5,$6,$7)", [
       gardenId,
       draftId,
       version,
-      today,
       info.baseId,
       info.baseVersion,
       request,
@@ -96,7 +95,7 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
   // The document is stored as sent: a save without a seedbed removes it.
   assert.equal((await saveDraft(2, gardenDocument)).document.seedbed, undefined);
   await saveDraft(3, { ...document, seedbed: changed });
-  const [plan] = await schedule(garden, id, 4, '2026-04-01', [
+  const [plan] = await schedule(garden, id, 4, [
     { activityType: 'care', plannedDate: '2026-04-10', title: 'Draft care' },
   ]);
   assert.deepEqual(plan.planned_snapshot, gardenDocument);
@@ -148,14 +147,12 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
       next,
     ]);
   await saveDraft(null, document);
-  const today = '2026-03-20';
   const plan = async (type, date, lines, request) =>
     (
       await schedule(
         gardenId,
         draftId,
         1,
-        today,
         [
           {
             activityType: type,

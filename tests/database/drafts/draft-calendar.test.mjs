@@ -35,7 +35,7 @@ const save = (id, version = null, document = doc, request = crypto.randomUUID(),
   ]);
 
 const review = async (draft, gardenId = garden) =>
-  (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draft.id, draft.version, today]))
+  (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draft.id, draft.version, 'UTC']))
     .info;
 
 const checklist = [{ id: 'one', text: 'Plant herbs', done: false }];
@@ -57,7 +57,7 @@ async function plan(draft, options = {}) {
     gardenId,
     draft.id,
     options.version ?? draft.version,
-    today,
+    'UTC',
     info.baseId,
     info.baseVersion,
     options.request ?? crypto.randomUUID(),

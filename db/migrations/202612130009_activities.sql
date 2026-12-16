@@ -239,19 +239,19 @@ begin
 end;
 $$;
 
--- The garden as recorded up to `p_today`, the work that leads from it to the
+-- The garden as recorded up to today, the work that leads from it to the
 -- draft, the draft's activities so far and the positions that planned
 -- transplants have reserved. A review only reads, so it takes no garden lock:
 -- scheduling checks the base and the draft version again under the lock.
-create function public.review_garden_draft(p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date) returns jsonb
+create function public.review_garden_draft(p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  garden public.gardens; latest public.garden_records; base jsonb; target jsonb;
+  garden public.gardens; latest public.garden_records; base jsonb; target jsonb; today date;
 begin
   garden := private.garden_for(p_garden_id);
-  if p_today is null then raise exception 'Review a saved draft' using errcode = '22023'; end if;
+  today := private.today_in(p_time_zone);
   target := private.draft_scene(garden, p_draft_id, p_version);
-  latest := private.latest_record(garden.id, p_today);
+  latest := private.latest_record(garden.id, today);
   base := coalesce(latest.scene, private.empty_scene(garden));
   return jsonb_build_object(
     'base', base, 'baseId', latest.id, 'baseVersion', coalesce(latest.version, garden.version),
@@ -368,10 +368,7 @@ declare
 begin
   target := private.draft_scene(garden,p_draft_id,p_version);
   select document into raw_draft from public.garden_drafts where id=p_draft_id;
-  latest := private.latest_record(garden.id,p_today);
-  if latest.id is distinct from p_base_id or coalesce(latest.version,garden.version) is distinct from p_base_version then
-    raise exception 'Recorded garden changed; review the schedule again' using errcode='40001';
-  end if;
+  latest := private.seen_record(garden, p_base_id, p_base_version, p_today);
   base := coalesce(latest.scene,private.empty_scene(garden));
   for item in select value from jsonb_array_elements(p_rows) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
@@ -545,7 +542,7 @@ end;
 $$;
 
 create function public.schedule_garden_activities(
-  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
+  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_base_id uuid, p_base_version bigint,
   p_request_id uuid, p_rows jsonb
 ) returns setof public.garden_activities
 language plpgsql security definer set search_path = '' as $$
@@ -553,11 +550,11 @@ declare
   garden public.gardens; receipt public.garden_activity_receipts; hash text; ids uuid[];
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_today is null or p_base_version is null
+  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_base_version is null
     or jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) = 0 then
     raise exception 'Choose activities to schedule' using errcode = '22023';
   end if;
-  hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_today, p_base_id, p_base_version, p_rows));
+  hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_base_id, p_base_version, p_rows));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
   if found then
     if receipt.actor_id is distinct from (select auth.uid()) or receipt.request_hash <> hash then
@@ -565,7 +562,8 @@ begin
     end if;
     ids := receipt.activity_ids;
   else
-    ids := private.schedule_activities(garden, p_draft_id, p_version, p_today, p_base_id, p_base_version, p_request_id, p_rows);
+    ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_base_id,
+      p_base_version, p_request_id, p_rows);
     insert into public.garden_activity_receipts(garden_id, request_id, actor_id, request_hash, activity_ids)
     values (garden.id, p_request_id, (select auth.uid()), hash, ids);
   end if;
@@ -717,8 +715,8 @@ language sql stable set search_path = '' as $$
 $$;
 
 grant execute on function
-  public.review_garden_draft(uuid, uuid, bigint, date),
-  public.schedule_garden_activities(uuid, uuid, bigint, date, uuid, bigint, uuid, jsonb),
+  public.review_garden_draft(uuid, uuid, bigint, text),
+  public.schedule_garden_activities(uuid, uuid, bigint, text, uuid, bigint, uuid, jsonb),
   public.revise_garden_activity(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, boolean),
   public.revise_garden_transplant(uuid, uuid, bigint, uuid, date, jsonb),
   public.unplan_garden_activity(uuid, uuid, bigint, uuid, bigint)

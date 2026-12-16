@@ -52,7 +52,7 @@ const review = async (source) =>
       source.garden_id,
       source.id,
       source.version,
-      today,
+      'UTC',
     ])
   ).info;
 
@@ -74,7 +74,7 @@ async function schedule(values = {}, source = draft) {
     source.garden_id,
     source.id,
     source.version,
-    today,
+    'UTC',
     info.baseId,
     info.baseVersion,
     values.request ?? crypto.randomUUID(),
@@ -252,7 +252,7 @@ test('invalid details and scopes that exist in neither the draft nor the garden 
       garden,
       otherDraft.id,
       otherDraft.version,
-      today,
+      'UTC',
       crypto.randomUUID(),
       JSON.stringify([work()]),
     ]),

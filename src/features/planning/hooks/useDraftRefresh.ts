@@ -19,7 +19,6 @@ import {
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
@@ -49,7 +48,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
   const { setRows, setContext, setSeedbedChanges, setInitialRows, setSaved, setError } = plan;
 
   async function refreshPlan({ source: nextSource, keepSowings, removedKeys, editedRows, focus }: RefreshContext) {
-    const nextReview = await reviewDraftActivities(nextSource, dayKey());
+    const nextReview = await reviewDraftActivities(nextSource);
     const nextContext = {
       source: nextSource,
       review: nextReview,

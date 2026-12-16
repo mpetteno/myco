@@ -32,8 +32,8 @@ export async function recordPlantOutcome(
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_plant_outcome', {
       p_garden_id: layout.gardenId,
-      p_layout_id: layout.id,
-      p_layout_version: layout.eventVersion ?? 1,
+      p_seen_record_id: layout.id,
+      p_seen_record_version: layout.eventVersion ?? 1,
       p_record_id: requestId,
       p_occurred_on: outcome.occurredOn,
       p_time_zone: browserTimeZone(),

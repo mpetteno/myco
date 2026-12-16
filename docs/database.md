@@ -147,7 +147,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 | Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
 | Planning | `review_garden_draft`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
-| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_fill`, `record_garden_seedbed_adjustment` |
+| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
 | Calendar feed | `manage_garden_calendar_subscription`, `read_garden_calendar_subscription` (service role) |
 | Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `delete_cultivar`, `delete_plant_type`, `delete_plant_family`, `delete_seed_mixture`, `delete_mulch_type`, `delete_mulch_category`, `delete_product_category`, `stage_catalogue_photo` |
@@ -164,7 +164,13 @@ Writes that the app may send twice carry a request id. The row keeps the id and
 a hash of the request, so sending the same request again returns the first
 result, and reusing the id for a different request is refused. Writes to an
 existing row also carry the version the user saw; a stale version fails with
-`40001` and the app asks the user to review.
+`40001` and the app asks the user to review. Writes made on top of the garden as
+recorded (a plant outcome, composters, a fill reading, and scheduling or
+recording work from a draft) name the record the user saw, and
+`private.seen_record` refuses them with `40001` when the latest record up to
+today is another one or has a newer version. A garden with no record yet is
+seen at the garden's own version. "Today" is worked out by `private.today_in`
+from the browser's time zone, which each of these requests sends.
 
 ## Layout documents
 

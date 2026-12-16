@@ -25,7 +25,7 @@ import { type Row, isDraftVersionRecorded } from './timelineRepository';
 export type ActualResult = { readonly actual?: readonly SeedbedActual[] };
 
 /** A draft version and the review of its activities that the person saw on a given day. */
-export type ReviewedDraft = { readonly source: DraftSource; readonly today: string; readonly review: ActivityReview };
+export type ReviewedDraft = { readonly source: DraftSource; readonly review: ActivityReview };
 
 /** One activity of a reviewed draft, recorded as done. */
 export type ActivityRecord = {
@@ -156,13 +156,14 @@ export async function completePlan(
   return task(data as Row);
 }
 
-export async function reviewDraftActivities(source: DraftSource, today: string): Promise<ActivityReview> {
+/** The draft against the garden as recorded up to today in the browser's time zone. */
+export async function reviewDraftActivities(source: DraftSource): Promise<ActivityReview> {
   const [result, recorded] = await Promise.all([
     getSupabaseClient().rpc('review_garden_draft', {
       p_garden_id: source.garden.id,
       p_draft_id: source.draftId,
       p_version: source.version,
-      p_today: today,
+      p_time_zone: browserTimeZone(),
     }),
     isDraftVersionRecorded(source),
   ]);
@@ -171,7 +172,7 @@ export async function reviewDraftActivities(source: DraftSource, today: string):
 }
 
 export async function scheduleDraftActivities(
-  { source, today, review }: ReviewedDraft,
+  { source, review }: ReviewedDraft,
   activities: readonly ScheduleRow[],
   requestId: string,
 ): Promise<PlannedTask[]> {
@@ -179,7 +180,7 @@ export async function scheduleDraftActivities(
     p_garden_id: source.garden.id,
     p_draft_id: source.draftId,
     p_version: source.version,
-    p_today: today,
+    p_time_zone: browserTimeZone(),
     p_base_id: review.baseId,
     p_base_version: review.baseVersion,
     p_request_id: requestId,
@@ -190,7 +191,7 @@ export async function scheduleDraftActivities(
 }
 
 export async function recordDraftActivity(
-  { source, today, review }: ReviewedDraft,
+  { source, review }: ReviewedDraft,
   { row, details, actual }: ActivityRecord,
   requestId: string,
 ): Promise<PlannedTask> {
@@ -199,7 +200,7 @@ export async function recordDraftActivity(
       p_garden_id: source.garden.id,
       p_draft_id: source.draftId,
       p_version: source.version,
-      p_today: today,
+      p_time_zone: browserTimeZone(),
       p_base_id: review.baseId,
       p_base_version: review.baseVersion,
       p_request_id: requestId,
@@ -208,7 +209,6 @@ export async function recordDraftActivity(
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: actual ?? null,
-      p_time_zone: browserTimeZone(),
     })
     .single();
   if (error) throw timelineError(error);

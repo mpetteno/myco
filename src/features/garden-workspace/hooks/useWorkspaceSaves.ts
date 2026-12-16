@@ -106,7 +106,8 @@ export function useWorkspaceSaves(
     let problem: string | null = t('workspace.busy');
     await run(async () => {
       try {
-        const event = await saveActualComposters({ gardenId: metadata.id, layout }, token(key), details, composters);
+        const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
+        const event = await saveActualComposters(target, token(key), details, composters);
         forgetToken(key);
         if (!isAlive()) return;
         if (inspected === ws.inspectionRequest()) {

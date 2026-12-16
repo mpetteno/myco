@@ -65,7 +65,7 @@ export function activityCalls(db) {
         draft.garden_id,
         draft.id,
         draft.version,
-        today,
+        'UTC',
       ])
     ).info;
 

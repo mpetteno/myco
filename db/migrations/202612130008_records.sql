@@ -110,13 +110,23 @@ select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
 from public.garden_records r;
 grant select on public.garden_record_summaries to authenticated;
 
--- Every writer of a dated row refuses a date after today in the caller's time
--- zone (P4522). No time zone, or an unknown one, is invalid input (22023).
-create function private.check_not_future(p_date date, p_time_zone text) returns void
+-- Today in the caller's time zone, which every writer that works out "today"
+-- is sent. No time zone, or an unknown one, is invalid input (22023).
+create function private.today_in(p_time_zone text) returns date
 language plpgsql stable set search_path = '' as $$
 begin
   if p_time_zone is null then raise exception 'Send the time zone' using errcode = '22023'; end if;
-  if p_date > (now() at time zone p_time_zone)::date then
+  return (now() at time zone p_time_zone)::date;
+end;
+$$;
+
+-- Every writer of a dated row refuses a date after today (P4522).
+create function private.check_not_future(p_date date, p_time_zone text) returns void
+language plpgsql stable set search_path = '' as $$
+declare
+  today date := private.today_in(p_time_zone);
+begin
+  if p_date > today then
     raise exception 'Choose today or an earlier date' using errcode = 'P4522';
   end if;
 end;
@@ -128,6 +138,24 @@ language sql stable set search_path = '' as $$
   select r from public.garden_records r
   where r.garden_id = p_garden_id and r.deleted_at is null and (p_until is null or r.record_date <= p_until)
   order by r.record_date desc, r.record_order desc limit 1
+$$;
+
+-- The latest record up to a day, provided it is still the one the caller saw
+-- (40001 otherwise). A garden with no record yet is seen at its own version,
+-- because its empty scene follows the garden's size.
+create function private.seen_record(
+  garden public.gardens, p_seen_record_id uuid, p_seen_record_version bigint, p_until date
+) returns public.garden_records
+language plpgsql stable set search_path = '' as $$
+declare
+  latest public.garden_records := private.latest_record(garden.id, p_until);
+begin
+  if latest.id is distinct from p_seen_record_id
+    or coalesce(latest.version, garden.version) is distinct from p_seen_record_version then
+    raise exception 'The recorded garden changed; reload it' using errcode = '40001';
+  end if;
+  return latest;
+end;
 $$;
 
 -- The scene to store for a new record. A layout record stores its document; a
@@ -294,7 +322,7 @@ $$;
 -- the plants in place; the other outcomes free their positions. `p_groups` is
 -- [{ cropKey, positions, weightGrams? }], one entry per crop.
 create function public.record_garden_plant_outcome(
-  p_garden_id uuid, p_layout_id uuid, p_layout_version bigint, p_record_id uuid, p_occurred_on date,
+  p_garden_id uuid, p_seen_record_id uuid, p_seen_record_version bigint, p_record_id uuid, p_occurred_on date,
   p_time_zone text, p_bed_id text, p_area_id text, p_groups jsonb, p_outcome text, p_title text, p_notes text
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
@@ -322,7 +350,7 @@ declare
   area_index text;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_record_id is null or p_layout_id is null or p_layout_version is null or p_time_zone is null
+  if p_record_id is null or p_seen_record_id is null or p_seen_record_version is null or p_time_zone is null
     or p_occurred_on is null or p_occurred_on < date '0001-01-01'
     or coalesce(p_outcome, '') not in ('picked', 'harvested', 'dead')
     or length(coalesce(btrim(p_title), '')) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
@@ -332,7 +360,7 @@ begin
   if jsonb_array_length(p_groups) not between 1 and 8 then
     raise exception 'Choose at least one crop' using errcode = '22023';
   end if;
-  outcome := jsonb_build_object('layoutId', p_layout_id, 'layoutVersion', p_layout_version, 'areaId', p_area_id,
+  outcome := jsonb_build_object('layoutId', p_seen_record_id, 'layoutVersion', p_seen_record_version, 'areaId', p_area_id,
     'occurredOn', p_occurred_on, 'kind', p_outcome);
   select * into saved from public.garden_records where id = p_record_id and garden_id = garden.id;
   if found then
@@ -348,11 +376,8 @@ begin
   -- The record is dated today, on top of the garden the caller is looking at;
   -- the day the plants were picked or lost is kept in the outcome.
   perform private.check_not_future(p_occurred_on, p_time_zone);
-  today := (now() at time zone p_time_zone)::date;
-  latest := private.latest_record(garden.id, today);
-  if latest.id is distinct from p_layout_id or latest.version is distinct from p_layout_version then
-    raise exception 'The current layout changed' using errcode = '40001';
-  end if;
+  today := private.today_in(p_time_zone);
+  latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, today);
   scene := latest.scene;
   select value, (n - 1)::text into bed, bed_index
     from jsonb_array_elements(scene->'beds') with ordinality b(value, n) where value->>'id' = p_bed_id;
@@ -409,9 +434,10 @@ begin
 end;
 $$;
 
--- Records the garden's composters on a date: added, removed, renamed, resized or moved.
+-- Records the garden's composters today, on top of the record the caller saw:
+-- added, removed, renamed, resized or moved.
 create function public.save_garden_composters(
-  p_garden_id uuid, p_layout_id uuid, p_layout_version bigint, p_record_id uuid, p_date date,
+  p_garden_id uuid, p_seen_record_id uuid, p_seen_record_version bigint, p_record_id uuid, p_time_zone text,
   p_title text, p_composters jsonb, p_notes text default ''
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
@@ -419,10 +445,11 @@ declare
   garden public.gardens;
   latest public.garden_records;
   saved public.garden_records;
+  today date;
   scene jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_record_id is null or p_date is null or p_date not between date '0001-01-01' and date '9999-12-31'
+  if p_record_id is null or p_time_zone is null
     or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
     or jsonb_typeof(p_composters) is distinct from 'array' then
     raise exception 'Check the composter change' using errcode = '22023';
@@ -430,21 +457,19 @@ begin
   select * into saved from public.garden_records where id = p_record_id and garden_id = garden.id;
   if found then
     if saved.deleted_at is null and saved.last_request_id = p_record_id and saved.actor_id = (select auth.uid())
-      and saved.record_date = p_date and saved.scene->'composters' = p_composters
+      and saved.scene->'composters' = p_composters
       and saved.title = btrim(p_title) and saved.notes = btrim(coalesce(p_notes, '')) then return saved; end if;
     raise exception 'This request was already used' using errcode = '40001';
   end if;
 
-  latest := private.latest_record(garden.id, p_date);
-  if latest.id is distinct from p_layout_id or latest.version is distinct from p_layout_version then
-    raise exception 'The current layout changed' using errcode = '40001';
-  end if;
+  today := private.today_in(p_time_zone);
+  latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, today);
   scene := coalesce(latest.scene, private.empty_scene(garden)) || jsonb_build_object('composters', p_composters);
   if not private.valid_scene(scene) then
     raise exception 'Check the composter change' using errcode = '22023';
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, last_request_id, layout_only)
-  values (p_record_id, garden.id, p_date, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
+  values (p_record_id, garden.id, today, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
     p_record_id,
     -- A move changes nothing but positions.
     (select jsonb_agg(bin - 'xCm' - 'yCm' order by bin->>'id')
@@ -456,9 +481,13 @@ begin
 end;
 $$;
 
--- Records how full a composter is today. The caller names the layout and the
--- reading it saw, so two people do not overwrite each other.
-create function public.record_garden_composter_fill(p_garden_id uuid, p_composter_id uuid, p_layout_id uuid, p_layout_version bigint, p_expected_reading_id uuid, p_request_id uuid, p_percent integer, p_day date, p_time_zone text) returns public.garden_composter_readings
+-- Records how full a composter is today. The caller names the record and the
+-- reading it saw, so two people do not overwrite each other, and the day it
+-- saw them on: a page left open overnight reloads first.
+create function public.record_garden_composter_reading(
+  p_garden_id uuid, p_composter_id uuid, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_expected_reading_id uuid, p_request_id uuid, p_percent integer, p_day date, p_time_zone text
+) returns public.garden_composter_readings
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens;
@@ -468,7 +497,7 @@ declare
   today date;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_composter_id is null or p_layout_id is null or p_layout_version is null or p_request_id is null
+  if p_composter_id is null or p_seen_record_id is null or p_seen_record_version is null or p_request_id is null
     or p_percent is null or p_percent not in (0,20,40,60,80,100) or p_time_zone is null then
     raise exception 'Check the composter and fill level' using errcode='22023';
   end if;
@@ -477,15 +506,12 @@ begin
     if reading.composter_id=p_composter_id and reading.actor_id=actor and reading.percent=p_percent then return reading; end if;
     raise exception 'Request already used' using errcode='22023';
   end if;
-  today := (clock_timestamp() at time zone p_time_zone)::date;
+  today := private.today_in(p_time_zone);
   if today is distinct from p_day then
     raise exception 'Open the current garden before recording a fill level' using errcode='40001';
   end if;
-  select * into layout from public.garden_records
-    where garden_id=garden.id and record_date<=today and deleted_at is null
-    order by record_date desc,record_order desc limit 1 for share;
-  if layout.id is distinct from p_layout_id or layout.version is distinct from p_layout_version
-    or not exists(select 1 from jsonb_array_elements(layout.scene->'composters') bin where bin->>'id'=p_composter_id::text) then
+  layout := private.seen_record(garden, p_seen_record_id, p_seen_record_version, today);
+  if not exists(select 1 from jsonb_array_elements(layout.scene->'composters') bin where bin->>'id'=p_composter_id::text) then
     raise exception 'Recorded layout changed; refresh the garden' using errcode='40001';
   end if;
   select * into reading from public.garden_composter_readings
@@ -493,7 +519,7 @@ begin
   if reading.id is distinct from p_expected_reading_id then
     raise exception 'Fill level changed; refresh the composter' using errcode='40001';
   end if;
-  if p_percent=coalesce(reading.percent,0) then
+  if p_percent is not distinct from reading.percent then
     raise exception 'Choose a different fill level' using errcode='22023';
   end if;
   insert into public.garden_composter_readings(id,garden_id,composter_id,percent,actor_id)
@@ -507,6 +533,6 @@ grant execute on function
   public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text),
   public.delete_garden_record(uuid, uuid, bigint, uuid),
   public.record_garden_plant_outcome(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, text),
-  public.save_garden_composters(uuid, uuid, bigint, uuid, date, text, jsonb, text),
-  public.record_garden_composter_fill(uuid, uuid, uuid, bigint, uuid, uuid, integer, date, text)
+  public.save_garden_composters(uuid, uuid, bigint, uuid, text, text, jsonb, text),
+  public.record_garden_composter_reading(uuid, uuid, uuid, bigint, uuid, uuid, integer, date, text)
 to authenticated;

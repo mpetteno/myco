@@ -228,9 +228,8 @@ $$;
 -- at once. See private.schedule_activities for the row and
 -- complete_garden_activity for `p_actual`.
 create function public.record_garden_activity(
-  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_row jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb,
-  p_time_zone text
+  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_base_id uuid, p_base_version bigint,
+  p_request_id uuid, p_row jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb
 ) returns public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -238,12 +237,12 @@ declare
   hash text; ids uuid[];
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_today is null or p_base_version is null
+  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_base_version is null
     or p_confirmed is distinct from true or jsonb_typeof(p_row) is distinct from 'object'
     or p_completed_date is null or length(coalesce(p_notes, '')) > 2000 then
     raise exception 'Review and confirm the completed activity' using errcode = '22023';
   end if;
-  hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_today, p_base_id, p_base_version,
+  hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_base_id, p_base_version,
     p_row, p_completed_date, btrim(coalesce(p_notes, '')), p_actual));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
   if found then
@@ -260,7 +259,7 @@ begin
 
   -- The scheduling step gets a request id of its own, so that the completion
   -- below is the one request this activity remembers.
-  ids := private.schedule_activities(garden, p_draft_id, p_version, p_today, p_base_id, p_base_version,
+  ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_base_id, p_base_version,
     gen_random_uuid(), jsonb_build_array(jsonb_set(p_row, '{plannedDate}', to_jsonb(p_completed_date))));
   select * into strict activity from public.garden_activities where id = ids[1];
   activity := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
@@ -273,5 +272,5 @@ $$;
 
 grant execute on function
   public.complete_garden_activity(uuid, uuid, bigint, uuid, date, text, text, boolean, jsonb),
-  public.record_garden_activity(uuid, uuid, bigint, date, uuid, bigint, uuid, jsonb, date, text, boolean, jsonb, text)
+  public.record_garden_activity(uuid, uuid, bigint, text, uuid, bigint, uuid, jsonb, date, text, boolean, jsonb)
 to authenticated;

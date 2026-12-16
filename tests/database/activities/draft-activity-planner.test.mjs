@@ -43,7 +43,7 @@ const schedule = async (draft, info, rows, request = id()) =>
       draft.garden_id,
       draft.id,
       draft.version,
-      today,
+      'UTC',
       info.baseId,
       info.baseVersion,
       request,
@@ -109,11 +109,10 @@ const completeSeedbed = (task, date, actual, request = id()) =>
   ]);
 
 const recordActivity = (draft, info, row, date, { actual = null, request = id(), notes = '', confirmed = true } = {}) =>
-  one("select * from public.record_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'UTC')", [
+  one("select * from public.record_garden_activity($1,$2,$3,'UTC',$4,$5,$6,$7,$8,$9,$10,$11)", [
     draft.garden_id,
     draft.id,
     draft.version,
-    today,
     info.baseId,
     info.baseVersion,
     request,
@@ -209,56 +208,52 @@ test('scheduled activities come back in the order their rows were sent', async (
   );
 });
 
-test(
-  'the planner works out today from the time zone it is sent',
-  { todo: 'red: the planner sends its time zone, not its date (Stage 4)' },
-  async () => {
-    const garden = await createGarden();
-    const baseline = await one('select id from public.garden_records where garden_id=$1', [garden]);
-    // Kiritimati is always a day or two ahead of Pago Pago: its today is Pago Pago's future.
-    const ahead = 'Pacific/Kiritimati';
-    const behind = 'Pacific/Pago_Pago';
-    const moved = await save(garden, { ...base, beds: [{ ...bed, yCm: 100 }] });
-    const recorded = await one(
-      "select * from public.record_garden_draft($1,$2,$3,$4,$5,(now() at time zone $6)::date,'Moved','',null,$6)",
-      [garden, moved.id, moved.version, id(), id(), ahead],
-    );
-    const draft = await save(garden, base);
-    const reviewIn = async (zone) =>
-      (
-        await one(
-          `select public.review_garden_draft(p_garden_id => $1, p_draft_id => $2, p_version => $3,
+test('the planner works out today from the time zone it is sent', async () => {
+  const garden = await createGarden();
+  const baseline = await one('select id from public.garden_records where garden_id=$1', [garden]);
+  // Kiritimati is always a day or two ahead of Pago Pago: its today is Pago Pago's future.
+  const ahead = 'Pacific/Kiritimati';
+  const behind = 'Pacific/Pago_Pago';
+  const moved = await save(garden, { ...base, beds: [{ ...bed, yCm: 100 }] });
+  const recorded = await one(
+    "select * from public.record_garden_draft($1,$2,$3,$4,$5,(now() at time zone $6)::date,'Moved','',null,$6)",
+    [garden, moved.id, moved.version, id(), id(), ahead],
+  );
+  const draft = await save(garden, base);
+  const reviewIn = async (zone) =>
+    (
+      await one(
+        `select public.review_garden_draft(p_garden_id => $1, p_draft_id => $2, p_version => $3,
             p_time_zone => $4) as info`,
-          [garden, draft.id, draft.version, zone],
-        )
-      ).info;
-    await rejectsWith(reviewIn(null), '22023');
-    const early = await reviewIn(behind);
-    assert.equal(early.baseId, baseline.id);
-    const late = await reviewIn(ahead);
-    assert.equal(late.baseId, recorded.id);
+        [garden, draft.id, draft.version, zone],
+      )
+    ).info;
+  await rejectsWith(reviewIn(null), '22023');
+  const early = await reviewIn(behind);
+  assert.equal(early.baseId, baseline.id);
+  const late = await reviewIn(ahead);
+  assert.equal(late.baseId, recorded.id);
 
-    const scheduleIn = (zone, info) =>
-      db.query(
-        `select * from public.schedule_garden_activities(p_garden_id => $1, p_draft_id => $2, p_version => $3,
+  const scheduleIn = (zone, info) =>
+    db.query(
+      `select * from public.schedule_garden_activities(p_garden_id => $1, p_draft_id => $2, p_version => $3,
           p_time_zone => $4, p_base_id => $5, p_base_version => $6, p_request_id => $7, p_rows => $8)`,
-        [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), [work('care', '2026-03-20')]],
-      );
-    await rejectsWith(scheduleIn(null, early), '22023');
-    await rejectsWith(scheduleIn(ahead, early), '40001');
-    assert.equal((await scheduleIn(behind, early)).rows.length, 1);
+      [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), [work('care', '2026-03-20')]],
+    );
+  await rejectsWith(scheduleIn(null, early), '22023');
+  await rejectsWith(scheduleIn(ahead, early), '40001');
+  assert.equal((await scheduleIn(behind, early)).rows.length, 1);
 
-    const recordIn = (zone, info) =>
-      one(
-        `select * from public.record_garden_activity(p_garden_id => $1, p_draft_id => $2, p_version => $3,
+  const recordIn = (zone, info) =>
+    one(
+      `select * from public.record_garden_activity(p_garden_id => $1, p_draft_id => $2, p_version => $3,
           p_time_zone => $4, p_base_id => $5, p_base_version => $6, p_request_id => $7, p_row => $8,
           p_completed_date => (now() at time zone $4)::date, p_notes => '', p_confirmed => true, p_actual => null)`,
-        [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), work('care')],
-      );
-    await rejectsWith(recordIn(behind, late), '40001');
-    assert.equal((await recordIn(ahead, late)).status, 'completed');
-  },
-);
+      [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), work('care')],
+    );
+  await rejectsWith(recordIn(behind, late), '40001');
+  assert.equal((await recordIn(ahead, late)).status, 'completed');
+});
 
 test('mulch estimate settings are validated and respect catalogue permissions', async () => {
   await db.as(null);

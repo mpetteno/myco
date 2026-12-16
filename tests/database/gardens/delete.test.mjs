@@ -92,11 +92,11 @@ async function fill(id) {
     corrected.id,
     corrected.version,
     crypto.randomUUID(),
-    today,
+    'UTC',
     'Composter',
     JSON.stringify([bin]),
   ]);
-  await db.query('select public.record_garden_composter_fill($1,$2,$3,$4,null,$5,40,$6,$7)', [
+  await db.query('select public.record_garden_composter_reading($1,$2,$3,$4,null,$5,40,$6,$7)', [
     id,
     bin.id,
     withBin.id,
@@ -109,14 +109,14 @@ async function fill(id) {
     id,
     draft.id,
     draft.version,
-    today,
+    'UTC',
   ]);
   const sowing = (
     await db.query('select * from public.schedule_garden_activities($1,$2,$3,$4,$5,$6,$7,$8)', [
       id,
       draft.id,
       draft.version,
-      today,
+      'UTC',
       info.baseId,
       info.baseVersion,
       crypto.randomUUID(),
