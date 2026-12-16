@@ -411,13 +411,13 @@ export function adviceReferences() {
 
 /** The fixture with seeds sown by hand for its crop: the planner proposes their sowing. */
 export function withManualSowing(fixture, seeds = 8) {
-  fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds });
+  fixture.drafts[0].document.seedbed.manual.push({ crop: fixture.crop, seeds });
   return fixture;
 }
 
 export function transplantReadinessFixture() {
   const area = patternArea('single', { lengthCm: 100 });
-  const plant = area.pattern.plant;
+  const plant = area.pattern.crop;
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
   const doc = {
     ...garden,
@@ -457,7 +457,7 @@ export function transplantReadinessFixture() {
   // The plant, bed and area are for the test to read, not fixture keys, so spreading this into `open` leaves them out.
   return Object.defineProperties(
     { garden: doc, drafts: [saved], references, activityProposals },
-    { plant: { value: plant }, bed: { value: bed }, area: { value: area } },
+    { crop: { value: plant }, bed: { value: bed }, area: { value: area } },
   );
 }
 

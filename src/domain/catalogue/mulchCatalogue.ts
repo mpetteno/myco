@@ -32,7 +32,7 @@ export type MulchType = MulchEstimateSettings & {
   readonly version: number;
   readonly categoryId?: string | null;
   readonly categoryCode?: string;
-  readonly plantTypeId?: string | null;
+  readonly cropId?: string | null;
   readonly cultivarId?: string | null;
   readonly role?: MulchRole;
 };

@@ -15,7 +15,7 @@ export function CropCare({ care }: { care: readonly CareReference[] }) {
   );
   const firstCrop = entries[0];
   if (!firstCrop) return null;
-  const names = entries.map(({ plant }) => display.plant(plant));
+  const names = entries.map(({ crop: plant }) => display.plant(plant));
   return (
     <Disclosure
       title={t('planning.careDetails')}
@@ -26,7 +26,7 @@ export function CropCare({ care }: { care: readonly CareReference[] }) {
       ) : (
         entries.map((entry, index) => (
           <Disclosure
-            key={`${entry.plant.id}:${entry.plant.cultivarId ?? ''}`}
+            key={`${entry.crop.id}:${entry.crop.cultivarId ?? ''}`}
             inline
             title={names[index]}
             className="border-b border-stone-200 last:border-b-0 dark:border-stone-700"

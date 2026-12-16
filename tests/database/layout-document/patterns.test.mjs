@@ -104,9 +104,9 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     (a) => (a.pattern.entries[1].id = 'a'),
     (a) => delete a.pattern.entries[1].id,
     (a) => (a.pattern.entries[0].id = ' ' + 'a'.repeat(128) + ' '),
-    (a) => (a.pattern.entries[1].plant.id = 'crop-a'),
-    (a) => (a.pattern.entries[0].plant.typeVersion = 0),
-    (a) => (a.pattern.entries[0].plant.cultivarId = 'missing-fields'),
+    (a) => (a.pattern.entries[1].crop.id = 'crop-a'),
+    (a) => (a.pattern.entries[0].crop.typeVersion = 0),
+    (a) => (a.pattern.entries[0].crop.cultivarId = 'missing-fields'),
     (a) => (a.pattern.entries[0].plantSpacingCm = '20'),
     (a) => (a.pattern.entries[0].plantSpacingCm = 0),
     (a) => (a.pattern.entries[0].extra = 1),
@@ -187,8 +187,8 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
         }
       }
   const area = patternArea();
-  area.pattern.entries[1].plant = {
-    ...area.pattern.entries[0].plant,
+  area.pattern.entries[1].crop = {
+    ...area.pattern.entries[0].crop,
     cultivarId: 'cultivar-b',
     cultivarName: 'Cultivar B',
     cultivarVersion: 1,

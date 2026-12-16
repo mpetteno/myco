@@ -29,7 +29,7 @@ export function SinglePatternSheet({ components, retained, onRetain, onConfirm, 
         >
           {components.map((entry, index) => (
             <option key={entry.id} value={entry.id}>
-              {index + 1}. {entry.plant.id ? display.plant(entry.plant) : t('editor.chooseCrop')}
+              {index + 1}. {entry.crop.id ? display.plant(entry.crop) : t('editor.chooseCrop')}
             </option>
           ))}
         </SelectField>

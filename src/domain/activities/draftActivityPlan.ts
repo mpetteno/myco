@@ -104,7 +104,7 @@ export function orderSeedbedBeforeTransplants<T>(
   for (const item of items) {
     const activity = activityFor(item);
     if (activity.type !== 'seedbed_sowing') continue;
-    for (const { plant } of activity.seedbedPlan ?? []) {
+    for (const { crop: plant } of activity.seedbedPlan ?? []) {
       const crop = plantSelectionKey(plant);
       const sowing = sowingByCrop.get(crop) ?? [];
       sowing.push(item);
@@ -116,7 +116,7 @@ export function orderSeedbedBeforeTransplants<T>(
     const activity = activityFor(item);
     if (activity.type === 'transplant')
       for (const sowing of (activity.seedbedPlan ?? []).flatMap(
-        ({ plant }) => sowingByCrop.get(plantSelectionKey(plant)) ?? [],
+        ({ crop: plant }) => sowingByCrop.get(plantSelectionKey(plant)) ?? [],
       ))
         ordered.add(sowing);
     ordered.add(item);
@@ -190,7 +190,7 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
   )
     return false;
   const crop = (lines: readonly SeedbedPlanLine[] | undefined) =>
-    lines?.length === 1 ? plantSelectionKey(lines[0].plant) : undefined;
+    lines?.length === 1 ? plantSelectionKey(lines[0].crop) : undefined;
   if (proposal.type === 'transplant' && (proposal.transplantCropKey || scheduled.transplantCropKey)) {
     return (
       (proposal.transplantCropKey ?? crop(proposal.seedbedPlan)) ===

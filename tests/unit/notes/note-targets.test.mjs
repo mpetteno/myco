@@ -11,7 +11,7 @@ const leek = { id: 'leek', name: 'Leek', typeVersion: 1 };
 
 const sown = (count, date = '2026-03-01') => ({
   date,
-  changes: [{ plant: leek, sown: count, transplanted: 0, lost: 0, discarded: 0 }],
+  changes: [{ crop: leek, sown: count, transplanted: 0, lost: 0, discarded: 0 }],
 });
 
 const garden = {

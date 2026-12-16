@@ -15,13 +15,13 @@ export const unplanted = (values = {}) => ({
 });
 
 /** A row of one crop. `plant` and `plantSpacingCm` are shorthand for its pattern. */
-export const rows = ({ plant = { ...snapshot }, plantSpacingCm = 30, ...values } = {}) =>
+export const rows = ({ crop: plant = { ...snapshot }, plantSpacingCm = 30, ...values } = {}) =>
   unplanted({
     kind: 'rows',
     rowDirection: 'length',
     rowCount: 2,
     rowSpacingCm: 40,
-    pattern: { kind: 'single', plant, plantSpacingCm },
+    pattern: { kind: 'single', crop: plant, plantSpacingCm },
     ...values,
   });
 
@@ -31,8 +31,8 @@ export const mixture = () => ({
   notes: 'Fixture',
   version: 1,
   components: [
-    { plant: { ...snapshot }, percentage: 60 },
-    { plant: { ...snapshot, id: 'type-b', name: 'Type B' }, percentage: 40 },
+    { crop: { ...snapshot }, percentage: 60 },
+    { crop: { ...snapshot, id: 'type-b', name: 'Type B' }, percentage: 40 },
   ],
 });
 
@@ -54,7 +54,7 @@ export const areaPlan = (...areas) => ({ version: 6, respectAreaSpacing: false, 
  */
 export const plainRows = (values = {}) => {
   const { pattern, ...row } = rows(values);
-  return { ...row, plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm };
+  return { ...row, crop: pattern.crop, plantSpacingCm: pattern.plantSpacingCm };
 };
 
 export const plainPlan = (...areas) => ({ version: 5, respectAreaSpacing: false, areas });

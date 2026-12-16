@@ -46,7 +46,7 @@ export type PlanItemStatus = 'remaining' | 'scheduled' | 'completed' | 'cancelle
 
 /** Where one crop of a sowing goes, with the key of the seedbed link it supplies. */
 export type SowingDestination = {
-  readonly plant: SeedbedPlanLine['plant'];
+  readonly crop: SeedbedPlanLine['crop'];
   readonly source: SeedbedPlanLine['sources'][number];
   readonly key: string;
 };
@@ -75,7 +75,7 @@ export function positionScopeKey(row: Pick<PlannerRow, 'bedId' | 'areaId'>): str
 
 export function positionCropKey(row: PlannerRow): string | undefined {
   return (
-    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].plant) : undefined)
+    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].crop) : undefined)
   );
 }
 
@@ -143,7 +143,7 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
 export function sowingCrop(suggestion: Suggestion): string | undefined {
   const line = suggestion.seedbedPlan?.[0];
   if (suggestion.type === 'seedbed_sowing' && line && suggestion.seedbedPlan?.length === 1)
-    return plantSelectionKey(line.plant);
+    return plantSelectionKey(line.crop);
 }
 
 /** The crop that puts a sowing beside the transplant it supplies in the plan. */
@@ -153,16 +153,16 @@ export function companionCrop(activity: Suggestion): string | undefined {
   return (
     activity.transplantBatch?.cropKey ??
     activity.transplantCropKey ??
-    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].plant) : undefined)
+    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].crop) : undefined)
   );
 }
 
 export function sowingDestinations(lines: readonly SeedbedPlanLine[]): SowingDestination[] {
-  return lines.flatMap(({ plant, sources }) =>
+  return lines.flatMap(({ crop, sources }) =>
     sources.map((source) => ({
-      plant,
+      crop,
       source,
-      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(plant) }),
+      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(crop) }),
     })),
   );
 }
@@ -214,7 +214,7 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
       if (lines.length)
         return lines.map((line, index) => {
           const [destination] = line.sources;
-          const transplantCropKey = plantSelectionKey(line.plant);
+          const transplantCropKey = plantSelectionKey(line.crop);
           return {
             ...details,
             id: index === 0 ? row.id : `${row.id}-${index}`,
@@ -243,7 +243,7 @@ export function scopedRowSeedbed(
 ): SeedbedPlanLine[] {
   const lines = scopedSeedbed(garden, type, row);
   return type === 'transplant' && row.transplantCropKey
-    ? lines.filter((line) => plantSelectionKey(line.plant) === row.transplantCropKey)
+    ? lines.filter((line) => plantSelectionKey(line.crop) === row.transplantCropKey)
     : lines;
 }
 

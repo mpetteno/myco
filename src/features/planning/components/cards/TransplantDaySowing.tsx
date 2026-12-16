@@ -52,15 +52,15 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
   const suggested = estimate?.suggestedDay;
   const missingKey = noSuggestionKey(window?.issue, estimate, reference.loaded);
   const noSuggestion = missingKey ? t(missingKey) : undefined;
-  const cropKey = plantSelectionKey(line.plant);
+  const cropKey = plantSelectionKey(line.crop);
   const options = sowings.filter(
-    (sowing) => sowing.lines.length === 1 && plantSelectionKey(sowing.lines[0].plant) === cropKey,
+    (sowing) => sowing.lines.length === 1 && plantSelectionKey(sowing.lines[0].crop) === cropKey,
   );
   const linked = options.find((sowing) => (sowing.batchId ?? sowing.id) === entry.batch.sowingBatchId);
   const outside =
     linked?.date && window?.window && (linked.date < window.window.start || linked.date > window.window.end);
   const source = line.sources[0];
-  const recommendation = seedbedRecommendation(count, line.plant, reference.references);
+  const recommendation = seedbedRecommendation(count, line.crop, reference.references);
   const canLink = !disabled && (entry.status === 'draft' || !needsDraftSave);
   return (
     <section className={detailCard} aria-label={t('timeline.sowingForTransplant')}>

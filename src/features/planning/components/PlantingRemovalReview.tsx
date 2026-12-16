@@ -40,14 +40,14 @@ export function PlantingRemovalReview({
   const crops = new Map<
     string,
     {
-      plant: SeedbedPlanLine['plant'];
+      crop: SeedbedPlanLine['crop'];
       buffer: number;
       sources: Map<string, SeedbedPlanLine['sources'][number]>;
     }
   >();
-  for (const { plant, buffer, sources } of removals.flatMap((row) => row.seedbedPlan ?? [])) {
+  for (const { crop: plant, buffer, sources } of removals.flatMap((row) => row.seedbedPlan ?? [])) {
     const key = plantSelectionKey(plant);
-    const crop = crops.get(key) ?? { plant, buffer: 0, sources: new Map() };
+    const crop = crops.get(key) ?? { crop: plant, buffer: 0, sources: new Map() };
     crop.buffer = Math.max(crop.buffer, buffer);
     for (const source of sources) crop.sources.set(JSON.stringify([source.bedId, source.areaId]), source);
     crops.set(key, crop);
@@ -69,7 +69,7 @@ export function PlantingRemovalReview({
       {editsLayout && <p className="text-sm">{t('timeline.removeLayoutHelp')}</p>}
       {editsAreas && !removesTransplants && <p className="text-sm">{t('timeline.removeAreaWorkHelp')}</p>}
       <ul className="space-y-2 text-sm">
-        {[...crops].map(([key, { plant, buffer, sources }]) => (
+        {[...crops].map(([key, { crop: plant, buffer, sources }]) => (
           <li key={key}>
             <strong>{display.plant(plant)}</strong>
             {!!sources.size && (

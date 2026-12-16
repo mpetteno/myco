@@ -103,7 +103,7 @@ async function documents(fixture, areas) {
               rowDirection: 'length',
               rowCount: 2,
               rowSpacingCm: 80,
-              pattern: { kind: 'single', plant, plantSpacingCm: 50 },
+              pattern: { kind: 'single', crop: plant, plantSpacingCm: 50 },
               mulch: [
                 {
                   id: 'layer',
@@ -150,7 +150,7 @@ async function documents(fixture, areas) {
     null,
   ]);
   await db.as();
-  return { document, draft, plant };
+  return { document, draft, crop: plant };
 }
 
 async function snapshots(db) {
@@ -455,7 +455,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
             name: mix.name,
             notes: '',
             version: Number(mix.version),
-            components: [{ plant, percentage: 100 }],
+            components: [{ crop: plant, percentage: 100 }],
           },
         },
       },

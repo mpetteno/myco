@@ -131,7 +131,7 @@ test('areas copy their planting snapshots and ordered mulch independently, and u
   assert.equal(pasted.lengthCm, 80, 'copy retains the original geometry');
   assert.equal(pasted.yCm % 5, 0);
   assert.equal(pasted.xCm % 5, 0);
-  assert.deepEqual(pasted.pattern.plant, source().pattern.plant);
+  assert.deepEqual(pasted.pattern.crop, source().pattern.crop);
   assert.notEqual(pasted.id, 'area-a');
   assert.deepEqual(
     pasted.mulch.map((layer) => layer.material),
@@ -331,8 +331,8 @@ test('mixed areas copy component and mulch snapshots independently and Undo/Redo
   assert.notEqual(pasted.mulch[0].id, area.mulch[0].id);
   assert.ok(pasted.pattern.entries.every((entry, index) => entry.id !== area.pattern.entries[index].id));
   assert.deepEqual(
-    pasted.pattern.entries.map((entry) => entry.plant),
-    area.pattern.entries.map((entry) => entry.plant),
+    pasted.pattern.entries.map((entry) => entry.crop),
+    area.pattern.entries.map((entry) => entry.crop),
   );
   await key('z');
   assert.equal(canvasProps().plan.areas.length, 1);

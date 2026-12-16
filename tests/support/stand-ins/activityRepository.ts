@@ -136,7 +136,7 @@ export const completePlan: typeof Real.completePlan = async (current, details, r
       notes: details.notes,
       kind: current.activityType,
       changes: (current.seedbedPlan ?? []).map((line, index) => ({
-        plant: line.plant,
+        crop: line.crop,
         area: sowing ? undefined : line.sources[0],
         sown: sowing ? actual![index].actual : 0,
         transplanted: sowing ? 0 : (actual![index].seedbedCount ?? actual![index].actual),

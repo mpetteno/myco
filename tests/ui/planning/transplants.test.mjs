@@ -38,7 +38,7 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const areas = ['Early', 'Late'].map((cultivarName, index) => {
     const area = patternArea('single', { id: `area-${index}`, yCm: index * 100, lengthCm: 100 });
-    Object.assign(area.pattern.plant, { cultivarId: cultivarName.toLowerCase(), cultivarName, cultivarVersion: 1 });
+    Object.assign(area.pattern.crop, { cultivarId: cultivarName.toLowerCase(), cultivarName, cultivarVersion: 1 });
     return area;
   });
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(...areas) };
@@ -49,7 +49,7 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
   };
   const saved = draft('draft-a', 'Spring', doc);
   saved.document.seedbed = {
-    links: areas.map(({ id, pattern: { plant } }) => ({
+    links: areas.map(({ id, pattern: { crop: plant } }) => ({
       bedId: bed.id,
       areaId: id,
       cropKey: `${plant.id}:${plant.cultivarId}`,
@@ -141,7 +141,7 @@ test('seedbed suggestions round up, keep a changed seed count, and leave schedul
   await reopen();
   assert.equal(count().value, '60');
   assert.deepEqual(f().drafts[0].document.seedbed.links, [
-    { bedId: fixture.bed.id, areaId: fixture.area.id, cropKey: fixture.plant.id, transplantOnly: true },
+    { bedId: fixture.bed.id, areaId: fixture.area.id, cropKey: fixture.crop.id, transplantOnly: true },
   ]);
   await choosePlanDate(sowing(), '2026-03-22');
   await act(async () => rowButton(sowing(), 'Schedule').click());
@@ -267,7 +267,7 @@ test('one layout preparation date follows the earliest assigned transplant in th
     id: 'second-area',
     yCm: 100,
     lengthCm: 100,
-    pattern: { ...fixture.area.pattern, plant: { ...fixture.plant, id: 'second-crop', name: 'Second crop' } },
+    pattern: { ...fixture.area.pattern, crop: { ...fixture.crop, id: 'second-crop', name: 'Second crop' } },
   });
   const bed = { ...fixture.bed, lengthCm: 200, areaPlan: patternPlan(fixture.area, secondArea) };
   fixture.garden.beds = [bed];
@@ -276,7 +276,7 @@ test('one layout preparation date follows the earliest assigned transplant in th
   fixture.drafts[0].document.seedbed.links.push({
     bedId: bed.id,
     areaId: secondArea.id,
-    cropKey: secondArea.pattern.plant.id,
+    cropKey: secondArea.pattern.crop.id,
     transplantOnly: true,
   });
   fixture.activityProposals.push(
@@ -392,17 +392,17 @@ test('layout preparation for direct-sown crops follows a chosen sowing date', as
 async function amendmentPlanner(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  const tomato = { ...fixture.plant, name: 'Tomato' };
+  const tomato = { ...fixture.crop, name: 'Tomato' };
   const transplant = {
     ...fixture.area,
-    pattern: { ...fixture.area.pattern, plant: tomato },
+    pattern: { ...fixture.area.pattern, crop: tomato },
   };
   const bean = { ...tomato, id: 'bean', name: 'Bean' };
   const nearby = patternArea('single', {
     id: 'beans',
     yCm: 100,
     lengthCm: 150,
-    pattern: { ...transplant.pattern, plant: bean },
+    pattern: { ...transplant.pattern, crop: bean },
   });
   const bed = { ...fixture.bed, lengthCm: 250, areaPlan: patternPlan(transplant, nearby) };
   fixture.garden.beds = [bed];
@@ -528,7 +528,7 @@ test('Plan draft chooses establishment and plans only explicitly requested seedb
   assert.match(activityRow('Seedbed sowing').textContent, /3 seedlings needed · 80% survival · 4 seeds suggested/);
   await click('Save draft changes');
   assert.deepEqual(f().drafts[0].document.seedbed.links, [
-    { bedId: fixture.bed.id, areaId: fixture.area.id, cropKey: fixture.plant.id, transplantOnly: true },
+    { bedId: fixture.bed.id, areaId: fixture.area.id, cropKey: fixture.crop.id, transplantOnly: true },
   ]);
   assert.equal(f().tasks.length, 0);
 });
@@ -654,7 +654,7 @@ test('the draft lists each cultivar’s sowing immediately after its transplant 
   const bed = { ...fixture.bed, areaPlan: patternPlan(area) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
-  fixture.drafts[0].document.seedbed.links = area.pattern.entries.map(({ plant }) => ({
+  fixture.drafts[0].document.seedbed.links = area.pattern.entries.map(({ crop: plant }) => ({
     bedId: bed.id,
     areaId: area.id,
     cropKey: plant.id,
@@ -761,7 +761,7 @@ test('transplants for one mixed area have independent dates, actions and seedbed
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('alternating', { lengthCm: 100 });
-  const plants = area.pattern.entries.map(({ plant }) => plant);
+  const plants = area.pattern.entries.map(({ crop: plant }) => plant);
   const bed = { ...fixture.bed, areaPlan: patternPlan(area) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
@@ -851,7 +851,7 @@ test('manually adding a transplant for a mixed area requires choosing one crop',
 test('a focused transplant offers the sowing batches of its crop and links the chosen one', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  const { plant, bed, area } = fixture;
+  const { crop: plant, bed, area } = fixture;
   const task = (id, plannedDate, crop = plant, destination = area.id) => ({
     id,
     gardenId: garden.id,
@@ -866,7 +866,7 @@ test('a focused transplant offers the sowing batches of its crop and links the c
     plannedDate,
     seedbedPlan: [
       {
-        plant: crop,
+        crop,
         planned: 5,
         buffer: 0,
         sources: [{ bedId: bed.id, bedName: bed.name, areaId: destination, areaNumber: 1, count: 5 }],
@@ -917,7 +917,7 @@ test('a focused transplant offers the sowing batches of its crop and links the c
 test('a scheduled transplant whose area the draft can no longer lay out asks to fix the area', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  const { bed, plant } = fixture;
+  const { bed, crop: plant } = fixture;
   fixture.activityProposals = [];
   const destination = { bedId: bed.id, areaId: 'removed', count: 1, bedName: bed.name, areaNumber: 2 };
   await open({
@@ -938,7 +938,7 @@ test('a scheduled transplant whose area the draft can no longer lay out asks to 
         activityType: 'transplant',
         plannedDate: '2026-05-04',
         transplantBatch: { cropKey: plant.id, source: 'external', positions: ['0:0:0'], seedbedCount: 0 },
-        seedbedPlan: [{ plant, planned: 1, buffer: 0, sources: [destination] }],
+        seedbedPlan: [{ crop: plant, planned: 1, buffer: 0, sources: [destination] }],
       },
     ],
   });

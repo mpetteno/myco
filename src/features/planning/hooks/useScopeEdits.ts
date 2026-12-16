@@ -62,7 +62,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
     scope: Suggestion | Pick<Suggestion, 'bedId' | 'areaId'>,
     line?: SeedbedPlanLine,
   ) {
-    const cropKey = line && plantSelectionKey(line.plant);
+    const cropKey = line && plantSelectionKey(line.crop);
     const destination = line?.sources[0];
     setSeedbedChanges((current) => {
       const next = new Map([...current].filter(([, change]) => change.manualTransplantId !== row.id));

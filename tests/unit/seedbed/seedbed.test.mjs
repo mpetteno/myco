@@ -16,7 +16,7 @@ const survivingAt = (percent) => ({
   plant_guidance: [{ plant_type_id: 'tomato', cultivar_id: null, seedbed_survival_percent: percent }],
 });
 
-const change = (values) => ({ plant, sown: 0, transplanted: 0, lost: 0, discarded: 0, ...values });
+const change = (values) => ({ crop: plant, sown: 0, transplanted: 0, lost: 0, discarded: 0, ...values });
 
 test('a seedbed link may not be repeated', () => {
   assert.equal(seedbed.validDraftSeedbed({ links: [link], manual: [] }), true);
@@ -26,7 +26,7 @@ test('a seedbed link may not be repeated', () => {
 test('links whose bed, area or crop is gone are dropped; a document with every link current stays as it is', async () => {
   const { withoutStaleLinks } = await loadModule('src/domain/seedbed/seedbed.ts', 'seedbed-stale-links');
   const area = patternArea('alternating', { id: 'area-a' });
-  const [a, b] = area.pattern.entries.map((entry) => entry.plant.id);
+  const [a, b] = area.pattern.entries.map((entry) => entry.crop.id);
   const crop = (cropKey, areaId = 'area-a', bedId = 'bed-a') => ({ bedId, areaId, cropKey, transplantOnly: true });
   const document = {
     beds: [{ id: 'bed-a', areaPlan: patternPlan(area) }],

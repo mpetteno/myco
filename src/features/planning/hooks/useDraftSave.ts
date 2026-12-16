@@ -110,7 +110,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
 
   function chooseEstablishment(scope: Suggestion, method: 'direct' | 'transplant') {
     if (!scope.bedId || !scope.areaId) return;
-    const cropKeys = plan.scopedTransplantOptions(scope).map((line) => plantSelectionKey(line.plant));
+    const cropKeys = plan.scopedTransplantOptions(scope).map((line) => plantSelectionKey(line.crop));
     if (!cropKeys.length) return;
     void savePlan(
       setEstablishment(garden.seedbed ?? emptySeedbed, {

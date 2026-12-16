@@ -98,7 +98,7 @@ const cases = [
     (n) => [
       sown({
         components: list(n, (i) => ({
-          plant: { ...snapshot, id: `type-${i}`, name: `Type ${i}` },
+          crop: { ...snapshot, id: `type-${i}`, name: `Type ${i}` },
           percentage: 100 / n,
         })),
       }),
@@ -125,12 +125,12 @@ const cases = [
     workItems,
     (n) => [{ id: text(n), text: 'Water', done: false }],
   ],
-  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ plant, seeds: n }] })],
+  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ crop: plant, seeds: n }] })],
   [
     'the name of a crop in the seedbed',
     'MAX_ID_LENGTH',
     seedbed,
-    (n) => ({ links: [], manual: [{ plant: { ...plant, name: text(n) }, seeds: 1 }] }),
+    (n) => ({ links: [], manual: [{ crop: { ...plant, name: text(n) }, seeds: 1 }] }),
   ],
   [
     'the name of a cultivar in the seedbed',
@@ -138,7 +138,7 @@ const cases = [
     seedbed,
     (n) => ({
       links: [],
-      manual: [{ plant: { ...plant, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
+      manual: [{ crop: { ...plant, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
     }),
   ],
   [

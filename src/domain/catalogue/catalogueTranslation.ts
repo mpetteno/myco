@@ -124,7 +124,7 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
     materialName(field, data.entries, saved, captured);
   const seed = (selection: SeedSelection) =>
     selection.kind === 'crop'
-      ? plant(selection.plant)
+      ? plant(selection.crop)
       : field(
           'seed_mixtures',
           { id: selection.mixture.id, version: selection.mixture.version },
@@ -184,7 +184,7 @@ function materialName(
   const cultivar = saved.cultivarId
     ? entries.find((row) => row.entity === 'plant_cultivars' && row.entry_id === saved.cultivarId)
     : undefined;
-  const crop = entries.find((row) => row.entity === 'plant_types' && row.entry_id === saved.plantTypeId);
+  const crop = entries.find((row) => row.entity === 'plant_types' && row.entry_id === saved.cropId);
   // Derived living material IDs are never independent translated catalogue entries.
   if (!crop) return saved.name;
   const originalName = cultivar ? `${crop.source.name} · ${cultivar.source.name}` : crop.source.name;
@@ -203,7 +203,7 @@ function areaName(
   t: Translator,
 ): string {
   if (value.kind === 'rows') return rowAreaName(value, field, t);
-  if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return plantLabel(field, value.sowing.plant);
+  if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return plantLabel(field, value.sowing.crop);
   return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
 }
 
@@ -211,7 +211,7 @@ function areaName(
 function rowAreaName(value: Extract<PlanArea, { kind: 'rows' }>, field: FieldText, t: Translator): string {
   if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
   const names = plantedPatternComponents(value.pattern, value.occupiedPlantPositions).map((entry) =>
-    entry.plant.id ? plantLabel(field, entry.plant) : t('editor.chooseCrop'),
+    entry.crop.id ? plantLabel(field, entry.crop) : t('editor.chooseCrop'),
   );
   if (!names.length) return t('editor.unplanted');
   if (value.pattern.kind === 'single') return names[0];

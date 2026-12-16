@@ -25,11 +25,11 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
             const link = {
               bedId: destination.bedId,
               areaId: destination.areaId,
-              cropKey: plantSelectionKey(line.plant),
+              cropKey: plantSelectionKey(line.crop),
             };
             const key = seedbedLinkKey(link);
             const target = destination.transplantTarget;
-            const recommendation = target && seedbedRecommendation(target, line.plant, reference.references);
+            const recommendation = target && seedbedRecommendation(target, line.crop, reference.references);
             return (
               <div key={key} className="space-y-1 text-sm">
                 <CountField
@@ -64,7 +64,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
           ?.filter((line) => !line.sources.length)
           .map((line) => (
             <CountField
-              key={line.plant.id}
+              key={line.crop.id}
               label={t('timeline.sowingSeedQuantity')}
               count={line.buffer}
               minimum={1}

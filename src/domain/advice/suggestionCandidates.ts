@@ -53,7 +53,7 @@ export function mixtureCandidates(
   return mixtures.flatMap((mixture) => {
     let plants: readonly PlantSnapshot[];
     try {
-      plants = snapshotSeedMixture(mixture, scope.catalogue).components.map((component) => component.plant);
+      plants = snapshotSeedMixture(mixture, scope.catalogue).components.map((component) => component.crop);
     } catch {
       // A mixture that cannot be put together from the catalogue is left out.
       return [];
@@ -100,7 +100,7 @@ function cropCandidate(
       ? replacePatternCrop(
           scope.plan,
           scope.bed,
-          { areaId: selected.id, componentId: component.id, plant },
+          { areaId: selected.id, componentId: component.id, crop: plant },
           scope.patternPreview,
         )
       : undefined;

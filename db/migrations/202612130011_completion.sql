@@ -173,7 +173,7 @@ begin
         line := activity.seedbed_plan->0;
         insert into public.garden_seedbed_events(id,garden_id,activity_id,record_id,event_date,kind,notes,changes)
         values(p_request_id,garden.id,activity.id,recorded.id,p_completed_date,'transplant',done_notes,
-          jsonb_build_array(jsonb_build_object('plant',line->'plant','sown',0,'transplanted',home_grown::integer,
+          jsonb_build_array(jsonb_build_object('crop',line->'crop','sown',0,'transplanted',home_grown::integer,
             'lost',actual->'lost','discarded',actual->'discarded','area',line#>'{sources,0}')));
         perform private.check_seedbed_balance(garden.id);
       end if;
@@ -198,7 +198,7 @@ begin
           raise exception 'Record losses or discards separately from sowing' using errcode='P4502';
         end if;
         confirmed_total := confirmed_total + (actual->>'actual')::numeric;
-        seedbed_changes := seedbed_changes || jsonb_build_array(jsonb_build_object('plant',line->'plant',
+        seedbed_changes := seedbed_changes || jsonb_build_array(jsonb_build_object('crop',line->'crop',
           'sown',case when sowing then actual->'actual' else '0'::jsonb end,
           'transplanted',case when sowing then '0'::jsonb else actual->'actual' end,
           'lost',actual->'lost','discarded',actual->'discarded')

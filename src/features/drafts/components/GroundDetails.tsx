@@ -33,7 +33,7 @@ export function GroundDetails({
           <dd>
             {details.previous.length ? (
               <ul className="space-y-2">
-                {details.previous.map(({ plant, lastDate }) => (
+                {details.previous.map(({ crop: plant, lastDate }) => (
                   <li key={plantSelectionKey(plant)}>
                     <div>
                       {display.plant(plant)}

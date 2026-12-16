@@ -28,7 +28,7 @@ export type TransplantPlan = {
   readonly date: string;
   readonly batches: readonly TransplantSupply[];
   readonly windows: readonly SowingWindow[];
-  readonly plants: ReadonlyMap<string, SeedbedPlanLine['plant']>;
+  readonly plants: ReadonlyMap<string, SeedbedPlanLine['crop']>;
 };
 
 /** The sowing windows each sowing was chosen for, and the sowings chosen for a transplant that has no window. */
@@ -72,7 +72,7 @@ export function timedTransplant(
     ? {
         ...activity,
         seedbedPlan: transplantOptionsIn(options, activity).filter(
-          (line) => !row.transplantCropKey || plantSelectionKey(line.plant) === row.transplantCropKey,
+          (line) => !row.transplantCropKey || plantSelectionKey(line.crop) === row.transplantCropKey,
         ),
       }
     : activity;
@@ -142,7 +142,7 @@ export function transplantSupplyPlans(
       const lines = activity.seedbedPlan?.length ? activity.seedbedPlan : transplantOptionsIn(options, activity);
       if (
         !lines.some(
-          (line) => !activity.transplantCropKey || plantSelectionKey(line.plant) === activity.transplantCropKey,
+          (line) => !activity.transplantCropKey || plantSelectionKey(line.crop) === activity.transplantCropKey,
         )
       )
         return [];
@@ -163,7 +163,7 @@ export function transplantSupplyPlans(
         ...draftBatches,
       ];
       const windows = loaded ? sowingWindowsForTransplant(date, lines, references) : [];
-      const plants = new Map(lines.map(({ plant }) => [plantSelectionKey(plant), plant]));
+      const plants = new Map(lines.map(({ crop: plant }) => [plantSelectionKey(plant), plant]));
       return [[id, { date, batches, windows, plants }] as const];
     }),
   );
@@ -175,8 +175,8 @@ export function sowingWindowsOf(plans: ReadonlyMap<string, TransplantPlan>): Sow
   for (const { batches, windows } of plans.values()) {
     for (const batch of batches) {
       if (!batch.selected) continue;
-      const crop = plantSelectionKey(batch.plant);
-      const window = windows.find((value) => plantSelectionKey(value.plant) === crop);
+      const crop = plantSelectionKey(batch.crop);
+      const window = windows.find((value) => plantSelectionKey(value.crop) === crop);
       if (!window) {
         linkedUndatedSowings.add(batch.selected.id);
         continue;

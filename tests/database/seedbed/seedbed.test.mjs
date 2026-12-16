@@ -64,9 +64,9 @@ after(() => db.close());
 
 test('draft seedbeds persist with garden permissions and stay out of scheduled and recorded layouts', async () => {
   const id = crypto.randomUUID();
-  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.plant.id, transplantOnly: true };
-  const plant = { id: link.cropKey, name: cropArea.pattern.plant.name, typeVersion: 1 };
-  const draftSeedbed = { links: [link], manual: [{ plant, seeds: 4 }] };
+  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.crop.id, transplantOnly: true };
+  const plant = { id: link.cropKey, name: cropArea.pattern.crop.name, typeVersion: 1 };
+  const draftSeedbed = { links: [link], manual: [{ crop: plant, seeds: 4 }] };
   const document = { ...gardenDocument, seedbed: draftSeedbed };
   const saveDraft = (version, next, request = crypto.randomUUID()) =>
     row('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -82,11 +82,11 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
   assert.deepEqual((await saveDraft(null, document)).document.seedbed, draftSeedbed);
   const duplicateLink = { ...document, seedbed: { ...draftSeedbed, links: [link, link] } };
   await rejectsWith(saveDraft(1, duplicateLink), '23514');
-  const fractionalBuffer = { ...document, seedbed: { ...draftSeedbed, manual: [{ plant, seeds: 1.5 }] } };
+  const fractionalBuffer = { ...document, seedbed: { ...draftSeedbed, manual: [{ crop: plant, seeds: 1.5 }] } };
   await rejectsWith(saveDraft(1, fractionalBuffer), '23514');
   await db.as(editor);
   assert.deepEqual((await readDraft()).document.seedbed, draftSeedbed);
-  const changed = { ...draftSeedbed, manual: [{ plant, seeds: 6 }] };
+  const changed = { ...draftSeedbed, manual: [{ crop: plant, seeds: 6 }] };
   const request = crypto.randomUUID();
   const saved = await saveDraft(1, { ...document, seedbed: changed }, request);
   assert.deepEqual(saved.document.seedbed, changed);
@@ -117,8 +117,8 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   const gardenId = await createGarden('Recorded seedbed');
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
   const draftId = crypto.randomUUID();
-  const cropKey = cropArea.pattern.plant.id;
-  const plant = { id: cropKey, name: cropArea.pattern.plant.name, typeVersion: 1 };
+  const cropKey = cropArea.pattern.crop.id;
+  const plant = { id: cropKey, name: cropArea.pattern.crop.name, typeVersion: 1 };
   const otherCultivar = { ...plant, cultivarId: 'other', cultivarName: 'Other cultivar', cultivarVersion: 1 };
   const source = { bedId: bed.id, bedName: bed.name, areaId: cropArea.id, areaNumber: 1, count: 12 };
   const document = {
@@ -126,8 +126,8 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     seedbed: {
       links: [{ bedId: bed.id, areaId: cropArea.id, cropKey, transplantOnly: true }],
       manual: [
-        { plant, seeds: 4 },
-        { plant: otherCultivar, seeds: 5 },
+        { crop: plant, seeds: 4 },
+        { crop: otherCultivar, seeds: 5 },
       ],
     },
   };
@@ -166,10 +166,10 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
       )
     )[0];
   const wantSow = [
-    { plant, planned: 16, buffer: 4, sources: [source] },
-    { plant: otherCultivar, planned: 5, buffer: 5, sources: [] },
+    { crop: plant, planned: 16, buffer: 4, sources: [source] },
+    { crop: otherCultivar, planned: 5, buffer: 5, sources: [] },
   ];
-  const wantTransplant = [{ plant, planned: 12, buffer: 0, sources: [source] }];
+  const wantTransplant = [{ crop: plant, planned: 12, buffer: 0, sources: [source] }];
   const positions = ['0:0:0', '0:0:1', '0:0:2', '0:0:3', '0:0:4', '0:0:5'].flatMap((id) => [id, `1${id.slice(1)}`]);
   const batch = { cropKey, source: 'seedbed', positions, seedbedCount: 12 };
   const sowRequestId = crypto.randomUUID();
@@ -212,8 +212,8 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
       `select coalesce(sum((item->>'sown')::int - (item->>'transplanted')::int
       - (item->>'lost')::int - (item->>'discarded')::int),0) as count
       from public.garden_seedbed_events e cross join lateral jsonb_array_elements(e.changes) item
-      where garden_id=$1 and event_date<=$2 and deleted_at is null and item#>>'{plant,id}'=$3
-        and coalesce(item#>>'{plant,cultivarId}','')=$4`,
+      where garden_id=$1 and event_date<=$2 and deleted_at is null and item#>>'{crop,id}'=$3
+        and coalesce(item#>>'{crop,cultivarId}','')=$4`,
       [gardenId, date, cropKey, cultivar],
     );
     return result.count;
@@ -355,7 +355,7 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
   assert.equal(harvested.bed_id, bed.id);
   assert.deepEqual(harvested.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['1:1:0']);
   assert.equal(harvested.plant_outcome.groups[0].weightGrams, 350);
-  assert.equal(harvested.plant_outcome.groups[0].plant.id, 'crop-a');
+  assert.equal(harvested.plant_outcome.groups[0].crop.id, 'crop-a');
   assert.equal((await record(initial, ['0:0:0'], 'harvested', 350, 'crop-a', harvestRequest)).id, harvested.id);
   await rejectsWith(record(initial, ['0:0:0'], 'harvested', 351, 'crop-a', harvestRequest), '22023');
   await rejectsWith(record(initial, ['1:1:0'], 'dead', null, 'crop-b'), '40001');
@@ -372,7 +372,7 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
     kind: 'harvested',
     areaId: area.id,
     occurredOn: today,
-    groups: [{ count: 1, weightGrams: 350, plant: harvested.plant_outcome.groups[0].plant }],
+    groups: [{ count: 1, weightGrams: 350, crop: harvested.plant_outcome.groups[0].crop }],
   });
   assert.deepEqual((await row('select scene from public.garden_records where id=$1', [initial.id])).scene, document);
 });
@@ -428,7 +428,7 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
   const harvested = await record(picked, groups, 'harvested');
   assert.deepEqual(harvested.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);
   assert.deepEqual(
-    harvested.plant_outcome.groups.map((group) => [group.plant.id, group.count, group.weightGrams]),
+    harvested.plant_outcome.groups.map((group) => [group.crop.id, group.count, group.weightGrams]),
     [
       ['crop-a', 1, 275],
       ['crop-b', 1, 125],
@@ -443,7 +443,7 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
 
 test('a draft whose seedbed link points to a bed, area or crop it no longer has is refused', async () => {
   await db.as(owner);
-  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.plant.id, transplantOnly: true };
+  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.crop.id, transplantOnly: true };
   const save = (links, id = crypto.randomUUID()) =>
     row('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
       garden,

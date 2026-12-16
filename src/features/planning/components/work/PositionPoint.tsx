@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 /** One plant position as the picker shows it. */
-export type PickerPoint = Pick<PatternPoint, 'positionId' | 'plant' | 'xCm' | 'yCm' | 'rowIndex'>;
+export type PickerPoint = Pick<PatternPoint, 'positionId' | 'crop' | 'xCm' | 'yCm' | 'rowIndex'>;
 
 type Props = {
   point: PickerPoint;
@@ -25,7 +25,7 @@ export function PositionPoint({ point, area, state, pressed, onSelect }: Props) 
   const id = point.positionId;
   const mark = positionMarks[state];
   const name = t('timeline.positionLabel', {
-    plant: display.plant(point.plant),
+    plant: display.plant(point.crop),
     row: (point.rowIndex + 1).toString(),
     x: point.xCm - area.xCm,
     y: point.yCm - area.yCm,

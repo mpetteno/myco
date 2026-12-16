@@ -183,7 +183,7 @@ async function render(locale = 'it', extras = {}) {
               },
               onCancel: () => {},
             }),
-            h(m.CropCultivarFields, { catalogue, plant: snapshot, onPlant: () => {} }),
+            h(m.CropCultivarFields, { catalogue, crop: snapshot, onPlant: () => {} }),
             h(Probe),
           ),
         ),

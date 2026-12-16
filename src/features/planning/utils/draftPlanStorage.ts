@@ -105,8 +105,8 @@ function validSeedbedSowing(row: SavedPlanRow): boolean {
 function validSowingLine(line: SeedbedPlanLine): boolean {
   return (
     !!line &&
-    typeof line.plant?.id === 'string' &&
-    typeof line.plant.name === 'string' &&
+    typeof line.crop?.id === 'string' &&
+    typeof line.crop.name === 'string' &&
     Number.isSafeInteger(line.planned) &&
     line.planned > 0 &&
     Number.isSafeInteger(line.buffer) &&

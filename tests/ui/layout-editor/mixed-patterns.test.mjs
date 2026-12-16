@@ -40,7 +40,7 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   await choose(`pattern-${second.id}-crop`, 'type-b');
   const saved = structuredClone(latestPlan());
   assert.equal(saved.version, 6);
-  assert.equal(saved.areas[0].pattern.entries[1].plant.id, 'type-b');
+  assert.equal(saved.areas[0].pattern.entries[1].crop.id, 'type-b');
   assert.ok(document.querySelector('h1').parentElement.textContent.includes('15'));
   await click('Undo');
   assert.equal(globalThis.__fixture.saves.length, 1, 'incomplete pattern is not saved');
@@ -84,7 +84,7 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
   await choose('pattern-retained-crop', currentArea().pattern.entries[1].id);
   await click('Use selected crop');
   assert.equal(currentArea().pattern.kind, 'single');
-  assert.equal(currentArea().pattern.plant.id, 'type-b');
+  assert.equal(currentArea().pattern.crop.id, 'type-b');
   assert.equal(latestPlan().version, 6);
   await click('Undo');
   assert.deepEqual(latestPlan(), saved);
@@ -93,10 +93,10 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
   await choose('conversion-retained-crop', currentArea().pattern.entries[1].id);
   await click('Change planting method');
   assert.equal(currentArea().kind, 'broadcast');
-  assert.equal(currentArea().sowing.plant.id, 'type-b');
+  assert.equal(currentArea().sowing.crop.id, 'type-b');
   assert.deepEqual(latestPlan(), saved, 'missing density does not overwrite saved rows');
   await type('broadcast-density', '10');
-  assert.equal(latestPlan().areas[0].sowing.plant.id, 'type-b');
+  assert.equal(latestPlan().areas[0].sowing.crop.id, 'type-b');
   assert.equal(latestPlan().version, 6);
   await click('Undo');
   await click('Undo');
@@ -127,8 +127,8 @@ test('area Copy/Paste controls work without keyboard shortcuts and preserve mixe
   assert.notEqual(saved.areas[1].id, area.id);
   assert.notEqual(saved.areas[1].pattern.entries[0].id, area.pattern.entries[0].id);
   assert.deepEqual(
-    saved.areas[1].pattern.entries.map((entry) => entry.plant),
-    area.pattern.entries.map((entry) => entry.plant),
+    saved.areas[1].pattern.entries.map((entry) => entry.crop),
+    area.pattern.entries.map((entry) => entry.crop),
   );
   await click('Undo');
   assert.equal(latestPlan().areas.length, 1);
@@ -204,7 +204,7 @@ test('mixed editor crop swatches match the sequence legend and stay attached to 
   const swatches = () =>
     Object.fromEntries(
       currentArea().pattern.entries.map((entry) => [
-        entry.plant.id,
+        entry.crop.id,
         document.getElementById(`pattern-${entry.id}-crop`).closest('li').querySelector('p > span').style
           .backgroundColor,
       ]),
@@ -232,7 +232,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   Object.assign(mixed, { widthCm: 300, rowCount: 8 });
   mixed.pattern.entries = Array.from({ length: 8 }, (_, index) => ({
     id: `entry-${index}`,
-    plant: {
+    crop: {
       ...snapshot,
       id: index ? `extra-${index}` : 'type-a',
       name: index ? `Extra ${index}` : 'Type A',
@@ -245,7 +245,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
     ...bed,
     id: 'third-bed',
     yCm: 250,
-    areaPlan: areaPlan(rows({ plant: { ...snapshot, id: 'type-b', name: 'Type B' } })),
+    areaPlan: areaPlan(rows({ crop: { ...snapshot, id: 'type-b', name: 'Type B' } })),
   };
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { ...mixedOptions(), otherBeds: [other, third] });
   const singleColor = () =>

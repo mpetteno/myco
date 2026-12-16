@@ -40,8 +40,8 @@ export function BedRecap({
   rows.forEach((area, index) => {
     const seen = new Set<string>();
     for (const component of areaPlantCounts(area, preview, index)) {
-      const key = plantSelectionKey(component.plant),
-        total = totals.get(key) ?? { name: display.plant(component.plant), plants: 0, areas: 0 };
+      const key = plantSelectionKey(component.crop),
+        total = totals.get(key) ?? { name: display.plant(component.crop), plants: 0, areas: 0 };
       total.plants += component.plants;
       if (!seen.has(key)) total.areas++;
       seen.add(key);

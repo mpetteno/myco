@@ -88,7 +88,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   const reads = globalThis.__fixture.suggestionReads;
   await useSuggested('Type B');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.pattern.plant.id, 'type-b');
+  assert.equal(saved.pattern.crop.id, 'type-b');
   assert.equal(saved.id, original.id);
   for (const key of ['xCm', 'yCm', 'widthCm', 'lengthCm']) assert.equal(saved[key], original[key]);
   assert.deepEqual(saved.mulch, original.mulch);
@@ -115,8 +115,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
     },
   ];
   const recorded = areaPlan(
-    rows({ id: 'target', plant: { ...snapshot, name: 'Recorded lettuce' } }),
-    rows({ id: 'neighbor', xCm: 100, plant: { ...snapshot, id: 'recorded-neighbor', name: 'Recorded fennel' } }),
+    rows({ id: 'target', crop: { ...snapshot, name: 'Recorded lettuce' } }),
+    rows({ id: 'neighbor', xCm: 100, crop: { ...snapshot, id: 'recorded-neighbor', name: 'Recorded fennel' } }),
   );
   await openBed(currentBed, {
     ...options,
@@ -151,8 +151,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   assert.equal(card().querySelector('button').textContent, 'Use this crop');
   await act(async () => card().querySelector('button').click());
   const fixture = globalThis.__fixture;
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.pattern.plant.id);
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.crop.id, 'type-b');
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.crop.id, neighbor.pattern.crop.id);
   assert.equal(card().textContent, recommendation);
   assert.match(preview.textContent, /Last recorded crops · Recorded lettuce/);
   assertNoHistoryWrite(history);
@@ -179,15 +179,15 @@ test('Use this crop preserves a single-row pattern', async () => {
   await useSuggested('Type B');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.version, 6);
-  assert.equal(saved.areas[0].pattern.plant.id, 'type-b');
+  assert.equal(saved.areas[0].pattern.crop.id, 'type-b');
   assert.equal(saved.areas[0].rowCount, area.rowCount);
 });
 
 test('Italian care guidance groups advice for all crops in a mixed area before the crop suggestions', async () => {
   const options = suggestionOptions();
   const area = patternArea('alternating', { lengthCm: 100, rowCount: 2 });
-  area.pattern.entries[0].plant = { ...snapshot, id: 'type-a', name: 'Type A' };
-  area.pattern.entries[1].plant = { ...snapshot, id: 'type-b', name: 'Type B' };
+  area.pattern.entries[0].crop = { ...snapshot, id: 'type-a', name: 'Type A' };
+  area.pattern.entries[1].crop = { ...snapshot, id: 'type-b', name: 'Type B' };
   options.references.plant_guidance = [
     {
       id: 'care-a',
@@ -311,13 +311,13 @@ test('window focus refreshes suggestions, including corrected and deleted observ
       document: {
         name: 'Garden',
         dimensions: { widthCm: 500, lengthCm: 500 },
-        beds: [{ ...bed, areaPlan: areaPlan(rows({ plant: { ...snapshot, name: 'Old crop' } })) }],
+        beds: [{ ...bed, areaPlan: areaPlan(rows({ crop: { ...snapshot, name: 'Old crop' } })) }],
       },
     },
   ];
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
-  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.plant.name = 'Corrected crop';
+  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.crop.name = 'Corrected crop';
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Corrected cropRecorded/);
   fixture.historyEvents = [];
@@ -461,7 +461,7 @@ test('advice is separate from editable settings and retains the planning date ac
 
 test('Suggestions displays automatic family cautions and explicit exceptions without saving; interval warnings remain visible', async () => {
   const options = suggestionOptions();
-  const previous = rows({ plant: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
+  const previous = rows({ crop: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
   options.historyEvents = [
     {
       id: 'old-event',

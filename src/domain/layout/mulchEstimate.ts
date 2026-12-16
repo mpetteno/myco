@@ -53,7 +53,7 @@ export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstima
 }
 
 export function mulchEstimateSettings(material: MulchType): Settings | undefined {
-  if (material.plantTypeId || isLivingMulch(material)) return;
+  if (material.cropId || isLivingMulch(material)) return;
   if (material.estimateMode)
     return {
       estimateMode: material.estimateMode,

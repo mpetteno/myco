@@ -13,7 +13,7 @@ import { GRID_SIZE_CM } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
 import { validPlantSnapshot } from './plantingPlan';
 
-export type RowComponent = { readonly id: string; readonly plant: PlantSnapshot; readonly plantSpacingCm: number };
+export type RowComponent = { readonly id: string; readonly crop: PlantSnapshot; readonly plantSpacingCm: number };
 
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
 
@@ -27,7 +27,7 @@ export const inRowSequenceLabels = {
 } as const satisfies Record<InRowSequence, TranslationKey>;
 
 export type RowPattern =
-  | { readonly kind: 'single'; readonly plant: PlantSnapshot; readonly plantSpacingCm: number }
+  | { readonly kind: 'single'; readonly crop: PlantSnapshot; readonly plantSpacingCm: number }
   | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
   | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
 
@@ -35,7 +35,7 @@ export const MAX_ROW_COMPONENTS = 8;
 
 export const patternComponents = (pattern: RowPattern): readonly RowComponent[] =>
   pattern.kind === 'single'
-    ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
+    ? [{ id: 'single', crop: pattern.crop, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
 
 /** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
@@ -61,8 +61,8 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
     return t('planting.validation.choosePattern');
   if (value.kind === 'single') {
     if (
-      Object.keys(value).some((key) => !['kind', 'plant', 'plantSpacingCm'].includes(key)) ||
-      !validPlantSnapshot(value.plant)
+      Object.keys(value).some((key) => !['kind', 'crop', 'plantSpacingCm'].includes(key)) ||
+      !validPlantSnapshot(value.crop)
     )
       return t('planting.validation.invalidSingle');
     // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
@@ -84,17 +84,17 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
   for (const entry of value.entries) {
     if (
       !object(entry) ||
-      Object.keys(entry).some((key) => !['id', 'plant', 'plantSpacingCm'].includes(key)) ||
+      Object.keys(entry).some((key) => !['id', 'crop', 'plantSpacingCm'].includes(key)) ||
       typeof entry.id !== 'string' ||
       !entry.id.trim() ||
       entry.id.length > MAX_ID_LENGTH ||
       ids.has(entry.id) ||
-      !validPlantSnapshot(entry.plant) ||
+      !validPlantSnapshot(entry.crop) ||
       !distance(entry.plantSpacingCm)
     )
       return t('planting.validation.invalidRowComponent');
     ids.add(entry.id);
-    crops.add(JSON.stringify([entry.plant.id, entry.plant.cultivarId ?? null]));
+    crops.add(JSON.stringify([entry.crop.id, entry.crop.cultivarId ?? null]));
   }
   return crops.size < 2 ? t('planting.validation.differentCrops') : null;
 }

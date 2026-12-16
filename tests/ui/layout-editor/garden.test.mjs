@@ -23,7 +23,7 @@ import {
 
 test('deleting a bed drops the seedbed links to its areas from the saved document', async () => {
   const area = rows();
-  const link = { bedId: bed.id, areaId: area.id, cropKey: area.pattern.plant.id, transplantOnly: true };
+  const link = { bedId: bed.id, areaId: area.id, cropKey: area.pattern.crop.id, transplantOnly: true };
   await openBed({ ...bed, areaPlan: areaPlan(area) }, { seedbed: { links: [link], manual: [] } });
   await click('Back to garden');
   await act(async () =>

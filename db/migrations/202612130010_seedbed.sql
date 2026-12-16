@@ -16,7 +16,7 @@ create table public.garden_seedbed_events (
   event_date date not null check (event_date between date '0001-01-01' and date '9999-12-31'),
   kind text not null check (kind in ('seedbed_sowing', 'transplant', 'loss', 'discard')),
   notes text not null check (length(notes) <= 2000),
-  -- [{ plant, sown, transplanted, lost, discarded, area? }]
+  -- [{ crop, sown, transplanted, lost, discarded, area? }]
   changes jsonb not null check (jsonb_typeof(changes) = 'array'),
   deleted_at timestamptz,
   constraint garden_seedbed_events_record check ((record_id is not null) = (kind = 'transplant'))
@@ -35,13 +35,13 @@ begin
     select 1 from (
       select sum(delta) over (partition by crop order by event_date,event_order) as remaining
       from (
-        select e.event_date,e.event_order,private.seedbed_crop_key(change->'plant') as crop,
+        select e.event_date,e.event_order,private.seedbed_crop_key(change->'crop') as crop,
           sum((change->>'sown')::bigint - (change->>'transplanted')::bigint
             - (change->>'lost')::bigint - (change->>'discarded')::bigint) as delta
         from public.garden_seedbed_events e
         cross join lateral jsonb_array_elements(e.changes) change
         where e.garden_id=p_garden_id and e.deleted_at is null
-        group by e.event_date,e.event_order,private.seedbed_crop_key(change->'plant')
+        group by e.event_date,e.event_order,private.seedbed_crop_key(change->'crop')
       ) totals
     ) balances where remaining < 0
   ) then raise exception 'This change exceeds the recorded seedbed balance on that date or a later date' using errcode='P4501'; end if;
@@ -95,10 +95,10 @@ begin
     raise exception 'Activity changed' using errcode = '40001';
   end if;
   -- The crop as it was last sown, for the event's plant snapshot.
-  select change->'plant' into plant from public.garden_seedbed_events e
+  select change->'crop' into plant from public.garden_seedbed_events e
     cross join lateral jsonb_array_elements(e.changes) change
     where e.garden_id = garden.id and e.deleted_at is null and e.event_date <= p_date
-      and private.seedbed_crop_key(change->'plant') = p_crop_key
+      and private.seedbed_crop_key(change->'crop') = p_crop_key
     order by e.event_date desc, e.event_order desc limit 1;
   if not found then
     raise exception 'No recorded sowing for this crop by the selected date' using errcode = 'P4501';
@@ -110,7 +110,7 @@ begin
   returning * into activity;
   insert into public.garden_seedbed_events(id, garden_id, activity_id, event_date, kind, notes, changes)
   values (p_request_id, garden.id, activity.id, p_date, p_kind, btrim(coalesce(p_notes, '')),
-    jsonb_build_array(jsonb_build_object('plant', plant, 'sown', 0, 'transplanted', 0,
+    jsonb_build_array(jsonb_build_object('crop', plant, 'sown', 0, 'transplanted', 0,
       'lost', case when p_kind = 'loss' then p_count else 0 end,
       'discarded', case when p_kind = 'discard' then p_count else 0 end)));
   perform private.check_seedbed_balance(garden.id);

@@ -121,7 +121,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
     const manualSowingCrops = new Set(
       manualRows
         .filter((row) => row.activityType === 'seedbed_sowing')
-        .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.plant))),
+        .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
     );
 
     const nextRows = [
@@ -190,8 +190,8 @@ function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants
     const seedbedPlan = scopedRowSeedbed(nextSource.garden, row.activityType, row);
     if (JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan)) return [row];
     if (keepSowings && row.activityType === 'seedbed_sowing') {
-      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.plant)));
-      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.plant)));
+      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.crop)));
+      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.crop)));
       if (lines.length) return [{ ...row, seedbedPlan: lines }];
     }
     return [];

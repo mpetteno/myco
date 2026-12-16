@@ -31,7 +31,7 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
           searchable
           idPrefix="broadcast"
           catalogue={draft.catalogue}
-          plant={area.sowing.kind === 'crop' ? area.sowing.plant : undefined}
+          crop={area.sowing.kind === 'crop' ? area.sowing.crop : undefined}
           onPlant={draft.choosePlant}
         />
       )}
@@ -95,12 +95,12 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
           {area.sowing.kind === 'mixture' && (
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium">{t('editor.mixtureComponents')}</legend>
-              {keyedByText(area.sowing.mixture.components, (component) => plantSelectionKey(component.plant)).map(
+              {keyedByText(area.sowing.mixture.components, (component) => plantSelectionKey(component.crop)).map(
                 ({ key, item: component }, index) => (
                   <NumberField
                     key={key}
                     id={`broadcast-component-${index}`}
-                    label={`${display.plant(component.plant)} · ${component.percentage}%`}
+                    label={`${display.plant(component.crop)} · ${component.percentage}%`}
                     unit="g"
                     readOnly
                     value={Math.round(quantity.components[index].grams)}

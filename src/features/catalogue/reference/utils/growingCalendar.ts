@@ -78,8 +78,8 @@ export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
 function areaCropIds(area: PlanArea): string[] {
   if (area.kind === 'rows') return areaPlants(area).map((plant) => plant.id);
   if (area.kind !== 'broadcast') return [];
-  if (area.sowing.kind === 'crop') return [area.sowing.plant.id];
-  return area.sowing.mixture.components.map((component) => component.plant.id);
+  if (area.sowing.kind === 'crop') return [area.sowing.crop.id];
+  return area.sowing.mixture.components.map((component) => component.crop.id);
 }
 
 // Every crop, then its cultivars that have calendar entries of their own.

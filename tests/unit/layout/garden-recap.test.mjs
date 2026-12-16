@@ -17,7 +17,7 @@ test('garden recap groups the same type across beds and areas, and includes unpl
       ...bed,
       id: 'bed-b',
       xCm: 150,
-      areaPlan: areaPlan(rows(first), rows({ ...second, plant: { ...snapshot, id: 'type-b', name: 'Type B' } })),
+      areaPlan: areaPlan(rows(first), rows({ ...second, crop: { ...snapshot, id: 'type-b', name: 'Type B' } })),
     },
     { ...bed, id: 'empty', xCm: 300, widthCm: 50, lengthCm: 100 },
   ];

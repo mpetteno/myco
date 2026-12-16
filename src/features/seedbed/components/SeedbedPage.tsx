@@ -31,7 +31,7 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
   const groups = useMemo(
     () =>
       [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
-        display.plant(a.plant).localeCompare(display.plant(b.plant), locale),
+        display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
       ),
     [draft.seedbed, display, locale],
   );
@@ -50,13 +50,13 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
         {!groups.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
           {groups.map((group) => {
-            const key = plantSelectionKey(group.plant);
+            const key = plantSelectionKey(group.crop);
             return (
               <li
                 key={key}
                 className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
               >
-                <h2 className="font-semibold break-words">{display.plant(group.plant)}</h2>
+                <h2 className="font-semibold break-words">{display.plant(group.crop)}</h2>
                 <SeedbedGrid linked={0} manual={group.seeds} />
                 <p className="text-sm font-medium">{t('seedbed.total', { count: group.seeds })}</p>
                 <p className="text-sm">
@@ -78,7 +78,7 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
                     {t('editor.suggestions')}
                   </Button>
                 </div>
-                {adviceKey === key && <SeedbedAdvice userId={userId} location={location} plant={group.plant} />}
+                {adviceKey === key && <SeedbedAdvice userId={userId} location={location} crop={group.crop} />}
               </li>
             );
           })}
@@ -86,7 +86,7 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
       </div>
       {editing && (
         <Sheet
-          title={editing.group ? display.plant(editing.group.plant) : t('seedbed.addManual')}
+          title={editing.group ? display.plant(editing.group.crop) : t('seedbed.addManual')}
           onClose={() => setEditing(undefined)}
           phone={{ full: true }}
         >

@@ -27,10 +27,10 @@ export function CropWindows({
   const activities: PlantingActivity[] = directOnly
     ? ['direct_sowing']
     : ['direct_sowing', 'seedbed_sowing', 'transplant'];
-  const windows = candidate.plants.flatMap((plant) =>
+  const windows = candidate.plants.flatMap((crop) =>
     activities.flatMap((activity) => {
-      const { windows } = regionalGrowingWindow({ references, location }, plant, activity, date);
-      return windows[0] ? [{ plant, activity, range: windows[0] }] : [];
+      const { windows } = regionalGrowingWindow({ references, location }, crop, activity, date);
+      return windows[0] ? [{ crop, activity, range: windows[0] }] : [];
     }),
   );
   if (!windows.length)
@@ -39,7 +39,7 @@ export function CropWindows({
     );
   return (
     <ul className="space-y-1 text-xs">
-      {windows.map(({ plant, activity, range }) => (
+      {windows.map(({ crop: plant, activity, range }) => (
         <li key={`${plant.id}:${plant.cultivarId ?? ''}:${activity}`}>
           {candidate.plants.length > 1 && <span>{display.plant(plant)} · </span>}
           <span className="font-medium">{t(plantingActivityLabels[activity])}</span> ·{' '}

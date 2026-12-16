@@ -265,7 +265,7 @@ export const replacementOptions = () => {
 export const replacementArea = (kind = 'alternating') => {
   const area = patternArea(kind);
   area.pattern.entries.forEach((entry, index) => {
-    entry.plant = {
+    entry.crop = {
       ...snapshot,
       id: index ? 'type-b' : 'type-a',
       name: index ? 'Type B' : 'Type A',

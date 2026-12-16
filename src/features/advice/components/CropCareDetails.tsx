@@ -11,7 +11,7 @@ import { subduedText } from '@/shared/ui/classNames';
 
 import { AdviceReasons } from './AdviceReasons';
 
-export function CropCareDetails({ plant, guidance, reasons }: CareReference) {
+export function CropCareDetails({ crop: plant, guidance, reasons }: CareReference) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const translations = useCatalogueTranslations();

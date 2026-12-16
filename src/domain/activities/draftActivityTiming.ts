@@ -47,7 +47,7 @@ export function plantingActivity(row: Suggestion): PlantingActivity | undefined 
 
 export function activityPlants(garden: GardenDocument, row: Suggestion): TimingPlant[] {
   if (row.type === 'seedbed_sowing' || row.type === 'transplant')
-    return row.seedbedPlan?.map((line) => line.plant) ?? [];
+    return row.seedbedPlan?.map((line) => line.crop) ?? [];
   if (row.type !== 'planting') return [];
   return garden.beds
     .filter((bed) => !row.bedId || row.bedId === bed.id)
@@ -155,14 +155,14 @@ export function seedbedShortages(
   row: Suggestion,
   events: readonly SeedbedEvent[] | undefined,
   today: string,
-): { plant: TimingPlant; needed: number; available: number }[] {
+): { crop: TimingPlant; needed: number; available: number }[] {
   if (row.type !== 'transplant' || !events || !row.seedbedPlan?.length) return [];
   const balance = new Map(remainingInSeedbed(events, today).map((entry) => [entry.key, entry.count]));
-  const needed = new Map<string, { plant: TimingPlant; needed: number }>();
-  for (const { plant, planned } of row.seedbedPlan) {
+  const needed = new Map<string, { crop: TimingPlant; needed: number }>();
+  for (const { crop: plant, planned } of row.seedbedPlan) {
     const key = plantSelectionKey(plant);
     const previous = needed.get(key);
-    needed.set(key, { plant, needed: planned + (previous?.needed ?? 0) });
+    needed.set(key, { crop: plant, needed: planned + (previous?.needed ?? 0) });
   }
   return [...needed].flatMap(([key, crop]) => {
     const available = balance.get(key) ?? 0;

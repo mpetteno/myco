@@ -36,10 +36,10 @@ export function RecordedSeedbedCrops({ groups, selected, disabled, cropSelection
                   aria-pressed={cropSelection.selected === group.key}
                   onClick={() => cropSelection.onSelect(cropSelection.selected === group.key ? undefined : group.key)}
                 >
-                  {display.plant(group.plant)}
+                  {display.plant(group.crop)}
                 </Button>
               ) : (
-                display.plant(group.plant)
+                display.plant(group.crop)
               )}
             </h3>
             <SeedbedGrid linked={group.count} manual={0} />
@@ -53,7 +53,7 @@ export function RecordedSeedbedCrops({ groups, selected, disabled, cropSelection
                   cropSelection.onNotes({
                     kind: 'seedbed_crop',
                     id: group.key,
-                    label: display.plant(group.plant),
+                    label: display.plant(group.crop),
                   })
                 }
               >

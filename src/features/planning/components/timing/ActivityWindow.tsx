@@ -23,7 +23,7 @@ export function ActivityWindow({ timing, details = false }: { timing: ActivityTi
       <ActivityWindow timing={timing} />
       {timing.crops.length > 1 && (
         <ul className="space-y-1">
-          {timing.crops.map(({ plant, status, windows }) => (
+          {timing.crops.map(({ crop: plant, status, windows }) => (
             <li key={plantSelectionKey(plant)}>
               {display.plant(plant)} ·{' '}
               {windows.length

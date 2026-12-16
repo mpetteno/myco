@@ -118,13 +118,13 @@ test('only catalogue admins write mixtures; readers browse and use them, and ano
 
 test('client and database agree on area validation for all methods, snapshots, mulch and malformed input', async () => {
   await db.as();
-  const plant = rows().pattern.plant;
+  const plant = rows().pattern.crop;
   const cases = [
     { ...areaPlan(rows()), respectAreaSpacing: true },
     areaPlan(broadcast({ purpose: 'crop' })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant }, densityUnit: 'seeds_m2' })),
-    areaPlan(broadcast({ sowing: { kind: 'crop', plant } })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: plant }, densityUnit: 'seeds_m2' })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', crop: plant } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: plant } })),
     areaPlan(),
     areaPlan(rows()),
     areaPlan(broadcast()),
@@ -140,10 +140,10 @@ test('client and database agree on area validation for all methods, snapshots, m
     areaPlan(unplanted({ prepared: true, purpose: 'green_manure' })),
     areaPlan(rows({ plantSpacingCm: 0 })),
     areaPlan(rows({ purpose: 'green_manure' })),
-    areaPlan(rows({ plant: null })),
+    areaPlan(rows({ crop: null })),
     areaPlan(broadcast({ density: 0 })),
     areaPlan(broadcast({ densityUnit: 'seeds_m2' })),
-    areaPlan(broadcast({ sowing: { kind: 'crop', plant: {} } })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', crop: {} } })),
     areaPlan(unplanted({ prepared: true, mulch: [{ id: 'bad', material: {} }] })),
     areaPlan(unplanted({ prepared: true }), unplanted({ prepared: true, id: 'overlap' })),
     areaPlan(

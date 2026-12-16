@@ -311,7 +311,7 @@ A single-crop row area is saved as a `single` pattern and uses the balanced
 layout described in [row geometry](planting.md). Converting mixed planting back
 to Single crop saves a `single` pattern. Broadcast areas have no pattern.
 
-Code must not assume that one row area has one `plant`; this applies to
+Code must not assume that one row area has one `crop`; this applies to
 `rowAreas`, `areaPlanFromBed`, summaries, ground history and task generation.
 Never flatten mixed entries into persisted overlapping areas or change their
 stable identity.

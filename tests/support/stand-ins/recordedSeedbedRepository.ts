@@ -30,7 +30,7 @@ export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = asyn
   await passGate(data.adjustmentSave, timelineError);
   const plant = (data.seedbedEvents ?? [])
     .flatMap((event) => event.changes)
-    .find((change) => plantSelectionKey(change.plant) === details.cropKey)?.plant;
+    .find((change) => plantSelectionKey(change.crop) === details.cropKey)?.crop;
   if (!plant) throw timelineError(refusal(errorCodes.invalidInput));
   const task = {
     id: requestId,
@@ -55,7 +55,7 @@ export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = asyn
     kind: details.kind,
     changes: [
       {
-        plant,
+        crop: plant,
         sown: 0,
         transplanted: 0,
         lost: details.kind === 'loss' ? details.count : 0,

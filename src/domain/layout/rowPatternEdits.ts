@@ -30,10 +30,10 @@ export function changeRowPattern(
   let pattern: RowPattern;
   if (kind === 'single') {
     const entry = entries.find((entry) => entry.id === retainedId) ?? entries[0];
-    pattern = { kind, plant: entry.plant, plantSpacingCm: entry.plantSpacingCm };
+    pattern = { kind, crop: entry.crop, plantSpacingCm: entry.plantSpacingCm };
   } else {
     const mixed = old.kind === 'single' ? [{ ...entries[0], id: crypto.randomUUID() }, blank(entries[0])] : entries;
-    const components = mixed.map(({ id, plant, plantSpacingCm }) => ({ id, plant, plantSpacingCm }));
+    const components = mixed.map(({ id, crop, plantSpacingCm }) => ({ id, crop, plantSpacingCm }));
     pattern = kind === 'in-row' ? { kind, sequence: 'repeat', entries: components } : { kind, entries: components };
   }
   return replaceArea(plan, {
@@ -89,8 +89,8 @@ export function splitPlanArea(
 
 const blank = (first: RowComponent): RowComponent => ({
   id: crypto.randomUUID(),
-  plant: {
-    ...first.plant,
+  crop: {
+    ...first.crop,
     id: '',
     name: '',
     cultivarId: undefined,

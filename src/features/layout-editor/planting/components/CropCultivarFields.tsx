@@ -11,13 +11,13 @@ import { CropSearchField } from './CropSearchField';
 
 export function CropCultivarFields({
   catalogue,
-  plant,
+  crop: plant,
   onPlant,
   idPrefix = 'planting',
   searchable = false,
 }: {
   catalogue: Catalogue;
-  plant?: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
+  crop?: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
   onPlant: (key: string) => void;
   idPrefix?: string;
   searchable?: boolean;

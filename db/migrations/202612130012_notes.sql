@@ -120,7 +120,7 @@ begin
     from public.garden_seedbed_events e
     cross join lateral jsonb_array_elements(e.changes) change
     where e.garden_id = p_garden_id and e.deleted_at is null and e.event_date <= today
-      and private.seedbed_crop_key(change->'plant') = p_target_id;
+      and private.seedbed_crop_key(change->'crop') = p_target_id;
   elsif p_target_kind not in ('garden', 'seedbed') then
     scene := (private.latest_record(p_garden_id, today)).scene;
     bed := private.scene_bed(scene, case when p_target_kind = 'area' then p_bed_id else p_target_id end);

@@ -31,7 +31,7 @@ test('rounds fractional spacing up to the grid and supports denser plan-specific
   const preview = model.previewPlanting(custom, bed);
   assert.ok(preview.points.length > model.previewPlanting(areaPlan(row()), bed).points.length);
   assert.equal(preview.points[1].yCm - preview.points[0].yCm, 15);
-  assert.equal(custom.areas[0].pattern.plant.plantSpacingCm, 30, 'catalogue snapshot is retained');
+  assert.equal(custom.areas[0].pattern.crop.plantSpacingCm, 30, 'catalogue snapshot is retained');
 });
 
 test('free ground is found beside an area and enlarging the bed does not expand saved areas', () => {
@@ -46,7 +46,7 @@ test('free ground is found beside an area and enlarging the bed does not expand 
 
 test('companion cautions are advice and never block a plan', () => {
   const first = row({ widthCm: 50 }),
-    second = row({ id: 'area-b', xCm: 50, widthCm: 50, plant: { ...snapshot, id: 'type-b', familyId: 'family-b' } });
+    second = row({ id: 'area-b', xCm: 50, widthCm: 50, crop: { ...snapshot, id: 'type-b', familyId: 'family-b' } });
   const draft = areaPlan(first, second);
   const catalogue = {
     families: [],
@@ -71,7 +71,7 @@ test('companion cautions are advice and never block a plan', () => {
 test('two areas of the same crop give no companion advice, with or without a mixed area elsewhere', () => {
   const first = row({ widthCm: 30 }),
     second = row({ id: 'area-b', xCm: 30, widthCm: 30 });
-  const other = (id, familyId) => ({ id, plant: { ...snapshot, id: `type-${id}`, familyId }, plantSpacingCm: 30 });
+  const other = (id, familyId) => ({ id, crop: { ...snapshot, id: `type-${id}`, familyId }, plantSpacingCm: 30 });
   const mixed = row({
     id: 'area-c',
     xCm: 60,

@@ -31,7 +31,7 @@ export const plant = (id = 'crop', familyId = 'family') => ({
 export const bounds = { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 
 /** A row of one crop; `plant` is shorthand for the crop of its pattern. */
-export const area = ({ plant: crop = plant(), ...values } = {}) => ({
+export const area = ({ crop = plant(), ...values } = {}) => ({
   ...bounds,
   id: 'area',
   name: '',
@@ -40,7 +40,7 @@ export const area = ({ plant: crop = plant(), ...values } = {}) => ({
   rowCount: 2,
   rowDirection: 'length',
   rowSpacingCm: 30,
-  pattern: { kind: 'single', plant: crop, plantSpacingCm: 20 },
+  pattern: { kind: 'single', crop, plantSpacingCm: 20 },
   mulch: [],
   ...values,
 });

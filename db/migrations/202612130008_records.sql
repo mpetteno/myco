@@ -412,14 +412,14 @@ begin
     if weight is not null and (p_outcome = 'dead' or weight <> trunc(weight) or weight not between 1 and 1000000000) then
       raise exception 'Check the harvest weight' using errcode = '22023';
     end if;
-    select item->'plant' into plant from jsonb_array_elements(private.pattern_entries(area)) item
-      where private.seedbed_crop_key(item->'plant') = crop_key limit 1;
+    select item->'crop' into plant from jsonb_array_elements(private.pattern_entries(area)) item
+      where private.seedbed_crop_key(item->'crop') = crop_key limit 1;
     if plant is null then raise exception 'Choose a recorded crop' using errcode = '22023'; end if;
     seen := array_append(seen, crop_key);
     select selected_positions || jsonb_object_agg(value, true) into selected_positions
       from jsonb_array_elements_text(positions);
     saved_groups := saved_groups || jsonb_build_array(
-      entry || jsonb_build_object('plant', plant, 'count', jsonb_array_length(positions)));
+      entry || jsonb_build_object('crop', plant, 'count', jsonb_array_length(positions)));
   end loop;
 
   if p_outcome <> 'picked' then

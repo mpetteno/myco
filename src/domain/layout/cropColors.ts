@@ -42,11 +42,11 @@ export function createCropColorMap(plants: Iterable<CropIdentity>, inherited?: C
 export function patternComponentColors(pattern: RowPattern, scope?: CropColorMap): Map<string, number> {
   const entries = patternComponents(pattern),
     colors = createCropColorMap(
-      entries.map((entry) => entry.plant),
+      entries.map((entry) => entry.crop),
       scope,
     );
   return new Map(
-    entries.filter((entry) => entry.plant.id).map((entry) => [entry.id, colors.get(cropColorKey(entry.plant))!]),
+    entries.filter((entry) => entry.crop.id).map((entry) => [entry.id, colors.get(cropColorKey(entry.crop))!]),
   );
 }
 
@@ -54,7 +54,7 @@ export function patternComponentColors(pattern: RowPattern, scope?: CropColorMap
 export function plantingPlanColors(plan: BedAreaPlan, inherited?: CropColorMap): Map<string, number> {
   return createCropColorMap(
     plan.areas.flatMap((area) =>
-      area.kind === 'rows' ? patternComponents(area.pattern).map((entry) => entry.plant) : [],
+      area.kind === 'rows' ? patternComponents(area.pattern).map((entry) => entry.crop) : [],
     ),
     inherited,
   );
@@ -64,16 +64,16 @@ export function gardenCropIdentities(beds: readonly Bed[]): CropIdentity[] {
   return beds.flatMap((bed) => {
     const crops: CropIdentity[] = [];
     for (const area of bed.areaPlan?.areas ?? []) {
-      if (area.kind === 'rows') crops.push(...patternComponents(area.pattern).map((entry) => entry.plant));
+      if (area.kind === 'rows') crops.push(...patternComponents(area.pattern).map((entry) => entry.crop));
       if (area.kind === 'broadcast')
         crops.push(
           ...(area.sowing.kind === 'crop'
-            ? [area.sowing.plant]
-            : area.sowing.mixture.components.map((entry) => entry.plant)),
+            ? [area.sowing.crop]
+            : area.sowing.mixture.components.map((entry) => entry.crop)),
         );
       for (const layer of area.mulch)
-        if (layer.material.plantTypeId)
-          crops.push({ id: layer.material.plantTypeId, cultivarId: layer.material.cultivarId ?? undefined });
+        if (layer.material.cropId)
+          crops.push({ id: layer.material.cropId, cultivarId: layer.material.cultivarId ?? undefined });
     }
     return crops;
   });

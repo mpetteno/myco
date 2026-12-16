@@ -38,7 +38,7 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
   const { points } = placed;
   const selected = new Set(outcome.groups.flatMap((group) => group.positions));
   const groups = outcome.groups.map((group) => ({
-    plant: points.find((point) => group.positions.includes(point.positionId))!.plant,
+    crop: points.find((point) => group.positions.includes(point.positionId))!.crop,
     count: group.positions.length,
     weightGrams: group.weightGrams,
   }));

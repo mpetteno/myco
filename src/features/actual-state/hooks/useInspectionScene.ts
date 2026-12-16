@@ -111,7 +111,7 @@ export function useInspectionScene(props: InspectionProps): InspectionScene {
     addingComposter,
     composterFormOpen: !!access.saveComposters && (addingComposter || !!editingComposter),
     noteTarget: currentCrop
-      ? { kind: 'seedbed_crop', id: currentCrop.key, label: display.plant(currentCrop.plant) }
+      ? { kind: 'seedbed_crop', id: currentCrop.key, label: display.plant(currentCrop.crop) }
       : noteTarget(
           { showingSeedbed, currentScene: access.currentScene, bed, selectedBed, selectedComposter },
           bedTools,

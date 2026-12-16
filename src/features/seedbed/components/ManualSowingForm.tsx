@@ -24,11 +24,11 @@ type Props = {
 export function ManualSowingForm({ userId, group, groups, disabled, onCancel, onSave }: Props) {
   const { t } = useI18n();
   const { catalogue, retry } = useSowingCatalogue(userId, group);
-  const [plant, setPlant] = useState(group?.plant);
+  const [plant, setPlant] = useState(group?.crop);
   const [count, setCount] = useState(group ? String(group.seeds) : '');
   const [dirty, setDirty] = useState(false);
   const [invalidCount, setInvalidCount] = useState(false);
-  const selected = plant && groups.find((item) => plantSelectionKey(item.plant) === plantSelectionKey(plant));
+  const selected = plant && groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(plant));
   const form = useFormLeave({ dirty, submit, discard: onCancel });
 
   function choose(key: string) {
@@ -39,7 +39,7 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
     const crop = catalogue.plants.find((item) => item.id === (cultivar?.plantTypeId ?? key));
     if (!crop) return;
     const next = snapshotPlant(crop, catalogue, cultivar);
-    const matching = groups.find((item) => plantSelectionKey(item.plant) === plantSelectionKey(next));
+    const matching = groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(next));
     setPlant(next);
     setCount(matching ? String(matching.seeds) : '');
     setDirty(true);
@@ -61,7 +61,7 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
     <form ref={form} onSubmit={submit} className="space-y-4">
       {!group &&
         (catalogue ? (
-          <CropCultivarFields catalogue={catalogue} plant={plant} onPlant={choose} idPrefix="seedbed" />
+          <CropCultivarFields catalogue={catalogue} crop={plant} onPlant={choose} idPrefix="seedbed" />
         ) : (
           <CatalogueStatus failed={catalogue === null} retry={retry} />
         ))}

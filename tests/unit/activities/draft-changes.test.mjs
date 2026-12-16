@@ -18,7 +18,7 @@ const changed = { translationKey: 'timeline.sowingRemovalChanged' };
 const leek = { id: 'leek', name: 'Leek', typeVersion: 1 };
 
 const leekArea = (id, values = {}) =>
-  patternArea('single', { id, pattern: { kind: 'single', plant: leek, plantSpacingCm: 30 }, ...values });
+  patternArea('single', { id, pattern: { kind: 'single', crop: leek, plantSpacingCm: 30 }, ...values });
 
 const garden = (areas, seedbed) => ({
   name: 'Garden',
@@ -32,7 +32,7 @@ const source = (areaId, count) => ({ bedId: bed.id, areaId, count });
 
 const transplant = (...sources) => ({
   activityType: 'transplant',
-  seedbedPlan: [{ plant: leek, planned: 0, buffer: 0, sources }],
+  seedbedPlan: [{ crop: leek, planned: 0, buffer: 0, sources }],
 });
 
 const areasOf = (document) => document.beds[0].areaPlan.areas;
@@ -48,7 +48,7 @@ test('a sowing removed on its own keeps its crop in place, to be transplanted fr
   const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [] });
   const sowing = {
     activityType: 'seedbed_sowing',
-    seedbedPlan: [{ plant: leek, planned: 6, buffer: 0, sources: [source('rows-1', 6)] }],
+    seedbedPlan: [{ crop: leek, planned: 6, buffer: 0, sources: [source('rows-1', 6)] }],
   };
   const removed = removeDraftPlanting(document, [sowing]);
   assert.equal(areasOf(removed).length, 1);
@@ -56,10 +56,10 @@ test('a sowing removed on its own keeps its crop in place, to be transplanted fr
 });
 
 test('removing a sowing whose spare seeds were changed elsewhere is refused', () => {
-  const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ plant: leek, seeds: 3 }] });
+  const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ crop: leek, seeds: 3 }] });
   const sowing = {
     activityType: 'seedbed_sowing',
-    seedbedPlan: [{ plant: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
+    seedbedPlan: [{ crop: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
   };
   assert.throws(() => removeDraftPlanting(document, [sowing]), changed);
 });
@@ -71,7 +71,7 @@ test('removing a transplant whose area no longer holds the crop is refused', () 
 });
 
 test('removing one crop of a mixed row drops the positions the new row does not have', () => {
-  const crop = component('b').plant;
+  const crop = component('b').crop;
   // Row 0 holds crop a, row 1 crop b, one position of each planted.
   const area = patternArea('alternating', { id: 'rows-1', occupiedPlantPositions: ['0:0:0', '1:1:0'] });
   const document = garden([area], {
@@ -80,7 +80,7 @@ test('removing one crop of a mixed row drops the positions the new row does not 
   });
   const removal = {
     activityType: 'transplant',
-    seedbedPlan: [{ plant: crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+    seedbedPlan: [{ crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
   };
   const [left] = areasOf(removeDraftPlanting(document, [removal]));
   assert.equal(left.pattern.kind, 'single');
@@ -88,7 +88,7 @@ test('removing one crop of a mixed row drops the positions the new row does not 
 });
 
 test('removing the first crop of a mixed row keeps the planted positions of the crop after it', () => {
-  const crop = component('b').plant;
+  const crop = component('b').crop;
   // Row 0 holds crop b, not planted yet; row 1 holds crop a, planted.
   const area = patternArea('alternating', {
     id: 'rows-1',
@@ -101,7 +101,7 @@ test('removing the first crop of a mixed row keeps the planted positions of the 
   });
   const removal = {
     activityType: 'transplant',
-    seedbedPlan: [{ plant: crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+    seedbedPlan: [{ crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
   };
   const [left] = areasOf(removeDraftPlanting(document, [removal]));
   assert.equal(left.pattern.kind, 'single');

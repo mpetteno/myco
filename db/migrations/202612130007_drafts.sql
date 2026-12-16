@@ -77,12 +77,12 @@ begin
       material := layer->'material'; eligible := null;
       -- Only a crop or cultivar used as living mulch can stop being eligible.
       if coalesce(material->>'id', '') not like 'living:%' then continue; end if;
-      if material->>'id' = 'living:crop:' || (material->>'plantTypeId') and material->>'cultivarId' is null then
-        select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'plantTypeId';
+      if material->>'id' = 'living:crop:' || (material->>'cropId') and material->>'cultivarId' is null then
+        select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'cropId';
       elsif material->>'id' = 'living:cultivar:' || (material->>'cultivarId') then
         select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
         from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
-        where c.id::text = material->>'cultivarId' and p.id::text = material->>'plantTypeId';
+        where c.id::text = material->>'cultivarId' and p.id::text = material->>'cropId';
       end if;
       if eligible is distinct from true then
         raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';

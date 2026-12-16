@@ -29,7 +29,7 @@ export function ActivityReadiness({
   return (
     <ul className="space-y-1 text-xs">
       {prepare && <li className={warningText}>{t('planning.prepareGround')}</li>}
-      {shortages.map(({ plant, available, needed }) => (
+      {shortages.map(({ crop: plant, available, needed }) => (
         <li key={plantSelectionKey(plant)} className={warningText}>
           {t('planning.seedbedShortage', {
             plant: display.plant(plant),

@@ -36,8 +36,8 @@ const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
     // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
     lines
       .map((line) => [
-        line.plant.id,
-        line.plant.cultivarId,
+        line.crop.id,
+        line.crop.cultivarId,
         line.buffer,
         // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
         line.sources.map((source) => [source.bedId, source.areaId, source.transplantTarget ?? source.count]).sort(),
@@ -73,7 +73,7 @@ function positionTransplants(
   const { positions } = positionReservations(review, row);
   const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);
   return seedbedPlan.flatMap((line) => {
-    const cropKey = plantSelectionKey(line.plant);
+    const cropKey = plantSelectionKey(line.crop);
     if (!positionsForCrop(layout.points, cropKey).some((position) => !unavailable.has(position))) return [];
     return [positionTransplant(row, line, cropKey)];
   });

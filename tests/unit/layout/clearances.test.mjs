@@ -82,8 +82,8 @@ test('clearance validation rejects malformed values, unsafe numbers and values b
     { unknown: 20 },
   ];
   for (const clearancesCm of bad) assert.ok(preview(row({ clearancesCm })).error, JSON.stringify(clearancesCm));
-  assert.ok(preview(row({ clearancesCm: { left: 20 }, plant: { ...snapshot, borderDistanceCm: 25 } })).error);
-  assert.equal(preview(row({ clearancesCm: { left: 25 }, plant: { ...snapshot, borderDistanceCm: 25 } })).error, null);
+  assert.ok(preview(row({ clearancesCm: { left: 20 }, crop: { ...snapshot, borderDistanceCm: 25 } })).error);
+  assert.equal(preview(row({ clearancesCm: { left: 25 }, crop: { ...snapshot, borderDistanceCm: 25 } })).error, null);
   assert.ok(areas.validateAreaPlan(areaPlan(broadcast({ clearancesCm: { left: 20 } })), bed));
 });
 
@@ -124,7 +124,7 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
 test('a row gap in an alternating pattern with a crop not planted is judged by the crops of the rows on each side', () => {
   const entry = (id, rowSpacingCm) => ({
     id,
-    plant: { ...snapshot, id: `type-${id}`, rowSpacingCm },
+    crop: { ...snapshot, id: `type-${id}`, rowSpacingCm },
     plantSpacingCm: 30,
   });
   // Rows A, B, A, 20 cm apart; only the A rows are planted, so the gap drawn is A to A, 40 cm.
@@ -157,7 +157,7 @@ test('the clearances shown for a row are its planned layout, whatever is planted
   const cleared = { ...single, occupiedPlantPositions: secondRow };
   assert.deepEqual(shown(areaPlan(cleared), cleared), planned);
   // Another row area that cannot be laid out leaves every row without values, one crop or several.
-  const entry = (id) => ({ id, plant: { ...snapshot, id: `type-${id}` }, plantSpacingCm: 30 });
+  const entry = (id) => ({ id, crop: { ...snapshot, id: `type-${id}` }, plantSpacingCm: 30 });
   const mixed = row({ rowCount: 2, pattern: { kind: 'alternating', entries: [entry('a'), entry('b')] } });
   const broken = row({ id: 'broken', xCm: 100, rowCount: 40 });
   const wide = { ...bed, widthCm: 200 };

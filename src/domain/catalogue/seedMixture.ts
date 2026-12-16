@@ -32,7 +32,7 @@ export type SeedMixture = {
 export type SeedMixtureDetails = Omit<SeedMixture, 'id' | 'version'>;
 
 export type SeedMixtureSnapshot = Omit<SeedMixture, 'components'> & {
-  readonly components: readonly { readonly plant: PlantSnapshot; readonly percentage: number }[];
+  readonly components: readonly { readonly crop: PlantSnapshot; readonly percentage: number }[];
 };
 
 export const MAX_MIXTURE_COMPONENTS = 50;
@@ -81,7 +81,7 @@ export function snapshotSeedMixture(mixture: SeedMixture, catalogue: Catalogue):
           )
         : undefined;
       if (!crop || (component.cultivarId && !cultivar)) throw storageError('catalogue.mixtureReferenceMissing');
-      return { plant: snapshotPlant(crop, catalogue, cultivar), percentage: component.percentage };
+      return { crop: snapshotPlant(crop, catalogue, cultivar), percentage: component.percentage };
     }),
   };
 }

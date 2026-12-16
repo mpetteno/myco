@@ -94,17 +94,17 @@ begin
     or jsonb_typeof(material->'version') is distinct from 'number' then return false; end if;
   value := (material->>'version')::numeric;
   if value <> trunc(value) or value < 1 or value > 9007199254740991 then return false; end if;
-  foreach field in array array['categoryId', 'plantTypeId', 'cultivarId'] loop
+  foreach field in array array['categoryId', 'cropId', 'cultivarId'] loop
     if jsonb_typeof(material->field) is distinct from 'null' and material ? field
       and (jsonb_typeof(material->field) is distinct from 'string'
         or length(btrim(material->>field)) not between 1 and 128) then return false; end if;
   end loop;
   if jsonb_typeof(material->'cultivarId') = 'string'
-    and jsonb_typeof(material->'plantTypeId') is distinct from 'string' then return false; end if;
+    and jsonb_typeof(material->'cropId') is distinct from 'string' then return false; end if;
 
   -- A living mulch is a plant: it has no depth and no quantity estimate.
   living := coalesce(material->>'categoryCode' = 'living', false)
-    or material->>'id' like 'living:%' or material->>'plantTypeId' is not null;
+    or material->>'id' like 'living:%' or material->>'cropId' is not null;
   if material ? 'estimateMode' and (jsonb_typeof(material->'estimateMode') is distinct from 'string'
     or mode not in ('bulk', 'sheet') or living) then return false; end if;
   if material ? 'defaultDepthCm' then
@@ -146,11 +146,11 @@ begin
   if value < 1 or value <> trunc(value) or value > 9007199254740991
     or jsonb_array_length(mixture->'components') not between 1 and 50 then return false; end if;
   for component in select jsonb_array_elements(mixture->'components') loop
-    if not private.valid_plant_snapshot(component->'plant')
+    if not private.valid_plant_snapshot(component->'crop')
       or jsonb_typeof(component->'percentage') is distinct from 'number' then return false; end if;
     value := (component->>'percentage')::numeric;
     if value <= 0 or value > 100 then return false; end if;
-    component_key := (component->'plant'->>'id') || ':' || coalesce(component->'plant'->>'cultivarId', '');
+    component_key := (component->'crop'->>'id') || ':' || coalesce(component->'crop'->>'cultivarId', '');
     if component_key = any(component_keys) then return false; end if;
     component_keys := array_append(component_keys, component_key);
     total := total + value;
@@ -178,7 +178,7 @@ begin
   pattern := area->'pattern'; kind := pattern->>'kind';
   if jsonb_typeof(pattern) is distinct from 'object' or coalesce(kind,'') not in ('single','alternating','in-row') then return -1; end if;
   if kind='single' then
-    if exists(select 1 from jsonb_object_keys(pattern) k where k not in ('kind','plant','plantSpacingCm')) then return -1; end if;
+    if exists(select 1 from jsonb_object_keys(pattern) k where k not in ('kind','crop','plantSpacingCm')) then return -1; end if;
     entries := jsonb_build_array(pattern);
   else
     if kind='in-row' and (jsonb_typeof(pattern->'sequence') is distinct from 'string' or coalesce(pattern->>'sequence','') not in ('repeat','shifted','mirrored')) then return -1; end if;
@@ -191,19 +191,19 @@ begin
   for entry in select jsonb_array_elements(entries) loop
     if jsonb_typeof(entry) is distinct from 'object' then return -1; end if;
     if kind<>'single' then
-      if exists(select 1 from jsonb_object_keys(entry) k where k not in ('id','plant','plantSpacingCm'))
+      if exists(select 1 from jsonb_object_keys(entry) k where k not in ('id','crop','plantSpacingCm'))
         or jsonb_typeof(entry->'id') is distinct from 'string'
         or length(btrim(entry->>'id'))<1 or length(entry->>'id')>128 or entry->>'id'=any(ids) then return -1; end if;
       ids := array_append(ids,entry->>'id');
     end if;
-    plant := entry->'plant';
+    plant := entry->'crop';
     if not private.valid_plant_snapshot(plant) or jsonb_typeof(entry->'plantSpacingCm') is distinct from 'number' then return -1; end if;
     value := (entry->>'plantSpacingCm')::numeric;
     if value<=0 or value>9007199254740986 then return -1; end if;
     steps := array_append(steps,ceil(value/5)*5);
     minimum := greatest(minimum,coalesce((plant->>'borderDistanceCm')::numeric,15));
   end loop;
-  if kind<>'single' and (select count(distinct jsonb_build_array(e->'plant'->'id',e->'plant'->'cultivarId')) from jsonb_array_elements(entries) e)<2 then return -1; end if;
+  if kind<>'single' and (select count(distinct jsonb_build_array(e->'crop'->'id',e->'crop'->'cultivarId')) from jsonb_array_elements(entries) e)<2 then return -1; end if;
   foreach field in array array['xCm','yCm','widthCm','lengthCm'] loop
     if jsonb_typeof(area->field) is distinct from 'number' then return -1; end if;
     value := (area->>field)::numeric;
@@ -351,7 +351,7 @@ begin
           or (area->>'density')::numeric <= 0 or (area->>'density')::numeric > 1000000
           or area->>'densityUnit' is distinct from 'g_m2' then return false; end if;
         if area->>'purpose' = 'crop' and area->'sowing'->>'kind' = 'crop' then
-          if not private.valid_plant_snapshot(area->'sowing'->'plant') then return false; end if;
+          if not private.valid_plant_snapshot(area->'sowing'->'crop') then return false; end if;
         elsif area->>'purpose' = 'green_manure' and area->'sowing'->>'kind' = 'mixture' then
           if not private.valid_mixture_snapshot(area->'sowing'->'mixture') then return false; end if;
         else
@@ -530,7 +530,7 @@ begin
   end loop;
 
   for item in select value from jsonb_array_elements(seedbed->'manual') loop
-    if not private.valid_crop_identity(item->'plant')
+    if not private.valid_crop_identity(item->'crop')
       or jsonb_typeof(item->'seeds') is distinct from 'number' then return false; end if;
     quantity := (item->>'seeds')::numeric;
     if quantity <> trunc(quantity) or quantity not between 1 and 2147483647 then return false; end if;
@@ -541,7 +541,7 @@ begin
     group by link->>'bedId', link->>'areaId', link->>'cropKey' having count(*) > 1
   ) and not exists (
     select 1 from jsonb_array_elements(seedbed->'manual') entry
-    group by entry #>> '{plant,id}', entry #>> '{plant,cultivarId}' having count(*) > 1
+    group by entry #>> '{crop,id}', entry #>> '{crop,cultivarId}' having count(*) > 1
   );
 end;
 $$;
@@ -558,7 +558,7 @@ begin
       cross join lateral jsonb_array_elements(coalesce(bed#>'{areaPlan,areas}', '[]')) area
       cross join lateral jsonb_array_elements(private.pattern_entries(area)) entry
       where bed->>'id' = link->>'bedId' and area->>'id' = link->>'areaId' and area->>'kind' = 'rows'
-        and private.seedbed_crop_key(entry->'plant') = link->>'cropKey'));
+        and private.seedbed_crop_key(entry->'crop') = link->>'cropKey'));
 -- A malformed document is refused by valid_scene; here it is not current either.
 exception when others then return false;
 end;
@@ -583,7 +583,7 @@ begin
   if jsonb_typeof(entries) is distinct from 'array' then return false; end if;
   if jsonb_array_length(entries) = 0 then return false; end if;
   for line in select value from jsonb_array_elements(entries) loop
-    plant := line->'plant';
+    plant := line->'crop';
     if not private.valid_crop_identity(plant)
       or jsonb_typeof(line->'planned') is distinct from 'number'
       or jsonb_typeof(line->'buffer') is distinct from 'number'
@@ -595,7 +595,7 @@ begin
       seen_lines := seen_lines || jsonb_build_array(crop);
       if buffer <> coalesce((
         select (entry->>'seeds')::numeric from jsonb_array_elements(draft#>'{seedbed,manual}') entry
-        where private.seedbed_crop_key(entry->'plant') = crop
+        where private.seedbed_crop_key(entry->'crop') = crop
       ),0) then return false; end if;
     elsif buffer <> 0 or jsonb_array_length(line->'sources') <> 1 then
       return false;
@@ -615,7 +615,7 @@ begin
         cross join lateral jsonb_array_elements(bed#>'{areaPlan,areas}') area
         cross join lateral jsonb_array_elements(private.pattern_entries(area)) entry
         where bed->>'id'=source->>'bedId' and area->>'id'=source->>'areaId' and area->>'kind'='rows'
-          and private.seedbed_crop_key(entry->'plant')=crop
+          and private.seedbed_crop_key(entry->'crop')=crop
       ) then return false; end if;
       source_count := (source->>'count')::numeric;
       if source_count <> trunc(source_count) or source_count not between 1
@@ -705,7 +705,7 @@ begin
   if coalesce(private.pattern_row_candidates(area),0) not between 1 and 20000 then return; end if;
   entries := case when kind='single' then jsonb_build_array(pattern) else pattern->'entries' end;
   n := jsonb_array_length(entries);
-  select max(coalesce((e#>>'{plant,borderDistanceCm}')::numeric,15)),
+  select max(coalesce((e#>>'{crop,borderDistanceCm}')::numeric,15)),
     array_agg(ceil((e->>'plantSpacingCm')::numeric/5)*5 order by ord)
     into minimum,steps from jsonb_array_elements(entries) with ordinality as x(e,ord);
   if area->>'rowDirection'='width' then
@@ -738,13 +738,13 @@ begin
         component := case when pattern->>'sequence'='shifted' then (column_no+row_no)%n
           when pattern->>'sequence'='mirrored' and row_no%2=1 then n-1-column_no%n else column_no%n end;
         position_id := concat(row_no,':',component,':',column_no);
-        crop_key := private.seedbed_crop_key(entries->component->'plant');
+        crop_key := private.seedbed_crop_key(entries->component->'crop');
         return next;
       end loop;
     else
       for i in 1..n loop
         if kind='alternating' and row_no%n<>i-1 then continue; end if;
-        crop_key := private.seedbed_crop_key((entries->(i-1))->'plant');
+        crop_key := private.seedbed_crop_key((entries->(i-1))->'crop');
         for column_no in 0..counts[i]-1 loop
           position_id := concat(row_no,':',i-1,':',column_no);
           return next;

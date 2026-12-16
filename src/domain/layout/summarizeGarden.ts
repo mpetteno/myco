@@ -100,12 +100,12 @@ function bedSowings(bed: Bed, plan: BedAreaPlan, labels: RecapLabels): GardenRec
 // Adds an area's plants to the totals by crop and cultivar.
 function addPlantCounts(
   byType: Map<string, { id: string; name: string; plants: number }>,
-  counts: readonly { plant: PlantSnapshot; plants: number }[],
+  counts: readonly { crop: PlantSnapshot; plants: number }[],
   labels: RecapLabels,
 ): void {
   for (const component of counts) {
-    const key = plantSelectionKey(component.plant),
-      total = byType.get(key) ?? { id: key, name: labels.plant(component.plant), plants: 0 };
+    const key = plantSelectionKey(component.crop),
+      total = byType.get(key) ?? { id: key, name: labels.plant(component.crop), plants: 0 };
     total.plants += component.plants;
     byType.set(key, total);
   }

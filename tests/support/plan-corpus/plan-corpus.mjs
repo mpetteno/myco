@@ -23,7 +23,7 @@ const text = (value) => {
 const single = (values = {}) => patternArea('single', values);
 
 const withPlant = (plant, values = {}) =>
-  single({ pattern: { kind: 'single', plant: { ...snapshot, ...plant }, plantSpacingCm: 30 }, ...values });
+  single({ pattern: { kind: 'single', crop: { ...snapshot, ...plant }, plantSpacingCm: 30 }, ...values });
 
 const withPattern = (kind, pattern, values = {}) => {
   const area = patternArea(kind, values);
@@ -33,7 +33,7 @@ const withPattern = (kind, pattern, values = {}) => {
 const prepared = (values = {}) => unplanted({ prepared: true, ...values });
 
 const cropSowing = (values = {}) =>
-  broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant: { ...snapshot } }, ...values });
+  broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: { ...snapshot } }, ...values });
 
 const layer = (id, values = {}) => ({ id, material: { ...straw }, ...values });
 
@@ -152,7 +152,7 @@ export function planCorpus() {
   each('single', 'pattern kind', ['sections', 'other', undefined, 1], (kind) =>
     patternPlan(withPattern('single', { kind })),
   );
-  each('crop', 'value', [null, 'crop', 7, {}], (plant) => patternPlan(withPattern('single', { plant })));
+  each('crop', 'value', [null, 'crop', 7, {}], (plant) => patternPlan(withPattern('single', { crop: plant })));
   for (const field of ['id', 'name', 'familyId', 'familyName'])
     each('crop', field, ['', ' ', 'c'.repeat(128), 'c'.repeat(129), 7, undefined], (value) =>
       patternPlan(withPlant({ [field]: value })),
@@ -209,17 +209,17 @@ export function planCorpus() {
     );
     add(
       `${kind}/entry crop invalid`,
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { plant: { ...snapshot, id: '' } })] })),
+      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { crop: { ...snapshot, id: '' } })] })),
     );
     add(
       `${kind}/same crop twice`,
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { plant: component('a').plant })] })),
+      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { crop: component('a').crop })] })),
     );
     add(
       `${kind}/crop repeated among three`,
       patternPlan(
         withPattern(kind, {
-          entries: [component('a'), component('b'), component('c', { plant: component('a').plant })],
+          entries: [component('a'), component('b'), component('c', { crop: component('a').crop })],
         }),
       ),
     );
@@ -228,8 +228,8 @@ export function planCorpus() {
       patternPlan(
         withPattern(kind, {
           entries: [
-            component('a', { plant: { ...snapshot, ...cultivar } }),
-            component('b', { plant: { ...snapshot, ...cultivar, cultivarId: 'cultivar-b', cultivarName: 'B' } }),
+            component('a', { crop: { ...snapshot, ...cultivar } }),
+            component('b', { crop: { ...snapshot, ...cultivar, cultivarId: 'cultivar-b', cultivarName: 'B' } }),
           ],
         }),
       ),
@@ -239,8 +239,8 @@ export function planCorpus() {
       patternPlan(
         withPattern(kind, {
           entries: [
-            component('a', { plant: { ...component('a').plant, borderDistanceCm: 5 } }),
-            component('b', { plant: { ...component('b').plant, borderDistanceCm: 30 } }),
+            component('a', { crop: { ...component('a').crop, borderDistanceCm: 5 } }),
+            component('b', { crop: { ...component('b').crop, borderDistanceCm: 30 } }),
           ],
         }),
       ),
@@ -250,7 +250,7 @@ export function planCorpus() {
       patternPlan(
         withPattern(kind, {
           entries: [
-            component('a', { plant: { ...component('a').plant, plantSpacingCm: null, rowSpacingCm: null } }),
+            component('a', { crop: { ...component('a').crop, plantSpacingCm: null, rowSpacingCm: null } }),
             component('b'),
           ],
         }),
@@ -320,12 +320,12 @@ export function planCorpus() {
   add('sown/crop', patternPlan(cropSowing()));
   add(
     'sown/crop with cultivar',
-    patternPlan(cropSowing({ sowing: { kind: 'crop', plant: { ...snapshot, ...cultivar } } })),
+    patternPlan(cropSowing({ sowing: { kind: 'crop', crop: { ...snapshot, ...cultivar } } })),
   );
-  add('sown/crop without id', patternPlan(cropSowing({ sowing: { kind: 'crop', plant: { ...snapshot, id: '' } } })));
+  add('sown/crop without id', patternPlan(cropSowing({ sowing: { kind: 'crop', crop: { ...snapshot, id: '' } } })));
   add(
     'sown/crop with invalid versions',
-    patternPlan(cropSowing({ sowing: { kind: 'crop', plant: { ...snapshot, typeVersion: 0 } } })),
+    patternPlan(cropSowing({ sowing: { kind: 'crop', crop: { ...snapshot, typeVersion: 0 } } })),
   );
   add('sown/crop for green manure', patternPlan(cropSowing({ purpose: 'green_manure' })));
   add('sown/mixture for harvest', patternPlan(broadcast({ purpose: 'crop' })));
@@ -346,7 +346,7 @@ export function planCorpus() {
   each('mixture', 'version', [0, 1.5, 2, '1'], (version) => patternPlan(mixed({ version })));
   const parts = (count) =>
     Array.from({ length: count }, (_, index) => ({
-      plant: { ...snapshot, id: `type-${index}`, name: `Type ${index}` },
+      crop: { ...snapshot, id: `type-${index}`, name: `Type ${index}` },
       percentage: 100 / count,
     }));
   each('mixture', 'component count', [0, 1, 4, 50, 51], (count) => patternPlan(mixed({ components: parts(count) })));
@@ -372,7 +372,7 @@ export function planCorpus() {
   add('mixture/component null', patternPlan(mixed({ components: [null, parts(2)[1]] })));
   add(
     'mixture/component crop invalid',
-    patternPlan(mixed({ components: [{ plant: { ...snapshot, name: '' }, percentage: 50 }, parts(2)[1]] })),
+    patternPlan(mixed({ components: [{ crop: { ...snapshot, name: '' }, percentage: 50 }, parts(2)[1]] })),
   );
 
   // Areas left without a planting.
@@ -446,7 +446,7 @@ export function planCorpus() {
     'mulch/unknown estimate mode',
     patternPlan(single({ mulch: [layer('layer-a', { material: { ...chips, estimateMode: 'other' } })] })),
   );
-  const living = { ...straw, plantTypeId: 'type-a' };
+  const living = { ...straw, cropId: 'type-a' };
   add('mulch/living material', patternPlan(single({ mulch: [layer('layer-a', { material: living })] })));
   add(
     'mulch/living material with depth',
@@ -577,10 +577,10 @@ export function planCorpus() {
             ...area,
             pattern:
               kind === 'single'
-                ? { ...area.pattern, plant: bordered(area.pattern.plant) }
+                ? { ...area.pattern, crop: bordered(area.pattern.crop) }
                 : {
                     ...area.pattern,
-                    entries: area.pattern.entries.map((entry) => ({ ...entry, plant: bordered(entry.plant) })),
+                    entries: area.pattern.entries.map((entry) => ({ ...entry, crop: bordered(entry.crop) })),
                   },
           }),
         );

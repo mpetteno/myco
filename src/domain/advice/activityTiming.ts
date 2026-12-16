@@ -63,7 +63,7 @@ export type ActivityTiming = {
   readonly regional?: DateRange;
   readonly recommended: readonly DateRange[];
   readonly suggestedDay?: string;
-  readonly crops: readonly (RegionalTiming & { readonly plant: TimingPlant })[];
+  readonly crops: readonly (RegionalTiming & { readonly crop: TimingPlant })[];
   readonly issue?: 'incompleteWindow' | 'noSharedWindow' | 'noReadinessOverlap';
   readonly lunar?: 'preferred' | 'conflict' | 'noMatch' | 'unavailable';
   readonly preference?: MoonDirection;
@@ -122,8 +122,8 @@ export function recommendActivityTiming(
   const segments = monthlySegments(from);
   const profile = regionalCalendar(references, location);
   const months = unique.map((plant) => activityMonths(references, profile?.id, plant, activity));
-  const crops = unique.map((plant, index) => ({
-    plant,
+  const crops = unique.map((crop, index) => ({
+    crop,
     windows: monthRanges(segments, months[index]),
     status: months[index].status,
   }));

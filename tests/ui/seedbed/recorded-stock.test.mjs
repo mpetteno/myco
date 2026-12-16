@@ -33,7 +33,7 @@ import {
 
 test('Garden shows recorded seedbed stock by date after sowing, actual transplants, losses and discards', async () => {
   const row = patternArea('single');
-  const plant = row.pattern.plant;
+  const plant = row.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(row) };
   const withSeedbed = draft();
   withSeedbed.document = {
@@ -41,7 +41,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     beds: [bed],
     seedbed: {
       links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id, transplantOnly: true }],
-      manual: [{ plant, seeds: 4 }],
+      manual: [{ crop: plant, seeds: 4 }],
     },
   };
   await open({ drafts: [withSeedbed], historyEvents: [] });

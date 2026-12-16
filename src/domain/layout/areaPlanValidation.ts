@@ -102,7 +102,7 @@ function validateAreaUse(area: PlanArea, t: Translator): string | null {
   )
     return t('planting.validation.greenMixture');
   if (area.kind !== 'broadcast') return null;
-  if (area.purpose === 'crop' && (area.sowing?.kind !== 'crop' || !area.sowing.plant?.id))
+  if (area.purpose === 'crop' && (area.sowing?.kind !== 'crop' || !area.sowing.crop?.id))
     return t('planting.validation.harvestCrop');
   return area.densityUnit === 'g_m2' ? null : t('planting.validation.broadcastUnit');
 }
@@ -144,13 +144,13 @@ function validateMixture(mixture: SeedMixtureSnapshot, t: Translator): string | 
   for (const component of mixture.components) {
     if (
       !component ||
-      !validPlantSnapshot(component.plant) ||
+      !validPlantSnapshot(component.crop) ||
       !Number.isFinite(component.percentage) ||
       component.percentage <= 0 ||
       component.percentage > FULL_PERCENT
     )
       return t('planting.validation.invalidComponent');
-    const crop = `${component.plant.id}:${component.plant.cultivarId ?? ''}`;
+    const crop = `${component.crop.id}:${component.crop.cultivarId ?? ''}`;
     if (crops.has(crop)) return t('planting.validation.uniqueComponents');
     crops.add(crop);
   }
@@ -163,7 +163,7 @@ function validateSowing(area: BroadcastArea, t: Translator): string | null {
     return t('planting.validation.density');
   // The purpose has already settled which of the two an area sows.
   if (area.sowing.kind === 'mixture') return validateMixture(area.sowing.mixture, t);
-  return validPlantSnapshot(area.sowing.plant) ? null : t('planting.validation.broadcastCrop');
+  return validPlantSnapshot(area.sowing.crop) ? null : t('planting.validation.broadcastCrop');
 }
 
 function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t: Translator): string | null {

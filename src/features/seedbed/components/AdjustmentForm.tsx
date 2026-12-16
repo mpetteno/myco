@@ -83,7 +83,7 @@ export function AdjustmentForm({
             </option>
             {plants.map((plant) => (
               <option key={plant.key} value={plant.key}>
-                {display.plant(plant.plant)}
+                {display.plant(plant.crop)}
               </option>
             ))}
           </SelectField>

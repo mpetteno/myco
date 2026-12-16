@@ -41,7 +41,7 @@ export function GreenManureSowing({
         {t('greenManure.seedWeight', { mixture: display.seed(area.sowing), weight: formatGrams(total, locale, 2) })}
       </p>
       <ul className="list-disc space-y-1 pl-5">
-        {area.mixture.components.map(({ plant }, index) => (
+        {area.mixture.components.map(({ crop: plant }, index) => (
           <li key={JSON.stringify([plant.id, plant.cultivarId])}>
             {t('greenManure.component', {
               plant: display.plant(plant),

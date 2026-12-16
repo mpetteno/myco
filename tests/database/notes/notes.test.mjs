@@ -312,14 +312,14 @@ test('seedbed notes use the current garden crop balance and survive after a grou
         gardenId,
         action === 'discard' ? 'seedbed_discard' : 'seedbed_sowing',
         date,
-        action === 'discard' ? null : JSON.stringify([{ plant, buffer: sown, planned: sown, sources: [] }]),
+        action === 'discard' ? null : JSON.stringify([{ crop: plant, buffer: sown, planned: sown, sources: [] }]),
         action === 'discard' ? null : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
       ],
     );
     await db.query(
       `insert into public.garden_seedbed_events(id,garden_id,activity_id,event_date,kind,notes,changes)
       values($1,$2,$1,$3,$4,'',$5)`,
-      [id, gardenId, date, action, JSON.stringify([{ plant, sown, transplanted: 0, lost: 0, discarded }])],
+      [id, gardenId, date, action, JSON.stringify([{ crop: plant, sown, transplanted: 0, lost: 0, discarded }])],
     );
     await db.as(owner);
   };

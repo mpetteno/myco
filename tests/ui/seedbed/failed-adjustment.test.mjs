@@ -16,7 +16,7 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-const plant = patternArea('single').pattern.plant;
+const plant = patternArea('single').pattern.crop;
 
 const sown = {
   id: 'sowing',
@@ -25,7 +25,7 @@ const sown = {
   date: '2026-03-01',
   notes: '',
   kind: 'seedbed_sowing',
-  changes: [{ plant, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
+  changes: [{ crop: plant, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
 };
 
 test('a seedbed loss that fails to save keeps the form as filled in and says why', async () => {

@@ -258,7 +258,7 @@ test('gardens require a supported region, and revoked living-mulch eligibility p
                     name: 'Living watermelon',
                     notes: '',
                     version: 1,
-                    plantTypeId: crop,
+                    cropId: crop,
                     cultivarId: cultivar,
                   },
                 },

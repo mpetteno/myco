@@ -13,11 +13,11 @@ import { SeedbedSeason } from './SeedbedSeason';
 export function SeedbedAdvice({
   userId,
   location,
-  plant,
+  crop: plant,
 }: {
   userId: string;
   location?: GardenLocation;
-  plant: SeedbedPlant;
+  crop: SeedbedPlant;
 }) {
   const { t } = useI18n();
   const [date, setDate] = useState(dayKey);
@@ -30,7 +30,7 @@ export function SeedbedAdvice({
     >
       <h3 className="font-semibold">{t('seedbed.sowingAdvice')}</h3>
       {region && references ? (
-        <SeedbedSeason references={references} location={location} plant={plant} date={date} onDate={setDate} />
+        <SeedbedSeason references={references} location={location} crop={plant} date={date} onDate={setDate} />
       ) : (
         <AdviceStatus region={region} references={references} retry={retry} />
       )}

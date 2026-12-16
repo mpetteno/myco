@@ -468,7 +468,7 @@ begin
         seedbed_document := jsonb_set(raw_draft,'{seedbed}',
           coalesce(raw_draft->'seedbed','{"links":[]}'::jsonb) ||
           jsonb_build_object('manual',jsonb_build_array(jsonb_build_object(
-            'plant',seedbed#>'{0,plant}','seeds',seedbed#>'{0,buffer}'))));
+            'crop',seedbed#>'{0,crop}','seeds',seedbed#>'{0,buffer}'))));
       end if;
       if not private.valid_seedbed_plan(seedbed,seedbed_document,item_type,item_bed) or exists (
         select 1 from jsonb_array_elements(seedbed) line cross join lateral jsonb_array_elements(line->'sources') source
@@ -486,7 +486,7 @@ begin
       end if;
       if batch is not null then
         if item_type<>'transplant' or item_area is null or jsonb_array_length(seedbed)<>1 or jsonb_array_length(changes)<>1
-          or batch->>'cropKey' is distinct from private.seedbed_crop_key(seedbed#>'{0,plant}') then
+          or batch->>'cropKey' is distinct from private.seedbed_crop_key(seedbed#>'{0,crop}') then
           raise exception 'Choose one crop and area for the transplant positions' using errcode='P4525';
         end if;
         changes := jsonb_build_array(private.scope_transplant_batch(changes->0,batch,base));

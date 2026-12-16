@@ -77,7 +77,7 @@ test('a material with no estimate mode is bulk with no default depth, and living
     quantity: null,
     weightKg: null,
   });
-  assert.equal(estimateMulchLayer(area, { material: { ...straw, plantTypeId: 'crop' } }), undefined);
+  assert.equal(estimateMulchLayer(area, { material: { ...straw, cropId: 'crop' } }), undefined);
 });
 
 test('kilograms use unrounded layer estimates and distinguish missing weights from missing depths', () => {

@@ -67,10 +67,10 @@ export function PreparationAmendments({
         targets.flatMap((target) =>
           target.crops
             .filter(
-              ({ plant, transplant }) =>
+              ({ crop: plant, transplant }) =>
                 transplant && effectiveGuidance(references, plant.id, plant.cultivarId).feed_in_planting_hole === true,
             )
-            .map(({ plant }) => plant),
+            .map(({ crop: plant }) => plant),
         ),
       )
     : '';
@@ -122,7 +122,7 @@ export function PreparationAmendments({
               </p>
               <p>
                 {t(advice.explicit ? 'amendment.cropCategory' : 'amendment.organicFeed', {
-                  crops: names(advice.target.crops.map(({ plant }) => plant)),
+                  crops: names(advice.target.crops.map(({ crop: plant }) => plant)),
                 })}
               </p>
               {prior && <p>{t('amendment.preceding', { crops: prior })}</p>}

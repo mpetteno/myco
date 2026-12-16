@@ -108,16 +108,16 @@ test('odd transition gaps, minimums and missing references produce deterministic
   const area = patternArea('in-row');
   area.pattern.entries[0].plantSpacingCm = 25;
   area.pattern.entries[1].plantSpacingCm = 25;
-  area.pattern.entries[0].plant.plantSpacingCm = 60;
+  area.pattern.entries[0].crop.plantSpacingCm = 60;
   const result = preview(area);
   assert.equal(result.error, null);
   assert.ok(result.warnings.some((w) => w.kind === 'transition-spacing'));
   const [first, second] = result.points.filter((p) => p.rowIndex === 0);
   assert.deepEqual([first.componentId, second.componentId], ['a', 'b']);
   assert.equal(second.yCm - first.yCm, 25);
-  area.pattern.entries[1].plant.plantSpacingCm = null;
+  area.pattern.entries[1].crop.plantSpacingCm = null;
   assert.equal(preview(area).warnings.filter((w) => w.kind === 'transition-spacing').length, 0);
-  area.pattern.entries[1].plant.borderDistanceCm = 30;
+  area.pattern.entries[1].crop.borderDistanceCm = 30;
   area.clearancesCm = { left: 20 };
   assert.ok(preview(area).error);
 });
@@ -126,9 +126,9 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
   for (const modify of [
     (a) => (a.pattern = null),
     (a) => (a.pattern.entries[1].id = 'a'),
-    (a) => (a.pattern.entries[1].plant.id = 'crop-a'),
-    (a) => (a.pattern.entries[0].plant.typeVersion = 0),
-    (a) => (a.pattern.entries[0].plant.cultivarId = 'missing-fields'),
+    (a) => (a.pattern.entries[1].crop.id = 'crop-a'),
+    (a) => (a.pattern.entries[0].crop.typeVersion = 0),
+    (a) => (a.pattern.entries[0].crop.cultivarId = 'missing-fields'),
     (a) => (a.pattern.entries[0].plantSpacingCm = 0),
     (a) => (a.pattern.entries[0].extra = 1),
     (a) => (a.rowCount = 1),
@@ -185,8 +185,8 @@ test('an invalid mulch layer in another area still leaves the row crop in ground
     '2026-11-24',
   );
   assert.deepEqual(
-    observations.map((observation) => observation.plant.id),
-    [rows.pattern.plant.id],
+    observations.map((observation) => observation.crop.id),
+    [rows.pattern.crop.id],
   );
 });
 
@@ -321,8 +321,8 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     assert.ok(pasted);
     assert.equal(pasted.pattern.sequence, sequence);
     assert.deepEqual(
-      pasted.pattern.entries.map((entry) => entry.plant),
-      area.pattern.entries.map((entry) => entry.plant),
+      pasted.pattern.entries.map((entry) => entry.crop),
+      area.pattern.entries.map((entry) => entry.crop),
     );
     assert.ok(pasted.pattern.entries.every((entry) => !area.pattern.entries.some((old) => old.id === entry.id)));
     const resized = model.resizePlanAreas(plan, area.id, { ...area, widthCm: 150 }, size);
@@ -362,7 +362,7 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
 
 test('mixed crop colors distinguish all eight selections, including cultivars, and survive reorder, copies and reloads', () => {
   const entries = Array.from({ length: 8 }, (_, i) => component(`entry-${i}`, { plantSpacingCm: 10 }));
-  entries[1].plant = { ...entries[0].plant, cultivarId: 'variety', cultivarName: 'Variety', cultivarVersion: 1 };
+  entries[1].crop = { ...entries[0].crop, cultivarId: 'variety', cultivarName: 'Variety', cultivarVersion: 1 };
   for (const kind of ['alternating', 'in-row']) {
     const area = patternArea(kind, { widthCm: 500, lengthCm: 1000, rowCount: 8 });
     area.pattern.entries = entries.map((entry) => structuredClone(entry));
@@ -416,18 +416,18 @@ test('a garden-wide crop map distinguishes more than eight crops and retains ide
     const preview = model.previewPlanting(current.areaPlan, { ...current, lengthCm: 1000 }, colors);
     // Individual entries use the same global assignment, even in another pattern.
     for (const entry of current.areaPlan.areas[0].pattern.entries) {
-      const single = { kind: 'single', plant: entry.plant, plantSpacingCm: entry.plantSpacingCm };
+      const single = { kind: 'single', crop: entry.crop, plantSpacingCm: entry.plantSpacingCm };
       assert.equal(
         model.patternComponentColors(single, colors).get('single'),
-        colors.get(model.cropColorKey(entry.plant)),
+        colors.get(model.cropColorKey(entry.crop)),
       );
     }
     assert.equal(preview.error, null);
-    assert.ok(preview.points.every((point) => point.cropColorIndex === colors.get(model.cropColorKey(point.plant))));
+    assert.ok(preview.points.every((point) => point.cropColorIndex === colors.get(model.cropColorKey(point.crop))));
   }
   const first = identities[0],
     cultivar = { ...first, cultivarId: 'special' };
-  const extended = model.createCropColorMap([first, cultivar, component('new').plant], colors);
+  const extended = model.createCropColorMap([first, cultivar, component('new').crop], colors);
   for (const [key, index] of colors)
     assert.equal(extended.get(key), index, 'a draft must not recolor the rest of the garden');
   assert.notEqual(extended.get(model.cropColorKey(first)), extended.get(model.cropColorKey(cultivar)));

@@ -47,7 +47,7 @@ export function HarvestAgenda({ harvest, showGarden = false }: { harvest: Harves
                 {matches
                   .map((match) => ({
                     match,
-                    label: match.role === 'crop' ? display.plant(match.plant) : display.material(match.material),
+                    label: match.role === 'crop' ? display.plant(match.crop) : display.material(match.material),
                   }))
                   .sort((a, b) => a.label.localeCompare(b.label, locale))
                   .map(({ match, label }) => (

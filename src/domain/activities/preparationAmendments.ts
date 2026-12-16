@@ -52,7 +52,7 @@ export type AmendmentScope = {
   readonly areas: readonly { readonly area: PlanArea; readonly number: number }[];
 };
 
-type AmendmentCrop = { readonly plant: SeedbedPlant; readonly transplant: boolean };
+type AmendmentCrop = { readonly crop: SeedbedPlant; readonly transplant: boolean };
 
 export type AmendmentTarget = {
   readonly areaId?: string;
@@ -112,10 +112,10 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      crops.push(...areaPlants(area).map((plant) => ({ plant, transplant: false })));
+      crops.push(...areaPlants(area).map((crop) => ({ crop, transplant: false })));
       crops.push(...seedbedTransplants(transplants, bed.id, area.id));
     } else if (area.purpose === 'crop' && area.kind === 'broadcast' && area.sowing.kind === 'crop') {
-      crops.push({ plant: area.sowing.plant, transplant: false });
+      crops.push({ crop: area.sowing.crop, transplant: false });
     }
     return { areaId: area.id, number, bounds: absoluteFootprint(bed, area), crops: uniqueCrops(crops) };
   });
@@ -143,7 +143,7 @@ export function amendmentHistory(events: readonly GardenEventSnapshot[], through
 }
 
 export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget): PlantSnapshot[] =>
-  history ? precedingCrops(history.crops, target.bounds).crops.map(({ observation }) => observation.plant) : [];
+  history ? precedingCrops(history.crops, target.bounds).crops.map(({ observation }) => observation.crop) : [];
 
 export function amendmentAdvice(
   targets: readonly AmendmentTarget[],
@@ -154,7 +154,7 @@ export function amendmentAdvice(
   const categories = catalogue.categories.filter(amendmentKind);
   const candidates = targets.flatMap((target) => {
     if (!target.crops.length) return [];
-    const guidance = target.crops.map(({ plant }) => {
+    const guidance = target.crops.map(({ crop: plant }) => {
       const care = references && effectiveGuidance(references, plant.id, plant.cultivarId);
       return {
         care,
@@ -233,8 +233,8 @@ const isAmendment = (item: WorkItem) => isAdvice(item) || item.id.startsWith(man
 function uniqueCrops(crops: readonly AmendmentCrop[]) {
   const unique = new Map<string, AmendmentCrop>();
   for (const crop of crops) {
-    if (!crop.plant.id) continue;
-    const key = plantSelectionKey(crop.plant);
+    if (!crop.crop.id) continue;
+    const key = plantSelectionKey(crop.crop);
     if (!unique.has(key) || crop.transplant) unique.set(key, crop);
   }
   return [...unique.values()];
@@ -245,6 +245,6 @@ function seedbedTransplants(transplants: readonly Suggestion[], bedId: string, a
   return transplants.flatMap((activity) =>
     (activity.seedbedPlan ?? [])
       .filter(({ sources }) => sources.some((source) => source.bedId === bedId && source.areaId === areaId))
-      .map(({ plant }) => ({ plant, transplant: true })),
+      .map(({ crop }) => ({ crop, transplant: true })),
   );
 }

@@ -35,7 +35,7 @@ import { cropCandidates, mixtureCandidates, sortCandidates } from './suggestionC
 import type { PlantingSuggestion } from './suggestionCandidates';
 
 export type CareReference = {
-  readonly plant: PlantSnapshot;
+  readonly crop: PlantSnapshot;
   readonly guidance: Readonly<Record<string, unknown>>;
   readonly reasons: readonly SuggestionReason[];
 };
@@ -160,7 +160,7 @@ function neighbourPlants(
     .filter(
       (observation) => !observation.endedAt && neighboringGround.some((region) => intersection(observation, region)),
     )
-    .map((observation) => observation.plant);
+    .map((observation) => observation.crop);
 }
 
 function scopeNotices(input: SuggestionInput, scope: SuggestionScope): SuggestionReason[] {
@@ -175,9 +175,9 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): Suggestio
   for (const { observation, overlap } of preceding?.crops ?? []) {
     notices.push({
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
-      plant: observation.plant,
+      crop: observation.crop,
       values: {
-        plant: plantLabel(observation.plant),
+        plant: plantLabel(observation.crop),
         date: observation.lastDate,
         percent: Math.round((overlap / targetSurface) * FULL_PERCENT),
       },
@@ -186,8 +186,8 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): Suggestio
     if (!observation.endedAt)
       notices.push({
         code: 'suggestions.ongoing',
-        plant: observation.plant,
-        values: { plant: plantLabel(observation.plant) },
+        crop: observation.crop,
+        values: { plant: plantLabel(observation.crop) },
         sourceIds: [observation.eventId],
       });
   }
@@ -196,7 +196,7 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): Suggestio
 
 // The crops the advice describes as grown now: the chosen pattern crop, the area's or the bed's.
 function shownPlants({ mixed, component, selected, plan }: SuggestionScope): readonly PlantSnapshot[] {
-  if (mixed) return component?.plant.id ? [component.plant] : [];
+  if (mixed) return component?.crop.id ? [component.crop] : [];
   return selected ? areaPlants(selected) : plan.areas.flatMap(areaPlants);
 }
 
@@ -206,8 +206,8 @@ function careReferences(
   plants: readonly PlantSnapshot[],
 ): CareReference[] {
   const unique = [...new Map(plants.map((plant) => [`${plant.id}:${plant.cultivarId ?? ''}`, plant])).values()];
-  return unique.map((plant) => {
-    const entries = profileId ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId) : [];
+  return unique.map((crop) => {
+    const entries = profileId ? effectiveCalendar(references, crop.id, profileId, crop.cultivarId) : [];
     const reasons: SuggestionReason[] = [];
     const harvestNow = entries.some(
       (entry) =>
@@ -219,7 +219,7 @@ function careReferences(
     );
     if (harvestNow) reasons.push({ code: 'suggestions.harvest' });
     const depths = references.plant_depths.filter(
-      (depth) => depth.plant_type_id === plant.id && (!depth.cultivar_id || depth.cultivar_id === plant.cultivarId),
+      (depth) => depth.plant_type_id === crop.id && (!depth.cultivar_id || depth.cultivar_id === crop.cultivarId),
     );
     // A cultivar's own depth replaces the crop's for the same planting method.
     const shown = depths.filter(
@@ -233,7 +233,7 @@ function careReferences(
         values: { method: depth.planting_method, depth: depth.depth_cm, notes: depth.notes },
         sourceIds: [depth.id],
       });
-    return { plant, guidance: effectiveGuidance(references, plant.id, plant.cultivarId), reasons };
+    return { crop, guidance: effectiveGuidance(references, crop.id, crop.cultivarId), reasons };
   });
 }
 

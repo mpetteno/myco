@@ -21,7 +21,7 @@ import type { Mutable } from '@/shared/types/mutable';
 import { monthOf } from './days';
 
 type HarvestSource =
-  | { readonly role: 'crop'; readonly plant: PlantSnapshot }
+  | { readonly role: 'crop'; readonly crop: PlantSnapshot }
   | { readonly role: 'mulch'; readonly material: MulchType };
 
 export type HarvestBed = { readonly gardenId: string; readonly id: string; readonly name: string };
@@ -109,14 +109,14 @@ export function harvestMatches(
   for (const bed of snapshot.document.beds) {
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
     const plants = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaPlants) ?? [];
-    for (const plant of plants) add({ role: 'crop', plant }, plant.id, plant.cultivarId, location);
+    for (const plant of plants) add({ role: 'crop', crop: plant }, plant.id, plant.cultivarId, location);
     const materials = (savedMulchPlan(bed)?.areas ?? []).flatMap((area) => area.layers.map((layer) => layer.material));
     for (const material of materials) {
       if (
-        material.plantTypeId &&
+        material.cropId &&
         (isLivingMulch(material) || (material.categoryId && livingCategories.has(material.categoryId)))
       )
-        add({ role: 'mulch', material }, material.plantTypeId, material.cultivarId ?? undefined, location);
+        add({ role: 'mulch', material }, material.cropId, material.cultivarId ?? undefined, location);
     }
   }
   return [...matches.values()];

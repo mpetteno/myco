@@ -33,7 +33,7 @@ export type SeedbedLink = {
 /** The crop of a row area a link points to. */
 export type SeedbedLinkTarget = Pick<SeedbedLink, 'bedId' | 'areaId' | 'cropKey'>;
 
-export type ManualSowing = { readonly plant: SeedbedPlant; readonly seeds: number };
+export type ManualSowing = { readonly crop: SeedbedPlant; readonly seeds: number };
 
 // Which row areas to count: the linked ones, or every one.
 type SeedbedScope = 'linked' | 'all';
@@ -62,7 +62,7 @@ type Contribution = {
 
 export type SeedbedGroup = {
   readonly key: string;
-  readonly plant: SeedbedPlant;
+  readonly crop: SeedbedPlant;
   readonly sources: readonly Contribution[];
 };
 
@@ -83,7 +83,7 @@ export function seedbedLinkTargets(beds: readonly Bed[]): Set<string> {
   return new Set(
     beds.flatMap((bed) =>
       rowAreas(bed.areaPlan).flatMap((area) =>
-        patternComponents(area.pattern).map(({ plant }) =>
+        patternComponents(area.pattern).map(({ crop: plant }) =>
           seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: plantSelectionKey(plant) }),
         ),
       ),
@@ -133,9 +133,9 @@ export function setEstablishment(seedbed: DraftSeedbed, choice: Establishment): 
 
 export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seeds: number): DraftSeedbed {
   const key = plantSelectionKey(plant);
-  const manual = seedbed.manual.filter((entry) => plantSelectionKey(entry.plant) !== key);
+  const manual = seedbed.manual.filter((entry) => plantSelectionKey(entry.crop) !== key);
   if (seeds === 0 && manual.length === seedbed.manual.length) return seedbed;
-  return { ...seedbed, manual: seeds > 0 ? [...manual, { plant: seedbedPlant(plant), seeds }] : manual };
+  return { ...seedbed, manual: seeds > 0 ? [...manual, { crop: seedbedPlant(plant), seeds }] : manual };
 }
 
 /** The plants of one row area by crop. `index` is the area's place among the plan's row areas. */
@@ -146,18 +146,18 @@ export function seedbedAreaCrops(
 ): Map<
   string,
   {
-    plant: SeedbedPlant;
+    crop: SeedbedPlant;
     count: number;
   }
 > {
-  const counts = new Map<string, { plant: SeedbedPlant; count: number }>();
+  const counts = new Map<string, { crop: SeedbedPlant; count: number }>();
   if (!area || preview.error) return counts;
-  for (const { plant, plants } of areaPlantCounts(area, preview, index)) {
+  for (const { crop: plant, plants } of areaPlantCounts(area, preview, index)) {
     if (!plant.id) continue;
     const key = plantSelectionKey(plant);
     const previous = counts.get(key);
     if (previous) previous.count += plants;
-    else counts.set(key, { plant, count: plants });
+    else counts.set(key, { crop: plant, count: plants });
   }
   return counts;
 }
@@ -198,7 +198,7 @@ export function validDraftSeedbed(value: DraftSeedbed): boolean {
     !value.manual.every(
       (entry) =>
         entry &&
-        validCropIdentity(entry.plant) &&
+        validCropIdentity(entry.crop) &&
         Number.isSafeInteger(entry.seeds) &&
         entry.seeds > 0 &&
         entry.seeds <= MAX_MANUAL_SEEDS,
@@ -207,7 +207,7 @@ export function validDraftSeedbed(value: DraftSeedbed): boolean {
     return false;
   return (
     new Set(value.links.map(seedbedLinkKey)).size === value.links.length &&
-    new Set(value.manual.map((entry) => plantSelectionKey(entry.plant))).size === value.manual.length
+    new Set(value.manual.map((entry) => plantSelectionKey(entry.crop))).size === value.manual.length
   );
 }
 
@@ -223,10 +223,10 @@ function addBedSources(
   if (preview.error) return;
   const areas = bed.areaPlan.areas;
   for (const [index, area] of rows.entries()) {
-    for (const [key, { plant, count: areaCount }] of seedbedAreaCrops(area, preview, index)) {
+    for (const [key, { crop: plant, count: areaCount }] of seedbedAreaCrops(area, preview, index)) {
       const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
       if (!areaCount || (scope !== 'all' && !links.has(destination))) continue;
-      const group = groups.get(key) ?? { key, plant, sources: [] };
+      const group = groups.get(key) ?? { key, crop: plant, sources: [] };
       group.sources.push({
         bedId: bed.id,
         bedName: bed.name,

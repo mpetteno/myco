@@ -29,7 +29,7 @@ export function GroundRotationHistory({
   const rotationNotes = notices.filter(isRotationNote);
   if (!observations.length && !rotationNotes.length && !cover) return null;
   const cropName = (reason: SuggestionReason) =>
-    reason.plant ? display.plant(reason.plant) : String(reason.values?.plant ?? '');
+    reason.crop ? display.plant(reason.crop) : String(reason.values?.plant ?? '');
   const crops = [...new Set(observations.map(cropName))].filter(Boolean);
   const summary = new Intl.ListFormat(locale).format(crops);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });

@@ -35,7 +35,7 @@ export function RecordedSeedbed({
   const [adjusting, setAdjusting] = useState(false);
   const { events, error } = record;
   const groups = remainingInSeedbed(events ?? [], day).sort((a, b) =>
-    display.plant(a.plant).localeCompare(display.plant(b.plant), locale),
+    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
   );
   const selected = events?.find((event) => event.taskId === selectedTaskId);
   return (

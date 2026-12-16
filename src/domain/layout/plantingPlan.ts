@@ -65,7 +65,7 @@ export type PlantPoint = {
   readonly rowIndex: number;
   readonly positionId?: string;
   readonly componentId?: string;
-  readonly plant?: PlantSnapshot;
+  readonly crop?: PlantSnapshot;
   readonly colorKey?: string;
   readonly cropColorIndex?: number;
 };

@@ -43,7 +43,7 @@ export function PlantingSummary({
     clearanceSides
       .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
       .join(' · ');
-  const firstCrop = (areaId: string) => patternComponents(rows.find((area) => area.id === areaId)!.pattern)[0].plant;
+  const firstCrop = (areaId: string) => patternComponents(rows.find((area) => area.id === areaId)!.pattern)[0].crop;
   return (
     <div className="space-y-3 text-sm">
       <p role="status" className="font-semibold">
@@ -68,7 +68,7 @@ export function PlantingSummary({
             <span className="min-w-0 break-words">
               {t('editor.areaNumber', { number: index + 1 })}:{' '}
               {plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
-                .map((entry) => display.plant(entry.plant))
+                .map((entry) => display.plant(entry.crop))
                 .join(' → ')}{' '}
               ·{' '}
               {t('editor.areaPlantCount', {
@@ -89,7 +89,7 @@ export function PlantingSummary({
                           ),
                         }}
                       />
-                      {display.plant(component.plant)}: {component.plants}
+                      {display.plant(component.crop)}: {component.plants}
                     </span>
                   ))}
                 </span>

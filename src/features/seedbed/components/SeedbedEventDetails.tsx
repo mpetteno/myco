@@ -12,10 +12,10 @@ export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; h
       <h3 className="font-semibold">{heading ?? `${t('seedbed.recordedQuantities')} · ${event.date}`}</h3>
       <ul className="space-y-1">
         {keyedByText(event.changes, (change) =>
-          JSON.stringify([plantSelectionKey(change.plant), change.area?.bedId, change.area?.areaId]),
+          JSON.stringify([plantSelectionKey(change.crop), change.area?.bedId, change.area?.areaId]),
         ).map(({ key, item: change }) => (
           <li key={key}>
-            <strong>{display.plant(change.plant)}</strong>
+            <strong>{display.plant(change.crop)}</strong>
             {change.area && <> · {t('seedbed.areaName', { bed: change.area.bedName, area: change.area.areaNumber })}</>}
             {event.kind === 'seedbed_sowing' && <> · {t('seedbed.sownCount', { count: change.sown })}</>}
             {event.kind === 'transplant' && <> · {t('seedbed.transplantedCount', { count: change.transplanted })}</>}

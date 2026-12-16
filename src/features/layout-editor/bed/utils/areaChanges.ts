@@ -66,14 +66,14 @@ export function plantChoice(selected: PlanArea, key: string, sources: AreaSource
   if (selected.kind === 'broadcast')
     return {
       values: {
-        sowing: { kind: 'crop', plant },
+        sowing: { kind: 'crop', crop: plant },
         ...(selected.sowing.kind === 'mixture' ? { density: 0, densityUnit: 'g_m2' as const } : {}),
       },
     };
   if (selected.kind !== 'rows' || selected.pattern.kind !== 'single') return null;
   return {
     values: {
-      pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
+      pattern: { kind: 'single', crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
       rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? FALLBACK_ROW_SPACING_CM : 0),
     },
   };
@@ -93,7 +93,7 @@ export function kindChange(
   if (kind === 'rows')
     return plant ? { area: singleRowArea(base, plant, sources.bed) } : { error: sources.t('editor.addCropForRows') };
   if (!plant) return { error: sources.t('editor.addCropForBroadcast') };
-  const sowing: SeedSelection = { kind: 'crop', plant };
+  const sowing: SeedSelection = { kind: 'crop', crop: plant };
   return { area: { ...base, kind, sowing, density: 0, densityUnit: 'g_m2' } };
 }
 
@@ -103,7 +103,7 @@ export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources:
     if (selected.kind !== 'broadcast' || selected.sowing.kind !== 'mixture') return { values: { purpose } };
     const plant = plantSnapshot(sources.catalogue, sources.catalogue?.plants[0]?.id ?? '');
     if (!plant) return { error: sources.t('editor.addCropForHarvest') };
-    return { values: { purpose, sowing: { kind: 'crop', plant }, density: 0, densityUnit: 'g_m2' } };
+    return { values: { purpose, sowing: { kind: 'crop', crop: plant }, density: 0, densityUnit: 'g_m2' } };
   }
   const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = selected;
   try {
@@ -208,9 +208,9 @@ function mixtureChoice(selected: PlanArea, key: string, { catalogue, mixtures, t
 function keptPlant(selected: PlanArea, retainedId: string | undefined, catalogue: Catalogue | null) {
   if (selected.kind === 'rows') {
     const components = patternComponents(selected.pattern);
-    return (components.find((entry) => entry.id === retainedId) ?? components[0]).plant;
+    return (components.find((entry) => entry.id === retainedId) ?? components[0]).crop;
   }
-  if (selected.kind === 'broadcast' && selected.sowing.kind === 'crop') return selected.sowing.plant;
+  if (selected.kind === 'broadcast' && selected.sowing.kind === 'crop') return selected.sowing.crop;
   return plantSnapshot(catalogue, catalogue?.plants[0]?.id ?? '');
 }
 
@@ -222,7 +222,7 @@ function singleRowArea(base: AreaShape & { readonly purpose: AreaPurpose }, plan
     rowSpacingCm: plant.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM,
     rowDirection: defaultRowDirection(bed),
     rowCount: DEFAULT_AREA_ROWS,
-    pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
+    pattern: { kind: 'single', crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
   };
 }
 
@@ -250,7 +250,11 @@ function patternSwap(
     return stale;
   const plant = plantSnapshot(catalogue, action.selectionKey);
   if (!plant) return stale;
-  const replacement = replacePatternCrop(plan, bed, { areaId: target.id, componentId: action.componentId, plant });
+  const replacement = replacePatternCrop(plan, bed, {
+    areaId: target.id,
+    componentId: action.componentId,
+    crop: plant,
+  });
   if (replacement.issue) return { error: t(replacement.issue) };
   return { plan: replacement.plan };
 }
@@ -282,7 +286,7 @@ function cropArea(base: AreaShape, target: PlanArea, plant: PlantSnapshot, bed: 
       ...base,
       kind: 'broadcast',
       purpose: 'crop',
-      sowing: { kind: 'crop', plant },
+      sowing: { kind: 'crop', crop: plant },
       density: target.sowing.kind === 'crop' ? target.density : 0,
       densityUnit: 'g_m2',
     };
@@ -299,6 +303,6 @@ function cropArea(base: AreaShape, target: PlanArea, plant: PlantSnapshot, bed: 
     ...row,
     rowDirection: row.rowDirection ?? defaultRowDirection(bed),
     rowCount: row.rowCount ?? null,
-    pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
+    pattern: { kind: 'single', crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
   };
 }

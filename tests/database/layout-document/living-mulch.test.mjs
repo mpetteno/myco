@@ -50,7 +50,7 @@ const material = (variety = false) => ({
   version: 1,
   categoryId: living,
   categoryCode: 'living',
-  plantTypeId: crop,
+  cropId: crop,
   cultivarId: variety ? cultivar : null,
 });
 

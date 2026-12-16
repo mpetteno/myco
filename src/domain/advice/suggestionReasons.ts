@@ -30,7 +30,7 @@ export type SuggestionReason = {
   readonly values?: Readonly<Record<string, string | number>>;
   readonly sourceIds?: readonly string[];
   readonly caution?: boolean;
-  readonly plant?: PlantSnapshot;
+  readonly crop?: PlantSnapshot;
   readonly family?: PlantSnapshot;
 };
 
@@ -144,7 +144,7 @@ function seasonReasons(
   );
   const reasons = active.map((entry): SuggestionReason => ({
     code: 'suggestions.inSeason',
-    plant,
+    crop: plant,
     values: { plant: plantLabel(plant), activity: entry.activity, method: entry.planting_method, notes: entry.notes },
     sourceIds: [entry.id],
   }));
@@ -152,7 +152,7 @@ function seasonReasons(
   if (season !== 'now') {
     reasons.push({
       code: seasonCodes[season],
-      plant,
+      crop: plant,
       values: { plant: plantLabel(plant) },
       sourceIds: entries.map((entry) => entry.id),
       caution: season === 'outside' || season === 'unavailable',
@@ -186,7 +186,7 @@ function rotationIntervalReasons(
   const years = references ? Number(effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years) : 0;
   if (!(years > 0)) return { observations, reasons };
   for (const observation of history) {
-    if (observation.plant.familyId !== plant.familyId || !target.some((region) => intersection(observation, region)))
+    if (observation.crop.familyId !== plant.familyId || !target.some((region) => intersection(observation, region)))
       continue;
     // A still-recorded crop has no known removal date. For a closed
     // observation use the next checkpoint as a conservative upper bound.
@@ -195,7 +195,7 @@ function rotationIntervalReasons(
     observations.add(observation);
     reasons.push({
       code: 'suggestions.rotationInterval',
-      values: { years, plant: plantLabel(observation.plant), date: observation.endedAt ?? observation.lastDate },
+      values: { years, plant: plantLabel(observation.crop), date: observation.endedAt ?? observation.lastDate },
       caution: true,
       sourceIds: [observation.eventId],
     });
@@ -209,14 +209,14 @@ function rotationRuleReason(
   observation: GroundObservation,
   intervalObservations: ReadonlySet<GroundObservation>,
 ): SuggestionReason | undefined {
-  const result = rotationAdvice(plant, observation.plant, references?.rotation_rules ?? []);
+  const result = rotationAdvice(plant, observation.crop, references?.rotation_rules ?? []);
   if (result.automatic) {
     if (intervalObservations.has(observation)) return undefined;
     return {
       code: 'suggestions.rotationFamily',
       family: plant,
-      plant: observation.plant,
-      values: { plant: plantLabel(observation.plant), family: plant.familyName || observation.plant.familyName },
+      crop: observation.crop,
+      values: { plant: plantLabel(observation.crop), family: plant.familyName || observation.crop.familyName },
       caution: true,
       sourceIds: [observation.eventId],
     };
@@ -224,9 +224,9 @@ function rotationRuleReason(
   if (result.relationship === 'unknown') return undefined;
   return {
     code: result.relationship === 'avoid_after' ? 'suggestions.rotationAvoid' : 'suggestions.rotationGood',
-    plant: observation.plant,
+    crop: observation.crop,
     values: {
-      plant: plantLabel(observation.plant),
+      plant: plantLabel(observation.crop),
       notes: result.rules
         .map((rule) => rule.notes)
         .filter(Boolean)
@@ -248,7 +248,7 @@ function companionReasons(
     return [
       {
         code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
-        plant: other,
+        crop: other,
         values: {
           plant: plantLabel(other),
           notes: result.rules
