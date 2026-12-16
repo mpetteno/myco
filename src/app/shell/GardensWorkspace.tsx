@@ -19,6 +19,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import type { TrailStep } from './useWorkspaceDestination';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
@@ -166,7 +167,7 @@ function backLabelKey(
 
 function NoGardenStatus({ loading, error, hasGardens, onRetry, onChoose, onCreate }: NoGardenStatusProps) {
   const { t } = useI18n();
-  if (loading) return <p role="status">{t('workspace.loading')}</p>;
+  if (loading) return <StatusText>{t('workspace.loading')}</StatusText>;
   if (error)
     return (
       <>

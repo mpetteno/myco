@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useSignedInUser } from '@/shared/account/SessionProvider';
-import { toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
@@ -23,50 +23,33 @@ export const useUserLanguage = (): LanguagePreference | null => useContext(Conte
 
 /** Keep the authenticated workspace mounted across preference/auth metadata updates. */
 export function UserLanguageProvider({ children }: { children: ReactNode }) {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const auth = useAuthService();
   const user = useSignedInUser();
   const stored = user.language;
   const [preference, setPreference] = useState<InterfaceLanguage>(stored);
-  const [pending, setPending] = useState(false),
-    [failure, setFailure] = useState<TranslationKey | null>(null);
+  const [failure, setFailure] = useState<TranslationKey | null>(null);
   const [browserLanguage, setBrowserLanguage] = useState(() =>
     typeof navigator === 'undefined' ? 'en' : navigator.language,
   );
-  const alive = useRef(true),
-    busy = useRef(false);
+  const save = useSave<InterfaceLanguage, unknown>({ save: (value) => auth.updateLanguage(user.id, value) });
+  const { pending } = save;
   if (useChanged([user.id, stored])) {
     setPreference(stored);
     setFailure(null);
   }
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
   useEffect(() => {
     const update = () => setBrowserLanguage(navigator.language);
     window.addEventListener('languagechange', update);
     return () => window.removeEventListener('languagechange', update);
   }, []);
   async function change(value: InterfaceLanguage) {
-    if (busy.current || value === preference) return;
-    busy.current = true;
-    setPending(true);
+    if (value === preference) return;
     setFailure(null);
-    try {
-      await auth.updateLanguage(user.id, value);
-      if (alive.current) setPreference(value);
-    } catch (problem) {
-      // Another account signed in in another tab: saving again cannot help.
-      const changed = toDataError(problem).kind === 'conflict';
-      if (alive.current) setFailure(changed ? 'auth.accountChanged' : 'language.failed');
-    } finally {
-      busy.current = false;
-      if (alive.current) setPending(false);
-    }
+    const outcome = await save.run(value);
+    if (outcome.status === 'saved') setPreference(value);
+    // Another account signed in in another tab: saving again cannot help.
+    if (outcome.status === 'failed')
+      setFailure(outcome.failure.kind === 'conflict' ? 'auth.accountChanged' : 'language.failed');
   }
   return (
     <Context value={{ preference, pending, failure, change }}>

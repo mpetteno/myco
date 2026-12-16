@@ -10,9 +10,9 @@ import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 
+import { AccountQueries } from './AccountQueries';
 import { createQueryClient } from './queryClient';
 import { GardensWorkspace } from './shell/GardensWorkspace';
-import { SignedInQueries } from './SignedInQueries';
 
 /** `createClient` makes the store of loaded data of each signed-in person; a test passes its own. */
 export function App({ createClient = createQueryClient }: { createClient?: () => QueryClient }) {
@@ -36,14 +36,19 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
         </Button>
       </AuthShell>
     );
-  if (session === 'signed-out') return <AuthScreen />;
+  // Before the workspace nothing is loaded: the store is there for the saves of these two screens.
+  if (session === 'signed-out' || session.user.mustChangePassword)
+    return (
+      <AccountQueries key="nobody" createClient={createClient}>
+        {session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />}
+      </AccountQueries>
+    );
   const { user } = session;
-  if (user.mustChangePassword) return <PasswordChangeScreen email={user.email} />;
   return (
-    <SignedInQueries key={user.id} createClient={createClient}>
+    <AccountQueries key={user.id} createClient={createClient}>
       <UserLanguageProvider key={user.id}>
         <GardensWorkspace />
       </UserLanguageProvider>
-    </SignedInQueries>
+    </AccountQueries>
   );
 }

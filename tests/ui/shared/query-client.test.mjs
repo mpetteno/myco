@@ -19,7 +19,7 @@ const external = ['react', 'react-dom', 'react/jsx-runtime'];
 // The factory and the provider App.tsx mounts, built as the app builds them.
 const load = async () => ({
   ...(await loadModule('src/app/queryClient.ts', 'query-client')),
-  ...(await loadModule('src/app/SignedInQueries.tsx', 'signed-in-queries', { external })),
+  ...(await loadModule('src/app/AccountQueries.tsx', 'account-queries', { external })),
 });
 
 const minute = 60_000;
@@ -197,7 +197,7 @@ test('without a connection a read and a save are sent at once, and a failed save
 });
 
 test('each signed-in person gets a store of their own', async () => {
-  const { createQueryClient, SignedInQueries } = await load();
+  const { createQueryClient, AccountQueries } = await load();
   const seen = [];
   const Probe = () => {
     seen.push(useQueryClient());
@@ -208,7 +208,7 @@ test('each signed-in person gets a store of their own', async () => {
     made.push(client);
     return client;
   };
-  const as = (id) => render(h(SignedInQueries, { key: id, createClient }, h(Probe)));
+  const as = (id) => render(h(AccountQueries, { key: id, createClient }, h(Probe)));
   await as('ada');
   seen.at(-1).setQueryData(['garden', 'garden-a', 'records'], 'the records of Ada');
   await as('ada');

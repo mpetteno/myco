@@ -165,9 +165,11 @@ that fails: a screen shows the full error only when it has nothing to show.
 Nothing waits for the network to come back, so a save is never sent later
 without the person knowing.
 
-- **One store per person.** `App.tsx` mounts `SignedInQueries` inside the
+- **One store per person.** `App.tsx` mounts `AccountQueries` around the
   signed-in part of the app, keyed by the account: signing out, or signing in
-  as someone else, drops everything the last person loaded.
+  as someone else, drops everything the last person loaded. The screens
+  before the workspace get a store of their own, which holds no data: their
+  saves run through `useSave`, which needs one.
 - **Keys and queries** of an area live in its `api/queries.ts`. A key starts
   with `garden` or `catalogue`; a hook of the area reads the query. No file
   but the set-up says how long data is trusted, when it is read again or what

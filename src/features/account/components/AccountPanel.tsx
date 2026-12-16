@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
-
 import { useSignedInUser } from '@/shared/account/SessionProvider';
-import { errorText } from '@/shared/errors/dataError';
+import { DataError, errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { Button } from '@/shared/ui/Button';
@@ -13,35 +12,19 @@ import { useAuthService } from './AuthServiceProvider';
 import { useUserLanguage } from './UserLanguageProvider';
 
 export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<string | null> }) {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
   const auth = useAuthService();
   const user = useSignedInUser();
   const language = useUserLanguage();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const submitting = useRef(false);
-
-  async function handleSignOut() {
-    if (submitting.current || language?.pending) return;
-    submitting.current = true;
-    setPending(true);
-    setError('');
-    try {
+  const signOut = useSave<void, void>({
+    save: async () => {
+      // What still has to be saved or finished first, in the reader's language.
       const problem = await beforeSignOut?.();
-      if (problem) {
-        setError(problem);
-        return;
-      }
+      if (problem) throw new DataError('refused', { text: problem });
       await auth.signOut();
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      submitting.current = false;
-      setPending(false);
-    }
-  }
+    },
+  });
+  const { pending } = signOut;
 
   return (
     <div className="space-y-4">
@@ -69,8 +52,14 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
           {language.failure && <ErrorText role="alert">{t(language.failure)}</ErrorText>}
         </section>
       )}
-      <ErrorText role="alert">{error}</ErrorText>
-      <Button type="button" variant="secondary" disabled={pending || language?.pending} onClick={handleSignOut}>
+      <ErrorText role="alert">{signOut.failure ? errorText(signOut.failure, t) : ''}</ErrorText>
+      <Button
+        type="button"
+        variant="secondary"
+        busy={pending}
+        disabled={language?.pending}
+        onClick={() => void signOut.run()}
+      >
         {t('language.signOut')}
       </Button>
     </div>

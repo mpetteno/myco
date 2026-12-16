@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { paleErrorText } from '@/shared/ui/classNames';
+import { StatusText } from '@/shared/ui/StatusText';
 
 export function PhotoCamera({
   onPhoto,
@@ -83,15 +83,9 @@ export function PhotoCamera({
         className="max-h-64 w-full rounded-lg bg-stone-950 object-contain"
       />
       {failed ? (
-        <p role="alert" className={paleErrorText}>
-          {t('notes.cameraFailed')}
-        </p>
+        <StatusText alert>{t('notes.cameraFailed')}</StatusText>
       ) : (
-        !ready && (
-          <p role="status" className="text-sm">
-            {t('notes.cameraOpening')}
-          </p>
-        )
+        !ready && <StatusText>{t('notes.cameraOpening')}</StatusText>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {!failed && (

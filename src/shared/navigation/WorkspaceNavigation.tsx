@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
@@ -126,7 +127,7 @@ export function WorkspaceNavigation({
         <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>
           <div className="space-y-3">
             <p>{guard?.saveUnavailable ?? guard?.help ?? t('translation.leaveHelp')}</p>
-            {error && <p role="alert">{error}</p>}
+            {error && <StatusText alert>{error}</StatusText>}
             <Button
               disabled={saving || guard?.pending || !!guard?.saveUnavailable}
               onClick={() => void leave({ save: true })}
