@@ -68,16 +68,14 @@ test('every public function is called by a repository or an Edge Function', asyn
   assert.deepEqual(unused, [], 'Move helpers to the private schema and drop functions nothing calls.');
 });
 
-test('every RPC and table the app names exists', async () => {
-  const functions = new Set(
-    await column(`select p.proname as name from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'`),
-  );
-  const relations = new Set(
-    await column(`select c.relname as name from pg_class c
-    join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'v')`),
-  );
-  const missing = callers.flatMap(({ path, source }) => [
+// Functions and tables the callers name that the database does not have.
+async function missingNames(database, sources) {
+  const names = async (sql) => new Set((await database.query(sql)).rows.map((row) => row.name));
+  const functions = await names(`select p.proname as name from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'`);
+  const relations = await names(`select c.relname as name from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'v')`);
+  return sources.flatMap(({ path, source }) => [
     ...rpcCalls(source)
       .flatMap(({ names, table }) => (table && !names.length ? [`table ${table}`] : names))
       .filter((name) => !functions.has(name))
@@ -86,7 +84,10 @@ test('every RPC and table the app names exists', async () => {
       .filter((match) => !relations.has(match[1]))
       .map((match) => `${path}: table ${match[1]}`),
   ]);
-  assert.deepEqual(missing, []);
+}
+
+test('every RPC and table the app names exists', async () => {
+  assert.deepEqual(await missingNames(db, callers), []);
 });
 
 // The text of one call's arguments, from the opening parenthesis to its match.
@@ -99,9 +100,10 @@ function callArguments(source, start) {
   return '';
 }
 
-test('every RPC call names parameters the function has and passes the required ones', async () => {
+// Parameters the callers pass that the function does not have, and required ones they leave out.
+async function parameterProblems(database, sources) {
   const declared = (
-    await db.query(`select p.proname as name, coalesce(p.proargnames, '{}') as names,
+    await database.query(`select p.proname as name, coalesce(p.proargnames, '{}') as names,
       coalesce(p.proargmodes::text[], '{}') as modes, p.pronargs as inputs, p.pronargdefaults as defaults
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'`)
   ).rows.map(({ name, names, modes, inputs, defaults }) => {
@@ -109,7 +111,7 @@ test('every RPC call names parameters the function has and passes the required o
     return { name, parameters, required: parameters.slice(0, inputs - defaults) };
   });
   const problems = [];
-  for (const { path, source } of callers) {
+  for (const { path, source } of sources) {
     for (const { start, names } of rpcCalls(source)) {
       const text = callArguments(source, start);
       const targets = declared.filter(({ name }) => names.includes(name));
@@ -125,8 +127,40 @@ test('every RPC call names parameters the function has and passes the required o
       }
     }
   }
-  assert.deepEqual(problems, []);
+  return problems;
+}
+
+test('every RPC call names parameters the function has and passes the required ones', async () => {
+  assert.deepEqual(await parameterProblems(db, callers), []);
 });
+
+test('the parameter check catches a misspelt parameter and a missing one', async () => {
+  const source = `
+    await client.rpc('save_garden_name', { p_garden_id: id, p_expected_version: version, p_nam: name });
+  `;
+  assert.deepEqual(await parameterProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: save_garden_name has no parameter p_nam',
+    'src/probeRepository.ts: save_garden_name needs p_name',
+  ]);
+});
+
+test(
+  'a call through the call helper is checked like any other',
+  { todo: 'red: the database check reads the call helper (Stage 5)' },
+  async () => {
+    const source = `
+      const saved = await call('save_garden_name', { p_garden_id: id, p_expected_version: version, p_nam: name });
+      const gone = await call('no_such_function');
+    `;
+    assert.deepEqual(await parameterProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+      'src/probeRepository.ts: save_garden_name has no parameter p_nam',
+      'src/probeRepository.ts: save_garden_name needs p_name',
+    ]);
+    assert.deepEqual(await missingNames(db, [{ path: 'src/probeRepository.ts', source }]), [
+      'src/probeRepository.ts: rpc no_such_function',
+    ]);
+  },
+);
 
 // The text of a string the source writes: a literal, a template whose parts are such
 // strings, or a top-level constant holding one. Null when it is built any other way.
@@ -246,6 +280,24 @@ test('the column check catches a misspelt column and one the reader cannot read'
     'src/probeRepository.ts: order names gardens.updated, which does not exist',
   ]);
 });
+
+test(
+  'the column check reads a row saved through saveRow',
+  { todo: 'red: the database check reads saveRow (Stage 5)' },
+  async () => {
+    const source = `
+      const columns = 'id,name,colour';
+      const row = await saveRow('gardens', columns, { values, loaded }, texts);
+      const other = await saveRow('no_such_table', 'id', { values });
+    `;
+    assert.deepEqual(await columnProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+      'src/probeRepository.ts: select names gardens.colour, which does not exist',
+    ]);
+    assert.deepEqual(await missingNames(db, [{ path: 'src/probeRepository.ts', source }]), [
+      'src/probeRepository.ts: table no_such_table',
+    ]);
+  },
+);
 
 // The columns of each kind of row the called functions return: a table's row,
 // keyed by the table, or the function's own columns, keyed by the function.

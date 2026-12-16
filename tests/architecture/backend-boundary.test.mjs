@@ -53,3 +53,13 @@ test('the check catches static, type-only and dynamic imports outside the bounda
     ],
   );
 });
+
+// By the owner's choice a read is asked once: the app decides about a second try, not the library.
+test(
+  "the app's client and the tests' client switch the library's own read retries off",
+  { todo: 'red: read retries off (Stage 5)' },
+  () => {
+    for (const path of ['src/shared/supabase/client.ts', 'tests/support/supabase-client.mjs'])
+      assert.match(readFileSync(join(root, path), 'utf8'), /db:\s*\{\s*retry:\s*false\s*\}/, path);
+  },
+);
