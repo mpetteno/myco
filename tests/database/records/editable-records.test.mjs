@@ -185,6 +185,29 @@ test('record corrections save a revision copy and preserve later records', async
   assert.deepEqual(await record(laterId), laterBefore);
 });
 
+test(
+  'the recovery log is only written: no member reads it, and it holds no garden id',
+  { todo: 'red: recovery copies become a write-only log (Stage 4)' },
+  async () => {
+    await correctFirst();
+    for (const member of [owner, editor]) {
+      await db.as(member);
+      await rejectsWith(db.query('select * from public.garden_record_revisions'), '42501');
+    }
+    await db.as();
+    const copies = 'select count(*)::int as n from public.garden_record_revisions where record_id=$1';
+    assert.equal((await one(copies, [firstId])).n, 1);
+    const columns = await db.query(
+      `select column_name from information_schema.columns
+      where table_schema='public' and table_name='garden_record_revisions' order by ordinal_position`,
+    );
+    assert.deepEqual(
+      columns.rows.map((row) => row.column_name),
+      ['record_id', 'version', 'previous_record', 'action', 'corrected_at', 'corrected_by'],
+    );
+  },
+);
+
 test('stale edits and reused request IDs cannot overwrite a correction, and retries do not add revisions', async () => {
   await correctFirst();
   await rejectsWith(save(firstId, 1, crypto.randomUUID(), '2026-01-02', original), '40001');
