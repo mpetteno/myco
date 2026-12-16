@@ -17,6 +17,7 @@ import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Select } from '@/shared/ui/Select';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { CatalogueNavigation } from './CatalogueNavigation';
 import { CatalogueSectionPanel } from './CatalogueSectionPanel';
@@ -101,12 +102,12 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             </Select>
           )}
           {admin.failed && (
-            <p role="alert" className="text-sm">
-              {t('catalogue.adminCheckFailed')}
-              <Button variant="secondary" className="ml-2" onClick={admin.retry}>
+            <div className="space-y-2">
+              <StatusText alert>{t('catalogue.adminCheckFailed')}</StatusText>
+              <Button variant="secondary" width="auto" onClick={admin.retry}>
                 {t('translation.retry')}
               </Button>
-            </p>
+            </div>
           )}
           {!phone && (
             <>

@@ -14,6 +14,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { CatalogueImportDialog } from './CatalogueImportDialog';
 
@@ -102,8 +103,14 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
           {t('catalogueTransfer.exportTitle')}
         </h3>
         <Hint size="sm">{t('catalogueTransfer.exportHelp')}</Hint>
-        <Button type="button" width="auto" disabled={exporting} onClick={() => void download()}>
-          {t(exporting ? 'catalogueTransfer.exporting' : 'catalogueTransfer.export')}
+        <Button
+          type="button"
+          width="auto"
+          busy={exporting}
+          busyLabel={t('catalogueTransfer.exporting')}
+          onClick={() => void download()}
+        >
+          {t('catalogueTransfer.export')}
         </Button>
       </section>
       <section aria-labelledby={importHeading} className="space-y-3">
@@ -129,9 +136,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
           </>
         )}
       </section>
-      <p role="status" className="text-sm empty:hidden">
-        {status}
-      </p>
+      <StatusText>{status}</StatusText>
       <ErrorText role="alert">{error}</ErrorText>
       {pending && (
         <CatalogueImportDialog
