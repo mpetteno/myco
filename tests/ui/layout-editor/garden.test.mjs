@@ -21,6 +21,22 @@ import {
   deselectBed,
 } from '../../support/ui/layout-editor.mjs';
 
+test(
+  'deleting a bed drops the seedbed links to its areas from the saved document',
+  { todo: 'red: stale seedbed links are dropped (Stage 4)' },
+  async () => {
+    const area = rows();
+    const link = { bedId: bed.id, areaId: area.id, cropKey: area.pattern.plant.id, transplantOnly: true };
+    await openBed({ ...bed, areaPlan: areaPlan(area) }, { seedbed: { links: [link], manual: [] } });
+    await click('Back to garden');
+    await act(async () =>
+      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+    );
+    assert.equal(canvasProps('garden').beds.length, 0);
+    assert.deepEqual(globalThis.__fixture.saves.at(-1).seedbed.links, []);
+  },
+);
+
 test('More bed actions hold only the actions of the bed', async () => {
   await openBed();
   await click('Back to garden');

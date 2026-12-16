@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const seedbed = await loadModule('tests/unit/seedbed/seedbed-modules.ts', 'seedbed-rules');
@@ -21,6 +22,30 @@ test('a seedbed link may not be repeated', () => {
   assert.equal(seedbed.validDraftSeedbed({ links: [link], manual: [] }), true);
   assert.equal(seedbed.validDraftSeedbed({ links: [link, { ...link }], manual: [] }), false);
 });
+
+test(
+  'links whose bed, area or crop is gone are dropped; a document with every link current stays as it is',
+  { todo: 'red: stale seedbed links are dropped (Stage 4)' },
+  async () => {
+    const { withoutStaleLinks } = await loadModule('src/domain/seedbed/seedbed.ts', 'seedbed-stale-links');
+    const area = patternArea('alternating', { id: 'area-a' });
+    const [a, b] = area.pattern.entries.map((entry) => entry.plant.id);
+    const crop = (cropKey, areaId = 'area-a', bedId = 'bed-a') => ({ bedId, areaId, cropKey, transplantOnly: true });
+    const document = {
+      beds: [{ id: 'bed-a', areaPlan: patternPlan(area) }],
+      seedbed: { links: [crop(a), crop(b)], manual: [] },
+    };
+    assert.equal(withoutStaleLinks(document), document);
+    const stale = [crop('gone'), crop(a, 'area-gone'), crop(a, 'area-a', 'bed-gone')];
+    const pruned = withoutStaleLinks({ ...document, seedbed: { links: [crop(a), ...stale], manual: [] } });
+    assert.deepEqual(pruned.seedbed.links, [crop(a)]);
+    const sown = { ...area, kind: 'broadcast', pattern: undefined };
+    assert.deepEqual(
+      withoutStaleLinks({ ...document, beds: [{ id: 'bed-a', areaPlan: patternPlan(sown) }] }).seedbed.links,
+      [],
+    );
+  },
+);
 
 test('five seedlings at 80 % survival need seven seeds', () => {
   assert.equal(seedbed.seedbedRecommendation(5, plant, survivingAt(80)).count, 7);

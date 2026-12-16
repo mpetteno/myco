@@ -118,6 +118,7 @@ export async function openBed(currentBed = bed, options = {}) {
     translationData,
     locale,
     selectArea: selectFirst,
+    seedbed,
     ...values
   } = options;
   globalThis.__fixture = layoutEditorFixture({
@@ -162,6 +163,7 @@ export async function openBed(currentBed = bed, options = {}) {
       name: 'Garden',
       dimensions: { widthCm: 500, lengthCm: 500 },
       beds: [currentBed, ...(otherBeds ?? [])],
+      ...(seedbed ? { seedbed } : {}),
       version: 1,
       updatedAt: '2026-01-01',
       location,
