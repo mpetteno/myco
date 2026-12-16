@@ -3,6 +3,7 @@ import { test, after } from 'node:test';
 
 import { areaPlan, rows, broadcast, unplanted, bed, mixture } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/areas.ts', 'areas');
 after(cleanupModules);
@@ -25,6 +26,21 @@ test('row and broadcast areas save independently; optional mulch follows the are
     null,
   );
 });
+
+test(
+  'a planted position names a crop of the pattern: its middle number counts the crops from 0',
+  { todo: 'red: planted positions name a crop (Stage 4)' },
+  () => {
+    const verdict = (kind, positions) =>
+      model.validateAreaPlan(patternPlan(patternArea(kind, { occupiedPlantPositions: positions })), bed);
+    assert.equal(verdict('single', ['1:0:0']), null);
+    assert.equal(verdict('alternating', ['0:1:0']), null);
+    assert.equal(verdict('in-row', ['1:1:3']), null);
+    assert.match(verdict('single', ['0:1:0']), /area/i);
+    assert.match(verdict('alternating', ['0:2:0']), /area/i);
+    assert.match(verdict('in-row', ['0:0:0', '0:7:0']), /area/i);
+  },
+);
 
 test('broadcast quantities use the entire surface and weight composition, in grams only', () => {
   const area = broadcast();
