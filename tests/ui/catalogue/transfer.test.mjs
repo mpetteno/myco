@@ -149,6 +149,22 @@ test('import confirms the file contents before replacing the catalogue', async (
   assert.equal(fixture.imported, 1);
 });
 
+test(
+  'a successful import turns import off: the panel says so and offers no second import',
+  { todo: 'red: import turns itself off (Stage 4)' },
+  async () => {
+    setup();
+    await render();
+    await upload(JSON.stringify(catalogue));
+    await click('Replace catalogue');
+    assert.equal(text('[role=status]'), 'Imported 3 rows.');
+    assert.match(document.body.textContent, /Import is now turned off/);
+    assert.equal(button('Choose export file'), undefined);
+    assert.equal(document.querySelector('input[type=file]'), null);
+    assert.deepEqual(rpcNames(), ['catalogue_import_enabled', 'import_catalogue'], 'no second question');
+  },
+);
+
 test('a database that applied its migrations by hand exports no schema version, shown as not recorded', async () => {
   setup();
   await render();

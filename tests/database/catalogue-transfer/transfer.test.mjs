@@ -256,6 +256,9 @@ test('an export imported into a fresh database reproduces the catalogue with the
   assert.equal(imported.tables.mulch_types.length, exported.tables.mulch_types.length);
 
   // Importing again gives the same result, and environment data stays as it was.
+  await target.as();
+  await enableImport(target);
+  await target.as(admin);
   await importCatalogue(target, throughFile(exported));
   assert.deepEqual(throughFile((await exportCatalogue(target)).tables), throughFile(expected));
   await target.as();
@@ -288,6 +291,9 @@ test('invalid files are rejected without changing the catalogue', async () => {
 test('exports from another schema version load: missing tables stay empty and unknown columns are reported', async () => {
   await importSourceIntoTarget();
   const data = throughFile(await exportCatalogue(target));
+  await target.as();
+  await enableImport(target);
+  await target.as(admin);
   delete data.tables.preparation_rates;
   data.tables.plant_families = data.tables.plant_families.map((family) => ({ ...family, retired_column: 'x' }));
   const result = await importCatalogue(target, data);
@@ -311,6 +317,60 @@ test('translations of entries the file does not contain are rejected with the ca
   assert.deepEqual(throughFile((await exportCatalogue(target)).tables), before.tables);
   await target.as();
 });
+
+test(
+  'a successful import turns import off; a refused one leaves it on',
+  { todo: 'red: import turns itself off (Stage 4)' },
+  async () => {
+    const enabled = async () => (await row(target, 'select public.catalogue_import_enabled() as on')).on;
+    await source.as(admin);
+    const data = throughFile(await exportCatalogue(source));
+    await target.as();
+    await enableImport(target);
+    await target.as(admin);
+    await rejectsWith(importCatalogue(target, { ...data, formatVersion: 1 }), '22023');
+    assert.equal(await enabled(), true, 'a refused import leaves import on');
+    await importCatalogue(target, data);
+    assert.equal(await enabled(), false);
+    await rejectsWith(importCatalogue(target, data), '55000');
+    await source.as();
+    await target.as();
+  },
+);
+
+test(
+  'the database checks stay on during an import: a bad mixture or a living material is refused as a whole',
+  { todo: 'red: the import keeps the checks on (Stage 4)' },
+  async () => {
+    await source.as(admin);
+    const exported = throughFile(await exportCatalogue(source));
+    await source.as();
+    await target.as(admin);
+    const before = throughFile(await exportCatalogue(target));
+    const living = exported.tables.mulch_categories.find((category) => category.code === 'living');
+    const [first, ...others] = exported.tables.seed_mixture_components;
+    const files = {
+      'a mixture that does not total 100%': {
+        ...exported.tables,
+        seed_mixture_components: [{ ...first, weight_percent: first.weight_percent - 1 }, ...others],
+      },
+      'a material of the living category': {
+        ...exported.tables,
+        mulch_types: exported.tables.mulch_types.map((material, index) =>
+          index === 0 ? { ...material, category_id: living.id } : material,
+        ),
+      },
+    };
+    for (const [name, tables] of Object.entries(files)) {
+      await target.as();
+      await enableImport(target);
+      await target.as(admin);
+      await assert.rejects(importCatalogue(target, { ...exported, tables }), { code: '23514' }, name);
+      assert.deepEqual(throughFile((await exportCatalogue(target)).tables), before.tables, name);
+    }
+    await target.as();
+  },
+);
 
 test('import hands the photos of the replaced entries to cleanup', async () => {
   await source.as();
