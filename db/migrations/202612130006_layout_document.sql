@@ -144,7 +144,7 @@ begin
     or jsonb_typeof(mixture->'components') is distinct from 'array' then return false; end if;
   value := (mixture->>'version')::numeric;
   if value < 1 or value <> trunc(value) or value > 9007199254740991
-    or jsonb_array_length(mixture->'components') not between 1 and 50 then return false; end if;
+    or not private.valid_mixture_size(jsonb_array_length(mixture->'components')) then return false; end if;
   for component in select jsonb_array_elements(mixture->'components') loop
     if not private.valid_plant_snapshot(component->'crop')
       or jsonb_typeof(component->'percentage') is distinct from 'number' then return false; end if;
@@ -155,9 +155,47 @@ begin
     component_keys := array_append(component_keys, component_key);
     total := total + value;
   end loop;
-  return abs(total - 100) <= 0.000001;
+  return private.valid_mixture_total(total);
 end;
 $$;
+
+-- The plants of a rows area, one entry per crop of its pattern.
+create function private.pattern_entries(area jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select case when area#>>'{pattern,kind}' = 'single' then jsonb_build_array(area->'pattern')
+    else coalesce(area#>'{pattern,entries}', '[]'::jsonb) end
+$$;
+
+-- How the plants of a rows area lie: the span its rows cross, the number of
+-- rows, and how many plants a row holds of each crop of the pattern, or one
+-- count for an in-row pattern, whose crops share each row. Spacings round up
+-- to 5 cm, and a missing clearance is the widest border distance of the
+-- crops. The area must be well formed (`pattern_row_candidates` checks it);
+-- the app computes the same in `patternLayout.ts`.
+create function private.pattern_layout(area jsonb, out across_span numeric, out row_count numeric, out counts numeric[])
+language plpgsql immutable set search_path = '' as $$
+declare
+  minimum numeric; steps numeric[]; along_span numeric;
+  across_width boolean := area->>'rowDirection' = 'width';
+begin
+  select max(coalesce((e#>>'{crop,borderDistanceCm}')::numeric, 15)),
+    array_agg(ceil((e->>'plantSpacingCm')::numeric / 5) * 5 order by ord)
+    into minimum, steps from jsonb_array_elements(private.pattern_entries(area)) with ordinality as x(e, ord);
+  along_span := (area->>case when across_width then 'widthCm' else 'lengthCm' end)::numeric
+    - coalesce((area#>>array['clearancesCm', case when across_width then 'left' else 'top' end])::numeric, minimum)
+    - coalesce((area#>>array['clearancesCm', case when across_width then 'right' else 'bottom' end])::numeric, minimum);
+  across_span := (area->>case when across_width then 'lengthCm' else 'widthCm' end)::numeric
+    - coalesce((area#>>array['clearancesCm', case when across_width then 'top' else 'left' end])::numeric, minimum)
+    - coalesce((area#>>array['clearancesCm', case when across_width then 'bottom' else 'right' end])::numeric, minimum);
+  row_count := coalesce((area->>'rowCount')::numeric,
+    greatest(0, floor(across_span / (ceil((area->>'rowSpacingCm')::numeric / 5) * 5)) + 1));
+  if area#>>'{pattern,kind}' = 'in-row' then
+    counts := array[greatest(0, floor(along_span / (select max(step) from unnest(steps) step)) + 1)];
+  else
+    select array_agg(greatest(0, floor(along_span / step) + 1) order by ord) into counts
+    from unnest(steps) with ordinality as s(step, ord);
+  end if;
+end; $$;
 
 -- Number of plant positions a rows area offers, or -1 when the area or its
 -- pattern is malformed. The app computes the same positions; position ids are
@@ -168,11 +206,7 @@ declare
   pattern jsonb; entries jsonb; entry jsonb; plant jsonb; clearance jsonb;
   field text; side text; kind text; value numeric; minimum numeric := 15;
   ids text[] := array[]::text[]; n integer; i integer;
-  steps numeric[] := array[]::numeric[];
-  along_size numeric; across_size numeric; along_near numeric; along_far numeric;
-  across_near numeric; across_far numeric; span numeric; row_step numeric;
-  row_count numeric; chosen_rows numeric; count numeric; candidates numeric := 0;
-  gap numeric;
+  layout record; row_count numeric; chosen_rows numeric; count numeric; candidates numeric := 0;
 begin
   if jsonb_typeof(area) is distinct from 'object' then return -1; end if;
   pattern := area->'pattern'; kind := pattern->>'kind';
@@ -200,7 +234,6 @@ begin
     if not private.valid_plant_snapshot(plant) or jsonb_typeof(entry->'plantSpacingCm') is distinct from 'number' then return -1; end if;
     value := (entry->>'plantSpacingCm')::numeric;
     if value<=0 or value>9007199254740986 then return -1; end if;
-    steps := array_append(steps,ceil(value/5)*5);
     minimum := greatest(minimum,coalesce((plant->>'borderDistanceCm')::numeric,15));
   end loop;
   if kind<>'single' and (select count(distinct jsonb_build_array(e->'crop'->'id',e->'crop'->'cultivarId')) from jsonb_array_elements(entries) e)<2 then return -1; end if;
@@ -214,7 +247,6 @@ begin
     or jsonb_typeof(area->'rowSpacingCm') is distinct from 'number' then return -1; end if;
   value := (area->>'rowSpacingCm')::numeric;
   if value<=0 or value>9007199254740986 then return -1; end if;
-  row_step := ceil(value/5)*5;
   if jsonb_typeof(area->'rowCount')='number' then
     chosen_rows := (area->>'rowCount')::numeric;
     if chosen_rows<1 or chosen_rows>20000 or chosen_rows<>trunc(chosen_rows) then return -1; end if;
@@ -227,29 +259,17 @@ begin
       if value<minimum or value>9007199254740991 or mod(value,5)<>0 then return -1; end if;
     end loop;
   end if;
-  if area->>'rowDirection'='width' then
-    along_size := (area->>'widthCm')::numeric; across_size := (area->>'lengthCm')::numeric;
-    along_near := coalesce((area#>>'{clearancesCm,left}')::numeric,minimum); along_far := coalesce((area#>>'{clearancesCm,right}')::numeric,minimum);
-    across_near := coalesce((area#>>'{clearancesCm,top}')::numeric,minimum); across_far := coalesce((area#>>'{clearancesCm,bottom}')::numeric,minimum);
-  else
-    along_size := (area->>'lengthCm')::numeric; across_size := (area->>'widthCm')::numeric;
-    along_near := coalesce((area#>>'{clearancesCm,top}')::numeric,minimum); along_far := coalesce((area#>>'{clearancesCm,bottom}')::numeric,minimum);
-    across_near := coalesce((area#>>'{clearancesCm,left}')::numeric,minimum); across_far := coalesce((area#>>'{clearancesCm,right}')::numeric,minimum);
-  end if;
-  span := across_size-across_near-across_far;
-  row_count := coalesce(chosen_rows,greatest(0,floor(span/row_step)+1));
-  if chosen_rows is not null and chosen_rows>greatest(0,floor(span/5)+1) then return -1; end if;
+  select * into layout from private.pattern_layout(area);
+  row_count := layout.row_count;
+  if chosen_rows is not null and chosen_rows>greatest(0,floor(layout.across_span/5)+1) then return -1; end if;
   if kind<>'single' and (row_count=0 or (kind='alternating' and row_count<n)) then return -1; end if;
   if row_count>20000 then return -1; end if;
   if kind='in-row' then
-    select max(step) into gap from unnest(steps) step;
-    count := greatest(0,floor((along_size-along_near-along_far)/gap)+1);
-    if count<n then return -1; end if;
-    return count*row_count;
+    if layout.counts[1]<n then return -1; end if;
+    return layout.counts[1]*row_count;
   end if;
-  span := along_size-along_near-along_far;
   for i in 1..n loop
-    count := greatest(0,floor(span/steps[i])+1);
+    count := layout.counts[i];
     if count=0 and (kind<>'single' or chosen_rows is not null or area ? 'clearancesCm') then return -1; end if;
     if kind='alternating' then candidates := candidates+count*(floor((row_count-i)/n)+1);
     else candidates := candidates+count*row_count; end if;
@@ -259,11 +279,14 @@ begin
 exception when invalid_text_representation or numeric_value_out_of_range then return -1;
 end; $$;
 
--- The plants of a rows area, one entry per crop of its pattern.
-create function private.pattern_entries(area jsonb) returns jsonb
+-- Whether two rectangles { xCm, yCm, widthCm, lengthCm } share some area;
+-- touching edges do not.
+create function private.overlaps(a jsonb, b jsonb) returns boolean
 language sql immutable set search_path = '' as $$
-  select case when area#>>'{pattern,kind}' = 'single' then jsonb_build_array(area->'pattern')
-    else coalesce(area#>'{pattern,entries}', '[]'::jsonb) end
+  select (a->>'xCm')::numeric < (b->>'xCm')::numeric + (b->>'widthCm')::numeric
+    and (a->>'xCm')::numeric + (a->>'widthCm')::numeric > (b->>'xCm')::numeric
+    and (a->>'yCm')::numeric < (b->>'yCm')::numeric + (b->>'lengthCm')::numeric
+    and (a->>'yCm')::numeric + (a->>'lengthCm')::numeric > (b->>'yCm')::numeric
 $$;
 
 -- Area plans of every bed. A bed without a plan is valid, also one whose plan an earlier
@@ -310,11 +333,7 @@ begin
         or (area->>'xCm')::numeric + (area->>'widthCm')::numeric > bed_width
         or (area->>'yCm')::numeric + (area->>'lengthCm')::numeric > bed_length then return false; end if;
       for other in select jsonb_array_elements(plan->'areas') loop
-        if other->>'id' = any(area_ids)
-          and (area->>'xCm')::numeric < (other->>'xCm')::numeric + (other->>'widthCm')::numeric
-          and (area->>'xCm')::numeric + (area->>'widthCm')::numeric > (other->>'xCm')::numeric
-          and (area->>'yCm')::numeric < (other->>'yCm')::numeric + (other->>'lengthCm')::numeric
-          and (area->>'yCm')::numeric + (area->>'lengthCm')::numeric > (other->>'yCm')::numeric then return false; end if;
+        if other->>'id' = any(area_ids) and private.overlaps(area, other) then return false; end if;
       end loop;
       area_ids := array_append(area_ids, area->>'id');
 
@@ -405,10 +424,7 @@ begin
   return not exists (
     select 1 from jsonb_array_elements(beds) with ordinality a(bed, n)
     join jsonb_array_elements(beds) with ordinality b(bed, n) on a.n < b.n
-    where (a.bed->>'xCm')::numeric < (b.bed->>'xCm')::numeric + (b.bed->>'widthCm')::numeric
-      and (a.bed->>'xCm')::numeric + (a.bed->>'widthCm')::numeric > (b.bed->>'xCm')::numeric
-      and (a.bed->>'yCm')::numeric < (b.bed->>'yCm')::numeric + (b.bed->>'lengthCm')::numeric
-      and (a.bed->>'yCm')::numeric + (a.bed->>'lengthCm')::numeric > (b.bed->>'yCm')::numeric
+    where private.overlaps(a.bed, b.bed)
   );
 end;
 $$;
@@ -423,6 +439,7 @@ declare
   y_cm numeric;
   size_cm numeric;
   height_cm numeric;
+  footprint jsonb;
 begin
   if bins is null then return true; end if;
   if jsonb_typeof(bins) is distinct from 'array' then return false; end if;
@@ -454,18 +471,12 @@ begin
       or greatest(abs(x_cm), abs(y_cm), abs(x_cm + size_cm), abs(y_cm + size_cm)) > 9007199254740991 then
       return false;
     end if;
+    footprint := jsonb_build_object('id',bin->'id','xCm',x_cm,'yCm',y_cm,'widthCm',size_cm,'lengthCm',size_cm);
     if exists (
-      select 1
-      from jsonb_array_elements(occupied) item
-      where item->>'id' = bin->>'id' or (
-        x_cm < (item->>'xCm')::numeric + (item->>'widthCm')::numeric
-        and x_cm + size_cm > (item->>'xCm')::numeric
-        and y_cm < (item->>'yCm')::numeric + (item->>'lengthCm')::numeric
-        and y_cm + size_cm > (item->>'yCm')::numeric
-      )
+      select 1 from jsonb_array_elements(occupied) item
+      where item->>'id' = bin->>'id' or private.overlaps(footprint, item)
     ) then return false; end if;
-    occupied := occupied || jsonb_build_array(jsonb_build_object(
-      'id',bin->'id','xCm',x_cm,'yCm',y_cm,'widthCm',size_cm,'lengthCm',size_cm));
+    occupied := occupied || jsonb_build_array(footprint);
   end loop;
   return true;
 end;
@@ -565,8 +576,11 @@ end;
 $$;
 
 -- The seedbed lines frozen into a sowing or transplant activity, checked
--- against the draft they come from.
-create function private.valid_seedbed_plan(entries jsonb, draft jsonb, activity_type text, scope_bed text) returns boolean
+-- against the draft they come from. A sowing's buffer is the draft's manual
+-- seeds for its crop, except in a dated batch, which supplies its own.
+create function private.valid_seedbed_plan(
+  entries jsonb, draft jsonb, activity_type text, scope_bed text, dated_batch boolean
+) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare
   line jsonb;
@@ -593,7 +607,7 @@ begin
     if activity_type = 'seedbed_sowing' then
       if seen_lines @> jsonb_build_array(crop) then return false; end if;
       seen_lines := seen_lines || jsonb_build_array(crop);
-      if buffer <> coalesce((
+      if not dated_batch and buffer <> coalesce((
         select (entry->>'seeds')::numeric from jsonb_array_elements(draft#>'{seedbed,manual}') entry
         where private.seedbed_crop_key(entry->'crop') = crop
       ),0) then return false; end if;
@@ -696,42 +710,11 @@ create function private.transplant_positions(area jsonb) returns table(position_
 language plpgsql immutable set search_path = '' as $$
 declare
   pattern jsonb := area->'pattern'; kind text := pattern->>'kind';
-  entries jsonb; steps numeric[];
-  counts integer[] := '{}';
-  minimum numeric; along_size numeric; along_near numeric; along_far numeric; across_span numeric;
-  rows integer; n integer; row_no integer; column_no integer; component integer;
-  gap numeric;
+  entries jsonb := private.pattern_entries(area); n integer := jsonb_array_length(entries);
+  counts integer[]; rows integer; row_no integer; column_no integer; component integer;
 begin
   if coalesce(private.pattern_row_candidates(area),0) not between 1 and 20000 then return; end if;
-  entries := case when kind='single' then jsonb_build_array(pattern) else pattern->'entries' end;
-  n := jsonb_array_length(entries);
-  select max(coalesce((e#>>'{crop,borderDistanceCm}')::numeric,15)),
-    array_agg(ceil((e->>'plantSpacingCm')::numeric/5)*5 order by ord)
-    into minimum,steps from jsonb_array_elements(entries) with ordinality as x(e,ord);
-  if area->>'rowDirection'='width' then
-    along_size := (area->>'widthCm')::numeric;
-    along_near := coalesce((area#>>'{clearancesCm,left}')::numeric,minimum);
-    along_far := coalesce((area#>>'{clearancesCm,right}')::numeric,minimum);
-    across_span := (area->>'lengthCm')::numeric
-      - coalesce((area#>>'{clearancesCm,top}')::numeric,minimum)
-      - coalesce((area#>>'{clearancesCm,bottom}')::numeric,minimum);
-  else
-    along_size := (area->>'lengthCm')::numeric;
-    along_near := coalesce((area#>>'{clearancesCm,top}')::numeric,minimum);
-    along_far := coalesce((area#>>'{clearancesCm,bottom}')::numeric,minimum);
-    across_span := (area->>'widthCm')::numeric
-      - coalesce((area#>>'{clearancesCm,left}')::numeric,minimum)
-      - coalesce((area#>>'{clearancesCm,right}')::numeric,minimum);
-  end if;
-  rows := coalesce((area->>'rowCount')::integer,
-    greatest(0,floor(across_span/(ceil((area->>'rowSpacingCm')::numeric/5)*5))+1)::integer);
-  if kind='in-row' then
-    select max(step) into gap from unnest(steps) step;
-    counts := array[floor((along_size-along_near-along_far)/gap)::integer+1];
-  else
-    select array_agg(floor((along_size-along_near-along_far)/step)::integer+1 order by ord)
-      into counts from unnest(steps) with ordinality as s(step,ord);
-  end if;
+  select layout.row_count, layout.counts into rows, counts from private.pattern_layout(area) layout;
   for row_no in 0..rows-1 loop
     if kind='in-row' then
       for column_no in 0..counts[1]-1 loop

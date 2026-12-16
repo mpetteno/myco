@@ -565,6 +565,18 @@ begin
 end;
 $$;
 
+-- A seed mixture has 1 to 50 components (the app's MAX_MIXTURE_COMPONENTS)
+-- whose percentages by weight total 100, to within rounding.
+create function private.valid_mixture_size(p_count bigint) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_count between 1 and 50
+$$;
+
+create function private.valid_mixture_total(p_total numeric) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(abs(p_total - 100) <= 0.000001, false)
+$$;
+
 -- Checked at commit, so a mixture and its components can be written in any order.
 create function private.check_mixture_total() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -582,7 +594,7 @@ begin
     continue when not exists (select 1 from public.seed_mixtures where id = mixture);
     select sum(weight_percent), count(*) into total, component_count
     from public.seed_mixture_components where mixture_id = mixture;
-    if component_count not between 1 and 50 or total is null or abs(total - 100) > 0.000001 then
+    if not private.valid_mixture_size(component_count) or not private.valid_mixture_total(total) then
       raise exception 'Mixture percentages by weight must total 100%%' using errcode = '23514';
     end if;
   end loop;
@@ -811,6 +823,19 @@ begin
 end;
 $$;
 
+-- Whether a crop, or one of its cultivars, may be sown as a living mulch: a
+-- cultivar's own setting, else its crop's. Ids come as text, as layers name
+-- them; an unknown id is not eligible.
+create function private.living_mulch_eligible(p_crop_id text, p_cultivar_id text) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce((
+    select case when p_cultivar_id is null then p.living_mulch_enabled
+      else coalesce(c.living_mulch_enabled, p.living_mulch_enabled) end
+    from public.plant_types p
+    left join public.plant_cultivars c on c.plant_type_id = p.id and c.id::text = p_cultivar_id
+    where p.id::text = p_crop_id and (p_cultivar_id is null or c.id is not null)), false)
+$$;
+
 -- Foreign keys refuse a category that materials still use. The living
 -- category also stays while any plant is enabled as living mulch.
 create function public.delete_mulch_category(p_entry_id uuid, p_expected_version bigint) returns void
@@ -818,9 +843,9 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('mulch_categories', p_entry_id, p_expected_version);
   if exists (select 1 from public.mulch_categories where id = p_entry_id and code = 'living') and (
-    exists (select 1 from public.plant_types where living_mulch_enabled)
-    or exists (select 1 from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
-      where coalesce(c.living_mulch_enabled, p.living_mulch_enabled))) then
+    exists (select 1 from public.plant_types p where private.living_mulch_eligible(p.id::text, null))
+    or exists (select 1 from public.plant_cultivars c
+      where private.living_mulch_eligible(c.plant_type_id::text, c.id::text))) then
     raise exception 'Category is used by enabled living-mulch plants' using errcode = '23503';
   end if;
   delete from public.mulch_categories where id = p_entry_id;
@@ -952,7 +977,7 @@ begin
     or jsonb_typeof(p_components) is distinct from 'array' then
     raise exception 'Invalid seed mixture' using errcode = '23514';
   end if;
-  if jsonb_array_length(p_components) not between 1 and 50 then
+  if not private.valid_mixture_size(jsonb_array_length(p_components)) then
     raise exception 'Use 1 to 50 components' using errcode = '23514';
   end if;
   for item in select jsonb_array_elements(p_components) loop
@@ -963,7 +988,7 @@ begin
       raise exception 'Invalid mixture component' using errcode = '23514';
     end if;
   end loop;
-  if abs((select sum((value->>'weight_percent')::numeric) from jsonb_array_elements(p_components)) - 100) > 0.000001 then
+  if not private.valid_mixture_total((select sum((value->>'weight_percent')::numeric) from jsonb_array_elements(p_components))) then
     raise exception 'Mixture percentages must total 100%%' using errcode = '23514';
   end if;
   if p_mixture_id is null then

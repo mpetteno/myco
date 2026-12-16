@@ -360,7 +360,7 @@ language plpgsql set search_path = '' as $$
 declare
   latest public.garden_records;
   base jsonb; target jsonb; raw_draft jsonb; item jsonb; changes jsonb; seedbed jsonb; batch jsonb; batch_size integer;
-  sowing_batch uuid; seedbed_document jsonb;
+  sowing_batch uuid;
   bed jsonb; item_area_number integer; item_bed text; item_area text; item_type text; planned date;
   ids uuid[] := '{}'; new_id uuid;
   cut jsonb; sowing public.garden_activities; material jsonb; target_area jsonb; next_crop_date date;
@@ -458,19 +458,11 @@ begin
     end if;
 
     if item_type in ('seedbed_sowing','transplant') then
-      seedbed_document := raw_draft;
-      if sowing_batch is not null then
-        if jsonb_typeof(seedbed) is distinct from 'array' or jsonb_array_length(seedbed)<>1 then
-          raise exception 'Choose one crop for this sowing date' using errcode='P4502';
-        end if;
-        -- A dated batch supplies its own seed quantity; the plan is still checked
-        -- for crop, destination, whole-number counts and the line total.
-        seedbed_document := jsonb_set(raw_draft,'{seedbed}',
-          coalesce(raw_draft->'seedbed','{"links":[]}'::jsonb) ||
-          jsonb_build_object('manual',jsonb_build_array(jsonb_build_object(
-            'crop',seedbed#>'{0,crop}','seeds',seedbed#>'{0,buffer}'))));
+      if sowing_batch is not null
+        and (jsonb_typeof(seedbed) is distinct from 'array' or jsonb_array_length(seedbed)<>1) then
+        raise exception 'Choose one crop for this sowing date' using errcode='P4502';
       end if;
-      if not private.valid_seedbed_plan(seedbed,seedbed_document,item_type,item_bed) or exists (
+      if not private.valid_seedbed_plan(seedbed,raw_draft,item_type,item_bed,sowing_batch is not null) or exists (
         select 1 from jsonb_array_elements(seedbed) line cross join lateral jsonb_array_elements(line->'sources') source
           where item_area is not null and source->>'areaId'<>item_area
       ) then raise exception 'Review the seedbed quantities and destinations' using errcode='P4502'; end if;
