@@ -290,8 +290,9 @@ begin
     'occurredOn', p_occurred_on, 'kind', p_outcome);
   request_hash := private.request_hash(jsonb_build_array('plant-outcome', outcome, p_bed_id, p_groups, btrim(p_title),
     btrim(coalesce(p_notes, ''))));
-  select * into saved from public.garden_records where id = p_record_id and garden_id = garden.id;
+  select * into saved from public.garden_records where id = p_record_id;
   if found then
+    if saved.garden_id <> garden.id then raise exception 'Record unavailable' using errcode = '42501'; end if;
     if private.replayed(p_record_id, request_hash, saved.last_request_id, saved.last_request_actor,
       saved.last_request_hash) then return saved; end if;
     raise exception 'Record changed' using errcode = '40001';
@@ -382,8 +383,9 @@ begin
   end if;
   request_hash := private.request_hash(jsonb_build_array('composters', p_seen_record_id, p_seen_record_version,
     btrim(p_title), btrim(coalesce(p_notes, '')), p_composters));
-  select * into saved from public.garden_records where id = p_record_id and garden_id = garden.id;
+  select * into saved from public.garden_records where id = p_record_id;
   if found then
+    if saved.garden_id <> garden.id then raise exception 'Record unavailable' using errcode = '42501'; end if;
     if private.replayed(p_record_id, request_hash, saved.last_request_id, saved.last_request_actor,
       saved.last_request_hash) then return saved; end if;
     raise exception 'Record changed' using errcode = '40001';
@@ -432,7 +434,8 @@ begin
   end if;
   request_hash := private.request_hash(jsonb_build_array('reading', p_composter_id, p_seen_record_id,
     p_seen_record_version, p_expected_reading_id, p_percent, p_day));
-  select * into reading from public.garden_composter_readings where id=p_request_id and garden_id=garden.id;
+  select * into reading from public.garden_composter_readings where id=p_request_id;
+  if reading.garden_id <> garden.id then raise exception 'Reading unavailable' using errcode='42501'; end if;
   if private.replayed(p_request_id, request_hash, reading.id, reading.actor_id, reading.request_hash) then
     return reading;
   end if;
