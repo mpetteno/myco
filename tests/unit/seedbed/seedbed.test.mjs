@@ -8,7 +8,7 @@ const seedbed = await loadModule('tests/unit/seedbed/seedbed-modules.ts', 'seedb
 after(cleanupModules);
 
 const plant = { id: 'tomato', name: 'Tomato', typeVersion: 1 };
-const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'tomato' };
+const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'tomato', transplantOnly: true };
 
 // Reference data in which the tomato's seedlings survive at `percent`.
 const survivingAt = (percent) => ({

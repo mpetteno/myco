@@ -59,6 +59,7 @@ const seedbed = {
 };
 
 const plant = { id: 'type-a', name: 'Type A', typeVersion: 1 };
+const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a', transplantOnly: true };
 
 const cases = [
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],
@@ -120,14 +121,38 @@ const cases = [
   ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ plant, seeds: n }] })],
   [
     'the name of a crop in the seedbed',
-    'MAX_SEEDBED_TEXT_LENGTH',
+    'MAX_ID_LENGTH',
     seedbed,
     (n) => ({ links: [], manual: [{ plant: { ...plant, name: text(n) }, seeds: 1 }] }),
+    'red: a seedbed plant is limited like a plant snapshot (Stage 4)',
+  ],
+  [
+    'the name of a cultivar in the seedbed',
+    'MAX_NAME_LENGTH',
+    seedbed,
+    (n) => ({
+      links: [],
+      manual: [{ plant: { ...plant, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
+    }),
+    'red: a seedbed plant is limited like a plant snapshot (Stage 4)',
+  ],
+  [
+    'the bed of a seedbed link',
+    'MAX_ID_LENGTH',
+    seedbed,
+    (n) => ({ links: [{ ...link, bedId: text(n) }], manual: [] }),
+    'red: a seedbed link names a bed and an area like a layout (Stage 4)',
+  ],
+  [
+    'the crop of a seedbed link',
+    'MAX_SEEDBED_TEXT_LENGTH',
+    seedbed,
+    (n) => ({ links: [{ ...link, cropKey: text(n) }], manual: [] }),
   ],
 ];
 
-for (const [what, constant, side, build] of cases)
-  test(`client and database agree on ${what}`, async () => {
+for (const [what, constant, side, build, todo] of cases)
+  test(`client and database agree on ${what}`, { todo }, async () => {
     const limit = model[constant];
     assert.ok(Number.isSafeInteger(limit) && limit > 0, `${constant} is exported as a whole number`);
     for (const [value, accepted] of [

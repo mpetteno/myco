@@ -376,7 +376,7 @@ test('completing an activity after its area changed under it is refused and leav
 const transplantDraft = async () => {
   const { pattern, ...bounds } = cropArea;
   const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
-  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.plant.id }];
+  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.plant.id, transplantOnly: true }];
   const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 6 };
   const seedbedPlan = [{ plant: pattern.plant, planned: 6, buffer: 0, sources: [source] }];
@@ -414,6 +414,27 @@ test('a transplant batch without whole seedling counts, positions or a seedling 
     0,
   );
 });
+
+test(
+  'a seedbed line naming its source bed with more characters than a bed name has cannot be scheduled',
+  { todo: 'red: plan source bed names are limited (Stage 4)' },
+  async () => {
+    const { pattern, ...bounds } = cropArea;
+    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
+    const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.plant.id, transplantOnly: true }];
+    const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
+    const batch = { positions: ['0:0:0'], cropKey: pattern.plant.id, source: 'external', seedbedCount: 0 };
+    const scheduleFrom = async (bedName) => {
+      const source = { bedId: bed.id, areaId: cropArea.id, bedName, areaNumber: 1, count: 6 };
+      const seedbedPlan = [{ plant: pattern.plant, planned: 6, buffer: 0, sources: [source] }];
+      return schedule(draft, await review(draft), [
+        work('transplant', plantingDate, { ...areaScope, seedbedPlan, transplantBatch: batch }),
+      ]);
+    };
+    await rejectsWith(scheduleFrom('x'.repeat(101)), 'P4502');
+    assert.equal((await scheduleFrom('x'.repeat(100))).length, 1);
+  },
+);
 
 test('a transplant cannot be completed without its planted positions or with a broken seedling count', async () => {
   const { garden, batch, scheduleBatch } = await transplantDraft();
@@ -478,7 +499,7 @@ test('the rest of a partly transplanted area cannot be scheduled with a differen
     '',
     [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
   ]);
-  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: batch.cropKey }];
+  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: batch.cropKey, transplantOnly: true }];
   const wider = await save(garden, layout([{ ...cropArea, rowSpacingCm: 50 }], { seedbed: { links, manual: [] } }));
   await rejectsWith(
     schedule(wider, await review(wider), [
@@ -580,7 +601,7 @@ test('direct seedbed recording rolls back missing stock and invalid quantities b
     garden,
     layout([cropArea, neighbour], {
       seedbed: {
-        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }],
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
         manual: [],
       },
     }),
@@ -660,7 +681,7 @@ test('the seedbed ledger and scoped transplant advance together', async () => {
     garden,
     layout([cropArea, neighbour], {
       seedbed: {
-        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }],
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
         manual: [],
       },
     }),
@@ -806,7 +827,7 @@ test('a calendar batch keeps its identity when its positions and seedling split 
     garden,
     layout([cropArea, neighbour], {
       seedbed: {
-        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }],
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
         manual: [],
       },
     }),
@@ -1037,7 +1058,7 @@ test('seedbed position completion is atomic and different crops retain distinct 
     garden,
     layout([area, neighbour], {
       seedbed: {
-        links: [a, b].map((plant) => ({ bedId: bed.id, areaId: area.id, cropKey: plant.id })),
+        links: [a, b].map((plant) => ({ bedId: bed.id, areaId: area.id, cropKey: plant.id, transplantOnly: true })),
         manual: [],
       },
     }),
@@ -1144,7 +1165,10 @@ test('saving crop removal in a draft preserves scheduled work and the recorded s
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
-      seedbed: { links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }], manual: [{ plant, seeds: 2 }] },
+      seedbed: {
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+        manual: [{ plant, seeds: 2 }],
+      },
     }),
   );
   const info = await review(draft);
@@ -1186,7 +1210,7 @@ test('cancelling scheduled sowing or transplanting leaves the other activity sch
   const draft = await save(
     garden,
     layout([neighbour, cropArea], {
-      seedbed: { links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }], manual: [] },
+      seedbed: { links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }], manual: [] },
     }),
   );
   const lines = [{ plant, planned: 4, buffer: 0, sources: [source] }];
@@ -1218,7 +1242,7 @@ test('unplan releases just the matching draft activity and permits rescheduling 
   const draft = await save(
     garden,
     layout([neighbour, cropArea], {
-      seedbed: { links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }], manual: [] },
+      seedbed: { links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }], manual: [] },
     }),
   );
   const lines = [{ plant, planned: 4, buffer: 0, sources: [source] }];
@@ -1271,7 +1295,10 @@ test('a saved draft can drop the transplant area and schedule the sowing seeds w
   const draft = await save(
     garden,
     layout([cropArea], {
-      seedbed: { links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id }], manual: [{ plant, seeds: 2 }] },
+      seedbed: {
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+        manual: [{ plant, seeds: 2 }],
+      },
     }),
   );
   const updated = await save(
@@ -1297,7 +1324,7 @@ test('a saved draft can drop the transplant area and schedule the sowing seeds w
 test('a saved transplant-only link still accepts independent transplant work', async () => {
   const garden = await createGarden();
   const plant = cropArea.pattern.plant;
-  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: plant.id };
+  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true };
   const draft = await save(garden, layout([cropArea], { seedbed: { links: [link], manual: [{ plant, seeds: 3 }] } }));
   const updated = await save(
     garden,

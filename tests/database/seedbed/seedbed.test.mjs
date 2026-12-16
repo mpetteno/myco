@@ -65,7 +65,7 @@ after(() => db.close());
 
 test('draft seedbeds persist with garden permissions and stay out of scheduled and recorded layouts', async () => {
   const id = crypto.randomUUID();
-  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.plant.id };
+  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.plant.id, transplantOnly: true };
   const plant = { id: link.cropKey, name: cropArea.pattern.plant.name, typeVersion: 1 };
   const draftSeedbed = { links: [link], manual: [{ plant, seeds: 4 }] };
   const document = { ...gardenDocument, seedbed: draftSeedbed };
@@ -125,7 +125,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   const document = {
     ...gardenDocument,
     seedbed: {
-      links: [{ bedId: bed.id, areaId: cropArea.id, cropKey }],
+      links: [{ bedId: bed.id, areaId: cropArea.id, cropKey, transplantOnly: true }],
       manual: [
         { plant, seeds: 4 },
         { plant: otherCultivar, seeds: 5 },

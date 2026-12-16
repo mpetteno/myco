@@ -249,7 +249,12 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
   const secondBed = { ...bed, id: 'bed-b', name: 'Greens', xCm: 150, areaPlan: patternPlan(secondArea) };
   fixture.garden.beds.push(secondBed);
   fixture.drafts[0].document.beds.push(secondBed);
-  fixture.drafts[0].document.seedbed.links.push({ bedId: secondBed.id, areaId: secondArea.id, cropKey: plant.id });
+  fixture.drafts[0].document.seedbed.links.push({
+    bedId: secondBed.id,
+    areaId: secondArea.id,
+    cropKey: plant.id,
+    transplantOnly: true,
+  });
   fixture.activityProposals.unshift(
     {
       type: 'planting',

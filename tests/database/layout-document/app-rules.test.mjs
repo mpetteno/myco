@@ -87,3 +87,34 @@ test('the app and the database accept the same composters', async () => {
   }
   assert.deepEqual(disagreements, []);
 });
+
+const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'tomato', transplantOnly: true };
+
+// Each case: what it shows, the links, and whether both sides accept them.
+const links = [
+  ['a link for transplanting', [link], true],
+  ['a link the planner also sows', [{ ...link, sowingManagedInPlanner: true }], true],
+  ['links to two crops of one area', [link, { ...link, cropKey: 'basil' }], true],
+  ['a link without the transplanting mark', [{ bedId: 'bed-a', areaId: 'area-a', cropKey: 'tomato' }], false],
+  ['a link not for transplanting', [{ ...link, transplantOnly: false }], false],
+  ['a planner mark written as text', [{ ...link, sowingManagedInPlanner: 'yes' }], false],
+  ['a planner mark set to false', [{ ...link, sowingManagedInPlanner: false }], false],
+  ['the same link twice', [link, { ...link }], false],
+];
+
+test(
+  'the app and the database accept the same seedbed links',
+  { todo: 'red: both link marks are true (Stage 4)' },
+  async () => {
+    const disagreements = [];
+    for (const [what, value, accepted] of links) {
+      const seedbed = { links: value, manual: [] };
+      const answers = {
+        app: app.validDraftSeedbed(seedbed),
+        database: await server('valid_draft_seedbed($1)', seedbed),
+      };
+      if (answers.app !== accepted || answers.database !== accepted) disagreements.push({ what, accepted, ...answers });
+    }
+    assert.deepEqual(disagreements, []);
+  },
+);
