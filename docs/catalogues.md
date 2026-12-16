@@ -87,9 +87,11 @@ No secret key or role is stored in the frontend, auth metadata or local storage.
 Production's catalogue is the source of truth. Local and dev databases get a
 copy by [catalogue transfer](deployment.md#catalogue-transfer): an administrator
 exports a JSON file from **Catalogue → Data → Export and import** in production
-and imports it in local or dev, where import is enabled. The import replaces all
-catalogue tables at once and keeps production's IDs, so saved snapshots in new
-gardens reference the same entries as production. Administrators, gardens and
+and imports it in local or dev, where import is enabled; a successful import
+turns it off again. The import replaces all catalogue tables at once and keeps
+production's IDs, so saved snapshots in new gardens reference the same entries
+as production. The database's checks stay on, so a file that breaks one is
+refused as a whole. Administrators, gardens and
 accounts are not part of the file. Photo paths are cleared. The file carries
 `formatVersion: 2`, and the import refuses any other version. After an import the
 app loads the catalogue translations again, so names in other languages are the

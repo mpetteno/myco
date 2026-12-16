@@ -168,16 +168,21 @@ Local and dev get a copy through the app, by hand:
    choose **Replace catalogue**.
 
 The import replaces every catalogue table in one transaction and keeps
-production's IDs, so gardens created afterwards reference the same entries as
-production. Gardens and accounts are untouched. Photo paths are cleared because
-photo files are not copied, and the photos of the replaced entries are removed
-by the next photo cleanup. The file holds no personal data.
+production's IDs and versions, so gardens created afterwards reference the same
+entries as production. Gardens and accounts are untouched. Photo paths are
+cleared because photo files are not copied, and the photos of the replaced
+entries are removed by the next photo cleanup. The file holds no personal data.
+The database's own checks stay on during the import: a file with a seed mixture
+that does not total 100%, or a mulch material of the living category, is
+refused as a whole and nothing changes.
 
-Import is off unless `myco_meta.settings.catalogue_import_enabled` is `true`.
-`npm run db:reset` turns it on locally. In dev, run this once in the SQL editor:
+Import is off unless `myco_meta.settings.catalogue_import_enabled` is `true`,
+and a successful import turns it off again; a refused one leaves it on.
+`npm run db:reset` turns it on locally. To import again, locally or in dev
+(with dev's `MYCO_DATABASE_URL`), turn it on first:
 
-```sql
-update myco_meta.settings set value = 'true' where key = 'catalogue_import_enabled';
+```sh
+node scripts/db/migrate.mjs setting catalogue_import_enabled true
 ```
 
 Never turn it on in production, apart from the one-time load when the database
@@ -321,17 +326,18 @@ and it has not been rehearsed.
      migrations, publishes the functions and uploads the frontend built for the
      new project. Until the next steps are done the app has an empty catalogue.
    - Sign up in the production app and make yourself catalogue administrator.
-   - Turn import on, import the file, and **turn import off again**:
+   - Turn import on and import the file. A successful import turns import off
+     by itself; if the import was refused, turn it off by hand:
 
      ```sh
      export MYCO_DATABASE_URL="$PROD_URL"
      node scripts/db/migrate.mjs setting catalogue_import_enabled true
-     # import the file in the app, check the counts, then:
+     # import the file in the app and check the counts; only if it was refused:
      node scripts/db/migrate.mjs setting catalogue_import_enabled false
      ```
 
-   - Check that **Catalogue → Data** offers export only, and run the release
-     smoke checks.
+   - Reload **Catalogue → Data**: it must offer export only. Then run the
+     release smoke checks.
 5. Cultivar and product photos are not in the catalogue file. Upload them
    again in production.
 
