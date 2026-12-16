@@ -5,6 +5,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
+import { StatusText } from '@/shared/ui/StatusText';
 
 /** The parts of the notes screen, drawn by GardenNotes and placed by the phone page. */
 export type NotesParts = {
@@ -51,11 +52,7 @@ export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
             <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>
-            {notes.saved && (
-              <p role="status" className="text-sm">
-                {t('phone.noteSaved')}
-              </p>
-            )}
+            {notes.saved && <StatusText>{t('phone.noteSaved')}</StatusText>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={filters.openSheet}>
                 {filters.count ? t('phone.activeFilters', { count: filters.count }) : t('workspace.filters')}

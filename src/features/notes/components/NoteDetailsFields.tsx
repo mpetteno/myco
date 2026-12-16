@@ -5,6 +5,7 @@ import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
+import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { NoteLocationField } from './NoteLocationField';
@@ -24,7 +25,7 @@ export function NoteDetailsFields({ draft, garden, pending }: Props) {
     <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
       {garden.locationsUnavailable && (
         <div className="space-y-2 text-sm">
-          <p role="status">{t('phone.locationsUnavailable')}</p>
+          <StatusText>{t('phone.locationsUnavailable')}</StatusText>
           <Button type="button" variant="secondary" disabled={pending} onClick={garden.onRetryLocations}>
             {t('phone.refreshLocations')}
           </Button>

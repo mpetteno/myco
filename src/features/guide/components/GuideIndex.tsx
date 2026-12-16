@@ -2,6 +2,7 @@ import type { GuideSearch } from '@/features/guide/types/guideSearch';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { GuideTopicList } from './GuideTopicList';
@@ -49,9 +50,7 @@ export function GuideIndex({ search, phone }: Props) {
             {t('guide.clear')}
           </Button>
         )}
-        <p role="status" className="text-sm text-stone-600 empty:sr-only dark:text-stone-400">
-          {search.terms.length > 0 && matchStatus(search.topics.length, t)}
-        </p>
+        <StatusText>{search.terms.length > 0 && matchStatus(search.topics.length, t)}</StatusText>
       </div>
       {!phone && (
         <div
@@ -69,11 +68,12 @@ export function GuideIndex({ search, phone }: Props) {
 function GuideIndexToggle({ search: { indexOpen, setIndexOpen } }: { search: GuideSearch }) {
   const { t } = useI18n();
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      width="auto"
       aria-expanded={indexOpen}
       aria-controls="guide-topic-list"
-      className="flex min-h-12 max-w-[48%] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-stone-300 px-2.5 text-left text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 md:hidden dark:border-stone-700 dark:hover:bg-stone-800"
+      className="flex max-w-[48%] items-center gap-1 text-left md:hidden"
       onClick={() => setIndexOpen(!indexOpen)}
     >
       {t('guide.index')}
@@ -89,7 +89,7 @@ function GuideIndexToggle({ search: { indexOpen, setIndexOpen } }: { search: Gui
       >
         <path d="m4 6 4 4 4-4" />
       </svg>
-    </button>
+    </Button>
   );
 }
 
