@@ -1,6 +1,7 @@
 export * from '@/domain/fieldLimits';
 export { MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, validateWork } from '@/domain/activities/taskWork';
 export { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
+export { validateGarden } from '@/domain/gardens/gardenDocument';
 export { MAX_AREAS, MAX_SOWING_DENSITY } from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 export { MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
