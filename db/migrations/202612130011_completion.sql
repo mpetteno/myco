@@ -45,8 +45,8 @@ begin
   if jsonb_array_length(layers)>=8 then
     raise exception 'Make room for another mulch layer' using errcode='P4517';
   end if;
-  return private.change('crop',activity.bed_id,activity.area_id,sowing_change->'after',null,bounds)
-    || private.change('mulch',activity.bed_id,activity.area_id,layers,
+  return private.single_change('crop',activity.bed_id,activity.area_id,sowing_change->'after',null,bounds)
+    || private.single_change('mulch',activity.bed_id,activity.area_id,layers,
       layers || jsonb_build_array(jsonb_build_object('id',activity.id,'material',activity.green_manure_cut->'material')),bounds);
 end;
 $$;
@@ -71,7 +71,7 @@ begin
     changes := private.green_manure_cut_changes(activity, scene, p_completed_date);
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
-    planned_date, last_request_id, last_request_actor, source_draft_id, source_draft_version)
+    activity_planned_date, last_request_id, last_request_actor, source_draft_id, source_draft_version)
   values (gen_random_uuid(), garden.id, p_completed_date, activity.title, p_notes,
     private.apply_changes(scene, changes), (select auth.uid()),
     case when activity.bed_id is null then 'layout' else 'bed' end, activity.bed_id,
@@ -234,8 +234,8 @@ $$;
 -- at once. See private.schedule_activities for the row and
 -- complete_garden_activity for `p_actual`.
 create function public.record_garden_activity(
-  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_row jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb
+  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_request_id uuid, p_activity jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb
 ) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -243,13 +243,13 @@ declare
   hash text; ids uuid[]; result jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_base_version is null
-    or p_confirmed is distinct from true or jsonb_typeof(p_row) is distinct from 'object'
+  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_seen_record_version is null
+    or p_confirmed is distinct from true or jsonb_typeof(p_activity) is distinct from 'object'
     or p_completed_date is null or length(coalesce(p_notes, '')) > 2000 then
     raise exception 'Review and confirm the completed activity' using errcode = '22023';
   end if;
-  hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_base_id, p_base_version,
-    p_row, p_completed_date, btrim(coalesce(p_notes, '')), p_actual));
+  hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_seen_record_id, p_seen_record_version,
+    p_activity, p_completed_date, btrim(coalesce(p_notes, '')), p_actual));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
   if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     select * into strict activity from public.garden_activities where garden_id = garden.id and id = receipt.activity_ids[1];
@@ -262,8 +262,8 @@ begin
 
   -- The scheduling step gets a request id of its own, so that the completion
   -- below is the one request this activity remembers.
-  ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_base_id, p_base_version,
-    gen_random_uuid(), jsonb_build_array(jsonb_set(p_row, '{plannedDate}', to_jsonb(p_completed_date))));
+  ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_seen_record_id, p_seen_record_version,
+    gen_random_uuid(), jsonb_build_array(jsonb_set(p_activity, '{plannedDate}', to_jsonb(p_completed_date))));
   select * into strict activity from public.garden_activities where id = ids[1];
   result := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
     p_completed_date, p_time_zone, p_notes, p_confirmed, p_actual);

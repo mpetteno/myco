@@ -13,7 +13,7 @@ import type { SeedbedGroup, SeedbedPlant } from './seedbed';
 
 export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
 
-export type SeedbedAdjustment = 'loss' | 'discard';
+export type SeedbedAdjustment = 'seedbed_loss' | 'seedbed_discard';
 
 type AreaContribution = SeedbedGroup['sources'][number];
 

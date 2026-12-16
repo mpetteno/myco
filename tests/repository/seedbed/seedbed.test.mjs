@@ -22,7 +22,7 @@ const event = (order) => ({
   changes: [],
 });
 
-const adjustment = { kind: 'loss', date: '2026-03-05', cropKey: 'tomato', count: 2, title: 'Loss', notes: '' };
+const adjustment = { kind: 'seedbed_loss', date: '2026-03-05', cropKey: 'tomato', count: 2, title: 'Loss', notes: '' };
 
 test('the seedbed is read page after page from the last event order seen', async () => {
   const first = Array.from({ length: pageSize }, (_, index) => event(index + 1));

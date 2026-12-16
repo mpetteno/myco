@@ -353,8 +353,8 @@ $$;
 -- areaId? } plus what its type needs: seedbedPlan, sowingBatchId,
 -- transplantBatch, greenManureSowing, greenManureCut.
 create function private.schedule_activities(
-  garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_rows jsonb
+  garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_request_id uuid, p_activities jsonb
 ) returns uuid[]
 language plpgsql set search_path = '' as $$
 declare
@@ -368,9 +368,9 @@ declare
 begin
   target := private.draft_scene(garden,p_draft_id,p_version);
   select document into raw_draft from public.garden_drafts where id=p_draft_id;
-  latest := private.seen_record(garden, p_base_id, p_base_version, p_today);
+  latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, p_today);
   base := coalesce(latest.scene,private.empty_scene(garden));
-  for item in select value from jsonb_array_elements(p_rows) loop
+  for item in select value from jsonb_array_elements(p_activities) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
     planned := (item->>'plannedDate')::date;
     if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
@@ -447,7 +447,7 @@ begin
       end if;
       cut := jsonb_strip_nulls(jsonb_build_object('profile',cut->>'profile','sowingId',sowing.id,
         'nextCropDate',next_crop_date,'material',material));
-      changes := private.change('green-manure-cut',item_bed,item_area,null,null);
+      changes := private.single_change('green-manure-cut',item_bed,item_area,null,null);
     else
       changes := private.scene_changes(base,target,item_type,item_bed,item_area);
     end if;
@@ -542,25 +542,25 @@ end;
 $$;
 
 create function public.schedule_garden_activities(
-  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_rows jsonb
+  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_request_id uuid, p_activities jsonb
 ) returns setof public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; receipt public.garden_activity_receipts; hash text; ids uuid[];
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_base_version is null
-    or jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) = 0 then
+  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_seen_record_version is null
+    or jsonb_typeof(p_activities) is distinct from 'array' or jsonb_array_length(p_activities) = 0 then
     raise exception 'Choose activities to schedule' using errcode = '22023';
   end if;
-  hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_base_id, p_base_version, p_rows));
+  hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_seen_record_id, p_seen_record_version, p_activities));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
   if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     ids := receipt.activity_ids;
   else
-    ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_base_id,
-      p_base_version, p_request_id, p_rows);
+    ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_seen_record_id,
+      p_seen_record_version, p_request_id, p_activities);
     insert into public.garden_activity_receipts(garden_id, request_id, actor_id, request_hash, activity_ids)
     values (garden.id, p_request_id, (select auth.uid()), hash, ids);
   end if;
@@ -705,7 +705,7 @@ create function private.draft_version_recorded(p_garden_id uuid, p_draft_id uuid
 language sql stable set search_path = '' as $$
   select exists (select 1 from public.garden_records
     where garden_id = p_garden_id and source_draft_id = p_draft_id and source_draft_version = p_version
-      and kind = 'layout' and planned_date is null and deleted_at is null)
+      and kind = 'layout' and activity_planned_date is null and deleted_at is null)
 $$;
 
 -- Saves the planner's rows of a draft whole, for the draft version the planner

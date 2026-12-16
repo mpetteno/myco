@@ -194,7 +194,7 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
   if p_garden_id is null or p_expected_version is null or p_expected_version < 1 then
-    raise exception 'A garden and expected revision are required' using errcode = '22023';
+    raise exception 'A garden and expected version are required' using errcode = '22023';
   end if;
   select owner_id, version into garden_owner, garden_version
   from public.gardens where id = p_garden_id for update;
@@ -204,7 +204,7 @@ begin
     raise exception 'Only the garden owner can delete this garden' using errcode = '42501';
   end if;
   if garden_version <> p_expected_version then
-    raise exception 'Garden revision changed' using errcode = '40001';
+    raise exception 'Garden version changed' using errcode = '40001';
   end if;
   delete from public.gardens where id = p_garden_id;
 end;

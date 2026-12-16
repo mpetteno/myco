@@ -30,13 +30,13 @@ type RecordRow = {
   deleted_at?: string | null;
   kind: 'layout' | 'bed';
   bed_id: string | null;
-  planned_date: string | null;
+  activity_planned_date: string | null;
   layout_only?: boolean;
   plant_outcome?: unknown;
 };
 
 const columns =
-  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,planned_date,version,updated_at,layout_only,plant_outcome,scene';
+  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,activity_planned_date,version,updated_at,layout_only,plant_outcome,scene';
 
 /** A record row carries the whole garden as it stood after the record: its scene. */
 export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
@@ -107,7 +107,7 @@ const eventFromRow = (row: RecordRow): GardenEvent => ({
   kind: row.kind,
   status: 'completed',
   bedId: row.bed_id ?? undefined,
-  plannedDate: row.planned_date ?? undefined,
+  plannedDate: row.activity_planned_date ?? undefined,
   ...(row.layout_only ? { layoutOnly: true } : {}),
   ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome) } : {}),
 });

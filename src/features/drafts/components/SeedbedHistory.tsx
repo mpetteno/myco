@@ -1,5 +1,4 @@
 import { activityTypeLabels } from '@/domain/activities/workModel';
-import type { ActivityType } from '@/domain/activities/workModel';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
@@ -10,14 +9,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { HistoryLoad } from './HistoryLoad';
 import { RecentRecords } from './RecentRecords';
-
-// The activity each kind of seedbed record is listed as.
-const seedbedActivityTypes = {
-  seedbed_sowing: 'seedbed_sowing',
-  transplant: 'transplant',
-  loss: 'seedbed_loss',
-  discard: 'seedbed_discard',
-} as const satisfies Record<SeedbedEvent['kind'], ActivityType>;
 
 type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: HistoryRefresh };
 
@@ -63,14 +54,15 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
         <RecentRecords
           items={events}
           empty={t('draftHistory.noSeedbedWork')}
-          render={(event) => {
-            const type = seedbedActivityTypes[event.kind];
-            return (
-              <li key={event.id}>
-                <SeedbedEventDetails event={event} heading={`${t(activityTypeLabels[type])} · ${date(event.date)}`} />
-              </li>
-            );
-          }}
+          render={(event) => (
+            // A seedbed record's kind is the activity it is listed as.
+            <li key={event.id}>
+              <SeedbedEventDetails
+                event={event}
+                heading={`${t(activityTypeLabels[event.kind])} · ${date(event.date)}`}
+              />
+            </li>
+          )}
         />
       </section>
     </>

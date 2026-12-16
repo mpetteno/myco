@@ -62,10 +62,10 @@ test('scheduling sends the reviewed draft and base, and the browser’s time zon
     p_draft_id: 'draft-1',
     p_version: 4,
     p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    p_base_id: 'record-7',
-    p_base_version: 2,
+    p_seen_record_id: 'record-7',
+    p_seen_record_version: 2,
     p_request_id: 'request-1',
-    p_rows: [{ title: 'Row' }],
+    p_activities: [{ title: 'Row' }],
   });
 });
 

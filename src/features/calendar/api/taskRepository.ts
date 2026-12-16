@@ -21,7 +21,7 @@ const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_plan,green_manure_sowing,green_manure_cut';
 
 const recordColumns =
-  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
+  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
 
 export function taskFromRow(row: Row): GardenTask {
   return {
@@ -88,7 +88,7 @@ function eventFromRow(row: Row): WorkEvent {
     status: 'completed',
     bedId: optional(row.bed_id),
     bedName: optional(row.bed_name),
-    plannedDate: optional(row.planned_date),
+    plannedDate: optional(row.activity_planned_date),
     deleted: !!row.deleted_at,
     ...(row.layout_only === true ? { layoutOnly: true } : {}),
     ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome) } : {}),

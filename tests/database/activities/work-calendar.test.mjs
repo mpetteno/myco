@@ -284,8 +284,12 @@ test('completing work that changes a bed records it once, for members only, with
   assert.deepEqual(event.scene, scene([layer]));
   assert.equal(
     Number(
-      (await row('select count(*) from public.garden_records where planned_date=$1 and garden_id=$2', [today, garden]))
-        .count,
+      (
+        await row('select count(*) from public.garden_records where activity_planned_date=$1 and garden_id=$2', [
+          today,
+          garden,
+        ])
+      ).count,
     ),
     1,
   );
@@ -298,7 +302,7 @@ test('completing work that changes a bed records it once, for members only, with
   await user(editor);
   const summary = await row('select * from public.garden_record_summaries where id=$1', [done.completion_record_id]);
   assert.equal(summary.bed_name, 'Herbs');
-  assert.equal(summary.planned_date.toISOString().slice(0, 10), today);
+  assert.equal(summary.activity_planned_date.toISOString().slice(0, 10), today);
   assert.equal('scene' in summary, false);
   await user(owner);
 });

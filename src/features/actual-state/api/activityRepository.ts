@@ -179,10 +179,10 @@ export async function scheduleDraftActivities(
     p_draft_id: source.draftId,
     p_version: source.version,
     p_time_zone: browserTimeZone(),
-    p_base_id: review.baseId,
-    p_base_version: review.baseVersion,
+    p_seen_record_id: review.baseId,
+    p_seen_record_version: review.baseVersion,
     p_request_id: requestId,
-    p_rows: activities,
+    p_activities: activities,
   });
   if (error) throw timelineError(error);
   return (data as readonly Row[]).map(task);
@@ -198,10 +198,10 @@ export async function recordDraftActivity(
     p_draft_id: source.draftId,
     p_version: source.version,
     p_time_zone: browserTimeZone(),
-    p_base_id: review.baseId,
-    p_base_version: review.baseVersion,
+    p_seen_record_id: review.baseId,
+    p_seen_record_version: review.baseVersion,
     p_request_id: requestId,
-    p_row: row,
+    p_activity: row,
     p_completed_date: details.date,
     p_notes: details.notes,
     p_confirmed: true,

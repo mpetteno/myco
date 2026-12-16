@@ -23,8 +23,8 @@ create table public.garden_records (
   layout_only boolean not null default false,
   -- Plants picked, harvested or lost, when the record is an outcome.
   plant_outcome jsonb,
-  -- Set when the record completes a scheduled activity.
-  planned_date date,
+  -- The planned date of the activity this record completes; null for any other record.
+  activity_planned_date date,
   source_draft_id uuid references public.garden_drafts(id) on delete set null,
   source_draft_version bigint check (source_draft_version > 0),
   version bigint not null default 1 check (version > 0),
@@ -104,7 +104,7 @@ for each row execute function private.check_record_scene();
 create view public.garden_record_summaries with (security_invoker = true) as
 select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
   r.bed_name,
-  r.title, r.notes, r.layout_only, r.planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
+  r.title, r.notes, r.layout_only, r.activity_planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
   (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
     select jsonb_agg(g - array['positions', 'cropKey'] order by n)
     from jsonb_array_elements(r.plant_outcome->'groups') with ordinality as groups(g, n))) as plant_outcome

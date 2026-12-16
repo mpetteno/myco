@@ -256,27 +256,27 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   assert.equal(stock.record_id, completed.completion_record_id);
   assert.equal(stock.kind, 'transplant');
   const lossRequest = crypto.randomUUID();
-  const loss = await adjust('loss', '2026-03-14', 1, lossRequest);
+  const loss = await adjust('seedbed_loss', '2026-03-14', 1, lossRequest);
   assert.equal(loss.activity_type, 'seedbed_loss');
   assert.equal(loss.status, 'completed');
-  assert.deepEqual(await adjust('loss', '2026-03-14', 1, lossRequest), loss);
-  await rejectsWith(adjust('loss', '2026-03-14', 2, lossRequest), '22023');
-  await adjust('discard', '2026-03-15', 1);
+  assert.deepEqual(await adjust('seedbed_loss', '2026-03-14', 1, lossRequest), loss);
+  await rejectsWith(adjust('seedbed_loss', '2026-03-14', 2, lossRequest), '22023');
+  await adjust('seedbed_discard', '2026-03-15', 1);
   for (const [kind, count, crop, code] of [
     ['sowing', 1, cropKey, 'P4502'],
-    ['loss', 0, cropKey, 'P4502'],
+    ['seedbed_loss', 0, cropKey, 'P4502'],
     // Refused by the whole-number parameter before the function's own check.
-    ['loss', 1.5, cropKey, '22P02'],
-    ['loss', 1, null, 'P4502'],
+    ['seedbed_loss', 1.5, cropKey, '22P02'],
+    ['seedbed_loss', 1, null, 'P4502'],
   ])
     await rejectsWith(adjust(kind, '2026-03-15', count, crypto.randomUUID(), crop), code);
-  await rejectsWith(adjust('loss', '2026-03-15', 1, crypto.randomUUID(), 'never-sown'), 'P4501');
+  await rejectsWith(adjust('seedbed_loss', '2026-03-15', 1, crypto.randomUUID(), 'never-sown'), 'P4501');
   assert.equal(await balance('2026-03-11'), 16);
   assert.equal(await balance('2026-03-12'), 5);
   assert.equal(await balance('2026-03-14'), 4);
   assert.equal(await balance('2026-03-15'), 3);
   assert.equal(await balance('2026-03-15', 'other'), 5);
-  await rejectsWith(adjust('loss', '2026-03-02', 4), 'P4501');
+  await rejectsWith(adjust('seedbed_loss', '2026-03-02', 4), 'P4501');
   assert.equal(await balance('2026-03-15'), 3);
 
   // The seedbed follows the record of the transplant: its date and its deletion.
@@ -306,14 +306,17 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     crypto.randomUUID(),
   ]);
   assert.equal(await balance('2026-03-15'), 14);
-  const competing = await Promise.allSettled([adjust('loss', '2026-03-16', 14), adjust('discard', '2026-03-16', 14)]);
+  const competing = await Promise.allSettled([
+    adjust('seedbed_loss', '2026-03-16', 14),
+    adjust('seedbed_discard', '2026-03-16', 14),
+  ]);
   assert.equal(competing.filter((result) => result.status === 'fulfilled').length, 1);
   assert.equal(competing.find((result) => result.status === 'rejected').reason.code, 'P4501');
   assert.equal(await balance('2026-03-16'), 0);
   await rejectsWith(db.query('update public.garden_seedbed_events set deleted_at=now()'), '42501');
   await db.as(outsider);
   assert.equal(await balance('2026-03-15'), 0);
-  await rejectsWith(adjust('loss', '2026-03-16', 1), '42501');
+  await rejectsWith(adjust('seedbed_loss', '2026-03-16', 1), '42501');
 });
 
 test('recorded outcomes remove occupied positions once and retain harvest weight in shared history', async () => {
@@ -472,7 +475,7 @@ const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 test('a seedbed loss is not dated after today in the time zone the browser sends', async () => {
   await db.as(owner);
   const adjust = (date, zone) =>
-    row(`select * from public.record_garden_seedbed_adjustment($1,$2,'loss',$3,$4,'tomato',1,'Loss','')`, [
+    row(`select * from public.record_garden_seedbed_adjustment($1,$2,'seedbed_loss',$3,$4,'tomato',1,'Loss','')`, [
       garden,
       crypto.randomUUID(),
       date,
@@ -484,7 +487,7 @@ test('a seedbed loss is not dated after today in the time zone the browser sends
 
 test('a seedbed adjustment with a bad title, note or request id is invalid input, apart from bad quantities', async () => {
   await db.as(owner);
-  const adjust = (request, title, notes, kind = 'loss') =>
+  const adjust = (request, title, notes, kind = 'seedbed_loss') =>
     row(`select * from public.record_garden_seedbed_adjustment($1,$2,$3,'2026-03-15','UTC','tomato',1,$4,$5)`, [
       garden,
       request,

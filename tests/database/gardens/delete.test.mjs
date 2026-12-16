@@ -152,7 +152,7 @@ async function fill(id) {
   await db.query("select public.record_garden_seedbed_adjustment($1,$2,$3,$4,'UTC',$5,$6,$7,$8)", [
     id,
     crypto.randomUUID(),
-    'discard',
+    'seedbed_discard',
     today,
     plant.id,
     1,

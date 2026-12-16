@@ -14,7 +14,7 @@ create table public.garden_seedbed_events (
   record_id uuid unique references public.garden_records(id) on delete cascade,
   event_order bigint generated always as identity,
   event_date date not null check (event_date between date '0001-01-01' and date '9999-12-31'),
-  kind text not null check (kind in ('seedbed_sowing', 'transplant', 'loss', 'discard')),
+  kind text not null check (kind in ('seedbed_sowing', 'transplant', 'seedbed_loss', 'seedbed_discard')),
   notes text not null check (length(notes) <= 2000),
   -- [{ crop, sown, transplanted, lost, discarded, area? }]
   changes jsonb not null check (jsonb_typeof(changes) = 'array'),
@@ -79,7 +79,7 @@ begin
     or length(coalesce(p_notes, '')) > 2000 then
     raise exception 'Check the title and notes' using errcode = '22023';
   end if;
-  if p_kind is null or p_kind not in ('loss', 'discard')
+  if p_kind is null or p_kind not in ('seedbed_loss', 'seedbed_discard')
     or p_date is null or p_date not between date '0001-01-01' and date '9999-12-31'
     or p_count is null or p_count not between 1 and 2147483647 or p_crop_key is null then
     raise exception 'Check the seedbed crop, quantity and date' using errcode = 'P4502';
@@ -105,14 +105,14 @@ begin
   end if;
   insert into public.garden_activities(id, garden_id, activity_type, planned_date, title, notes, status,
     completed_date, completed_notes, last_request_id, last_request_actor, last_request_hash)
-  values (p_request_id, garden.id, 'seedbed_' || p_kind, p_date, btrim(p_title), btrim(coalesce(p_notes, '')), 'completed',
+  values (p_request_id, garden.id, p_kind, p_date, btrim(p_title), btrim(coalesce(p_notes, '')), 'completed',
     p_date, btrim(coalesce(p_notes, '')), p_request_id, (select auth.uid()), hash)
   returning * into activity;
   insert into public.garden_seedbed_events(id, garden_id, activity_id, event_date, kind, notes, changes)
   values (p_request_id, garden.id, activity.id, p_date, p_kind, btrim(coalesce(p_notes, '')),
     jsonb_build_array(jsonb_build_object('crop', plant, 'sown', 0, 'transplanted', 0,
-      'lost', case when p_kind = 'loss' then p_count else 0 end,
-      'discarded', case when p_kind = 'discard' then p_count else 0 end)));
+      'lost', case when p_kind = 'seedbed_loss' then p_count else 0 end,
+      'discarded', case when p_kind = 'seedbed_discard' then p_count else 0 end)));
   perform private.check_seedbed_balance(garden.id);
   return activity;
 end;

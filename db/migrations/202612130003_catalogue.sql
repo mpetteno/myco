@@ -968,7 +968,7 @@ begin
   end if;
   if p_mixture_id is null then
     if p_expected_version is not null then
-      raise exception 'Invalid mixture revision' using errcode = '23514';
+      raise exception 'Invalid mixture version' using errcode = '23514';
     end if;
     insert into public.seed_mixtures(name, notes)
     values (btrim(p_details->>'name'), btrim(p_details->>'notes')) returning id into mixture;

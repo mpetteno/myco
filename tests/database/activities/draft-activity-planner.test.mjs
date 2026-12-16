@@ -226,7 +226,7 @@ test('the planner works out today from the time zone it is sent', async () => {
   const scheduleIn = (zone, info) =>
     db.query(
       `select * from public.schedule_garden_activities(p_garden_id => $1, p_draft_id => $2, p_version => $3,
-          p_time_zone => $4, p_base_id => $5, p_base_version => $6, p_request_id => $7, p_rows => $8)`,
+          p_time_zone => $4, p_seen_record_id => $5, p_seen_record_version => $6, p_request_id => $7, p_activities => $8)`,
       [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), [work('care', '2026-03-20')]],
     );
   await rejectsWith(scheduleIn(null, early), '22023');
@@ -236,7 +236,7 @@ test('the planner works out today from the time zone it is sent', async () => {
   const recordIn = (zone, info) =>
     one(
       `select (jsonb_populate_record(null::public.garden_activities, public.record_garden_activity(p_garden_id => $1, p_draft_id => $2, p_version => $3,
-          p_time_zone => $4, p_base_id => $5, p_base_version => $6, p_request_id => $7, p_row => $8,
+          p_time_zone => $4, p_seen_record_id => $5, p_seen_record_version => $6, p_request_id => $7, p_activity => $8,
           p_completed_date => (now() at time zone $4)::date, p_notes => '', p_confirmed => true, p_actual => null)->'activity')).*`,
       [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), work('care')],
     );
@@ -361,7 +361,7 @@ test('one draft produces independent area activities and each completion applies
   assert.equal(
     Number(
       (
-        await one('select count(*) from public.garden_records where garden_id=$1 and planned_date=$2', [
+        await one('select count(*) from public.garden_records where garden_id=$1 and activity_planned_date=$2', [
           garden,
           plantingDate,
         ])

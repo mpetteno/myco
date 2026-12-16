@@ -310,10 +310,14 @@ test('seedbed notes use the current garden crop balance and survive after a grou
       [
         id,
         gardenId,
-        action === 'discard' ? 'seedbed_discard' : 'seedbed_sowing',
+        action,
         date,
-        action === 'discard' ? null : JSON.stringify([{ crop: plant, buffer: sown, planned: sown, sources: [] }]),
-        action === 'discard' ? null : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
+        action === 'seedbed_discard'
+          ? null
+          : JSON.stringify([{ crop: plant, buffer: sown, planned: sown, sources: [] }]),
+        action === 'seedbed_discard'
+          ? null
+          : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
       ],
     );
     await db.query(
@@ -330,7 +334,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   await rejectsWith(save(otherGarden, stock), 'P4630');
   await rejectsWith(save(gardenId, { ...stock, target: 'tomato' }), 'P4630');
   const entry = await save(gardenId, stock);
-  await addEvent('2020-06-02', 'discard', 0, 8);
+  await addEvent('2020-06-02', 'seedbed_discard', 0, 8);
   await rejectsWith(save(gardenId, stock), 'P4630');
   const retained = await save(gardenId, { ...stock, id: entry.id, version: 1, label: 'Changed label' });
   assert.equal(retained.target_label, stock.label);

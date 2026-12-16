@@ -35,14 +35,14 @@ export function AdjustmentForm({
   // A later day starts the form on today; the form is changed only when the date moves from there.
   const [startDay] = useState(() => (initialDay <= dayKey() ? initialDay : dayKey()));
   const [date, setDate] = useState(startDay);
-  const [kind, setKind] = useState<SeedbedAdjustment>('loss');
+  const [kind, setKind] = useState<SeedbedAdjustment>('seedbed_loss');
   const [cropKey, setCropKey] = useState('');
   const [count, setCount] = useState('');
   const [notes, setNotes] = useState('');
   const { error, saving, save } = useAdjustmentSave(onSave, onClose);
   const plants = remainingInSeedbed(events, date);
   const selected = plants.find((plant) => plant.key === cropKey);
-  const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'loss' || date !== startDay;
+  const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,10 +66,10 @@ export function AdjustmentForm({
             id="seedbed-change-kind"
             label={t('timeline.type')}
             value={kind}
-            onChange={(event) => setKind(event.target.value === 'discard' ? 'discard' : 'loss')}
+            onChange={(event) => setKind(event.target.value === 'seedbed_discard' ? 'seedbed_discard' : 'seedbed_loss')}
           >
-            <option value="loss">{t('timeline.seedbed_loss')}</option>
-            <option value="discard">{t('timeline.seedbed_discard')}</option>
+            <option value="seedbed_loss">{t('timeline.seedbed_loss')}</option>
+            <option value="seedbed_discard">{t('timeline.seedbed_discard')}</option>
           </SelectField>
           <SelectField
             id="seedbed-change-crop"
@@ -90,7 +90,7 @@ export function AdjustmentForm({
           {selected && <p className="text-sm">{t('seedbed.remaining', { count: selected.count })}</p>}
           <NumberField
             id="seedbed-change-count"
-            label={t(kind === 'loss' ? 'seedbed.lost' : 'seedbed.discarded')}
+            label={t(kind === 'seedbed_loss' ? 'seedbed.lost' : 'seedbed.discarded')}
             unit=""
             inputMode="numeric"
             min={1}

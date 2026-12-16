@@ -34,7 +34,7 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
   await switchView('seedbed');
   await click('Record loss or discard');
   await change(field('Date'), '2026-03-14');
-  await change(field('Activity'), 'loss');
+  await change(field('Activity'), 'seedbed_loss');
   await change(field('Crop'), plant.id);
   await change(field('Lost'), '2');
   f().failing('saveSeedbedAdjustment');

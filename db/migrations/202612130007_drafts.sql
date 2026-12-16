@@ -338,7 +338,7 @@ begin
   ) then
     raise exception 'Complete the draft activities before closing' using errcode = 'P4523';
   end if;
-  -- Keep the content revision used by existing plans and history.
+  -- Keep the content version used by existing plans and history.
   update public.garden_drafts
     set closed_at = case when p_closed then now() end, updated_at = now()
     where id = draft.id returning * into draft;

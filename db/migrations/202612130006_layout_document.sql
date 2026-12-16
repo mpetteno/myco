@@ -808,7 +808,7 @@ $$;
 --   transplant-positions   some positions of a crop, planted as a dated batch
 --   green-manure-cut       placeholder; resolved when the cut is recorded
 
-create function private.change(facet text, bed_id text, area_id text, old_value jsonb, new_value jsonb, bounds jsonb default null) returns jsonb
+create function private.single_change(facet text, bed_id text, area_id text, old_value jsonb, new_value jsonb, bounds jsonb default null) returns jsonb
 language sql immutable set search_path = '' as $$
   select jsonb_build_array(jsonb_build_object('facet', facet, 'bed', bed_id, 'area', area_id,
     'before', old_value, 'after', new_value, 'bounds', bounds))
@@ -838,7 +838,7 @@ declare
 begin
   if activity_type not in ('layout','planting','mulch','transplant') then return changes; end if;
   if activity_type='layout' and scope_bed is null and base->'dimensions' is distinct from target->'dimensions' then
-    changes := changes || private.change('garden',null,null,base->'dimensions',target->'dimensions');
+    changes := changes || private.single_change('garden',null,null,base->'dimensions',target->'dimensions');
   end if;
   for bed_id in
     select id from (select value->>'id' as id from jsonb_array_elements(base->'beds')
@@ -848,7 +848,7 @@ begin
     old_bed := private.scene_bed(base,bed_id);
     new_bed := private.scene_bed(target,bed_id);
     if activity_type='layout' and scope_area is null and (old_bed-'areaPlan') is distinct from (new_bed-'areaPlan') then
-      changes := changes || private.change('bed',bed_id,null,
+      changes := changes || private.single_change('bed',bed_id,null,
         case when new_bed is null then old_bed else old_bed-'areaPlan' end,new_bed-'areaPlan');
     end if;
     if new_bed is null then continue; end if;
@@ -869,7 +869,7 @@ begin
         old_value := case when new_area is null or clear_crop then old_area else private.bounds(old_area) end;
         new_value := private.bounds(new_area);
         if old_value is distinct from new_value then
-          changes := changes || private.change(case when clear_crop then 'prepare-area' else 'area' end,bed_id,area_id,old_value,new_value);
+          changes := changes || private.single_change(case when clear_crop then 'prepare-area' else 'area' end,bed_id,area_id,old_value,new_value);
         end if;
       elsif new_area is not null then
         if activity_type='mulch' then
@@ -878,7 +878,7 @@ begin
           old_value := case when not clear_crop then private.area_crop(old_area) end; new_value := private.area_crop(new_area);
         end if;
         if old_value is distinct from new_value or activity_type='transplant' then
-          changes := changes || private.change(
+          changes := changes || private.single_change(
             case when activity_type='mulch' then 'mulch' else 'crop' end,bed_id,area_id,old_value,new_value,
             jsonb_build_object('area',private.bounds(new_area),'bed',private.bounds(new_bed)));
         end if;

@@ -193,7 +193,7 @@ test('scheduling freezes the draft; later changes and deletion of the draft cann
   assert.equal(event.kind, 'bed');
   assert.equal(event.bed_id, bed.id);
   assert.equal(event.title, task.title);
-  assert.equal(event.planned_date.toISOString().slice(0, 10), today);
+  assert.equal(event.activity_planned_date.toISOString().slice(0, 10), today);
   assert.equal(event.record_date.toISOString().slice(0, 10), '2026-11-26');
 });
 

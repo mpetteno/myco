@@ -120,11 +120,11 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await change(field(label), count);
     await submit();
   }
-  await adjust('loss', '2026-03-14', 'Lost', '2');
+  await adjust('seedbed_loss', '2026-03-14', 'Lost', '2');
   assert.match(stock().textContent, /4 remaining/);
   await calendar();
   assert.ok(agenda().some((item) => item.textContent.includes('Seedbed loss')));
-  await adjust('discard', '2026-03-15', 'Discarded', '1');
+  await adjust('seedbed_discard', '2026-03-15', 'Discarded', '1');
   assert.match(stock().textContent, /3 remaining/);
   assert.ok(agenda().some((item) => item.textContent.includes('Seedbed discard')));
   await setDay('2026-03-01');
