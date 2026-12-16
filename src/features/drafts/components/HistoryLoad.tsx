@@ -1,5 +1,6 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 export function HistoryLoad({
   error,
@@ -16,11 +17,11 @@ export function HistoryLoad({
   if (error)
     return (
       <div className="space-y-2">
-        <p role="alert">{error}</p>
+        <StatusText alert>{error}</StatusText>
         <Button variant="secondary" disabled={disabled} onClick={retry}>
           {t('translation.retry')}
         </Button>
       </div>
     );
-  return waiting ? <p role="status">{t('workspace.readingVersion')}</p> : null;
+  return waiting ? <StatusText>{t('workspace.readingVersion')}</StatusText> : null;
 }

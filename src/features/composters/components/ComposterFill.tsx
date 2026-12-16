@@ -3,6 +3,7 @@ import type { FillOptions } from '@/features/composters/hooks/useFillReadings';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { StatusText } from '@/shared/ui/StatusText';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { FillHistory } from './FillHistory';
@@ -26,16 +27,8 @@ export function ComposterFill(props: FillOptions) {
             {percent === undefined ? t('composter.noReading') : formatLevel.format(percent / FULL_PERCENT)}
           </p>
         ))}
-      {loading && (
-        <p role="status" className="text-sm">
-          {t('composter.loading')}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="text-sm">
-          {t('composter.saved')}
-        </p>
-      )}
+      {loading && <StatusText>{t('composter.loading')}</StatusText>}
+      {saved && <StatusText>{t('composter.saved')}</StatusText>}
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {(conflict || (!page && error)) && (
         <Button type="button" variant="secondary" disabled={loading || disabled} onClick={() => void fill.load()}>

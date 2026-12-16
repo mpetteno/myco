@@ -10,6 +10,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
+import { StatusText } from '@/shared/ui/StatusText';
 
 type Props = {
   group?: ManualSowing;
@@ -84,7 +85,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
             }}
           />
           <div data-phone-form-actions className="space-y-2">
-            {invalidCount && <p role="alert">{t('seedbed.countInvalid')}</p>}
+            {invalidCount && <StatusText alert>{t('seedbed.countInvalid')}</StatusText>}
             <Button type="submit" disabled={disabled}>
               {t('catalogue.save')}
             </Button>
@@ -103,10 +104,10 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
 // The catalogue is loading, or its load failed and can be tried again.
 function CatalogueStatus({ failed, retry }: { failed: boolean; retry: () => void }) {
   const { t } = useI18n();
-  if (!failed) return <p role="status">{t('catalogue.loadingReference')}</p>;
+  if (!failed) return <StatusText>{t('catalogue.loadingReference')}</StatusText>;
   return (
     <>
-      <p role="alert">{t('seedbed.catalogueFailed')}</p>
+      <StatusText alert>{t('seedbed.catalogueFailed')}</StatusText>
       <Button type="button" variant="secondary" onClick={retry}>
         {t('translation.retry')}
       </Button>

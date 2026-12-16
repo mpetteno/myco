@@ -7,6 +7,7 @@ import { useSeedbedReferences } from '@/features/seedbed/hooks/useSeedbedReferen
 import type { SeedbedReferences } from '@/features/seedbed/hooks/useSeedbedReferences';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { SeedbedSeason } from './SeedbedSeason';
 
@@ -34,10 +35,10 @@ export function SeedbedAdvice({ location, crop: plant }: { location?: GardenLoca
 function AdviceStatus({ region, references, retry }: SeedbedReferences & { region?: string }) {
   const { t } = useI18n();
   if (!region) return <p>{t('suggestions.regionMissing')}</p>;
-  if (references === undefined) return <p role="status">{t('suggestions.loading')}</p>;
+  if (references === undefined) return <StatusText>{t('suggestions.loading')}</StatusText>;
   return (
     <>
-      <p role="alert">{t('seedbed.adviceFailed')}</p>
+      <StatusText alert>{t('seedbed.adviceFailed')}</StatusText>
       <Button variant="secondary" onClick={retry}>
         {t('suggestions.retry')}
       </Button>

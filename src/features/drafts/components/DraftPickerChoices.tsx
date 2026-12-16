@@ -1,6 +1,7 @@
 import type { DraftPickerActions, DraftPickerView } from '@/features/drafts/types/draftPicker';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { DraftChooser } from './DraftChooser';
 
@@ -18,11 +19,7 @@ export function DraftPickerChoices({ view, userId, busy, selectionError, actions
   const { onNew, newLabel, onSetClosed } = actions;
   return (
     <>
-      {selectionError && (
-        <p role="alert" className="text-sm break-words text-red-700 dark:text-red-300">
-          {selectionError}
-        </p>
-      )}
+      {selectionError && <StatusText alert>{selectionError}</StatusText>}
       {hasClosedDrafts && <DraftStatusToggle view={view} busy={busy} />}
       {view.shown.length > 0 ? (
         <DraftChooser view={view} userId={userId} busy={busy} actions={actions} />
