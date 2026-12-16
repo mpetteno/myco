@@ -190,7 +190,7 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
       'Plan',
       document(plan),
     ]);
-  await rejectsWith(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '22023');
+  await rejectsWith(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '23514');
   const draft = (await saveDraft(null, areaPlan(broadcast()))).rows[0];
   const record = (
     await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [

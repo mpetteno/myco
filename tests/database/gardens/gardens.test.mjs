@@ -174,7 +174,7 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     [bed, { ...bed }],
     [bed, { ...bed, id: 'bed-2', xCm: 50 }],
   ]) {
-    await assert.rejects(saveDraft(gardenId, beds), (error) => error.code === '22023', JSON.stringify(beds));
+    await assert.rejects(saveDraft(gardenId, beds), (error) => error.code === '23514', JSON.stringify(beds));
   }
   for (const dimensions of [
     null,
@@ -182,7 +182,7 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     { widthCm: 12, lengthCm: 300 },
     { widthCm: 9007199254741000, lengthCm: 300 },
   ])
-    await rejectsWith(saveDraft(gardenId, [], dimensions), '22023');
+    await rejectsWith(saveDraft(gardenId, [], dimensions), '23514');
   // Beds that share an edge do not overlap, whichever is listed first.
   const right = { ...bed, id: 'bed-2', xCm: 100 },
     below = { ...bed, id: 'bed-2', yCm: 100 };

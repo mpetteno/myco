@@ -184,11 +184,18 @@ history. [Unified areas](areas.md) and [mixed crop planting](mixed-crop-planting
 describe the fields.
 
 The database accepts only `areaPlan` version 6. `private.valid_scene` and
-`private.valid_area_plans` check a document; table CHECK constraints call them,
-so no write can store an invalid one. They refuse every plan the app refuses:
-`plan-corpus.test.mjs` runs a corpus of plans through both and records no
-disagreement. That includes a mulch layer's weight, and a rows area's planted
+`private.valid_area_plans` check a document. They refuse every plan the app
+refuses: `plan-corpus.test.mjs` runs a corpus of plans through both and records
+no disagreement. That includes a mulch layer's weight, and a rows area's planted
 positions, each a unique `row:crop:column` whose crop is one of its pattern's.
+
+A trigger on each table that stores a document (a draft's `document`, a
+record's `scene`, an activity's `planned_snapshot`) calls them when that column
+is written, so no write can store an invalid one, and answers 23514. Other
+changes to the row, such as closing a draft, revising an activity or deleting a
+record, do not check it again, so a stricter check later does not lock older
+rows. The record trigger also keeps the bed's name in `bed_name`, which
+`garden_record_summaries` lists without reading the scene.
 
 A draft becomes history through **changes**. `private.scene_changes` compares
 two scenes and returns a list of changes, each with a facet (`garden`, `bed`,

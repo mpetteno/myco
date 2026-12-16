@@ -70,6 +70,7 @@ export const functionRows = {
     record_date: '2026-02-10',
     kind: 'layout',
     bed_id: null,
+    bed_name: null,
     title: 'First layout',
     notes: '',
     scene: document,

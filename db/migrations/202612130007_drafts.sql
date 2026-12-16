@@ -17,10 +17,7 @@ create table public.garden_drafts (
   updated_at timestamptz not null default now(),
   last_request_id uuid not null,
   last_request_actor uuid references auth.users(id) on delete set null,
-  last_request_hash text not null,
-  constraint garden_drafts_document_check check (private.valid_scene(document)),
-  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed')
-    or (private.valid_draft_seedbed(document->'seedbed') and private.seedbed_links_current(document)))
+  last_request_hash text not null
 );
 create index garden_drafts_garden_idx on public.garden_drafts(garden_id, created_at, id);
 
@@ -40,6 +37,23 @@ end;
 $$;
 create trigger garden_drafts_guard_closed before update of title, document on public.garden_drafts
 for each row execute function private.guard_closed_draft();
+
+-- The document is checked when it is written. Closing, reopening or deleting the
+-- draft leaves it alone, so a stricter check later cannot lock an older draft.
+-- Named to fire after the closed-draft guard.
+create function private.check_draft_document() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if not private.valid_scene(new.document)
+    or (new.document ? 'seedbed' and not (private.valid_draft_seedbed(new.document->'seedbed')
+      and private.seedbed_links_current(new.document))) then
+    raise exception 'Check the garden layout' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+create trigger garden_drafts_valid_document before insert or update of document on public.garden_drafts
+for each row execute function private.check_draft_document();
 
 -- A plant can stop being offered as living mulch. Layers that already exist
 -- stay; a new layer needs a plant that is still eligible. `known_beds` are the
@@ -87,10 +101,9 @@ declare
   request_hash text; recorded_beds jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
+  -- The table's trigger checks the document itself.
   if p_draft_id is null or p_request_id is null or p_title is null or length(btrim(p_title)) not between 1 and 120
-    or not private.valid_scene(p_document)
-    or (p_document ? 'seedbed' and not (private.valid_draft_seedbed(p_document->'seedbed')
-      and private.seedbed_links_current(p_document))) then
+    or jsonb_typeof(p_document) is distinct from 'object' then
     raise exception 'Check draft title and garden layout' using errcode = '22023';
   end if;
   request_hash := private.request_hash(jsonb_build_array(btrim(p_title), p_document));
@@ -108,13 +121,6 @@ begin
     raise exception 'Draft unavailable' using errcode = 'P0002';
   end if;
 
-  -- Layers of the saved draft and of the garden as last recorded are not new.
-  select r.scene->'beds' into recorded_beds from public.garden_records r
-    where r.garden_id = garden.id and r.deleted_at is null
-    order by r.record_date desc, r.record_order desc limit 1;
-  perform private.check_new_living_layers(
-    coalesce(existing.document->'beds', '[]'::jsonb) || coalesce(recorded_beds, '[]'::jsonb), p_document->'beds');
-
   if existing.id is not null then
     update public.garden_drafts set title = btrim(p_title), document = p_document,
       version = version + 1, updated_at = clock_timestamp(),
@@ -126,6 +132,14 @@ begin
     values (p_draft_id, garden.id, btrim(p_title), p_document, (select auth.uid()),
       p_request_id, (select auth.uid()), request_hash) returning * into result;
   end if;
+
+  -- Layers of the saved draft and of the garden as last recorded are not new.
+  -- Checked after the write, which has refused a malformed document.
+  select r.scene->'beds' into recorded_beds from public.garden_records r
+    where r.garden_id = garden.id and r.deleted_at is null
+    order by r.record_date desc, r.record_order desc limit 1;
+  perform private.check_new_living_layers(
+    coalesce(existing.document->'beds', '[]'::jsonb) || coalesce(recorded_beds, '[]'::jsonb), p_document->'beds');
   return result;
 end;
 $$;

@@ -257,7 +257,7 @@ test('mulch estimate settings are validated and respect catalogue permissions', 
     { ...layer, material: { ...bulk, estimateMode: 'other' } },
     { ...layer, material: { ...bulk, categoryCode: 'living' } },
   ]) {
-    await rejectsWith(save(garden, layout([{ ...cropArea, mulch: [bad] }])), '22023');
+    await rejectsWith(save(garden, layout([{ ...cropArea, mulch: [bad] }])), '23514');
   }
   // A material with no estimate mode is measured as bulk, whatever it is called.
   const unset = [{ ...layer, material: { ...layer.material, name: 'cartone' }, depthCm: 2 }];

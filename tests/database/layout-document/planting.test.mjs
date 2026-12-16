@@ -151,7 +151,7 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
   for (const version of [1, 2, 3, 4, 5]) assert.equal(await serverValid({ ...cropPlan(), version }), false);
   const { version } = await startDraft();
   for (const value of [cropPlan(area({ xCm: 1 })), oversized, { ...cropPlan(), version: 5 }])
-    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], version), '22023');
+    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], version), '23514');
   const loaded = await stored();
   assert.equal(loaded.version, version);
   assert.equal(loaded.document.beds[0].xCm, 20, 'failed saves leave the previous layout intact');
@@ -264,7 +264,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
 
 test('bed resizing cannot crop saved planting areas, plans can be cleared, and revoked editors lose access', async () => {
   const { version } = await startDraft();
-  await rejectsWith(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '22023');
+  await rejectsWith(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '23514');
   const cleared = await saveBeds([bed], version);
   assert.equal(cleared.version, version + 1);
   assert.deepEqual(cleared.document.beds, [bed]);

@@ -80,12 +80,12 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
     { ...bin, heightCm: 0 },
     { ...bin, id: bed.id },
   ])
-    await rejectsWith(save(garden, { ...base, composters: [invalid] }), '22023');
-  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), '22023');
-  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, xCm: 350 }] }), '22023');
+    await rejectsWith(save(garden, { ...base, composters: [invalid] }), '23514');
+  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), '23514');
+  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, xCm: 350 }] }), '23514');
   const outside = { ...bin, xCm: -55, yCm: -20 };
   assert.deepEqual((await save(garden, { ...base, composters: [outside] })).document.composters, [outside]);
-  await rejectsWith(save(garden, { ...base, composters: [outside, { ...outside, id: id(), xCm: -60 }] }), '22023');
+  await rejectsWith(save(garden, { ...base, composters: [outside, { ...outside, id: id(), xCm: -60 }] }), '23514');
 
   const draft = await save(garden, document);
   assert.deepEqual(draft.document.composters, [bin]);

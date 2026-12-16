@@ -214,8 +214,8 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   assert.deepEqual(first.document.beds, beds);
   const invalid = structuredClone(beds);
   invalid[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
-  await rejectsWith(save(invalid, 1), '22023');
-  await rejectsWith(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '22023');
+  await rejectsWith(save(invalid, 1), '23514');
+  await rejectsWith(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '23514');
   assert.equal((await db.query('select version from public.garden_drafts where id=$1', [draftId])).rows[0].version, 1);
   await db.as(editor);
   const changed = structuredClone(beds);

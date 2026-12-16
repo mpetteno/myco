@@ -82,9 +82,9 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
   await db.as(owner);
   assert.deepEqual((await saveDraft(null, document)).document.seedbed, draftSeedbed);
   const duplicateLink = { ...document, seedbed: { ...draftSeedbed, links: [link, link] } };
-  await rejectsWith(saveDraft(1, duplicateLink), '22023');
+  await rejectsWith(saveDraft(1, duplicateLink), '23514');
   const fractionalBuffer = { ...document, seedbed: { ...draftSeedbed, manual: [{ plant, seeds: 1.5 }] } };
-  await rejectsWith(saveDraft(1, fractionalBuffer), '22023');
+  await rejectsWith(saveDraft(1, fractionalBuffer), '23514');
   await db.as(editor);
   assert.deepEqual((await readDraft()).document.seedbed, draftSeedbed);
   const changed = { ...draftSeedbed, manual: [{ plant, seeds: 6 }] };
@@ -460,7 +460,7 @@ test('a draft whose seedbed link points to a bed, area or crop it no longer has 
       { ...gardenDocument, seedbed: { links, manual: [] } },
     ]);
   for (const stale of [{ bedId: 'bed-gone' }, { areaId: 'area-gone' }, { cropKey: 'crop-gone' }])
-    await rejectsWith(save([{ ...link, ...stale }]), '22023');
+    await rejectsWith(save([{ ...link, ...stale }]), '23514');
   const saved = await save([link]);
   await db.as();
   await rejectsWith(

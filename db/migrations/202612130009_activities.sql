@@ -36,7 +36,7 @@ create table public.garden_activities (
   -- Frozen at scheduling.
   source_draft_id uuid references public.garden_drafts(id) on delete set null,
   source_draft_version bigint check (source_draft_version > 0),
-  planned_snapshot jsonb check (planned_snapshot is null or private.valid_scene(planned_snapshot)),
+  planned_snapshot jsonb,
   activity_changes jsonb,
   seedbed_plan jsonb,
   -- Identifies one dated sowing of a crop, so transplants can name the sowing they draw from.
@@ -181,6 +181,20 @@ end;
 $$;
 create trigger garden_activities_protect before update on public.garden_activities
 for each row execute function private.protect_activity();
+
+-- The copy of the draft is checked when it is stored, not when the activity is
+-- revised, cancelled or completed, so a stricter check later cannot lock it.
+create function private.check_activity_snapshot() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.planned_snapshot is not null and not private.valid_scene(new.planned_snapshot) then
+    raise exception 'Check the garden layout' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+create trigger garden_activities_valid_snapshot before insert or update of planned_snapshot on public.garden_activities
+for each row execute function private.check_activity_snapshot();
 
 -- ---------------------------------------------------------------------------
 -- Review: what a draft would change

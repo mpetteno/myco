@@ -14,9 +14,11 @@ create table public.garden_records (
   -- 'bed' records concern one bed, named by bed_id; the scene is still the whole garden.
   kind text not null default 'layout' check (kind in ('layout', 'bed')),
   bed_id text,
+  -- The bed's name in the scene, set by the scene trigger, for lists.
+  bed_name text,
   title text not null check (length(btrim(title)) between 1 and 120),
   notes text not null default '' check (length(notes) <= 2000),
-  scene jsonb not null check (private.valid_scene(scene)),
+  scene jsonb not null,
   -- True when only positions changed: layouts show the record, activity lists skip it.
   layout_only boolean not null default false,
   -- Plants picked, harvested or lost, when the record is an outcome.
@@ -80,11 +82,27 @@ grant select on public.garden_records to authenticated;
 grant select (id, garden_id, composter_id, reading_order, percent, recorded_at)
   on public.garden_composter_readings to authenticated;
 
+-- The scene is checked when it is written, and the bed's name kept for lists. A
+-- deletion or a cleared draft reference leaves both alone, so a stricter check
+-- later cannot lock an older record.
+create function private.check_record_scene() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if not private.valid_scene(new.scene) then
+    raise exception 'Check the garden layout' using errcode = '23514';
+  end if;
+  new.bed_name := (select b->>'name' from jsonb_array_elements(new.scene->'beds') b
+    where b->>'id' = new.bed_id limit 1);
+  return new;
+end;
+$$;
+create trigger garden_records_valid_scene before insert or update of scene, bed_id on public.garden_records
+for each row execute function private.check_record_scene();
+
 -- Records for lists: no scene, the bed's name, and outcomes without positions.
 create view public.garden_record_summaries with (security_invoker = true) as
 select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
-  (select b.value->>'name' from jsonb_array_elements(r.scene->'beds') b
-    where b.value->>'id' = r.bed_id limit 1) as bed_name,
+  r.bed_name,
   r.title, r.notes, r.layout_only, r.planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
   (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
     select jsonb_agg(g - array['positions', 'cropKey'] order by n)
