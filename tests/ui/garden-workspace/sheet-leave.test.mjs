@@ -1,7 +1,8 @@
 /*
  * A sheet that holds a form with changes asks before it closes: Escape, a press outside, its X
  * and the phone's back arrow open the leave prompt, and only a form inside that sheet is asked
- * about. A form without changes closes at once, and so does the form's own Cancel.
+ * about. A form without changes closes at once, and so does the form's own Cancel. Garden settings
+ * is a sheet on a phone only: its side panel on a computer does not ask.
  */
 
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
   act,
   agenda,
+  button,
   calendar,
   canvasProps,
   change,
@@ -18,6 +20,7 @@ import {
   day,
   documentOf,
   editDraft,
+  emulatePhone,
   escape,
   field,
   garden,
@@ -183,4 +186,58 @@ test('Create garden with a typed name asks before its sheet closes, and Discard 
   await escape();
   await click('Discard and leave');
   assert.deepEqual(openDialogs(), []);
+});
+
+async function openPhoneSettings(t, section) {
+  t.after(emulatePhone());
+  await open();
+  await click('Garden actions');
+  await click('Garden settings');
+  await click(section);
+}
+
+test(
+  'on a phone, Rename garden with a changed name asks before its sheet closes or returns to the menu',
+  { todo: 'red: Garden settings does not ask yet (Stage 5)' },
+  async (t) => {
+    await openPhoneSettings(t, 'Rename garden');
+    const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
+    await change(name(), 'Orchard');
+    await escape();
+    assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
+    await click('Stay');
+    assert.equal(name().value, 'Orchard');
+    await click('Back to garden settings');
+    assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
+    await click('Discard and leave');
+    assert.deepEqual(openDialogs(), ['Garden settings']);
+    await click('Rename garden');
+    assert.equal(name().value, garden.name);
+    await escape();
+    assert.deepEqual(openDialogs(), []);
+  },
+);
+
+test(
+  'on a phone, Garden location with another region asks before its sheet closes',
+  { todo: 'red: Garden settings does not ask yet (Stage 5)' },
+  async (t) => {
+    await openPhoneSettings(t, 'Garden location');
+    const region = () => document.querySelector('dialog[open] select[id$="garden-location-region"]');
+    await change(region(), 'IT-25');
+    await escape();
+    assert.deepEqual(openDialogs(), ['Garden location', prompt]);
+    await click('Discard and leave');
+    assert.deepEqual(openDialogs(), []);
+  },
+);
+
+test('on a computer, the Garden settings panel leaves a changed name without asking', async () => {
+  await open();
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(document.getElementById('garden-identity-name'), 'Orchard');
+  await click('Back to garden settings');
+  assert.deepEqual(openDialogs(), []);
+  assert.ok(button('Rename garden'));
 });
