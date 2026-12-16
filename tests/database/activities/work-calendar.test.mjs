@@ -407,6 +407,50 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   assert.equal(await feed(reset.feedId), null);
 });
 
+test(
+  'a subscription names each status and type once, and a repeated reset or delete answers what is there now',
+  { todo: 'red: the calendar feed (Stage 4)' },
+  async () => {
+    await user(owner);
+    const call = async (sql, values) => (await db.query(`select public.${sql} as data`, values)).rows[0].data;
+    const save = (expected, statuses, types) =>
+      call('save_garden_calendar_subscription($1,$2,$3,$4)', [garden, expected, statuses, types]);
+    const reset = (expected) => call('reset_garden_calendar_subscription($1,$2)', [garden, expected]);
+    const remove = (expected) => call('delete_garden_calendar_subscription($1,$2)', [garden, expected]);
+    await rejectsWith(save(null, ['planned', 'planned'], ['care']), '22023');
+    await rejectsWith(save(null, ['planned'], ['care', 'care']), '22023');
+    const first = await save(null, ['planned'], ['care']);
+    // The table refuses what the function would, whoever writes.
+    await db.as(null);
+    for (const [statuses, types] of [
+      [[], ['care']],
+      [['planned', 'planned'], ['care']],
+      [[null], ['care']],
+      [['planned'], []],
+      [['planned'], ['care', 'care']],
+      [['planned'], ['moon']],
+    ])
+      await rejectsWith(
+        db.query('update public.garden_calendar_subscriptions set statuses=$2, activity_types=$3 where garden_id=$1', [
+          garden,
+          statuses,
+          types,
+        ]),
+        '23514',
+      );
+    await user(owner);
+    // A reset whose answer was lost, sent again, gets the address that replaced the old one.
+    const second = await reset(first.feedId);
+    assert.notEqual(second.feedId, first.feedId);
+    assert.deepEqual(await reset(first.feedId), second);
+    await rejectsWith(remove(first.feedId), '40001');
+    await remove(second.feedId);
+    // Once the feed is gone, a repeated delete is quiet and a repeated reset finds nothing.
+    assert.equal(await remove(second.feedId), null);
+    assert.equal(await reset(second.feedId), null);
+  },
+);
+
 test('revoked editors lose access and garden deletion removes activities and the calendar subscription', async () => {
   // Work in the outsider's garden, which the deletion must leave alone.
   await user(outsider);

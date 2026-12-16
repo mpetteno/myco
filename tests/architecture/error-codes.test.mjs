@@ -66,6 +66,15 @@ test('every custom database code has a name and a message, and codes are written
   );
 });
 
+test(
+  'the Edge Functions write database codes only in their names file',
+  { todo: 'red: the calendar feed (Stage 4)' },
+  () => {
+    const sources = readAll([...files('src', /\.tsx?$/), ...files('supabase/functions', /\.ts$/)]);
+    assert.deepEqual(codeProblems(undefined, sources), []);
+  },
+);
+
 test('the check catches unnamed, stale, unmapped and literal codes', () => {
   const migrations = {
     'db/migrations/1_x.sql': [
