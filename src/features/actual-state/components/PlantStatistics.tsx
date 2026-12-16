@@ -28,7 +28,7 @@ export function PlantStatistics({
   const display = useCatalogueText();
   const heading = useId();
   const crops = [...statistics.crops].sort((a, b) =>
-    display.plant(a.plant).localeCompare(display.plant(b.plant), locale),
+    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
   );
   return (
     <section aria-labelledby={heading} className="space-y-2 text-sm">
@@ -45,8 +45,8 @@ export function PlantStatistics({
             <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('plants.byCrop')}</summary>
             <ul className="space-y-3 pb-3">
               {crops.map((crop) => (
-                <li key={plantSelectionKey(crop.plant)}>
-                  <h4 className="mb-1 font-semibold">{display.plant(crop.plant)}</h4>
+                <li key={plantSelectionKey(crop.crop)}>
+                  <h4 className="mb-1 font-semibold">{display.plant(crop.crop)}</h4>
                   <Totals totals={crop} scoped={scoped} />
                 </li>
               ))}

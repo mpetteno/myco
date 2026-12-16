@@ -25,7 +25,7 @@ const save = (
   gardenId,
   {
     id = crypto.randomUUID(),
-    revision = null,
+    version = null,
     request = crypto.randomUUID(),
     kind = 'garden',
     target = null,
@@ -40,7 +40,7 @@ const save = (
   row('select * from public.save_garden_note($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [
     gardenId,
     id,
-    revision,
+    version,
     request,
     kind,
     target,
@@ -65,8 +65,8 @@ const photo = (path, bucket = notesBucket) =>
 const stageCatalogue = (id) => row('select public.stage_catalogue_photo($1) as ready', [id]);
 const note = (id) => row('select * from public.garden_notes where id=$1', [id]);
 
-const remove = (gardenId, id, revision) =>
-  db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, revision]);
+const remove = (gardenId, id, version) =>
+  db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, version]);
 
 // The garden as recorded on a date, written directly: these tests are about notes, not about recording.
 const scene = (gardenId, date, beds, composters) =>
@@ -91,22 +91,22 @@ const setup = databaseCopies(async () => {
 beforeEach(async () => ({ db } = await setup()));
 afterEach(() => db.close());
 
-test('garden notes allow shared editing, stable retries, and revision-checked removal', async () => {
+test('garden notes allow shared editing, stable retries, and version-checked removal', async () => {
   await db.as(owner);
   const gardenId = await garden();
   await share(gardenId);
   const id = crypto.randomUUID();
   const request = crypto.randomUUID();
-  assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
-  assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
+  assert.equal((await save(gardenId, { id, request, category: 'growth' })).version, 1);
+  assert.equal((await save(gardenId, { id, request, category: 'growth' })).version, 1);
   assert.equal((await row('select version from public.gardens where id=$1', [gardenId])).version, 1);
   await rejectsWith(save(gardenId, { body: '\n\t' }), '23514');
-  await rejectsWith(save(gardenId, { date: '2999-01-01' }), '22023');
+  await rejectsWith(save(gardenId, { date: '2999-01-01' }), 'P4522');
   await rejectsWith(save(gardenId, { category: 'other' }), '23514');
   await db.as(editor);
   assert.equal((await note(id)).category, 'growth');
-  assert.equal((await save(gardenId, { id, revision: 1, body: 'Editor observation' })).revision, 2);
-  await rejectsWith(save(gardenId, { id, revision: 1 }), '40001');
+  assert.equal((await save(gardenId, { id, version: 1, body: 'Editor observation' })).version, 2);
+  await rejectsWith(save(gardenId, { id, version: 1 }), '40001');
   await rejectsWith(remove(gardenId, id, 1), '40001');
   await rejectsWith(db.query('delete from public.garden_notes'), '42501');
   await db.as(outsider);
@@ -118,6 +118,24 @@ test('garden notes allow shared editing, stable retries, and revision-checked re
   await remove(gardenId, id, 2);
   await remove(gardenId, id, 2);
   assert.equal(await note(id), undefined);
+});
+
+test('a note keeps its author and a version, and a repeated request must match it', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const id = crypto.randomUUID();
+  const request = crypto.randomUUID();
+  const first = await save(gardenId, { id, request });
+  assert.equal(first.version, 1);
+  assert.equal(first.author_id, owner);
+  assert.equal(first.last_request_actor, owner);
+  assert.deepEqual(await save(gardenId, { id, request }), first);
+  await rejectsWith(save(gardenId, { id, request, body: 'Other words' }), '22023');
+  await db.as(editor);
+  await rejectsWith(save(gardenId, { id, request }), '22023');
+  const edited = await save(gardenId, { id, version: 1, body: 'Editor observation' });
+  assert.deepEqual([edited.version, edited.author_id, edited.last_request_actor], [2, owner, editor]);
 });
 
 test('recorded beds, areas and compost bins are valid targets and notes survive removal', async () => {
@@ -163,9 +181,9 @@ test('recorded beds, areas and compost bins are valid targets and notes survive 
   await scene(gardenId, '2020-06-02', [], []);
   await db.as(owner);
   await rejectsWith(save(gardenId, forArea), 'P4630');
-  const retained = await save(gardenId, { ...forArea, id: saved.id, revision: 1, label: 'Should preserve old label' });
+  const retained = await save(gardenId, { ...forArea, id: saved.id, version: 1, label: 'Should preserve old label' });
   assert.equal(retained.target_label, forArea.label);
-  await rejectsWith(save(gardenId, { ...forBed, id: saved.id, revision: 2 }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forBed, id: saved.id, version: 2 }), 'P4630');
 });
 
 test('photo policies and cleanup preserve committed images and revoke access with garden sharing', async () => {
@@ -188,11 +206,11 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   const replacement = crypto.randomUUID();
   const nextPath = `${gardenId}/${replacement}`;
   await stage(gardenId, replacement);
-  await rejectsWith(save(gardenId, { id: saved.id, revision: 1, image: nextPath }), 'P4631');
+  await rejectsWith(save(gardenId, { id: saved.id, version: 1, image: nextPath }), 'P4631');
   assert.equal((await note(saved.id)).photo_path, path);
   await upload(nextPath);
-  const changed = await save(gardenId, { id: saved.id, revision: 1, image: nextPath });
-  assert.equal(changed.revision, 2);
+  const changed = await save(gardenId, { id: saved.id, version: 1, image: nextPath });
+  assert.equal(changed.version, 2);
   assert.equal(await photo(path), undefined);
   assert.equal((await photo(nextPath)).name, nextPath);
   await db.as(outsider);
@@ -217,7 +235,8 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   await db.query('select public.finish_photo_cleanup($1)', [[path, nextPath]]);
   await db.as(null);
   assert.equal(
-    (await row("select count(*) from public.photo_uploads where state='retired' and garden_id=$1", [gardenId])).count,
+    (await row("select count(*) from public.photo_uploads where state='retired' and path=any($1)", [[path, nextPath]]))
+      .count,
     2,
   );
   await db.query('delete from storage.objects where bucket_id=$1 and name=any($2)', [notesBucket, [path, nextPath]]);
@@ -225,8 +244,8 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   await db.query('select public.finish_photo_cleanup($1)', [[path, nextPath]]);
   await db.as(null);
   assert.equal(
-    (await row("select count(*) from public.photo_uploads where state='cleaned' and garden_id=$1", [gardenId])).count,
-    2,
+    (await row('select count(*) from public.photo_uploads where path=any($1)', [[path, nextPath]])).count,
+    0,
   );
 });
 
@@ -252,6 +271,29 @@ test('a note photo cannot be uploaded after its staging window closes', async ()
   await rejectsWith(upload(path), '42501');
 });
 
+test('only an attached photo can be retired, and cleanup deletes a photo’s row once its file is gone', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  const image = crypto.randomUUID();
+  const path = `${gardenId}/${image}`;
+  await stage(gardenId, image);
+  await db.as(null);
+  const current = () => row('select state, collect_after from public.photo_uploads where path=$1', [path]);
+  const staged = await current();
+  // A staged photo expires on its own.
+  await db.query('select private.retire_photo($1)', [path]);
+  assert.deepEqual(await current(), staged);
+  // A photo waits for cleanup exactly when it is not attached.
+  await rejectsWith(db.query("update public.photo_uploads set state='attached' where path=$1", [path]), '23514');
+  await db.query("update public.photo_uploads set collect_after=now() - interval '1 second' where path=$1", [path]);
+  await db.as(null, 'service_role');
+  const claimed = (await db.query('select public.claim_expired_photos() as path')).rows.map((item) => item.path);
+  assert.ok(claimed.includes(path));
+  await db.query('select public.finish_photo_cleanup($1)', [[path]]);
+  await db.as(null);
+  assert.equal(await current(), undefined);
+});
+
 test('seedbed notes use the current garden crop balance and survive after a group is depleted', async () => {
   await db.as(owner);
   const gardenId = await garden();
@@ -268,16 +310,20 @@ test('seedbed notes use the current garden crop balance and survive after a grou
       [
         id,
         gardenId,
-        action === 'discard' ? 'seedbed_discard' : 'seedbed_sowing',
+        action,
         date,
-        action === 'discard' ? null : JSON.stringify([{ plant, buffer: sown, planned: sown, sources: [] }]),
-        action === 'discard' ? null : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
+        action === 'seedbed_discard'
+          ? null
+          : JSON.stringify([{ crop: plant, buffer: sown, planned: sown, sources: [] }]),
+        action === 'seedbed_discard'
+          ? null
+          : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
       ],
     );
     await db.query(
       `insert into public.garden_seedbed_events(id,garden_id,activity_id,event_date,kind,notes,changes)
       values($1,$2,$1,$3,$4,'',$5)`,
-      [id, gardenId, date, action, JSON.stringify([{ plant, sown, transplanted: 0, lost: 0, discarded }])],
+      [id, gardenId, date, action, JSON.stringify([{ crop: plant, sown, transplanted: 0, lost: 0, discarded }])],
     );
     await db.as(owner);
   };
@@ -288,9 +334,9 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   await rejectsWith(save(otherGarden, stock), 'P4630');
   await rejectsWith(save(gardenId, { ...stock, target: 'tomato' }), 'P4630');
   const entry = await save(gardenId, stock);
-  await addEvent('2020-06-02', 'discard', 0, 8);
+  await addEvent('2020-06-02', 'seedbed_discard', 0, 8);
   await rejectsWith(save(gardenId, stock), 'P4630');
-  const retained = await save(gardenId, { ...stock, id: entry.id, revision: 1, label: 'Changed label' });
+  const retained = await save(gardenId, { ...stock, id: entry.id, version: 1, label: 'Changed label' });
   assert.equal(retained.target_label, stock.label);
 });
 
@@ -299,10 +345,9 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   assert.equal((await row('select public from storage.buckets where id=$1', [catalogueBucket])).public, false);
   const category = await row("insert into public.product_categories(name) values('Photo test category') returning id");
   const family = await row("insert into public.plant_families(name) values('Photo test family') returning id");
-  const crop = await row(
-    "insert into public.plant_types(name,family_id) values('Photo test crop',$1) returning id,version",
-    [family.id],
-  );
+  const crop = await row("insert into public.crops(name,family_id) values('Photo test crop',$1) returning id,version", [
+    family.id,
+  ]);
   const uploadCatalogue = (path) => upload(path, catalogueBucket);
   const cataloguePhoto = (path) => photo(path, catalogueBucket);
   const first = crypto.randomUUID();
@@ -321,7 +366,7 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   assert.equal(await cataloguePhoto(firstPath), undefined);
 
   const cultivar = await row(
-    "insert into public.plant_cultivars(name,plant_type_id,photo_path) values('Photo cultivar',$1,$2) returning id,version",
+    "insert into public.plant_cultivars(name,crop_id,photo_path) values('Photo cultivar',$1,$2) returning id,version",
     [crop.id, firstPath],
   );
   await db.as(editor);
@@ -409,6 +454,40 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   await db.as(null, 'service_role');
   await db.query('select public.finish_photo_cleanup($1)', [claimed]);
   await db.as(null);
-  assert.equal((await row('select state from public.photo_uploads where path=$1', [productPath])).state, 'cleaned');
+  assert.equal(await row('select state from public.photo_uploads where path=$1', [productPath]), undefined);
   assert.equal((await row('select state from public.photo_uploads where path=$1', [firstPath])).state, 'retired');
+});
+
+test('a note’s date stays within the years the app shows', async () => {
+  await db.as(owner);
+  const id = crypto.randomUUID();
+  await save(await garden(), { id });
+  await db.as();
+  await rejectsWith(db.query("update public.garden_notes set observed_on = '10000-01-01' where id=$1", [id]), '23514');
+});
+
+test('a deleted note stays deleted: a retried create and a later edit answer that it is gone', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const id = crypto.randomUUID();
+  const request = crypto.randomUUID();
+  // The owner's create succeeds but its answer is lost; the editor then deletes the note.
+  await save(gardenId, { id, request, body: 'Aphids' });
+  await db.as(editor);
+  await remove(gardenId, id, 1);
+  await db.as(owner);
+  await rejectsWith(save(gardenId, { id, request, body: 'Aphids' }), 'P0002');
+  await rejectsWith(save(gardenId, { id, version: 1, body: 'Fewer aphids' }), 'P0002');
+  assert.equal(await note(id), undefined);
+});
+
+test('a note id used in another garden is not yours', async () => {
+  await db.as(owner);
+  const [first, second] = [await garden(), await garden()];
+  const id = crypto.randomUUID();
+  await save(first, { id });
+  await rejectsWith(save(second, { id }), '42501');
+  await remove(first, id, 1);
+  await rejectsWith(save(second, { id }), '42501');
 });

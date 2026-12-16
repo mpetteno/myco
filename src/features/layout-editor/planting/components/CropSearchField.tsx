@@ -32,7 +32,7 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPlant }: Props) 
       if (normalize(crop.name).includes(query)) results.push({ key: crop.id, name: crop.name, label: crop.name });
     }
     for (const cultivar of catalogue.cultivars ?? []) {
-      const cropName = cropNames.get(cultivar.plantTypeId);
+      const cropName = cropNames.get(cultivar.cropId);
       if (cropName === undefined) continue;
       const name = display.name('plant_cultivars', cultivar);
       if (normalize(name).includes(query) || normalize(`${cropName} ${name}`).includes(query)) {

@@ -55,7 +55,7 @@ export function useSeedMixtureForm({
     notes: current?.notes ?? '',
     components: current
       ? structuredClone(current.components)
-      : [{ plantTypeId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],
+      : [{ cropId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],
   }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

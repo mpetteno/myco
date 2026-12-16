@@ -128,3 +128,15 @@ test('anonymous users are denied and the existing administrator role can be gran
     'only Straw was added: the reader wrote nothing while not an administrator',
   );
 });
+
+test('one mulch material can carry the compost role', async () => {
+  await db.as(null);
+  const marked = await db.query(
+    "update public.mulch_types set role='compost' where lower(btrim(name))='compost' returning role",
+  );
+  assert.deepEqual(marked.rows, [{ role: 'compost' }]);
+  await rejectsWith(
+    db.query("insert into public.mulch_types(name,category_id,role) values ('More compost',$1,'compost')", [organic]),
+    '23505',
+  );
+});

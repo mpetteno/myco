@@ -10,6 +10,7 @@ import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import { storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 import { parseHistorySnapshot } from './historyRepository';
 import { timelineError } from './timelineErrors';
@@ -31,11 +32,11 @@ export async function recordPlantOutcome(
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_plant_outcome', {
       p_garden_id: layout.gardenId,
-      p_layout_id: layout.id,
-      p_layout_version: layout.eventVersion ?? 1,
+      p_seen_record_id: layout.id,
+      p_seen_record_version: layout.eventVersion ?? 1,
       p_record_id: requestId,
       p_occurred_on: outcome.occurredOn,
-      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      p_time_zone: browserTimeZone(),
       p_bed_id: bedId,
       p_area_id: outcome.areaId,
       p_groups: outcome.groups,
@@ -65,26 +66,9 @@ export async function recordDraft(
       p_title: details.title,
       p_notes: details.notes,
       p_bed_id: bedId || null,
-      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      p_time_zone: browserTimeZone(),
     })
     .single();
   if (error) throw timelineError(error);
   return parseHistorySnapshot(data);
-}
-
-/** The same question as private.draft_version_recorded in the database: change the two together. */
-export async function isDraftVersionRecorded(source: DraftSource): Promise<boolean> {
-  if (!source.draftId) return false;
-  const { data, error } = await getSupabaseClient()
-    .from('garden_records')
-    .select('id')
-    .eq('garden_id', source.garden.id)
-    .eq('source_draft_id', source.draftId)
-    .eq('source_draft_version', source.version)
-    .eq('kind', 'layout')
-    .is('planned_date', null)
-    .is('deleted_at', null)
-    .limit(1);
-  if (error) throw timelineError(error);
-  return !!data.length;
 }

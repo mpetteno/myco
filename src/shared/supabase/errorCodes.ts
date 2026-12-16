@@ -12,8 +12,6 @@ export const errorCodes = {
   rowChanged: '40001',
   /** The row no longer exists. */
   notFound: 'P0002',
-  /** A bed record conflicts with the recorded garden on that date. */
-  bedConflict: 'P0001',
   /** An argument or a document the database does not accept. */
   invalidInput: '22023',
   /** A table check refused the row. */
@@ -31,6 +29,8 @@ export const errorCodes = {
 
   seedbedBalanceExceeded: 'P4501',
   seedbedQuantitiesInvalid: 'P4502',
+  /** A bed record conflicts with the recorded garden on that date. */
+  bedConflict: 'P4503',
   activityPrerequisite: 'P4510',
   activityGeometry: 'P4511',
   activityBackdated: 'P4512',

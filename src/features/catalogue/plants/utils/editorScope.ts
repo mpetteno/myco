@@ -15,7 +15,7 @@ export function editorScope(
 ): CropEditorScope | undefined {
   if (!loaded || !draft) return undefined;
   const { data, catalogue } = loaded;
-  const crop = data.plant_types.find((row) => row.id === cropId);
+  const crop = data.crops.find((row) => row.id === cropId);
   const owner = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId) : crop;
   const care = draft.rows.find((row) => row.table === 'plant_guidance');
   if (!crop || !owner || !care) return undefined;
@@ -28,7 +28,7 @@ export function editorScope(
     crop,
     owner,
     family,
-    baseCare: data.plant_guidance.find((row) => row.plant_type_id === cropId && !row.cultivar_id),
+    baseCare: data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id),
     care,
     admin: data.isAdmin && catalogue.isAdmin,
   };

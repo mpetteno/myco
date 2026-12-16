@@ -20,7 +20,11 @@ const { isTransplantBatch, transplantSourceCounts } = await loadModule(
   'rules-transplant',
 );
 
-const { sameDocument } = await loadModule('src/domain/activities/gardenTimeline.ts', 'rules-timeline');
+const { sameDocument, withListedCreator } = await loadModule(
+  'src/domain/activities/gardenTimeline.ts',
+  'rules-timeline',
+);
+
 const { monthGridDates } = await loadModule('src/domain/calendar/calendarMonth.ts', 'rules-month');
 
 after(cleanupModules);
@@ -58,17 +62,17 @@ test('a layout change already planned counts, one already done does not', () => 
 });
 
 test('a transplant needing more seedlings than are left reports the shortage', () => {
-  const events = [{ date: '2026-03-01', changes: [{ plant: leek, sown: 4, transplanted: 0, lost: 0, discarded: 0 }] }];
+  const events = [{ date: '2026-03-01', changes: [{ crop: leek, sown: 4, transplanted: 0, lost: 0, discarded: 0 }] }];
   const transplant = (planned) => ({
     type: 'transplant',
-    seedbedPlan: [{ plant: leek, planned, buffer: 0, sources: [] }],
+    seedbedPlan: [{ crop: leek, planned, buffer: 0, sources: [] }],
   });
-  assert.deepEqual(seedbedShortages(transplant(6), events, today), [{ plant: leek, needed: 6, available: 4 }]);
+  assert.deepEqual(seedbedShortages(transplant(6), events, today), [{ crop: leek, needed: 6, available: 4 }]);
   assert.deepEqual(seedbedShortages(transplant(4), events, today), []);
 });
 
 test('a sowing with no catalogue window is timed to leave its seedlings ready in every transplant window', () => {
-  const sowing = { type: 'seedbed_sowing', seedbedPlan: [{ plant: leek, planned: 4, buffer: 0, sources: [] }] };
+  const sowing = { type: 'seedbed_sowing', seedbedPlan: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] };
   const timing = (windows) =>
     seedbedTiming(garden, sowing, null, { from: today, readiness: { pending: false, windows } });
@@ -121,6 +125,21 @@ test('the plants of a transplant not grown in the seedbed are bought', () => {
     purchased: 3,
   });
   assert.deepEqual(transplantSourceCounts(batch, 3, 3), { home: 3, purchased: 0 });
+});
+
+test('a draft loaded or saved alone keeps what the draft list knew of its creator', () => {
+  const saved = { id: 'a', gardenId: 'g', title: 'Spring', version: 3, createdBy: 'editor-b' };
+  const listed = { ...saved, version: 2 };
+  assert.deepEqual(withListedCreator(saved, { ...listed, creatorLabel: 'b@example.test' }), {
+    ...saved,
+    creatorLabel: 'b@example.test',
+  });
+  assert.deepEqual(withListedCreator(saved, { ...listed, creatorLabelMissing: true }), {
+    ...saved,
+    creatorLabelMissing: true,
+  });
+  assert.deepEqual(withListedCreator(saved, { ...listed, creatorLeft: true }), { ...saved, creatorLeft: true });
+  assert.deepEqual(withListedCreator(saved, undefined), saved);
 });
 
 test('a garden with no composters is the same as one with an empty list of them', () => {

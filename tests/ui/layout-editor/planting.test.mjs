@@ -28,7 +28,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
       name: 'Cover mix',
       notes: '',
       version: 1,
-      components: [{ plantTypeId: 'type-a', cultivarId: null, percentage: 100 }],
+      components: [{ cropId: 'type-a', cultivarId: null, percentage: 100 }],
     },
   ];
   await click('Fit bed');
@@ -47,7 +47,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
   const saved = fixture.saves.at(-1).beds[0].areaPlan.areas[0];
   assert.equal(saved.purpose, 'green_manure');
   assert.equal(saved.sowing.mixture.name, 'Cover mix');
-  assert.equal(saved.sowing.mixture.components[0].plant.name, 'Type A');
+  assert.equal(saved.sowing.mixture.components[0].crop.name, 'Type A');
   assert.equal(saved.mulch.length, 1);
   fixture.seedMixtures[0].name = 'Changed catalogue name';
   await click('Fit bed');
@@ -139,8 +139,8 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
     livingMulchEnabled: null,
   };
   catalogue.cultivars = [
-    { ...cultivar, id: 'var-a', plantTypeId: 'type-a', name: 'Early A' },
-    { ...cultivar, id: 'var-b', plantTypeId: 'type-b', name: 'Early B' },
+    { ...cultivar, id: 'var-a', cropId: 'type-a', name: 'Early A' },
+    { ...cultivar, id: 'var-b', cropId: 'type-b', name: 'Early B' },
   ];
   await refreshAreaReferences();
   assert.deepEqual(
@@ -153,13 +153,13 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   );
   await choose('planting-cultivar', 'var-a');
   let saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.pattern.plant.id, 'type-a');
-  assert.equal(saved.pattern.plant.cultivarId, 'var-a');
+  assert.equal(saved.pattern.crop.id, 'type-a');
+  assert.equal(saved.pattern.crop.cultivarId, 'var-a');
   assert.equal(saved.pattern.plantSpacingCm, 20);
   await choose('planting-crop', 'type-b');
   saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.pattern.plant.id, 'type-b');
-  assert.equal(saved.pattern.plant.cultivarId, undefined);
+  assert.equal(saved.pattern.crop.id, 'type-b');
+  assert.equal(saved.pattern.crop.cultivarId, undefined);
   assert.deepEqual(
     [...document.getElementById('planting-cultivar').options].map((option) => option.value),
     ['', 'var-b'],
@@ -175,10 +175,10 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   await type('broadcast-density', '5');
   saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
   assert.equal(saved.sowing.kind, 'crop');
-  assert.equal(saved.sowing.plant.id, 'type-a');
-  assert.equal(saved.sowing.plant.cultivarId, 'var-a');
+  assert.equal(saved.sowing.crop.id, 'type-a');
+  assert.equal(saved.sowing.crop.cultivarId, 'var-a');
   await choose('broadcast-cultivar', '');
-  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].sowing.plant.cultivarId, undefined);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].sowing.crop.cultivarId, undefined);
 });
 
 test('green manure offers seed mixtures only, and does not fall back to a crop when no mixtures exist', async () => {
@@ -250,7 +250,7 @@ test('area names follow crop, optional cultivar and seed mixture selections with
   catalogue.cultivars = [
     {
       id: 'var-a',
-      plantTypeId: 'type-a',
+      cropId: 'type-a',
       name: 'Early A',
       notes: '',
       version: 1,
@@ -294,7 +294,7 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
   const cropB = { ...cropA, id: 'type-b', name: 'Chard', familyId: 'family-b' };
   const cultivar = {
     id: 'var-b',
-    plantTypeId: cropB.id,
+    cropId: cropB.id,
     name: 'Émeraude',
     version: 1,
     notes: '',
@@ -331,13 +331,13 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
   await click(cropA.name);
   await type('broadcast-search', 'emeraude');
   await click('Émeraude · Chard');
-  assert.equal(canvasProps().plan.areas[0].sowing.plant.cultivarId, cultivar.id);
+  assert.equal(canvasProps().plan.areas[0].sowing.crop.cultivarId, cultivar.id);
   await choose('area-kind', 'rows');
   await choose('row-pattern', 'alternating');
   const component = canvasProps().plan.areas[0].pattern.entries[1];
   await type(`pattern-${component.id}-search`, 'emeraude');
   await click('Émeraude · Chard');
-  assert.equal(canvasProps().plan.areas[0].pattern.entries[1].plant.cultivarId, cultivar.id);
+  assert.equal(canvasProps().plan.areas[0].pattern.entries[1].crop.cultivarId, cultivar.id);
 });
 
 test('family filtering narrows crop choices without editing planting and works in focused row and broadcast editors', async () => {
@@ -352,7 +352,7 @@ test('family filtering narrows crop choices without editing planting and works i
   catalogue.cultivars = [
     {
       id: 'var-b',
-      plantTypeId: 'type-b',
+      cropId: 'type-b',
       name: 'Early B',
       version: 1,
       notes: '',
@@ -374,8 +374,8 @@ test('family filtering narrows crop choices without editing planting and works i
   await choose('planting-crop', 'type-b');
   await choose('planting-cultivar', 'var-b');
   let area = canvasProps().plan.areas[0];
-  assert.equal(area.pattern.plant.id, 'type-b');
-  assert.equal(area.pattern.plant.cultivarId, 'var-b');
+  assert.equal(area.pattern.crop.id, 'type-b');
+  assert.equal(area.pattern.crop.cultivarId, 'var-b');
   assert.equal(area.pattern.plantSpacingCm, 20);
   const savedCount = globalThis.__fixture.saves.length;
   await choose('planting-family', 'family-empty');
@@ -391,7 +391,7 @@ test('family filtering narrows crop choices without editing planting and works i
     ['', 'type-a'],
   );
   await choose('planting-crop', 'type-a');
-  assert.equal(canvasProps().plan.areas[0].pattern.plant.cultivarId, undefined);
+  assert.equal(canvasProps().plan.areas[0].pattern.crop.cultivarId, undefined);
   await choose('area-kind', 'broadcast');
   await choose('broadcast-family', 'family-b');
   assert.deepEqual(
@@ -402,8 +402,8 @@ test('family filtering narrows crop choices without editing planting and works i
   await choose('broadcast-cultivar', 'var-b');
   await type('broadcast-density', '5');
   area = canvasProps().plan.areas[0];
-  assert.equal(area.sowing.plant.id, 'type-b');
-  assert.equal(area.sowing.plant.cultivarId, 'var-b');
+  assert.equal(area.sowing.crop.id, 'type-b');
+  assert.equal(area.sowing.crop.cultivarId, 'var-b');
 });
 
 test('family filtering retains saved references and safely resets when the selected family disappears', async () => {
@@ -527,7 +527,7 @@ test('choosing a crop with a larger saved minimum retains overrides for correcti
   assert.match(document.body.textContent, /saved crop minimum \(35 cm\)/);
   await click('Reset clearances');
   assert.equal(document.getElementById('plant-clearance-top').value, '35');
-  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.crop.id, 'type-b');
 });
 
 test('a missing saved seed mixture appears once in the fallback options', async () => {

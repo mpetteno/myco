@@ -53,7 +53,7 @@ export function PlantDetailLinks({ data, target, siblings, onOpen }: Props) {
           <Button
             type="button"
             variant="secondary"
-            aria-label={t('catalogue.openCrop', { name: display.name('plant_types', crop) })}
+            aria-label={t('catalogue.openCrop', { name: display.name('crops', crop) })}
             onClick={() =>
               onOpen(
                 { kind: 'crop', id: crop.id, name: crop.name },
@@ -62,7 +62,7 @@ export function PlantDetailLinks({ data, target, siblings, onOpen }: Props) {
               )
             }
           >
-            {t('catalogue.parentCrop', { name: display.name('plant_types', crop) })}
+            {t('catalogue.parentCrop', { name: display.name('crops', crop) })}
           </Button>
         )}
         {target.kind !== 'cultivar' && (

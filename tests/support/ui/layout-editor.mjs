@@ -118,6 +118,7 @@ export async function openBed(currentBed = bed, options = {}) {
     translationData,
     locale,
     selectArea: selectFirst,
+    seedbed,
     ...values
   } = options;
   globalThis.__fixture = layoutEditorFixture({
@@ -129,7 +130,7 @@ export async function openBed(currentBed = bed, options = {}) {
         name: 'Demo mixture',
         notes: 'Fixture',
         version: 1,
-        components: [{ plantTypeId: 'type-a', cultivarId: null, percentage: 100 }],
+        components: [{ cropId: 'type-a', cultivarId: null, percentage: 100 }],
       },
     ],
     mulchCatalogue: { isAdmin: false, types: [straw, chips] },
@@ -162,6 +163,7 @@ export async function openBed(currentBed = bed, options = {}) {
       name: 'Garden',
       dimensions: { widthCm: 500, lengthCm: 500 },
       beds: [currentBed, ...(otherBeds ?? [])],
+      ...(seedbed ? { seedbed } : {}),
       version: 1,
       updatedAt: '2026-01-01',
       location,
@@ -247,7 +249,7 @@ export const replacementOptions = () => {
   options.catalogue.cultivars = [
     {
       id: 'compact-c',
-      plantTypeId: 'type-c',
+      cropId: 'type-c',
       name: 'Compact C',
       version: 1,
       notes: '',
@@ -263,7 +265,7 @@ export const replacementOptions = () => {
 export const replacementArea = (kind = 'alternating') => {
   const area = patternArea(kind);
   area.pattern.entries.forEach((entry, index) => {
-    entry.plant = {
+    entry.crop = {
       ...snapshot,
       id: index ? 'type-b' : 'type-a',
       name: index ? 'Type B' : 'Type A',

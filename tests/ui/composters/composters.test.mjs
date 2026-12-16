@@ -83,7 +83,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
   assert.deepEqual(
     Array.from(level.options, (option) => option.value),
-    ['0', '20', '40', '60', '80', '100'],
+    ['', '0', '20', '40', '60', '80', '100'],
   );
   await change(level, '60');
   await click('Save fill level');
@@ -424,4 +424,25 @@ test('a composter save that starts while another save runs asks to try again, no
   assert.doesNotMatch(alert, /another session/);
   assert.match(alert, /still being saved/);
   await act(async () => release());
+});
+
+test('a composter with no reading yet offers an empty choice, and its first reading can be 0%', async () => {
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await switchPage('inspect');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const level = document.getElementById('composter-fill-level');
+  assert.deepEqual(
+    Array.from(level.options, (option) => option.value),
+    ['', '0', '20', '40', '60', '80', '100'],
+  );
+  assert.equal(level.value, '');
+  assert.equal(level.options[0].textContent, 'No reading yet');
+  assert.equal(button('Save fill level').disabled, true);
+  await change(level, '0');
+  assert.equal(button('Save fill level').disabled, false);
+  await click('Save fill level');
+  assert.equal(f().fillWrites[0].percent, 0);
+  await change(document.getElementById('composter-fill-level'), '0');
+  assert.equal(button('Save fill level').disabled, true, 'the level saved is the one shown');
 });

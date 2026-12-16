@@ -172,7 +172,7 @@ function openingRows({ cached, source, garden, focusedProposals, activityFocus, 
   const manualCrops = new Set(
     manual
       .filter((row) => row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.plant))),
+      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
   );
   const plannedCrops = new Set(
     garden.seedbed?.links.filter((link) => link.sowingManagedInPlanner).map((link) => link.cropKey),

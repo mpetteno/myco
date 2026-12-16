@@ -22,7 +22,7 @@ const event = (order) => ({
   changes: [],
 });
 
-const adjustment = { kind: 'loss', date: '2026-03-05', cropKey: 'tomato', count: 2, title: 'Loss', notes: '' };
+const adjustment = { kind: 'seedbed_loss', date: '2026-03-05', cropKey: 'tomato', count: 2, title: 'Loss', notes: '' };
 
 test('the seedbed is read page after page from the last event order seen', async () => {
   const first = Array.from({ length: pageSize }, (_, index) => event(index + 1));
@@ -40,4 +40,12 @@ test('an adjustment that overdraws the seedbed shows the balance message', async
     repository.recordSeedbedAdjustment('garden-1', 'request-1', adjustment),
     (error) => error.translationKey === 'seedbed.balanceExceeded' && error.conflict === false,
   );
+});
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+test("a seedbed loss sends the browser's time zone", async () => {
+  const { requests } = fakeSupabase([{ data: { code: 'P4501', message: 'Seedbed balance exceeded' }, status: 400 }]);
+  await assert.rejects(repository.recordSeedbedAdjustment('garden-1', 'request-1', adjustment));
+  assert.equal(requests[0].body.p_time_zone, browserZone);
 });

@@ -14,6 +14,7 @@ const historyMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'history.conflict',
   [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
   [errorCodes.bedConflict]: 'history.bedConflict',
+  [errorCodes.recordDateInFuture]: 'timeline.workFutureDate',
   [errorCodes.invalidInput]: 'history.invalid',
   [errorCodes.checkFailed]: 'history.invalid',
 };

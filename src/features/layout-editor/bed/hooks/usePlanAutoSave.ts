@@ -7,13 +7,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { BedPlans } from '@/domain/layout/bed';
+import type { BedPlanSave } from '@/domain/layout/bed';
 
 /** What saving the plan needs: the plan, why it is invalid, and where a save goes and fails. */
 export type PlanAutoSaveOptions = {
   readonly plan: BedAreaPlan;
   readonly validation: string | null;
-  readonly onSavePlan: (plans: BedPlans) => string | null;
+  readonly onSavePlan: (plans: BedPlanSave) => string | null;
   readonly setError: Dispatch<SetStateAction<string>>;
 };
 

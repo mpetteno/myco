@@ -49,6 +49,7 @@ const recordKeys = [
   'draftLabelsMissing',
   'draftSave',
   'draftWrites',
+  'draftActivities',
   'tasks',
   'timelineLoad',
   'planSave',

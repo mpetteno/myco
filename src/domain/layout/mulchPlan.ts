@@ -95,8 +95,8 @@ function layerError(layer: MulchLayer, layerIds: ReadonlySet<string>): Translati
   if (!layer || !validId(layer.id) || layerIds.has(layer.id) || !validMaterial(material))
     return 'planting.validation.chooseMulch';
   if (
-    [material.categoryId, material.plantTypeId, material.cultivarId].some((id) => id != null && !validId(id)) ||
-    (material.cultivarId != null && material.plantTypeId == null)
+    [material.categoryId, material.cropId, material.cultivarId].some((id) => id != null && !validId(id)) ||
+    (material.cultivarId != null && material.cropId == null)
   )
     return 'planting.validation.livingMulch';
   const settings = mulchEstimateSettings(material);

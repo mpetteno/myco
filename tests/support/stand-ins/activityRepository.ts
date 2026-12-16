@@ -7,6 +7,7 @@
 
 import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type * as Real from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
@@ -135,7 +136,7 @@ export const completePlan: typeof Real.completePlan = async (current, details, r
       notes: details.notes,
       kind: current.activityType,
       changes: (current.seedbedPlan ?? []).map((line, index) => ({
-        plant: line.plant,
+        crop: line.crop,
         area: sowing ? undefined : line.sources[0],
         sown: sowing ? actual![index].actual : 0,
         transplanted: sowing ? 0 : (actual![index].seedbedCount ?? actual![index].actual),
@@ -157,9 +158,10 @@ export const completePlan: typeof Real.completePlan = async (current, details, r
   return clone(saved);
 };
 
-export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (source, today) => {
+export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (source) => {
   const data = fixture();
   const tasks = data.tasks ?? [];
+  const today = dayKey();
   const latest = (data.historyEvents ?? [])
     .filter((event) => event.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)

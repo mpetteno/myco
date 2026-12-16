@@ -21,7 +21,7 @@ const m = await loadModule('tests/ui/actual-state/timeline-preview-modules.ts', 
 after(cleanupModules);
 
 const leek = { ...snapshot, id: 'leek', name: 'Leek' };
-const rows = patternArea('single', { id: 'rows', pattern: { kind: 'single', plant: leek, plantSpacingCm: 30 } });
+const rows = patternArea('single', { id: 'rows', pattern: { kind: 'single', crop: leek, plantSpacingCm: 30 } });
 
 const garden = {
   name: 'Garden',

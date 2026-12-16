@@ -20,7 +20,7 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
     readAll((from, to) =>
       client
         .from('seed_mixture_components')
-        .select('id,mixture_id,plant_type_id,cultivar_id,weight_percent')
+        .select('id,mixture_id,crop_id,cultivar_id,weight_percent')
         .order('position')
         .order('id')
         .range(from, to),
@@ -33,26 +33,29 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
     components: (components.data ?? [])
       .filter((item) => item.mixture_id === row.id)
       .map((item) => ({
-        plantTypeId: item.plant_type_id,
+        cropId: item.crop_id,
         cultivarId: item.cultivar_id,
         percentage: Number(item.weight_percent),
       })),
   }));
 }
 
+/** Saves the mixture and returns its id. The answer is the saved row; Stage 6 patches the list from it. */
 export async function saveSeedMixture(details: SeedMixtureDetails, current?: SeedMixture): Promise<string> {
   const problem = validationError((t) => validateSeedMixture(details, t));
   if (problem) throw problem;
-  const { data, error } = await getSupabaseClient().rpc('save_seed_mixture', {
-    p_mixture_id: current?.id ?? null,
-    p_expected_version: current?.version ?? null,
-    p_details: { name: details.name.trim(), notes: details.notes.trim() },
-    p_components: details.components.map((item) => ({
-      plant_type_id: item.plantTypeId,
-      cultivar_id: item.cultivarId,
-      weight_percent: item.percentage,
-    })),
-  });
+  const { data, error } = await getSupabaseClient()
+    .rpc('save_seed_mixture', {
+      p_mixture_id: current?.id ?? null,
+      p_expected_version: current?.version ?? null,
+      p_details: { name: details.name.trim(), notes: details.notes.trim() },
+      p_components: details.components.map((item) => ({
+        crop_id: item.cropId,
+        cultivar_id: item.cultivarId,
+        weight_percent: item.percentage,
+      })),
+    })
+    .single();
   if (error) throw catalogueError(error);
-  return data as string;
+  return (data as { id: string }).id;
 }

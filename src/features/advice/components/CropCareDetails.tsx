@@ -11,7 +11,7 @@ import { subduedText } from '@/shared/ui/classNames';
 
 import { AdviceReasons } from './AdviceReasons';
 
-export function CropCareDetails({ plant, guidance, reasons }: CareReference) {
+export function CropCareDetails({ crop: plant, guidance, reasons }: CareReference) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const translations = useCatalogueTranslations();
@@ -35,7 +35,7 @@ export function CropCareDetails({ plant, guidance, reasons }: CareReference) {
       const entries = translations.data.entries.filter(
         (entry) =>
           entry.entity === 'plant_guidance' &&
-          entry.context.plant_type_id === plant.id &&
+          entry.context.crop_id === plant.id &&
           entry.source.watering_notes === value,
       );
       const entry =

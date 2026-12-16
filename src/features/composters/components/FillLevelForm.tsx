@@ -22,10 +22,13 @@ export function FillLevelForm({ fill, disabled, formatLevel }: Props) {
       <SelectField
         id="composter-fill-level"
         label={t('composter.filled')}
-        value={selected}
+        value={selected ?? ''}
         disabled={disabled || loading || saving || conflict}
-        onChange={(event) => fill.choose(fillLevels.find((level) => level === Number(event.target.value)))}
+        onChange={(event) =>
+          fill.choose(fillLevels.find((level) => event.target.value !== '' && level === Number(event.target.value)))
+        }
       >
+        {percent === undefined && <option value="">{t('composter.noReading')}</option>}
         {fillLevels.map((level) => (
           <option key={level} value={level}>
             {formatLevel.format(level / FULL_PERCENT)}

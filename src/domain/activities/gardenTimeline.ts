@@ -21,9 +21,12 @@ export type GardenDraftSummary = {
   readonly updatedAt: string;
   readonly closedAt?: string;
   readonly createdBy?: string;
+  /** The creator's account email, sent only with the list. */
   readonly creatorLabel?: string;
   /** The creator labels could not be read with the list: the picker says so. */
   readonly creatorLabelMissing?: boolean;
+  /** The creator is no longer a member of the garden: the picker says "Former member". */
+  readonly creatorLeft?: boolean;
 };
 
 export type GardenDraft = GardenDraftSummary & { readonly document: GardenDocument };
@@ -47,6 +50,20 @@ export type PlannedTask = GardenTask & {
   readonly completedTransplantSeedbedCount?: number;
   readonly sowingBatchId?: string;
 };
+
+/**
+ * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
+ * creator fields only with the list, so a draft replacing its list entry keeps them from it.
+ */
+export function withListedCreator<T extends GardenDraftSummary>(value: T, listed: GardenDraftSummary | undefined): T {
+  const known = value.creatorLabel || value.creatorLabelMissing || value.creatorLeft ? value : listed;
+  return {
+    ...value,
+    ...(known?.creatorLabel ? { creatorLabel: known.creatorLabel } : {}),
+    ...(known?.creatorLabelMissing ? { creatorLabelMissing: true } : {}),
+    ...(known?.creatorLeft ? { creatorLeft: true } : {}),
+  };
+}
 
 export function formatDraftDate(createdAt: string, locale: string): string {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });

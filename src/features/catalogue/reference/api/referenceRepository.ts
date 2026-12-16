@@ -17,7 +17,7 @@ import { readAll } from '@/shared/supabase/paging';
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
 
 export async function loadReferenceData(userId: string): Promise<ReferenceData> {
-  const tables = [...referenceTables, 'plant_types', 'plant_families', 'calendar_windows'] as const;
+  const tables = [...referenceTables, 'crops', 'plant_families', 'calendar_windows'] as const;
   const client = getSupabaseClient();
   const results = await Promise.all(
     tables.map(async (table) => {

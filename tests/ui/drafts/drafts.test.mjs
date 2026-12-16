@@ -465,6 +465,21 @@ test('the draft picker keeps a chosen author whose last draft was closed elsewhe
   assert.match(document.body.textContent, /No drafts from this user/);
 });
 
+test('a draft by someone who left the garden is listed under Former member, also after it is opened', async () => {
+  await open({ drafts: [draft(), { ...draft('draft-b', 'Old plan'), createdBy: 'editor-b', creatorLeft: true }] });
+  await switchPage('drafts');
+  const author = () => document.getElementById('garden-draft-author');
+  const label = () => [...author().options].find((option) => option.value === 'editor-b')?.textContent;
+  assert.equal(label(), 'Former member');
+  await change(author(), 'editor-b');
+  await change(document.getElementById('garden-draft-choice'), 'draft-b');
+  await click('Go to draft');
+  assert.match(visible('[data-page-header] h1')[0].textContent, /^Old plan/);
+  await switchPage('inspect');
+  await switchPage('drafts');
+  assert.equal(label(), 'Former member');
+});
+
 test('when the creator labels cannot be loaded, the picker lists the drafts and says the names are missing', async () => {
   await open({
     drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }],

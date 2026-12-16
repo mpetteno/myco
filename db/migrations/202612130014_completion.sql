@@ -5,7 +5,6 @@
 -- seedling stock.
 -- An activity can also be recorded as done straight from a draft, without
 -- having been scheduled first.
-begin;
 
 -- The changes of a green manure cut, worked out when it is recorded: the
 -- sown mixture leaves the area and its cuttings stay as a mulch layer. The
@@ -46,8 +45,8 @@ begin
   if jsonb_array_length(layers)>=8 then
     raise exception 'Make room for another mulch layer' using errcode='P4517';
   end if;
-  return private.change('crop',activity.bed_id,activity.area_id,sowing_change->'after',null,bounds)
-    || private.change('mulch',activity.bed_id,activity.area_id,layers,
+  return private.single_change('crop',activity.bed_id,activity.area_id,sowing_change->'after',null,bounds)
+    || private.single_change('mulch',activity.bed_id,activity.area_id,layers,
       layers || jsonb_build_array(jsonb_build_object('id',activity.id,'material',activity.green_manure_cut->'material')),bounds);
 end;
 $$;
@@ -72,14 +71,22 @@ begin
     changes := private.green_manure_cut_changes(activity, scene, p_completed_date);
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
-    planned_date, last_request_id, source_draft_id, source_draft_version)
+    activity_planned_date, last_request_id, last_request_actor, source_draft_id, source_draft_version)
   values (gen_random_uuid(), garden.id, p_completed_date, activity.title, p_notes,
     private.apply_changes(scene, changes), (select auth.uid()),
     case when activity.bed_id is null then 'layout' else 'bed' end, activity.bed_id,
-    activity.planned_date, p_request_id, activity.source_draft_id, activity.source_draft_version)
+    activity.planned_date, p_request_id, (select auth.uid()), activity.source_draft_id, activity.source_draft_version)
   returning * into result;
   return result;
 end;
+$$;
+
+-- What completing work answers: the activity, and the record it made, or null
+-- when it changed nothing in the garden. A retry gets the same.
+create function private.completion_result(activity public.garden_activities) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('activity', to_jsonb(activity), 'record',
+    (select to_jsonb(r) from public.garden_records r where r.id = activity.completion_record_id))
 $$;
 
 -- Completes a planned activity. `p_actual` depends on the activity:
@@ -89,8 +96,8 @@ $$;
 --   anything else      nothing
 create function public.complete_garden_activity(
   p_garden_id uuid, p_activity_id uuid, p_expected_version bigint, p_request_id uuid, p_completed_date date,
-  p_notes text, p_confirmed boolean, p_actual jsonb default null
-) returns public.garden_activities
+  p_time_zone text, p_notes text, p_confirmed boolean, p_actual jsonb default null
+) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; activity public.garden_activities; recorded public.garden_records;
@@ -105,16 +112,15 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_activity_id is null or p_request_id is null or p_expected_version is null or p_completed_date is null
     or p_completed_date not between date '0001-01-01' and date '9999-12-31'
-    or length(coalesce(p_notes, '')) > 2000 or p_confirmed is distinct from true then
+    or not private.valid_notes(coalesce(p_notes, '')) or p_confirmed is distinct from true then
     raise exception 'Review and confirm the completed work' using errcode = '22023';
   end if;
+  perform private.check_not_future(p_completed_date, p_time_zone);
   select * into activity from public.garden_activities where garden_id = garden.id and id = p_activity_id for update;
   if not found then raise exception 'Activity unavailable' using errcode = 'P0002'; end if;
   hash := private.request_hash(jsonb_build_array('complete', p_completed_date, done_notes, given));
-  if activity.last_request_id = p_request_id and activity.last_request_actor = (select auth.uid()) then
-    if activity.last_request_hash = hash and activity.status = 'completed' then return activity; end if;
-    raise exception 'Request already used' using errcode = '22023';
-  end if;
+  if private.replayed(p_request_id, hash, activity.last_request_id, activity.last_request_actor,
+    activity.last_request_hash) then return private.completion_result(activity); end if;
   if activity.version <> p_expected_version or activity.status <> 'planned' then
     raise exception 'Activity changed; review again' using errcode = '40001';
   end if;
@@ -156,7 +162,7 @@ begin
           raise exception 'Enter whole seedbed quantities' using errcode='P4502';
         end if;
         quantity := (actual->>field)::numeric;
-        if quantity<>trunc(quantity) or quantity not between 0 and 2147483647
+        if quantity<>trunc(quantity) or quantity not between 0 and private.max_integer()
           or (planned_home_grown=0 and home_grown=0 and quantity<>0) then
           raise exception 'Enter whole seedbed quantities for seedbed stock' using errcode='P4502';
         end if;
@@ -167,7 +173,7 @@ begin
         line := activity.seedbed_plan->0;
         insert into public.garden_seedbed_events(id,garden_id,activity_id,record_id,event_date,kind,notes,changes)
         values(p_request_id,garden.id,activity.id,recorded.id,p_completed_date,'transplant',done_notes,
-          jsonb_build_array(jsonb_build_object('plant',line->'plant','sown',0,'transplanted',home_grown::integer,
+          jsonb_build_array(jsonb_build_object('crop',line->'crop','sown',0,'transplanted',home_grown::integer,
             'lost',actual->'lost','discarded',actual->'discarded','area',line#>'{sources,0}')));
         perform private.check_seedbed_balance(garden.id);
       end if;
@@ -184,7 +190,7 @@ begin
             raise exception 'Enter whole seedbed quantities' using errcode='P4502';
           end if;
           quantity := (actual->>field)::numeric;
-          if quantity<>trunc(quantity) or quantity not between 0 and 2147483647 then
+          if quantity<>trunc(quantity) or quantity not between 0 and private.max_integer() then
             raise exception 'Enter whole seedbed quantities' using errcode='P4502';
           end if;
         end loop;
@@ -192,7 +198,7 @@ begin
           raise exception 'Record losses or discards separately from sowing' using errcode='P4502';
         end if;
         confirmed_total := confirmed_total + (actual->>'actual')::numeric;
-        seedbed_changes := seedbed_changes || jsonb_build_array(jsonb_build_object('plant',line->'plant',
+        seedbed_changes := seedbed_changes || jsonb_build_array(jsonb_build_object('crop',line->'crop',
           'sown',case when sowing then actual->'actual' else '0'::jsonb end,
           'transplanted',case when sowing then '0'::jsonb else actual->'actual' end,
           'lost',actual->'lost','discarded',actual->'discarded')
@@ -217,10 +223,10 @@ begin
   update public.garden_activities set status = 'completed', completed_date = p_completed_date,
     completed_notes = done_notes, completion_record_id = recorded.id,
     completed_transplant_positions = planted, completed_transplant_seedbed_count = home_grown::integer,
-    version = version + 1, updated_at = clock_timestamp(),
+    version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = hash
   where id = activity.id returning * into activity;
-  return activity;
+  return private.completion_result(activity);
 end;
 $$;
 
@@ -228,54 +234,46 @@ $$;
 -- at once. See private.schedule_activities for the row and
 -- complete_garden_activity for `p_actual`.
 create function public.record_garden_activity(
-  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_row jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb,
-  p_time_zone text default 'UTC'
-) returns public.garden_activities
+  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_request_id uuid, p_activity jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb
+) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; receipt public.garden_activity_receipts; activity public.garden_activities;
-  hash text; ids uuid[];
+  hash text; ids uuid[]; result jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_today is null or p_base_version is null
-    or p_confirmed is distinct from true or jsonb_typeof(p_row) is distinct from 'object'
-    or p_completed_date is null or length(coalesce(p_notes, '')) > 2000 then
+  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_seen_record_version is null
+    or p_confirmed is distinct from true or jsonb_typeof(p_activity) is distinct from 'object'
+    or p_completed_date is null or not private.valid_notes(coalesce(p_notes, '')) then
     raise exception 'Review and confirm the completed activity' using errcode = '22023';
   end if;
-  hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_today, p_base_id, p_base_version,
-    p_row, p_completed_date, btrim(coalesce(p_notes, '')), p_actual));
+  hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_seen_record_id, p_seen_record_version,
+    p_activity, p_completed_date, btrim(coalesce(p_notes, '')), p_actual));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
-  if found then
-    if receipt.actor_id is distinct from (select auth.uid()) or receipt.request_hash <> hash then
-      raise exception 'Request already used' using errcode = '22023';
-    end if;
+  if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     select * into strict activity from public.garden_activities where garden_id = garden.id and id = receipt.activity_ids[1];
-    return activity;
+    return private.completion_result(activity);
   end if;
-  if p_completed_date > (now() at time zone coalesce(p_time_zone, 'UTC'))::date then
-    raise exception 'Choose today or an earlier date to record this activity' using errcode = 'P4522';
-  end if;
+  perform private.check_not_future(p_completed_date, p_time_zone);
   if private.draft_version_recorded(garden.id, p_draft_id, p_version) then
     raise exception 'This draft version has been recorded' using errcode = 'P4514';
   end if;
 
   -- The scheduling step gets a request id of its own, so that the completion
   -- below is the one request this activity remembers.
-  ids := private.schedule_activities(garden, p_draft_id, p_version, p_today, p_base_id, p_base_version,
-    gen_random_uuid(), jsonb_build_array(jsonb_set(p_row, '{plannedDate}', to_jsonb(p_completed_date))));
+  ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_seen_record_id, p_seen_record_version,
+    gen_random_uuid(), jsonb_build_array(jsonb_set(p_activity, '{plannedDate}', to_jsonb(p_completed_date))));
   select * into strict activity from public.garden_activities where id = ids[1];
-  activity := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
-    p_completed_date, p_notes, p_confirmed, p_actual);
+  result := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
+    p_completed_date, p_time_zone, p_notes, p_confirmed, p_actual);
   insert into public.garden_activity_receipts(garden_id, request_id, actor_id, request_hash, activity_ids)
   values (garden.id, p_request_id, (select auth.uid()), hash, array[activity.id]);
-  return activity;
+  return result;
 end;
 $$;
 
 grant execute on function
-  public.complete_garden_activity(uuid, uuid, bigint, uuid, date, text, boolean, jsonb),
-  public.record_garden_activity(uuid, uuid, bigint, date, uuid, bigint, uuid, jsonb, date, text, boolean, jsonb, text)
+  public.complete_garden_activity(uuid, uuid, bigint, uuid, date, text, text, boolean, jsonb),
+  public.record_garden_activity(uuid, uuid, bigint, text, uuid, bigint, uuid, jsonb, date, text, boolean, jsonb)
 to authenticated;
-
-commit;

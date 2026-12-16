@@ -105,7 +105,7 @@ To change the crops planned for the area, edit the draft layout.
 
 Catalogue administrators can set the minimum and maximum number of days from
 sowing to transplanting. Cultivars inherit both values unless they specify their
-own range. The starter ranges come from the growing-time estimates in
+own range. A range has both ends or none; the database refuses one end alone. The starter ranges come from the growing-time estimates in
 [Rutgers Cooperative Extension FS787, Table 3](https://extension.rutgers.edu/fs787).
 Adjust the ranges for local conditions and check seedling readiness before
 transplanting.

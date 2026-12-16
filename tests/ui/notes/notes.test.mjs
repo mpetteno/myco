@@ -79,7 +79,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await click('Edit note');
   await change(currentForm().querySelector('textarea'), 'Updated area observation');
   await submit();
-  assert.equal(f().noteWrites.at(-1).expectedRevision, 1);
+  assert.equal(f().noteWrites.at(-1).expectedVersion, 1);
   assert.match(dialog.textContent, /Updated area observation/);
   await click('Delete note');
   await click('Delete note');
@@ -163,7 +163,7 @@ test('garden Notes stays in the top bar when reviewing the calendar or working i
 
 test('Notes preselects the map selection and the selected recorded seedbed crop', async () => {
   const area = patternArea('single');
-  const plant = area.pattern.plant;
+  const plant = area.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
@@ -175,7 +175,7 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
         date: day(),
         order: 1,
         kind: 'seedbed_sowing',
-        changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
+        changes: [{ crop: plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
       },
     ],
   });
@@ -253,7 +253,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
 
 test('the left sidebar opens Add note immediately for the selected item', async () => {
   const area = patternArea('single');
-  const plant = area.pattern.plant;
+  const plant = area.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
@@ -265,7 +265,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
         date: day(),
         order: 1,
         kind: 'seedbed_sowing',
-        changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
+        changes: [{ crop: plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
       },
     ],
   });

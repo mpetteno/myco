@@ -19,7 +19,6 @@ import {
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
@@ -49,7 +48,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
   const { setRows, setContext, setSeedbedChanges, setInitialRows, setSaved, setError } = plan;
 
   async function refreshPlan({ source: nextSource, keepSowings, removedKeys, editedRows, focus }: RefreshContext) {
-    const nextReview = await reviewDraftActivities(nextSource, dayKey());
+    const nextReview = await reviewDraftActivities(nextSource);
     const nextContext = {
       source: nextSource,
       review: nextReview,
@@ -122,7 +121,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
     const manualSowingCrops = new Set(
       manualRows
         .filter((row) => row.activityType === 'seedbed_sowing')
-        .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.plant))),
+        .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
     );
 
     const nextRows = [
@@ -191,8 +190,8 @@ function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants
     const seedbedPlan = scopedRowSeedbed(nextSource.garden, row.activityType, row);
     if (JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan)) return [row];
     if (keepSowings && row.activityType === 'seedbed_sowing') {
-      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.plant)));
-      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.plant)));
+      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.crop)));
+      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.crop)));
       if (lines.length) return [{ ...row, seedbedPlan: lines }];
     }
     return [];

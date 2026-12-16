@@ -13,6 +13,7 @@ import type { HistoryDraft } from '@/features/actual-state/types/historyDraft';
 import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 import { historyError } from './historyErrors';
 import { parseHistorySnapshot } from './historyRepository';
@@ -39,6 +40,7 @@ export async function saveHistoricalEvent(
       p_record_version: draft.event?.eventVersion ?? null,
       p_request_id: requestId,
       p_record_date: details.date,
+      p_time_zone: browserTimeZone(),
       p_title: details.title.trim(),
       p_notes: details.notes.trim(),
       p_document: document,

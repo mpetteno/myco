@@ -20,9 +20,9 @@ const plantRow = {
 const ruleRow = {
   id: 'rule-a',
   family_a_id: familyRow.id,
-  plant_type_a_id: null,
+  crop_a_id: null,
   family_b_id: null,
-  plant_type_b_id: plantRow.id,
+  crop_b_id: plantRow.id,
   relationship: 'companion',
   notes: '',
   version: 1,
@@ -33,7 +33,7 @@ const details = { name: ' Family A ', notes: '', plantSpacingCm: 30, rowSpacingC
 test('loads the app-wide catalogue and checks only the current user’s administrator membership', async () => {
   const tables = {
     plant_families: [familyRow],
-    plant_types: [plantRow],
+    crops: [plantRow],
     companion_rules: [ruleRow],
     catalogue_administrators: [{ user_id: 'admin-a' }],
   };
@@ -54,8 +54,7 @@ test('loads the app-wide catalogue and checks only the current user’s administ
 
 test('writes trimmed family and plant details and protects updates with the loaded version', async () => {
   const { requests } = fakeSupabase(({ url, method }) => ({
-    data:
-      method === 'PATCH' ? [{ ...plantRow, version: 2 }] : url.pathname.endsWith('plant_types') ? plantRow : familyRow,
+    data: method === 'PATCH' ? [{ ...plantRow, version: 2 }] : url.pathname.endsWith('crops') ? plantRow : familyRow,
   }));
   const family = await repository.saveFamily(details);
   assert.equal(family.name, familyRow.name);
@@ -99,14 +98,14 @@ test('the catalogue reads every row of a list past the 1,000 rows of one answer'
   fakeSupabase(
     cappedTables({
       plant_families: [familyRow],
-      plant_types: [plantRow],
+      crops: [plantRow],
       companion_rules: many(1001, (index) => ({ ...ruleRow, id: `rule-${index}` })),
       plant_cultivars: many(1001, (index) => ({
         id: `cultivar-${index}`,
         name: `C${index}`,
         notes: '',
         version: 1,
-        plant_type_id: plantRow.id,
+        crop_id: plantRow.id,
       })),
     }),
   );

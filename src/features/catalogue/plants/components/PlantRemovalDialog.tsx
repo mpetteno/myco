@@ -14,10 +14,10 @@ export function PlantRemovalDialog({ section, entry, onCancel, onRemoved }: Prop
   const display = useCatalogueText();
   return (
     <CatalogueRemovalDialog
-      name={display.name(section === 'families' ? 'plant_families' : 'plant_types', entry)}
+      name={display.name(section === 'families' ? 'plant_families' : 'crops', entry)}
       removesCropGuidance={section === 'plants'}
       onCancel={onCancel}
-      onRemove={() => removeCatalogueEntry(section === 'families' ? 'plant_family' : 'plant_type', entry)}
+      onRemove={() => removeCatalogueEntry(section === 'families' ? 'plant_family' : 'crop', entry)}
       onRemoved={onRemoved}
     />
   );

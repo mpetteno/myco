@@ -32,7 +32,7 @@ export function SowingWindowAdvice({
       aria-label={t('planning.sowingWindowAdvice')}
       className="space-y-3 rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800"
     >
-      {windows.map(({ plant, transplantDate, window, issue, suggestedDay, noSuggestedDay, actions }) => (
+      {windows.map(({ crop: plant, transplantDate, window, issue, suggestedDay, noSuggestedDay, actions }) => (
         <div key={JSON.stringify([plantSelectionKey(plant), transplantDate])} className="space-y-1">
           <p className="font-medium">{display.plant(plant)}</p>
           {showTransplantDate && transplantDate && (

@@ -53,7 +53,7 @@ test('a row count can be entered even when the catalogue has no row-spacing reco
   await type('planting-row-count', '2');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.areas[0].rowCount, 2);
-  assert.equal(saved.areas[0].pattern.plant.rowSpacingCm, null);
+  assert.equal(saved.areas[0].pattern.crop.rowSpacingCm, null);
 });
 
 test('area resize commits balance borders, compress rows, reject cropping and keep warnings advisory', async () => {
@@ -223,7 +223,7 @@ test('adjacent areas retain all their plants without a cross-area spacing contro
     widthCm: 50,
     rowCount: 1,
     rowSpacingCm: 100,
-    plant: { ...snapshot, rowSpacingCm: 100, borderDistanceCm: 15 },
+    crop: { ...snapshot, rowSpacingCm: 100, borderDistanceCm: 15 },
   });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
   await openBed({ ...bed, areaPlan: areaPlan(first, second) });

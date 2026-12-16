@@ -51,7 +51,7 @@ export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;
 
 export type Note = {
   readonly id: string;
-  readonly revision: number;
+  readonly version: number;
   readonly target: NoteTarget;
   readonly date: string;
   readonly createdAt: string;
@@ -80,7 +80,7 @@ export function noteTargets(
     ...remainingInSeedbed(seedbed.events, seedbed.today).map((group) => ({
       kind: 'seedbed_crop' as const,
       id: group.key,
-      label: seedbed.plantName(group.plant),
+      label: seedbed.plantName(group.crop),
     })),
     ...document.beds.flatMap<NoteTarget>((bed) => {
       const areaTargets = (bed.areaPlan?.areas ?? []).map<NoteTarget>((area) => ({

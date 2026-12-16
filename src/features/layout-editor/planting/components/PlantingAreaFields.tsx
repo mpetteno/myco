@@ -41,7 +41,7 @@ export function PlantingAreaFields({
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-      <CropCultivarFields searchable catalogue={catalogue} plant={crop.plant} onPlant={onPlant} />
+      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onPlant={onPlant} />
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <NumberField
@@ -60,8 +60,8 @@ export function PlantingAreaFields({
             variant="secondary"
             aria-label={t('editor.resetPlants')}
             title={t('editor.restoreSpacing')}
-            disabled={crop.plant.plantSpacingCm === null}
-            onClick={() => onPlantSpacing(crop.plant.plantSpacingCm!)}
+            disabled={crop.crop.plantSpacingCm === null}
+            onClick={() => onPlantSpacing(crop.crop.plantSpacingCm!)}
           >
             {t('editor.reset')}
           </Button>
@@ -70,10 +70,10 @@ export function PlantingAreaFields({
       {layout &&
         !layout.error &&
         layout.rows > 1 &&
-        crop.plant.rowSpacingCm !== null &&
-        layout.rowStep < crop.plant.rowSpacingCm && (
+        crop.crop.rowSpacingCm !== null &&
+        layout.rowStep < crop.crop.rowSpacingCm && (
           <ErrorText role="status">
-            {t('editor.rowWarning', { actual: layout.rowStep, recommended: crop.plant.rowSpacingCm })}
+            {t('editor.rowWarning', { actual: layout.rowStep, recommended: crop.crop.rowSpacingCm })}
           </ErrorText>
         )}
       <PlantClearanceFields area={area} plan={plan} bed={bed} onChange={onClearances} />

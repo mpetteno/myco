@@ -25,11 +25,14 @@ export type FillOptions = {
   onRefresh?: () => Promise<void>;
 };
 
-/** The readings, the level chosen in the form and what loading and saving report. */
+/**
+ * The readings, the level chosen in the form and what loading and saving report. `percent` is the
+ * latest reading's level, absent before the first one; `selected` is absent until a level is chosen.
+ */
 export type FillReadings = {
   page?: FillPage;
-  percent: FillLevel;
-  selected: FillLevel;
+  percent?: FillLevel;
+  selected?: FillLevel;
   loading: boolean;
   saving: boolean;
   saved: boolean;
@@ -50,7 +53,7 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
   const [error, setError] = useState('');
   const request = useRef<{ key: string; id: string }>(null);
   const latest = page?.readings[0];
-  const percent = latest?.percent ?? 0;
+  const percent = latest?.percent;
   const selected = choice ?? percent;
   const saving = saveStatus === 'saving';
   const saved = saveStatus === 'saved';
@@ -98,7 +101,8 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
   }
 
   async function save() {
-    if (!layout || disabled || !page || selected === percent || saving || loading || conflict) return;
+    if (!layout || disabled || !page || selected === undefined || selected === percent || saving || loading || conflict)
+      return;
     const key = JSON.stringify([layout.id, layout.version, latest?.id, selected]);
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
     setSaveStatus('saving');

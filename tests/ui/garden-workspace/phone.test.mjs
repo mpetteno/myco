@@ -329,7 +329,7 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
     yCm: 50,
     widthCm: 100,
     lengthCm: 50,
-    sowing: { kind: 'crop', plant: row.pattern.plant },
+    sowing: { kind: 'crop', crop: row.pattern.crop },
     density: 14,
     densityUnit: 'g_m2',
     mulch: [],

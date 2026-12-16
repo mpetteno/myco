@@ -13,6 +13,11 @@ export const editorMessages = {
   'editor.reloadGarden': 'Reload garden',
   'editor.deleting': 'Deleting…',
   'editor.keepGarden': 'Keep garden',
+  'editor.leaveGarden': 'Leave garden',
+  'editor.leaveNamed': 'Leave “{name}”?',
+  'editor.leaveGardenHelp':
+    'The garden leaves your list and you can no longer open it. The drafts you made stay in it. The owner can share it with you again.',
+  'editor.leaving': 'Leaving…',
   'editor.editorAdded': 'Editor added. They can open this garden from their garden list.',
   'editor.sharingReader':
     'You can edit this shared garden, including its name, dimensions and beds. Only the owner can add or remove people.',
@@ -35,6 +40,7 @@ export const editorMessages = {
   'editor.locationConflict': 'Garden changed; reload before changing its location.',
   'editor.deleteConflict': 'This garden changed in another session. Reload it before deleting.',
   'editor.deleteOwner': 'Only the garden owner can delete this garden.',
+  'editor.settingsOwner': 'Only the garden owner can rename it or change its location.',
   'editor.unknownEmail': 'No confirmed account uses this email. Ask them to sign up and confirm their email first.',
   'editor.ownerEmail': 'Enter another user’s email address. The owner already has access.',
   'editor.sharingPermission': 'Only the garden owner can manage sharing.',
@@ -336,6 +342,11 @@ export const italianEditorMessages = {
   'editor.reloadGarden': 'Ricarica orto',
   'editor.deleting': 'Eliminazione…',
   'editor.keepGarden': 'Mantieni orto',
+  'editor.leaveGarden': 'Lascia orto',
+  'editor.leaveNamed': 'Lasciare «{name}»?',
+  'editor.leaveGardenHelp':
+    'L’orto esce dal tuo elenco e non potrai più aprirlo. Le bozze che hai creato restano nell’orto. Il proprietario può condividerlo di nuovo con te.',
+  'editor.leaving': 'Uscita…',
   'editor.editorAdded': 'Collaboratore aggiunto. Può aprire questo orto dal proprio elenco degli orti.',
   'editor.sharingReader':
     'Puoi modificare questo orto condiviso, inclusi nome, dimensioni e prode. Solo il proprietario può aggiungere o rimuovere persone.',
@@ -358,6 +369,7 @@ export const italianEditorMessages = {
   'editor.locationConflict': 'L’orto è cambiato: ricaricalo prima di modificarne la posizione.',
   'editor.deleteConflict': 'Questo orto è stato modificato in un’altra sessione. Ricaricalo prima di eliminarlo.',
   'editor.deleteOwner': 'Solo il proprietario può eliminare questo orto.',
+  'editor.settingsOwner': 'Solo il proprietario può rinominare questo orto o cambiarne la posizione.',
   'editor.unknownEmail':
     'Nessun account confermato usa questa email. Chiedi alla persona di registrarsi e confermare prima la propria email.',
   'editor.ownerEmail': 'Inserisci l’email di un altro utente. Il proprietario ha già accesso.',

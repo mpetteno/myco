@@ -34,7 +34,7 @@ export type PlantOutcomeInput = {
   readonly groups: readonly PlantOutcomeGroupInput[];
 };
 
-type PlantOutcomeGroup = { readonly plant: SeedbedPlant; readonly count: number; readonly weightGrams: number | null };
+type PlantOutcomeGroup = { readonly crop: SeedbedPlant; readonly count: number; readonly weightGrams: number | null };
 
 export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurredOn'> & {
   readonly groups: readonly PlantOutcomeGroup[];
@@ -48,7 +48,7 @@ export const MAX_HARVEST_GRAMS = 1_000_000_000;
 /** A row area whose plants can be given an outcome, with the position of each plant. */
 export type OutcomeLayout = {
   readonly area: PatternRowArea;
-  readonly points: readonly (PlantPoint & { readonly positionId: string; readonly plant: PlantSnapshot })[];
+  readonly points: readonly (PlantPoint & { readonly positionId: string; readonly crop: PlantSnapshot })[];
 };
 
 type LifecycleTotals = {
@@ -71,7 +71,7 @@ type TransplantRecord = {
   readonly areaId?: string;
 };
 
-type CropTotals = LifecycleTotals & { readonly plant: SeedbedPlant };
+type CropTotals = LifecycleTotals & { readonly crop: SeedbedPlant };
 
 // The counts of one garden, bed or area while the records are added up.
 type Totals = { totals: Mutable<LifecycleTotals>; crops: Map<string, Mutable<CropTotals>> };
@@ -108,7 +108,7 @@ export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefin
   if (preview.error) return;
   const points = preview.points.flatMap((point) =>
     point.areaIndex === index && point.positionId
-      ? [{ ...point, positionId: point.positionId, plant: point.plant ?? patternComponents(area.pattern)[0].plant }]
+      ? [{ ...point, positionId: point.positionId, crop: point.crop ?? patternComponents(area.pattern)[0].crop }]
       : [],
   );
   return { area, points };
@@ -150,9 +150,9 @@ function addOutcomes({ day, recorded, tally }: Records): void {
 function addOutcome(scope: Totals, outcome: PlantOutcome): void {
   if (outcome.kind === 'picked') scope.totals.picked++;
   for (const group of outcome.groups) {
-    if (outcome.kind === 'picked') addToCrop(scope, group.plant, 'picked', 1);
-    else addCount(scope, group.plant, outcome.kind, group.count);
-    if (group.weightGrams !== null) addCount(scope, group.plant, 'weightGrams', group.weightGrams);
+    if (outcome.kind === 'picked') addToCrop(scope, group.crop, 'picked', 1);
+    else addCount(scope, group.crop, outcome.kind, group.count);
+    if (group.weightGrams !== null) addCount(scope, group.crop, 'weightGrams', group.weightGrams);
   }
 }
 
@@ -174,7 +174,7 @@ function addTaskTransplants({ day, recorded, tally }: Records, tasks: readonly T
     const source = line.sources?.length === 1 ? line.sources[0] : undefined;
     const bedId = task.bedId || source?.bedId || event.bedId;
     const scopes = atScope(tally, bedId, task.areaId || (source?.bedId === bedId ? source?.areaId : undefined));
-    for (const scope of scopes) addCount(scope, line.plant, 'transplanted', task.completedTransplantCount);
+    for (const scope of scopes) addCount(scope, line.crop, 'transplanted', task.completedTransplantCount);
     counted.add(task.id);
   }
   return counted;
@@ -191,10 +191,10 @@ function addSeedbedEvents(
     const date = event.layoutEventId ? layout && layout.date : event.date;
     if (!date || date > day) continue;
     for (const change of event.changes) {
-      if (event.kind === 'seedbed_sowing') addCount(tally.garden, change.plant, 'sown', change.sown);
+      if (event.kind === 'seedbed_sowing') addCount(tally.garden, change.crop, 'sown', change.sown);
       if (event.kind !== 'transplant' || counted.has(event.taskId)) continue;
       const scopes = atScope(tally, change.area?.bedId || (layout ? layout.bedId : undefined), change.area?.areaId);
-      for (const scope of scopes) addCount(scope, change.plant, 'transplanted', change.transplanted);
+      for (const scope of scopes) addCount(scope, change.crop, 'transplanted', change.transplanted);
     }
   }
 }
@@ -222,7 +222,7 @@ function addCount(scope: Totals, plant: SeedbedPlant, field: keyof LifecycleTota
 function addToCrop(scope: Totals, plant: SeedbedPlant, field: keyof LifecycleTotals, count: number): void {
   if (!count) return;
   const key = plantSelectionKey(plant);
-  const crop = scope.crops.get(key) ?? { plant, ...emptyTotals() };
+  const crop = scope.crops.get(key) ?? { crop: plant, ...emptyTotals() };
   crop[field] = (crop[field] ?? 0) + count;
   scope.crops.set(key, crop);
 }

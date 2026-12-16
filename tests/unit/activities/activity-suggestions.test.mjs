@@ -15,7 +15,7 @@ const { transplantArea } = await loadModule('src/domain/activities/transplantPos
 after(cleanupModules);
 
 const leek = { ...snapshot, id: 'leek', name: 'Leek' };
-const leekPattern = { kind: 'single', plant: leek, plantSpacingCm: 30 };
+const leekPattern = { kind: 'single', crop: leek, plantSpacingCm: 30 };
 const leekArea = patternArea('single', { id: 'rows-1', pattern: leekPattern });
 
 const garden = ({ areas = [leekArea], links = [], version = 4 } = {}) => ({
@@ -53,7 +53,7 @@ test('a planting the seedbed does not feed is proposed as it is', () => {
 });
 
 test('a planting fed by the seedbed becomes a transplant of its crop, and a manual sowing a sowing', () => {
-  const draft = { ...garden({ links: [link] }), seedbed: { links: [link], manual: [{ plant: leek, seeds: 5 }] } };
+  const draft = { ...garden({ links: [link] }), seedbed: { links: [link], manual: [{ crop: leek, seeds: 5 }] } };
   const [transplant, sowing, ...rest] = activitySuggestions(draft, review());
   assert.equal(transplant.type, 'transplant');
   assert.equal(transplant.transplantCropKey, 'leek');
@@ -63,7 +63,7 @@ test('a planting fed by the seedbed becomes a transplant of its crop, and a manu
   );
   assert.equal(sowing.type, 'seedbed_sowing');
   assert.deepEqual(
-    sowing.seedbedPlan.map((line) => [line.plant.id, line.planned, line.sources]),
+    sowing.seedbedPlan.map((line) => [line.crop.id, line.planned, line.sources]),
     [['leek', 5, []]],
   );
   assert.deepEqual(rest, []);

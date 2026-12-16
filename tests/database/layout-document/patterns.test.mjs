@@ -104,9 +104,9 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     (a) => (a.pattern.entries[1].id = 'a'),
     (a) => delete a.pattern.entries[1].id,
     (a) => (a.pattern.entries[0].id = ' ' + 'a'.repeat(128) + ' '),
-    (a) => (a.pattern.entries[1].plant.id = 'crop-a'),
-    (a) => (a.pattern.entries[0].plant.typeVersion = 0),
-    (a) => (a.pattern.entries[0].plant.cultivarId = 'missing-fields'),
+    (a) => (a.pattern.entries[1].crop.id = 'crop-a'),
+    (a) => (a.pattern.entries[0].crop.typeVersion = 0),
+    (a) => (a.pattern.entries[0].crop.cultivarId = 'missing-fields'),
     (a) => (a.pattern.entries[0].plantSpacingCm = '20'),
     (a) => (a.pattern.entries[0].plantSpacingCm = 0),
     (a) => (a.pattern.entries[0].extra = 1),
@@ -187,8 +187,8 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
         }
       }
   const area = patternArea();
-  area.pattern.entries[1].plant = {
-    ...area.pattern.entries[0].plant,
+  area.pattern.entries[1].crop = {
+    ...area.pattern.entries[0].crop,
     cultivarId: 'cultivar-b',
     cultivarName: 'Cultivar B',
     cultivarVersion: 1,
@@ -214,8 +214,8 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   assert.deepEqual(first.document.beds, beds);
   const invalid = structuredClone(beds);
   invalid[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
-  await rejectsWith(save(invalid, 1), '22023');
-  await rejectsWith(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '22023');
+  await rejectsWith(save(invalid, 1), '23514');
+  await rejectsWith(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '23514');
   assert.equal((await db.query('select version from public.garden_drafts where id=$1', [draftId])).rows[0].version, 1);
   await db.as(editor);
   const changed = structuredClone(beds);
@@ -225,7 +225,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   assert.deepEqual(second.document.beds, changed);
   await rejectsWith(save(beds, 1), '40001');
   const record = (
-    await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    await db.query("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draftId,
       2,
@@ -241,7 +241,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   const historical = structuredClone(record.scene);
   historical.beds[0].areaPlan.areas[0].rowCount = 2;
   const correct = (document, version, request = crypto.randomUUID()) =>
-    db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
       garden,
       record.id,
       version,
@@ -262,6 +262,8 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
     corrected,
     'record retries do not duplicate revisions',
   );
+  // Only the superuser reads the recovery log.
+  await db.as();
   assert.equal(
     (
       await db.query('select count(*)::int as count from public.garden_record_revisions where record_id=$1', [
@@ -270,6 +272,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
     ).rows[0].count,
     1,
   );
+  await db.as(editor);
   const badRecord = structuredClone(historical);
   badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
   await rejectsWith(correct(badRecord, corrected.version), '22023');

@@ -89,10 +89,10 @@ export function DraftRowScope({ row }: { row: PlannerRow }) {
               const [destination] = line.sources;
               return (
                 <option
-                  key={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.plant) })}
-                  value={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.plant) })}
+                  key={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.crop) })}
+                  value={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.crop) })}
                 >
-                  {display.plant(line.plant)}
+                  {display.plant(line.crop)}
                   {!row.areaId && ` · ${scopeLabel(garden, review.base, destination, t)}`}
                 </option>
               );

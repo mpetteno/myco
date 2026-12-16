@@ -23,7 +23,7 @@ export type PatternPoint = {
   readonly areaId: string;
   readonly rowIndex: number;
   readonly componentId: string;
-  readonly plant: PlantSnapshot;
+  readonly crop: PlantSnapshot;
   readonly positionId: string;
 };
 
@@ -49,7 +49,7 @@ export type PatternWarning = {
 export type PatternRegion = BedBounds & {
   readonly areaId: string;
   readonly componentId: string;
-  readonly plant: PlantSnapshot;
+  readonly crop: PlantSnapshot;
 };
 
 export type PatternPreview = {
@@ -63,7 +63,7 @@ export type PatternPreview = {
     readonly rows: number;
     readonly components: readonly {
       readonly componentId: string;
-      readonly plant: PlantSnapshot;
+      readonly crop: PlantSnapshot;
       readonly plants: number;
     }[];
   }[];
@@ -74,7 +74,7 @@ type AreaCount = {
   areaId: string;
   plants: number;
   rows: number;
-  components: { componentId: string; plant: PlantSnapshot; plants: number }[];
+  components: { componentId: string; crop: PlantSnapshot; plants: number }[];
 };
 
 // One area being drawn: where its points, guides, regions and warnings go.
@@ -119,7 +119,7 @@ function drawArea(result: Mutable<PatternPreview>, area: PatternRowArea, item: P
     areaId: area.id,
     plants: 0,
     rows: item.rows,
-    components: entries.map((entry) => ({ componentId: entry.id, plant: entry.plant, plants: 0 })),
+    components: entries.map((entry) => ({ componentId: entry.id, crop: entry.crop, plants: 0 })),
   };
   result.counts.push(count);
   const canvas = { result, area, item, entries, count };
@@ -160,8 +160,8 @@ function drawInRowRow(canvas: Canvas, band: Band, sequence: InRowSequence, rowIn
       const next = entries[inRowComponentIndex(sequence, rowIndex, column + 1, entries.length)];
       addGuide(canvas, { rowIndex, componentId: entry.id, from: point, to: coords(item, along + band.step, across) });
       addWarning(canvas, { kind: 'transition-spacing', actualCm: band.step, rowIndex, ids: [entry.id, next.id] }, [
-        entry.plant.plantSpacingCm,
-        next.plant.plantSpacingCm,
+        entry.crop.plantSpacingCm,
+        next.crop.plantSpacingCm,
       ]);
     }
   }
@@ -205,7 +205,7 @@ function drawBand(canvas: Canvas, band: Band, rowIndex: number): void {
     });
   if (band.count > 1)
     addWarning(canvas, { kind: 'plant-spacing', actualCm: band.step, rowIndex, ids: [band.entry.id] }, [
-      band.entry.plant.plantSpacingCm,
+      band.entry.crop.plantSpacingCm,
     ]);
 }
 
@@ -220,7 +220,7 @@ function addRowSpacing(canvas: Canvas, rowIndex: number, adjacent: readonly RowC
       rowIndex,
       ids: adjacent.map((entry) => entry.id),
     },
-    adjacent.map((entry) => entry.plant.rowSpacingCm),
+    adjacent.map((entry) => entry.crop.rowSpacingCm),
   );
 }
 
@@ -251,7 +251,7 @@ function addPoint(
   point: { xCm: number; yCm: number; rowIndex: number; entry: RowComponent; positionId: string },
 ): void {
   const { xCm, yCm, rowIndex, entry, positionId } = point;
-  result.points.push({ xCm, yCm, areaId: area.id, rowIndex, componentId: entry.id, plant: entry.plant, positionId });
+  result.points.push({ xCm, yCm, areaId: area.id, rowIndex, componentId: entry.id, crop: entry.crop, positionId });
   count.plants++;
   const component = count.components.find(({ componentId }) => componentId === entry.id);
   if (component) component.plants++;
@@ -282,7 +282,7 @@ function addRegion({ result, area, item }: Canvas, band: Band, across: { start: 
     lengthCm: item.alongWidth ? acrossCm : alongCm,
     areaId: area.id,
     componentId: band.entry.id,
-    plant: band.entry.plant,
+    crop: band.entry.crop,
   });
 }
 

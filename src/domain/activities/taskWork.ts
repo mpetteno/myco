@@ -171,9 +171,9 @@ function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope 
   const lines = [`${t('work.bedSize', dimensions)}${plantCount}`];
   const rowLabels = rows.flatMap((area, index) => {
     if (!inScope(area)) return [];
-    if (!valid) return patternComponents(area.pattern).map((entry) => plant(entry.plant));
+    if (!valid) return patternComponents(area.pattern).map((entry) => plant(entry.crop));
     return areaPlantCounts(area, valid, index).map((component) =>
-      t('work.cropCount', { crop: plant(component.plant), count: plantCountText(writer, component.plants) }),
+      t('work.cropCount', { crop: plant(component.crop), count: plantCountText(writer, component.plants) }),
     );
   });
   if (rowLabels.length) lines.push(rowLabels.join(', '));
@@ -221,7 +221,7 @@ function rowInstructions(
         ? areaPlantCounts(area, preview, index)
         : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
     return components.map((component, componentIndex) => {
-      const crop = writer.plant(component.plant);
+      const crop = writer.plant(component.crop);
       if (activity === 'care') return t('work.care', { crop, location });
       if (activity === 'harvest') return t('work.harvest', { crop, location });
       const quantity =

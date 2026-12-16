@@ -3,31 +3,8 @@
 -- A draft holds the garden someone wants to reach, as one layout document. It
 -- is edited freely, then turned into scheduled activities or recorded as done.
 -- Closing a draft freezes it once its work is complete.
-begin;
-
-create table public.garden_drafts (
-  id uuid primary key,
-  garden_id uuid not null references public.gardens(id) on delete cascade,
-  title text not null check (length(btrim(title)) between 1 and 120),
-  document jsonb not null,
-  -- Counts saves of the title and document; activities remember the version they were scheduled from.
-  version bigint not null default 1 check (version > 0),
-  closed_at timestamptz,
-  created_by uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  last_request_id uuid not null,
-  last_request_actor uuid references auth.users(id) on delete set null,
-  last_request_hash text not null,
-  constraint garden_drafts_document_check check (private.valid_scene(document)),
-  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed') or private.valid_draft_seedbed(document->'seedbed'))
-);
-create index garden_drafts_garden_idx on public.garden_drafts(garden_id, created_at, id);
-
-alter table public.garden_drafts enable row level security;
-create policy garden_drafts_read on public.garden_drafts for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
-grant select on public.garden_drafts to authenticated;
+--
+-- Its tables are in the garden_tables migration.
 
 create function private.guard_closed_draft() returns trigger
 language plpgsql set search_path = '' as $$
@@ -40,6 +17,23 @@ end;
 $$;
 create trigger garden_drafts_guard_closed before update of title, document on public.garden_drafts
 for each row execute function private.guard_closed_draft();
+
+-- The document is checked when it is written. Closing, reopening or deleting the
+-- draft leaves it alone, so a stricter check later cannot lock an older draft.
+-- Named to fire after the closed-draft guard.
+create function private.check_draft_document() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if not private.valid_scene(new.document)
+    or (new.document ? 'seedbed' and not (private.valid_draft_seedbed(new.document->'seedbed')
+      and private.seedbed_links_current(new.document))) then
+    raise exception 'Check the garden layout' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+create trigger garden_drafts_valid_document before insert or update of document on public.garden_drafts
+for each row execute function private.check_draft_document();
 
 -- A plant can stop being offered as living mulch. Layers that already exist
 -- stay; a new layer needs a plant that is still eligible. `known_beds` are the
@@ -60,17 +54,17 @@ begin
         cross join lateral jsonb_array_elements(a->'mulch') known
         where b->>'id' = bed->>'id' and known->>'id' = layer->>'id' and known->'material' = layer->'material'
       ) then continue; end if;
-      material := layer->'material'; eligible := null;
+      material := layer->'material';
       -- Only a crop or cultivar used as living mulch can stop being eligible.
       if coalesce(material->>'id', '') not like 'living:%' then continue; end if;
-      if material->>'id' = 'living:crop:' || (material->>'plantTypeId') and material->>'cultivarId' is null then
-        select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'plantTypeId';
+      if material->>'id' = 'living:crop:' || (material->>'cropId') and material->>'cultivarId' is null then
+        eligible := private.living_mulch_eligible(material->>'cropId', null);
       elsif material->>'id' = 'living:cultivar:' || (material->>'cultivarId') then
-        select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
-        from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
-        where c.id::text = material->>'cultivarId' and p.id::text = material->>'plantTypeId';
+        eligible := private.living_mulch_eligible(material->>'cropId', material->>'cultivarId');
+      else
+        eligible := false;
       end if;
-      if eligible is distinct from true then
+      if not eligible then
         raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
       end if;
     end loop;
@@ -87,19 +81,17 @@ declare
   request_hash text; recorded_beds jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_title is null or length(btrim(p_title)) not between 1 and 120
-    or not private.valid_scene(p_document)
-    or (p_document ? 'seedbed' and not private.valid_draft_seedbed(p_document->'seedbed')) then
+  -- The table's trigger checks the document itself.
+  if p_draft_id is null or p_request_id is null or p_title is null or not private.valid_title(p_title)
+    or jsonb_typeof(p_document) is distinct from 'object' then
     raise exception 'Check draft title and garden layout' using errcode = '22023';
   end if;
   request_hash := private.request_hash(jsonb_build_array(btrim(p_title), p_document));
   select * into existing from public.garden_drafts where id = p_draft_id for update;
   if found then
     if existing.garden_id <> garden.id then raise exception 'Draft unavailable' using errcode = '42501'; end if;
-    if existing.last_request_id = p_request_id and existing.last_request_actor = (select auth.uid()) then
-      if existing.last_request_hash = request_hash then return existing; end if;
-      raise exception 'Request already used' using errcode = '22023';
-    end if;
+    if private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+      existing.last_request_hash) then return existing; end if;
     if p_expected_version is null or existing.version <> p_expected_version then
       raise exception 'Draft changed; reload before saving' using errcode = '40001';
     end if;
@@ -107,16 +99,9 @@ begin
     raise exception 'Draft unavailable' using errcode = 'P0002';
   end if;
 
-  -- Layers of the saved draft and of the garden as last recorded are not new.
-  select r.scene->'beds' into recorded_beds from public.garden_records r
-    where r.garden_id = garden.id and r.deleted_at is null
-    order by r.record_date desc, r.record_order desc limit 1;
-  perform private.check_new_living_layers(
-    coalesce(existing.document->'beds', '[]'::jsonb) || coalesce(recorded_beds, '[]'::jsonb), p_document->'beds');
-
   if existing.id is not null then
     update public.garden_drafts set title = btrim(p_title), document = p_document,
-      version = version + 1, updated_at = clock_timestamp(),
+      version = version + 1, updated_at = now(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
   else
@@ -125,6 +110,14 @@ begin
     values (p_draft_id, garden.id, btrim(p_title), p_document, (select auth.uid()),
       p_request_id, (select auth.uid()), request_hash) returning * into result;
   end if;
+
+  -- Layers of the saved draft and of the garden as last recorded are not new.
+  -- Checked after the write, which has refused a malformed document.
+  select r.scene->'beds' into recorded_beds from public.garden_records r
+    where r.garden_id = garden.id and r.deleted_at is null
+    order by r.record_date desc, r.record_order desc limit 1;
+  perform private.check_new_living_layers(
+    coalesce(existing.document->'beds', '[]'::jsonb) || coalesce(recorded_beds, '[]'::jsonb), p_document->'beds');
   return result;
 end;
 $$;
@@ -147,23 +140,24 @@ begin
 end;
 $$;
 
--- Closes a draft whose activities are all done, or reopens it. Closing does
--- not change `version`, which plans and records refer to, so the caller passes
--- `updated_at` to detect a concurrent change.
-create function public.set_garden_draft_closed(p_garden_id uuid, p_draft_id uuid, p_expected_updated_at timestamp with time zone, p_closed boolean) returns public.garden_drafts
+-- Closes a draft whose activities are all done, or reopens it, at the version
+-- the caller loaded. Closing leaves `version` alone: plans and records refer to it.
+create function public.set_garden_draft_closed(
+  p_garden_id uuid, p_draft_id uuid, p_expected_version bigint, p_closed boolean
+) returns public.garden_drafts
 language plpgsql security definer set search_path = '' as $$
 declare draft public.garden_drafts;
 begin
   -- The garden lock also serializes scheduling, completion, cancellation and draft edits.
   perform private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_expected_updated_at is null or p_closed is null then
+  if p_draft_id is null or p_expected_version is null or p_closed is null then
     raise exception 'Choose a saved draft' using errcode = '22023';
   end if;
   select * into draft from public.garden_drafts
     where id = p_draft_id and garden_id = p_garden_id for update;
-  if not found then raise exception 'Draft unavailable' using errcode = '42501'; end if;
+  if not found then raise exception 'Draft unavailable' using errcode = 'P0002'; end if;
   if (draft.closed_at is not null) = p_closed then return draft; end if;
-  if draft.updated_at <> p_expected_updated_at then
+  if draft.version <> p_expected_version then
     raise exception 'Draft changed; reload before changing its status' using errcode = '40001';
   end if;
   if p_closed and (
@@ -172,28 +166,24 @@ begin
   ) then
     raise exception 'Complete the draft activities before closing' using errcode = 'P4523';
   end if;
-  -- Keep the content revision used by existing plans and history.
+  -- Keep the content version used by existing plans and history.
   update public.garden_drafts
-    set closed_at = case when p_closed then statement_timestamp() end, updated_at = clock_timestamp()
+    set closed_at = case when p_closed then now() end, updated_at = now()
     where id = draft.id returning * into draft;
   return draft;
 end; $$;
 
--- Names of the people who created drafts in a garden, for members of that garden.
+-- The account email of each current member, owner included, who created a
+-- draft in a garden, for members of that garden. Not a profile name: each user
+-- writes their own, so one could take another member's. A creator who left is
+-- not listed, and the app names them "Former member".
 create function public.list_garden_draft_creators(p_garden_id uuid) returns table(user_id uuid, display_label text)
 language sql stable security definer set search_path = '' as $$
-  select u.id, coalesce(
-    nullif(btrim(u.raw_user_meta_data->>'display_name'), ''),
-    nullif(btrim(u.raw_user_meta_data->>'full_name'), ''),
-    nullif(btrim(u.raw_user_meta_data->>'name'), ''),
-    u.email::text
-  )
+  select u.id, u.email::text
   from auth.users u
   join public.gardens g on g.id = p_garden_id
   where (select auth.uid()) is not null
-    and (g.owner_id = (select auth.uid()) or exists (
-      select 1 from public.garden_members m where m.garden_id = g.id and m.user_id = (select auth.uid())
-    ))
+    and g.id = any (array(select private.my_garden_ids()))
     and (g.owner_id = u.id or exists (
       select 1 from public.garden_members m where m.garden_id = g.id and m.user_id = u.id
     ))
@@ -214,18 +204,24 @@ begin
     raise exception 'Review a saved draft' using errcode = '22023';
   end if;
   select * into draft from public.garden_drafts where id = p_draft_id and garden_id = garden.id for share;
-  if not found then raise exception 'Draft unavailable' using errcode = '42501'; end if;
+  if not found then raise exception 'Draft unavailable' using errcode = 'P0002'; end if;
   if draft.closed_at is not null then raise exception 'Reopen this draft before using it' using errcode = 'P4524'; end if;
   if draft.version <> p_version then raise exception 'Draft changed; review again' using errcode = '40001'; end if;
   return draft.document - array['seedbed', 'composters'];
 end;
 $$;
 
+-- Whether this version of a draft was recorded as a whole, which settles it.
+create function private.draft_version_recorded(p_garden_id uuid, p_draft_id uuid, p_version bigint) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from public.garden_records
+    where garden_id = p_garden_id and source_draft_id = p_draft_id and source_draft_version = p_version
+      and kind = 'layout' and activity_planned_date is null and deleted_at is null)
+$$;
+
 grant execute on function
   public.save_garden_draft(uuid, uuid, bigint, uuid, text, jsonb),
   public.delete_garden_draft(uuid, uuid, bigint),
-  public.set_garden_draft_closed(uuid, uuid, timestamptz, boolean),
+  public.set_garden_draft_closed(uuid, uuid, bigint, boolean),
   public.list_garden_draft_creators(uuid)
 to authenticated;
-
-commit;

@@ -66,7 +66,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
 }
 
 export function positionsForCrop(points: readonly PatternPoint[], cropKey: string): string[] {
-  return points.filter((point) => plantSelectionKey(point.plant) === cropKey).map((point) => point.positionId);
+  return points.filter((point) => plantSelectionKey(point.crop) === cropKey).map((point) => point.positionId);
 }
 
 export function plantedPositions(target: TransplantArea, current?: TransplantArea): readonly string[] {
@@ -82,7 +82,7 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
     const other = targetPoints.get(point.positionId);
     return (
       other &&
-      plantSelectionKey(other.plant) === plantSelectionKey(point.plant) &&
+      plantSelectionKey(other.crop) === plantSelectionKey(point.crop) &&
       other.xCm - target.area.xCm === point.xCm - current.area.xCm &&
       other.yCm - target.area.yCm === point.yCm - current.area.yCm
     );
@@ -96,7 +96,7 @@ export function transplantBatchLines(
   batch: TransplantBatch,
 ): SeedbedPlanLine[] | undefined {
   return lines
-    ?.filter((line) => plantSelectionKey(line.plant) === batch.cropKey)
+    ?.filter((line) => plantSelectionKey(line.crop) === batch.cropKey)
     .map((line) => ({
       ...line,
       planned: batch.positions.length,

@@ -59,11 +59,13 @@ Switch to **Drafts**, select a named draft, then choose **Go to draft**. The
 Created by filter starts with your drafts and preselects the most recently
 created one. The picker lists drafts newest first and shows each draft’s creator
 and creation date. You can
-filter by another creator or show everyone. Creator labels come from
-`list_garden_draft_creators`, which answers only for members of the garden.
-Authorship is the creator ID stored on the draft, so the picker still groups a
-creator's drafts by that ID when their label is unavailable; when the labels
-request fails, the picker says the names could not be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
+filter by another creator or show everyone. Each creator shows by their account
+email, from `list_garden_draft_creators`, which answers only for members of the
+garden and lists only its current members: a draft by someone who has left shows
+**Former member**. Authorship is the creator ID stored on the draft, so the
+picker still groups a creator's drafts by that ID when their label is
+unavailable; when the labels request fails, the picker says the names could not
+be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
 recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
@@ -113,7 +115,10 @@ are displayed during normal persistence.
 
 Select the activity in Calendar and choose **Record done**. Review the
 actual completion date and notes, then confirm. The date is today or earlier,
-as it is for corrections and seedbed losses: only work already done is recorded. Planting, mulching and layout
+as it is for corrections, seedbed losses, plant outcomes and notes: only work
+already done is recorded. The database refuses a later date in every one of
+these, working out today in the browser's time zone, which each request sends.
+Planting, mulching and layout
 work each apply their own change. Seedbed entries use recorded quantities.
 Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the
@@ -121,8 +126,7 @@ or loss at specific positions, use the
 
 Use **Record this draft without scheduling** in the draft picker to record the
 saved draft as a whole garden or a selected bed. Choose today or an earlier
-date. The database enforces the same limit, using the browser's time zone sent
-with the request. The record keeps source draft provenance. Whole-garden
+date; the database enforces the same limit. The record keeps source draft provenance. Whole-garden
 recording clears the local unscheduled planner review for that draft.
 
 ## Seedbed
@@ -142,7 +146,14 @@ planned from its card, not here.
 
 Draft seedbed edits save the area links and manual sowing counts with the named
 draft and use the garden's sharing permissions. An area link marks a crop as
-transplanted; the seeds for it are planned with the transplant. Regional sowing suggestions are calculated for the
+transplanted; the seeds for it are planned with the transplant. Every link is
+saved with `transplantOnly: true`, and with `sowingManagedInPlanner: true` when
+the planner also schedules the sowing; the app and the database refuse any other
+value. A seedbed crop is checked as in a plant snapshot: its name and ids stop at
+128 characters and its cultivar's name at 100. Removing a bed, an area or a
+crop from the draft drops the links to it, also when Undo of a planned activity
+removes them; the database refuses a draft with a link to a crop that is no
+longer in that row area. Regional sowing suggestions are calculated for the
 selected date. The Actual state balance is calculated from recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
@@ -173,8 +184,10 @@ beds. Saving returns to read-only inspection.
 The server checks the record's version and keeps the previous version as a
 recovery copy in `garden_record_revisions`. Corrections never propagate into
 later records, drafts or frozen plans. **Delete history record** confirms and
-soft-deletes only that record; linked activities remain completed. Recovery
-copies have no restore interface yet. **Delete draft** removes only the editable
+soft-deletes only that record (one someone deleted first stays deleted, and the
+request succeeds); linked activities remain completed. The recovery
+copies are a write-only log: no one reads them in the app, members have no
+access to them, and a restore is done by hand by the deployment owner. **Delete draft** removes only the editable
 source, preserving scheduled/recorded snapshots.
 
 Failed writes retain fields and reuse request identities on retry. Concurrent

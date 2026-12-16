@@ -134,7 +134,7 @@ test('owners and shared editors round-trip clearances; invalid saves change noth
   assert.deepEqual(first.document.beds, document);
   const invalid = structuredClone(document);
   invalid[0].areaPlan.areas[0].clearancesCm.left = 10;
-  await rejectsWith(save(invalid, 1), '22023');
+  await rejectsWith(save(invalid, 1), '23514');
   assert.equal((await stored()).version, 1);
   await db.as(editor);
   const next = structuredClone(document);
@@ -146,7 +146,7 @@ test('owners and shared editors round-trip clearances; invalid saves change noth
   await db.as(owner);
   assert.deepEqual((await stored()).document.beds, next);
   const recorded = (
-    await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    await db.query("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draftId,
       2,

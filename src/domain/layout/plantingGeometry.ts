@@ -38,7 +38,7 @@ export type PlantingPreview = {
     readonly rows: number;
     readonly components?: readonly {
       readonly componentId: string;
-      readonly plant: PlantSnapshot;
+      readonly crop: PlantSnapshot;
       readonly plants: number;
     }[];
   }[];
@@ -59,7 +59,7 @@ export function previewPlanting(
   const indices = new Map(rows.map((area, index) => [area.id, index]));
   const color = (plant: PlantSnapshot) => JSON.stringify([plant.id, plant.cultivarId ?? null]);
   const colors = new Map(
-    patterns.points.map((point) => [JSON.stringify([point.areaId, point.componentId]), color(point.plant)]),
+    patterns.points.map((point) => [JSON.stringify([point.areaId, point.componentId]), color(point.crop)]),
   );
   const scopeColors = plantingPlanColors(plan, scope);
   const componentColors = new Map(rows.map((area) => [area.id, patternComponentColors(area.pattern, scopeColors)]));
@@ -82,7 +82,7 @@ export function previewPlanting(
     points: patterns.points.map((point) => ({
       ...point,
       areaIndex: indices.get(point.areaId)!,
-      colorKey: color(point.plant),
+      colorKey: color(point.crop),
       cropColorIndex: componentColors.get(point.areaId)?.get(point.componentId),
     })),
     rowGuides: patterns.rowGuides.map((guide) => ({
@@ -100,13 +100,13 @@ export function areaPlantCounts(
   area: PatternRowArea,
   preview: PlantingPreview,
   index: number,
-): readonly { componentId: string; plant: PlantSnapshot; plants: number }[] {
+): readonly { componentId: string; crop: PlantSnapshot; plants: number }[] {
   if (area.occupiedPlantPositions?.length === 0) return [];
   return (
     preview.counts[index]?.components ?? [
       {
         componentId: 'single',
-        plant: patternComponents(area.pattern)[0].plant,
+        crop: patternComponents(area.pattern)[0].crop,
         plants: preview.counts[index]?.plants ?? 0,
       },
     ]

@@ -78,20 +78,20 @@ export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
 function areaCropIds(area: PlanArea): string[] {
   if (area.kind === 'rows') return areaPlants(area).map((plant) => plant.id);
   if (area.kind !== 'broadcast') return [];
-  if (area.sowing.kind === 'crop') return [area.sowing.plant.id];
-  return area.sowing.mixture.components.map((component) => component.plant.id);
+  if (area.sowing.kind === 'crop') return [area.sowing.crop.id];
+  return area.sowing.mixture.components.map((component) => component.crop.id);
 }
 
 // Every crop, then its cultivars that have calendar entries of their own.
 function ownersOf({ data, display }: CalendarQuery): Omit<CalendarOwner, 'entries'>[] {
-  return data.plant_types.flatMap((crop) => {
-    const cropName = display.field('plant_types', { id: crop.id }, 'name', String(crop.name));
+  return data.crops.flatMap((crop) => {
+    const cropName = display.field('crops', { id: crop.id }, 'name', String(crop.name));
     return [
       { cropId: crop.id, cultivarId: undefined, name: cropName },
       ...data.plant_cultivars
         .filter(
           (cultivar) =>
-            cultivar.plant_type_id === crop.id &&
+            cultivar.crop_id === crop.id &&
             data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id),
         )
         .map((cultivar) => ({

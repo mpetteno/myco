@@ -12,6 +12,7 @@ import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type * as Activities from '@/features/actual-state/api/activityRepository';
+import type { DraftActivities } from '@/features/actual-state/api/draftRepository';
 import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
 import type * as Catalogue from '@/features/catalogue/api/catalogueRepository';
 import type * as Mulch from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
@@ -97,6 +98,8 @@ export type StandInFixture = {
   draftLabelsMissing?: boolean;
   draftSave?: Gate;
   draftWrites?: Record<string, unknown>[];
+  /** The planner's rows of each draft, by draft id. */
+  draftActivities?: Record<string, DraftActivities>;
   tasks?: FixtureTask[];
   timelineLoad?: Gate;
   planSave?: Gate;

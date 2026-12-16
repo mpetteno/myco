@@ -60,14 +60,16 @@ outside the garden rectangle when they fit without overlaps. Open the garden
 map in **Actual state** and use **Add composter**. Choose a cube or cylinder
 and enter its dimensions. The details show its capacity and fill history.
 Select the bin on the map or open it from phone **Recap**. Choose a new fill
-level in 20 percentage-point steps and use **Save fill level**. Fill readings are
-separate dated observations written through `record_garden_composter_fill`.
+level in 20 percentage-point steps and use **Save fill level**. Before the first
+reading the level shows **No reading yet**, so a first reading can be 0%. Fill
+readings are separate dated observations written through
+`record_garden_composter_reading`; a page left open past midnight reloads first.
 Composters are independent of draft work: the changes scheduled from a draft
 never include them. Direct draft recording carries forward the recorded bins
 for the selected date and can fail if the draft layout collides with them.
 
-Adding, editing, moving, or removing a bin records a dated layout through
-`save_garden_composters`. Additions, edits and removals appear in
+Adding, editing, moving, or removing a bin records today's layout through
+`save_garden_composters`, so bins change only on the garden as it is today. Additions, edits and removals appear in
 Activities with the bin name and any changes to its name, shape or dimensions.
 Moving a bin only updates the recorded layout.
 

@@ -23,7 +23,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
   useEffect(() => {
     if (review) return;
     let active = true;
-    void reviewDraftActivities(source.current, today).then(
+    void reviewDraftActivities(source.current).then(
       (value) => {
         if (active) setReview(value);
       },
@@ -35,7 +35,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
     return () => {
       active = false;
     };
-  }, [today, attempt, t, review]);
+  }, [attempt, t, review]);
 
   if (review?.recorded) {
     return (

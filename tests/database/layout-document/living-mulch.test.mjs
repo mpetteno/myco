@@ -14,14 +14,12 @@ const setup = databaseCopies(async () => {
   const family = (await db.query("insert into public.plant_families(name) values('Family') returning id")).rows[0].id;
   crop = (
     await db.query(
-      "insert into public.plant_types(name,family_id,living_mulch_enabled) values('Clover',$1,true) returning id",
+      "insert into public.crops(name,family_id,living_mulch_enabled) values('Clover',$1,true) returning id",
       [family],
     )
   ).rows[0].id;
   cultivar = (
-    await db.query("insert into public.plant_cultivars(name,plant_type_id) values('White clover',$1) returning id", [
-      crop,
-    ])
+    await db.query("insert into public.plant_cultivars(name,crop_id) values('White clover',$1) returning id", [crop])
   ).rows[0].id;
   living = (await db.query("select id from public.mulch_categories where code='living'")).rows[0].id;
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
@@ -50,7 +48,7 @@ const material = (variety = false) => ({
   version: 1,
   categoryId: living,
   categoryCode: 'living',
-  plantTypeId: crop,
+  cropId: crop,
   cultivarId: variety ? cultivar : null,
 });
 
@@ -105,7 +103,7 @@ const enable = (table, id, enabled) =>
 test('derived living material is accepted only while eligible and existing snapshots remain valid', async () => {
   const original = scene(material());
   const draft = await save(original);
-  await enable('plant_types', crop, false);
+  await enable('crops', crop, false);
   const renamed = await save(original, draft.id, draft.version, 'Preserved');
   assert.equal(renamed.title, 'Preserved');
   assert.deepEqual(renamed.document, original);
@@ -134,7 +132,7 @@ test('cultivar eligibility follows overrides and prevents forged derived identif
   await enable('plant_cultivars', cultivar, false);
   await rejectsWith(save(scene(material(true))), '23514');
   await enable('plant_cultivars', cultivar, true);
-  await enable('plant_types', crop, false);
+  await enable('crops', crop, false);
   await save(scene(material(true)));
   await rejectsWith(save(scene({ ...material(true), id: 'living:crop:forged' })), '23514');
   await rejectsWith(save(scene({ ...material(true), id: `living:cultivar:${crypto.randomUUID()}` })), '23514');

@@ -14,6 +14,8 @@ export const catalogueTransferMessages = {
     'Replace this environment’s catalogue with an export from production. Entries keep production’s IDs, so gardens created afterwards match production. Photos are not transferred.',
   'catalogueTransfer.choose': 'Choose export file',
   'catalogueTransfer.importOff': 'Import is turned off in this environment. Production never accepts imports.',
+  'catalogueTransfer.importUsed':
+    'Import is now turned off. To import another file, turn it on again as the deployment guide describes.',
   'catalogueTransfer.confirmTitle': 'Replace the whole catalogue?',
   'catalogueTransfer.confirmDescription':
     'Every catalogue entry in this environment is removed and replaced by the file’s contents. Gardens that use entries missing from the file will show them as unknown.',
@@ -52,6 +54,8 @@ export const italianCatalogueTransferMessages: Record<keyof typeof catalogueTran
   'catalogueTransfer.choose': 'Scegli il file esportato',
   'catalogueTransfer.importOff':
     'L’importazione è disattivata in questo ambiente. La produzione non accetta mai importazioni.',
+  'catalogueTransfer.importUsed':
+    'L’importazione ora è disattivata. Per importare un altro file, riattivala come descritto nella guida al deployment.',
   'catalogueTransfer.confirmTitle': 'Sostituire l’intero catalogo?',
   'catalogueTransfer.confirmDescription':
     'Tutte le voci del catalogo di questo ambiente vengono rimosse e sostituite dal contenuto del file. Gli orti che usano voci assenti dal file le mostreranno come sconosciute.',

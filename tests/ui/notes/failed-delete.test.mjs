@@ -5,7 +5,7 @@ import { click, f, open } from '../../support/ui/workspace.mjs';
 
 const note = {
   id: 'note-a',
-  revision: 1,
+  version: 1,
   target: { kind: 'garden' },
   date: '2026-03-01',
   createdAt: '2026-03-01T08:00:00.000Z',

@@ -52,7 +52,7 @@ const review = async (source) =>
       source.garden_id,
       source.id,
       source.version,
-      today,
+      'UTC',
     ])
   ).info;
 
@@ -74,7 +74,7 @@ async function schedule(values = {}, source = draft) {
     source.garden_id,
     source.id,
     source.version,
-    today,
+    'UTC',
     info.baseId,
     info.baseVersion,
     values.request ?? crypto.randomUUID(),
@@ -97,15 +97,18 @@ const revise = (task, values = {}) =>
   ]);
 
 const complete = (task, values = {}) =>
-  row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7)', [
-    task.garden_id,
-    task.id,
-    values.version ?? task.version,
-    values.request ?? crypto.randomUUID(),
-    values.date ?? '2026-11-25',
-    values.notes ?? 'Done',
-    values.confirmed ?? true,
-  ]);
+  row(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)->'activity')).*",
+    [
+      task.garden_id,
+      task.id,
+      values.version ?? task.version,
+      values.request ?? crypto.randomUUID(),
+      values.date ?? '2026-11-25',
+      values.notes ?? 'Done',
+      values.confirmed ?? true,
+    ],
+  );
 
 // The owner's recorded garden, shared with the editor, with a mulch draft; and the
 // outsider's own garden with a draft. Each test gets its own copy.
@@ -121,7 +124,7 @@ const setup = databaseCopies(async () => {
   garden = await createGarden(owner, 'Garden');
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
   const base = await saveDraft(garden, scene());
-  await db.query('select public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  await db.query("select public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     garden,
     base.id,
     base.version,
@@ -252,11 +255,11 @@ test('invalid details and scopes that exist in neither the draft nor the garden 
       garden,
       otherDraft.id,
       otherDraft.version,
-      today,
+      'UTC',
       crypto.randomUUID(),
       JSON.stringify([work()]),
     ]),
-    '42501',
+    'P0002',
   );
 });
 
@@ -281,8 +284,12 @@ test('completing work that changes a bed records it once, for members only, with
   assert.deepEqual(event.scene, scene([layer]));
   assert.equal(
     Number(
-      (await row('select count(*) from public.garden_records where planned_date=$1 and garden_id=$2', [today, garden]))
-        .count,
+      (
+        await row('select count(*) from public.garden_records where activity_planned_date=$1 and garden_id=$2', [
+          today,
+          garden,
+        ])
+      ).count,
     ),
     1,
   );
@@ -295,24 +302,23 @@ test('completing work that changes a bed records it once, for members only, with
   await user(editor);
   const summary = await row('select * from public.garden_record_summaries where id=$1', [done.completion_record_id]);
   assert.equal(summary.bed_name, 'Herbs');
-  assert.equal(summary.planned_date.toISOString().slice(0, 10), today);
+  assert.equal(summary.activity_planned_date.toISOString().slice(0, 10), today);
   assert.equal('scene' in summary, false);
   await user(owner);
 });
 
 test('calendar subscriptions are owner-managed and follow activity and record changes', async () => {
-  const manage = async (action, expectedId = null, statuses = null, types = null) =>
-    (
-      await db.query('select public.manage_garden_calendar_subscription($1,$2,$3,$4,$5) as data', [
-        garden,
-        action,
-        expectedId,
-        statuses,
-        types,
-      ])
-    ).rows[0].data;
-  const read = async (id) =>
-    (await db.query('select public.read_garden_calendar_subscription($1) as data', [id])).rows[0].data;
+  const manage = async (action, expectedFeedId = null, statuses = null, types = null) => {
+    const [call, values] = {
+      load: ['load_garden_calendar_subscription($1)', [garden]],
+      save: ['save_garden_calendar_subscription($1,$2,$3,$4)', [garden, expectedFeedId, statuses, types]],
+      reset: ['reset_garden_calendar_subscription($1,$2)', [garden, expectedFeedId]],
+      disable: ['delete_garden_calendar_subscription($1,$2)', [garden, expectedFeedId]],
+    }[action];
+    return (await db.query(`select public.${call} as data`, values)).rows[0].data;
+  };
+  const read = async (feedId) =>
+    (await db.query('select public.read_garden_calendar_feed($1) as data', [feedId])).rows[0].data;
   async function feed(id) {
     await db.as(null, 'service_role');
     try {
@@ -335,9 +341,9 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   await rejectsWith(manage('save', null, ['planned'], ['moon']), '22023');
   const subscription = await manage('save', null, ['planned'], ['planting']);
   assert.deepEqual(await manage('load'), subscription);
-  await rejectsWith(read(subscription.id), '42501');
+  await rejectsWith(read(subscription.feedId), '42501');
   await rejectsWith(db.query('select * from public.garden_calendar_subscriptions'), '42501');
-  assert.deepEqual(await feed(subscription.id), { name: 'Garden', events: [] });
+  assert.deepEqual(await feed(subscription.feedId), { name: 'Garden', events: [] });
 
   await user(outsider);
   await schedule({ type: 'planting', title: 'Another garden', date: '2026-11-25' }, otherDraft);
@@ -351,30 +357,30 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   await revise(await schedule({ ...planting, title: 'Cancelled planting' }, replanted), { cancel: true });
   const task = await schedule(planting, replanted);
   const uid = 'task-' + task.id;
-  const event = (await feed(subscription.id)).events[0];
+  const event = (await feed(subscription.feedId)).events[0];
   assert.deepEqual(Object.keys(event).sort(), ['day', 'id', 'title', 'updated_at']);
   assert.deepEqual([event.id, event.day, event.title], [uid, '2026-11-24', 'Plant herbs']);
 
   const rescheduled = await revise(task, { date: '2026-11-26', title: 'Plant new herbs' });
   await rejectsWith(schedule(planting, replanted), 'P4513');
   assert.deepEqual(
-    (await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
+    (await feed(subscription.feedId)).events.map(({ id, day, title }) => [id, day, title]),
     [[uid, '2026-11-26', 'Plant new herbs']],
   );
 
   const completed = await complete(rescheduled, { date: '2026-11-27' });
   assert.ok(completed.completion_record_id);
-  assert.deepEqual((await feed(subscription.id)).events, []);
-  const updated = await manage('save', subscription.id, ['planned', 'completed'], ['planting']);
-  assert.equal(updated.id, subscription.id);
+  assert.deepEqual((await feed(subscription.feedId)).events, []);
+  const updated = await manage('save', subscription.feedId, ['planned', 'completed'], ['planting']);
+  assert.equal(updated.feedId, subscription.feedId);
   assert.deepEqual(
-    (await feed(subscription.id)).events.map(({ id, day }) => [id, day]),
+    (await feed(subscription.feedId)).events.map(({ id, day }) => [id, day]),
     [[uid, '2026-11-27']],
   );
 
   // A corrected record moves and renames the completed work; the activity keeps what was done.
   const recorded = await row('select * from public.garden_records where id=$1', [completed.completion_record_id]);
-  const corrected = await row('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  const corrected = await row("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     recorded.id,
     recorded.version,
@@ -387,7 +393,7 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
     'bed-a',
   ]);
   assert.deepEqual(
-    (await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
+    (await feed(subscription.feedId)).events.map(({ id, day, title }) => [id, day, title]),
     [[uid, '2026-11-28', 'Corrected planting']],
   );
   assert.deepEqual(await row('select * from public.garden_activities where id=$1', [completed.id]), completed);
@@ -397,15 +403,56 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
     corrected.version,
     crypto.randomUUID(),
   ]);
-  assert.deepEqual((await feed(subscription.id)).events, []);
+  assert.deepEqual((await feed(subscription.feedId)).events, []);
 
-  const reset = await manage('reset', subscription.id);
-  assert.notEqual(reset.id, subscription.id);
+  const reset = await manage('reset', subscription.feedId);
+  assert.notEqual(reset.feedId, subscription.feedId);
   assert.deepEqual(reset.activityTypes, ['planting']);
-  assert.equal(await feed(subscription.id), null);
-  await rejectsWith(manage('disable', subscription.id), '40001');
-  await manage('disable', reset.id);
-  assert.equal(await feed(reset.id), null);
+  assert.equal(await feed(subscription.feedId), null);
+  await rejectsWith(manage('disable', subscription.feedId), '40001');
+  await manage('disable', reset.feedId);
+  assert.equal(await feed(reset.feedId), null);
+});
+
+test('a subscription names each status and type once, and a repeated reset or delete answers what is there now', async () => {
+  await user(owner);
+  const call = async (sql, values) => (await db.query(`select public.${sql} as data`, values)).rows[0].data;
+  const save = (expected, statuses, types) =>
+    call('save_garden_calendar_subscription($1,$2,$3,$4)', [garden, expected, statuses, types]);
+  const reset = (expected) => call('reset_garden_calendar_subscription($1,$2)', [garden, expected]);
+  const remove = (expected) => call('delete_garden_calendar_subscription($1,$2)', [garden, expected]);
+  await rejectsWith(save(null, ['planned', 'planned'], ['care']), '22023');
+  await rejectsWith(save(null, ['planned'], ['care', 'care']), '22023');
+  const first = await save(null, ['planned'], ['care']);
+  // The table refuses what the function would, whoever writes.
+  await db.as(null);
+  for (const [statuses, types] of [
+    [[], ['care']],
+    [['planned', 'planned'], ['care']],
+    [[null], ['care']],
+    [['planned'], []],
+    [['planned'], ['care', 'care']],
+    [['planned'], ['moon']],
+  ])
+    await rejectsWith(
+      db.query('update public.garden_calendar_subscriptions set statuses=$2, activity_types=$3 where garden_id=$1', [
+        garden,
+        statuses,
+        types,
+      ]),
+      '23514',
+    );
+  await user(owner);
+  // A reset whose answer was lost, sent again, gets the address that replaced the old one.
+  const second = await reset(first.feedId);
+  assert.notEqual(second.feedId, first.feedId);
+  assert.deepEqual(await reset(first.feedId), second);
+  await rejectsWith(remove(first.feedId), '40001');
+  await remove(second.feedId);
+  // Once the feed is gone, a repeated delete is quiet and a repeated reset finds nothing.
+  await remove(second.feedId);
+  assert.equal(await reset(second.feedId), null);
+  assert.equal(await call('load_garden_calendar_subscription($1)', [garden]), null);
 });
 
 test('revoked editors lose access and garden deletion removes activities and the calendar subscription', async () => {
@@ -421,18 +468,14 @@ test('revoked editors lose access and garden deletion removes activities and the
   assert.equal(await count('garden_activities'), 0);
   assert.equal(await count('garden_record_summaries'), 0);
   await user(owner);
-  const { id: subscriptionId } = (
-    await db.query(
-      "select public.manage_garden_calendar_subscription($1,'save',null,array['planned'],array['care']) as data",
-      [garden],
-    )
+  const { feedId } = (
+    await db.query("select public.save_garden_calendar_subscription($1,null,array['planned'],array['care']) as data", [
+      garden,
+    ])
   ).rows[0].data;
   await db.query('select public.delete_garden($1,1)', [garden]);
   await db.as(null, 'service_role');
-  assert.equal(
-    (await db.query('select public.read_garden_calendar_subscription($1) as data', [subscriptionId])).rows[0].data,
-    null,
-  );
+  assert.equal((await db.query('select public.read_garden_calendar_feed($1) as data', [feedId])).rows[0].data, null);
   await db.as(null);
   for (const table of [
     'garden_activities',
@@ -456,4 +499,20 @@ test('another member cannot reuse a request id to schedule activities', async ()
   await rejectsWith(schedule({ request }), '22023');
   await user(owner);
   assert.equal(await count('garden_activities'), 1);
+});
+
+// Two days ahead, so it is after today in every time zone.
+const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+
+test('completed work is not dated after today in the time zone the browser sends', async () => {
+  await user(owner);
+  const task = await schedule({ type: 'mulch', bed: 'bed-a', area: area.id, title: 'Mulch herbs' });
+  const done = (date, zone) =>
+    row(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7,$8)->'activity')).*",
+      [task.garden_id, task.id, task.version, crypto.randomUUID(), date, zone, 'Done', true],
+    );
+  await rejectsWith(done(future, 'UTC'), 'P4522');
+  await rejectsWith(done('2026-11-25', null), '22023');
+  assert.equal((await row('select status from public.garden_activities where id=$1', [task.id])).status, 'planned');
 });

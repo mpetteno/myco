@@ -24,7 +24,7 @@ test('plant-type border distance is captured with the reference and remains inde
     ],
   };
   const plant = model.snapshotPlant(catalogue.plants[0], catalogue);
-  const area = rows({ rowCount: 2, plant }),
+  const area = rows({ rowCount: 2, crop: plant }),
     plan = areaPlan(area);
   const before = model.previewPlanting(plan, bed);
   assert.deepEqual(

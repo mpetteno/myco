@@ -20,7 +20,7 @@ const noReferences = {
   plant_calendar_entries: [],
   rotation_rules: [],
   mulch_categories: [],
-  plant_types: [],
+  crops: [],
   plant_families: [],
   calendar_windows: [],
   isAdmin: false,

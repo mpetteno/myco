@@ -339,6 +339,7 @@ export async function openPageAlone(options = {}) {
             },
             onChooseGardens: () => {},
             onDeleteGarden: async () => {},
+            onLeaveGarden: async () => {},
             pickerOpen: false,
             fullCalendar: { active: false, onBack: () => {}, backLabel: 'Back' },
             onOpenCalendar: () => assert.fail('This page has no full calendar'),
@@ -384,7 +385,7 @@ export function emulatePhone() {
 
 export function adviceReferences() {
   return {
-    plant_types: [{ id: 'type-a', moon_preference: 'waxing' }],
+    crops: [{ id: 'type-a', moon_preference: 'waxing' }],
     plant_cultivars: [],
     calendar_profiles: [{ id: 'profile' }],
     calendar_coverage: [{ country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
@@ -392,7 +393,7 @@ export function adviceReferences() {
       {
         id: 'entry',
         calendar_profile_id: 'profile',
-        plant_type_id: 'type-a',
+        crop_id: 'type-a',
         activity: 'direct_sowing',
         planting_method: 'seed',
         notes: '',
@@ -410,13 +411,13 @@ export function adviceReferences() {
 
 /** The fixture with seeds sown by hand for its crop: the planner proposes their sowing. */
 export function withManualSowing(fixture, seeds = 8) {
-  fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds });
+  fixture.drafts[0].document.seedbed.manual.push({ crop: fixture.crop, seeds });
   return fixture;
 }
 
 export function transplantReadinessFixture() {
   const area = patternArea('single', { lengthCm: 100 });
-  const plant = area.pattern.plant;
+  const plant = area.pattern.crop;
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
   const doc = {
     ...garden,
@@ -429,9 +430,9 @@ export function transplantReadinessFixture() {
     manual: [],
   };
   const references = adviceReferences();
-  references.plant_types[0].moon_preference = 'any';
+  references.crops[0].moon_preference = 'any';
   references.plant_guidance.push({
-    plant_type_id: plant.id,
+    crop_id: plant.id,
     cultivar_id: null,
     seedbed_transplant_min_days: 30,
     seedbed_transplant_max_days: 45,
@@ -456,7 +457,7 @@ export function transplantReadinessFixture() {
   // The plant, bed and area are for the test to read, not fixture keys, so spreading this into `open` leaves them out.
   return Object.defineProperties(
     { garden: doc, drafts: [saved], references, activityProposals },
-    { plant: { value: plant }, bed: { value: bed }, area: { value: area } },
+    { crop: { value: plant }, bed: { value: bed }, area: { value: area } },
   );
 }
 

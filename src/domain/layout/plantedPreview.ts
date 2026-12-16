@@ -85,7 +85,7 @@ function occupiedCount(
 // One grid cell around each plant, kept inside its area.
 function plantRegions(points: readonly PatternPoint[], areas: readonly PatternRowArea[]): PatternRegion[] {
   const byId = new Map(areas.map((area) => [area.id, area]));
-  return points.flatMap(({ xCm, yCm, areaId, componentId, plant }) => {
+  return points.flatMap(({ xCm, yCm, areaId, componentId, crop }) => {
     const area = byId.get(areaId);
     if (!area) return [];
     const left = Math.max(area.xCm, xCm - HALF_CELL_CM),
@@ -94,7 +94,7 @@ function plantRegions(points: readonly PatternPoint[], areas: readonly PatternRo
       {
         areaId,
         componentId,
-        plant,
+        crop,
         xCm: left,
         yCm: top,
         widthCm: Math.min(area.xCm + area.widthCm, xCm + HALF_CELL_CM) - left,

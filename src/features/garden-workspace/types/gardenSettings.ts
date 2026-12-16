@@ -8,11 +8,13 @@ export type GardenSettingsOptions = {
   userId: string;
   onSaved: (garden: SavedGarden) => void;
   onDelete: (garden: SavedGarden) => Promise<void>;
+  /** The signed-in editor leaves the shared garden, after its open draft is saved. */
+  onLeave: (garden: SavedGarden) => Promise<void>;
   onReload: () => Promise<void>;
 };
 
 /** The settings menu, or one of the settings it opens. */
-export type SettingsSection = 'menu' | 'size' | 'name' | 'location' | 'share' | 'delete';
+export type SettingsSection = 'menu' | 'size' | 'name' | 'location' | 'share' | 'delete' | 'leave';
 
 /** The garden's size, when the screen lets it change, and how a new size is applied. */
 export type SettingsSize = {

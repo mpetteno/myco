@@ -44,7 +44,7 @@ async function stageSowingRemoval(row = activityRow('Seedbed sowing')) {
 test('saving a removed sowing updates its draft object and keeps the transplant activity', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds: 3 });
+  fixture.drafts[0].document.seedbed.manual.push({ crop: fixture.crop, seeds: 3 });
   const original = structuredClone(fixture.drafts[0].document);
   await open(fixture);
   await editDraft();
@@ -230,7 +230,7 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   const newBed = { ...garden.beds[0], id: 'new-bed', name: 'New bed', xCm: 150, areaPlan: patternPlan(row) };
   const saved = draft('draft-a', 'Spring', { ...garden, beds: [...garden.beds, newBed] });
   saved.document.seedbed = {
-    links: [{ bedId: newBed.id, areaId: row.id, cropKey: row.pattern.plant.id, transplantOnly: true }],
+    links: [{ bedId: newBed.id, areaId: row.id, cropKey: row.pattern.crop.id, transplantOnly: true }],
     manual: [],
   };
   await open({
@@ -320,7 +320,7 @@ test('removing planting and mulch activities restores only those editor objects'
   const edited = {
     ...original,
     mulch: mulchArea().layers,
-    pattern: { ...original.pattern, plant: { ...original.pattern.plant, id: 'new-crop', name: 'New crop' } },
+    pattern: { ...original.pattern, crop: { ...original.pattern.crop, id: 'new-crop', name: 'New crop' } },
   };
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(original) }] };
   await open({
@@ -330,7 +330,7 @@ test('removing planting and mulch activities restores only those editor objects'
     activityProposals: ({ garden: current }) => {
       const area = current.beds[0].areaPlan.areas[0];
       return [
-        ...(area.pattern.plant.id !== original.pattern.plant.id
+        ...(area.pattern.crop.id !== original.pattern.crop.id
           ? [
               {
                 type: 'planting',
@@ -499,7 +499,7 @@ test('staged sowing removal can be undone or discarded, and save and leave takes
 test('removing a manually added extras-only sowing clears the extra seeds and keeps the bed', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  fixture.drafts[0].document.seedbed = { links: [], manual: [{ plant: fixture.plant, seeds: 7 }] };
+  fixture.drafts[0].document.seedbed = { links: [], manual: [{ crop: fixture.crop, seeds: 7 }] };
   fixture.activityProposals = [];
   const beds = structuredClone(fixture.drafts[0].document.beds);
   await open(fixture);
@@ -522,7 +522,7 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   await click('Plan draft');
   await stageSowingRemoval();
   f().drafts[0].version += 1;
-  f().drafts[0].document.seedbed.manual.push({ plant: f().plant, seeds: 5 });
+  f().drafts[0].document.seedbed.manual.push({ crop: f().crop, seeds: 5 });
   const latest = structuredClone(f().drafts[0]);
   await click('Save draft changes');
   assert.deepEqual(f().drafts[0], latest);

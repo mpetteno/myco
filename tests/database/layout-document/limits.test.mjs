@@ -58,9 +58,17 @@ const seedbed = {
   server: (value) => server('valid_draft_seedbed($1)', value),
 };
 
+const gardens = {
+  client: (beds) => !model.validateGarden({ name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds }),
+  server: (beds) => server('valid_scene($1)', { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds }),
+};
+
 const plant = { id: 'type-a', name: 'Type A', typeVersion: 1 };
+const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a', transplantOnly: true };
 
 const cases = [
+  ['the name of a bed', 'MAX_NAME_LENGTH', gardens, (n) => [{ ...bed, name: text(n) }]],
+  ['the identifier of a bed', 'MAX_ID_LENGTH', gardens, (n) => [{ ...bed, id: text(n) }]],
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],
   ['the identifier of an area', 'MAX_ID_LENGTH', plans, (n) => [rows({ id: text(n) })]],
   ['the areas of a bed', 'MAX_AREAS', plans, (n) => list(n, (i) => rows({ id: `area-${i}`, xCm: i * 100 }))],
@@ -90,7 +98,7 @@ const cases = [
     (n) => [
       sown({
         components: list(n, (i) => ({
-          plant: { ...snapshot, id: `type-${i}`, name: `Type ${i}` },
+          crop: { ...snapshot, id: `type-${i}`, name: `Type ${i}` },
           percentage: 100 / n,
         })),
       }),
@@ -117,17 +125,38 @@ const cases = [
     workItems,
     (n) => [{ id: text(n), text: 'Water', done: false }],
   ],
-  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ plant, seeds: n }] })],
+  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ crop: plant, seeds: n }] })],
   [
     'the name of a crop in the seedbed',
-    'MAX_SEEDBED_TEXT_LENGTH',
+    'MAX_ID_LENGTH',
     seedbed,
-    (n) => ({ links: [], manual: [{ plant: { ...plant, name: text(n) }, seeds: 1 }] }),
+    (n) => ({ links: [], manual: [{ crop: { ...plant, name: text(n) }, seeds: 1 }] }),
+  ],
+  [
+    'the name of a cultivar in the seedbed',
+    'MAX_NAME_LENGTH',
+    seedbed,
+    (n) => ({
+      links: [],
+      manual: [{ crop: { ...plant, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
+    }),
+  ],
+  [
+    'the bed of a seedbed link',
+    'MAX_ID_LENGTH',
+    seedbed,
+    (n) => ({ links: [{ ...link, bedId: text(n) }], manual: [] }),
+  ],
+  [
+    'the crop of a seedbed link',
+    'MAX_CROP_KEY_LENGTH',
+    seedbed,
+    (n) => ({ links: [{ ...link, cropKey: text(n) }], manual: [] }),
   ],
 ];
 
-for (const [what, constant, side, build] of cases)
-  test(`client and database agree on ${what}`, async () => {
+for (const [what, constant, side, build, todo] of cases)
+  test(`client and database agree on ${what}`, { todo }, async () => {
     const limit = model[constant];
     assert.ok(Number.isSafeInteger(limit) && limit > 0, `${constant} is exported as a whole number`);
     for (const [value, accepted] of [

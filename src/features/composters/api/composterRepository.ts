@@ -1,5 +1,5 @@
 /*
- * Records the composters of a garden as a dated record through save_garden_composters, and
+ * Records the composters of a garden as today's record through save_garden_composters, and
  * reads and records their fill levels in garden_composter_readings. Each write names the record
  * on screen, and a fill level also the last reading seen, so the database refuses one made
  * against an older state. See docs/saved-gardens.md, "Composters".
@@ -11,6 +11,7 @@ import { parseDay } from '@/domain/records/gardenHistory';
 import { historyError } from '@/features/actual-state/api/historyErrors';
 import { parseHistorySnapshot } from '@/features/actual-state/api/historyRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
 
@@ -20,8 +21,11 @@ export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
 
 export type RecordedLayout = { id: string; version: number };
 
-/** The garden whose composters are recorded, and the recorded layout the change is made against. */
-export type ComposterTarget = { gardenId: string; layout: RecordedLayout | null };
+/**
+ * The garden whose composters are recorded, and the recorded layout the change is made against;
+ * a garden with nothing recorded yet is named by its own version.
+ */
+export type ComposterTarget = { gardenId: string; gardenVersion: number; layout: RecordedLayout | null };
 
 /** The composter whose fill level is recorded, in the recorded layout on screen. */
 export type FillTarget = { gardenId: string; binId: string; layout: RecordedLayout };
@@ -31,19 +35,20 @@ export type FillWrite = { expected: string | null; requestId: string; percent: F
 
 const PAGE_SIZE = 20;
 
+/** Saves the composters as today's record; the app offers this only on today's layout. */
 export async function saveActualComposters(
-  { gardenId, layout }: ComposterTarget,
+  { gardenId, gardenVersion, layout }: ComposterTarget,
   eventId: string,
-  { date, title, notes }: GardenEventDetails,
+  { title, notes }: GardenEventDetails,
   composters: readonly Composter[],
 ): Promise<GardenEventSnapshot> {
   const { data, error } = await getSupabaseClient()
     .rpc('save_garden_composters', {
       p_garden_id: gardenId,
-      p_layout_id: layout?.id ?? null,
-      p_layout_version: layout?.version ?? null,
+      p_seen_record_id: layout?.id ?? null,
+      p_seen_record_version: layout?.version ?? gardenVersion,
       p_record_id: eventId,
-      p_date: date,
+      p_time_zone: browserTimeZone(),
       p_title: title,
       p_composters: composters,
       p_notes: notes,
@@ -92,16 +97,16 @@ export async function recordFillReading(
   { expected, requestId, percent, day }: FillWrite,
 ): Promise<FillReading> {
   const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_composter_fill', {
+    .rpc('record_garden_composter_reading', {
       p_garden_id: gardenId,
       p_composter_id: binId,
-      p_layout_id: layout.id,
-      p_layout_version: layout.version,
+      p_seen_record_id: layout.id,
+      p_seen_record_version: layout.version,
       p_expected_reading_id: expected,
       p_request_id: requestId,
       p_percent: percent,
       p_day: day,
-      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC',
+      p_time_zone: browserTimeZone(),
     })
     .single();
   if (error) throw error;

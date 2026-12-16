@@ -36,7 +36,7 @@ export function useAdviceText(): AdviceText {
         : candidate.plants.map(display.plant).join(', ') || candidate.label,
     reason: (reason: SuggestionReason) => {
       const values = { ...reason.values };
-      if (reason.plant) values.plant = display.plant(reason.plant);
+      if (reason.crop) values.plant = display.plant(reason.crop);
       if (reason.family)
         values.family = display.field(
           'plant_families',

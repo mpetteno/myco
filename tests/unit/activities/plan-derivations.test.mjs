@@ -64,7 +64,7 @@ const sowing = (id, plants, kind = 'draft') => ({
   row: {
     id,
     ...(kind === 'draft' ? { activityType: 'seedbed_sowing' } : { type: 'seedbed_sowing' }),
-    seedbedPlan: plants.map((plant) => ({ plant, planned: 4, buffer: 0, sources: [] })),
+    seedbedPlan: plants.map((plant) => ({ crop: plant, planned: 4, buffer: 0, sources: [] })),
   },
 });
 
@@ -119,7 +119,7 @@ test('transplants of one crop into one area share a card; a draft joins by its p
 });
 
 const area = patternArea('single');
-const cropKey = area.pattern.plant.id;
+const cropKey = area.pattern.crop.id;
 const layout = { id: 'garden', beds: [{ ...bed, areaPlan: patternPlan(area) }] };
 const empty = { id: 'garden', beds: [{ ...bed }] };
 
@@ -248,7 +248,7 @@ test('an area has transplant work once one is scheduled or done there, or a draf
 const chard = { id: 'chard', name: 'Chard' };
 
 const supply = (plant, bedId = 'bed', areaId = 'rows', count = 6) => ({
-  plant,
+  crop: plant,
   planned: count,
   buffer: 0,
   sources: [{ bedId, areaId, count }],
@@ -383,14 +383,14 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
 });
 
 test('a sowing takes the sowing window of each transplant it is chosen for', () => {
-  const window = { plant: leek, transplantDate: '2026-04-10', window: { start: '2026-02-01', end: '2026-02-20' } };
+  const window = { crop: leek, transplantDate: '2026-04-10', window: { start: '2026-02-01', end: '2026-02-20' } };
   const plans = new Map([
-    ['first', { date: '2026-04-10', batches: [{ plant: leek, selected: { id: 'sowing' } }], windows: [window] }],
+    ['first', { date: '2026-04-10', batches: [{ crop: leek, selected: { id: 'sowing' } }], windows: [window] }],
     [
       'second',
       {
         date: '2026-05-01',
-        batches: [{ plant: leek, selected: { id: 'sowing' } }, { plant: chard }],
+        batches: [{ crop: leek, selected: { id: 'sowing' } }, { crop: chard }],
         windows: [{ ...window, transplantDate: '2026-05-01' }],
       },
     ],

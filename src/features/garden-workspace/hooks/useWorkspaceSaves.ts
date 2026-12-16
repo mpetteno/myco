@@ -4,7 +4,7 @@
  * record saved while its day is still inspected is shown at once.
  */
 
-import { documentOf } from '@/domain/activities/gardenTimeline';
+import { documentOf, withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
@@ -106,7 +106,8 @@ export function useWorkspaceSaves(
     let problem: string | null = t('workspace.busy');
     await run(async () => {
       try {
-        const event = await saveActualComposters({ gardenId: metadata.id, layout }, token(key), details, composters);
+        const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
+        const event = await saveActualComposters(target, token(key), details, composters);
         forgetToken(key);
         if (!isAlive()) return;
         if (inspected === ws.inspectionRequest()) {
@@ -139,9 +140,7 @@ export function useWorkspaceSaves(
     );
     forgetToken(key);
     ws.setSelectedDraft(value);
-    ws.setDrafts((previous) =>
-      previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
-    );
+    ws.setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
     return { ...current, ...value.document, version: value.version };
   };
 

@@ -33,7 +33,7 @@ export type AreaKind = 'rows' | 'broadcast';
 export type AreaPurpose = 'crop' | 'green_manure';
 
 export type SeedSelection =
-  | { readonly kind: 'crop'; readonly plant: PlantSnapshot }
+  | { readonly kind: 'crop'; readonly crop: PlantSnapshot }
   | { readonly kind: 'mixture'; readonly mixture: SeedMixtureSnapshot };
 
 type AreaBase = BedBounds & {
@@ -80,7 +80,7 @@ export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
     const names = plantedPatternComponents(area.pattern, area.occupiedPlantPositions).map(
-      (entry) => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'),
+      (entry) => entry.crop.cultivarName || entry.crop.name || t('editor.chooseCrop'),
     );
     if (!names.length) return t('editor.unplanted');
     return area.pattern.kind === 'single'
@@ -89,13 +89,13 @@ export function areaLabel(area: PlanArea, t: Translator = english): string {
   }
   if (area.kind === 'broadcast')
     return area.sowing.kind === 'crop'
-      ? area.sowing.plant.cultivarName || area.sowing.plant.name
+      ? area.sowing.crop.cultivarName || area.sowing.crop.name
       : area.sowing.mixture.name || t('editor.chooseMixture');
   return t('editor.unplanted');
 }
 
 export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>
-  selection.kind === 'crop' ? plantLabel(selection.plant) : selection.mixture.name || t('editor.chooseMixture');
+  selection.kind === 'crop' ? plantLabel(selection.crop) : selection.mixture.name || t('editor.chooseMixture');
 
 export const emptyMixtureSelection = (): SeedSelection => ({
   kind: 'mixture',
@@ -122,7 +122,7 @@ export function plannedLayout(plan: BedAreaPlan): BedAreaPlan {
 /** The smallest distance from the border that every crop of a row allows. */
 export function patternMinimum(area: PatternRowArea): number {
   return Math.max(
-    ...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
+    ...patternComponents(area.pattern).map((entry) => entry.crop.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
   );
 }
 
@@ -137,7 +137,7 @@ export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayo
   ...area,
   plantSpacingCm: crop.plantSpacingCm,
   minimumClearanceCm: patternMinimum(area),
-  cropName: crop.plant.name,
+  cropName: crop.crop.name,
 });
 
 export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => string = areaLabel): BedMulchPlan {
@@ -188,7 +188,7 @@ export function sowingQuantity(area: BroadcastArea): {
     components:
       area.sowing.kind === 'mixture'
         ? area.sowing.mixture.components.map((item) => ({
-            name: plantLabel(item.plant),
+            name: plantLabel(item.crop),
             grams: (total * item.percentage) / FULL_PERCENT,
           }))
         : [],

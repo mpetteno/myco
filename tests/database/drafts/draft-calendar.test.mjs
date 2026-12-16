@@ -35,7 +35,7 @@ const save = (id, version = null, document = doc, request = crypto.randomUUID(),
   ]);
 
 const review = async (draft, gardenId = garden) =>
-  (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draft.id, draft.version, today]))
+  (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draft.id, draft.version, 'UTC']))
     .info;
 
 const checklist = [{ id: 'one', text: 'Plant herbs', done: false }];
@@ -57,7 +57,7 @@ async function plan(draft, options = {}) {
     gardenId,
     draft.id,
     options.version ?? draft.version,
-    today,
+    'UTC',
     info.baseId,
     info.baseVersion,
     options.request ?? crypto.randomUUID(),
@@ -66,18 +66,21 @@ async function plan(draft, options = {}) {
 }
 
 const complete = (task, options = {}) =>
-  row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7)', [
-    task.garden_id,
-    task.id,
-    options.version ?? task.version,
-    options.request ?? crypto.randomUUID(),
-    options.date ?? '2026-11-26',
-    'Done',
-    options.confirmed ?? true,
-  ]);
+  row(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)->'activity')).*",
+    [
+      task.garden_id,
+      task.id,
+      options.version ?? task.version,
+      options.request ?? crypto.randomUUID(),
+      options.date ?? '2026-11-26',
+      'Done',
+      options.confirmed ?? true,
+    ],
+  );
 
 const record = (draft, options = {}) =>
-  row('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  row("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     options.garden ?? garden,
     draft.id,
     options.version ?? draft.version,
@@ -122,18 +125,38 @@ test('independent drafts have optimistic versions, payload-aware retries, valida
   await rejectsWith(save(id, null, { ...doc, name: 'Wrong' }, request), '22023');
   await rejectsWith(save(crypto.randomUUID(), 1), 'P0002');
   await user(editor);
-  // Another member cannot replay the owner's request: it is an ordinary, stale save.
-  await rejectsWith(save(id, null, doc, request), '40001');
+  // Another member cannot replay the owner's request: the id is refused.
+  await rejectsWith(save(id, null, doc, request), '22023');
   const revised = await save(id, 1, { ...doc, name: 'Alternative' });
   assert.equal(revised.version, 2);
   await rejectsWith(save(id, 1), '40001');
-  await rejectsWith(save(crypto.randomUUID(), null, { ...doc, beds: [{ ...bed, xCm: 1000 }] }), '22023');
+  await rejectsWith(save(crypto.randomUUID(), null, { ...doc, beds: [{ ...bed, xCm: 1000 }] }), '23514');
   await rejectsWith(save(crypto.randomUUID(), null, null), '22023');
   await rejectsWith(save(id, 2, doc, crypto.randomUUID(), other), '42501');
   assert.deepEqual((await db.query('select * from public.list_garden_draft_creators($1)', [garden])).rows, [
     { user_id: owner, display_label: 'owner@example.test' },
   ]);
   assert.equal((await row('select version from public.gardens where id=$1', [garden])).version, 1);
+});
+
+test('draft creators are listed by account email even with a profile name, and a member who left is not listed', async () => {
+  await db.as();
+  await db.query(`update auth.users set raw_user_meta_data='{"display_name":"owner@example.test"}' where id=$1`, [
+    editor,
+  ]);
+  await user(owner);
+  await save(crypto.randomUUID());
+  await user(editor);
+  await save(crypto.randomUUID());
+  const creators = async () =>
+    (await db.query('select * from public.list_garden_draft_creators($1) order by display_label', [garden])).rows;
+  assert.deepEqual(await creators(), [
+    { user_id: editor, display_label: 'editor@example.test' },
+    { user_id: owner, display_label: 'owner@example.test' },
+  ]);
+  await db.query('select public.leave_garden($1)', [garden]);
+  await user(owner);
+  assert.deepEqual(await creators(), [{ user_id: owner, display_label: 'owner@example.test' }]);
 });
 
 test('scheduling freezes the draft; later changes and deletion of the draft cannot change completion', async () => {
@@ -146,7 +169,7 @@ test('scheduling freezes the draft; later changes and deletion of the draft cann
   assert.equal(task.source_draft_version, 1);
   assert.deepEqual(task.work_items, checklist);
   assert.equal(task.work_recap, 'Work');
-  assert.equal(task.created_by, owner);
+  assert.equal(task.last_request_actor, owner);
   assert.deepEqual(await plan(draft, { request, info }), task);
   await rejectsWith(plan(draft, { request, info, title: 'Other' }), '22023');
   await save(draft.id, 1, { ...doc, name: 'Changed', beds: [{ ...bed, name: 'Changed herbs' }] });
@@ -170,7 +193,7 @@ test('scheduling freezes the draft; later changes and deletion of the draft cann
   assert.equal(event.kind, 'bed');
   assert.equal(event.bed_id, bed.id);
   assert.equal(event.title, task.title);
-  assert.equal(event.planned_date.toISOString().slice(0, 10), today);
+  assert.equal(event.activity_planned_date.toISOString().slice(0, 10), today);
   assert.equal(event.record_date.toISOString().slice(0, 10), '2026-11-26');
 });
 
@@ -235,13 +258,13 @@ test('recording is atomic, retry-safe and scoped; historical corrections preserv
     request = crypto.randomUUID();
   const event = await record(draft, { id, request });
   assert.deepEqual(await record(draft, { id, request }), event);
-  await rejectsWith(record(draft, { id, request, title: 'Different' }), '40001');
+  await rejectsWith(record(draft, { id, request, title: 'Different' }), '22023');
   const later = await record(draft, { date: '2026-11-28', bed: 'a' });
   assert.equal(later.kind, 'bed');
   assert.deepEqual(later.scene, doc);
   await rejectsWith(record(draft, { bed: 'missing' }), '22023');
   const corrected = { ...doc, name: 'Corrected old record' };
-  await db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  await db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     event.id,
     1,
@@ -271,10 +294,10 @@ test('RLS and RPCs deny outsiders, anonymous access, direct writes and cross-gar
   await rejectsWith(save(draft.id, 1), '42501');
   await rejectsWith(review(draft), '42501');
   await rejectsWith(plan(draft, { info, type: 'care' }), '42501');
-  // The outsider's own garden cannot borrow a draft or an activity of another garden.
-  await rejectsWith(review(draft, other), '42501');
-  await rejectsWith(plan(draft, { info, type: 'care', garden: other }), '42501');
-  await rejectsWith(record(draft, { garden: other }), '42501');
+  // The outsider's own garden cannot borrow a draft or an activity of another garden: in it they are gone.
+  await rejectsWith(review(draft, other), 'P0002');
+  await rejectsWith(plan(draft, { info, type: 'care', garden: other }), 'P0002');
+  await rejectsWith(record(draft, { garden: other }), 'P0002');
   await rejectsWith(complete(task), '42501');
   await rejectsWith(complete({ ...task, garden_id: other }), 'P0002');
   await rejectsWith(db.query('select public.delete_garden_draft($1,$2,1)', [other, draft.id]), '42501');
@@ -329,4 +352,124 @@ test('a bed completion that no longer fits the recorded garden rolls back and le
     task.version,
   ]);
   await rejectsWith(plan(proposed, { garden: plot }), 'P4511');
+});
+
+// From here on every stored layout fails the layout check, so only a step that writes a layout runs it.
+async function refuseEveryLayout() {
+  await db.as();
+  await db.exec(`create or replace function private.valid_scene(scene jsonb) returns boolean
+    language sql immutable set search_path = '' as $$ select false $$`);
+  await user(owner);
+}
+
+// Writing a layout column again, as the superuser, still runs the check.
+async function rewriteRefused(table, column, id) {
+  await db.as();
+  await rejectsWith(db.query(`update public.${table} set ${column} = ${column} where id = $1`, [id]), '23514');
+  await user(owner);
+}
+
+const revise = (task, cancel = false) =>
+  row('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    garden,
+    task.id,
+    task.version,
+    crypto.randomUUID(),
+    today,
+    'Renamed',
+    '',
+    'Work',
+    JSON.stringify(checklist),
+    cancel,
+  ]);
+
+const setClosed = async (draft, closed) =>
+  row('select * from public.set_garden_draft_closed($1,$2,$3,$4)', [
+    garden,
+    draft.id,
+    (await row('select version from public.garden_drafts where id=$1', [draft.id])).version,
+    closed,
+  ]);
+
+test('closing a draft checks the version that was loaded', async () => {
+  const draft = await save(crypto.randomUUID());
+  const close = (current, closed) =>
+    row(
+      `select * from public.set_garden_draft_closed(p_garden_id => $1, p_draft_id => $2, p_expected_version => $3,
+          p_closed => $4)`,
+      [garden, current.id, current.version, closed],
+    );
+  await rejectsWith(close({ ...draft, version: draft.version + 1 }, true), '40001');
+  await rejectsWith(close({ id: crypto.randomUUID(), version: 1 }, true), 'P0002');
+  // Open with nothing done: closing is refused for that reason, not as a conflict.
+  await rejectsWith(close(draft, true), 'P4523');
+});
+
+test('a draft or an activity that is gone answers P0002', async () => {
+  const missing = { id: crypto.randomUUID(), version: 1 };
+  await rejectsWith(review(missing), 'P0002');
+  await rejectsWith(revise(missing), 'P0002');
+});
+
+test('an activity’s copy of the draft is checked when it is stored, not when the activity is revised or cancelled', async () => {
+  const draft = await save(crypto.randomUUID()),
+    task = await plan(draft);
+  await refuseEveryLayout();
+  const revised = await revise(task);
+  assert.equal(revised.title, 'Renamed');
+  assert.equal((await revise(revised, true)).status, 'cancelled');
+  await rewriteRefused('garden_activities', 'planned_snapshot', task.id);
+});
+
+test('a draft’s layout is checked when it is saved, not when the draft is closed, reopened or deleted', async () => {
+  const draft = await save(crypto.randomUUID()),
+    done = await complete(await plan(draft));
+  await refuseEveryLayout();
+  await rejectsWith(save(draft.id, draft.version), '23514');
+  assert.notEqual((await setClosed(draft, true)).closed_at, null);
+  assert.equal((await setClosed(draft, false)).closed_at, null);
+  // Deleting the draft clears its id on the activity and on the record it completed.
+  await db.query('select public.delete_garden_draft($1,$2,$3)', [garden, draft.id, draft.version]);
+  assert.equal(
+    (await row('select source_draft_id from public.garden_activities where id=$1', [done.id])).source_draft_id,
+    null,
+  );
+  assert.equal(
+    (await row('select source_draft_id from public.garden_records where id=$1', [done.completion_record_id]))
+      .source_draft_id,
+    null,
+  );
+});
+
+test('a record’s layout is checked when it is written, not when the record is deleted', async () => {
+  const event = await record(await save(crypto.randomUUID()));
+  await refuseEveryLayout();
+  await db.query('select public.delete_garden_record($1,$2,$3,$4)', [
+    garden,
+    event.id,
+    event.version,
+    crypto.randomUUID(),
+  ]);
+  assert.notEqual((await row('select deleted_at from public.garden_records where id=$1', [event.id])).deleted_at, null);
+  await rewriteRefused('garden_records', 'scene', event.id);
+});
+
+test('a bed record lists the bed’s name as recorded, and a correction that renames the bed renames it', async () => {
+  const event = await record(await save(crypto.randomUUID()), { bed: bed.id });
+  const listed = async () =>
+    (await row('select bed_name from public.garden_record_summaries where id=$1', [event.id])).bed_name;
+  assert.equal(await listed(), 'Herbs');
+  await row("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
+    garden,
+    event.id,
+    event.version,
+    crypto.randomUUID(),
+    '2026-11-24',
+    'Done',
+    '',
+    { ...doc, beds: [{ ...bed, name: 'Kitchen herbs' }] },
+    'bed',
+    bed.id,
+  ]);
+  assert.equal(await listed(), 'Kitchen herbs');
 });

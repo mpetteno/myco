@@ -15,16 +15,20 @@ import { taskFromRow, loadWork } from '@/features/calendar/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { timelineError } from './timelineErrors';
-import { type Row, isDraftVersionRecorded } from './timelineRepository';
+import type { Row } from './timelineRepository';
 
 /** What a completed activity actually used: seedbed counts, or an amount of product. */
 export type ActualResult = { readonly actual?: readonly SeedbedActual[] };
 
 /** A draft version and the review of its activities that the person saw on a given day. */
-export type ReviewedDraft = { readonly source: DraftSource; readonly today: string; readonly review: ActivityReview };
+export type ReviewedDraft = { readonly source: DraftSource; readonly review: ActivityReview };
+
+// What completing or recording work answers. The record is read in Stage 6.
+type Completion = { activity: Row; record: Row | null };
 
 /** One activity of a reviewed draft, recorded as done. */
 export type ActivityRecord = {
@@ -138,38 +142,35 @@ export async function completePlan(
 ): Promise<PlannedTask> {
   // The server knows the kind of activity; the actual result is seedbed counts, or nothing.
   const seedbed = isSeedbedPlanType(current.activityType);
-  const { data, error } = await getSupabaseClient()
-    .rpc('complete_garden_activity', {
-      p_garden_id: current.gardenId,
-      p_activity_id: current.id,
-      p_expected_version: current.version,
-      p_request_id: requestId,
-      p_completed_date: details.date,
-      p_notes: details.notes,
-      p_confirmed: true,
-      p_actual: seedbed ? (actual ?? []) : null,
-    })
-    .single();
+  const { data, error } = await getSupabaseClient().rpc('complete_garden_activity', {
+    p_garden_id: current.gardenId,
+    p_activity_id: current.id,
+    p_expected_version: current.version,
+    p_request_id: requestId,
+    p_completed_date: details.date,
+    p_time_zone: browserTimeZone(),
+    p_notes: details.notes,
+    p_confirmed: true,
+    p_actual: seedbed ? (actual ?? []) : null,
+  });
   if (error) throw timelineError(error);
-  return task(data as Row);
+  return task((data as Completion).activity);
 }
 
-export async function reviewDraftActivities(source: DraftSource, today: string): Promise<ActivityReview> {
-  const [result, recorded] = await Promise.all([
-    getSupabaseClient().rpc('review_garden_draft', {
-      p_garden_id: source.garden.id,
-      p_draft_id: source.draftId,
-      p_version: source.version,
-      p_today: today,
-    }),
-    isDraftVersionRecorded(source),
-  ]);
-  if (result.error) throw timelineError(result.error);
-  return { ...(result.data as ActivityReview), recorded };
+/** The draft against the garden as recorded up to today in the browser's time zone. */
+export async function reviewDraftActivities(source: DraftSource): Promise<ActivityReview> {
+  const { data, error } = await getSupabaseClient().rpc('review_garden_draft', {
+    p_garden_id: source.garden.id,
+    p_draft_id: source.draftId,
+    p_version: source.version,
+    p_time_zone: browserTimeZone(),
+  });
+  if (error) throw timelineError(error);
+  return data as ActivityReview;
 }
 
 export async function scheduleDraftActivities(
-  { source, today, review }: ReviewedDraft,
+  { source, review }: ReviewedDraft,
   activities: readonly ScheduleRow[],
   requestId: string,
 ): Promise<PlannedTask[]> {
@@ -177,40 +178,37 @@ export async function scheduleDraftActivities(
     p_garden_id: source.garden.id,
     p_draft_id: source.draftId,
     p_version: source.version,
-    p_today: today,
-    p_base_id: review.baseId,
-    p_base_version: review.baseVersion,
+    p_time_zone: browserTimeZone(),
+    p_seen_record_id: review.baseId,
+    p_seen_record_version: review.baseVersion,
     p_request_id: requestId,
-    p_rows: activities,
+    p_activities: activities,
   });
   if (error) throw timelineError(error);
   return (data as readonly Row[]).map(task);
 }
 
 export async function recordDraftActivity(
-  { source, today, review }: ReviewedDraft,
+  { source, review }: ReviewedDraft,
   { row, details, actual }: ActivityRecord,
   requestId: string,
 ): Promise<PlannedTask> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_activity', {
-      p_garden_id: source.garden.id,
-      p_draft_id: source.draftId,
-      p_version: source.version,
-      p_today: today,
-      p_base_id: review.baseId,
-      p_base_version: review.baseVersion,
-      p_request_id: requestId,
-      p_row: row,
-      p_completed_date: details.date,
-      p_notes: details.notes,
-      p_confirmed: true,
-      p_actual: actual ?? null,
-      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    })
-    .single();
+  const { data, error } = await getSupabaseClient().rpc('record_garden_activity', {
+    p_garden_id: source.garden.id,
+    p_draft_id: source.draftId,
+    p_version: source.version,
+    p_time_zone: browserTimeZone(),
+    p_seen_record_id: review.baseId,
+    p_seen_record_version: review.baseVersion,
+    p_request_id: requestId,
+    p_activity: row,
+    p_completed_date: details.date,
+    p_notes: details.notes,
+    p_confirmed: true,
+    p_actual: actual ?? null,
+  });
   if (error) throw timelineError(error);
-  return task(data as Row);
+  return task((data as Completion).activity);
 }
 
 export async function unplanDraftActivity(source: DraftSource, current: PlannedTask): Promise<void> {

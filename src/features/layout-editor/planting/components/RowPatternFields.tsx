@@ -78,7 +78,7 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
             className="h-3 w-3 shrink-0 rounded-full"
             style={{ backgroundColor: colorFor('single') }}
           />
-          {pattern.plant.id ? display.plant(pattern.plant) : t('editor.chooseCrop')}
+          {pattern.crop.id ? display.plant(pattern.crop) : t('editor.chooseCrop')}
           {totals ? ` · ${t('editor.plants', { count: totals.plants })}` : ''}
         </div>
       )}

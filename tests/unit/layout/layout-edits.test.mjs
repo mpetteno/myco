@@ -15,8 +15,8 @@ test('a single crop changed to alternating rows keeps the crop and adds a blank 
   const { pattern } = areaOf(edits.changeRowPattern(patternPlan(single), single.id, 'alternating'));
   assert.equal(pattern.kind, 'alternating');
   assert.deepEqual(
-    pattern.entries.map((entry) => entry.plant.id),
-    [single.pattern.plant.id, ''],
+    pattern.entries.map((entry) => entry.crop.id),
+    [single.pattern.crop.id, ''],
   );
 });
 
@@ -28,12 +28,12 @@ test('a single crop changed to mixed rows asks for a new row spacing', () => {
 test('mixed rows changed to a single crop keep the entry chosen', () => {
   const mixed = patternArea('alternating');
   const { pattern } = areaOf(edits.changeRowPattern(patternPlan(mixed), mixed.id, 'single', 'b'));
-  assert.deepEqual(pattern, { kind: 'single', plant: component('b').plant, plantSpacingCm: 30 });
+  assert.deepEqual(pattern, { kind: 'single', crop: component('b').crop, plantSpacingCm: 30 });
 });
 
 test('mixed rows changed to a single crop without a choice keep the first entry', () => {
   const mixed = patternArea('alternating');
-  assert.equal(areaOf(edits.changeRowPattern(patternPlan(mixed), mixed.id, 'single')).pattern.plant.id, 'crop-a');
+  assert.equal(areaOf(edits.changeRowPattern(patternPlan(mixed), mixed.id, 'single')).pattern.crop.id, 'crop-a');
 });
 
 test('rows changed to plants mixed within each row repeat their sequence', () => {

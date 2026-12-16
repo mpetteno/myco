@@ -4,7 +4,7 @@
  */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { Bed, BedBounds, BedPlans, LayoutFootprint } from '@/domain/layout/bed';
+import type { Bed, BedBounds, BedPlanSave, LayoutFootprint } from '@/domain/layout/bed';
 import { getBedMovePosition } from '@/domain/layout/bedMovement';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import { canResizeBed } from '@/domain/layout/bedResize';
@@ -43,11 +43,7 @@ export function resizedBeds(document: GardenDocument, bedId: string, bounds: Bed
   });
 }
 
-/** The beds with one's area plan replaced, or removed when the plans carry none. */
-export function plannedBeds(beds: readonly Bed[], bedId: string, plans: BedPlans): Bed[] {
-  return beds.map((item) => {
-    if (item.id !== bedId) return item;
-    const { areaPlan: previousAreas, ...details } = item;
-    return plans.areaPlan ? { ...details, areaPlan: plans.areaPlan } : details;
-  });
+/** The beds with one's area plan replaced. */
+export function plannedBeds(beds: readonly Bed[], bedId: string, plans: BedPlanSave): Bed[] {
+  return beds.map((item) => (item.id === bedId ? { ...item, areaPlan: plans.areaPlan } : item));
 }

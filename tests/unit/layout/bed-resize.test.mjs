@@ -39,7 +39,7 @@ test('bed resizing scales shared edges, gaps and attached mulch without changing
 });
 
 test('minimum row clearances and chosen rows stop shrinking atomically; broadcast areas can shrink to one cell', () => {
-  const source = { ...bed, areaPlan: areaPlan(rows({ plant: { ...rows().pattern.plant, borderDistanceCm: 15 } })) };
+  const source = { ...bed, areaPlan: areaPlan(rows({ crop: { ...rows().pattern.crop, borderDistanceCm: 15 } })) };
   assert.equal(model.resizeBedContents(source, { ...source, widthCm: 35, lengthCm: 30 }).error, null);
   for (const dimensions of [
     { widthCm: 30, lengthCm: 30 },

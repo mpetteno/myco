@@ -39,8 +39,8 @@ test('mixture editing validates total weight, preserves failed edits and saves c
   assert.equal(saved.table, 'seed_mixtures');
   assert.equal(saved.current.version, 3);
   assert.deepEqual(saved.details.components, [
-    { plantTypeId: 'crop', cultivarId: 'cultivar', percentage: 60 },
-    { plantTypeId: 'crop', cultivarId: null, percentage: 40 },
+    { cropId: 'crop', cultivarId: 'cultivar', percentage: 60 },
+    { cropId: 'crop', cultivarId: null, percentage: 40 },
   ]);
 });
 
@@ -75,7 +75,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   assert.equal(saved.details.name, 'Better melon');
   assert.equal(saved.changes.find((row) => row.table === 'plant_guidance').details.monthly_feed, false);
   assert.equal(saved.changes.find((row) => row.table === 'plant_depths').details.depth_cm, 3);
-  assert.equal(saved.changes.find((row) => row.table === 'companion_rules').details.plant_type_a_id, 'crop');
+  assert.equal(saved.changes.find((row) => row.table === 'companion_rules').details.crop_a_id, 'crop');
   assert.equal(button('Save').disabled, true);
   assert.match(document.body.textContent, /All changes saved/);
 });
@@ -142,7 +142,7 @@ test('discard restores the entire draft and pending saves block duplicate reques
 test('crop saves preserve the mounted form, scroll and current revisions across repeated saves', async () => {
   const data = fixture();
   data.afterCropSave = (draft) => {
-    const crop = data.references.plant_types[0];
+    const crop = data.references.crops[0];
     crop.name = draft.details.name;
     crop.version++;
   };
@@ -243,7 +243,7 @@ test('cultivar photos can be set on creation and replaced or removed in the cult
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
   await showCatalogueSection('plant_cultivars');
   await click('Add entry');
-  await change('reference-plant_type_id', 'crop');
+  await change('reference-crop_id', 'crop');
   await change('reference-name', 'New cultivar');
   await chooseCataloguePhoto();
   await click('Save entry');
@@ -344,7 +344,7 @@ test('translated catalogue order and detail navigation use the displayed names',
     isAdmin: false,
     translations: [
       {
-        entity: 'plant_types',
+        entity: 'crops',
         entry_id: 'crop',
         locale: 'it',
         source_version: 1,
@@ -352,7 +352,7 @@ test('translated catalogue order and detail navigation use the displayed names',
         fields: { name: 'Anguria' },
       },
       {
-        entity: 'plant_types',
+        entity: 'crops',
         entry_id: 'melon',
         locale: 'it',
         source_version: 1,
@@ -464,7 +464,7 @@ function mulchNavigationFixture(admin = true) {
       version: 1,
       categoryId: 'living',
       categoryCode: 'living',
-      plantTypeId: 'crop',
+      cropId: 'crop',
     },
   );
   return data;
@@ -547,7 +547,7 @@ function livingLinkFixture(admin = true) {
   const crop = data.catalogue.plants[0],
     cultivar = data.catalogue.cultivars[0];
   crop.livingMulchEnabled = true;
-  data.references.plant_types[0].living_mulch_enabled = true;
+  data.references.crops[0].living_mulch_enabled = true;
   data.mulchCatalogue.plants = data.catalogue;
   data.mulchCatalogue.categories.push({ id: 'living', name: 'Living mulch', code: 'living', version: 1 });
   data.mulchCatalogue.types.push(
@@ -558,7 +558,7 @@ function livingLinkFixture(admin = true) {
       version: 1,
       categoryId: 'living',
       categoryCode: 'living',
-      plantTypeId: crop.id,
+      cropId: crop.id,
     },
     {
       id: `living:cultivar:${cultivar.id}`,
@@ -567,7 +567,7 @@ function livingLinkFixture(admin = true) {
       version: 1,
       categoryId: 'living',
       categoryCode: 'living',
-      plantTypeId: crop.id,
+      cropId: crop.id,
       cultivarId: cultivar.id,
     },
   );
@@ -613,7 +613,7 @@ test('living plant navigation guards edits and refreshes the mulch list after di
   data.afterCropSave = (draft) => {
     const enabled = draft.details.living_mulch_enabled === 'true';
     data.catalogue.plants[0].livingMulchEnabled = enabled;
-    data.references.plant_types[0].living_mulch_enabled = enabled;
+    data.references.crops[0].living_mulch_enabled = enabled;
     if (!enabled)
       data.mulchCatalogue.types = data.mulchCatalogue.types.filter((item) => item.categoryCode !== 'living');
   };
@@ -758,7 +758,7 @@ test('own-family exceptions replace the fallback and removing an unsaved excepti
       {
         id: 'exception',
         version: 1,
-        current_plant_type_id: 'crop',
+        current_crop_id: 'crop',
         previous_family_id: 'family',
         relationship: 'favourable_after',
         notes: '',
@@ -772,7 +772,7 @@ test('own-family exceptions replace the fallback and removing an unsaved excepti
   assert.equal(changes[0].table, 'rotation_rules');
   assert.equal(changes[0].details.relationship, 'favourable_after');
   assert.equal(changes[0].details.previous_family_id, 'family');
-  assert.equal(changes[0].details.current_plant_type_id, 'crop');
+  assert.equal(changes[0].details.current_crop_id, 'crop');
   assert.match(rotationGroup('favourable_after').textContent, /Exception to the automatic family rule/);
   assert.equal(button('Save').disabled, true);
 });
@@ -783,7 +783,7 @@ test('existing own-family rules appear once and deleting a stored exception rest
     {
       id: 'same-family',
       version: 2,
-      current_plant_type_id: 'crop',
+      current_crop_id: 'crop',
       previous_family_id: 'family',
       relationship: 'avoid_after',
       notes: '',
@@ -843,8 +843,8 @@ test('automatic family follows draft selection, Discard and saved family changes
   await click('Discard changes');
   await change('details-family_id', 'family-other');
   data.afterCropSave = (draft) => {
-    data.references.plant_types[0].family_id = draft.details.family_id;
-    data.references.plant_types[0].version++;
+    data.references.crops[0].family_id = draft.details.family_id;
+    data.references.crops[0].version++;
     data.catalogue.plants[0].familyId = draft.details.family_id;
   };
   await click('Save');
@@ -885,7 +885,7 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
   await showCatalogueSection('plants');
   // Another administrator removed the crop after the list loaded.
-  data.references.plant_types = [];
+  data.references.crops = [];
   await click('Edit');
   assert.match(document.body.textContent, /This entry is no longer available/);
   assert.doesNotMatch(document.body.textContent, /Could not reach/);
@@ -898,7 +898,7 @@ test('a crop removed while its save reloads it leaves on Back without a prompt',
   const data = fixture();
   // Another administrator removes the crop as the save completes.
   data.afterCropSave = () => {
-    data.references.plant_types = [];
+    data.references.crops = [];
   };
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
   await showCatalogueSection('plants');

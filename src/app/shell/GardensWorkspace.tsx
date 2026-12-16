@@ -60,8 +60,9 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
     setCreatingGarden(true);
     setPicking(true);
   }
-  async function deleteActiveGarden(garden: SavedGarden) {
-    await store.remove(garden);
+  // After the open garden is deleted or left: the list if other gardens remain, else the empty start.
+  async function closeActiveGarden(garden: SavedGarden, close: (garden: SavedGarden) => Promise<void>) {
+    await close(garden);
     restart(store.gardens.some((item) => item.id !== garden.id));
     setCreatingGarden(false);
   }
@@ -88,7 +89,8 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                 fullCalendar={{ active: calendarOpen, onBack: back, backLabel }}
                 onOpenCalendar={() => navigate('calendar')}
                 onChooseGardens={openPicker}
-                onDeleteGarden={deleteActiveGarden}
+                onDeleteGarden={(garden) => closeActiveGarden(garden, store.remove)}
+                onLeaveGarden={(garden) => closeActiveGarden(garden, store.leave)}
                 onReload={() => store.choose(store.active!.id)}
                 onDiscardChanges={store.retry}
               />

@@ -35,8 +35,8 @@ export function PlantOutcomeDetails({
       </p>
       <ul className="space-y-1">
         {outcome.groups.map((group) => (
-          <li key={plantSelectionKey(group.plant)}>
-            {display.plant(group.plant)} ·{' '}
+          <li key={plantSelectionKey(group.crop)}>
+            {display.plant(group.crop)} ·{' '}
             {group.count === 1
               ? t('plants.recordedPlant')
               : t('plants.recordedCount', { count: group.count.toLocaleString(locale) })}

@@ -12,13 +12,13 @@ const owner = '11111111-1111-4111-8111-111111111111',
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 
 const area = patternArea('single'),
-  plant = area.pattern.plant;
+  plant = area.pattern.crop;
 
 const scene = {
   name: 'Delete target',
   dimensions: { widthCm: 500, lengthCm: 500 },
   beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200, areaPlan: patternPlan(area) }],
-  seedbed: { links: [], manual: [{ plant, seeds: 6 }] },
+  seedbed: { links: [], manual: [{ crop: plant, seeds: 6 }] },
 };
 
 const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
@@ -27,6 +27,7 @@ const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, x
 const owned = [
   'garden_members',
   'garden_drafts',
+  'garden_draft_activities',
   'garden_records',
   'garden_record_revisions',
   'garden_composter_readings',
@@ -34,14 +35,23 @@ const owned = [
   'garden_activity_receipts',
   'garden_seedbed_events',
   'garden_notes',
+  'garden_note_deletions',
   'garden_calendar_subscriptions',
 ];
 
 let db, garden, other;
 const one = async (sql, args) => (await db.query(sql, args)).rows[0];
 
-const count = async (table, id = garden) =>
-  Number((await one(`select count(*) from public.${table} where garden_id=$1`, [id])).count);
+// The recovery log has no garden id: its copies belong to a garden through their record.
+const throughRecord = {
+  garden_record_revisions: 'public.garden_record_revisions t join public.garden_records r on r.id = t.record_id',
+};
+
+// `r` is the row that names the garden.
+async function count(table, id = garden) {
+  const rows = throughRecord[table] ?? `public.${table} r`;
+  return Number((await one(`select count(*) from ${rows} where r.garden_id=$1`, [id])).count);
+}
 
 const remove = (version = 1) => db.query('select public.delete_garden($1,$2)', [garden, version]);
 
@@ -55,8 +65,16 @@ async function fill(id) {
     'Plan',
     scene,
   ]);
+  // Recording the whole draft empties its planner list but keeps the list.
+  await db.query('select public.save_garden_draft_activities($1,$2,$3,null,$4,$5)', [
+    id,
+    draft.id,
+    draft.version,
+    crypto.randomUUID(),
+    JSON.stringify([{ id: 'row-1', activityType: 'care', bedId: 'bed-a', plannedDate: '', title: '', notes: '' }]),
+  ]);
   const today = (await one("select (now() at time zone 'UTC')::date::text as day")).day;
-  const recorded = await one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  const recorded = await one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     id,
     draft.id,
     draft.version,
@@ -67,7 +85,7 @@ async function fill(id) {
     '',
     null,
   ]);
-  const corrected = await one('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  const corrected = await one("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     id,
     recorded.id,
     recorded.version,
@@ -84,11 +102,11 @@ async function fill(id) {
     corrected.id,
     corrected.version,
     crypto.randomUUID(),
-    today,
+    'UTC',
     'Composter',
     JSON.stringify([bin]),
   ]);
-  await db.query('select public.record_garden_composter_fill($1,$2,$3,$4,null,$5,40,$6,$7)', [
+  await db.query('select public.record_garden_composter_reading($1,$2,$3,$4,null,$5,40,$6,$7)', [
     id,
     bin.id,
     withBin.id,
@@ -101,14 +119,14 @@ async function fill(id) {
     id,
     draft.id,
     draft.version,
-    today,
+    'UTC',
   ]);
   const sowing = (
     await db.query('select * from public.schedule_garden_activities($1,$2,$3,$4,$5,$6,$7,$8)', [
       id,
       draft.id,
       draft.version,
-      today,
+      'UTC',
       info.baseId,
       info.baseVersion,
       crypto.randomUUID(),
@@ -118,12 +136,12 @@ async function fill(id) {
           activityType: 'seedbed_sowing',
           plannedDate: today,
           title: 'Sow',
-          seedbedPlan: [{ plant, planned: 6, buffer: 6, sources: [] }],
+          seedbedPlan: [{ crop: plant, planned: 6, buffer: 6, sources: [] }],
         },
       ]),
     ])
   ).rows[1];
-  await db.query('select public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+  await db.query("select public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
     id,
     sowing.id,
     sowing.version,
@@ -132,10 +150,10 @@ async function fill(id) {
     '',
     JSON.stringify([{ actual: 6, lost: 0, discarded: 0 }]),
   ]);
-  await db.query('select public.record_garden_seedbed_adjustment($1,$2,$3,$4,$5,$6,$7,$8)', [
+  await db.query("select public.record_garden_seedbed_adjustment($1,$2,$3,$4,'UTC',$5,$6,$7,$8)", [
     id,
     crypto.randomUUID(),
-    'discard',
+    'seedbed_discard',
     today,
     plant.id,
     1,
@@ -155,9 +173,18 @@ async function fill(id) {
     'A note',
     'observation',
   ]);
-  await db.query("select public.manage_garden_calendar_subscription($1,'save',null,array['planned'],array['care'])", [
+  const deleted = crypto.randomUUID();
+  await db.query('select * from public.save_garden_note($1,$2,null,$3,$4,null,null,null,$5,$6,$7,null,null)', [
     id,
+    deleted,
+    crypto.randomUUID(),
+    'garden',
+    today,
+    'UTC',
+    'A deleted note',
   ]);
+  await db.query('select public.delete_garden_note($1,$2,1)', [id, deleted]);
+  await db.query("select public.save_garden_calendar_subscription($1,null,array['planned'],array['care'])", [id]);
 }
 
 // Two filled gardens of the owner, one to delete and one to keep; each test gets its own copy.
@@ -200,7 +227,7 @@ test('only the owner can delete; direct writes and anonymous calls remain blocke
 
 test('stale revisions preserve all garden data and invalid revision inputs are rejected', async () => {
   await db.as(owner);
-  await db.query('update public.gardens set name=$1 where id=$2', ['Latest name', garden]);
+  await db.query('select public.save_garden_name($1,1,$2)', [garden, 'Latest name']);
   await rejectsWith(remove(1), '40001');
   await rejectsWith(remove(null), '22023');
   assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 1);
@@ -229,6 +256,6 @@ test('every table with a garden_id belongs to the list this test checks', async 
   // photo_uploads keeps its rows on purpose: the cleanup job needs them to remove the files.
   assert.deepEqual(
     tables.filter((name) => name !== 'photo_uploads'),
-    [...owned].sort(),
+    owned.filter((name) => !(name in throughRecord)).sort(),
   );
 });

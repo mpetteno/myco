@@ -100,10 +100,10 @@ export function RecordedAreaDetails({
                 <dt>{t('seedbed.actualTransplanted')}</dt>
                 <dd>
                   <ul>
-                    {keyedByText(transplants, (change) => plantSelectionKey(change.plant)).map(
+                    {keyedByText(transplants, (change) => plantSelectionKey(change.crop)).map(
                       ({ key, item: change }) => (
                         <li key={key}>
-                          {display.plant(change.plant)} ·{' '}
+                          {display.plant(change.crop)} ·{' '}
                           {t('seedbed.transplantedCount', { count: change.transplanted })}
                         </li>
                       ),
@@ -140,7 +140,7 @@ export function RecordedAreaDetails({
               'occupiedPlantPositions' in area ? area.occupiedPlantPositions : undefined,
             ).map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2">
-                <span className="min-w-0 break-words">{display.plant(item.plant)}</span>
+                <span className="min-w-0 break-words">{display.plant(item.crop)}</span>
                 <span className="shrink-0">{format(item.plantSpacingCm)} cm</span>
               </li>
             ))}
@@ -163,8 +163,8 @@ function MixtureComposition({ mixture, format }: { mixture: SeedMixtureSnapshot;
       <h4 className="font-semibold">{t('workspace.mixtureComposition')}</h4>
       <ul className="mt-1 space-y-1">
         {mixture.components.map((item) => (
-          <li key={`${item.plant.id}:${item.plant.cultivarId ?? ''}`} className="flex justify-between gap-2">
-            <span className="min-w-0 break-words">{display.plant(item.plant)}</span>
+          <li key={`${item.crop.id}:${item.crop.cultivarId ?? ''}`} className="flex justify-between gap-2">
+            <span className="min-w-0 break-words">{display.plant(item.crop)}</span>
             <span>{format(item.percentage)}%</span>
           </li>
         ))}

@@ -8,6 +8,7 @@ import { fakeSupabase } from '../../support/supabase-client.mjs';
 const repository = await loadModule('tests/support/modules/history.ts', 'history-repository');
 after(cleanupModules);
 const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] };
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const row = {
   id: 'event-a',
@@ -120,6 +121,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     p_record_version: 1,
     p_request_id: 'retry-a',
     p_record_date: '2026-01-10',
+    p_time_zone: browserZone,
     p_title: 'Correction',
     p_notes: 'Note',
     p_document: document,
@@ -235,4 +237,43 @@ test('the creator labels are asked for beside the draft pages, and a failed labe
   assert.equal(drafts.length, 1);
   assert.equal(drafts[0].creatorLabel, undefined);
   assert.equal(drafts[0].creatorLabelMissing, true);
+  assert.equal(drafts[0].creatorLeft, undefined, 'with no labels, nobody is known to have left');
+});
+
+test('a draft whose creator is not among the listed creators is marked as by someone who left', async () => {
+  const draftRow = {
+    garden_id: 'garden-a',
+    title: 'Spring',
+    version: 1,
+    created_at: '2026-03-01',
+    updated_at: '2026-03-01',
+    closed_at: null,
+  };
+  fakeSupabase(({ url }) =>
+    url.pathname.endsWith('list_garden_draft_creators')
+      ? {
+          data: [
+            functionRow('list_garden_draft_creators', { user_id: 'owner-a', display_label: 'owner@example.test' }),
+          ],
+        }
+      : {
+          data: [
+            { ...draftRow, id: 'draft-a', created_by: 'owner-a' },
+            { ...draftRow, id: 'draft-b', created_by: 'editor-b' },
+          ],
+        },
+  );
+  const [own, left] = await repository.listDrafts('garden-a');
+  assert.equal(own.creatorLabel, 'owner@example.test');
+  assert.equal(own.creatorLeft, undefined);
+  assert.equal(left.creatorLabel, undefined);
+  assert.equal(left.creatorLeft, true);
+});
+
+test("a record correction sends the browser's time zone", async () => {
+  const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
+  const draft = { event: { id: 'event-a', eventVersion: 1 }, kind: 'layout', document };
+  const details = { date: '2026-01-10', title: 'Correction', notes: '' };
+  await repository.saveHistoricalEvent('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
+  assert.equal(requests[0].body.p_time_zone, browserZone);
 });

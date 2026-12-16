@@ -50,7 +50,7 @@ const empty = () =>
       'plant_calendar_entries',
       'rotation_rules',
       'mulch_categories',
-      'plant_types',
+      'crops',
       'plant_families',
       'calendar_windows',
     ].map((key) => [key, []]),
@@ -65,7 +65,7 @@ const catalogueOf = (data) => ({
     plantSpacingCm: row.plant_spacing_cm ?? null,
     rowSpacingCm: row.row_spacing_cm ?? null,
   })),
-  plants: data.plant_types.map((row) => ({
+  plants: data.crops.map((row) => ({
     ...row,
     familyId: row.family_id,
     plantSpacingCm: row.plant_spacing_cm ?? null,
@@ -73,7 +73,7 @@ const catalogueOf = (data) => ({
   })),
   cultivars: data.plant_cultivars.map((row) => ({
     ...row,
-    plantTypeId: row.plant_type_id,
+    cropId: row.crop_id,
     plantSpacingCm: row.plant_spacing_cm ?? null,
     rowSpacingCm: row.row_spacing_cm ?? null,
     borderDistanceCm: row.border_distance_cm ?? null,
@@ -102,12 +102,12 @@ test('readers browse cultivar guidance without management controls; admin errors
   const data = {
     ...empty(),
     isAdmin: false,
-    plant_types: [{ id: 'melon', name: 'Watermelon' }],
+    crops: [{ id: 'melon', name: 'Watermelon' }],
     plant_cultivars: [
       {
         id: 'crimson',
         name: 'Crimson Sweet',
-        plant_type_id: 'melon',
+        crop_id: 'melon',
         version: 1,
         notes: '',
         plant_spacing_cm: 120,
@@ -141,8 +141,8 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
   const data = {
     ...empty(),
     isAdmin: true,
-    plant_types: [{ id: 'tomato', name: 'Tomato' }],
-    plant_cultivars: [{ id: 'datterini', name: 'Datterini', plant_type_id: 'tomato', version: 4, notes: '' }],
+    crops: [{ id: 'tomato', name: 'Tomato' }],
+    plant_cultivars: [{ id: 'datterini', name: 'Datterini', crop_id: 'tomato', version: 4, notes: '' }],
     calendar_profiles: [{ id: 'italy', name: 'Italy', code: 'italy', notes: '' }],
   };
   await open(ReferenceCataloguePanel, { userId: 'admin', section: 'plant_cultivars' }, data);
@@ -233,13 +233,13 @@ test('changing the session language updates cultivar details, inherited guidance
     ...empty(),
     isAdmin: false,
     plant_families: [{ id: 'mallow', name: 'Mallow family', version: 1 }],
-    plant_types: [{ id: 'okra', name: 'Okra', family_id: 'mallow', version: 1 }],
-    plant_cultivars: [{ id: 'okra-variety', name: 'Okra variety', plant_type_id: 'okra', version: 1 }],
+    crops: [{ id: 'okra', name: 'Okra', family_id: 'mallow', version: 1 }],
+    plant_cultivars: [{ id: 'okra-variety', name: 'Okra variety', crop_id: 'okra', version: 1 }],
     plant_guidance: [
-      { id: 'care', plant_type_id: 'okra', cultivar_id: null, watering_notes: 'Water regularly.', version: 1 },
+      { id: 'care', crop_id: 'okra', cultivar_id: null, watering_notes: 'Water regularly.', version: 1 },
       {
         id: 'own-care',
-        plant_type_id: 'okra',
+        crop_id: 'okra',
         cultivar_id: 'okra-variety',
         watering_notes: null,
         tolerates_shade: false,
@@ -250,7 +250,7 @@ test('changing the session language updates cultivar details, inherited guidance
     plant_calendar_entries: [
       {
         id: 'sowing',
-        plant_type_id: 'okra',
+        crop_id: 'okra',
         cultivar_id: null,
         calendar_profile_id: 'calendar',
         activity: 'seedbed_sowing',
@@ -266,7 +266,7 @@ test('changing the session language updates cultivar details, inherited guidance
     isAdmin: true,
     translations: [
       ['plant_families', 'mallow', 'name', 'Famiglia delle malve'],
-      ['plant_types', 'okra', 'name', 'Gombo'],
+      ['crops', 'okra', 'name', 'Gombo'],
       ['plant_cultivars', 'okra-variety', 'name', 'Varietà di gombo'],
       ['plant_guidance', 'care', 'watering_notes', 'Annaffiare regolarmente.'],
       ['plant_calendar_entries', 'sowing', 'notes', 'Seminare in un semenzaio riscaldato.'],

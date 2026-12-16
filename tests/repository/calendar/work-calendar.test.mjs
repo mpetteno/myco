@@ -105,7 +105,7 @@ test('a failed activity or record read fails the whole load', async () => {
 });
 
 test('activity reads carry the checklist, area scope, seedbed plan and green manure links', async () => {
-  const plan = [{ plant: { id: 'tomato', name: 'Tomato' }, planned: 1, buffer: 0, sources: [] }];
+  const plan = [{ crop: { id: 'tomato', name: 'Tomato' }, planned: 1, buffer: 0, sources: [] }];
   const cut = { profile: 'spring', sowingId: 'sowing' };
   const { requests } = fakeSupabase(({ url }) => {
     if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };

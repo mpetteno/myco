@@ -3,7 +3,7 @@ export { bed };
 
 export const component = (id, values = {}) => ({
   id,
-  plant: { ...snapshot, id: `crop-${id}`, name: `Crop ${id}` },
+  crop: { ...snapshot, id: `crop-${id}`, name: `Crop ${id}` },
   plantSpacingCm: id === 'a' ? 20 : 30,
   ...values,
 });
@@ -23,7 +23,7 @@ export const patternArea = (kind = 'alternating', values = {}) => ({
   rowSpacingCm: 40,
   pattern:
     kind === 'single'
-      ? { kind, plant: { ...snapshot }, plantSpacingCm: 30 }
+      ? { kind, crop: { ...snapshot }, plantSpacingCm: 30 }
       : { kind, ...(kind === 'in-row' ? { sequence: 'repeat' } : {}), entries: [component('a'), component('b')] },
   ...values,
 });

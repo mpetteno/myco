@@ -17,7 +17,7 @@ import { compareEvents } from '@/domain/records/gardenHistory';
 import type { Mutable } from '@/shared/types/mutable';
 
 export type GroundObservation = BedBounds & {
-  readonly plant: PlantSnapshot;
+  readonly crop: PlantSnapshot;
   readonly since: string;
   readonly lastDate: string;
   readonly endedAt?: string;
@@ -25,17 +25,17 @@ export type GroundObservation = BedBounds & {
   readonly order: number;
 };
 
-type GroundCrop = { plant: PlantSnapshot; bounds: BedBounds };
+type GroundCrop = { crop: PlantSnapshot; bounds: BedBounds };
 
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return [];
     return plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
-      .map((entry) => entry.plant)
+      .map((entry) => entry.crop)
       .filter((plant) => plant.id);
   }
   if (area.kind !== 'broadcast') return [];
-  return area.sowing.kind === 'crop' ? [area.sowing.plant] : area.sowing.mixture.components.map((c) => c.plant);
+  return area.sowing.kind === 'crop' ? [area.sowing.crop] : area.sowing.mixture.components.map((c) => c.crop);
 }
 
 export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {
@@ -74,11 +74,11 @@ export function groundHistory(events: readonly GardenEventSnapshot[], date: stri
   let active = new Map<string, Mutable<GroundObservation>>();
   for (const event of [...events].filter((e) => e.status !== 'planned' && e.date <= date).sort(compareEvents)) {
     const next = new Map<string, Mutable<GroundObservation>>();
-    for (const { plant, bounds } of eventGround(event)) {
+    for (const { crop: plant, bounds } of eventGround(event)) {
       const key = JSON.stringify([plant.id, plant.cultivarId, plant.familyId, bounds]);
       const observation = active.get(key) ?? {
         ...bounds,
-        plant,
+        crop: plant,
         since: event.date,
         lastDate: event.date,
         eventId: event.id,
@@ -139,12 +139,12 @@ function areaGround(
 ): GroundCrop[] {
   if (area.kind !== 'rows') {
     const bounds = { xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm };
-    return areaPlants(area).map((plant) => ({ plant, bounds }));
+    return areaPlants(area).map((crop) => ({ crop, bounds }));
   }
   return regions
     .filter((region) => region.areaId === area.id)
     .map((region) => ({
-      plant: region.plant,
+      crop: region.crop,
       bounds: {
         xCm: bed.xCm + region.xCm,
         yCm: bed.yCm + region.yCm,

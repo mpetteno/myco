@@ -56,7 +56,7 @@ export function rowTitle(activity: TitledActivity, context: PlanContext, { t, di
   const crop =
     (activity.type === 'seedbed_sowing' || activity.transplantCropKey || activity.transplantBatch) &&
     activity.seedbedPlan?.length === 1
-      ? display.plant(activity.seedbedPlan[0].plant)
+      ? display.plant(activity.seedbedPlan[0].crop)
       : undefined;
   const name = t(activityNameKey(activity, garden));
   const scoped = activity.type !== 'seedbed_sowing' || !crop;

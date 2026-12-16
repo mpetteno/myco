@@ -16,8 +16,11 @@ const files = readdirSync('tests', { recursive: true })
   .map((path) => path.replaceAll('\\', '/'))
   .filter((path) => path.endsWith('.test.mjs'));
 
+// What a file imports, a module imported only for what it sets up included.
 const imports = (path) =>
-  [...readFileSync(`tests/${path}`, 'utf8').matchAll(/(?:\bfrom\s+|\bimport\(\s*)'([^']+)'/g)].map((match) => match[1]);
+  [...readFileSync(`tests/${path}`, 'utf8').matchAll(/(?:\bfrom\s+|\bimport\(\s*|^import\s+)'([^']+)'/gm)].map(
+    (match) => match[1],
+  );
 
 const folders = (path) =>
   readdirSync(path, { withFileTypes: true })

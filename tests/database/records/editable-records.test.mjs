@@ -44,7 +44,7 @@ const saveDraft = (garden, document, current) =>
   ]);
 
 const recordDraft = (draft, id, date, title, bedId = null) =>
-  one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     draft.garden_id,
     draft.id,
     draft.version,
@@ -67,7 +67,7 @@ const save = (
   bedId = null,
   garden = gardenId,
 ) =>
-  db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     id,
     version,
@@ -173,8 +173,9 @@ test('record corrections save a revision copy and preserve later records', async
   const saved = (await save(firstId, 1, correctionRequest, '2026-01-02', corrected, 'Corrected entry')).rows[0];
   assert.equal(saved.version, 2);
   assert.equal(saved.source_draft_version, old.source_draft_version);
-  assert.equal(saved.updated_by, owner);
+  assert.equal(saved.last_request_actor, owner);
   assert.deepEqual(saved.scene, corrected);
+  await db.as();
   const audit = await one('select * from public.garden_record_revisions where record_id=$1', [firstId]);
   assert.equal(audit.action, 'correction');
   assert.equal(audit.corrected_by, owner);
@@ -185,6 +186,25 @@ test('record corrections save a revision copy and preserve later records', async
   assert.deepEqual(await record(laterId), laterBefore);
 });
 
+test('the recovery log is only written: no member reads it, and it holds no garden id', async () => {
+  await correctFirst();
+  for (const member of [owner, editor]) {
+    await db.as(member);
+    await rejectsWith(db.query('select * from public.garden_record_revisions'), '42501');
+  }
+  await db.as();
+  const copies = 'select count(*)::int as n from public.garden_record_revisions where record_id=$1';
+  assert.equal((await one(copies, [firstId])).n, 1);
+  const columns = await db.query(
+    `select column_name from information_schema.columns
+      where table_schema='public' and table_name='garden_record_revisions' order by ordinal_position`,
+  );
+  assert.deepEqual(
+    columns.rows.map((row) => row.column_name),
+    ['record_id', 'version', 'previous_record', 'action', 'corrected_at', 'corrected_by'],
+  );
+});
+
 test('stale edits and reused request IDs cannot overwrite a correction, and retries do not add revisions', async () => {
   await correctFirst();
   await rejectsWith(save(firstId, 1, crypto.randomUUID(), '2026-01-02', original), '40001');
@@ -193,6 +213,7 @@ test('stale edits and reused request IDs cannot overwrite a correction, and retr
     2,
   );
   await rejectsWith(save(firstId, 2, correctionRequest, '2026-01-02', original), '22023');
+  await db.as();
   assert.equal(
     (await one('select count(*) from public.garden_record_revisions where record_id=$1', [firstId])).count,
     1,
@@ -280,12 +301,11 @@ test('shared editors can correct history, while outsiders, revoked editors, anon
   await db.as(editor);
   const edited = (await save(laterId, 1, crypto.randomUUID(), '2026-03-01', laterBefore.scene, 'Editor correction'))
     .rows[0];
-  assert.equal(edited.updated_by, editor);
+  assert.equal(edited.last_request_actor, editor);
   assert.equal(edited.actor_id, owner);
   await rejectsWith(db.query("update public.garden_records set title='Direct' where id=$1", [firstId]), '42501');
   await rejectsWith(db.query('delete from public.garden_record_revisions'), '42501');
   await db.as(outsider);
-  assert.equal((await db.query('select * from public.garden_record_revisions')).rows.length, 0);
   await rejectsWith(save(firstId, 2, crypto.randomUUID(), '2026-01-02', corrected), '42501');
   await db.as(owner);
   await db.query('select public.unshare_garden($1,$2)', [gardenId, editor]);
@@ -308,14 +328,25 @@ test('a bed record cannot create an overlapping garden on its date', async () =>
     ],
   };
   const swapped = await saveDraft(garden, moved, draft);
-  await rejectsWith(recordDraft(swapped, crypto.randomUUID(), '2026-02-01', 'Planting', bed.id), 'P0001');
+  await rejectsWith(recordDraft(swapped, crypto.randomUUID(), '2026-02-01', 'Planting', bed.id), 'P4503');
   await rejectsWith(
     save(crypto.randomUUID(), null, crypto.randomUUID(), '2026-02-01', moved, 'Planting', 'bed', bed.id, garden),
-    'P0001',
+    'P4503',
   );
   await rejectsWith(recordDraft(swapped, crypto.randomUUID(), '2026-02-01', 'Planting', 'missing-bed'), '22023');
   assert.equal((await one('select count(*) from public.garden_records where garden_id=$1', [garden])).count, 1);
   assert.equal((await recordDraft(swapped, crypto.randomUUID(), '2026-02-01', 'Swap')).scene.beds[0].xCm, 200);
+});
+
+test('a bed record that overlaps the garden on its date has a code of its own', async () => {
+  const draft = await saveDraft(gardenId, {
+    ...original,
+    beds: [
+      { ...bed, xCm: 200 },
+      { ...other, xCm: 0 },
+    ],
+  });
+  await rejectsWith(recordDraft(draft, crypto.randomUUID(), '2026-02-15', 'Planting', bed.id), 'P4503');
 });
 
 test('deletion checks the viewed revision and keeps a recovery copy without altering later records', async () => {
@@ -336,23 +367,23 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await remove(first, 1, request, garden);
   const deleted = await record(first);
   assert.ok(deleted.deleted_at);
-  assert.equal(deleted.deleted_by, owner);
+  assert.equal(deleted.last_request_actor, owner);
   assert.equal(deleted.version, 2);
+  await db.as();
   const audits = (await db.query('select * from public.garden_record_revisions where record_id=$1', [first])).rows;
   assert.equal(audits.length, 1);
   assert.equal(audits[0].action, 'deletion');
   assert.deepEqual(audits[0].previous_record, before);
+  await db.as(owner);
   assert.deepEqual(await record(later), laterRecord);
   assert.equal(
     (await one('select count(*) from public.garden_records where garden_id=$1 and deleted_at is null', [garden])).count,
     1,
   );
-  await rejectsWith(remove(first, 2, crypto.randomUUID(), garden), 'P0002');
-  await rejectsWith(remove(crypto.randomUUID(), 1, crypto.randomUUID(), garden), 'P0002');
 
   // Deleted records cannot be edited or brought back by a retry of the request that created them.
   await rejectsWith(
-    one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draft.id,
       1,
@@ -381,7 +412,7 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await rejectsWith(remove(later, 1, crypto.randomUUID(), garden), '42501');
   await db.as(editor);
   await remove(later, 1, crypto.randomUUID(), garden);
-  assert.equal((await record(later)).deleted_by, editor);
+  assert.equal((await record(later)).last_request_actor, editor);
   await rejectsWith(db.query('update public.garden_records set deleted_at=null where id=$1', [later]), '42501');
   await db.as(owner);
   await db.query('select public.unshare_garden($1,$2)', [garden, editor]);
@@ -389,4 +420,35 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await rejectsWith(remove(first, 1, request, garden), '42501');
   await db.as(null, 'anon');
   await rejectsWith(remove(first, 1, request, garden), '42501');
+});
+
+test('deleting a record that is gone or already deleted succeeds quietly', async () => {
+  await remove(firstId, 1);
+  await remove(firstId, 2);
+  await remove(firstId, 1);
+  await remove(crypto.randomUUID(), 1);
+  assert.ok((await record(firstId)).deleted_at);
+});
+
+// Two days ahead, so it is after today in every time zone.
+const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+
+test('a record is not dated after today in the time zone the browser sends', async () => {
+  const correct = (date, zone) =>
+    db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [
+      gardenId,
+      firstId,
+      1,
+      crypto.randomUUID(),
+      date,
+      zone,
+      'Corrected entry',
+      '',
+      corrected,
+      'layout',
+      null,
+    ]);
+  await rejectsWith(correct(future, 'UTC'), 'P4522');
+  await rejectsWith(correct('2026-01-02', null), '22023');
+  assert.equal((await record(firstId)).version, 1);
 });

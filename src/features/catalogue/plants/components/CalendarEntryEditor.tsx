@@ -31,7 +31,7 @@ export function CalendarEntryEditor({ row, label, editor, edits }: Props) {
       />
       <div className="grid gap-3 sm:grid-cols-2">
         {referenceSections.plant_calendar_entries.fields
-          .filter((spec) => !['plant_type_id', 'cultivar_id'].includes(spec.key))
+          .filter((spec) => !['crop_id', 'cultivar_id'].includes(spec.key))
           .map((spec) => (
             <CropField
               key={spec.key}

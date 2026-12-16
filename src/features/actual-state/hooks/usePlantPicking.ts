@@ -14,7 +14,7 @@ import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 /** One crop of the picked area and the positions it holds. */
-export type PickedCrop = { readonly plant: PlantSnapshot; readonly positions: string[] };
+export type PickedCrop = { readonly crop: PlantSnapshot; readonly positions: string[] };
 
 /** The picked plants and the ways to change them. */
 export type PlantPicking = {
@@ -71,8 +71,8 @@ export function usePlantPicking(bed: Bed, layoutKey: string | undefined): PlantP
 function cropGroups(plantLayout: OutcomeLayout | undefined): Map<string, PickedCrop> {
   const groups = new Map<string, PickedCrop>();
   for (const point of plantLayout?.points ?? []) {
-    const key = plantSelectionKey(point.plant);
-    const group = groups.get(key) ?? { plant: point.plant, positions: [] };
+    const key = plantSelectionKey(point.crop);
+    const group = groups.get(key) ?? { crop: point.crop, positions: [] };
     group.positions.push(point.positionId);
     groups.set(key, group);
   }

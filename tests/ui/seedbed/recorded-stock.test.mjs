@@ -33,7 +33,7 @@ import {
 
 test('Garden shows recorded seedbed stock by date after sowing, actual transplants, losses and discards', async () => {
   const row = patternArea('single');
-  const plant = row.pattern.plant;
+  const plant = row.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(row) };
   const withSeedbed = draft();
   withSeedbed.document = {
@@ -41,7 +41,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     beds: [bed],
     seedbed: {
       links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id, transplantOnly: true }],
-      manual: [{ plant, seeds: 4 }],
+      manual: [{ crop: plant, seeds: 4 }],
     },
   };
   await open({ drafts: [withSeedbed], historyEvents: [] });
@@ -120,11 +120,11 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await change(field(label), count);
     await submit();
   }
-  await adjust('loss', '2026-03-14', 'Lost', '2');
+  await adjust('seedbed_loss', '2026-03-14', 'Lost', '2');
   assert.match(stock().textContent, /4 remaining/);
   await calendar();
   assert.ok(agenda().some((item) => item.textContent.includes('Seedbed loss')));
-  await adjust('discard', '2026-03-15', 'Discarded', '1');
+  await adjust('seedbed_discard', '2026-03-15', 'Discarded', '1');
   assert.match(stock().textContent, /3 remaining/);
   assert.ok(agenda().some((item) => item.textContent.includes('Seedbed discard')));
   await setDay('2026-03-01');

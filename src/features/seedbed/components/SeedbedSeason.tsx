@@ -21,13 +21,13 @@ const seasonMessages = {
 type Props = {
   references: ReferenceData;
   location?: GardenLocation;
-  plant: SeedbedPlant;
+  crop: SeedbedPlant;
   date: string;
   onDate: (date: string) => void;
 };
 
 /** Whether a crop is in its seedbed sowing window on a chosen day, with the calendar's notes. */
-export function SeedbedSeason({ references, location, plant, date, onDate }: Props) {
+export function SeedbedSeason({ references, location, crop: plant, date, onDate }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const profile = regionalCalendar(references, location);

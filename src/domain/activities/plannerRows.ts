@@ -15,6 +15,7 @@ import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
 import type { DraftSource, PlannedTask } from './gardenTimeline';
 import type { GreenManureDraft } from './greenManurePlan';
+import type { WorkItem } from './taskWork';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 
@@ -46,7 +47,7 @@ export type PlanItemStatus = 'remaining' | 'scheduled' | 'completed' | 'cancelle
 
 /** Where one crop of a sowing goes, with the key of the seedbed link it supplies. */
 export type SowingDestination = {
-  readonly plant: SeedbedPlanLine['plant'];
+  readonly crop: SeedbedPlanLine['crop'];
   readonly source: SeedbedPlanLine['sources'][number];
   readonly key: string;
 };
@@ -75,7 +76,7 @@ export function positionScopeKey(row: Pick<PlannerRow, 'bedId' | 'areaId'>): str
 
 export function positionCropKey(row: PlannerRow): string | undefined {
   return (
-    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].plant) : undefined)
+    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].crop) : undefined)
   );
 }
 
@@ -143,7 +144,7 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
 export function sowingCrop(suggestion: Suggestion): string | undefined {
   const line = suggestion.seedbedPlan?.[0];
   if (suggestion.type === 'seedbed_sowing' && line && suggestion.seedbedPlan?.length === 1)
-    return plantSelectionKey(line.plant);
+    return plantSelectionKey(line.crop);
 }
 
 /** The crop that puts a sowing beside the transplant it supplies in the plan. */
@@ -153,16 +154,16 @@ export function companionCrop(activity: Suggestion): string | undefined {
   return (
     activity.transplantBatch?.cropKey ??
     activity.transplantCropKey ??
-    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].plant) : undefined)
+    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].crop) : undefined)
   );
 }
 
 export function sowingDestinations(lines: readonly SeedbedPlanLine[]): SowingDestination[] {
-  return lines.flatMap(({ plant, sources }) =>
+  return lines.flatMap(({ crop, sources }) =>
     sources.map((source) => ({
-      plant,
+      crop,
       source,
-      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(plant) }),
+      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(crop) }),
     })),
   );
 }
@@ -172,6 +173,43 @@ export function savedRow({ suggestion, seedbedPlan: _seedbed, ...row }: PlannerR
     ...row,
     ...(row.sowingBatchId ? { sowingPlan: _seedbed } : {}),
     ...(suggestion ? { activityKey: activityKey(suggestion) } : {}),
+  };
+}
+
+/**
+ * A saved row as the draft's list in the database keeps it: each field named, so what only the screen uses
+ * stays behind, and no empty checklist item.
+ */
+export function storedRow(row: SavedPlanRow): SavedPlanRow {
+  const manure = row.greenManureDraft;
+  const cut = manure?.cutDetails;
+  return {
+    id: row.id,
+    activityType: row.activityType,
+    activityKey: row.activityKey,
+    bedId: row.bedId,
+    areaId: row.areaId,
+    plannedDate: row.plannedDate,
+    title: row.title,
+    notes: row.notes,
+    workRecap: row.workRecap,
+    workItems: filledItems(row.workItems),
+    greenManureDraft: manure && {
+      profile: manure.profile,
+      cutDate: manure.cutDate,
+      nextCropDate: manure.nextCropDate,
+      cutDetails: cut && {
+        title: cut.title,
+        notes: cut.notes,
+        workRecap: cut.workRecap,
+        workItems: filledItems(cut.workItems),
+      },
+    },
+    greenManureCut: row.greenManureCut,
+    transplantCropKey: row.transplantCropKey,
+    transplantBatch: row.transplantBatch,
+    sowingBatchId: row.sowingBatchId,
+    sowingPlan: row.sowingPlan,
   };
 }
 
@@ -214,7 +252,7 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
       if (lines.length)
         return lines.map((line, index) => {
           const [destination] = line.sources;
-          const transplantCropKey = plantSelectionKey(line.plant);
+          const transplantCropKey = plantSelectionKey(line.crop);
           return {
             ...details,
             id: index === 0 ? row.id : `${row.id}-${index}`,
@@ -243,7 +281,7 @@ export function scopedRowSeedbed(
 ): SeedbedPlanLine[] {
   const lines = scopedSeedbed(garden, type, row);
   return type === 'transplant' && row.transplantCropKey
-    ? lines.filter((line) => plantSelectionKey(line.plant) === row.transplantCropKey)
+    ? lines.filter((line) => plantSelectionKey(line.crop) === row.transplantCropKey)
     : lines;
 }
 
@@ -251,3 +289,5 @@ export function scopedRowSeedbed(
 export function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion): SavedPlanRow | undefined {
   return cached.find((row) => row.activityKey === activityKey(proposal));
 }
+
+const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());

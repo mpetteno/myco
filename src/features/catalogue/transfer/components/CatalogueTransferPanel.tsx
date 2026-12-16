@@ -13,7 +13,7 @@ import {
   exportCatalogue,
   importCatalogue,
 } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
-import { useCatalogueImportEnabled } from '@/features/catalogue/transfer/hooks/useCatalogueImportEnabled';
+import { useCatalogueImport } from '@/features/catalogue/transfer/hooks/useCatalogueImport';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -27,7 +27,7 @@ type Pending = { data: CatalogueExport; summary: CatalogueFileSummary };
 /** Administrator tools to copy the catalogue from production into local or dev. */
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
   const { t, locale } = useI18n();
-  const importEnabled = useCatalogueImportEnabled();
+  const [importState, imported] = useCatalogueImport();
   const translations = useCatalogueTranslations();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -91,6 +91,8 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
           t('catalogueTransfer.missingTables', { tables: result.missingTables.join(', ') }),
       ].filter(Boolean);
       setPending(undefined);
+      // A successful import turns import off in the database.
+      imported();
       setStatus(
         [t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }), ...notes].join(' '),
       );
@@ -119,8 +121,9 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         <h3 id={importHeading} className="font-semibold">
           {t('catalogueTransfer.importTitle')}
         </h3>
-        {importEnabled === false && <Hint size="sm">{t('catalogueTransfer.importOff')}</Hint>}
-        {importEnabled && (
+        {importState === 'off' && <Hint size="sm">{t('catalogueTransfer.importOff')}</Hint>}
+        {importState === 'used' && <Hint size="sm">{t('catalogueTransfer.importUsed')}</Hint>}
+        {importState === 'on' && (
           <>
             <Hint size="sm">{t('catalogueTransfer.importHelp')}</Hint>
             <input

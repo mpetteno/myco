@@ -11,7 +11,7 @@ import { importCalendarSigningKey, signCalendarToken } from '../../../supabase/f
 
 const functionUrl = new URL('../../../supabase/functions/calendar-sync/index.ts', import.meta.url);
 const signingSecret = 'a'.repeat(64);
-const subscriptionId = '6b1f6a3e-2c4d-4e5f-8a9b-0c1d2e3f4a5b';
+const feedId = '6b1f6a3e-2c4d-4e5f-8a9b-0c1d2e3f4a5b';
 const realFetch = globalThis.fetch;
 
 const environment = {
@@ -69,18 +69,37 @@ test('managing a subscription needs a session', async () => {
   assert.equal(requests.length, 0);
 });
 
-test('managing a subscription needs a garden', async () => {
-  const { send } = await deployed();
+test('managing a subscription needs a garden and an action the function knows', async () => {
+  const { send, requests } = await deployed();
   assert.equal((await send('POST', '/calendar-sync', { body: { action: 'load' } })).status, 400);
+  assert.equal((await send('POST', '/calendar-sync', { body: { ...manageBody, action: 'rename' } })).status, 400);
+  assert.equal(requests.length, 0);
 });
 
+for (const [action, name, parameters] of [
+  [
+    'save',
+    'save_garden_calendar_subscription',
+    ['p_garden_id', 'p_expected_feed_id', 'p_statuses', 'p_activity_types'],
+  ],
+  ['reset', 'reset_garden_calendar_subscription', ['p_garden_id', 'p_expected_feed_id']],
+  ['disable', 'delete_garden_calendar_subscription', ['p_garden_id', 'p_expected_feed_id']],
+])
+  test(`${action} calls ${name}`, async () => {
+    const { send, requests } = await deployed();
+    await send('POST', '/calendar-sync', { body: { ...manageBody, action, expectedFeedId: feedId } });
+    assert.equal(requests[0].url.pathname, `/rest/v1/rpc/${name}`);
+    assert.deepEqual(Object.keys(requests[0].body), parameters);
+    assert.equal(requests[0].body.p_expected_feed_id, feedId);
+  });
+
 test('a managed subscription comes back with its signed token', async () => {
-  const subscription = { id: subscriptionId, statuses: ['planned'] };
+  const subscription = { feedId: feedId, statuses: ['planned'] };
   const { send, requests } = await deployed({}, () => ({ status: 200, body: subscription }));
   const response = await send('POST', '/calendar-sync', { body: manageBody });
   const key = await importCalendarSigningKey(signingSecret);
-  assert.deepEqual(await response.json(), { ...subscription, token: await signCalendarToken(key, subscriptionId) });
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/manage_garden_calendar_subscription');
+  assert.deepEqual(await response.json(), { ...subscription, token: await signCalendarToken(key, feedId) });
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/load_garden_calendar_subscription');
   assert.equal(requests[0].body.p_garden_id, 'garden-1');
 });
 
@@ -97,19 +116,25 @@ for (const [code, status] of [
 
 test('a feed with a token that was not signed here is not found', async () => {
   const { send, requests } = await deployed();
-  assert.equal((await send('GET', `/calendar-sync/${subscriptionId}.forged.ics`)).status, 404);
+  assert.equal((await send('GET', `/calendar-sync/${feedId}.forged.ics`)).status, 404);
   assert.equal(requests.length, 0);
 });
 
 test('a feed with a signed token is the calendar of its subscription', async () => {
   const key = await importCalendarSigningKey(signingSecret);
-  const token = await signCalendarToken(key, subscriptionId);
+  const token = await signCalendarToken(key, feedId);
   const { send, requests } = await deployed({}, () => ({ status: 200, body: { name: 'Kitchen garden', events: [] } }));
   const response = await send('GET', `/calendar-sync/${token}.ics`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('Content-Type'), /^text\/calendar/);
   assert.match(await response.text(), /^BEGIN:VCALENDAR/);
-  assert.equal(requests[0].body.p_subscription_id, subscriptionId);
+  assert.equal(requests[0].body.p_feed_id, feedId);
+});
+
+test('a signing key in capitals leaves the function unavailable', async () => {
+  const { send, requests } = await deployed({ CALENDAR_SYNC_SIGNING_KEY: 'A'.repeat(64) });
+  assert.equal((await send('POST', '/calendar-sync', { body: manageBody })).status, 503);
+  assert.equal(requests.length, 0);
 });
 
 test('without a signing key every request is unavailable', async () => {

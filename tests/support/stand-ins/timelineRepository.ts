@@ -1,9 +1,11 @@
 /*
  * The stand-in for timelineRepository in the UI tests: recording a draft or a plant outcome adds
  * a record to the fixture's `historyEvents`, as the database would, and a refusal is the app's
- * own timeline error. `recordedLayout` is shared with the other timeline stand-ins.
+ * own timeline error. Recording a whole draft also empties its planner rows in `draftActivities`.
+ * `recordedLayout` is shared with the other timeline stand-ins.
  */
 
+import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type * as Real from '@/features/actual-state/api/timelineRepository';
@@ -37,7 +39,7 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
   const { points } = placed;
   const selected = new Set(outcome.groups.flatMap((group) => group.positions));
   const groups = outcome.groups.map((group) => ({
-    plant: points.find((point) => group.positions.includes(point.positionId))!.plant,
+    crop: points.find((point) => group.positions.includes(point.positionId))!.crop,
     count: group.positions.length,
     weightGrams: group.weightGrams,
   }));
@@ -69,7 +71,7 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
 export const recordDraft: typeof Real.recordDraft = async (source, details, { bedId, recordId: id }) => {
   const data = fixture();
   const composters = recordedLayout(source.garden.id, details.date)?.document.composters;
-  return addRecord({
+  const record = addRecord({
     id,
     gardenId: source.garden.id,
     kind: bedId ? 'bed' : 'layout',
@@ -89,9 +91,23 @@ export const recordDraft: typeof Real.recordDraft = async (source, details, { be
       ...(composters ? { composters } : {}),
     }),
   } as FixtureEvent);
+  // Recorded as a whole, the draft is settled: its planner list is emptied, one version on.
+  const list = source.draftId && !bedId ? data.draftActivities?.[source.draftId] : undefined;
+  if (source.draftId && list?.rows.length)
+    data.draftActivities = {
+      ...data.draftActivities,
+      [source.draftId]: { version: (list.version ?? 0) + 1, rows: [] },
+    };
+  return record;
 };
 
-export const isDraftVersionRecorded: typeof Real.isDraftVersionRecorded = async (source) =>
+/**
+ * Whether this draft version is recorded, as the review says; the stand-ins of activityRepository and
+ * draftRepository ask it.
+ */
+export const isDraftVersionRecorded = async (
+  source: Pick<DraftSource, 'draftId' | 'version'> & { readonly garden: Pick<DraftSource['garden'], 'id'> },
+) =>
   !!source.draftId &&
   (fixture().historyEvents ?? []).some(
     (event) =>
@@ -103,4 +119,4 @@ export const isDraftVersionRecorded: typeof Real.isDraftVersionRecorded = async 
       !event.deleted,
   );
 
-standsInFor<typeof Real>({ recordPlantOutcome, recordDraft, isDraftVersionRecorded });
+standsInFor<typeof Real>({ recordPlantOutcome, recordDraft });

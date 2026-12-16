@@ -19,13 +19,12 @@ before(async () => {
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
   await db.as(admin);
   const family = (await db.query("insert into public.plant_families(name) values('Family') returning id")).rows[0].id;
-  crop = (await db.query("insert into public.plant_types(name,family_id) values('Crop',$1) returning id", [family]))
+  crop = (await db.query("insert into public.crops(name,family_id) values('Crop',$1) returning id", [family])).rows[0]
+    .id;
+  otherCrop = (await db.query("insert into public.crops(name,family_id) values('Other',$1) returning id", [family]))
     .rows[0].id;
-  otherCrop = (
-    await db.query("insert into public.plant_types(name,family_id) values('Other',$1) returning id", [family])
-  ).rows[0].id;
   cultivar = (
-    await db.query("insert into public.plant_cultivars(name,plant_type_id) values('Cultivar',$1) returning id", [crop])
+    await db.query("insert into public.plant_cultivars(name,crop_id) values('Cultivar',$1) returning id", [crop])
   ).rows[0].id;
   await db.as(reader);
   garden = (
@@ -42,12 +41,12 @@ after(async () => {
 });
 
 const composition = () => [
-  { plant_type_id: crop, cultivar_id: cultivar, weight_percent: 60 },
-  { plant_type_id: otherCrop, cultivar_id: null, weight_percent: 40 },
+  { crop_id: crop, cultivar_id: cultivar, weight_percent: 60 },
+  { crop_id: otherCrop, cultivar_id: null, weight_percent: 40 },
 ];
 
 const save = (id = null, version = null, components = composition(), name = 'Mix') =>
-  db.query('select public.save_seed_mixture($1,$2,$3,$4) as id', [id, version, { name, notes: '' }, components]);
+  db.query('select * from public.save_seed_mixture($1,$2,$3,$4)', [id, version, { name, notes: '' }, components]);
 
 const serverValid = async (plan) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([{ ...bed, areaPlan: plan }])]))
@@ -71,7 +70,7 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
     ]),
     '23505',
   );
-  await rejectsWith(save(id, 2, [{ plant_type_id: otherCrop, cultivar_id: cultivar, weight_percent: 100 }]), '23503');
+  await rejectsWith(save(id, 2, [{ crop_id: otherCrop, cultivar_id: cultivar, weight_percent: 100 }]), '23503');
   assert.equal(
     Number((await db.query('select version from public.seed_mixtures where id=$1', [id])).rows[0].version),
     2,
@@ -85,7 +84,7 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
     ).rows[0].total,
     100,
   );
-  await rejectsWith(db.query('select public.remove_cultivar($1,1)', [cultivar]), '23503');
+  await rejectsWith(db.query('select public.delete_cultivar($1,1)', [cultivar]), '23503');
   await db.as();
   await rejectsWith(
     db.query('update public.seed_mixture_components set weight_percent=1 where mixture_id=$1', [id]),
@@ -118,13 +117,13 @@ test('only catalogue admins write mixtures; readers browse and use them, and ano
 
 test('client and database agree on area validation for all methods, snapshots, mulch and malformed input', async () => {
   await db.as();
-  const plant = rows().pattern.plant;
+  const plant = rows().pattern.crop;
   const cases = [
     { ...areaPlan(rows()), respectAreaSpacing: true },
     areaPlan(broadcast({ purpose: 'crop' })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant }, densityUnit: 'seeds_m2' })),
-    areaPlan(broadcast({ sowing: { kind: 'crop', plant } })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: plant }, densityUnit: 'seeds_m2' })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', crop: plant } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: plant } })),
     areaPlan(),
     areaPlan(rows()),
     areaPlan(broadcast()),
@@ -140,10 +139,10 @@ test('client and database agree on area validation for all methods, snapshots, m
     areaPlan(unplanted({ prepared: true, purpose: 'green_manure' })),
     areaPlan(rows({ plantSpacingCm: 0 })),
     areaPlan(rows({ purpose: 'green_manure' })),
-    areaPlan(rows({ plant: null })),
+    areaPlan(rows({ crop: null })),
     areaPlan(broadcast({ density: 0 })),
     areaPlan(broadcast({ densityUnit: 'seeds_m2' })),
-    areaPlan(broadcast({ sowing: { kind: 'crop', plant: {} } })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', crop: {} } })),
     areaPlan(unplanted({ prepared: true, mulch: [{ id: 'bad', material: {} }] })),
     areaPlan(unplanted({ prepared: true }), unplanted({ prepared: true, id: 'overlap' })),
     areaPlan(
@@ -190,10 +189,10 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
       'Plan',
       document(plan),
     ]);
-  await rejectsWith(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '22023');
+  await rejectsWith(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '23514');
   const draft = (await saveDraft(null, areaPlan(broadcast()))).rows[0];
   const record = (
-    await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    await db.query("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draft.id,
       draft.version,
@@ -211,4 +210,24 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
   invalid.beds[0].areaPlan.areas[0].density = 0;
   assert.equal((await db.query('select private.valid_scene($1) as valid', [invalid])).rows[0].valid, false);
   await rejectsWith(db.query('update public.garden_records set scene=$1 where id=$2', [invalid, record.id]), '23514');
+});
+
+test('a saved mixture comes back as its row, with the version the next save names', async () => {
+  await db.as(admin);
+  const saved = async (id, version, name) =>
+    (
+      await db.query('select * from public.save_seed_mixture($1,$2,$3,$4)', [
+        id,
+        version,
+        { name, notes: '' },
+        composition(),
+      ])
+    ).rows[0];
+  const stored = async (id) => (await db.query('select * from public.seed_mixtures where id=$1', [id])).rows[0];
+  const created = await saved(null, null, 'Returned mix');
+  assert.equal(created.name, 'Returned mix');
+  assert.deepEqual(created, await stored(created.id));
+  const edited = await saved(created.id, created.version, 'Returned mix, edited');
+  assert.equal(edited.id, created.id);
+  assert.deepEqual(edited, await stored(created.id));
 });

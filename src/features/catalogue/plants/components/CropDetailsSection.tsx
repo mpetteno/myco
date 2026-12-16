@@ -38,7 +38,7 @@ export function CropDetailsSection({ editor, edits, photo }: Props) {
   const detailFields: Field[] = [
     { key: 'name', label: 'catalogue.label.name', required: true },
     ...(cultivarId ? [] : cropOnlyFields),
-    ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'plant_type_id'].includes(item.key)),
+    ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'crop_id'].includes(item.key)),
   ];
   return (
     <CropEditorSection id="crop-details-heading" title={t('catalogue.details')}>

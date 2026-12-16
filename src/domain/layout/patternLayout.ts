@@ -47,7 +47,7 @@ export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternR
     ...area,
     plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : GRID_SIZE_CM,
     minimumClearanceCm: patternMinimum(area),
-    cropName: first.plant.name,
+    cropName: first.crop.name,
   };
   const rows = balancedAreaLayout(proxy, t),
     margins = effectiveClearances(proxy);

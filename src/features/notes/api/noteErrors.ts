@@ -14,7 +14,9 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 const noteMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'notes.conflict',
   [errorCodes.notAllowed]: 'notes.unavailable',
+  [errorCodes.notFound]: 'notes.deleted',
   [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
+  [errorCodes.recordDateInFuture]: 'notes.invalidDate',
 };
 
 export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {

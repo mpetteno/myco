@@ -76,7 +76,7 @@ export type CompanionAdvice = { readonly relationship: CompanionVerdict; readonl
 
 export type PlantCultivar = CatalogueRecord &
   Spacing & {
-    readonly plantTypeId: string;
+    readonly cropId: string;
     readonly borderDistanceCm: number | null;
     readonly livingMulchEnabled: boolean | null;
     readonly moonPreference?: MoonPreference | null;
@@ -150,7 +150,7 @@ export function companionAdvice(
 
 export function effectiveCultivar(crop: PlantType, cultivar?: PlantCultivar): PlantType {
   if (!cultivar) return crop;
-  if (cultivar.plantTypeId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
+  if (cultivar.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
   return {
     ...crop,
     plantSpacingCm: cultivar.plantSpacingCm ?? crop.plantSpacingCm,

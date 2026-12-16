@@ -149,7 +149,7 @@ export function usePlanTransplantView(plan: PlanState & PlanRowsView): PlanTrans
   const transplantOptions = useMemo(() => transplantCandidates(garden.beds), [garden.beds]);
   const transplantOptionsByLink = new Map(
     transplantOptions.map((line) => [
-      seedbedLinkKey({ ...line.sources[0], cropKey: plantSelectionKey(line.plant) }),
+      seedbedLinkKey({ ...line.sources[0], cropKey: plantSelectionKey(line.crop) }),
       line,
     ]),
   );

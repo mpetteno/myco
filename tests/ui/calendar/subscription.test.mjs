@@ -34,7 +34,7 @@ const everyType = [
 ];
 
 const feed = (values = {}) => ({
-  id: 'feed-1',
+  feedId: 'feed-1',
   token: 'token-1',
   statuses: ['planned'],
   activityTypes: everyType,
@@ -77,7 +77,13 @@ test('a garden with no feed offers to enable it with planned work of every type'
   const data = await open({ calendarSubscription: null });
   await click(button('Enable sync'));
   assert.deepEqual(changes(data), [
-    { gardenId: 'garden-1', action: 'save', expectedId: undefined, statuses: ['planned'], activityTypes: everyType },
+    {
+      gardenId: 'garden-1',
+      action: 'save',
+      expectedFeedId: undefined,
+      statuses: ['planned'],
+      activityTypes: everyType,
+    },
   ]);
 });
 
@@ -89,7 +95,7 @@ test('saving a feed sends its id and the edited filters, and says it is saved', 
     {
       gardenId: 'garden-1',
       action: 'save',
-      expectedId: 'feed-1',
+      expectedFeedId: 'feed-1',
       statuses: ['planned', 'completed'],
       activityTypes: everyType,
     },
@@ -115,8 +121,8 @@ test('a confirmed reset sends the feed id', async () => {
   await click(button('Reset link'));
   await click(button('Reset link'));
   assert.deepEqual(
-    changes(data).map(({ action, expectedId }) => ({ action, expectedId })),
-    [{ action: 'reset', expectedId: 'feed-1' }],
+    changes(data).map(({ action, expectedFeedId }) => ({ action, expectedFeedId })),
+    [{ action: 'reset', expectedFeedId: 'feed-1' }],
   );
 });
 

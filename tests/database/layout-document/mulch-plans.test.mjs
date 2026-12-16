@@ -126,7 +126,7 @@ test('database and client reject off-grid, cropped, overlapping, duplicate and m
     [{ ...bed, areaPlan: areaPlan(covered({ xCm: 1 })) }],
     [{ ...narrow, areaPlan: areaPlan(covered()) }],
   ])
-    await rejectsWith(save(beds, before.version), '22023');
+    await rejectsWith(save(beds, before.version), '23514');
   assert.deepEqual(await stored(), before);
 });
 

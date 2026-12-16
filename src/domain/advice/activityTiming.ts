@@ -63,7 +63,7 @@ export type ActivityTiming = {
   readonly regional?: DateRange;
   readonly recommended: readonly DateRange[];
   readonly suggestedDay?: string;
-  readonly crops: readonly (RegionalTiming & { readonly plant: TimingPlant })[];
+  readonly crops: readonly (RegionalTiming & { readonly crop: TimingPlant })[];
   readonly issue?: 'incompleteWindow' | 'noSharedWindow' | 'noReadinessOverlap';
   readonly lunar?: 'preferred' | 'conflict' | 'noMatch' | 'unavailable';
   readonly preference?: MoonDirection;
@@ -94,10 +94,8 @@ export function effectiveMoonPreference(
   references: ReferenceData | null,
   plant: TimingPlant,
 ): MoonDirection | undefined {
-  const crop = references?.plant_types.find((row) => row.id === plant.id);
-  const cultivar = references?.plant_cultivars.find(
-    (row) => row.id === plant.cultivarId && row.plant_type_id === plant.id,
-  );
+  const crop = references?.crops.find((row) => row.id === plant.id);
+  const cultivar = references?.plant_cultivars.find((row) => row.id === plant.cultivarId && row.crop_id === plant.id);
   const phase = cultivar?.moon_preference ?? crop?.moon_preference;
   return phase === 'waxing' || phase === 'waning' ? phase : undefined;
 }
@@ -122,8 +120,8 @@ export function recommendActivityTiming(
   const segments = monthlySegments(from);
   const profile = regionalCalendar(references, location);
   const months = unique.map((plant) => activityMonths(references, profile?.id, plant, activity));
-  const crops = unique.map((plant, index) => ({
-    plant,
+  const crops = unique.map((crop, index) => ({
+    crop,
     windows: monthRanges(segments, months[index]),
     status: months[index].status,
   }));

@@ -40,10 +40,10 @@ export function mulchGroups(data: MulchCatalogue, matches: readonly MulchType[],
 
 /** The plant page a material grown as living mulch opens: its cultivar, else its crop. */
 export function plantTarget(item: MulchType): PlantDetailTarget | undefined {
-  if (!item.plantTypeId) return undefined;
+  if (!item.cropId) return undefined;
   return item.cultivarId
-    ? { kind: 'cultivar', id: item.cultivarId, cropId: item.plantTypeId, name: item.name }
-    : { kind: 'crop', id: item.plantTypeId, name: item.name };
+    ? { kind: 'cultivar', id: item.cultivarId, cropId: item.cropId, name: item.name }
+    : { kind: 'crop', id: item.cropId, name: item.name };
 }
 
 /** The plant pages of the materials of a group that open one. */

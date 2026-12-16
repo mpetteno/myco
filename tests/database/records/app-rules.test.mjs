@@ -33,13 +33,10 @@ const setup = databaseCopies(async () => {
     dimensions: { widthCm: 200, lengthCm: 300 },
     beds: [{ ...bed, areaPlan: patternPlan(area) }],
   };
-  const layout = await row("select * from public.save_garden_record($1,$2,null,$3,$4,'Planted','',$5,'layout',null)", [
-    garden,
-    crypto.randomUUID(),
-    crypto.randomUUID(),
-    today,
-    document,
-  ]);
+  const layout = await row(
+    "select * from public.save_garden_record($1,$2,null,$3,$4,'UTC','Planted','',$5,'layout',null)",
+    [garden, crypto.randomUUID(), crypto.randomUUID(), today, document],
+  );
   return { db, garden, layout, today };
 });
 

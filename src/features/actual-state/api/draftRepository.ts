@@ -1,9 +1,12 @@
 /*
  * Reads a garden's named drafts and calls the database functions that save, close and delete
- * them. Each save names the version the person saw, so a stale draft is refused. See docs/database.md.
+ * them, with the planner's rows each draft keeps. Each save names the version the person saw,
+ * so a stale draft or list is refused. See docs/database.md.
  */
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import { storedRow } from '@/domain/activities/plannerRows';
+import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validationError } from '@/shared/errors/gardenErrors';
@@ -22,11 +25,15 @@ export type DraftChange = {
   readonly document: GardenDocument;
 };
 
+/** The planner's rows of a draft that are not scheduled yet, and the version of their list: none before a save. */
+export type DraftActivities = { readonly version: number | undefined; readonly rows: readonly SavedPlanRow[] };
+
 const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by,closed_at';
 
 export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]> {
   const client = getSupabaseClient();
   // The labels go out beside the pages; a failure there leaves the list without names, marked.
+  // A creator the labels do not list has left the garden.
   const [labelsAnswer, read] = await Promise.all([
     client.rpc('list_garden_draft_creators', { p_garden_id: gardenId }).then((answer) => answer),
     readAll((from, to) =>
@@ -48,7 +55,11 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
       row.display_label ?? undefined,
     ]),
   );
-  return rows.map((row) => ({ ...row, creatorLabel: row.createdBy ? labels.get(row.createdBy) : undefined }));
+  return rows.map((row) => {
+    if (!row.createdBy) return row;
+    if (!labels.has(row.createdBy)) return { ...row, creatorLeft: true };
+    return { ...row, creatorLabel: labels.get(row.createdBy) };
+  });
 }
 
 export async function loadDraft(id: string): Promise<GardenDraft> {
@@ -91,19 +102,58 @@ export async function removeDraft(current: GardenDraftSummary): Promise<void> {
   if (error) throw timelineError(error);
 }
 
-/** Closing leaves the draft's version alone, so a change elsewhere is detected by `updatedAt`. */
+/** Closes or reopens the draft at the version that was loaded; closing leaves the version alone. */
 export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
   const { data, error } = await getSupabaseClient()
     .rpc('set_garden_draft_closed', {
       p_garden_id: current.gardenId,
       p_draft_id: current.id,
-      p_expected_updated_at: current.updatedAt,
+      p_expected_version: current.version,
       p_closed: closed,
     })
     .single();
   if (error) throw timelineError(error);
   return summary(data as Row);
 }
+
+export async function loadDraftActivities(draftId: string): Promise<DraftActivities> {
+  const { data, error } = await getSupabaseClient()
+    .from('garden_draft_activities')
+    .select('activities,version')
+    .eq('draft_id', draftId)
+    .maybeSingle();
+  if (error) throw timelineError(error);
+  return data ? activityList(data) : { version: undefined, rows: [] };
+}
+
+/**
+ * Saves the whole list for the draft version the planner shows; `currentVersion` is the list's version as it
+ * was loaded. Only the fields of a saved row go out, without empty checklist items.
+ */
+export async function saveDraftActivities(
+  draft: Pick<GardenDraftSummary, 'gardenId' | 'id' | 'version'>,
+  currentVersion: number | undefined,
+  rows: readonly SavedPlanRow[],
+  requestId: string,
+): Promise<DraftActivities> {
+  const { data, error } = await getSupabaseClient()
+    .rpc('save_garden_draft_activities', {
+      p_garden_id: draft.gardenId,
+      p_draft_id: draft.id,
+      p_draft_version: draft.version,
+      p_expected_version: currentVersion ?? null,
+      p_request_id: requestId,
+      p_activities: rows.map(storedRow),
+    })
+    .single();
+  if (error) throw timelineError(error);
+  return activityList(data as Row);
+}
+
+const activityList = (row: Row): DraftActivities => ({
+  version: Number(row.version),
+  rows: row.activities as SavedPlanRow[],
+});
 
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id),

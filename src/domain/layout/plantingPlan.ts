@@ -43,6 +43,12 @@ export type PlantSnapshot = {
   readonly cultivarVersion?: number;
 };
 
+/** The fields that name a crop choice: the crop and its version, with its cultivar if any. A seedbed plant has only these. */
+export type CropIdentity = Pick<
+  PlantSnapshot,
+  'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
+>;
+
 export type PlantingAdvice = {
   readonly firstAreaId: string;
   readonly secondAreaId: string;
@@ -59,7 +65,7 @@ export type PlantPoint = {
   readonly rowIndex: number;
   readonly positionId?: string;
   readonly componentId?: string;
-  readonly plant?: PlantSnapshot;
+  readonly crop?: PlantSnapshot;
   readonly colorKey?: string;
   readonly cropColorIndex?: number;
 };
@@ -86,16 +92,28 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
 /** Whether a value is a complete saved crop: its names, versions and recommended
  * distances, and its cultivar and border distance when it carries them. */
 export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
-  if (!value || typeof value !== 'object') return false;
+  if (!validCropIdentity(value)) return false;
   const plant = value as PlantSnapshot;
   return (
-    [plant.id, plant.name, plant.familyId, plant.familyName].every(referenceText) &&
-    [plant.typeVersion, plant.familyVersion].every((n) => Number.isSafeInteger(n) && n > 0) &&
+    [plant.familyId, plant.familyName].every(referenceText) &&
+    Number.isSafeInteger(plant.familyVersion) &&
+    plant.familyVersion > 0 &&
     [plant.plantSpacingCm, plant.rowSpacingCm].every(
       (n) => n === null || (Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER),
     ) &&
-    validCultivarReference(plant) &&
     (!('borderDistanceCm' in plant) || validateBorderDistanceCm(plant.borderDistanceCm!) === null)
+  );
+}
+
+/** Whether a value names a crop choice as a plant snapshot does. The database's valid_crop_identity checks the same. */
+export function validCropIdentity(value: unknown): value is CropIdentity {
+  if (!value || typeof value !== 'object') return false;
+  const plant = value as CropIdentity;
+  return (
+    [plant.id, plant.name].every(referenceText) &&
+    Number.isSafeInteger(plant.typeVersion) &&
+    plant.typeVersion > 0 &&
+    validCultivarReference(plant)
   );
 }
 
@@ -109,7 +127,7 @@ export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'
 const referenceText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
 
-function validCultivarReference(plant: PlantSnapshot): boolean {
+function validCultivarReference(plant: CropIdentity): boolean {
   if (!['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant)) return true;
   return (
     typeof plant.cultivarId === 'string' &&

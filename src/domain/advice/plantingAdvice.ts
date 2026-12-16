@@ -14,33 +14,33 @@ import { patternComponents } from '@/domain/layout/rowPattern';
 // The notes of every rule that applies to a pair of crops, joined, are cut at this length.
 const MAX_ADVICE_NOTES_LENGTH = 4000;
 
-type AreaCrop = { readonly area: { readonly id: string }; readonly plant: PlantSnapshot };
+type AreaCrop = { readonly area: { readonly id: string }; readonly crop: PlantSnapshot };
 
 /** Each pair of different crops once per pair of areas, naming both crops. Two areas of one crop are not a pair. */
 export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdvice[] {
   const entries: AreaCrop[] = rowAreas(plan)
-    .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, plant: entry.plant })))
-    .filter((entry) => entry.plant.id);
+    .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, crop: entry.crop })))
+    .filter((entry) => entry.crop.id);
   const advice: PlantingAdvice[] = [];
   const seen = new Set<string>();
   for (const [first, second] of pairs(entries)) {
-    if (first.plant.id === second.plant.id && first.plant.cultivarId === second.plant.cultivarId) continue;
+    if (first.crop.id === second.crop.id && first.crop.cultivarId === second.crop.cultivarId) continue;
     const key = JSON.stringify([
       first.area.id,
       second.area.id,
-      first.plant.id,
-      first.plant.cultivarId,
-      second.plant.id,
-      second.plant.cultivarId,
+      first.crop.id,
+      first.crop.cultivarId,
+      second.crop.id,
+      second.crop.cultivarId,
     ]);
     if (seen.has(key)) continue;
     seen.add(key);
-    const result = companionAdvice(first.plant, second.plant, catalogue.rules);
+    const result = companionAdvice(first.crop, second.crop, catalogue.rules);
     advice.push({
       firstAreaId: first.area.id,
       secondAreaId: second.area.id,
-      firstPlant: first.plant,
-      secondPlant: second.plant,
+      firstPlant: first.crop,
+      secondPlant: second.crop,
       relationship: result.relationship,
       notes: adviceNotes(result.rules),
     });

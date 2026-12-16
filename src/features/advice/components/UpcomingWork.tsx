@@ -55,11 +55,11 @@ export function UpcomingWork({
       attempt,
     ]);
   // The key names the draft, so the effect runs again only when the key does.
-  const readReview = useEffectEvent((day: string) => source && reviewDraftActivities(source, day));
+  const readReview = useEffectEvent(() => source && reviewDraftActivities(source));
   useEffect(() => {
     if (!key) return;
     let active = true;
-    void readReview(today)?.then(
+    void readReview()?.then(
       (review) => {
         if (active) setState({ key, review });
       },

@@ -9,7 +9,12 @@ import { test } from 'node:test';
 
 import { PGlite } from '@electric-sql/pglite';
 
-import { applyMigration, compare, ownsTransaction } from '../../../scripts/db/migration-runs.mjs';
+import {
+  applyMigration,
+  compare,
+  transactionProblems,
+  transactionStatement,
+} from '../../../scripts/db/migration-runs.mjs';
 
 const file = (version, sql = 'select 1;', checksum = `sum-${version}`) => ({
   version,
@@ -46,9 +51,48 @@ test('a recorded version with no file is unknown', () => {
   );
 });
 
-test('a file that starts with begin manages its own transaction', () => {
-  assert.equal(ownsTransaction('-- note\nBEGIN;\ncreate table a();\ncommit;'), true);
-  assert.equal(ownsTransaction('create table a();\ndo $$ begin perform 1; end $$;'), false);
+test('the transaction check finds statements that open or end a transaction, not function bodies, comments or text', () => {
+  assert.equal(transactionStatement('-- note\nBEGIN;\ncreate table a();\ncommit;'), 'BEGIN');
+  assert.equal(transactionStatement('create table a();\ncommit;'), 'commit');
+  assert.equal(transactionStatement('create table a();\nend;'), 'end');
+  assert.equal(transactionStatement('start   transaction;'), 'start transaction');
+  assert.equal(transactionStatement('create table a();\nsavepoint one;'), 'savepoint one');
+  assert.equal(
+    transactionStatement(
+      'create function f() returns void language plpgsql as $$\nbegin\n  perform 1;\nend;\n$$;\n' +
+        'do $body$ begin commit; end $body$;\n-- commit;\n/* rollback; */\n' +
+        'select \'begin;\', "end;";\ncreate table endings(id int);',
+    ),
+    null,
+  );
+});
+
+test('a SQL-standard function body and an escaped E string are not taken for transaction statements', () => {
+  assert.equal(
+    transactionStatement(
+      'create function f() returns int language sql\nbegin atomic\n  select 1;\n  select case when true then 2 end;\nend;\n' +
+        'create function g() returns void language sql begin atomic end;\ncreate table a();',
+    ),
+    null,
+  );
+  assert.equal(transactionStatement("comment on table a is E'the garden\\'s row; commit later';"), null);
+  assert.equal(transactionStatement("select E'a\\\\';\ncommit;"), 'commit');
+  assert.equal(
+    transactionStatement('create function f() returns int language sql begin atomic select 1; end;\nend;'),
+    'end',
+  );
+});
+
+test('the runner names each file that opens or ends its own transaction', () => {
+  assert.deepEqual(
+    transactionProblems([
+      { name: '202601010000_first.sql', sql: 'begin;\nselect 1;\ncommit;' },
+      { name: '202601020000_second.sql', sql: 'select 1;' },
+    ]),
+    [
+      '202601010000_first.sql opens or ends its own transaction (begin). The runner applies each file in one transaction with its history row: remove it.',
+    ],
+  );
 });
 
 // An empty database with the runner's history table, closed after the test, and the
@@ -88,10 +132,19 @@ test('a failing file is rolled back and not recorded', async (t) => {
   assert.deepEqual(await recorded(), []);
 });
 
-test('a failing file with its own transaction is rolled back and not recorded', async (t) => {
+test('a file with its own transaction is refused before anything in it runs', async (t) => {
   const { client, recorded, tableExists } = await historyDatabase(t);
-  const failing = file('202601010000', 'begin;\ncreate table public.plants(id int);\nselect 1/0;\ncommit;');
-  await assert.rejects(applyMigration(client, failing), /division by zero/);
+  const owning = file('202601010000', 'begin;\ncreate table public.plants(id int);\ncommit;');
+  await assert.rejects(applyMigration(client, owning), /opens or ends its own transaction \(begin\)/);
   assert.equal(await tableExists('public.plants'), false);
   assert.deepEqual(await recorded(), []);
+});
+
+test('a file whose history row cannot be written is rolled back', async (t) => {
+  const { client, recorded, tableExists } = await historyDatabase(t);
+  await applyMigration(client, file('202601010000'));
+  const again = file('202601010000', 'create table public.plants(id int);');
+  await assert.rejects(applyMigration(client, again), /duplicate key/);
+  assert.equal(await tableExists('public.plants'), false);
+  assert.deepEqual(await recorded(), ['202601010000']);
 });

@@ -5,6 +5,7 @@
  */
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
@@ -45,7 +46,10 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
     setEditorRevision((previous) => previous + 1);
     setDrafts((previous) => [
       ...previous.filter((item) => item.id !== value.id),
-      { ...value, creatorLabel: value.creatorLabel ?? previous.find((item) => item.id === value.id)?.creatorLabel },
+      withListedCreator(
+        value,
+        previous.find((item) => item.id === value.id),
+      ),
     ]);
   }
 

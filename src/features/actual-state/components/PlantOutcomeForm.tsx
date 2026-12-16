@@ -52,11 +52,11 @@ export function PlantOutcomeForm({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();
-  const groups = new Map<string, { plant: SeedbedPlant; positions: string[] }>();
+  const groups = new Map<string, { crop: SeedbedPlant; positions: string[] }>();
   for (const point of layout.points) {
     if (!positions.has(point.positionId)) continue;
-    const key = plantSelectionKey(point.plant);
-    const group = groups.get(key) ?? { plant: point.plant, positions: [] };
+    const key = plantSelectionKey(point.crop);
+    const group = groups.get(key) ?? { crop: point.crop, positions: [] };
     group.positions.push(point.positionId);
     groups.set(key, group);
   }
@@ -115,7 +115,7 @@ export function PlantOutcomeForm({
         <p className="text-sm">{t(kind === 'picked' ? 'plants.keepPlants' : 'plants.retirePlants')}</p>
         <ul className="space-y-2 text-sm">
           {[...groups.entries()].map(([key, group], index) => {
-            const crop = display.plant(group.plant);
+            const crop = display.plant(group.crop);
             const count = group.positions.length;
             return (
               <li key={key} className="space-y-1">

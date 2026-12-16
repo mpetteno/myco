@@ -51,7 +51,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await replaceWith('Type C');
   const updated = structuredClone(latestPlan()),
     expected = structuredClone(patternPlan(area));
-  expected.areas[0].pattern.entries[1].plant = {
+  expected.areas[0].pattern.entries[1].crop = {
     id: 'type-c',
     name: 'Type C',
     familyId: 'family-a',
@@ -74,7 +74,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await click('Edit bed');
   await selectArea();
   await click('Suggestions');
-  assert.equal(currentArea().pattern.entries[1].plant.id, 'type-c', 'replacement survives reopening');
+  assert.equal(currentArea().pattern.entries[1].crop.id, 'type-c', 'replacement survives reopening');
 });
 
 test('alternating-row replacement targets one repeated entry and keeps its target through reordering and cultivar replacement', async () => {
@@ -98,7 +98,7 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
   assert.deepEqual(updated.pattern.entries[1], original.pattern.entries[1]);
   assert.deepEqual(updated.pattern.entries[2], original.pattern.entries[2]);
   assert.equal(updated.pattern.entries[0].id, 'second-a');
-  assert.equal(updated.pattern.entries[0].plant.cultivarId, 'compact-c');
+  assert.equal(updated.pattern.entries[0].crop.cultivarId, 'compact-c');
   assert.equal(updated.pattern.entries[0].plantSpacingCm, original.pattern.entries[0].plantSpacingCm);
   assert.equal(updated.rowCount, 3);
   assert.equal(updated.rowSpacingCm, 40);

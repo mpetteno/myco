@@ -160,7 +160,7 @@ export function fixture(isAdmin = true) {
   );
   Object.assign(references, {
     isAdmin,
-    plant_types: [
+    crops: [
       {
         ...crop,
         family_id: family.id,
@@ -172,14 +172,12 @@ export function fixture(isAdmin = true) {
       },
     ],
     plant_families: [{ ...family, plant_spacing_cm: 100, row_spacing_cm: 120 }],
-    plant_cultivars: [{ id: 'cultivar', name: 'Crimson Sweet', plant_type_id: crop.id, notes: '', version: 1 }],
-    plant_guidance: [
-      { id: 'care', plant_type_id: crop.id, cultivar_id: null, sun_requirement: 'full_sun', version: 1 },
-    ],
+    plant_cultivars: [{ id: 'cultivar', name: 'Crimson Sweet', crop_id: crop.id, notes: '', version: 1 }],
+    plant_guidance: [{ id: 'care', crop_id: crop.id, cultivar_id: null, sun_requirement: 'full_sun', version: 1 }],
     plant_depths: [
       {
         id: 'depth',
-        plant_type_id: crop.id,
+        crop_id: crop.id,
         cultivar_id: null,
         planting_method: 'seed',
         depth_cm: 2,
@@ -195,7 +193,7 @@ export function fixture(isAdmin = true) {
       {
         id: 'entry',
         calendar_profile_id: 'calendar',
-        plant_type_id: crop.id,
+        crop_id: crop.id,
         cultivar_id: null,
         activity: 'direct_sowing',
         planting_method: 'seed',
@@ -208,7 +206,7 @@ export function fixture(isAdmin = true) {
       {
         id: 'rotation',
         current_family_id: family.id,
-        previous_plant_type_id: crop.id,
+        previous_crop_id: crop.id,
         relationship: 'avoid_after',
         notes: '',
         version: 1,
@@ -230,7 +228,7 @@ export function fixture(isAdmin = true) {
       plants: [crop],
       cultivars: references.plant_cultivars.map((row) => ({
         ...row,
-        plantTypeId: row.plant_type_id,
+        cropId: row.crop_id,
         plantSpacingCm: null,
         rowSpacingCm: null,
         borderDistanceCm: null,
@@ -250,7 +248,7 @@ export function fixture(isAdmin = true) {
         name: 'Cover mix',
         notes: '',
         version: 3,
-        components: [{ plantTypeId: crop.id, cultivarId: 'cultivar', percentage: 100 }],
+        components: [{ cropId: crop.id, cultivarId: 'cultivar', percentage: 100 }],
       },
     ],
     writes: [],
@@ -273,8 +271,8 @@ export function navigationFixture(admin = true) {
   data.catalogue.plants.push(melon, tomato);
   data.references.plant_families.push({ ...family, plant_spacing_cm: 40, row_spacing_cm: 60 });
   for (const crop of [melon, tomato])
-    data.references.plant_types.push({
-      ...data.references.plant_types[0],
+    data.references.crops.push({
+      ...data.references.crops[0],
       id: crop.id,
       name: crop.name,
       family_id: crop.familyId,

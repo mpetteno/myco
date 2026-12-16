@@ -31,7 +31,7 @@ export const plant = (id = 'crop', familyId = 'family') => ({
 export const bounds = { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 
 /** A row of one crop; `plant` is shorthand for the crop of its pattern. */
-export const area = ({ plant: crop = plant(), ...values } = {}) => ({
+export const area = ({ crop = plant(), ...values } = {}) => ({
   ...bounds,
   id: 'area',
   name: '',
@@ -40,7 +40,7 @@ export const area = ({ plant: crop = plant(), ...values } = {}) => ({
   rowCount: 2,
   rowDirection: 'length',
   rowSpacingCm: 30,
-  pattern: { kind: 'single', plant: crop, plantSpacingCm: 20 },
+  pattern: { kind: 'single', crop, plantSpacingCm: 20 },
   mulch: [],
   ...values,
 });
@@ -61,7 +61,7 @@ export const event = (id, date, beds, values = {}) => ({
 export const entry = (values = {}) => ({
   id: 'entry',
   version: 1,
-  plant_type_id: 'crop',
+  crop_id: 'crop',
   cultivar_id: null,
   calendar_profile_id: 'profile',
   activity: 'direct_sowing',
@@ -83,7 +83,7 @@ export const references = (values = {}) => ({
   plant_cultivars: [],
   plant_guidance: [],
   plant_depths: [],
-  plant_types: [],
+  crops: [],
   plant_families: [],
   rotation_rules: [],
   mulch_categories: [],
@@ -122,9 +122,9 @@ export const rotation = (values = {}) => ({
   id: 'rotation',
   version: 1,
   current_family_id: 'family',
-  current_plant_type_id: null,
+  current_crop_id: null,
   previous_family_id: 'old-family',
-  previous_plant_type_id: null,
+  previous_crop_id: null,
   relationship: 'avoid_after',
   notes: '',
   ...values,

@@ -21,4 +21,4 @@ export type SeedbedCropSelection = {
 };
 
 /** A crop still in the seedbed on the day, with how many plants remain. */
-export type RemainingCrop = { key: string; plant: SeedbedPlant; count: number };
+export type RemainingCrop = { key: string; crop: SeedbedPlant; count: number };

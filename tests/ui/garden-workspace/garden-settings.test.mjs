@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import { tick } from '../../support/async.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
-import { act, button, change, click, f, garden, open } from '../../support/ui/workspace.mjs';
+import { act, button, change, click, editDraft, f, garden, move, open } from '../../support/ui/workspace.mjs';
 
 const rpc = (request) => request.url.pathname.replace('/rest/v1/rpc/', '');
 const text = () => document.getElementById('root').textContent;
@@ -20,6 +20,8 @@ test('the owner adds an editor from Garden settings', async () => {
   const { requests } = privateGarden();
   await open();
   await click('Garden settings');
+  assert.ok(button('Rename garden') && button('Garden location'), 'the owner renames and relocates the garden');
+  assert.equal(button('Leave garden'), undefined, 'the owner deletes the garden instead of leaving it');
   await click('Share garden');
   await act(tick);
   assert.match(text(), /This garden is currently private/);
@@ -41,6 +43,53 @@ test('an editor of a shared garden reads who may share it, and cannot delete it'
   await click('Share garden');
   assert.match(text(), /Only the owner can add or remove people/);
   assert.equal(button('Add editor'), undefined);
+});
+
+test('an editor of a shared garden is offered neither Rename garden nor Garden location', async () => {
+  privateGarden();
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await click('Garden settings');
+  assert.equal(button('Rename garden'), undefined);
+  assert.equal(button('Garden location'), undefined);
+});
+
+test('an editor leaves a shared garden from Garden settings once confirmed, and sees the garden list', async () => {
+  const { requests } = privateGarden();
+  const leaves = () => requests.filter((request) => rpc(request) === 'leave_garden').map((request) => request.body);
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await click('Garden settings');
+  await click('Leave garden');
+  assert.match(text(), /Leave “Garden”/);
+  await click('Keep garden');
+  assert.deepEqual(leaves(), []);
+  await click('Leave garden');
+  await click('Leave garden');
+  await act(tick);
+  assert.deepEqual(leaves(), [{ p_garden_id: 'garden-a' }]);
+  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.match(text(), /Your gardens/);
+});
+
+test('leaving a shared garden waits for the open draft to be saved', async () => {
+  const { requests } = privateGarden();
+  const leaves = () => requests.filter((request) => rpc(request) === 'leave_garden');
+  let release;
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await editDraft();
+  f().draftSave = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  await move(150);
+  await click('Garden settings');
+  await click('Leave garden');
+  await click('Leave garden');
+  await act(tick);
+  assert.deepEqual(leaves(), [], 'the draft save is still in flight');
+  await act(async () => release());
+  await act(tick);
+  assert.equal(f().draftWrites.at(-1).document.beds[0].xCm, 150);
+  assert.equal(leaves().length, 1);
 });
 
 test('Delete garden names the garden, can be kept, and deletes it once confirmed', async () => {

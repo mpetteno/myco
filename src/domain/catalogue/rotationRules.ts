@@ -40,8 +40,8 @@ export function rotationAdvice(
   rules: readonly RotationRule[],
 ): RotationAdvice {
   const score = (rule: RotationRule) =>
-    sideWeight(rule.current_cultivar_id, rule.current_plant_type_id) +
-    sideWeight(rule.previous_cultivar_id, rule.previous_plant_type_id);
+    sideWeight(rule.current_cultivar_id, rule.current_crop_id) +
+    sideWeight(rule.previous_cultivar_id, rule.previous_crop_id);
   const matching = rules.filter(
     (rule) => ruleMatches(rule, 'current', current) && ruleMatches(rule, 'previous', previous),
   );
@@ -56,13 +56,13 @@ export function rotationAdvice(
 // A rule side names a variety, a crop or a family; the most specific one it names must match.
 function ruleMatches(rule: RotationRule, side: RuleSide, plant: RotationPlant): boolean {
   if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === plant.cultivarId;
-  if (rule[`${side}_plant_type_id`]) return rule[`${side}_plant_type_id`] === plant.id;
+  if (rule[`${side}_crop_id`]) return rule[`${side}_crop_id`] === plant.id;
   return rule[`${side}_family_id`] === plant.familyId;
 }
 
-function sideWeight(cultivarId: string | null | undefined, plantTypeId: string | null | undefined): number {
+function sideWeight(cultivarId: string | null | undefined, cropId: string | null | undefined): number {
   if (cultivarId) return VARIETY_RULE_WEIGHT;
-  return plantTypeId ? 1 : 0;
+  return cropId ? 1 : 0;
 }
 
 function rotationRelationship(applicable: readonly RotationRule[], automatic: boolean): RotationAdvice['relationship'] {

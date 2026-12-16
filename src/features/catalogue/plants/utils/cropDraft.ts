@@ -58,7 +58,7 @@ export function createCropDraft(
   cropId: string,
   cultivarId?: string,
 ): CropDraft | undefined {
-  const crop = data.plant_types.find((row) => row.id === cropId);
+  const crop = data.crops.find((row) => row.id === cropId);
   const current = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId) : crop;
   if (!crop || !current) return undefined;
   const scope: DraftScope = { data, cropId, cultivarId, crop, ownerKey: targetKey(editorOwner(cropId, cultivarId)) };
@@ -95,7 +95,7 @@ function draftRow({ table, key, values, original, source }: RowSource): EditorRo
 
 // Whether a saved row belongs to the entry itself rather than to its crop.
 function owns({ cropId, cultivarId }: DraftScope, row: ReferenceRow): boolean {
-  return row.plant_type_id === cropId && (row.cultivar_id ?? null) === (cultivarId ?? null);
+  return row.crop_id === cropId && (row.cultivar_id ?? null) === (cultivarId ?? null);
 }
 
 // Whether a rule's side names this entry, its crop or its family.
@@ -126,7 +126,7 @@ function depthRows(scope: DraftScope): EditorRow[] {
     const own = data.plant_depths.find((item) => owns(scope, item) && item.planting_method === method);
     const base = cultivarId
       ? data.plant_depths.find(
-          (item) => item.plant_type_id === cropId && !item.cultivar_id && item.planting_method === method,
+          (item) => item.crop_id === cropId && !item.cultivar_id && item.planting_method === method,
         )
       : undefined;
     return draftRow({
@@ -179,9 +179,9 @@ function rotationRows(scope: DraftScope): EditorRow[] {
 
 // The crop a rotation rule is about, as its most specific side names it.
 function currentTarget(rule: RotationRule): CompanionTarget {
-  const id = String(rule.current_cultivar_id ?? rule.current_plant_type_id ?? rule.current_family_id);
+  const id = String(rule.current_cultivar_id ?? rule.current_crop_id ?? rule.current_family_id);
   if (rule.current_cultivar_id) return { kind: 'cultivar', id };
-  if (rule.current_plant_type_id) return { kind: 'plant', id };
+  if (rule.current_crop_id) return { kind: 'plant', id };
   return { kind: 'family', id };
 }
 
@@ -214,7 +214,7 @@ function strings(values: Record<string, unknown>): Record<string, string> {
 function endpoint(rule: RotationRule, side: RuleSide): string {
   const cultivar = rule[`${side}_cultivar_id`];
   if (cultivar) return `cultivar:${cultivar}`;
-  const plant = rule[`${side}_plant_type_id`];
+  const plant = rule[`${side}_crop_id`];
   if (plant) return `plant:${plant}`;
   return `family:${String(rule[`${side}_family_id`])}`;
 }
@@ -243,12 +243,12 @@ function priority(row: EditorRow): number {
     return targetWeights[first.kind] + targetWeights[second.kind];
   }
   return (
-    sideWeight(source.current_cultivar_id, source.current_plant_type_id) +
-    sideWeight(source.previous_cultivar_id, source.previous_plant_type_id)
+    sideWeight(source.current_cultivar_id, source.current_crop_id) +
+    sideWeight(source.previous_cultivar_id, source.previous_crop_id)
   );
 }
 
-function sideWeight(cultivarId: unknown, plantTypeId: unknown): number {
+function sideWeight(cultivarId: unknown, cropId: unknown): number {
   if (cultivarId) return targetWeights.cultivar;
-  return plantTypeId ? targetWeights.plant : targetWeights.family;
+  return cropId ? targetWeights.plant : targetWeights.family;
 }

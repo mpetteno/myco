@@ -12,9 +12,22 @@ This flow sends no email and does not create pending signup invitations.
 
 On phones, reach **Garden settings** through **Garden actions** on Recap.
 The owner sees editors by their current account email and can use **Remove**
-to revoke access. Owners and editors can edit the garden settings and drafts,
-schedule and record work, and manage notes. The owner manages membership,
-garden deletion and [calendar sync](activities.md#calendar-sync).
+to revoke access. Owners and editors can edit drafts, schedule and record work,
+and manage notes. Only the owner renames the garden, changes its location (the
+region sets the planting calendar for everyone in the garden), manages
+membership, deletes the garden and manages
+[calendar sync](activities.md#calendar-sync); an editor's Garden settings do not
+offer Rename garden or Garden location.
+
+Members see each other's account emails: the draft picker names each draft's
+creator by email, never by a name set in their profile, which anyone could make
+look like someone else's.
+
+An editor leaves a shared garden with **Garden settings → Leave garden**, after
+a confirmation. The open draft is saved first, then the garden leaves their list
+and the garden list opens. The drafts they made stay in the garden, listed under
+**Former member**, and the owner can share it with them again. The owner has no
+Leave garden: they delete the garden instead.
 
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
 The picker refreshes on opening and has a **Refresh gardens** action. The initial
@@ -31,18 +44,24 @@ gardens still available to that user.
 
 `public.garden_members` stores `(garden_id, user_id)` with a unique primary key
 and cascading foreign keys. Users may read only their own membership records.
-There are no client mutation grants on this table. Garden read/update policies
-allow either ownership or an existing membership. Clients can update only a
-garden's name and location; the ownership, identity and version columns are not
-writable.
+There are no client mutation grants on this table. The garden read policy
+allows either ownership or an existing membership, through
+`private.my_garden_ids()`. Clients cannot update a garden row directly:
+`save_garden_name(p_garden_id, p_expected_version, p_name)` and
+`save_garden_location(p_garden_id, p_expected_version, p_location)` change the
+name and the location, answer "not allowed" (42501) to anyone but the owner, and
+"changed" (40001) to a stale version.
 
-Three authenticated database functions handle access:
+Four authenticated database functions handle access:
 
 - `share_garden(p_garden_id, p_email)` resolves an exact confirmed email and adds an editor.
 - `list_garden_members(p_garden_id)` returns editor IDs and emails for the owner.
 - `unshare_garden(p_garden_id, p_user_id)` removes an editor.
+- `leave_garden(p_garden_id)` removes the caller's own membership. A repeated
+  call, after a lost answer, finds no membership and succeeds; the owner's call
+  is refused (22023).
 
-Each checks the caller's ownership before accessing users or memberships. They
+The first three check the caller's ownership before accessing users or memberships. They
 use `SECURITY DEFINER` with an empty search path and fully qualified relations
 to keep the auth directory private and prevent direct client membership writes.
 Sharing changes lock the garden row to serialize mutations. They do not change
@@ -54,7 +73,8 @@ and [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-
 ## Verification
 
 `npm test` applies the migrations in isolated PostgreSQL and tests owner sharing,
-duplicate additions, confirmed-email lookup, editor layout changes, stale saves,
+duplicate additions, confirmed-email lookup, editor layout changes, the owner-only
+rename and location change, stale saves,
 denied sharing operations, direct membership mutation, private user data,
 anonymous/outsider access, and immediate revocation. Repository tests exercise the
 real Supabase client with mocked HTTP. No live users or email are created.

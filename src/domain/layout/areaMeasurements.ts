@@ -179,7 +179,7 @@ function rowGapMeasurements(
         kind: 'row-gap',
         start: coords(frame, centre, across[row - 1]),
         end: coords(frame, centre, across[row]),
-        recommendedCm: recommended(adjacent.map((entry) => entry.plant.rowSpacingCm)),
+        recommendedCm: recommended(adjacent.map((entry) => entry.crop.rowSpacingCm)),
       }),
     );
   }
@@ -202,7 +202,7 @@ function plantGapMeasurements(area: PatternRowArea, points: readonly AreaPoint[]
         kind: 'plant-gap',
         start: before,
         end: after,
-        recommendedCm: recommended(pair.map((entry) => entry.plant.plantSpacingCm)),
+        recommendedCm: recommended(pair.map((entry) => entry.crop.plantSpacingCm)),
       }),
     );
   }

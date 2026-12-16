@@ -10,6 +10,9 @@ import type { GardenDimensions } from './garden';
 
 export type BedPlans = { readonly areaPlan?: BedAreaPlan };
 
+/** A plan the bed editor saves. A save always carries one, so it never takes a bed's plan away. */
+export type BedPlanSave = { readonly areaPlan: BedAreaPlan };
+
 export type BedDetails = GardenDimensions & {
   readonly name: string;
 };

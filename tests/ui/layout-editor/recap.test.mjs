@@ -46,7 +46,7 @@ test('Recap groups plant totals by type, shows area dimensions and updates witho
 test('garden Recap totals plants across copied beds and shows their full footprint without creating edits', async () => {
   const plan = areaPlan(
     rows({ lengthCm: 100 }),
-    rows({ id: 'area-b', yCm: 100, lengthCm: 100, plant: { ...snapshot, id: 'type-b', name: 'Type B' } }),
+    rows({ id: 'area-b', yCm: 100, lengthCm: 100, crop: { ...snapshot, id: 'type-b', name: 'Type B' } }),
   );
   await openBed({ ...bed, areaPlan: plan });
   await click('Back to garden');

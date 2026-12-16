@@ -140,7 +140,7 @@ test('a living mulch name cuts only the part that is too long, and marks only th
       .livingMulchTypes(
         {
           plants: [crop(cropName)],
-          cultivars: [{ id: 'cv', plantTypeId: 'crop', name: cultivarName, version: 1 }],
+          cultivars: [{ id: 'cv', cropId: 'crop', name: cultivarName, version: 1 }],
           families: [],
           rules: [],
         },

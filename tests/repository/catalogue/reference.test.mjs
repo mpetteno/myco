@@ -53,7 +53,7 @@ test('entry edits condition on revision and explain refusals', async () => {
 test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {
   const { requests } = fakeSupabase(() => ({ data: null }));
   await repo.removeCultivar({ id: 'datterini', version: 4 });
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/remove_cultivar');
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/delete_cultivar');
   assert.deepEqual(requests[0].body, { p_entry_id: 'datterini', p_expected_version: 4 });
   for (const [code, message] of [
     ['23503', /living mulch type/],
@@ -86,7 +86,7 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_crop');
   assert.equal(requests[0].body.p_expected_version, 4);
-  assert.equal(requests[0].body.p_expected_plant_type_version, 4);
+  assert.equal(requests[0].body.p_expected_crop_version, 4);
   assert.equal(requests[0].body.p_details.name, 'Renamed');
   assert.equal(requests[0].body.p_details.plant_spacing_cm, null);
   assert.equal(requests[0].body.p_details.living_mulch_enabled, false);

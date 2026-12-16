@@ -56,7 +56,7 @@ test('area focus, selection and edits survive opening History while area resize 
               pattern: {
                 kind: 'single',
                 plantSpacingCm: 30,
-                plant: {
+                crop: {
                   id: 'type-a',
                   name: 'Lettuce',
                   familyId: 'family-a',
@@ -94,8 +94,8 @@ test('bed History follows the selected area and leaves the draft canvas editable
   const first = patternArea('single', { id: 'first', lengthCm: 100 });
   const second = patternArea('single', { id: 'second', yCm: 100, lengthCm: 100 });
   const layout = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(first, second) }] };
-  first.pattern.plant = { ...first.pattern.plant, id: 'carrot', name: 'Carrot' };
-  second.pattern.plant = { ...second.pattern.plant, id: 'pea', name: 'Pea' };
+  first.pattern.crop = { ...first.pattern.crop, id: 'carrot', name: 'Carrot' };
+  second.pattern.crop = { ...second.pattern.crop, id: 'pea', name: 'Pea' };
   const work = {
     bedId: layout.beds[0].id,
     gardenId: garden.id,
@@ -175,14 +175,14 @@ test('draft bed crop history follows the proposed ground while completed work fo
   const layout = (left, right, mulch = []) => {
     const planted = (bed, name, layers) => {
       const area = patternArea('single', { lengthCm: 100, mulch: layers });
-      area.pattern.plant = {
-        ...area.pattern.plant,
+      area.pattern.crop = {
+        ...area.pattern.crop,
         id: name,
         name,
         familyName: name === 'Pea' ? 'Legumes' : 'Vegetables',
       };
       if (name === 'Bean')
-        Object.assign(area.pattern.plant, { cultivarId: 'runner', cultivarName: 'Runner', cultivarVersion: 1 });
+        Object.assign(area.pattern.crop, { cultivarId: 'runner', cultivarName: 'Runner', cultivarVersion: 1 });
       return { ...bed, areaPlan: patternPlan(area) };
     };
     return { ...garden, beds: [planted(herbs, left, []), planted(east, right, mulch)] };

@@ -41,7 +41,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
   if (!seedbed) throw storageError('timeline.sowingRemovalChanged');
   const removing: Removing = {
     links: new Map(seedbed.links.map((link) => [seedbedLinkKey(link), link])),
-    manual: new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.plant), entry])),
+    manual: new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.crop), entry])),
     removedLinks: new Set(),
     removedManual: new Set(),
     destinations: new Map(),
@@ -53,13 +53,13 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
     beds,
     seedbed: {
       links: seedbed.links.filter((link) => !removing.removedLinks.has(seedbedLinkKey(link))),
-      manual: seedbed.manual.filter((entry) => !removing.removedManual.has(plantSelectionKey(entry.plant))),
+      manual: seedbed.manual.filter((entry) => !removing.removedManual.has(plantSelectionKey(entry.crop))),
     },
   };
 }
 
 // A sowing that is not a batch is one sown by hand: it has no destination.
-function removeLine(removing: Removing, removal: Removal, { plant, buffer, sources }: SeedbedPlanLine): void {
+function removeLine(removing: Removing, removal: Removal, { crop: plant, buffer, sources }: SeedbedPlanLine): void {
   const cropKey = plantSelectionKey(plant);
   if (removal.activityType === 'seedbed_sowing') {
     if (buffer > 0 && removing.manual.get(cropKey)?.seeds !== buffer)
@@ -102,7 +102,7 @@ function areaAfterRemoval(bed: Bed, targets: Map<string, Set<string>>, area: Pla
   const crops = targets.get(area.id);
   if (!crops) return [area];
   if (area.kind !== 'rows') throw storageError('timeline.sowingRemovalChanged');
-  const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.plant)));
+  const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.crop)));
   if ([...crops].some((crop) => !present.has(crop))) throw storageError('timeline.sowingRemovalChanged');
   targets.delete(area.id);
   const next = removeFromArea(area, crops, bed);
@@ -111,7 +111,7 @@ function areaAfterRemoval(bed: Bed, targets: Map<string, Set<string>>, area: Pla
 
 function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>, bed: Bed): PlanArea {
   const { pattern } = area;
-  const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.plant)));
+  const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.crop)));
   if (!entries.length) {
     const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = area;
     return { id, name, xCm, yCm, widthCm, lengthCm, mulch, kind: 'unplanted', purpose: 'crop', prepared: true };
@@ -120,8 +120,8 @@ function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>, bed: B
   if (pattern.kind === 'single') return area;
   const [first] = entries;
   let next: RowPattern;
-  if (new Set(entries.map((entry) => plantSelectionKey(entry.plant))).size === 1) {
-    next = { kind: 'single', plant: first.plant, plantSpacingCm: first.plantSpacingCm };
+  if (new Set(entries.map((entry) => plantSelectionKey(entry.crop))).size === 1) {
+    next = { kind: 'single', crop: first.crop, plantSpacingCm: first.plantSpacingCm };
   } else {
     next = { ...pattern, entries };
   }
@@ -157,7 +157,7 @@ function patternPoints(area: PatternRowArea, bed: Bed): { positionId: string; cr
   const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
   const at = (cm: number) => Math.round(cm * PLACE_STEPS_PER_CM) / PLACE_STEPS_PER_CM;
   return preview.points.map((point) => {
-    const crop = plantSelectionKey(point.plant);
+    const crop = plantSelectionKey(point.crop);
     return { positionId: point.positionId, crop, place: JSON.stringify([crop, at(point.xCm), at(point.yCm)]) };
   });
 }

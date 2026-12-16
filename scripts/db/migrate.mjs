@@ -11,13 +11,12 @@
  * from being picked up by mistake.
  */
 
-import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
 import pg from 'pg';
 
-import { MIGRATION_FILE_NAME, migrationNameProblems } from './migration-names.mjs';
-import { applyMigration, compare } from './migration-runs.mjs';
+import { migrationNameProblems } from './migration-names.mjs';
+import { HISTORY_TABLE, applyMigration, compare, migrationFile, transactionProblems } from './migration-runs.mjs';
 
 const root = new URL('../../', import.meta.url);
 const migrationsDirectory = new URL('db/migrations/', root);
@@ -47,11 +46,9 @@ async function migrationFiles() {
   const [problem] = migrationNameProblems(names);
   if (problem) fail(problem);
   const files = [];
-  for (const name of names) {
-    const sql = await readFile(new URL(name, migrationsDirectory), 'utf8');
-    const version = MIGRATION_FILE_NAME.exec(name)[1];
-    files.push({ version, name, sql, checksum: createHash('sha256').update(sql).digest('hex') });
-  }
+  for (const name of names) files.push(migrationFile(name, await readFile(new URL(name, migrationsDirectory), 'utf8')));
+  const [transaction] = transactionProblems(files);
+  if (transaction) fail(transaction);
   return files;
 }
 
@@ -73,15 +70,7 @@ async function checkSupabase(client) {
 }
 
 async function ensureHistory(client) {
-  await client.query(`
-    create schema if not exists myco_meta;
-    revoke all on schema myco_meta from public;
-    create table if not exists myco_meta.schema_migrations (
-      version text primary key,
-      name text not null,
-      checksum text not null,
-      applied_at timestamptz not null default now()
-    );`);
+  await client.query(HISTORY_TABLE);
 }
 
 async function applied(client) {
@@ -184,7 +173,7 @@ async function showStatus(client, files, args) {
   }
 }
 
-// `up [--dry-run]`: applies the pending files in order, each in its own transaction.
+// `up [--dry-run]`: applies the pending files in order, each in one transaction with its history row.
 async function migrateUp(client, files, args) {
   await ensureHistory(client);
 

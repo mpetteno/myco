@@ -24,14 +24,14 @@ export function CropEditorHeading({ editor, name, headingRef, onBack }: Props) {
         <CatalogueBack onBack={onBack} disabled={pending} />
         <span className={faintText}>
           {cultivarId
-            ? `${t('catalogue.label.cultivar')} · ${display.field('plant_types', { id: crop.id, version: crop.version }, 'name', String(crop.name))}`
+            ? `${t('catalogue.label.cultivar')} · ${display.field('crops', { id: crop.id, version: crop.version }, 'name', String(crop.name))}`
             : `${t('catalogue.label.crop')} · ${family ? display.field('plant_families', { id: family.id, version: family.version }, 'name', String(family.name)) : ''}`}
         </span>
       </div>
       <div>
         <h3 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight">
           {display.field(
-            cultivarId ? 'plant_cultivars' : 'plant_types',
+            cultivarId ? 'plant_cultivars' : 'crops',
             { id: owner.id },
             'name',
             formText(owner.name ?? name),

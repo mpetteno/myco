@@ -101,7 +101,7 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
 test('bed Advice updates Upcoming work and Crop ideas when the area changes', async () => {
   const first = patternArea('single', { id: 'first', lengthCm: 100 });
   const second = patternArea('single', { id: 'second', yCm: 100, lengthCm: 100 });
-  second.pattern.plant = { ...second.pattern.plant, id: 'type-b', name: 'Type B' };
+  second.pattern.crop = { ...second.pattern.crop, id: 'type-b', name: 'Type B' };
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(first, second) };
   const doc = { ...garden, beds: [bed] };
   await open({

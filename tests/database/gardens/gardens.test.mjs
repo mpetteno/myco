@@ -42,6 +42,15 @@ const saveDraft = (gardenId, beds, dimensions = { widthCm: 500, lengthCm: 300 })
     { name: 'Kitchen garden', dimensions, beds },
   ]);
 
+test('a garden created without naming its owner belongs to the person who created it', async () => {
+  await db.as(owner);
+  const created = await db.query(
+    'insert into public.gardens(name,width_cm,length_cm,location) values ($1,500,300,$2) returning owner_id',
+    ['Mine', location],
+  );
+  assert.equal(created.rows[0].owner_id, owner);
+});
+
 test('supports multiple independent named gardens per owner', async () => {
   await db.as(owner);
   const first = (await insert(owner)).rows[0];
@@ -73,10 +82,8 @@ test('RLS prevents reading, updating or creating a garden for a different owner'
   const gardenId = await kitchenGarden();
   await db.as(other);
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
-  assert.equal(
-    (await db.query("update public.gardens set name='Stolen' where id=$1 returning id", [gardenId])).rows.length,
-    0,
-  );
+  await rejectsWith(db.query('select public.save_garden_name($1,1,$2)', [gardenId, 'Stolen']), '42501');
+  await rejectsWith(db.query("update public.gardens set name='Stolen' where id=$1", [gardenId]), '42501');
   await rejectsWith(insert(owner), '42501');
   // Without `returning`, the read policy does not run on the new row: only the insert policy stops it.
   await rejectsWith(
@@ -96,18 +103,18 @@ test('RLS prevents reading, updating or creating a garden for a different owner'
 test('database revision increments atomically and stale saves cannot overwrite newer changes', async () => {
   const gardenId = await kitchenGarden();
   await db.as(owner);
-  const updated = await db.query("update public.gardens set name='Renamed' where id=$1 and version=1 returning *", [
-    gardenId,
-  ]);
+  const rename = (name) => db.query('select * from public.save_garden_name($1,1,$2)', [gardenId, name]);
+  const updated = await rename(' Renamed ');
   assert.equal(updated.rows[0].version, 2);
   assert.equal(updated.rows[0].name, 'Renamed');
-  assert.equal(
-    (await db.query("update public.gardens set name='Stale' where id=$1 and version=1 returning id", [gardenId])).rows
-      .length,
-    0,
-  );
-  // The size is the garden's initial size: later sizes belong to drafts and records.
+  await rejectsWith(rename('Stale'), '40001');
+  await rejectsWith(db.query('select public.save_garden_name($1,null,$2)', [gardenId, 'No version']), '22023');
+  await rejectsWith(db.query('select public.save_garden_name($1,1,$2)', [crypto.randomUUID(), 'Gone']), 'P0002');
+  // Nothing in a garden row is written directly: the size is the garden's initial size,
+  // and later sizes belong to drafts and records.
   for (const assignment of [
+    "name='Direct'",
+    'location=location',
     "owner_id='22222222-2222-4222-8222-222222222222'",
     'version=100',
     'updated_at=now()',
@@ -143,15 +150,10 @@ test('rejects invalid names, dimensions and regions at the database boundary', a
   ])
     await rejectsWith(insert(owner, 'Invalid', place), '23514');
   assert.equal((await insert(owner, 'With a city', { ...location, city: 'Milano' })).rows[0].version, 1);
-  await rejectsWith(db.query('update public.gardens set location=null where id=$1', [gardenId]), '23514');
-  await rejectsWith(
-    db.query('update public.gardens set location=$2 where id=$1', [gardenId, { ...location, regionCode: 'IT-88' }]),
-    '23514',
-  );
-  const moved = await db.query('update public.gardens set location=$2 where id=$1 returning location,version', [
-    gardenId,
-    { ...location, regionCode: 'IT-21', displayName: 'Piemonte' },
-  ]);
+  const relocate = (place) => db.query('select location from public.save_garden_location($1,1,$2)', [gardenId, place]);
+  await rejectsWith(relocate(null), '23514');
+  await rejectsWith(relocate({ ...location, regionCode: 'IT-88' }), '23514');
+  const moved = await relocate({ ...location, regionCode: 'IT-21', displayName: 'Piemonte' });
   assert.equal(moved.rows[0].location.regionCode, 'IT-21');
 });
 
@@ -181,7 +183,7 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     [bed, { ...bed }],
     [bed, { ...bed, id: 'bed-2', xCm: 50 }],
   ]) {
-    await assert.rejects(saveDraft(gardenId, beds), (error) => error.code === '22023', JSON.stringify(beds));
+    await assert.rejects(saveDraft(gardenId, beds), (error) => error.code === '23514', JSON.stringify(beds));
   }
   for (const dimensions of [
     null,
@@ -189,7 +191,7 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     { widthCm: 12, lengthCm: 300 },
     { widthCm: 9007199254741000, lengthCm: 300 },
   ])
-    await rejectsWith(saveDraft(gardenId, [], dimensions), '22023');
+    await rejectsWith(saveDraft(gardenId, [], dimensions), '23514');
   // Beds that share an edge do not overlap, whichever is listed first.
   const right = { ...bed, id: 'bed-2', xCm: 100 },
     below = { ...bed, id: 'bed-2', yCm: 100 };

@@ -53,19 +53,19 @@ const planned = (values = {}) => ({
 
 const details = { date: '2026-04-03', notes: 'Done' };
 
-test('scheduling sends the reviewed draft and base', async () => {
+test('scheduling sends the reviewed draft and base, and the browser’s time zone', async () => {
   const { requests } = fakeSupabase([{ data: [row()] }]);
-  await repository.scheduleDraftActivities({ source, today: '2026-04-01', review }, [{ title: 'Row' }], 'request-1');
+  await repository.scheduleDraftActivities({ source, review }, [{ title: 'Row' }], 'request-1');
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/schedule_garden_activities');
   assert.deepEqual(requests[0].body, {
     p_garden_id: garden.id,
     p_draft_id: 'draft-1',
     p_version: 4,
-    p_today: '2026-04-01',
-    p_base_id: 'record-7',
-    p_base_version: 2,
+    p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    p_seen_record_id: 'record-7',
+    p_seen_record_version: 2,
     p_request_id: 'request-1',
-    p_rows: [{ title: 'Row' }],
+    p_activities: [{ title: 'Row' }],
   });
 });
 
@@ -79,7 +79,9 @@ test('a scheduled transplant comes back with its batch and source draft', async 
 });
 
 test('completing seedbed work sends the counts', async () => {
-  const { requests } = fakeSupabase([{ data: row({ activity_type: 'seedbed_sowing', status: 'completed' }) }]);
+  const { requests } = fakeSupabase([
+    { data: { activity: row({ activity_type: 'seedbed_sowing', status: 'completed' }), record: null } },
+  ]);
   const actual = [{ actual: 6, lost: 0, discarded: 0 }];
   await repository.completePlan(planned({ activityType: 'seedbed_sowing' }), details, 'request-2', { actual });
   assert.deepEqual(requests[0].body.p_actual, actual);
@@ -87,7 +89,9 @@ test('completing seedbed work sends the counts', async () => {
 });
 
 test('completing other work sends no actual result', async () => {
-  const { requests } = fakeSupabase([{ data: row({ activity_type: 'care', status: 'completed' }) }]);
+  const { requests } = fakeSupabase([
+    { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
+  ]);
   await repository.completePlan(planned(), details, 'request-2', { actual: [{ actual: 6, lost: 0, discarded: 0 }] });
   assert.equal(requests[0].body.p_actual, null);
 });
@@ -121,4 +125,36 @@ test('a planned cut is loaded with the day its green manure was sown', async () 
   const task = await repository.loadPlannedTask('activity-1');
   assert.equal(task.greenManureSownOn, '2026-03-04');
   assert.equal(requests[1].url.searchParams.get('id'), 'eq.sowing-1');
+});
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+test("completing work sends the browser's time zone", async () => {
+  const { requests } = fakeSupabase([
+    { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
+  ]);
+  await repository.completePlan(planned(), details, 'request-2');
+  assert.equal(requests[0].body.p_time_zone, browserZone);
+});
+
+test('a review is one request, and says whether its draft version is recorded', async () => {
+  const answer = { base: {}, baseId: 'record-7', baseVersion: 2, proposals: [], related: [], recorded: true };
+  const { requests } = fakeSupabase([{ data: { ...answer, transplantReservations: [] } }]);
+  const result = await repository.reviewDraftActivities(source);
+  assert.equal(requests.length, 1);
+  assert.equal(result.recorded, true);
+});
+
+test('completing or recording work reads the activity from an answer that also carries its record', async () => {
+  const record = { id: 'record-8', version: 1 };
+  fakeSupabase([
+    { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
+    { data: { activity: row({ activity_type: 'layout', status: 'completed' }), record } },
+  ]);
+  const completed = await repository.completePlan(planned(), details, 'request-2');
+  assert.equal(completed.id, 'activity-1');
+  assert.equal(completed.status, 'completed');
+  const recorded = await repository.recordDraftActivity({ source, review }, { row: {}, details }, 'request-3');
+  assert.equal(recorded.activityType, 'layout');
+  assert.equal(recorded.status, 'completed');
 });

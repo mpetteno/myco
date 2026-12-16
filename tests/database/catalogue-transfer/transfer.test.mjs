@@ -39,33 +39,28 @@ async function administratorEdits(db) {
   const id = async (sql, params) => (await row(db, sql, params)).id;
   const solanaceae = await id("insert into public.plant_families(name) values ('Solanaceae') returning id");
   const alliums = await id("insert into public.plant_families(name) values ('Amaryllidaceae') returning id");
-  const tomato = await id("insert into public.plant_types(name, family_id) values ('Tomato', $1) returning id", [
-    solanaceae,
-  ]);
-  const garlic = await id("insert into public.plant_types(name, family_id) values ('Garlic', $1) returning id", [
-    alliums,
-  ]);
+  const tomato = await id("insert into public.crops(name, family_id) values ('Tomato', $1) returning id", [solanaceae]);
+  const garlic = await id("insert into public.crops(name, family_id) values ('Garlic', $1) returning id", [alliums]);
   const category = await id('select id from public.product_categories order by id limit 1');
   const profile = await id('select id from public.calendar_profiles order by id limit 1');
-  const cultivar = await id(
-    "insert into public.plant_cultivars(name, plant_type_id) values ('Datterino', $1) returning id",
-    [tomato],
-  );
+  const cultivar = await id("insert into public.plant_cultivars(name, crop_id) values ('Datterino', $1) returning id", [
+    tomato,
+  ]);
   const product = await id(
     "insert into public.products(name, category_id) values ('Fixture compost', $1) returning id",
     [category],
   );
   await db.query(
-    "insert into public.plant_guidance(plant_type_id, cultivar_id, watering_notes, seedbed_transplant_min_days, seedbed_transplant_max_days) values ($1, null, 'Frequent, no standing water', 42, 56), ($1, $2, 'Less once fruit sets', null, null)",
+    "insert into public.plant_guidance(crop_id, cultivar_id, watering_notes, seedbed_transplant_min_days, seedbed_transplant_max_days) values ($1, null, 'Frequent, no standing water', 42, 56), ($1, $2, 'Less once fruit sets', null, null)",
     [tomato, cultivar],
   );
   await db.query(
-    "insert into public.plant_depths(plant_type_id, cultivar_id, planting_method, depth_cm, notes) values ($1, null, 'seed', 0.5, ''), ($2, null, 'bulb', 5, 'Tip upwards')",
+    "insert into public.plant_depths(crop_id, cultivar_id, planting_method, depth_cm, notes) values ($1, null, 'seed', 0.5, ''), ($2, null, 'bulb', 5, 'Tip upwards')",
     [tomato, garlic],
   );
   await db.query('select private.save_calendar_entry(null, null, $1, $2)', [
     {
-      plant_type_id: tomato,
+      crop_id: tomato,
       cultivar_id: cultivar,
       calendar_profile_id: profile,
       activity: 'transplant',
@@ -80,7 +75,7 @@ async function administratorEdits(db) {
   // Rules store each pair once, in key order.
   const [first, second] = [tomato, garlic].sort();
   await db.query(
-    "insert into public.companion_rules(plant_type_a_id, plant_type_b_id, relationship, notes) values ($1, $2, 'companion', 'Fixture pair')",
+    "insert into public.companion_rules(crop_a_id, crop_b_id, relationship, notes) values ($1, $2, 'companion', 'Fixture pair')",
     [first, second],
   );
   await db.query(
@@ -90,12 +85,12 @@ async function administratorEdits(db) {
   // One statement, so the 100% total check sees the mixture with its component.
   await db.query(
     `with mixture as (insert into public.seed_mixtures(name) values ('Fixture mixture') returning id)
-    insert into public.seed_mixture_components(mixture_id, plant_type_id, weight_percent, position)
+    insert into public.seed_mixture_components(mixture_id, crop_id, weight_percent, position)
     select id, $1, 100, 0 from mixture`,
     [tomato],
   );
   await db.query(
-    "insert into public.preparation_rates(plant_type_id, category_id, rate_amount, rate_unit) values ($1, $2, 2.5, 'kg')",
+    "insert into public.preparation_rates(crop_id, category_id, rate_amount, rate_unit) values ($1, $2, 2.5, 'kg')",
     [tomato, category],
   );
   for (const [table, entry] of [
@@ -232,7 +227,7 @@ test('an export imported into a fresh database reproduces the catalogue with the
   await source.as(admin);
   const exported = await exportCatalogue(source);
   assert.equal(exported.format, 'myco-catalogue');
-  assert.equal(exported.formatVersion, 2);
+  assert.equal(exported.formatVersion, 3);
   const empty = Object.entries(exported.tables)
     .filter(([, rows]) => rows.length === 0)
     .map(([table]) => table);
@@ -256,6 +251,9 @@ test('an export imported into a fresh database reproduces the catalogue with the
   assert.equal(imported.tables.mulch_types.length, exported.tables.mulch_types.length);
 
   // Importing again gives the same result, and environment data stays as it was.
+  await target.as();
+  await enableImport(target);
+  await target.as(admin);
   await importCatalogue(target, throughFile(exported));
   assert.deepEqual(throughFile((await exportCatalogue(target)).tables), throughFile(expected));
   await target.as();
@@ -274,7 +272,8 @@ test('invalid files are rejected without changing the catalogue', async () => {
     null,
     { ...valid, format: 'something-else' },
     { ...valid, formatVersion: 1 },
-    { ...valid, formatVersion: 3 },
+    { ...valid, formatVersion: 2 },
+    { ...valid, formatVersion: 4 },
     { ...valid, tables: [] },
     { ...valid, tables: { ...valid.tables, gardens: [] } },
     { ...valid, tables: { ...valid.tables, plant_families: {} } },
@@ -288,6 +287,9 @@ test('invalid files are rejected without changing the catalogue', async () => {
 test('exports from another schema version load: missing tables stay empty and unknown columns are reported', async () => {
   await importSourceIntoTarget();
   const data = throughFile(await exportCatalogue(target));
+  await target.as();
+  await enableImport(target);
+  await target.as(admin);
   delete data.tables.preparation_rates;
   data.tables.plant_families = data.tables.plant_families.map((family) => ({ ...family, retired_column: 'x' }));
   const result = await importCatalogue(target, data);
@@ -309,6 +311,52 @@ test('translations of entries the file does not contain are rejected with the ca
   ];
   await rejectsWith(importCatalogue(target, data), '23503');
   assert.deepEqual(throughFile((await exportCatalogue(target)).tables), before.tables);
+  await target.as();
+});
+
+test('a successful import turns import off; a refused one leaves it on', async () => {
+  const enabled = async () => (await row(target, 'select public.catalogue_import_enabled() as on')).on;
+  await source.as(admin);
+  const data = throughFile(await exportCatalogue(source));
+  await target.as();
+  await enableImport(target);
+  await target.as(admin);
+  await rejectsWith(importCatalogue(target, { ...data, formatVersion: 1 }), '22023');
+  assert.equal(await enabled(), true, 'a refused import leaves import on');
+  await importCatalogue(target, data);
+  assert.equal(await enabled(), false);
+  await rejectsWith(importCatalogue(target, data), '55000');
+  await source.as();
+  await target.as();
+});
+
+test('the database checks stay on during an import: a bad mixture or a living material is refused as a whole', async () => {
+  await source.as(admin);
+  const exported = throughFile(await exportCatalogue(source));
+  await source.as();
+  await target.as(admin);
+  const before = throughFile(await exportCatalogue(target));
+  const living = exported.tables.mulch_categories.find((category) => category.code === 'living');
+  const [first, ...others] = exported.tables.seed_mixture_components;
+  const files = {
+    'a mixture that does not total 100%': {
+      ...exported.tables,
+      seed_mixture_components: [{ ...first, weight_percent: first.weight_percent - 1 }, ...others],
+    },
+    'a material of the living category': {
+      ...exported.tables,
+      mulch_types: exported.tables.mulch_types.map((material, index) =>
+        index === 0 ? { ...material, category_id: living.id } : material,
+      ),
+    },
+  };
+  for (const [name, tables] of Object.entries(files)) {
+    await target.as();
+    await enableImport(target);
+    await target.as(admin);
+    await assert.rejects(importCatalogue(target, { ...exported, tables }), { code: '23514' }, name);
+    assert.deepEqual(throughFile((await exportCatalogue(target)).tables), before.tables, name);
+  }
   await target.as();
 });
 

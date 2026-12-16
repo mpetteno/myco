@@ -9,7 +9,7 @@ import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantD
 /** The catalogue table that names each kind of detail target. */
 export const targetTable = {
   family: 'plant_families',
-  crop: 'plant_types',
+  crop: 'crops',
   cultivar: 'plant_cultivars',
 } as const satisfies Record<PlantDetailTarget['kind'], string>;
 
@@ -32,6 +32,6 @@ export function childTargets(data: Catalogue, target: PlantDetailTarget): PlantD
 
 function cultivarTargets(data: Catalogue, cropId: string): PlantDetailTarget[] {
   return (data.cultivars ?? [])
-    .filter((cultivar) => cultivar.plantTypeId === cropId)
+    .filter((cultivar) => cultivar.cropId === cropId)
     .map(({ id, name, version }) => ({ kind: 'cultivar', id, cropId, name, version }));
 }

@@ -3,7 +3,6 @@
 --   public     tables, views and the functions the app calls: the API
 --   private    validators, helpers and trigger functions; not exposed by the API
 --   myco_meta  migration history and environment settings
-begin;
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -37,4 +36,65 @@ language sql immutable set search_path = '' as $$
   select encode(sha256(convert_to(p_payload::text, 'UTF8')), 'hex')
 $$;
 
-commit;
+-- Whether a request repeats the one a row last took. The row keeps the id,
+-- member and fingerprint of that request: all three the same make a retry, to
+-- be answered with the first result. The same id from another member, or with
+-- other content, is refused (22023). Any other id is a new request; if someone
+-- changed the row since, the caller's version check answers 40001.
+create function private.replayed(
+  p_request_id uuid, p_hash text, p_last_request_id uuid, p_last_request_actor uuid, p_last_request_hash text
+) returns boolean
+language plpgsql stable set search_path = '' as $$
+begin
+  if p_request_id is null or p_request_id is distinct from p_last_request_id then return false; end if;
+  if p_last_request_actor is distinct from (select auth.uid()) or p_last_request_hash is distinct from p_hash then
+    raise exception 'This request was already used' using errcode = '22023';
+  end if;
+  return true;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Limits
+-- ---------------------------------------------------------------------------
+
+-- The limits every kind of record shares, each written once; the app declares
+-- the same in src/domain/fieldLimits.ts (see docs/database.md, "Limits"). A
+-- column's check runs with the rights of whoever writes the row, so the
+-- helpers the column types call are granted to the API roles.
+
+-- The largest whole number a browser keeps exactly (Number.MAX_SAFE_INTEGER):
+-- the bound of measures, counts and versions the app reads as numbers.
+create function private.max_safe_integer() returns bigint
+language sql immutable set search_path = '' as $$ select 9007199254740991::bigint $$;
+
+-- The largest value of an `integer` column.
+create function private.max_integer() returns integer
+language sql immutable set search_path = '' as $$ select 2147483647 $$;
+
+-- Names of gardens, beds, areas, crops, varieties, materials, mixtures and
+-- composters: 1 to 100 characters once trimmed.
+create function private.valid_name(p_value text) returns boolean
+language sql immutable set search_path = '' as $$ select length(btrim(p_value)) between 1 and 100 $$;
+
+-- Titles of activities and records: 1 to 120 characters once trimmed.
+create function private.valid_title(p_value text) returns boolean
+language sql immutable set search_path = '' as $$ select length(btrim(p_value)) between 1 and 120 $$;
+
+-- Identifiers the app makes for areas, layers, pattern entries and checklist
+-- items: 1 to 128 characters once trimmed.
+create function private.valid_id(p_value text) returns boolean
+language sql immutable set search_path = '' as $$ select length(btrim(p_value)) between 1 and 128 $$;
+
+-- Notes on anything: at most 2000 characters.
+create function private.valid_notes(p_value text) returns boolean
+language sql immutable set search_path = '' as $$ select length(p_value) <= 2000 $$;
+
+create domain private.name_text as text check (private.valid_name(value));
+create domain private.title_text as text check (private.valid_title(value));
+create domain private.notes_text as text check (private.valid_notes(value));
+-- A spacing or distance in centimetres: more than 0, up to the largest safe integer.
+create domain private.measure_cm as numeric check (value > 0 and value <= private.max_safe_integer());
+
+grant execute on function private.max_safe_integer(), private.valid_name(text), private.valid_title(text),
+  private.valid_notes(text) to authenticated, service_role;

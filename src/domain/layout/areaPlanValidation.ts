@@ -21,7 +21,7 @@ import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
 import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, validPlantSnapshot } from './plantingPlan';
-import { validPlantPositionId, validateRowPattern } from './rowPattern';
+import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 // The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
 // What a plan check has accepted so far; it grows as each area passes.
@@ -50,11 +50,13 @@ function validateRow(area: PatternRowArea, t: Translator): string | null {
   const invalid = validateRowPattern(area.pattern, t);
   if (invalid) return invalid;
   const occupied = area.occupiedPlantPositions;
+  // A planted position's middle number names a crop of the pattern, counted from 0.
+  const crops = patternComponents(area.pattern).length;
   if (
     occupied !== undefined &&
     (!Array.isArray(occupied) ||
       occupied.length > MAX_PREVIEW_PLANTS ||
-      !occupied.every(validPlantPositionId) ||
+      !occupied.every((position) => validPlantPositionId(position) && Number(position.split(':')[1]) < crops) ||
       new Set(occupied).size !== occupied.length)
   )
     return t('planting.validation.invalidArea');
@@ -100,7 +102,7 @@ function validateAreaUse(area: PlanArea, t: Translator): string | null {
   )
     return t('planting.validation.greenMixture');
   if (area.kind !== 'broadcast') return null;
-  if (area.purpose === 'crop' && (area.sowing?.kind !== 'crop' || !area.sowing.plant?.id))
+  if (area.purpose === 'crop' && (area.sowing?.kind !== 'crop' || !area.sowing.crop?.id))
     return t('planting.validation.harvestCrop');
   return area.densityUnit === 'g_m2' ? null : t('planting.validation.broadcastUnit');
 }
@@ -142,13 +144,13 @@ function validateMixture(mixture: SeedMixtureSnapshot, t: Translator): string | 
   for (const component of mixture.components) {
     if (
       !component ||
-      !validPlantSnapshot(component.plant) ||
+      !validPlantSnapshot(component.crop) ||
       !Number.isFinite(component.percentage) ||
       component.percentage <= 0 ||
       component.percentage > FULL_PERCENT
     )
       return t('planting.validation.invalidComponent');
-    const crop = `${component.plant.id}:${component.plant.cultivarId ?? ''}`;
+    const crop = `${component.crop.id}:${component.crop.cultivarId ?? ''}`;
     if (crops.has(crop)) return t('planting.validation.uniqueComponents');
     crops.add(crop);
   }
@@ -161,7 +163,7 @@ function validateSowing(area: BroadcastArea, t: Translator): string | null {
     return t('planting.validation.density');
   // The purpose has already settled which of the two an area sows.
   if (area.sowing.kind === 'mixture') return validateMixture(area.sowing.mixture, t);
-  return validPlantSnapshot(area.sowing.plant) ? null : t('planting.validation.broadcastCrop');
+  return validPlantSnapshot(area.sowing.crop) ? null : t('planting.validation.broadcastCrop');
 }
 
 function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t: Translator): string | null {

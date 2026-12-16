@@ -38,7 +38,7 @@ export function activityCalls(db) {
     ]);
 
   const record = (draft, date) =>
-    one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       draft.garden_id,
       draft.id,
       draft.version,
@@ -65,7 +65,7 @@ export function activityCalls(db) {
         draft.garden_id,
         draft.id,
         draft.version,
-        today,
+        'UTC',
       ])
     ).info;
 

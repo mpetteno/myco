@@ -191,7 +191,7 @@ test('living mulch is shown without material-management controls and cannot be c
         version: 1,
         categoryId: 'living',
         categoryCode: 'living',
-        plantTypeId: 'basil',
+        cropId: 'basil',
       },
     ],
   });

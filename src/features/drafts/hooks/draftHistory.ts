@@ -141,7 +141,7 @@ function cropsByLastObservation(observations: readonly GroundObservation[]) {
   for (const observation of [...observations].sort(
     (a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order,
   )) {
-    const key = plantSelectionKey(observation.plant);
+    const key = plantSelectionKey(observation.crop);
     if (!crops.has(key)) crops.set(key, observation);
   }
   return [...crops.values()];

@@ -40,6 +40,7 @@ export function useDraftPickerView(
   function authorLabel(draft: GardenDraftSummary) {
     if (draft.createdBy === userId) return t('workspace.you');
     if (!draft.createdBy) return t('workspace.unknownCreator');
+    if (draft.creatorLeft) return t('workspace.formerMember');
     return draft.creatorLabel || t('workspace.collaborator', { id: draft.createdBy.slice(-6) });
   }
 

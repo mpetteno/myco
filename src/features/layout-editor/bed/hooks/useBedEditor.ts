@@ -17,7 +17,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { PatternRowArea, AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed, rowAreas } from '@/domain/layout/areaPlan';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
-import type { Bed, BedBounds, BedPlans } from '@/domain/layout/bed';
+import type { Bed, BedBounds, BedPlanSave } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
@@ -115,7 +115,7 @@ export type BedEditor = {
 export type BedEditorOptions = {
   bed: Bed;
   userId: string;
-  onSavePlan: (plans: BedPlans, size?: GardenDimensions) => string | null;
+  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
   beforeLeaving: () => Promise<string | null>;
   onBack: () => void;
   suggestionContext?: SuggestionContext;
@@ -127,7 +127,7 @@ export type BedEditorOptions = {
 type ResizeStepOptions = {
   readonly bed: Bed;
   readonly edits: UndoState<BedAreaPlan>;
-  readonly onSavePlan: (plans: BedPlans, size?: GardenDimensions) => string | null;
+  readonly onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
   readonly markSaved: (plan: BedAreaPlan) => void;
 };
 

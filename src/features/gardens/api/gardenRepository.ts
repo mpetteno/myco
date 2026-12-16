@@ -1,7 +1,8 @@
 /*
  * Reads, creates, renames, relocates and deletes gardens. The gardens row holds the name,
  * location, owner and starting size, never the layout, so a garden loaded here has no beds.
- * A change names the loaded version, and a stale version is reported as a conflict.
+ * A change names the loaded version, and a stale version is reported as a conflict. Only the
+ * owner renames, relocates and deletes a garden.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
@@ -33,6 +34,14 @@ const deleteMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'editor.deleteConflict',
   [errorCodes.notAllowed]: 'editor.deleteOwner',
 };
+
+const nameMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'editor.gardenConflict',
+  [errorCodes.notAllowed]: 'editor.settingsOwner',
+  [errorCodes.notFound]: 'editor.gardenGone',
+};
+
+const locationMessages: CodeMessages = { ...nameMessages, [errorCodes.rowChanged]: 'editor.locationConflict' };
 
 export async function listGardens(): Promise<GardenSummary[]> {
   const client = getSupabaseClient();
@@ -69,16 +78,13 @@ export async function createGarden(ownerId: string, document: GardenDocument, id
 
 export async function saveGardenLocation(current: SavedGarden, location: GardenLocation): Promise<SavedGarden> {
   if (!validGardenLocation(location)) throw storageError('editor.requiredRegion');
-  const { data, error } = await getSupabaseClient()
-    .from('gardens')
-    .update({ location })
-    .eq('id', current.id)
-    .eq('version', current.version)
-    .select(columns)
-    .maybeSingle();
-  if (error) throw gardenStorageError(error);
-  if (!data) throw storageError('editor.locationConflict', { conflict: true });
-  return saved(data);
+  const { data, error } = await getSupabaseClient().rpc('save_garden_location', {
+    p_garden_id: current.id,
+    p_expected_version: current.version,
+    p_location: location,
+  });
+  if (error) throw storageErrorForCode(error, locationMessages) ?? gardenStorageError(error);
+  return saved(data as Row);
 }
 
 export async function deleteGarden(current: SavedGarden): Promise<void> {
@@ -91,16 +97,13 @@ export async function deleteGarden(current: SavedGarden): Promise<void> {
 
 export async function saveGardenName(current: SavedGarden, name: string): Promise<SavedGarden> {
   if (!name.trim() || name.trim().length > MAX_NAME_LENGTH) throw storageError('editor.gardenNameInvalid');
-  const { data, error } = await getSupabaseClient()
-    .from('gardens')
-    .update({ name: name.trim() })
-    .eq('id', current.id)
-    .eq('version', current.version)
-    .select(columns)
-    .maybeSingle();
-  if (error) throw gardenStorageError(error);
-  if (!data) throw storageError('editor.gardenConflict', { conflict: true });
-  return saved(data);
+  const { data, error } = await getSupabaseClient().rpc('save_garden_name', {
+    p_garden_id: current.id,
+    p_expected_version: current.version,
+    p_name: name.trim(),
+  });
+  if (error) throw storageErrorForCode(error, nameMessages) ?? gardenStorageError(error);
+  return saved(data as Row);
 }
 
 const summary = (row: Row): GardenSummary => ({

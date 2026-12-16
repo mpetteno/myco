@@ -16,7 +16,7 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 import type { Catalogue } from './catalogue';
 
 export type SeedMixtureComponent = {
-  readonly plantTypeId: string;
+  readonly cropId: string;
   readonly cultivarId: string | null;
   readonly percentage: number;
 };
@@ -32,7 +32,7 @@ export type SeedMixture = {
 export type SeedMixtureDetails = Omit<SeedMixture, 'id' | 'version'>;
 
 export type SeedMixtureSnapshot = Omit<SeedMixture, 'components'> & {
-  readonly components: readonly { readonly plant: PlantSnapshot; readonly percentage: number }[];
+  readonly components: readonly { readonly crop: PlantSnapshot; readonly percentage: number }[];
 };
 
 export const MAX_MIXTURE_COMPONENTS = 50;
@@ -51,9 +51,9 @@ export function validateSeedMixture(details: SeedMixtureDetails, t: Translator =
     return t('catalogue.mixtureComponentLimit');
   const keys = new Set<string>();
   for (const item of details.components) {
-    const key = `${item.plantTypeId}:${item.cultivarId ?? ''}`;
+    const key = `${item.cropId}:${item.cultivarId ?? ''}`;
     if (
-      !item.plantTypeId ||
+      !item.cropId ||
       !Number.isFinite(item.percentage) ||
       item.percentage <= 0 ||
       item.percentage > FULL_PERCENT ||
@@ -74,14 +74,12 @@ export function snapshotSeedMixture(mixture: SeedMixture, catalogue: Catalogue):
   return {
     ...structuredClone(mixture),
     components: mixture.components.map((component) => {
-      const crop = catalogue.plants.find((item) => item.id === component.plantTypeId);
+      const crop = catalogue.plants.find((item) => item.id === component.cropId);
       const cultivar = component.cultivarId
-        ? catalogue.cultivars?.find(
-            (item) => item.id === component.cultivarId && item.plantTypeId === component.plantTypeId,
-          )
+        ? catalogue.cultivars?.find((item) => item.id === component.cultivarId && item.cropId === component.cropId)
         : undefined;
       if (!crop || (component.cultivarId && !cultivar)) throw storageError('catalogue.mixtureReferenceMissing');
-      return { plant: snapshotPlant(crop, catalogue, cultivar), percentage: component.percentage };
+      return { crop: snapshotPlant(crop, catalogue, cultivar), percentage: component.percentage };
     }),
   };
 }

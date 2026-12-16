@@ -62,6 +62,7 @@ export const gardenWorkspaceMessages = {
   'workspace.allCreators': 'Everyone',
   'workspace.creatorLabelsMissing': 'Creator names could not be loaded, so other people show as a short ID.',
   'workspace.unknownCreator': 'Unknown user',
+  'workspace.formerMember': 'Former member',
   'workspace.collaborator': 'Collaborator · {id}',
   'workspace.noMatchingDrafts': 'No drafts from this user.',
   'workspace.areaDetails': 'Area details',
@@ -177,6 +178,7 @@ export const italianGardenWorkspaceMessages: Record<keyof typeof gardenWorkspace
   'workspace.creatorLabelsMissing':
     'Impossibile caricare i nomi degli autori: le altre persone compaiono con un breve ID.',
   'workspace.unknownCreator': 'Utente sconosciuto',
+  'workspace.formerMember': 'Ex membro',
   'workspace.collaborator': 'Collaboratore · {id}',
   'workspace.noMatchingDrafts': 'Nessuna bozza di questo utente.',
   'workspace.areaDetails': 'Dettagli dell’area',

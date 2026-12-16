@@ -9,97 +9,8 @@
 -- An activity is frozen once scheduled: only its date, title, notes and
 -- checklist can be revised. The exception is a planned transplant batch, whose
 -- positions can be changed.
-begin;
-
-create table public.garden_activities (
-  id uuid primary key,
-  garden_id uuid not null references public.gardens(id) on delete cascade,
-  activity_order bigint generated always as identity unique,
-  activity_type text not null check (activity_type in (
-    'layout', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant',
-    'seedbed_loss', 'seedbed_discard')),
-  status text not null default 'planned' check (status in ('planned', 'completed', 'cancelled')),
-  version bigint not null default 1 check (version > 0),
-
-  -- Scope: the garden, a bed or one area of a bed. Name and number are kept for
-  -- display after the bed or area is gone.
-  bed_id text,
-  bed_name text,
-  area_id text,
-  area_number integer,
-
-  planned_date date not null check (planned_date between date '0001-01-01' and date '9999-12-31'),
-  title text not null check (length(btrim(title)) between 1 and 120),
-  notes text not null default '' check (length(notes) <= 2000),
-  work_recap text not null default '' check (length(work_recap) <= 4000),
-  work_items jsonb not null default '[]' check (private.valid_work_items(work_items)),
-
-  -- Frozen at scheduling.
-  source_draft_id uuid references public.garden_drafts(id) on delete set null,
-  source_draft_version bigint check (source_draft_version > 0),
-  planned_snapshot jsonb check (planned_snapshot is null or private.valid_scene(planned_snapshot)),
-  activity_changes jsonb,
-  seedbed_plan jsonb,
-  -- Identifies one dated sowing of a crop, so transplants can name the sowing they draw from.
-  sowing_batch_id uuid,
-  green_manure_sowing boolean not null default false,
-  -- A cut of green manure: { profile, sowingId, nextCropDate, material }.
-  green_manure_cut jsonb,
-  green_manure_sowing_id uuid references public.garden_activities(id) on delete set null,
-
-  -- Set at completion.
-  completed_date date check (completed_date between date '0001-01-01' and date '9999-12-31'),
-  completed_notes text,
-  completion_record_id uuid unique references public.garden_records(id) on delete set null,
-  completed_transplant_positions jsonb,
-  completed_transplant_seedbed_count integer check (completed_transplant_seedbed_count >= 0),
-
-  -- For lists, which do not load the snapshot or the positions.
-  completed_transplant_count integer generated always as (jsonb_array_length(completed_transplant_positions)) stored,
-
-  created_by uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  last_request_id uuid not null,
-  last_request_actor uuid references auth.users(id) on delete set null,
-  -- Null for a request that is retried through its receipt.
-  last_request_hash text,
-
-  constraint garden_activities_completion check ((status = 'completed') = (completed_date is not null)),
-  constraint garden_activities_area_scope check (
-    (area_id is null and area_number is null)
-    or (area_id is not null and area_number > 0 and bed_id is not null and activity_changes is not null)),
-  constraint garden_activities_snapshot_source check ((planned_snapshot is null) = (source_draft_version is null)),
-  constraint garden_activities_seedbed_plan check (
-    (seedbed_plan is not null) = (activity_type in ('seedbed_sowing', 'transplant'))
-    and (seedbed_plan is null or (jsonb_typeof(seedbed_plan) = 'array' and planned_snapshot is not null))
-    -- Losses and discards are recorded directly, never planned.
-    and (activity_type not in ('seedbed_loss', 'seedbed_discard') or status = 'completed')),
-  constraint garden_activities_green_manure_cut check (green_manure_cut is not null or green_manure_sowing_id is null)
-);
-create index garden_activities_garden_idx on public.garden_activities(garden_id, activity_order);
--- A sowing of green manure has one cut, a sowing batch one sowing.
-create unique index garden_activities_green_manure_cut_idx on public.garden_activities(green_manure_sowing_id)
-  where green_manure_sowing_id is not null and status in ('planned', 'completed');
-create unique index garden_activities_sowing_batch_idx on public.garden_activities(garden_id, sowing_batch_id)
-  where sowing_batch_id is not null;
-
--- One row per scheduling or direct-recording request, so a retry returns the
--- activities of the first attempt.
-create table public.garden_activity_receipts (
-  garden_id uuid not null references public.gardens(id) on delete cascade,
-  request_id uuid not null,
-  actor_id uuid references auth.users(id) on delete set null,
-  request_hash text not null,
-  activity_ids uuid[] not null,
-  primary key (garden_id, request_id)
-);
-
-alter table public.garden_activities enable row level security;
-alter table public.garden_activity_receipts enable row level security;
-create policy garden_activities_read on public.garden_activities for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
-grant select on public.garden_activities to authenticated;
+--
+-- Its tables are in the garden_tables migration.
 
 -- Two planned transplant batches of one crop into one area cannot share a date.
 create function private.check_transplant_date(activity public.garden_activities) returns void
@@ -174,6 +85,20 @@ $$;
 create trigger garden_activities_protect before update on public.garden_activities
 for each row execute function private.protect_activity();
 
+-- The copy of the draft is checked when it is stored, not when the activity is
+-- revised, cancelled or completed, so a stricter check later cannot lock it.
+create function private.check_activity_snapshot() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.planned_snapshot is not null and not private.valid_scene(new.planned_snapshot) then
+    raise exception 'Check the garden layout' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+create trigger garden_activities_valid_snapshot before insert or update of planned_snapshot on public.garden_activities
+for each row execute function private.check_activity_snapshot();
+
 -- ---------------------------------------------------------------------------
 -- Review: what a draft would change
 -- ---------------------------------------------------------------------------
@@ -216,22 +141,24 @@ begin
 end;
 $$;
 
--- The garden as recorded up to `p_today`, the work that leads from it to the
+-- The garden as recorded up to today, the work that leads from it to the
 -- draft, the draft's activities so far and the positions that planned
--- transplants have reserved.
-create function public.review_garden_draft(p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date) returns jsonb
+-- transplants have reserved. A review only reads, so it takes no garden lock:
+-- scheduling checks the base and the draft version again under the lock.
+create function public.review_garden_draft(p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  garden public.gardens; latest public.garden_records; base jsonb; target jsonb;
+  garden public.gardens; latest public.garden_records; base jsonb; target jsonb; today date;
 begin
-  garden := private.lock_garden(p_garden_id);
-  if p_today is null then raise exception 'Review a saved draft' using errcode = '22023'; end if;
+  garden := private.garden_for(p_garden_id);
+  today := private.today_in(p_time_zone);
   target := private.draft_scene(garden, p_draft_id, p_version);
-  latest := private.latest_record(garden.id, p_today);
+  latest := private.latest_record(garden.id, today);
   base := coalesce(latest.scene, private.empty_scene(garden));
   return jsonb_build_object(
     'base', base, 'baseId', latest.id, 'baseVersion', coalesce(latest.version, garden.version),
     'proposals', private.draft_proposals(base, target),
+    'recorded', private.draft_version_recorded(garden.id, p_draft_id, p_version),
     -- Planned work, finished or cancelled work that still shapes the plan, then
     -- whatever else this version of the draft already settled.
     'related', coalesce((
@@ -329,14 +256,14 @@ $$;
 -- areaId? } plus what its type needs: seedbedPlan, sowingBatchId,
 -- transplantBatch, greenManureSowing, greenManureCut.
 create function private.schedule_activities(
-  garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_rows jsonb
+  garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_request_id uuid, p_activities jsonb
 ) returns uuid[]
 language plpgsql set search_path = '' as $$
 declare
   latest public.garden_records;
   base jsonb; target jsonb; raw_draft jsonb; item jsonb; changes jsonb; seedbed jsonb; batch jsonb; batch_size integer;
-  sowing_batch uuid; seedbed_document jsonb;
+  sowing_batch uuid;
   bed jsonb; item_area_number integer; item_bed text; item_area text; item_type text; planned date;
   ids uuid[] := '{}'; new_id uuid;
   cut jsonb; sowing public.garden_activities; material jsonb; target_area jsonb; next_crop_date date;
@@ -344,18 +271,15 @@ declare
 begin
   target := private.draft_scene(garden,p_draft_id,p_version);
   select document into raw_draft from public.garden_drafts where id=p_draft_id;
-  latest := private.latest_record(garden.id,p_today);
-  if latest.id is distinct from p_base_id or coalesce(latest.version,garden.version) is distinct from p_base_version then
-    raise exception 'Recorded garden changed; review the schedule again' using errcode='40001';
-  end if;
+  latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, p_today);
   base := coalesce(latest.scene,private.empty_scene(garden));
-  for item in select value from jsonb_array_elements(p_rows) loop
+  for item in select value from jsonb_array_elements(p_activities) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
     planned := (item->>'plannedDate')::date;
     if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
       or planned is null or planned not between date '0001-01-01' and date '9999-12-31'
-      or coalesce(length(btrim(item->>'title')),0) not between 1 and 120
-      or length(coalesce(item->>'notes',''))>2000 or length(coalesce(item->>'workRecap',''))>4000
+      or not private.valid_title(coalesce(item->>'title',''))
+      or not private.valid_notes(coalesce(item->>'notes','')) or length(coalesce(item->>'workRecap',''))>4000
       or not private.valid_work_items(coalesce(item->'workItems','[]'))
       or (item_area is not null and item_bed is null)
       or (item_type='seedbed_sowing' and item_bed is not null) then
@@ -378,6 +302,12 @@ begin
     sowing_batch := (item->>'sowingBatchId')::uuid;
     if item ? 'sowingBatchId' and (item_type<>'seedbed_sowing' or sowing_batch is null) then
       raise exception 'Choose a dated seedbed sowing' using errcode='P4502';
+    end if;
+    -- A batch id names one sowing for good: a cancelled sowing keeps it, since a
+    -- transplant may still name it.
+    if sowing_batch is not null and exists (select 1 from public.garden_activities t
+      where t.garden_id=garden.id and t.sowing_batch_id=sowing_batch) then
+      raise exception 'This sowing is already planned' using errcode='P4513';
     end if;
     cut := item->'greenManureCut';
     sowing := null;
@@ -420,7 +350,7 @@ begin
       end if;
       cut := jsonb_strip_nulls(jsonb_build_object('profile',cut->>'profile','sowingId',sowing.id,
         'nextCropDate',next_crop_date,'material',material));
-      changes := private.change('green-manure-cut',item_bed,item_area,null,null);
+      changes := private.single_change('green-manure-cut',item_bed,item_area,null,null);
     else
       changes := private.scene_changes(base,target,item_type,item_bed,item_area);
     end if;
@@ -431,19 +361,11 @@ begin
     end if;
 
     if item_type in ('seedbed_sowing','transplant') then
-      seedbed_document := raw_draft;
-      if sowing_batch is not null then
-        if jsonb_typeof(seedbed) is distinct from 'array' or jsonb_array_length(seedbed)<>1 then
-          raise exception 'Choose one crop for this sowing date' using errcode='P4502';
-        end if;
-        -- A dated batch supplies its own seed quantity; the plan is still checked
-        -- for crop, destination, whole-number counts and the line total.
-        seedbed_document := jsonb_set(raw_draft,'{seedbed}',
-          coalesce(raw_draft->'seedbed','{"links":[]}'::jsonb) ||
-          jsonb_build_object('manual',jsonb_build_array(jsonb_build_object(
-            'plant',seedbed#>'{0,plant}','seeds',seedbed#>'{0,buffer}'))));
+      if sowing_batch is not null
+        and (jsonb_typeof(seedbed) is distinct from 'array' or jsonb_array_length(seedbed)<>1) then
+        raise exception 'Choose one crop for this sowing date' using errcode='P4502';
       end if;
-      if not private.valid_seedbed_plan(seedbed,seedbed_document,item_type,item_bed) or exists (
+      if not private.valid_seedbed_plan(seedbed,raw_draft,item_type,item_bed,sowing_batch is not null) or exists (
         select 1 from jsonb_array_elements(seedbed) line cross join lateral jsonb_array_elements(line->'sources') source
           where item_area is not null and source->>'areaId'<>item_area
       ) then raise exception 'Review the seedbed quantities and destinations' using errcode='P4502'; end if;
@@ -459,7 +381,7 @@ begin
       end if;
       if batch is not null then
         if item_type<>'transplant' or item_area is null or jsonb_array_length(seedbed)<>1 or jsonb_array_length(changes)<>1
-          or batch->>'cropKey' is distinct from private.seedbed_crop_key(seedbed#>'{0,plant}') then
+          or batch->>'cropKey' is distinct from private.seedbed_crop_key(seedbed#>'{0,crop}') then
           raise exception 'Choose one crop and area for the transplant positions' using errcode='P4525';
         end if;
         changes := jsonb_build_array(private.scope_transplant_batch(changes->0,batch,base));
@@ -503,11 +425,11 @@ begin
     insert into public.garden_activities (id,garden_id,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,
       work_recap,work_items,planned_snapshot,seedbed_plan,activity_changes,source_draft_id,source_draft_version,
       green_manure_sowing,green_manure_cut,green_manure_sowing_id,sowing_batch_id,
-      created_by,last_request_id,last_request_actor)
+      last_request_id,last_request_actor)
     values(new_id,garden.id,item_bed,bed->>'name',item_area,item_area_number,item_type,planned,btrim(item->>'title'),btrim(coalesce(item->>'notes','')),
       btrim(coalesce(item->>'workRecap','')),coalesce(item->'workItems','[]'),target,seedbed,changes,p_draft_id,p_version,
       is_green_manure_sowing,cut,sowing.id,sowing_batch,
-      (select auth.uid()),p_request_id,(select auth.uid()));
+      p_request_id,(select auth.uid()));
     ids := array_append(ids,new_id);
   end loop;
   return ids;
@@ -515,27 +437,25 @@ end;
 $$;
 
 create function public.schedule_garden_activities(
-  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
-  p_request_id uuid, p_rows jsonb
+  p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_seen_record_id uuid, p_seen_record_version bigint,
+  p_request_id uuid, p_activities jsonb
 ) returns setof public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; receipt public.garden_activity_receipts; hash text; ids uuid[];
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_request_id is null or p_today is null or p_base_version is null
-    or jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) = 0 then
+  if p_draft_id is null or p_request_id is null or p_time_zone is null or p_seen_record_version is null
+    or jsonb_typeof(p_activities) is distinct from 'array' or jsonb_array_length(p_activities) = 0 then
     raise exception 'Choose activities to schedule' using errcode = '22023';
   end if;
-  hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_today, p_base_id, p_base_version, p_rows));
+  hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_seen_record_id, p_seen_record_version, p_activities));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
-  if found then
-    if receipt.actor_id is distinct from (select auth.uid()) or receipt.request_hash <> hash then
-      raise exception 'Request already used' using errcode = '22023';
-    end if;
+  if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     ids := receipt.activity_ids;
   else
-    ids := private.schedule_activities(garden, p_draft_id, p_version, p_today, p_base_id, p_base_version, p_request_id, p_rows);
+    ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_seen_record_id,
+      p_seen_record_version, p_request_id, p_activities);
     insert into public.garden_activity_receipts(garden_id, request_id, actor_id, request_hash, activity_ids)
     values (garden.id, p_request_id, (select auth.uid()), hash, ids);
   end if;
@@ -559,25 +479,23 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_activity_id is null or p_request_id is null or p_expected_version is null or p_expected_version < 1 or p_cancel is null
     or p_planned_date is null or p_planned_date not between date '0001-01-01' and date '9999-12-31'
-    or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000
+    or p_title is null or not private.valid_title(p_title) or not private.valid_notes(coalesce(p_notes, ''))
     or p_work_recap is null or length(p_work_recap) > 4000 or not private.valid_work_items(p_work_items) then
     raise exception 'Check planned activity details' using errcode = '22023';
   end if;
   hash := private.request_hash(jsonb_build_array('revise', p_planned_date, btrim(p_title), btrim(coalesce(p_notes, '')),
     btrim(p_work_recap), p_work_items, p_cancel));
   select * into existing from public.garden_activities where id = p_activity_id and garden_id = garden.id for update;
-  if not found then raise exception 'Activity unavailable' using errcode = '42501'; end if;
-  if existing.last_request_id = p_request_id and existing.last_request_actor = (select auth.uid()) then
-    if existing.last_request_hash = hash then return existing; end if;
-    raise exception 'Request already used' using errcode = '22023';
-  end if;
+  if not found then raise exception 'Activity unavailable' using errcode = 'P0002'; end if;
+  if private.replayed(p_request_id, hash, existing.last_request_id, existing.last_request_actor,
+    existing.last_request_hash) then return existing; end if;
   if existing.version <> p_expected_version or existing.status <> 'planned' then
     raise exception 'Activity changed; review again' using errcode = '40001';
   end if;
   update public.garden_activities set planned_date = p_planned_date, title = btrim(p_title),
     notes = btrim(coalesce(p_notes, '')), work_recap = btrim(p_work_recap), work_items = p_work_items,
     status = case when p_cancel then 'cancelled' else 'planned' end,
-    version = version + 1, updated_at = clock_timestamp(),
+    version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = hash
   where id = existing.id returning * into result;
   return result;
@@ -604,9 +522,8 @@ begin
     raise exception 'Review the scheduled transplant' using errcode='P4525';
   end if;
   hash := private.request_hash(jsonb_build_array('revise-transplant',p_planned_date,p_batch));
-  if activity.last_request_id=p_request_id and activity.last_request_actor=(select auth.uid()) then
-    if activity.last_request_hash=hash and activity.status='planned' then return activity; end if;
-    raise exception 'Request already used' using errcode='22023';
+  if private.replayed(p_request_id,hash,activity.last_request_id,activity.last_request_actor,activity.last_request_hash) then
+    return activity;
   end if;
   if activity.status<>'planned' or activity.version<>p_expected_version then
     raise exception 'Activity changed; review again' using errcode='40001';
@@ -638,7 +555,7 @@ begin
   batch_size := jsonb_array_length(p_batch->'positions');
   update public.garden_activities set planned_date=p_planned_date,activity_changes=jsonb_build_array(change),
     seedbed_plan=jsonb_set(jsonb_set(activity.seedbed_plan,'{0,planned}',to_jsonb(batch_size)),'{0,sources,0,count}',to_jsonb(batch_size)),
-    version=version+1,updated_at=clock_timestamp(),last_request_id=p_request_id,
+    version=version+1,updated_at=now(),last_request_id=p_request_id,
     last_request_actor=(select auth.uid()),last_request_hash=hash
   where id=activity.id returning * into activity;
   return activity;
@@ -678,20 +595,56 @@ begin
 end;
 $$;
 
--- Whether this version of a draft was recorded as a whole, which settles it.
-create function private.draft_version_recorded(p_garden_id uuid, p_draft_id uuid, p_version bigint) returns boolean
-language sql stable set search_path = '' as $$
-  select exists (select 1 from public.garden_records
-    where garden_id = p_garden_id and source_draft_id = p_draft_id and source_draft_version = p_version
-      and kind = 'layout' and planned_date is null and deleted_at is null)
+-- Saves the planner's rows of a draft whole, for the draft version the planner
+-- shows: an open draft at its current version that was not recorded as a whole.
+-- `p_expected_version` is the list's version the caller loaded, null when none
+-- was saved; the table checks the rows.
+create function public.save_garden_draft_activities(
+  p_garden_id uuid, p_draft_id uuid, p_draft_version bigint, p_expected_version bigint, p_request_id uuid,
+  p_activities jsonb
+) returns public.garden_draft_activities
+language plpgsql security definer set search_path = '' as $$
+declare
+  garden public.gardens; existing public.garden_draft_activities; result public.garden_draft_activities;
+  request_hash text;
+begin
+  garden := private.lock_garden(p_garden_id);
+  if p_draft_id is null or p_request_id is null or jsonb_typeof(p_activities) is distinct from 'array' then
+    raise exception 'Check the planned activities' using errcode = '22023';
+  end if;
+  request_hash := private.request_hash(jsonb_build_array(p_draft_version, p_activities));
+  select * into existing from public.garden_draft_activities
+    where draft_id = p_draft_id and garden_id = garden.id for update;
+  if found and private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+    existing.last_request_hash) then return existing; end if;
+  perform private.draft_scene(garden, p_draft_id, p_draft_version);
+  if private.draft_version_recorded(garden.id, p_draft_id, p_draft_version) then
+    raise exception 'This draft version has been recorded' using errcode = 'P4514';
+  end if;
+  if existing.draft_id is distinct from p_draft_id then
+    if p_expected_version is not null then
+      raise exception 'Planned activities changed; reload them' using errcode = '40001';
+    end if;
+    insert into public.garden_draft_activities(draft_id, garden_id, activities,
+      last_request_id, last_request_actor, last_request_hash)
+    values (p_draft_id, garden.id, p_activities, p_request_id, (select auth.uid()), request_hash)
+    returning * into result;
+  elsif p_expected_version is distinct from existing.version then
+    raise exception 'Planned activities changed; reload them' using errcode = '40001';
+  else
+    update public.garden_draft_activities set activities = p_activities, version = version + 1,
+      last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
+    where draft_id = existing.draft_id returning * into result;
+  end if;
+  return result;
+end;
 $$;
 
 grant execute on function
-  public.review_garden_draft(uuid, uuid, bigint, date),
-  public.schedule_garden_activities(uuid, uuid, bigint, date, uuid, bigint, uuid, jsonb),
+  public.review_garden_draft(uuid, uuid, bigint, text),
+  public.schedule_garden_activities(uuid, uuid, bigint, text, uuid, bigint, uuid, jsonb),
   public.revise_garden_activity(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, boolean),
   public.revise_garden_transplant(uuid, uuid, bigint, uuid, date, jsonb),
-  public.unplan_garden_activity(uuid, uuid, bigint, uuid, bigint)
+  public.unplan_garden_activity(uuid, uuid, bigint, uuid, bigint),
+  public.save_garden_draft_activities(uuid, uuid, bigint, bigint, uuid, jsonb)
 to authenticated;
-
-commit;

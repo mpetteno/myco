@@ -11,7 +11,7 @@ import { act, CataloguePage, click, fixture, open, showCatalogueSection } from '
 
 const exported = {
   format: 'myco-catalogue',
-  formatVersion: 2,
+  formatVersion: 3,
   exportedAt: '2026-12-13T09:30:00.000Z',
   schemaVersion: '202612130082',
   tables: { seed_mixtures: [{ id: 'imported', name: 'Imported mix' }] },

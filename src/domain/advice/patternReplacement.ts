@@ -24,13 +24,13 @@ export type PatternReplacement =
   | { readonly issue: PatternReplacementIssue; readonly plan?: never; readonly preview?: never };
 
 /** The entry of a row area whose crop is swapped, and the crop it gets. */
-export type CropSwap = { readonly areaId: string; readonly componentId: string; readonly plant: PlantSnapshot };
+export type CropSwap = { readonly areaId: string; readonly componentId: string; readonly crop: PlantSnapshot };
 
 /** Replace one snapshot, retaining all chosen distances, IDs, lengths and other content. */
 export function replacePatternCrop(
   plan: BedAreaPlan,
   bed: GardenDimensions,
-  { areaId, componentId, plant }: CropSwap,
+  { areaId, componentId, crop: plant }: CropSwap,
   before = previewAreaPlan(plan, bed),
 ): PatternReplacement {
   const area = plan.areas.find((area) => area.id === areaId);
@@ -43,10 +43,11 @@ export function replacePatternCrop(
     return { issue: 'suggestions.componentMissing' };
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
   const current = area.pattern.entries.find((entry) => entry.id === componentId)!;
-  const keys = Object.keys({ ...current.plant, ...plant }) as readonly (keyof PlantSnapshot)[];
-  if (keys.every((key) => current.plant[key] === plant[key])) return { issue: 'suggestions.alreadySelected' };
+  const keys = Object.keys({ ...current.crop, ...plant }) as readonly (keyof PlantSnapshot)[];
+  if (keys.every((key) => current.crop[key] === plant[key])) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
-  const replace = <T extends RowComponent>(entry: T): T => (entry.id === componentId ? { ...entry, plant } : entry);
+  const replace = <T extends RowComponent>(entry: T): T =>
+    entry.id === componentId ? { ...entry, crop: plant } : entry;
   const updatedPattern = { ...pattern, entries: pattern.entries.map(replace) };
   const next: BedAreaPlan = {
     ...plan,

@@ -8,7 +8,6 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import {
@@ -41,7 +40,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
 
   async function refreshAfterRecording(previous: ReviewContext = context) {
     try {
-      const nextReview = await reviewDraftActivities(source, dayKey());
+      const nextReview = await reviewDraftActivities(source);
       const next = { ...previous, review: nextReview, proposals: activitySuggestions(garden, nextReview) };
       const nextByKey = new Map(next.proposals.map((proposal) => [activityKey(proposal), proposal]));
       const reviewedProposals = new Map(
@@ -116,7 +115,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     try {
       const completedTask = await plan.request(key, (id) =>
         payload
-          ? recordDraftActivity({ source, today: dayKey(), review }, { row: payload, details, actual }, id)
+          ? recordDraftActivity({ source, review }, { row: payload, details, actual }, id)
           : completePlan(task, details, id, { actual }),
       );
       const adopted = calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });

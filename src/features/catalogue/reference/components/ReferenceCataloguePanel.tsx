@@ -75,7 +75,7 @@ export function ReferenceCataloguePanel({ userId, section }: Props) {
     const target = (item: ReferenceRow): PlantDetailTarget => ({
       kind: 'cultivar',
       id: item.id,
-      cropId: String(item.plant_type_id),
+      cropId: String(item.crop_id),
       name: String(item.name),
     });
     detailScroll.remember();

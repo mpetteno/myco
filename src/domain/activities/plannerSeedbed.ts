@@ -5,7 +5,7 @@
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';
-import type { SeedbedLink } from '@/domain/seedbed/seedbed';
+import type { SeedbedLink, SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 
 import type { DraftSource } from './gardenTimeline';
 import { scopedRowSeedbed } from './plannerRows';
@@ -13,7 +13,7 @@ import type { PlannerRow } from './plannerRows';
 
 /** The seedbed link of a transplant added by hand. */
 export type SeedbedChange = {
-  readonly link: SeedbedLink;
+  readonly link: SeedbedLinkTarget;
   readonly manualTransplantId: string;
 };
 

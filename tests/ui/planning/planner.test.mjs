@@ -223,7 +223,7 @@ test('both calendars show scheduled titles as saved and the location separately'
       status: 'planned',
       version: 1,
       order: index + 1,
-      ...(index === 2 ? { seedbedPlan: [{ plant: fixture.plant, planned: 1, buffer: 0, sources: [] }] } : {}),
+      ...(index === 2 ? { seedbedPlan: [{ crop: fixture.crop, planned: 1, buffer: 0, sources: [] }] } : {}),
     })),
   });
   await calendar();
@@ -244,12 +244,17 @@ test('both calendars show scheduled titles as saved and the location separately'
 test('Plan groups work by bed, puts transplants first and shows remaining and total activities', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = withManualSowing(transplantReadinessFixture());
-  const { bed, area, plant } = fixture;
+  const { bed, area, crop: plant } = fixture;
   const secondArea = patternArea('single', { id: 'second-area', lengthCm: 100 });
   const secondBed = { ...bed, id: 'bed-b', name: 'Greens', xCm: 150, areaPlan: patternPlan(secondArea) };
   fixture.garden.beds.push(secondBed);
   fixture.drafts[0].document.beds.push(secondBed);
-  fixture.drafts[0].document.seedbed.links.push({ bedId: secondBed.id, areaId: secondArea.id, cropKey: plant.id });
+  fixture.drafts[0].document.seedbed.links.push({
+    bedId: secondBed.id,
+    areaId: secondArea.id,
+    cropKey: plant.id,
+    transplantOnly: true,
+  });
   fixture.activityProposals.unshift(
     {
       type: 'planting',
@@ -589,7 +594,7 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
   );
   // Seed counts are compared in the todo test below.
   const destinations = (plan) =>
-    plan.map((line) => [line.plant, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
+    plan.map((line) => [line.crop, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
   assert.deepEqual(destinations(replacement.seedbedPlan), destinations(original.seedbedPlan));
   assert.deepEqual(f().tasks[0], partner);
 });
@@ -753,7 +758,7 @@ test('Unplan when the browser cannot store the plan says so and sends no request
 test('after Unplan the draft no longer reads as saved', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds: 3 });
+  fixture.drafts[0].document.seedbed.manual.push({ crop: fixture.crop, seeds: 3 });
   fixture.tasks = scheduledCareFixture().tasks;
   await open(fixture);
   await editDraft();
@@ -877,7 +882,7 @@ test('recording the whole draft makes that Plan version read-only without schedu
 
 test('green manure profiles suggest seasonal cutting checks and keep chosen dates when scheduling the linked work', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const firstCrop = patternArea('single').pattern.plant;
+  const firstCrop = patternArea('single').pattern.crop;
   const secondCrop = { ...firstCrop, id: 'cover-crop-b', name: 'Cover crop B' };
   const area = {
     id: 'green-area',
@@ -899,8 +904,8 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
         notes: '',
         version: 1,
         components: [
-          { plant: firstCrop, percentage: 75 },
-          { plant: secondCrop, percentage: 25 },
+          { crop: firstCrop, percentage: 75 },
+          { crop: secondCrop, percentage: 25 },
         ],
       },
     },
@@ -925,14 +930,14 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
     changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after }],
   };
   const references = adviceReferences();
-  references.plant_types[0].moon_preference = null;
+  references.crops[0].moon_preference = null;
   references.calendar_windows[0].start_month = 4;
   references.calendar_windows[0].end_month = 10;
-  references.plant_types.push({ id: secondCrop.id, moon_preference: null });
+  references.crops.push({ id: secondCrop.id, moon_preference: null });
   references.plant_calendar_entries.push({
     ...references.plant_calendar_entries[0],
     id: 'cover-b',
-    plant_type_id: secondCrop.id,
+    crop_id: secondCrop.id,
   });
   references.calendar_windows.push({
     id: 'cover-b-window',

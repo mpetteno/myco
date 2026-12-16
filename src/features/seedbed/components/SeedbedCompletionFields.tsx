@@ -32,7 +32,7 @@ export function SeedbedCompletionFields({
       )}
       {keyedByText(lines, seedbedLineKey).map(({ key, item: line }, index) => {
         const area = type === 'transplant' ? line.sources[0] : undefined;
-        const name = display.plant(line.plant);
+        const name = display.plant(line.crop);
         return (
           <fieldset key={key} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
             <legend className="px-1 text-sm font-semibold">{name}</legend>

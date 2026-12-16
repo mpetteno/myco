@@ -22,7 +22,8 @@ export function ComposterFill(props: FillOptions) {
           <FillLevelForm fill={fill} disabled={disabled} formatLevel={formatLevel} />
         ) : (
           <p className="text-sm">
-            {t('composter.filled')} · {formatLevel.format(percent / FULL_PERCENT)}
+            {t('composter.filled')} ·{' '}
+            {percent === undefined ? t('composter.noReading') : formatLevel.format(percent / FULL_PERCENT)}
           </p>
         ))}
       {loading && (

@@ -45,14 +45,14 @@ function suggestionOptions() {
       plant_depths: [],
       rotation_rules: [],
       mulch_categories: [],
-      plant_types: [],
+      crops: [],
       plant_families: [],
       isAdmin: false,
       calendar_profiles: [{ id: 'profile', name: 'Regional', code: 'regional', version: 1 }],
       calendar_coverage: [{ id: 'coverage', country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
       plant_calendar_entries: ['type-a', 'type-b'].map((id) => ({
         id,
-        plant_type_id: id,
+        crop_id: id,
         cultivar_id: null,
         calendar_profile_id: 'profile',
         activity: 'direct_sowing',
@@ -88,7 +88,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   const reads = globalThis.__fixture.suggestionReads;
   await useSuggested('Type B');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.pattern.plant.id, 'type-b');
+  assert.equal(saved.pattern.crop.id, 'type-b');
   assert.equal(saved.id, original.id);
   for (const key of ['xCm', 'yCm', 'widthCm', 'lengthCm']) assert.equal(saved[key], original[key]);
   assert.deepEqual(saved.mulch, original.mulch);
@@ -115,8 +115,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
     },
   ];
   const recorded = areaPlan(
-    rows({ id: 'target', plant: { ...snapshot, name: 'Recorded lettuce' } }),
-    rows({ id: 'neighbor', xCm: 100, plant: { ...snapshot, id: 'recorded-neighbor', name: 'Recorded fennel' } }),
+    rows({ id: 'target', crop: { ...snapshot, name: 'Recorded lettuce' } }),
+    rows({ id: 'neighbor', xCm: 100, crop: { ...snapshot, id: 'recorded-neighbor', name: 'Recorded fennel' } }),
   );
   await openBed(currentBed, {
     ...options,
@@ -151,8 +151,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   assert.equal(card().querySelector('button').textContent, 'Use this crop');
   await act(async () => card().querySelector('button').click());
   const fixture = globalThis.__fixture;
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.pattern.plant.id);
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.crop.id, 'type-b');
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.crop.id, neighbor.pattern.crop.id);
   assert.equal(card().textContent, recommendation);
   assert.match(preview.textContent, /Last recorded crops · Recorded lettuce/);
   assertNoHistoryWrite(history);
@@ -179,26 +179,26 @@ test('Use this crop preserves a single-row pattern', async () => {
   await useSuggested('Type B');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.version, 6);
-  assert.equal(saved.areas[0].pattern.plant.id, 'type-b');
+  assert.equal(saved.areas[0].pattern.crop.id, 'type-b');
   assert.equal(saved.areas[0].rowCount, area.rowCount);
 });
 
 test('Italian care guidance groups advice for all crops in a mixed area before the crop suggestions', async () => {
   const options = suggestionOptions();
   const area = patternArea('alternating', { lengthCm: 100, rowCount: 2 });
-  area.pattern.entries[0].plant = { ...snapshot, id: 'type-a', name: 'Type A' };
-  area.pattern.entries[1].plant = { ...snapshot, id: 'type-b', name: 'Type B' };
+  area.pattern.entries[0].crop = { ...snapshot, id: 'type-a', name: 'Type A' };
+  area.pattern.entries[1].crop = { ...snapshot, id: 'type-b', name: 'Type B' };
   options.references.plant_guidance = [
     {
       id: 'care-a',
-      plant_type_id: 'type-a',
+      crop_id: 'type-a',
       sun_requirement: 'full_sun',
       monthly_feed: false,
       watering_notes: 'Annaffiare al mattino.\nControllare il terreno.',
       seedbed_transplant_min_days: 20,
       seedbed_transplant_max_days: 35,
     },
-    { id: 'care-b', plant_type_id: 'type-b', organic_feed_level: 'medium' },
+    { id: 'care-b', crop_id: 'type-b', organic_feed_level: 'medium' },
   ];
   await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...options, locale: 'it' });
   await click('Suggerimenti');
@@ -311,13 +311,13 @@ test('window focus refreshes suggestions, including corrected and deleted observ
       document: {
         name: 'Garden',
         dimensions: { widthCm: 500, lengthCm: 500 },
-        beds: [{ ...bed, areaPlan: areaPlan(rows({ plant: { ...snapshot, name: 'Old crop' } })) }],
+        beds: [{ ...bed, areaPlan: areaPlan(rows({ crop: { ...snapshot, name: 'Old crop' } })) }],
       },
     },
   ];
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
-  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.plant.name = 'Corrected crop';
+  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.crop.name = 'Corrected crop';
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Corrected cropRecorded/);
   fixture.historyEvents = [];
@@ -328,7 +328,7 @@ test('window focus refreshes suggestions, including corrected and deleted observ
 
 test('window focus keeps the advice on screen and reads only the history again', async () => {
   const options = suggestionOptions();
-  options.references.plant_guidance = [{ id: 'care-a', plant_type_id: 'type-a', watering_notes: 'Water early.' }];
+  options.references.plant_guidance = [{ id: 'care-a', crop_id: 'type-a', watering_notes: 'Water early.' }];
   let referenceReads = 0;
   options.referenceLoad = async () => {
     referenceReads += 1;
@@ -461,7 +461,7 @@ test('advice is separate from editable settings and retains the planning date ac
 
 test('Suggestions displays automatic family cautions and explicit exceptions without saving; interval warnings remain visible', async () => {
   const options = suggestionOptions();
-  const previous = rows({ plant: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
+  const previous = rows({ crop: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
   options.historyEvents = [
     {
       id: 'old-event',
@@ -490,15 +490,15 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
       id: 'exception',
       version: 1,
       current_family_id: null,
-      current_plant_type_id: 'type-a',
+      current_crop_id: 'type-a',
       previous_family_id: null,
-      previous_plant_type_id: 'old-crop',
+      previous_crop_id: 'old-crop',
       relationship: 'favourable_after',
       notes: 'Explicit exception',
     },
   ];
   globalThis.__fixture.references.plant_guidance = [
-    { id: 'care', version: 1, plant_type_id: 'type-a', cultivar_id: null, rotation_years: 3 },
+    { id: 'care', version: 1, crop_id: 'type-a', cultivar_id: null, rotation_years: 3 },
   ];
   // Window focus reads only the history again; the reference catalogue is refreshed on request.
   await refreshAreaReferences();

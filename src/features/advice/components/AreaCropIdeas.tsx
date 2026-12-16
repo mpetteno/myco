@@ -92,7 +92,7 @@ export function AreaCropIdeas({
             <option key={entry.id} value={entry.id}>
               {t(mixed.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry', {
                 number: index + 1,
-                plant: display.plant(entry.plant) || '—',
+                plant: display.plant(entry.crop) || '—',
               })}
             </option>
           ))}

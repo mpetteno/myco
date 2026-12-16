@@ -73,7 +73,9 @@ To change the schema:
 
 1. `npm run db:new <name>` creates `db/migrations/<date><counter>_<name>.sql`.
    The four-digit counter continues the sequence of the existing files.
-2. Write the SQL between the generated `begin;` and `commit;`.
+2. Write the SQL in it, without `begin;` or `commit;`: the runner applies each
+   file in one transaction with its history row, and refuses a file that opens
+   or ends its own.
 3. `npm run db:migrate` applies only pending files. Your account, catalogue and
    gardens stay.
 4. Add or extend the PGlite tests in `tests/database/`, in the folder named
@@ -102,9 +104,13 @@ and allowed redirect to `http://localhost:5173/`. See [authentication](authentic
 `scripts/db/migrate.mjs` applies `db/migrations` to a Supabase database. It records each applied file in
 `myco_meta.schema_migrations` with a SHA-256 checksum, and takes an advisory
 lock so two runs never overlap. Each file runs once, as one multi-statement
-query, so its own `begin;` and `commit;` hold. A file without them is wrapped
-in a transaction with its history row. A failing file rolls back and stops the
-run; files already applied stay applied. `lock_timeout` defaults to 15 s, set
+query in one transaction with its history row, so a file is never applied
+without its record. A file must not open, end or mark a transaction of its own
+(`begin`, `commit`, `end`, `rollback`, `savepoint`): the runner refuses the
+whole folder before it applies anything, and `tests/architecture/migrations.test.mjs`
+refuses it before merge. A statement that cannot run inside a transaction is
+not supported. A failing file rolls back and stops the run; files already
+applied stay applied. The test database applies the files with the same code. `lock_timeout` defaults to 15 s, set
 `MYCO_LOCK_TIMEOUT` to change it.
 
 | Command | Does |
@@ -125,13 +131,12 @@ Rules for migration files:
   letters, digits and underscores. The runner refuses a folder that breaks
   this, and `npm test` fails on it first
   (`tests/architecture/migrations.test.mjs`).
-- The baseline files may be edited in place only while production does not
-  exist on the baseline. The runner does not re-apply an edited file, so
-  recreate every database that already applied it: `npm run db:reset` locally,
-  and the dev project by
-  [Create a hosted project](#create-a-hosted-project).
-- Once production exists on the baseline, never edit an applied file. Put the
-  change in a new file.
+- The baseline files may be edited in place only until the new production
+  applies them. The runner does not re-apply an edited file, so recreate every
+  database that already applied it: `npm run db:reset` locally, and the dev
+  project by [Create a hosted project](#create-a-hosted-project).
+- Once the new production has applied them, the files are frozen: never edit
+  an applied file. Put the change in a new file.
 - Keep each migration compatible with the frontend currently deployed. The
   old frontend keeps serving for the seconds between the migration and the
   frontend upload, and stays live if the frontend step fails. Add first,
@@ -145,9 +150,9 @@ Rules for migration files:
   and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
-The schema starts from a baseline of 13 files dated 13 December 2026, one per
-domain. [Database](database.md) maps what each file holds, the tables, the
-functions the app calls and the error codes.
+The schema starts from a baseline of 16 files dated 13 December 2026, in the
+order they depend on each other. [Database](database.md) maps what each file
+holds, the tables, the functions the app calls and the error codes.
 
 ## Catalogue transfer
 
@@ -162,16 +167,21 @@ Local and dev get a copy through the app, by hand:
    choose **Replace catalogue**.
 
 The import replaces every catalogue table in one transaction and keeps
-production's IDs, so gardens created afterwards reference the same entries as
-production. Gardens and accounts are untouched. Photo paths are cleared because
-photo files are not copied, and the photos of the replaced entries are removed
-by the next photo cleanup. The file holds no personal data.
+production's IDs and versions, so gardens created afterwards reference the same
+entries as production. Gardens and accounts are untouched. Photo paths are
+cleared because photo files are not copied, and the photos of the replaced
+entries are removed by the next photo cleanup. The file holds no personal data.
+The database's own checks stay on during the import: a file with a seed mixture
+that does not total 100%, or a mulch material of the living category, is
+refused as a whole and nothing changes.
 
-Import is off unless `myco_meta.settings.catalogue_import_enabled` is `true`.
-`npm run db:reset` turns it on locally. In dev, run this once in the SQL editor:
+Import is off unless `myco_meta.settings.catalogue_import_enabled` is `true`,
+and a successful import turns it off again; a refused one leaves it on.
+`npm run db:reset` turns it on locally. To import again, locally or in dev
+(with dev's `MYCO_DATABASE_URL`), turn it on first:
 
-```sql
-update myco_meta.settings set value = 'true' where key = 'catalogue_import_enabled';
+```sh
+node scripts/db/migrate.mjs setting catalogue_import_enabled true
 ```
 
 Never turn it on in production, apart from the one-time load when the database
@@ -183,8 +193,21 @@ is rebuilt. There the section offers export only.
 - A file from an older database version imports with the missing tables
   reported as empty; columns the database no longer has are skipped and listed.
   A file from a newer version can fail with a data error. Migrate first.
-- Files exported before the December 2026 rebuild (format version 1) are
-  refused. Export again from the rebuilt production.
+- A file in format version 2, exported before the crop tables were renamed,
+  is refused as it is. Convert it first, then import the output:
+
+  ```sh
+  node scripts/data/convert-catalogue.mjs myco-catalogue-<date>.json myco-catalogue-<date>-v3.json
+  ```
+
+  The script also gives the Fertilizer, Manure, Compost and Soil amendment
+  categories their amendment kind, and the compost and green manure cuttings
+  materials their role, going by their English names, unless an entry already
+  has that kind or role. It prints what it marked. It then lists any pair where
+  one value is filled and the other is empty (a rate without its unit, a
+  transplant window with one end), which the database refuses, and exits with 1:
+  fix those rows in the output by hand before importing it.
+- Files in format version 1 are refused. Export again from production.
 
 ## Continuous deployment
 
@@ -265,9 +288,9 @@ A frontend change and the migration it needs can ship in the same merge: the
 job applies the migration before it uploads the frontend.
 
 To roll back the frontend, use **Deployments** on the Worker in the Cloudflare
-dashboard, or re-run an earlier successful workflow run. Once production
-exists on the baseline, migrations only go forward: fix a bad one with a new
-migration.
+dashboard, or re-run an earlier successful workflow run. Once the new
+production has applied the baseline, migrations only go forward: fix a bad one
+with a new migration.
 
 ## Hosted project setup
 
@@ -315,17 +338,18 @@ and it has not been rehearsed.
      migrations, publishes the functions and uploads the frontend built for the
      new project. Until the next steps are done the app has an empty catalogue.
    - Sign up in the production app and make yourself catalogue administrator.
-   - Turn import on, import the file, and **turn import off again**:
+   - Turn import on and import the file. A successful import turns import off
+     by itself; if the import was refused, turn it off by hand:
 
      ```sh
      export MYCO_DATABASE_URL="$PROD_URL"
      node scripts/db/migrate.mjs setting catalogue_import_enabled true
-     # import the file in the app, check the counts, then:
+     # import the file in the app and check the counts; only if it was refused:
      node scripts/db/migrate.mjs setting catalogue_import_enabled false
      ```
 
-   - Check that **Catalogue → Data** offers export only, and run the release
-     smoke checks.
+   - Reload **Catalogue → Data**: it must offer export only. Then run the
+     release smoke checks.
 5. Cultivar and product photos are not in the catalogue file. Upload them
    again in production.
 
@@ -383,9 +407,11 @@ The two buckets share Supabase's Free plan storage allowance.
 ## Calendar sync
 
 Set a project-specific `CALENDAR_SYNC_SIGNING_KEY` in Supabase Edge Function
-Secrets using 32 random bytes encoded as 64 hex characters. Generate it with
-`openssl rand -hex 32`. Keep the key across deployments. Replacing it
-invalidates all existing links. The deploy job publishes the function; to
+Secrets using 32 random bytes encoded as 64 lowercase hex characters. Generate
+it with `openssl rand -hex 32`. The function signs with the 32 bytes and answers
+503 to every request while the key is missing or written any other way, capitals
+included. Keep the key across deployments. Replacing it invalidates all existing
+links. The deploy job publishes the function; to
 deploy it by hand:
 
 ```sh

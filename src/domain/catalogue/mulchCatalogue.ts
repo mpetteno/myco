@@ -22,8 +22,11 @@ export type MulchEstimateMode = 'bulk' | 'sheet';
 
 export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
 
-/** The role marks the one material the app itself places: the cuttings a green manure leaves behind. */
-export type MulchRole = 'green_manure_cuttings';
+/**
+ * The material a built-in workflow uses: cutting a green manure leaves its cuttings on the bed, and bed
+ * preparation counts compost as organic cover.
+ */
+export type MulchRole = 'green_manure_cuttings' | 'compost';
 
 export type MulchType = MulchEstimateSettings & {
   readonly id: string;
@@ -32,7 +35,7 @@ export type MulchType = MulchEstimateSettings & {
   readonly version: number;
   readonly categoryId?: string | null;
   readonly categoryCode?: string;
-  readonly plantTypeId?: string | null;
+  readonly cropId?: string | null;
   readonly cultivarId?: string | null;
   readonly role?: MulchRole;
 };
@@ -88,11 +91,11 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
       id: `living:crop:${crop.id}`,
       name: crop.name,
       version: crop.version,
-      plantTypeId: crop.id,
+      cropId: crop.id,
       cultivarId: null,
     }));
   const cultivars: MulchType[] = (plants.cultivars ?? []).flatMap((cultivar) => {
-    const crop = plants.plants.find((item) => item.id === cultivar.plantTypeId);
+    const crop = plants.plants.find((item) => item.id === cultivar.cropId);
     if (!crop || !effectiveCultivar(crop, cultivar).livingMulchEnabled) return [];
     const name = livingMulchName(crop.name, cultivar.name);
     return [
@@ -101,7 +104,7 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
         id: `living:cultivar:${cultivar.id}`,
         name,
         version: Math.max(crop.version, cultivar.version),
-        plantTypeId: crop.id,
+        cropId: crop.id,
         cultivarId: cultivar.id,
       },
     ];

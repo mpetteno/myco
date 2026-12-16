@@ -46,7 +46,7 @@ export function RowLayoutFields({
               onChange({
                 rowCount,
                 ...(pattern.kind === 'single' && rowCount !== null && !(area.rowSpacingCm > 0)
-                  ? { rowSpacingCm: pattern.plant.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM }
+                  ? { rowSpacingCm: pattern.crop.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM }
                   : {}),
               });
             }}
@@ -82,8 +82,8 @@ export function RowLayoutFields({
               onClick={() => {
                 const entries = patternComponents(pattern);
                 onChange({
-                  rowSpacingCm: entries.every((entry) => entry.plant.rowSpacingCm !== null)
-                    ? Math.max(...entries.map((entry) => entry.plant.rowSpacingCm!))
+                  rowSpacingCm: entries.every((entry) => entry.crop.rowSpacingCm !== null)
+                    ? Math.max(...entries.map((entry) => entry.crop.rowSpacingCm!))
                     : 0,
                 });
               }}

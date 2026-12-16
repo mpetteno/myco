@@ -35,9 +35,9 @@ afterEach(() => db.close());
 after(cleanupModules);
 
 // One crop in rows: the plan a bed gets when a gardener picks a crop for an area.
-const area = ({ plant, plantSpacingCm = 30, ...values } = {}) =>
+const area = ({ crop: plant, plantSpacingCm = 30, ...values } = {}) =>
   patternArea('single', {
-    pattern: { kind: 'single', plant: plant === undefined ? { ...snapshot } : plant, plantSpacingCm },
+    pattern: { kind: 'single', crop: plant === undefined ? { ...snapshot } : plant, plantSpacingCm },
     ...values,
   });
 
@@ -101,7 +101,7 @@ test('owners and shared editors save a bed with its plan in one step; a stale sa
   const updated = await saveBeds([{ ...bed, xCm: 20, areaPlan: custom }], 1);
   assert.equal(updated.version, 2);
   assert.equal(
-    updated.document.beds[0].areaPlan.areas[0].pattern.plant.plantSpacingCm,
+    updated.document.beds[0].areaPlan.areas[0].pattern.crop.plantSpacingCm,
     30,
     'the catalogue snapshot keeps its own spacing',
   );
@@ -128,8 +128,8 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
     cropPlan(area({ plantSpacingCm: 0 })),
     cropPlan(area({ rowSpacingCm: '15' })),
     cropPlan(area(), area({ id: 'area-b' })),
-    cropPlan(area({ plant: null })),
-    cropPlan(area({ plant: { ...snapshot, familyVersion: 0 } })),
+    cropPlan(area({ crop: null })),
+    cropPlan(area({ crop: { ...snapshot, familyVersion: 0 } })),
     cropPlan(area({ widthCm: 5, lengthCm: 5 })),
     cropPlan(area({ rowDirection: 'diagonal' })),
     cropPlan(area({ kind: 'hedge' })),
@@ -151,7 +151,7 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
   for (const version of [1, 2, 3, 4, 5]) assert.equal(await serverValid({ ...cropPlan(), version }), false);
   const { version } = await startDraft();
   for (const value of [cropPlan(area({ xCm: 1 })), oversized, { ...cropPlan(), version: 5 }])
-    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], version), '22023');
+    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], version), '23514');
   const loaded = await stored();
   assert.equal(loaded.version, version);
   assert.equal(loaded.document.beds[0].xCm, 20, 'failed saves leave the previous layout intact');
@@ -242,7 +242,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
   for (const borderDistanceCm of [5, 10, 15, 25, 40, 50, 100])
     for (const rowDirection of ['length', 'width'])
       for (const rowCount of [null, 1, 2, 4]) {
-        const value = cropPlan(area({ rowDirection, rowCount, plant: { ...snapshot, borderDistanceCm } }));
+        const value = cropPlan(area({ rowDirection, rowCount, crop: { ...snapshot, borderDistanceCm } }));
         if (!(await agree(value, bed, JSON.stringify({ borderDistanceCm, rowDirection, rowCount })))) continue;
         const rows = value;
         assert.ok(
@@ -253,10 +253,10 @@ test('client and database agree on per-plant border distances, the 15 cm default
         );
       }
   const points = (value) => model.previewAreaPlan(value, bed).points.map(({ xCm, yCm }) => ({ xCm, yCm }));
-  assert.deepEqual(points(cropPlan()), points(cropPlan(area({ plant: { ...snapshot, borderDistanceCm: 15 } }))));
+  assert.deepEqual(points(cropPlan()), points(cropPlan(area({ crop: { ...snapshot, borderDistanceCm: 15 } }))));
   // oxlint-disable-next-line no-loss-of-precision -- deliberately past the largest safe integer
   for (const borderDistanceCm of [null, 0, -5, 12, 12.5, '15', 9007199254740995]) {
-    const value = cropPlan(area({ plant: { ...snapshot, borderDistanceCm } }));
+    const value = cropPlan(area({ crop: { ...snapshot, borderDistanceCm } }));
     assert.ok(model.validateAreaPlan(value, bed), String(borderDistanceCm));
     assert.equal(await serverValid(value), false, String(borderDistanceCm));
   }
@@ -264,7 +264,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
 
 test('bed resizing cannot crop saved planting areas, plans can be cleared, and revoked editors lose access', async () => {
   const { version } = await startDraft();
-  await rejectsWith(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '22023');
+  await rejectsWith(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '23514');
   const cleared = await saveBeds([bed], version);
   assert.equal(cleared.version, version + 1);
   assert.deepEqual(cleared.document.beds, [bed]);

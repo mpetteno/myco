@@ -45,7 +45,7 @@ export type Product = RateFields & {
 export type PreparationRate = {
   readonly id: string;
   readonly version: number;
-  readonly plant_type_id: string;
+  readonly crop_id: string;
   readonly cultivar_id: string | null;
   readonly category_id: string | null;
   readonly product_id: string | null;

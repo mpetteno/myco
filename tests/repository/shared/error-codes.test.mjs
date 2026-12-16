@@ -26,7 +26,7 @@ const cases = {
     42501: 'timeline.denied',
     P0002: 'timeline.denied',
     P4501: 'seedbed.balanceExceeded',
-    P0001: 'history.bedConflict',
+    P4503: 'history.bedConflict',
     22023: 'timeline.invalid',
     23514: 'timeline.invalid',
     22003: 'timeline.invalid',
@@ -37,7 +37,7 @@ const cases = {
     42501: 'history.accessRemoved',
     P0002: 'history.accessRemoved',
     P4501: 'seedbed.balanceExceeded',
-    P0001: 'history.bedConflict',
+    P4503: 'history.bedConflict',
     22023: 'history.invalid',
     23514: 'history.invalid',
   },
@@ -45,7 +45,7 @@ const cases = {
     40001: 'calendar.conflict',
     42501: 'calendar.noAccess',
     P0002: 'calendar.noAccess',
-    P0001: 'history.bedConflict',
+    P4503: 'history.bedConflict',
     22023: 'calendar.invalid',
     23514: 'calendar.invalid',
   },
@@ -80,6 +80,14 @@ for (const [mapper, codes] of Object.entries(cases))
     for (const [code, key] of Object.entries(codes)) assert.equal(keyOf(mapper, code), key, `${mapper} ${code}`);
   });
 
+test('a timeline request refused as a duplicate reads as work already planned, not as a lost connection', () =>
+  assert.equal(keyOf('timelineError', '23505'), 'timeline.activityPlanned'));
+
+test('a date after today reads as such in history and in notes', () => {
+  assert.equal(keyOf('historyError', 'P4522'), 'timeline.workFutureDate');
+  assert.equal(keyOf('noteError', 'P4522'), 'notes.invalidDate');
+});
+
 test('a stale version is a conflict for every mapper that returns an error', () => {
   for (const mapper of ['timelineError', 'historyError', 'taskError', 'catalogueError', 'translationError'])
     assert.equal(mappers[mapper]({ code: '40001', message: 'Changed' }).conflict, true, mapper);
@@ -94,3 +102,15 @@ test('a timeline failure the app raised itself keeps its key; any other error wi
   assert.equal(fault.translationKey, 'timeline.connection');
   assert.equal(mappers.timelineError(new Error('Answer lost')).translationKey, 'timeline.connection');
 });
+
+test('a catalogue entry removed by someone else reads as removed, apart from one that changed', () => {
+  assert.equal(keyOf('catalogueError', 'P0002'), 'translation.errorRemoved');
+  assert.equal(keyOf('translationError', 'P0002'), 'translation.errorRemoved');
+});
+
+test('a bed record that overlaps the recorded garden reads as a bed conflict under its own code', () => {
+  for (const mapper of ['timelineError', 'historyError', 'taskError'])
+    assert.equal(keyOf(mapper, 'P4503'), 'history.bedConflict', mapper);
+});
+
+test('a note someone deleted reads as deleted', () => assert.equal(keyOf('noteError', 'P0002'), 'notes.deleted'));

@@ -19,9 +19,9 @@ const date = '2026-12-10';
 const early = { ...snapshot, cultivarId: 'early', cultivarName: 'Early', cultivarVersion: 1 };
 const late = { ...snapshot, cultivarId: 'late', cultivarName: 'Late', cultivarVersion: 1 };
 
-const entry = (id, cultivar_id = null, plant_type_id = snapshot.id) => ({
+const entry = (id, cultivar_id = null, crop_id = snapshot.id) => ({
   id,
-  plant_type_id,
+  crop_id,
   cultivar_id,
   calendar_profile_id: 'regional',
   activity: 'harvest',
@@ -42,21 +42,21 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
   const living = {
     id: 'old-mulch',
     categoryId: 'living-category',
-    plantTypeId: late.id,
+    cropId: late.id,
     cultivarId: late.cultivarId,
     name: 'Late mulch',
     version: 1,
     notes: '',
   };
   const mixed = patternArea();
-  mixed.pattern.entries[1].plant = late;
+  mixed.pattern.entries[1].crop = late;
   const beds = [
     { ...bed, id: 'mixed', name: 'Mixed', areaPlan: patternPlan(mixed) },
     {
       ...bed,
       id: 'broadcast',
       name: 'Broadcast',
-      areaPlan: areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant: late } })),
+      areaPlan: areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: late } })),
     },
     {
       ...bed,
@@ -64,7 +64,7 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
       name: 'Rows',
       areaPlan: areaPlan(
         rows({
-          plant: early,
+          crop: early,
           mulch: [
             { id: 'living', material: living },
             { id: 'straw', material: straw },
@@ -78,7 +78,7 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
   const simplify = (matches) =>
     matches.map((match) => [
       match.role,
-      match.role === 'crop' ? (match.plant.cultivarId ?? match.plant.id) : match.material.id,
+      match.role === 'crop' ? (match.crop.cultivarId ?? match.crop.id) : match.material.id,
       match.beds.map((location) => location.id),
     ]);
   assert.deepEqual(simplify(harvestMatches(garden, record, 12, references)), [

@@ -109,7 +109,7 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
       await saveNote(
         gardenId,
         { id, target, date, body: trimmed, category: category || null, imagePath: path },
-        note?.revision ?? null,
+        note?.version ?? null,
         token,
       );
       events.onSaved();

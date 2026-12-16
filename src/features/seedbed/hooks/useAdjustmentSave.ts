@@ -6,6 +6,7 @@
 
 import { useRef, useState } from 'react';
 
+import { activityTypeLabels } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
@@ -46,7 +47,7 @@ export function useAdjustmentSave(onSave: SaveSeedbedAdjustment, onClose: () => 
       setError(t('seedbed.checkQuantities'));
       return false;
     }
-    const title = t(kind === 'loss' ? 'timeline.seedbed_loss' : 'timeline.seedbed_discard');
+    const title = t(activityTypeLabels[kind]);
     const details = { kind, date, cropKey, count: quantity, title, notes };
     const payload = JSON.stringify(details);
     if (request.current?.payload !== payload) request.current = { payload, id: crypto.randomUUID() };

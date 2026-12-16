@@ -3,6 +3,7 @@ import { test, after } from 'node:test';
 
 import { areaPlan, rows, broadcast, unplanted, bed, mixture } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/areas.ts', 'areas');
 after(cleanupModules);
@@ -24,6 +25,17 @@ test('row and broadcast areas save independently; optional mulch follows the are
     model.validateAreaPlan(areaPlan(broadcast({ name: '  ', mulch: [{ id: 'layer', material: straw }] })), bed),
     null,
   );
+});
+
+test('a planted position names a crop of the pattern: its middle number counts the crops from 0', () => {
+  const verdict = (kind, positions) =>
+    model.validateAreaPlan(patternPlan(patternArea(kind, { occupiedPlantPositions: positions })), bed);
+  assert.equal(verdict('single', ['1:0:0']), null);
+  assert.equal(verdict('alternating', ['0:1:0']), null);
+  assert.equal(verdict('in-row', ['1:1:3']), null);
+  assert.match(verdict('single', ['0:1:0']), /area/i);
+  assert.match(verdict('alternating', ['0:2:0']), /area/i);
+  assert.match(verdict('in-row', ['0:0:0', '0:7:0']), /area/i);
 });
 
 test('broadcast quantities use the entire surface and weight composition, in grams only', () => {
@@ -70,7 +82,7 @@ for (const [name, plan, key] of [
   ],
   [
     'a row crop with missing snapshot fields',
-    areaPlan(rows({ plant: { name: 'Missing snapshot fields' } })),
+    areaPlan(rows({ crop: { name: 'Missing snapshot fields' } })),
     'planting.validation.invalidSingle',
   ],
   ['an unknown purpose', areaPlan(rows({ purpose: 'invalid' })), 'planting.validation.areaFields'],
@@ -139,8 +151,8 @@ test('mixture catalogue validates complete weight composition and cultivar-speci
     name: 'Mix',
     notes: '',
     components: [
-      { plantTypeId: 'crop', cultivarId: null, percentage: 60 },
-      { plantTypeId: 'other', cultivarId: null, percentage: 40 },
+      { cropId: 'crop', cultivarId: null, percentage: 60 },
+      { cropId: 'other', cultivarId: null, percentage: 40 },
     ],
   };
   assert.equal(model.validateSeedMixture(details), null);
@@ -162,7 +174,7 @@ test('plans reject unprepared unplanted areas, green-manure rows and formats old
 });
 
 test('green manure requires a seed mixture', () => {
-  const crop = { kind: 'crop', plant: mixture().components[0].plant };
+  const crop = { kind: 'crop', crop: mixture().components[0].crop };
   assert.match(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop })), bed), /seed mixture/);
   assert.equal(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop, purpose: 'crop' })), bed), null);
 });
@@ -179,14 +191,14 @@ test('area labels derive from crop, cultivar or mixture rather than old custom n
     model.areaLabel(
       rows({
         ...named,
-        plant: { ...rows().pattern.plant, cultivarId: 'early', cultivarName: 'Early variety', cultivarVersion: 1 },
+        crop: { ...rows().pattern.crop, cultivarId: 'early', cultivarName: 'Early variety', cultivarVersion: 1 },
       }),
     ),
     'Early variety',
   );
   assert.equal(model.areaLabel(broadcast(named)), 'Green manure mix');
   assert.equal(
-    model.areaLabel(broadcast({ ...named, purpose: 'crop', sowing: { kind: 'crop', plant: rows().pattern.plant } })),
+    model.areaLabel(broadcast({ ...named, purpose: 'crop', sowing: { kind: 'crop', crop: rows().pattern.crop } })),
     'Type A',
   );
   const covered = rows({ ...named, mulch: [{ id: 'layer', material: straw }] });
@@ -194,8 +206,8 @@ test('area labels derive from crop, cultivar or mixture rather than old custom n
 });
 
 test('area spacing is independent and preserves border distances', () => {
-  const plant = { ...rows().pattern.plant, rowSpacingCm: 100, borderDistanceCm: 15 };
-  const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, plant });
+  const plant = { ...rows().pattern.crop, rowSpacingCm: 100, borderDistanceCm: 15 };
+  const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, crop: plant });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
   const plan = areaPlan(first, second);
   const preview = model.previewPlanting(plan, bed);

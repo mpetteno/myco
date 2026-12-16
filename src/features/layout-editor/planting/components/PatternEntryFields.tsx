@@ -42,11 +42,11 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
           searchable
           catalogue={draft.catalogue}
           idPrefix={`pattern-${entry.id}`}
-          plant={entry.plant.id ? entry.plant : undefined}
+          crop={entry.crop.id ? entry.crop : undefined}
           onPlant={(key) => {
             const plant = draft.plantFor(key);
             if (!plant) return;
-            const entries = withEntry({ plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
+            const entries = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
             onChange({ ...pattern, entries }, { rowSpacingCm: entryRowSpacing(area, entries) });
           }}
         />
@@ -65,9 +65,9 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
         />
         <Button
           variant="secondary"
-          disabled={!entry.plant.plantSpacingCm}
+          disabled={!entry.crop.plantSpacingCm}
           aria-label={t('editor.resetEntrySpacing', { number: index + 1 })}
-          onClick={() => onChange({ ...pattern, entries: withEntry({ plantSpacingCm: entry.plant.plantSpacingCm! }) })}
+          onClick={() => onChange({ ...pattern, entries: withEntry({ plantSpacingCm: entry.crop.plantSpacingCm! }) })}
         >
           {t('editor.reset')}
         </Button>
@@ -105,6 +105,6 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
 // A row gap already set stays; otherwise the widest crop's gap, once every entry has a crop that names one.
 function entryRowSpacing(area: PatternRowArea, entries: readonly RowComponent[]): number {
   if (area.rowSpacingCm > 0) return area.rowSpacingCm;
-  if (!entries.every((item) => item.plant.id && item.plant.rowSpacingCm !== null)) return 0;
-  return Math.max(...entries.map((item) => item.plant.rowSpacingCm!));
+  if (!entries.every((item) => item.crop.id && item.crop.rowSpacingCm !== null)) return 0;
+  return Math.max(...entries.map((item) => item.crop.rowSpacingCm!));
 }

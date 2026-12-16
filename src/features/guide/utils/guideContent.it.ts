@@ -22,7 +22,7 @@ export const italianGuide = {
       details: [
         'Scegli Crea un orto e inserisci nome, larghezza, lunghezza e regione. La città è facoltativa. Le misure seguono una griglia di 5 cm.',
         'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te.',
-        'Apri Impostazioni dell’orto per rinominare l’orto, aggiornarne la posizione o condividerlo. Modifica le dimensioni in Dimensioni orto dalla bozza. Tutte le prode devono rimanere entro il nuovo perimetro.',
+        'Il proprietario apre Impostazioni dell’orto per rinominare l’orto, aggiornarne la posizione o condividerlo. Modifica le dimensioni in Dimensioni orto dalla bozza. Tutte le prode devono rimanere entro il nuovo perimetro.',
         'Il proprietario può scegliere Elimina orto nelle impostazioni. L’eliminazione è definitiva e rimuove anche bozze, registrazioni e accessi condivisi.',
       ],
       keywords: 'nuovo orto terreno rinomina misure posizione regione città elimina cancellare garden',
@@ -44,7 +44,8 @@ export const italianGuide = {
         'Il proprietario può concedere l’accesso in modifica tramite email. Myco salva automaticamente le modifiche valide e segnala eventuali conflitti se un’altra persona ha salvato una versione più recente.',
       details: [
         'Apri Impostazioni dell’orto → Condividi orto e inserisci l’indirizzo email confermato di un utente Myco già registrato. L’accesso è immediato. Il destinatario può aprire o aggiornare l’elenco degli orti per trovarlo.',
-        'I collaboratori possono modificare l’orto e le bozze. Il proprietario gestisce l’elenco dei collaboratori e può revocarne l’accesso. Riapri un orto condiviso per caricare le modifiche più recenti.',
+        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Riapri un orto condiviso per caricare le modifiche più recenti.',
+        'Per smettere di modificare un orto condiviso con te, scegli Impostazioni dell’orto → Lascia orto. L’orto esce dal tuo elenco; le bozze che hai creato restano nell’orto e il proprietario può condividerlo di nuovo con te.',
         'Se il salvataggio fallisce, scegli Riprova a salvare. Se Myco segnala una versione più recente, ricaricala e controllala prima di continuare. Se l’accesso è stato revocato, scarta le modifiche locali e ricarica l’elenco degli orti.',
         'Completa o scarta i campi incompleti se richiesto. Myco attende la fine dei salvataggi prima di cambiare orto o disconnetterti.',
       ],
@@ -56,7 +57,7 @@ export const italianGuide = {
       summary:
         'Una bozza con nome è una disposizione modificabile dell’orto. Usala per provare diversi impianti. Stato attuale mostra ciò che hai registrato.',
       details: [
-        'Apri Bozze, scegli una bozza e seleziona Vai alla bozza. Il filtro Autore mostra inizialmente le tue bozze. Seleziona un altro autore o Tutti per trovare quelle condivise.',
+        'Apri Bozze, scegli una bozza e seleziona Vai alla bozza. Il filtro Autore mostra inizialmente le tue bozze. Seleziona un altro autore o Tutti per trovare quelle condivise. Gli autori compaiono con l’email del loro account; chi ha lasciato l’orto compare come Ex membro.',
         'Nuova bozza parte dallo stato registrato di oggi o da un orto vuoto. Scegli Nuova bozza da questa versione mentre esamini una disposizione specifica, oppure Duplica bozza per copiare quella attiva.',
         'Seleziona il nome della bozza attiva per tornare all’elenco. Puoi rinominarla o eliminarla, vedere le attività collegate o registrarla senza pianificazione.',
         'Dopo aver registrato almeno un lavoro e concluso le attività in sospeso, scegli Chiudi bozza. Usa Riapri bozza in Bozze chiuse per riprendere il lavoro.',

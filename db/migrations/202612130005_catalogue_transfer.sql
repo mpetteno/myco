@@ -5,8 +5,7 @@
 -- keeping production's ids so gardens reference the same entries everywhere.
 -- Import replaces the whole catalogue and is refused unless
 -- myco_meta.settings enables it, which production never does outside a
--- deliberate one-time load.
-begin;
+-- deliberate one-time load. A successful import turns it off again.
 
 -- Catalogue tables in dependency order: every foreign key points to an earlier
 -- table or to the table itself. Environment data stays out: administrators,
@@ -14,7 +13,7 @@ begin;
 create function private.catalogue_tables() returns text[]
 language sql immutable set search_path = '' as $$
   select array[
-    'plant_families', 'plant_types', 'plant_cultivars',
+    'plant_families', 'crops', 'plant_cultivars',
     'product_categories', 'products', 'preparation_rates',
     'mulch_categories', 'mulch_types',
     'plant_guidance', 'plant_depths', 'companion_rules', 'rotation_rules',
@@ -57,14 +56,15 @@ begin
   if to_regclass('myco_meta.schema_migrations') is not null then
     execute 'select max(version) from myco_meta.schema_migrations' into schema_version;
   end if;
-  return jsonb_build_object('format', 'myco-catalogue', 'formatVersion', 2, 'exportedAt', now(),
+  return jsonb_build_object('format', 'myco-catalogue', 'formatVersion', 3, 'exportedAt', now(),
     'schemaVersion', schema_version, 'tables', tables);
 end;
 $$;
 
 -- Replaces the catalogue with an export. A table the file leaves out is left
 -- empty and reported; a column this database does not have is skipped and
--- reported, so an export from a slightly different schema still loads.
+-- reported, so an export from a slightly different schema still loads. The
+-- database's checks stay on, so a file that breaks one is refused as a whole.
 create function public.import_catalogue(p_data jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -81,6 +81,14 @@ declare
   counts jsonb := '{}'::jsonb;
   ignored jsonb := '{}'::jsonb;
   missing text[] := '{}';
+  -- The triggers that bump an owner's version when a row describing it is
+  -- written. The version triggers themselves fire only on update, and an
+  -- import only inserts.
+  touching constant regprocedure[] := array[
+    'private.touch_calendar_profile()', 'private.touch_guidance_owner()', 'private.touch_relationship_owners()'
+  ]::regprocedure[];
+  switched text[];
+  statement text;
 begin
   if not private.is_catalogue_admin() then
     raise exception 'Only catalogue administrators can import the catalogue' using errcode = '42501';
@@ -89,7 +97,7 @@ begin
     raise exception 'Catalogue import is disabled in this environment' using errcode = '55000';
   end if;
   if jsonb_typeof(p_data) is distinct from 'object' or p_data->>'format' is distinct from 'myco-catalogue'
-    or p_data->'formatVersion' is distinct from '2'::jsonb
+    or p_data->'formatVersion' is distinct from '3'::jsonb
     or jsonb_typeof(p_data->'tables') is distinct from 'object' then
     raise exception 'This file is not a Myco catalogue export' using errcode = '22023';
   end if;
@@ -113,11 +121,15 @@ begin
   -- No other table references the catalogue, so a plain truncate is enough and
   -- fails loudly if that ever changes.
   execute 'truncate ' || (select string_agg(format('public.%I', t), ', ') from unnest(catalogue) t);
-  -- Copy rows exactly as exported. Version and owner-touch triggers would rewrite
-  -- versions; foreign keys stay enforced because they use internal triggers.
-  foreach table_name in array catalogue loop
-    execute format('alter table public.%I disable trigger user', table_name);
-  end loop;
+  -- Copy rows exactly as exported, versions included: only the touch triggers
+  -- are off. The triggers that refuse a row, the foreign keys and the checks at
+  -- commit stay on.
+  select coalesce(array_agg(format('alter table %s %%s trigger %I', t.tgrelid::regclass, t.tgname)), '{}')
+  into switched
+  from pg_catalog.pg_trigger t
+  where not t.tgisinternal and t.tgfoid = any(touching)
+    and t.tgrelid = any(array(select format('public.%I', c)::regclass from unnest(catalogue) c));
+  foreach statement in array switched loop execute format(statement, 'disable'); end loop;
 
   foreach table_name in array catalogue loop
     table_rows := p_data->'tables'->table_name;
@@ -152,9 +164,7 @@ begin
     counts := counts || jsonb_build_object(table_name, inserted);
   end loop;
 
-  foreach table_name in array catalogue loop
-    execute format('alter table public.%I enable trigger user', table_name);
-  end loop;
+  foreach statement in array switched loop execute format(statement, 'enable'); end loop;
 
   -- Translations have no foreign key to their entry, so this is checked here.
   if exists (select 1 from public.catalogue_translations t where not exists (
@@ -162,11 +172,12 @@ begin
     where e.entity = t.entity and e.entry_id = t.entry_id)) then
     raise exception 'The export contains translations of entries it does not contain' using errcode = '23503';
   end if;
+  -- One import per switch-on, so production is not replaced twice by mistake. A
+  -- refused import, here or by a check at commit, rolls this back too.
+  update myco_meta.settings set value = 'false'::jsonb where key = 'catalogue_import_enabled';
   return jsonb_build_object('tables', counts, 'ignoredColumns', ignored, 'missingTables', to_jsonb(missing));
 end;
 $$;
 
 grant execute on function public.catalogue_import_enabled(), public.export_catalogue(),
   public.import_catalogue(jsonb) to authenticated;
-
-commit;
