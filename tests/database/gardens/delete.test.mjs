@@ -35,6 +35,7 @@ const owned = [
   'garden_activity_receipts',
   'garden_seedbed_events',
   'garden_notes',
+  'garden_note_deletions',
   'garden_calendar_subscriptions',
 ];
 
@@ -172,6 +173,17 @@ async function fill(id) {
     'A note',
     'observation',
   ]);
+  const deleted = crypto.randomUUID();
+  await db.query('select * from public.save_garden_note($1,$2,null,$3,$4,null,null,null,$5,$6,$7,null,null)', [
+    id,
+    deleted,
+    crypto.randomUUID(),
+    'garden',
+    today,
+    'UTC',
+    'A deleted note',
+  ]);
+  await db.query('select public.delete_garden_note($1,$2,1)', [id, deleted]);
   await db.query("select public.save_garden_calendar_subscription($1,null,array['planned'],array['care'])", [id]);
 }
 

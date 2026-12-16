@@ -105,6 +105,7 @@ like after work was done on a date.
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
 | `garden_composter_readings` | Fill levels recorded for a composter. |
 | `garden_notes` | Dated notes on the garden, a bed, an area, a composter, the seedbed or one of its crops. |
+| `garden_note_deletions` | The id and garden of each deleted note and nothing else, so a late retry of its create or edit answers that it is gone. Written only by `delete_garden_note`, with no read rule or grant. |
 | `garden_calendar_subscriptions` | The owner's calendar feed settings for a garden. |
 | view `garden_record_summaries` | Records without their scene, for lists and the calendar. |
 

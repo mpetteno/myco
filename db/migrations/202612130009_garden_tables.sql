@@ -450,6 +450,17 @@ create policy garden_notes_read on public.garden_notes for select to authenticat
   using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_notes to authenticated;
 
+-- The ids of deleted notes, so that a late retry of a note's create or edit
+-- answers that the note is gone instead of writing it again. Written only by
+-- delete_garden_note and read by nobody in the app: row security is on with no
+-- policy and members have no grant. The ids go with their garden.
+create table public.garden_note_deletions (
+  id uuid primary key,
+  garden_id uuid not null references public.gardens(id) on delete cascade
+);
+create index garden_note_deletions_garden_idx on public.garden_note_deletions(garden_id);
+alter table public.garden_note_deletions enable row level security;
+
 -- ---------------------------------------------------------------------------
 -- Calendar feed
 -- ---------------------------------------------------------------------------
