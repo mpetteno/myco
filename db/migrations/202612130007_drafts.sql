@@ -160,23 +160,24 @@ begin
 end;
 $$;
 
--- Closes a draft whose activities are all done, or reopens it. Closing does
--- not change `version`, which plans and records refer to, so the caller passes
--- `updated_at` to detect a concurrent change.
-create function public.set_garden_draft_closed(p_garden_id uuid, p_draft_id uuid, p_expected_updated_at timestamp with time zone, p_closed boolean) returns public.garden_drafts
+-- Closes a draft whose activities are all done, or reopens it, at the version
+-- the caller loaded. Closing leaves `version` alone: plans and records refer to it.
+create function public.set_garden_draft_closed(
+  p_garden_id uuid, p_draft_id uuid, p_expected_version bigint, p_closed boolean
+) returns public.garden_drafts
 language plpgsql security definer set search_path = '' as $$
 declare draft public.garden_drafts;
 begin
   -- The garden lock also serializes scheduling, completion, cancellation and draft edits.
   perform private.lock_garden(p_garden_id);
-  if p_draft_id is null or p_expected_updated_at is null or p_closed is null then
+  if p_draft_id is null or p_expected_version is null or p_closed is null then
     raise exception 'Choose a saved draft' using errcode = '22023';
   end if;
   select * into draft from public.garden_drafts
     where id = p_draft_id and garden_id = p_garden_id for update;
   if not found then raise exception 'Draft unavailable' using errcode = 'P0002'; end if;
   if (draft.closed_at is not null) = p_closed then return draft; end if;
-  if draft.updated_at <> p_expected_updated_at then
+  if draft.version <> p_expected_version then
     raise exception 'Draft changed; reload before changing its status' using errcode = '40001';
   end if;
   if p_closed and (
@@ -233,6 +234,6 @@ $$;
 grant execute on function
   public.save_garden_draft(uuid, uuid, bigint, uuid, text, jsonb),
   public.delete_garden_draft(uuid, uuid, bigint),
-  public.set_garden_draft_closed(uuid, uuid, timestamptz, boolean),
+  public.set_garden_draft_closed(uuid, uuid, bigint, boolean),
   public.list_garden_draft_creators(uuid)
 to authenticated;

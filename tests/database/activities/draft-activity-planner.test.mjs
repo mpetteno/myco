@@ -160,7 +160,7 @@ test('closing a draft requires completed work and preserves the draft and activi
   const garden = await createGarden();
   const draft = await save(garden, base);
   const setClosed = (current, closed) =>
-    one('select * from public.set_garden_draft_closed($1,$2,$3,$4)', [garden, current.id, current.updated_at, closed]);
+    one('select * from public.set_garden_draft_closed($1,$2,$3,$4)', [garden, current.id, current.version, closed]);
   await rejectsWith(setClosed(draft, true), 'P4523');
   const [first, second, cancelled] = await schedule(draft, await review(draft), [
     work('care'),
@@ -191,9 +191,9 @@ test('closing a draft requires completed work and preserves the draft and activi
   const reopened = await setClosed(closed, false);
   assert.equal(reopened.closed_at, null);
   assert.equal(reopened.version, draft.version);
-  await rejectsWith(setClosed(draft, true), '40001');
   await review(reopened);
   assert.equal(Number((await save(garden, base, reopened.id, reopened.version)).version), Number(draft.version) + 1);
+  await rejectsWith(setClosed(reopened, true), '40001');
 });
 
 // The planner pairs each row it sent with the task at the same place in the answer.

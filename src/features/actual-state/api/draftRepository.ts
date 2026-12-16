@@ -96,13 +96,13 @@ export async function removeDraft(current: GardenDraftSummary): Promise<void> {
   if (error) throw timelineError(error);
 }
 
-/** Closing leaves the draft's version alone, so a change elsewhere is detected by `updatedAt`. */
+/** Closes or reopens the draft at the version that was loaded; closing leaves the version alone. */
 export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
   const { data, error } = await getSupabaseClient()
     .rpc('set_garden_draft_closed', {
       p_garden_id: current.gardenId,
       p_draft_id: current.id,
-      p_expected_updated_at: current.updatedAt,
+      p_expected_version: current.version,
       p_closed: closed,
     })
     .single();

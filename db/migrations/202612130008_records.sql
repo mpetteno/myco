@@ -169,7 +169,7 @@ begin
   if p_bed_id is null then return p_document; end if;
   result := private.scene_with_bed((private.latest_record(p_garden_id, p_date)).scene, p_document, p_bed_id);
   if not private.valid_scene(result) then
-    raise exception 'Bed conflicts with the recorded garden on this date' using errcode = 'P0001';
+    raise exception 'Bed conflicts with the recorded garden on this date' using errcode = 'P4503';
   end if;
   return result;
 end;

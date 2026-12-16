@@ -68,11 +68,9 @@ test('removing a draft that changed is a conflict', async () => {
   await assert.rejects(repository.removeDraft(summary), (error) => error.conflict === true);
 });
 
-test('closing a draft sends the time it was last loaded and returns it closed', async () => {
-  const { requests } = fakeSupabase([{ data: row({ closed_at: '2026-03-03T08:00:00Z' }) }]);
+test('closing a draft returns it closed', async () => {
+  fakeSupabase([{ data: row({ closed_at: '2026-03-03T08:00:00Z' }) }]);
   const closed = await repository.setDraftClosed(summary, true);
-  assert.equal(requests[0].body.p_expected_updated_at, summary.updatedAt);
-  assert.equal(requests[0].body.p_closed, true);
   assert.equal(closed.closedAt, '2026-03-03T08:00:00Z');
 });
 
@@ -85,17 +83,13 @@ test('a draft with an empty name is refused with a message key, not English text
   assert.equal(requests.length, 0);
 });
 
-test(
-  'closing a draft sends the version that was loaded',
-  { todo: 'red: each error code means one thing (Stage 4)' },
-  async () => {
-    const { requests } = fakeSupabase([{ data: row({ closed_at: '2026-03-03T08:00:00Z' }) }]);
-    await repository.setDraftClosed(summary, true);
-    assert.deepEqual(requests[0].body, {
-      p_garden_id: 'garden-1',
-      p_draft_id: 'draft-1',
-      p_expected_version: 3,
-      p_closed: true,
-    });
-  },
-);
+test('closing a draft sends the version that was loaded', async () => {
+  const { requests } = fakeSupabase([{ data: row({ closed_at: '2026-03-03T08:00:00Z' }) }]);
+  await repository.setDraftClosed(summary, true);
+  assert.deepEqual(requests[0].body, {
+    p_garden_id: 'garden-1',
+    p_draft_id: 'draft-1',
+    p_expected_version: 3,
+    p_closed: true,
+  });
+});

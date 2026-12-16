@@ -26,7 +26,7 @@ const cases = {
     42501: 'timeline.denied',
     P0002: 'timeline.denied',
     P4501: 'seedbed.balanceExceeded',
-    P0001: 'history.bedConflict',
+    P4503: 'history.bedConflict',
     22023: 'timeline.invalid',
     23514: 'timeline.invalid',
     22003: 'timeline.invalid',
@@ -37,7 +37,7 @@ const cases = {
     42501: 'history.accessRemoved',
     P0002: 'history.accessRemoved',
     P4501: 'seedbed.balanceExceeded',
-    P0001: 'history.bedConflict',
+    P4503: 'history.bedConflict',
     22023: 'history.invalid',
     23514: 'history.invalid',
   },
@@ -45,7 +45,7 @@ const cases = {
     40001: 'calendar.conflict',
     42501: 'calendar.noAccess',
     P0002: 'calendar.noAccess',
-    P0001: 'history.bedConflict',
+    P4503: 'history.bedConflict',
     22023: 'calendar.invalid',
     23514: 'calendar.invalid',
   },
@@ -108,11 +108,7 @@ test('a catalogue entry removed by someone else reads as removed, apart from one
   assert.equal(keyOf('translationError', 'P0002'), 'translation.errorRemoved');
 });
 
-test(
-  'a bed record that overlaps the recorded garden reads as a bed conflict under its own code',
-  { todo: 'red: each error code means one thing (Stage 4)' },
-  () => {
-    for (const mapper of ['timelineError', 'historyError', 'taskError'])
-      assert.equal(keyOf(mapper, 'P4503'), 'history.bedConflict', mapper);
-  },
-);
+test('a bed record that overlaps the recorded garden reads as a bed conflict under its own code', () => {
+  for (const mapper of ['timelineError', 'historyError', 'taskError'])
+    assert.equal(keyOf(mapper, 'P4503'), 'history.bedConflict', mapper);
+});

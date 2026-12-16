@@ -486,23 +486,19 @@ test('a seedbed loss is not dated after today in the time zone the browser sends
   await rejectsWith(adjust('2026-03-15', null), '22023');
 });
 
-test(
-  'a seedbed adjustment with a bad title, note or request id is invalid input, apart from bad quantities',
-  { todo: 'red: each error code means one thing (Stage 4)' },
-  async () => {
-    await db.as(owner);
-    const adjust = (request, title, notes, kind = 'loss') =>
-      row(`select * from public.record_garden_seedbed_adjustment($1,$2,$3,'2026-03-15','UTC','tomato',1,$4,$5)`, [
-        garden,
-        request,
-        kind,
-        title,
-        notes,
-      ]);
-    await rejectsWith(adjust(crypto.randomUUID(), ' ', ''), '22023');
-    await rejectsWith(adjust(crypto.randomUUID(), 'x'.repeat(121), ''), '22023');
-    await rejectsWith(adjust(crypto.randomUUID(), 'Loss', 'x'.repeat(2001)), '22023');
-    await rejectsWith(adjust(null, 'Loss', ''), '22023');
-    await rejectsWith(adjust(crypto.randomUUID(), 'Loss', '', 'sowing'), 'P4502');
-  },
-);
+test('a seedbed adjustment with a bad title, note or request id is invalid input, apart from bad quantities', async () => {
+  await db.as(owner);
+  const adjust = (request, title, notes, kind = 'loss') =>
+    row(`select * from public.record_garden_seedbed_adjustment($1,$2,$3,'2026-03-15','UTC','tomato',1,$4,$5)`, [
+      garden,
+      request,
+      kind,
+      title,
+      notes,
+    ]);
+  await rejectsWith(adjust(crypto.randomUUID(), ' ', ''), '22023');
+  await rejectsWith(adjust(crypto.randomUUID(), 'x'.repeat(121), ''), '22023');
+  await rejectsWith(adjust(crypto.randomUUID(), 'Loss', 'x'.repeat(2001)), '22023');
+  await rejectsWith(adjust(null, 'Loss', ''), '22023');
+  await rejectsWith(adjust(crypto.randomUUID(), 'Loss', '', 'sowing'), 'P4502');
+});

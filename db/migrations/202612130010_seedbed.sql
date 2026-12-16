@@ -75,10 +75,13 @@ declare
   garden public.gardens; activity public.garden_activities; plant jsonb; hash text;
 begin
   garden := private.lock_garden(p_garden_id);
-  if p_request_id is null or p_kind is null or p_kind not in ('loss', 'discard')
+  if p_request_id is null or p_title is null or length(btrim(p_title)) not between 1 and 120
+    or length(coalesce(p_notes, '')) > 2000 then
+    raise exception 'Check the title and notes' using errcode = '22023';
+  end if;
+  if p_kind is null or p_kind not in ('loss', 'discard')
     or p_date is null or p_date not between date '0001-01-01' and date '9999-12-31'
-    or p_count is null or p_count not between 1 and 2147483647 or p_crop_key is null
-    or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000 then
+    or p_count is null or p_count not between 1 and 2147483647 or p_crop_key is null then
     raise exception 'Check the seedbed crop, quantity and date' using errcode = 'P4502';
   end if;
   perform private.check_not_future(p_date, p_time_zone);
