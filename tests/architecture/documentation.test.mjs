@@ -1,11 +1,13 @@
 /*
- * Comments are few, so each one has to be true. Three things are checked.
+ * Comments are few, so each one has to be true. Four things are checked.
  *
  * - A logic file starts with a header: one plain block comment that says what the module
  *   owns and its main rule. Logic files are the `.ts` files of `src`, the Edge Functions
  *   and the scripts. A component (`.tsx`) has no header: its name and props say what it is.
  * - A file that a comment names exists, and so does a heading of the docs that it quotes:
  *   `See docs/areas.md, "Row patterns".` A file that moves takes its mentions with it.
+ * - A comment that switches a lint rule off says why, after two dashes. For a cast or a `!`
+ *   that has to stay, that comment is the reason the guide asks for.
  * - Code kept only for compatibility says when it goes, `@deprecated reason. Remove
  *   when condition.`, and docs/follow-ups.md names its file.
  */
@@ -114,6 +116,18 @@ export function openEndedDeprecations(
   });
 }
 
+/** Comments that switch a lint rule off without a reason after two dashes, as `path:line`. */
+export function switchOffsWithoutReason(paths = commentedFiles(), read = readSource) {
+  return paths.flatMap((path) =>
+    read(path)
+      .split('\n')
+      .flatMap((line, row) => {
+        const switchOff = /\/[/*] ?(?:oxlint|eslint)-disable/.test(line);
+        return switchOff && !/ -- \S/.test(line.replace(/\*\/\s*$/, '')) ? [`${path}:${row + 1}`] : [];
+      }),
+  );
+}
+
 test('a logic file starts with a header', () => {
   assert.deepEqual(
     missingHeaders(),
@@ -138,34 +152,29 @@ test('compatibility code says when it can be removed', () => {
   );
 });
 
-test(
-  'a lint rule is switched off only with a reason',
-  { todo: 'red: a kept cast or ! says why, in its switch-off comment (Stage 5)' },
-  async () => {
-    const { switchOffsWithoutReason } = await import('./documentation.test.mjs');
-    const files = {
-      'src/domain/layout/bed.ts': [
-        '// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the row was checked on read',
-        'const bed = row as Bed;',
-        '// oxlint-disable-next-line typescript/no-non-null-assertion',
-        'const first = beds[0]!;',
-        'const last = beds.at(-1)!; // oxlint-disable-line typescript/no-non-null-assertion --',
-        '/* oxlint-disable no-magic-numbers */',
-        '/* eslint-disable no-console -- a script prints its result */',
-      ].join('\n'),
-    };
+test('a lint rule is switched off only with a reason', () => {
+  const files = {
+    'src/domain/layout/bed.ts': [
+      '// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the row was checked on read',
+      'const bed = row as Bed;',
+      '// oxlint-disable-next-line typescript/no-non-null-assertion',
+      'const first = beds[0]!;',
+      'const last = beds.at(-1)!; // oxlint-disable-line typescript/no-non-null-assertion --',
+      '/* oxlint-disable no-magic-numbers */',
+      '/* eslint-disable no-console -- a script prints its result */',
+    ].join('\n'),
+  };
 
-    assert.deepEqual(
-      switchOffsWithoutReason(Object.keys(files), (path) => files[path]),
-      ['src/domain/layout/bed.ts:3', 'src/domain/layout/bed.ts:5', 'src/domain/layout/bed.ts:6'],
-    );
-    assert.deepEqual(
-      switchOffsWithoutReason(),
-      [],
-      'Write the reason after two dashes: `// oxlint-disable-next-line rule -- reason`.',
-    );
-  },
-);
+  assert.deepEqual(
+    switchOffsWithoutReason(Object.keys(files), (path) => files[path]),
+    ['src/domain/layout/bed.ts:3', 'src/domain/layout/bed.ts:5', 'src/domain/layout/bed.ts:6'],
+  );
+  assert.deepEqual(
+    switchOffsWithoutReason(),
+    [],
+    'Write the reason after two dashes: `// oxlint-disable-next-line rule -- reason`.',
+  );
+});
 
 test('the checks catch a missing header, a dead reference and an open-ended deprecation', () => {
   const files = {

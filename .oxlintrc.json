@@ -72,6 +72,10 @@
         "import/no-default-export": "error",
         "oxc/no-barrel-file": "error",
         "no-console": "error",
+        // Counted, not errors yet: a cast the compiler cannot check, and a `!`. One that has to
+        // stay is switched off on its line with the reason.
+        "typescript/no-unsafe-type-assertion": "warn",
+        "typescript/no-non-null-assertion": "warn",
         "no-restricted-imports": [
           "error",
           { "patterns": [{ "group": ["../**"], "message": "Import across folders from the root: @/…" }] }

@@ -55,7 +55,8 @@ finds.
 
 To switch a rule off for one line, write the reason after two dashes:
 `// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
-comment that no longer silences anything is an error.
+comment that no longer silences anything is an error, and so is one with no
+reason. [`documentation.test.mjs`]
 
 ## Format
 
@@ -167,9 +168,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   A function that only reads a list takes it as `readonly Type[]`. A function
   that fills a value in step by step holds its own working copy as
   `Mutable<Type>` from `shared/types/mutable.ts`. [`read-only.test.mjs`]
-- No `any`. Narrow a value instead of casting it; an `as` or a `!` that has to
-  stay gets a comment with the reason. An assertion that changes nothing is
-  refused. [lint]
+- No `any`. Narrow a value instead of casting it. A cast the compiler cannot
+  check, or a `!`, that has to stay is switched off on its line, and the
+  switch-off comment is where the reason goes:
+  `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- reason`.
+  An assertion that changes nothing is refused. `as const` and `satisfies`
+  are not casts. [lint: `typescript/no-explicit-any`,
+  `typescript/no-unsafe-type-assertion`, `typescript/no-non-null-assertion`,
+  `typescript/no-unnecessary-type-assertion`; the two in the middle are
+  counted in `src` until Stage 6. `documentation.test.mjs` refuses a
+  switch-off with no reason]
 - A promise is awaited or handled. An `async` handler on a JSX attribute
   (`onClick`, `onSubmit`) is fine. [lint]
 - A `switch` over a set of values handles every value.
