@@ -20,7 +20,6 @@ import { buildModule, cleanupModules, loadModule, moduleDirectory } from '../sup
 after(cleanupModules);
 const client = resolve('src/shared/supabase/client');
 const probe = 'tests/support/fixtures/CompilerProbe.tsx';
-const red = { todo: 'red: the React Compiler and the test loader (Stage 5)' };
 
 function entry(name, specifier) {
   const folder = join(moduleDirectory, name);
@@ -56,7 +55,7 @@ test('a test can say where built code gets its Supabase client', async () => {
   assert.equal(built.getSupabaseClient(), globalThis.__loaderFixture);
 });
 
-test('the loader compiles a component, into the code vite.config.ts makes of it', red, async () => {
+test('the loader compiles a component, into the code vite.config.ts makes of it', async () => {
   const external = ['react', 'react-dom', 'react/jsx-runtime'];
   const fromLoader = readFileSync(await buildModule(probe, 'compiler-probe', { external }), 'utf8');
   assert.match(fromLoader, /from "react\/compiler-runtime"/, 'The loader does not run the React Compiler.');
@@ -75,7 +74,7 @@ test('the loader compiles a component, into the code vite.config.ts makes of it'
   assert.equal(fromLoader, fromConfig, 'The loader and vite.config.ts do not share one list of React plugins.');
 });
 
-test('a compiled file is read back while its text and the compiler are the same', red, async () => {
+test('a compiled file is read back while its text and the compiler are the same', async () => {
   const { cachedCompile } = await import('../support/compile-cache.mjs');
   const folder = join(moduleDirectory, 'compile-cache');
   let compiled = 0;

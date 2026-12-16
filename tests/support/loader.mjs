@@ -1,8 +1,9 @@
 /*
  * Builds a piece of the app with Vite and imports the result, so a test runs the
- * TypeScript sources the way the browser bundle does. Every test that needs app
- * code starts here: there is one build, and one place that decides what stands
- * in for the Supabase client.
+ * TypeScript sources the way the browser bundle does: with the React plugins of
+ * vite.config.ts, the React Compiler among them. Every test that needs app code
+ * starts here: there is one build, and one place that decides what stands in for
+ * the Supabase client.
  */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,6 +11,9 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { build } from 'vite';
+
+import { reactPlugins } from '../../vite.react.ts';
+import { cachedCompile } from './compile-cache.mjs';
 
 // Inside node_modules, so a built module finds the packages it leaves out of its bundle.
 mkdirSync('node_modules/.tmp', { recursive: true });
@@ -49,7 +53,8 @@ function standInForSupabase(name, client) {
  * Builds `entry` and returns the path of the built file. `name` names that file, so it is
  * unique within a test file.
  * - `external`: packages left out of the bundle, so the test and the built code share one copy
- *   (React, when the test renders).
+ *   (React, when the test renders). The runtime of the React Compiler is left out with React.
+ *   Bundled, it would look for a React of its own.
  * - `plugins`: Vite plugins of the test, usually to swap modules for stand-ins.
  * - `supabaseClient`: the expression the built code gets its Supabase client from. By default
  *   the client the test put in `globalThis.__mycoAuthClient`.
@@ -63,10 +68,15 @@ export async function buildModule(
     configFile: false,
     envFile: false,
     logLevel: 'silent',
-    plugins: [...plugins, standInForSupabase(name, supabaseClient)],
+    plugins: [...plugins, standInForSupabase(name, supabaseClient), ...reactPlugins(cachedCompile)],
     // The alias of vite.config.ts: `@/` is `src/`.
     resolve: { alias: { '@': resolve('src') } },
-    build: { write: false, minify: false, lib: { entry, formats: ['es'] }, rolldownOptions: { external } },
+    build: {
+      write: false,
+      minify: false,
+      lib: { entry, formats: ['es'] },
+      rolldownOptions: { external: external.includes('react') ? [...external, 'react/compiler-runtime'] : external },
+    },
   });
   const output = (Array.isArray(result) ? result[0] : result).output;
   const file = join(moduleDirectory, `${name}.mjs`);
