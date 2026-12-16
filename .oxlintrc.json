@@ -102,6 +102,12 @@
       "rules": { "max-lines-per-function": ["error", { "max": 150, "skipBlankLines": true, "skipComments": true }] }
     },
     {
+      // The longer limit is for the component or hook itself. A function inside one, or a plain
+      // function beside one, keeps the limit of any other function. Counted, not an error yet.
+      "files": ["src/**/*.tsx", "src/**/use[A-Z]*.ts"],
+      "rules": { "react-budgets/max-function-lines": ["warn", { "max": 50 }] }
+    },
+    {
       // Message catalogs and guide text are long lists, not logic.
       "files": ["src/**/*Messages.ts", "src/features/guide/utils/guideContent.*.ts"],
       "rules": { "max-lines": "off" }

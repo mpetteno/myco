@@ -320,53 +320,49 @@ test('a prop passed as an object built on the spot is counted', (t) => {
   ]);
 });
 
-test(
-  'only a component or a hook may be longer than a plain function',
-  { todo: 'red: 50 lines for a function inside a component or hook (Stage 5)' },
-  (t) => {
-    const statements = (count) => Array.from({ length: count }, (_, row) => `  const value${row} = ${row};`);
-    const reported = runBudgets(
-      t,
-      { 'react-budgets/max-function-lines': ['warn', { max: 50 }] },
-      {
-        'Panel.tsx': [
-          'export function Panel({ rows }) {',
-          '  function describe(row) {',
-          ...statements(52),
-          '    return row;',
-          '  }',
-          // 60 lines as written, 44 once the blank lines and the comments are left out.
-          '  const padded = () => {',
-          ...statements(42),
-          ...Array.from({ length: 8 }, () => ['', '    // A comment on a line of its own.']).flat(),
-          '  };',
-          '  return rows.map((row) => {',
-          ...statements(52),
-          '    return describe(row) + padded();',
-          '  });',
-          '}',
-          '',
-          'function total(value) {',
-          ...statements(52),
-          '  return value;',
-          '}',
-          '',
-          'export function usePanel() {',
-          ...statements(57),
-          '  return total(1);',
-          '}',
-          '',
-        ].join('\n'),
-      },
-    );
+test('only a component or a hook may be longer than a plain function', (t) => {
+  const statements = (count) => Array.from({ length: count }, (_, row) => `  const value${row} = ${row};`);
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-function-lines': ['warn', { max: 50 }] },
+    {
+      'Panel.tsx': [
+        'export function Panel({ rows }) {',
+        '  function describe(row) {',
+        ...statements(52),
+        '    return row;',
+        '  }',
+        // 60 lines as written, 44 once the blank lines and the comments are left out.
+        '  const padded = () => {',
+        ...statements(42),
+        ...Array.from({ length: 8 }, () => ['', '    // A comment on a line of its own.']).flat(),
+        '  };',
+        '  return rows.map((row) => {',
+        ...statements(52),
+        '    return describe(row) + padded();',
+        '  });',
+        '}',
+        '',
+        'function total(value) {',
+        ...statements(52),
+        '  return value;',
+        '}',
+        '',
+        'export function usePanel() {',
+        ...statements(57),
+        '  return total(1);',
+        '}',
+        '',
+      ].join('\n'),
+    },
+  );
 
-    assert.deepEqual(reported, [
-      "Panel.tsx: Function 'describe' has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.",
-      "Panel.tsx: Function 'total' has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.",
-      'Panel.tsx: This function has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.',
-    ]);
-  },
-);
+  assert.deepEqual(reported, [
+    "Panel.tsx: Function 'describe' has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.",
+    "Panel.tsx: Function 'total' has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.",
+    'Panel.tsx: This function has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.',
+  ]);
+});
 
 test('a component file exports one component named like the file, and keeps only small private helpers', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));

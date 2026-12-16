@@ -1,8 +1,9 @@
 /*
  * Oxlint plugin for the React rules that no built-in rule covers: how many
  * props a component takes (props-type.mjs reads them), which props are packed
- * into an object, how many useState calls a component or hook holds, and which
- * components may share a file. .oxlintrc.json sets each rule's level.
+ * into an object, how many useState calls a component or hook holds, how long
+ * a function beside or inside one may be, and which components may share a
+ * file. .oxlintrc.json sets each rule's level.
  * See docs/code-style.md, "React".
  */
 
@@ -11,6 +12,7 @@ import { countProps } from './props-type.mjs';
 const DEFAULT_MAX_PROPS = 8;
 const DEFAULT_MAX_USE_STATE = 6;
 const DEFAULT_MAX_HELPER_LINES = 30;
+const DEFAULT_MAX_FUNCTION_LINES = 50;
 
 const isComponentName = (name) => /^[A-Z]/.test(name ?? '');
 const isHookName = (name) => /^use[A-Z0-9]/.test(name ?? '');
@@ -112,6 +114,53 @@ const maxUseState = {
   },
 };
 
+// A component or a hook may be long, because its state and handlers live in it. A function inside
+// one, and a plain function beside one, is held to the length of any other function. Lines are
+// counted as the built-in max-lines-per-function counts them: no blank lines, no comment lines.
+const maxFunctionLines = {
+  meta: { type: 'suggestion', schema: optionsSchema },
+  create(context) {
+    const max = context.options[0]?.max ?? DEFAULT_MAX_FUNCTION_LINES;
+    const { text } = context.sourceCode;
+    let withoutComments = text;
+    for (const { start, end } of context.sourceCode.getAllComments()) {
+      const blank = text.slice(start, end).replaceAll(/[^\n]/g, ' ');
+      withoutComments = withoutComments.slice(0, start) + blank + withoutComments.slice(end);
+    }
+    let depth = 0;
+
+    function enter(node) {
+      const name = functionName(node);
+      const mayBeLong = depth === 0 && (isComponentName(name) || isHookName(name));
+      depth += 1;
+      if (mayBeLong) return;
+      const lines = withoutComments
+        .slice(node.start, node.end)
+        .split('\n')
+        .filter((line) => line.trim()).length;
+      if (lines <= max) return;
+      const subject = name ? `Function '${name}'` : 'This function';
+      context.report({
+        node: node.id ?? node,
+        message: `${subject} has ${lines} lines. Maximum allowed is ${max}: only a component or a hook may be longer.`,
+      });
+    }
+
+    function exit() {
+      depth -= 1;
+    }
+
+    return {
+      FunctionDeclaration: enter,
+      FunctionExpression: enter,
+      ArrowFunctionExpression: enter,
+      'FunctionDeclaration:exit': exit,
+      'FunctionExpression:exit': exit,
+      'ArrowFunctionExpression:exit': exit,
+    };
+  },
+};
+
 // The components declared at the top level of a file, exported or not.
 function topLevelComponents(program) {
   const components = [];
@@ -182,6 +231,7 @@ const plugin = {
   meta: { name: 'react-budgets' },
   rules: {
     'component-file': componentFile,
+    'max-function-lines': maxFunctionLines,
     'max-props': maxProps,
     'max-use-state': maxUseState,
     'no-object-literal-props': noObjectLiteralProps,

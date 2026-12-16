@@ -139,9 +139,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 
 - A function does one thing. The budgets are 50 lines for a function and 150
   for a component or a hook (`use….ts`), 300 lines for a file, four parameters and three levels of
-  nesting. Blank lines and comments are not counted. Message catalogs and the
-  guide's text have no file budget, and tests have none of these. [lint:
-  `max-lines-per-function`, `max-lines`, `max-params`, `max-depth`]
+  nesting. Blank lines and comments are not counted. The 150 are for the
+  component or hook itself: a function inside it, such as a handler or the
+  callback of a list, and a plain function beside it keep the 50. Message
+  catalogs and the guide's text have no file budget, and tests have none of
+  these. [lint: `max-lines-per-function`, `react-budgets/max-function-lines`,
+  `max-lines`, `max-params`, `max-depth`]
 - No ternary inside a ternary: return early, use a small component, or look
   the value up in a table. [lint: `no-nested-ternary`]
 - Name a flag where it is passed. A call with several arguments does not pass a
