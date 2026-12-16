@@ -350,3 +350,108 @@ test('a bed completion that no longer fits the recorded garden rolls back and le
   ]);
   await rejectsWith(plan(proposed, { garden: plot }), 'P4511');
 });
+
+// From here on every stored layout fails the layout check, so only a step that writes a layout runs it.
+async function refuseEveryLayout() {
+  await db.as();
+  await db.exec(`create or replace function private.valid_scene(scene jsonb) returns boolean
+    language sql immutable set search_path = '' as $$ select false $$`);
+  await user(owner);
+}
+
+const revise = (task, cancel = false) =>
+  row('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    garden,
+    task.id,
+    task.version,
+    crypto.randomUUID(),
+    today,
+    'Renamed',
+    '',
+    'Work',
+    JSON.stringify(checklist),
+    cancel,
+  ]);
+
+const setClosed = async (draft, closed) =>
+  row('select * from public.set_garden_draft_closed($1,$2,$3,$4)', [
+    garden,
+    draft.id,
+    (await row('select updated_at from public.garden_drafts where id=$1', [draft.id])).updated_at,
+    closed,
+  ]);
+
+test(
+  'an activity’s copy of the draft is checked when it is stored, not when the activity is revised or cancelled',
+  { todo: 'red: every update checks the copy again (Stage 4)' },
+  async () => {
+    const draft = await save(crypto.randomUUID()),
+      task = await plan(draft);
+    await refuseEveryLayout();
+    const revised = await revise(task);
+    assert.equal(revised.title, 'Renamed');
+    assert.equal((await revise(revised, true)).status, 'cancelled');
+  },
+);
+
+test(
+  'a draft’s layout is checked when it is saved, not when the draft is closed, reopened or deleted',
+  { todo: 'red: every update checks the document again (Stage 4)' },
+  async () => {
+    const draft = await save(crypto.randomUUID()),
+      done = await complete(await plan(draft));
+    await refuseEveryLayout();
+    assert.notEqual((await setClosed(draft, true)).closed_at, null);
+    assert.equal((await setClosed(draft, false)).closed_at, null);
+    // Deleting the draft clears its id on the activity and on the record it completed.
+    await db.query('select public.delete_garden_draft($1,$2,$3)', [garden, draft.id, draft.version]);
+    assert.equal(
+      (await row('select source_draft_id from public.garden_activities where id=$1', [done.id])).source_draft_id,
+      null,
+    );
+    assert.equal(
+      (await row('select source_draft_id from public.garden_records where id=$1', [done.completion_record_id]))
+        .source_draft_id,
+      null,
+    );
+  },
+);
+
+test(
+  'a record’s layout is checked when it is written, not when the record is deleted',
+  { todo: 'red: every update checks the layout again (Stage 4)' },
+  async () => {
+    const event = await record(await save(crypto.randomUUID()));
+    await refuseEveryLayout();
+    await db.query('select public.delete_garden_record($1,$2,$3,$4)', [
+      garden,
+      event.id,
+      event.version,
+      crypto.randomUUID(),
+    ]);
+    assert.notEqual(
+      (await row('select deleted_at from public.garden_records where id=$1', [event.id])).deleted_at,
+      null,
+    );
+  },
+);
+
+test('a bed record lists the bed’s name as recorded, and a correction that renames the bed renames it', async () => {
+  const event = await record(await save(crypto.randomUUID()), { bed: bed.id });
+  const listed = async () =>
+    (await row('select bed_name from public.garden_record_summaries where id=$1', [event.id])).bed_name;
+  assert.equal(await listed(), 'Herbs');
+  await row('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    garden,
+    event.id,
+    event.version,
+    crypto.randomUUID(),
+    '2026-11-24',
+    'Done',
+    '',
+    { ...doc, beds: [{ ...bed, name: 'Kitchen herbs' }] },
+    'bed',
+    bed.id,
+  ]);
+  assert.equal(await listed(), 'Kitchen herbs');
+});
