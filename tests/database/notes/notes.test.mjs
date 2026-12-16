@@ -120,6 +120,28 @@ test('garden notes allow shared editing, stable retries, and revision-checked re
   assert.equal(await note(id), undefined);
 });
 
+test(
+  'a note keeps its author and a version, and a repeated request must match it',
+  { todo: 'red: one retry rule (Stage 4)' },
+  async () => {
+    await db.as(owner);
+    const gardenId = await garden();
+    await share(gardenId);
+    const id = crypto.randomUUID();
+    const request = crypto.randomUUID();
+    const first = await save(gardenId, { id, request });
+    assert.equal(first.version, 1);
+    assert.equal(first.author_id, owner);
+    assert.equal(first.last_request_actor, owner);
+    assert.deepEqual(await save(gardenId, { id, request }), first);
+    await rejectsWith(save(gardenId, { id, request, body: 'Other words' }), '22023');
+    await db.as(editor);
+    await rejectsWith(save(gardenId, { id, request }), '22023');
+    const edited = await save(gardenId, { id, revision: 1, body: 'Editor observation' });
+    assert.deepEqual([edited.version, edited.author_id, edited.last_request_actor], [2, owner, editor]);
+  },
+);
+
 test('recorded beds, areas and compost bins are valid targets and notes survive removal', async () => {
   await db.as(owner);
   const gardenId = await garden();
