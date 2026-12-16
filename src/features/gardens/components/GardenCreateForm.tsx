@@ -7,6 +7,7 @@ import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
 import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -25,20 +26,20 @@ const blankFields = { name: '', width: '', length: '' };
 type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
 
 export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
-  // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
-  'use no memo';
   const { t } = useI18n();
   const [location, setLocation] = useState<GardenLocation>();
   const [{ name, width, length }, setFields] = useState(blankFields);
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
   const [discards, setDiscards] = useState(0);
-  const [pending, setPending] = useState(false);
+  const create = useSave<{ document: GardenDocument; id: string }, void>({
+    save: ({ document, id }) => onCreate(document, id),
+  });
+  const pending = create.pending;
   const [problems, setProblems] = useState<Problems>({});
   // Leaving the form with something typed, or closing the sheet it is in, asks first.
   const dirty = pending || !!(name || width || length || location);
   const leave = useFormLeave({ dirty, pending, submit, discard });
   const { form, refuse } = useInvalidFocus(leave);
-  const busy = useRef(false);
   // One id for every press until a garden is made, so a retry after a lost answer cannot make a second one.
   const gardenId = useRef(crypto.randomUUID());
   // The fields of the first failed press, and the edited fields already warned about: a lost answer
@@ -55,7 +56,6 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
     event.preventDefault();
-    if (busy.current) return false;
     const widthCm = parseDimensionCm(width),
       lengthCm = parseDimensionCm(length);
     if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {
@@ -75,22 +75,18 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       setProblems({ form: t('workspace.gardenMayExist') });
       return false;
     }
-    busy.current = true;
-    setPending(true);
-    setProblems({});
-    try {
-      await onCreate(document, gardenId.current);
+    if (!pending) setProblems({});
+    const outcome = await create.run({ document, id: gardenId.current });
+    if (outcome.status === 'saved') {
       gardenId.current = crypto.randomUUID();
       failedFields.current = warnedFields.current = undefined;
       return true;
-    } catch (problem) {
-      failedFields.current ??= fields;
-      setProblems({ form: errorText(problem, t) });
-      return false;
-    } finally {
-      busy.current = false;
-      setPending(false);
     }
+    if (outcome.status === 'failed') {
+      if (failedFields.current === undefined) failedFields.current = fields;
+      setProblems({ form: errorText(outcome.failure, t) });
+    }
+    return false;
   }
 
   return (
@@ -137,8 +133,8 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
         <ErrorText role="alert">{problems.form}</ErrorText>
-        <Button type="submit" disabled={pending}>
-          {pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}
+        <Button type="submit" busy={pending} busyLabel={t('workspace.creatingGarden')}>
+          {t('workspace.createGarden')}
         </Button>
       </div>
     </form>

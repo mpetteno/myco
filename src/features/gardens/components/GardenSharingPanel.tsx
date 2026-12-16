@@ -1,53 +1,53 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { shareGarden, unshareGarden } from '@/features/gardens/api/sharingRepository';
 import { useGardenMembers } from '@/features/gardens/hooks/useGardenMembers';
 import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 type GardenSharingPanelProps = { gardenId: string; isOwner: boolean };
 
+// A change to who may edit: an editor added by email, or one removed.
+type AccessChange = { readonly email: string } | { readonly userId: string };
+
 export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProps) {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
   const list = useGardenMembers(gardenId, isOwner);
   const [email, setEmail] = useState('');
-  const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
-  const busy = useRef(false);
   const { members, loading, loaded, error } = list;
+  // The change, then the list read again: both are part of the save, so a failed read shows too.
+  const access = useSave<AccessChange, void>({
+    save: async (wanted) => {
+      if ('email' in wanted) {
+        await shareGarden(gardenId, wanted.email);
+        setEmail('');
+      } else await unshareGarden(gardenId, wanted.userId);
+      setMessage(t('email' in wanted ? 'editor.editorAdded' : 'editor.accessRemoved'));
+      await list.reload();
+    },
+  });
+  const pending = access.pending;
 
-  async function change(action: () => Promise<void>, success: string) {
-    if (busy.current) return;
-    busy.current = true;
-    setPending(true);
+  async function change(wanted: AccessChange) {
+    if (pending) return;
     list.clearError();
     setMessage('');
-    try {
-      await action();
-      setMessage(success);
-      await list.reload();
-    } catch (problem) {
-      list.showError(problem);
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
+    const outcome = await access.run(wanted);
+    if (outcome.status === 'failed') list.showError(outcome.failure);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void change(async () => {
-      await shareGarden(gardenId, email);
-      setEmail('');
-    }, t('editor.editorAdded'));
+    void change({ email });
   }
 
   if (!isOwner)
@@ -75,8 +75,8 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
           onChange={(event) => setEmail(event.target.value)}
         />
         <Hint>{t('editor.confirmedAccount')}</Hint>
-        <Button type="submit" disabled={pending || loading || !loaded}>
-          {pending ? t('editor.updating') : t('editor.addEditor')}
+        <Button type="submit" disabled={loading || !loaded} busy={pending} busyLabel={t('editor.updating')}>
+          {t('editor.addEditor')}
         </Button>
       </form>
       <SuccessText role="status">{message}</SuccessText>
@@ -86,11 +86,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
           {t('editor.refreshAccess')}
         </Button>
       )}
-      {loading && (
-        <p role="status" className="text-sm">
-          {t('editor.loadingEditors')}
-        </p>
-      )}
+      {loading && <StatusText>{t('editor.loadingEditors')}</StatusText>}
       {loaded && (
         <>
           <h3 className="font-medium">{t('editor.editors', { count: members.length })}</h3>
@@ -106,7 +102,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
                   <Button
                     variant="secondary"
                     disabled={pending}
-                    onClick={() => void change(() => unshareGarden(gardenId, member.userId), t('editor.accessRemoved'))}
+                    onClick={() => void change({ userId: member.userId })}
                     aria-label={t('editor.removeAccess', { email: member.email })}
                   >
                     {t('editor.remove')}

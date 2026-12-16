@@ -196,41 +196,33 @@ async function openPhoneSettings(t, section) {
   await click(section);
 }
 
-test(
-  'on a phone, Rename garden with a changed name asks before its sheet closes or returns to the menu',
-  { todo: 'red: Garden settings does not ask yet (Stage 5)' },
-  async (t) => {
-    await openPhoneSettings(t, 'Rename garden');
-    const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
-    await change(name(), 'Orchard');
-    await escape();
-    assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
-    await click('Stay');
-    assert.equal(name().value, 'Orchard');
-    await click('Back to garden settings');
-    assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
-    await click('Discard and leave');
-    assert.deepEqual(openDialogs(), ['Garden settings']);
-    await click('Rename garden');
-    assert.equal(name().value, garden.name);
-    await escape();
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+test('on a phone, Rename garden with a changed name asks before its sheet closes or returns to the menu', async (t) => {
+  await openPhoneSettings(t, 'Rename garden');
+  const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
+  await change(name(), 'Orchard');
+  await escape();
+  assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
+  await click('Stay');
+  assert.equal(name().value, 'Orchard');
+  await click('Back to garden settings');
+  assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
+  await click('Discard and leave');
+  assert.deepEqual(openDialogs(), ['Garden settings']);
+  await click('Rename garden');
+  assert.equal(name().value, garden.name);
+  await escape();
+  assert.deepEqual(openDialogs(), []);
+});
 
-test(
-  'on a phone, Garden location with another region asks before its sheet closes',
-  { todo: 'red: Garden settings does not ask yet (Stage 5)' },
-  async (t) => {
-    await openPhoneSettings(t, 'Garden location');
-    const region = () => document.querySelector('dialog[open] select[id$="garden-location-region"]');
-    await change(region(), 'IT-25');
-    await escape();
-    assert.deepEqual(openDialogs(), ['Garden location', prompt]);
-    await click('Discard and leave');
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+test('on a phone, Garden location with another region asks before its sheet closes', async (t) => {
+  await openPhoneSettings(t, 'Garden location');
+  const region = () => document.querySelector('dialog[open] select[id$="garden-location-region"]');
+  await change(region(), 'IT-25');
+  await escape();
+  assert.deepEqual(openDialogs(), ['Garden location', prompt]);
+  await click('Discard and leave');
+  assert.deepEqual(openDialogs(), []);
+});
 
 test('on a computer, the Garden settings panel leaves a changed name without asking', async () => {
   await open();

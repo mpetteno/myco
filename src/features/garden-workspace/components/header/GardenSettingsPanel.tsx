@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useSettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
 import type {
@@ -14,10 +14,12 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
+import type { SheetBody } from '@/shared/ui/Sheet';
 
 import { GardenSettingsMenu } from './GardenSettingsMenu';
 import { GardenSettingsSection } from './GardenSettingsSection';
@@ -47,10 +49,26 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
   const [section, setSection] = useState<SettingsSection>('menu');
   const [name, setName] = useState(settings?.garden.name ?? '');
   const saving = useSettingsSave({ settings, onClose, onPendingChange });
-  const { pending, error, setError } = saving;
+  const { pending, error, clearError } = saving;
+  // On a phone the panel is a sheet, which asks before a changed form is left.
+  const sheet = !!phone || phoneLayout;
+  const navigation = useWorkspaceNavigation();
+  const forms = useRef<HTMLDivElement>(null);
+  const body: SheetBody = { ref: forms };
 
   function close() {
     if (!pending) onClose();
+  }
+
+  function showMenu() {
+    clearError();
+    setSection('menu');
+  }
+
+  // Back to the menu leaves the form of a section, so in a sheet it asks as closing the sheet does.
+  function back() {
+    if (sheet && navigation) navigation.request(showMenu, forms.current);
+    else showMenu();
   }
 
   const garden = settings?.garden;
@@ -74,21 +92,14 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
       )}
       {section !== 'menu' && (
         <>
-          {!asking && (
-            <SettingsBack
-              disabled={pending}
-              onBack={() => {
-                setError('');
-                setSection('menu');
-              }}
-            />
-          )}
+          {!asking && <SettingsBack disabled={pending} onBack={back} />}
           <GardenSettingsSection
             section={section}
             settings={settings}
             size={size}
             name={{ value: name, onChange: setName }}
             saving={saving}
+            sheet={sheet}
             onMenu={() => setSection('menu')}
             onClose={onClose}
           />
@@ -96,7 +107,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
       )}
     </>
   );
-  if (phone || phoneLayout)
+  if (sheet)
     return (
       <Sheet
         title={t(sectionTitles[page])}
@@ -107,6 +118,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
           backLabel: t(settingsBackLabel({ phone: !!phone, resizable: !!size })),
         }}
         focus={{ key: page }}
+        body={body}
       >
         {content}
       </Sheet>

@@ -1,4 +1,3 @@
-import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { SettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
 import type {
   GardenSettingsOptions,
@@ -11,23 +10,23 @@ import { GardenLocationForm } from '@/features/gardens/components/GardenLocation
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 import { LeaveGardenDialog } from '@/features/gardens/components/LeaveGardenDialog';
 import { GardenDimensionsForm } from '@/features/layout-editor/garden/components/GardenDimensionsForm';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
-import { TextField } from '@/shared/ui/TextField';
+
+import { GardenNameForm } from './GardenNameForm';
+import type { TypedGardenName } from './GardenNameForm';
 
 type Props = {
   section: Exclude<SettingsSection, 'menu'>;
   settings: GardenSettingsOptions | undefined;
   size: SettingsSize | undefined;
-  /** The name typed in the rename form. */
-  name: { readonly value: string; readonly onChange: (name: string) => void };
+  name: TypedGardenName;
   saving: SettingsSave;
+  /** The panel is a sheet: leaving a changed form asks first. */
+  sheet: boolean;
   onMenu: () => void;
   onClose: () => void;
 };
 
-export function GardenSettingsSection({ section, settings, size, name, saving, onMenu, onClose }: Props) {
-  const { t } = useI18n();
+export function GardenSettingsSection({ section, settings, size, name, saving, sheet, onMenu, onClose }: Props) {
   const { pending, save, changePending, closeIfOpen } = saving;
   const garden = settings?.garden;
   const isOwner = !!garden && garden.ownerId === settings.userId;
@@ -37,32 +36,21 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
         <GardenDimensionsForm dimensions={size.dimensions} onApply={size.onApply} onApplied={onClose} />
       )}
       {section === 'name' && garden && (
-        <form
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save(() => saveGardenName(garden, name.value));
-          }}
-        >
-          <TextField
-            id="garden-identity-name"
-            label={t('workspace.identityName')}
-            required
-            maxLength={MAX_NAME_LENGTH}
-            value={name.value}
-            disabled={pending}
-            onChange={(event) => name.onChange(event.target.value)}
-          />
-          <div data-phone-form-actions>
-            <Button disabled={pending}>{t('catalogue.save')}</Button>
-          </div>
-        </form>
+        <GardenNameForm
+          name={name}
+          saved={garden.name}
+          pending={pending}
+          guarded={sheet}
+          onSave={() => save(() => saveGardenName(garden, name.value))}
+        />
       )}
       {section === 'location' && garden && (
         <div inert={pending}>
           <GardenLocationForm
             initial={garden.location}
-            onSave={(location) => void save(() => saveGardenLocation(garden, location))}
+            pending={pending}
+            guarded={sheet}
+            onSave={(location) => save(() => saveGardenLocation(garden, location))}
           />
         </div>
       )}
