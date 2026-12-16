@@ -519,8 +519,9 @@ begin
     raise exception 'Open the current garden before recording a fill level' using errcode='40001';
   end if;
   layout := private.seen_record(garden, p_seen_record_id, p_seen_record_version, today);
+  -- The record is the one the user saw, so a composter missing from it is a bad request.
   if not exists(select 1 from jsonb_array_elements(layout.scene->'composters') bin where bin->>'id'=p_composter_id::text) then
-    raise exception 'Recorded layout changed; refresh the garden' using errcode='40001';
+    raise exception 'Choose a composter in the recorded garden' using errcode='22023';
   end if;
   select * into reading from public.garden_composter_readings
     where garden_id=garden.id and composter_id=p_composter_id order by reading_order desc limit 1;
