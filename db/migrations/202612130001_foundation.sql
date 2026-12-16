@@ -35,3 +35,21 @@ create function private.request_hash(p_payload jsonb) returns text
 language sql immutable set search_path = '' as $$
   select encode(sha256(convert_to(p_payload::text, 'UTF8')), 'hex')
 $$;
+
+-- Whether a request repeats the one a row last took. The row keeps the id,
+-- member and fingerprint of that request: all three the same make a retry, to
+-- be answered with the first result. The same id from another member, or with
+-- other content, is refused (22023). Any other id is a new request; if someone
+-- changed the row since, the caller's version check answers 40001.
+create function private.replayed(
+  p_request_id uuid, p_hash text, p_last_request_id uuid, p_last_request_actor uuid, p_last_request_hash text
+) returns boolean
+language plpgsql stable set search_path = '' as $$
+begin
+  if p_request_id is null or p_request_id is distinct from p_last_request_id then return false; end if;
+  if p_last_request_actor is distinct from (select auth.uid()) or p_last_request_hash is distinct from p_hash then
+    raise exception 'This request was already used' using errcode = '22023';
+  end if;
+  return true;
+end;
+$$;

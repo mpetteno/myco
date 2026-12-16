@@ -87,9 +87,9 @@ begin
   select * into activity from public.garden_activities where id = p_request_id for update;
   if found then
     if activity.garden_id <> garden.id then raise exception 'Activity unavailable' using errcode = '42501'; end if;
-    if activity.last_request_id = p_request_id and activity.last_request_actor = (select auth.uid())
-      and activity.last_request_hash = hash then return activity; end if;
-    raise exception 'Request already used' using errcode = '22023';
+    if private.replayed(p_request_id, hash, activity.last_request_id, activity.last_request_actor,
+      activity.last_request_hash) then return activity; end if;
+    raise exception 'Activity changed' using errcode = '40001';
   end if;
   -- The crop as it was last sown, for the event's plant snapshot.
   select change->'plant' into plant from public.garden_seedbed_events e

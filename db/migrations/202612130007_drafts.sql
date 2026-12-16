@@ -110,10 +110,8 @@ begin
   select * into existing from public.garden_drafts where id = p_draft_id for update;
   if found then
     if existing.garden_id <> garden.id then raise exception 'Draft unavailable' using errcode = '42501'; end if;
-    if existing.last_request_id = p_request_id and existing.last_request_actor = (select auth.uid()) then
-      if existing.last_request_hash = request_hash then return existing; end if;
-      raise exception 'Request already used' using errcode = '22023';
-    end if;
+    if private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+      existing.last_request_hash) then return existing; end if;
     if p_expected_version is null or existing.version <> p_expected_version then
       raise exception 'Draft changed; reload before saving' using errcode = '40001';
     end if;

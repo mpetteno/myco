@@ -159,11 +159,11 @@ test('retrying a committed request returns the original record without duplicate
   assert.equal(replay.source_draft_version, 1);
   assert.equal(replay.scene.beds[0].xCm, 0);
   assert.equal((await db.query('select count(*) from public.garden_records')).rows[0].count, 2);
-  await rejectsWith(record(firstId, firstDraft, '2026-02-10', 'Different request'), '40001');
-  await rejectsWith(record(firstId, movedDraft, '2026-02-10', 'Prepared beds', 'First layout'), '40001');
+  await rejectsWith(record(firstId, firstDraft, '2026-02-10', 'Different request'), '22023');
+  await rejectsWith(record(firstId, movedDraft, '2026-02-10', 'Prepared beds', 'First layout'), '22023');
   // Another member cannot take over the request.
   await db.as(editor);
-  await rejectsWith(record(firstId, firstDraft, '2026-02-10', 'Prepared beds', 'First layout'), '40001');
+  await rejectsWith(record(firstId, firstDraft, '2026-02-10', 'Prepared beds', 'First layout'), '22023');
 });
 
 test('outsiders, anonymous users and revoked members cannot read or append garden history', async () => {

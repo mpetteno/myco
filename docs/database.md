@@ -160,11 +160,15 @@ nothing otherwise.
 
 ### Safe retries and conflicts
 
-Writes that the app may send twice carry a request id. The row keeps the id and
-a hash of the request, so sending the same request again returns the first
-result, and reusing the id for a different request is refused. Writes to an
-existing row also carry the version the user saw; a stale version fails with
-`40001` and the app asks the user to review. Writes made on top of the garden as
+Writes that the app may send twice carry a request id. The row keeps the id, the
+member who sent it and a hash of the request (a scheduling request keeps them in
+its receipt), and `private.replayed` applies one rule to every such write: the
+same id from the same member with the same content returns the first result,
+and the same id with other content, or from another member, is refused with
+`22023`. Writes to an existing row also carry the version the user saw; a stale
+version fails with `40001` and the app asks the user to review. A late retry,
+after someone else changed the row, gets `40001` the same way, because the row
+remembers only its last request. Writes made on top of the garden as
 recorded (a plant outcome, composters, a fill reading, and scheduling or
 recording work from a draft) name the record the user saw, and
 `private.seen_record` refuses them with `40001` when the latest record up to

@@ -361,7 +361,7 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
   assert.equal(harvested.plant_outcome.groups[0].weightGrams, 350);
   assert.equal(harvested.plant_outcome.groups[0].plant.id, 'crop-a');
   assert.equal((await record(initial, ['0:0:0'], 'harvested', 350, 'crop-a', harvestRequest)).id, harvested.id);
-  await rejectsWith(record(initial, ['0:0:0'], 'harvested', 351, 'crop-a', harvestRequest), '40001');
+  await rejectsWith(record(initial, ['0:0:0'], 'harvested', 351, 'crop-a', harvestRequest), '22023');
   await rejectsWith(record(initial, ['1:1:0'], 'dead', null, 'crop-b'), '40001');
   await rejectsWith(record(harvested, ['0:0:0'], 'dead', null, 'crop-a'), '22023');
 
@@ -426,7 +426,7 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
   assert.equal(picked.notes, 'Before rain');
   assert.deepEqual(picked.scene, document);
   assert.equal((await record(initial, groups, 'picked', yesterday, request)).id, picked.id);
-  await rejectsWith(record(initial, groups, 'picked', yesterday, request, 'Different comment'), '40001');
+  await rejectsWith(record(initial, groups, 'picked', yesterday, request, 'Different comment'), '22023');
   await rejectsWith(record(initial, groups, 'harvested'), '40001');
 
   const harvested = await record(picked, groups, 'harvested');

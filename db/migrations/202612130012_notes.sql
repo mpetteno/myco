@@ -13,10 +13,13 @@ create table public.garden_notes (
   body text not null check (body ~ '[^[:space:]]' and char_length(body) <= 5000),
   category text check (category in ('observation', 'pest', 'growth', 'harvest', 'maintenance')),
   photo_path text unique references public.photo_uploads(path),
-  revision integer not null default 1,
+  version bigint not null default 1 check (version > 0),
+  author_id uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   last_request_id uuid not null,
+  last_request_actor uuid references auth.users(id) on delete set null,
+  last_request_hash text not null,
   constraint garden_notes_target_shape check (coalesce(case
     when target_kind in ('garden', 'seedbed') then target_id is null and bed_id is null and target_label is null
     when target_kind in ('bed', 'composter', 'seedbed_crop') then target_id <> '' and bed_id is null
@@ -78,13 +81,14 @@ create policy note_photo_read on storage.objects for select to authenticated
 -- Adds or changes a note. The target must exist in the garden as recorded
 -- today; a note whose target has since gone can still be edited, but not moved.
 create function public.save_garden_note(
-  p_garden_id uuid, p_id uuid, p_expected_revision integer, p_request_id uuid,
+  p_garden_id uuid, p_id uuid, p_expected_version bigint, p_request_id uuid,
   p_target_kind text, p_target_id text, p_bed_id text, p_target_label text,
   p_observed_on date, p_time_zone text, p_body text, p_category text, p_photo_path text
 ) returns public.garden_notes
 language plpgsql security definer set search_path = '' as $$
 declare
   note public.garden_notes;
+  request_hash text;
   scene jsonb;
   bed jsonb;
   target_found boolean;
@@ -93,16 +97,19 @@ declare
 begin
   perform private.lock_garden(p_garden_id);
   select * into note from public.garden_notes where id = p_id and garden_id = p_garden_id;
-  if note.last_request_id = p_request_id then return note; end if;
-  if note.revision is distinct from p_expected_revision then
-    raise exception 'Note revision changed' using errcode = '40001';
+  request_hash := private.request_hash(jsonb_build_array(p_target_kind, p_target_id, p_bed_id, p_target_label,
+    p_observed_on, btrim(p_body), p_category, p_photo_path));
+  if private.replayed(p_request_id, request_hash, note.last_request_id, note.last_request_actor,
+    note.last_request_hash) then return note; end if;
+  if note.version is distinct from p_expected_version then
+    raise exception 'Note changed' using errcode = '40001';
   end if;
   if p_request_id is null or p_observed_on is null
     or p_observed_on not between date '0001-01-01' and date '9999-12-31' then
     raise exception 'Invalid observation date or request' using errcode = '22023';
   end if;
   perform private.check_not_future(p_observed_on, p_time_zone);
-  today := (now() at time zone p_time_zone)::date;
+  today := private.today_in(p_time_zone);
 
   target_changed := note.id is null or (note.target_kind, note.target_id, note.bed_id)
     is distinct from (p_target_kind, p_target_id, p_bed_id);
@@ -138,29 +145,31 @@ begin
 
   if note.id is null then
     insert into public.garden_notes(id, garden_id, target_kind, target_id, bed_id, target_label,
-      observed_on, body, category, photo_path, last_request_id)
+      observed_on, body, category, photo_path, author_id, last_request_id, last_request_actor, last_request_hash)
     values (p_id, p_garden_id, p_target_kind, p_target_id, p_bed_id, p_target_label,
-      p_observed_on, btrim(p_body), p_category, p_photo_path, p_request_id)
+      p_observed_on, btrim(p_body), p_category, p_photo_path, (select auth.uid()), p_request_id, (select auth.uid()),
+      request_hash)
     returning * into note;
   else
     update public.garden_notes set target_kind = p_target_kind, target_id = p_target_id, bed_id = p_bed_id,
       target_label = p_target_label, observed_on = p_observed_on, body = btrim(p_body), category = p_category,
-      photo_path = p_photo_path, revision = revision + 1, updated_at = now(), last_request_id = p_request_id
+      photo_path = p_photo_path, version = version + 1, updated_at = now(), last_request_id = p_request_id,
+      last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = p_id returning * into note;
   end if;
   return note;
 end;
 $$;
 
-create function public.delete_garden_note(p_garden_id uuid, p_id uuid, p_expected_revision integer) returns void
+create function public.delete_garden_note(p_garden_id uuid, p_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
-declare current_revision integer;
+declare current_version bigint;
 begin
   perform private.lock_garden(p_garden_id);
-  select revision into current_revision from public.garden_notes where garden_id = p_garden_id and id = p_id;
+  select version into current_version from public.garden_notes where garden_id = p_garden_id and id = p_id;
   if not found then return; end if;
-  if current_revision is distinct from p_expected_revision then
-    raise exception 'Note revision changed' using errcode = '40001';
+  if current_version is distinct from p_expected_version then
+    raise exception 'Note changed' using errcode = '40001';
   end if;
   delete from public.garden_notes where id = p_id;
 end;
@@ -168,6 +177,6 @@ $$;
 
 grant execute on function
   public.stage_note_photo(uuid, uuid),
-  public.save_garden_note(uuid, uuid, integer, uuid, text, text, text, text, date, text, text, text, text),
-  public.delete_garden_note(uuid, uuid, integer)
+  public.save_garden_note(uuid, uuid, bigint, uuid, text, text, text, text, date, text, text, text, text),
+  public.delete_garden_note(uuid, uuid, bigint)
 to authenticated;

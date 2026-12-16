@@ -35,10 +35,10 @@ type Cursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
 const newestFirst = (a: Cursor, b: Cursor) =>
   b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 
-export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedRevision, requestId) => {
+export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedVersion, requestId) => {
   const data = fixture();
-  logTo('noteWrites', clone({ gardenId, note, expectedRevision, requestId }));
-  const saved = { ...clone(note), revision: (expectedRevision ?? 0) + 1, createdAt: new Date().toISOString() } as Note;
+  logTo('noteWrites', clone({ gardenId, note, expectedVersion, requestId }));
+  const saved = { ...clone(note), version: (expectedVersion ?? 0) + 1, createdAt: new Date().toISOString() } as Note;
   data.notes = [saved, ...(data.notes ?? []).filter((item) => item.id !== note.id)];
 };
 

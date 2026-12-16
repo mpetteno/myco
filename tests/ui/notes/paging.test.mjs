@@ -11,7 +11,7 @@ import { change, click, currentForm, emulatePhone, open, submit } from '../../su
 // Five notes, one a day, newest last.
 const notes = [1, 2, 3, 4, 5].map((day) => ({
   id: `note-${day}`,
-  revision: 1,
+  version: 1,
   target: { kind: 'garden' },
   date: `2026-03-0${day}`,
   createdAt: `2026-03-0${day}T08:00:00.000Z`,

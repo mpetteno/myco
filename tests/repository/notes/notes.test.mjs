@@ -10,7 +10,7 @@ after(cleanupModules);
 
 const row = (index, values = {}) => ({
   id: `note-${String(index).padStart(2, '0')}`,
-  revision: 1,
+  version: 1,
   target_kind: 'garden',
   target_id: null,
   bed_id: null,

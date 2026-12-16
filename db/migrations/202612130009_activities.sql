@@ -556,10 +556,7 @@ begin
   end if;
   hash := private.request_hash(jsonb_build_array('schedule', p_draft_id, p_version, p_base_id, p_base_version, p_rows));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
-  if found then
-    if receipt.actor_id is distinct from (select auth.uid()) or receipt.request_hash <> hash then
-      raise exception 'Request already used' using errcode = '22023';
-    end if;
+  if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     ids := receipt.activity_ids;
   else
     ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_base_id,
@@ -595,10 +592,8 @@ begin
     btrim(p_work_recap), p_work_items, p_cancel));
   select * into existing from public.garden_activities where id = p_activity_id and garden_id = garden.id for update;
   if not found then raise exception 'Activity unavailable' using errcode = '42501'; end if;
-  if existing.last_request_id = p_request_id and existing.last_request_actor = (select auth.uid()) then
-    if existing.last_request_hash = hash then return existing; end if;
-    raise exception 'Request already used' using errcode = '22023';
-  end if;
+  if private.replayed(p_request_id, hash, existing.last_request_id, existing.last_request_actor,
+    existing.last_request_hash) then return existing; end if;
   if existing.version <> p_expected_version or existing.status <> 'planned' then
     raise exception 'Activity changed; review again' using errcode = '40001';
   end if;
@@ -632,9 +627,8 @@ begin
     raise exception 'Review the scheduled transplant' using errcode='P4525';
   end if;
   hash := private.request_hash(jsonb_build_array('revise-transplant',p_planned_date,p_batch));
-  if activity.last_request_id=p_request_id and activity.last_request_actor=(select auth.uid()) then
-    if activity.last_request_hash=hash and activity.status='planned' then return activity; end if;
-    raise exception 'Request already used' using errcode='22023';
+  if private.replayed(p_request_id,hash,activity.last_request_id,activity.last_request_actor,activity.last_request_hash) then
+    return activity;
   end if;
   if activity.status<>'planned' or activity.version<>p_expected_version then
     raise exception 'Activity changed; review again' using errcode='40001';

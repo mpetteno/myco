@@ -35,6 +35,7 @@ create table public.garden_records (
   deleted_at timestamptz,
   deleted_by uuid references auth.users(id) on delete set null,
   last_request_id uuid,
+  last_request_actor uuid references auth.users(id) on delete set null,
   last_request_hash text,
   constraint garden_records_scope check ((kind = 'layout') = (bed_id is null))
 );
@@ -66,7 +67,9 @@ create table public.garden_composter_readings (
   reading_order bigint generated always as identity,
   percent smallint not null check (percent in (0, 20, 40, 60, 80, 100)),
   recorded_at timestamptz not null default clock_timestamp(),
-  actor_id uuid references auth.users(id) on delete set null
+  -- Who recorded the reading; its id is the request that did, with this fingerprint.
+  actor_id uuid references auth.users(id) on delete set null,
+  request_hash text not null
 );
 create index garden_composter_readings_lookup_idx
   on public.garden_composter_readings(garden_id, composter_id, reading_order desc);
@@ -183,7 +186,7 @@ create function public.record_garden_draft(
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; existing public.garden_records; result public.garden_records;
-  document jsonb; recorded_bins jsonb;
+  document jsonb; recorded_bins jsonb; request_hash text;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_request_id is null or p_draft_version is null or p_draft_version < 1
@@ -192,14 +195,14 @@ begin
     or (p_bed_id is not null and length(btrim(p_bed_id)) not between 1 and 128) then
     raise exception 'Check the recorded draft details' using errcode = '22023';
   end if;
+  request_hash := private.request_hash(jsonb_build_array('record-draft', p_draft_id, p_draft_version, p_date,
+    btrim(p_title), btrim(coalesce(p_notes, '')), p_bed_id));
   select * into existing from public.garden_records where id = p_record_id for update;
   if found then
     if existing.garden_id <> garden.id then raise exception 'Record unavailable' using errcode = '42501'; end if;
-    if existing.deleted_at is null and existing.actor_id = (select auth.uid()) and existing.last_request_id = p_request_id
-      and existing.record_date = p_date and existing.title = btrim(p_title) and existing.notes = btrim(coalesce(p_notes, ''))
-      and existing.bed_id is not distinct from p_bed_id and existing.source_draft_id is not distinct from p_draft_id
-      and existing.source_draft_version = p_draft_version then return existing; end if;
-    raise exception 'Record changed or request already used' using errcode = '40001';
+    if private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+      existing.last_request_hash) then return existing; end if;
+    raise exception 'Record changed' using errcode = '40001';
   end if;
   perform private.check_not_future(p_date, p_time_zone);
   document := private.draft_scene(garden, p_draft_id, p_draft_version);
@@ -214,10 +217,11 @@ begin
     raise exception 'Choose a bed in this draft' using errcode = '22023';
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
-    last_request_id, source_draft_id, source_draft_version)
+    last_request_id, last_request_actor, last_request_hash, source_draft_id, source_draft_version)
   values (p_record_id, garden.id, p_date, btrim(p_title), btrim(coalesce(p_notes, '')),
     private.record_scene(garden.id, p_date, document, p_bed_id), (select auth.uid()),
-    case when p_bed_id is null then 'layout' else 'bed' end, p_bed_id, p_request_id, p_draft_id, p_draft_version)
+    case when p_bed_id is null then 'layout' else 'bed' end, p_bed_id, p_request_id, (select auth.uid()), request_hash,
+    p_draft_id, p_draft_version)
   returning * into result;
   return result;
 end;
@@ -251,10 +255,8 @@ begin
   if found then
     if existing.garden_id <> garden.id then raise exception 'Record is unavailable' using errcode = '42501'; end if;
     if existing.deleted_at is not null then raise exception 'Record is unavailable' using errcode = 'P0002'; end if;
-    if existing.last_request_id = p_request_id then
-      if existing.last_request_hash = request_hash then return existing; end if;
-      raise exception 'This request was already used' using errcode = '22023';
-    end if;
+    if private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+      existing.last_request_hash) then return existing; end if;
     if p_record_version is null or existing.version <> p_record_version then
       raise exception 'Record changed' using errcode = '40001';
     end if;
@@ -276,15 +278,15 @@ begin
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
       updated_at = clock_timestamp(), updated_by = (select auth.uid()),
-      last_request_id = p_request_id, last_request_hash = request_hash
+      last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
   else
     if p_record_version is not null then raise exception 'Record is unavailable' using errcode = 'P0002'; end if;
     insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
-      last_request_id, last_request_hash)
+      last_request_id, last_request_actor, last_request_hash)
     values (p_record_id, garden.id, p_record_date, btrim(p_title), btrim(coalesce(p_notes, '')),
       private.record_scene(garden.id, p_record_date, p_document, p_bed_id), (select auth.uid()), p_kind, p_bed_id,
-      p_request_id, request_hash)
+      p_request_id, (select auth.uid()), request_hash)
     returning * into result;
   end if;
   return result;
@@ -296,24 +298,24 @@ create function public.delete_garden_record(
 ) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  garden public.gardens; existing public.garden_records;
+  garden public.gardens; existing public.garden_records; request_hash text;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_request_id is null or p_record_version is null or p_record_version < 1 then
     raise exception 'Check the deletion request' using errcode = '22023';
   end if;
+  request_hash := private.request_hash(jsonb_build_array('delete', p_record_version));
   select * into existing from public.garden_records where id = p_record_id and garden_id = garden.id for update;
   if not found then raise exception 'Record is unavailable' using errcode = 'P0002'; end if;
-  if existing.deleted_at is not null then
-    if existing.last_request_id = p_request_id then return; end if;
-    raise exception 'Record is unavailable' using errcode = 'P0002';
-  end if;
+  if private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+    existing.last_request_hash) then return; end if;
+  if existing.deleted_at is not null then raise exception 'Record is unavailable' using errcode = 'P0002'; end if;
   if existing.version <> p_record_version then raise exception 'Record changed' using errcode = '40001'; end if;
   insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by, action)
   values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()), 'deletion');
   update public.garden_records set deleted_at = clock_timestamp(), deleted_by = (select auth.uid()),
     version = version + 1, updated_at = clock_timestamp(), updated_by = (select auth.uid()),
-    last_request_id = p_request_id, last_request_hash = null
+    last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
   where id = existing.id;
 end;
 $$;
@@ -330,6 +332,7 @@ declare
   garden public.gardens;
   latest public.garden_records;
   saved public.garden_records;
+  request_hash text;
   today date;
   scene jsonb;
   bed jsonb;
@@ -362,15 +365,13 @@ begin
   end if;
   outcome := jsonb_build_object('layoutId', p_seen_record_id, 'layoutVersion', p_seen_record_version, 'areaId', p_area_id,
     'occurredOn', p_occurred_on, 'kind', p_outcome);
+  request_hash := private.request_hash(jsonb_build_array('plant-outcome', outcome, p_bed_id, p_groups, btrim(p_title),
+    btrim(coalesce(p_notes, ''))));
   select * into saved from public.garden_records where id = p_record_id and garden_id = garden.id;
   if found then
-    if saved.deleted_at is null and saved.actor_id = (select auth.uid()) and saved.last_request_id = p_record_id
-      and saved.bed_id = p_bed_id and saved.title = btrim(p_title) and saved.notes = btrim(coalesce(p_notes, ''))
-      and saved.plant_outcome - 'groups' = outcome
-      and (select jsonb_agg(g - array['plant', 'count'] order by n)
-           from jsonb_array_elements(saved.plant_outcome->'groups') with ordinality as groups(g, n)) = p_groups
-    then return saved; end if;
-    raise exception 'This request was already used' using errcode = '40001';
+    if private.replayed(p_record_id, request_hash, saved.last_request_id, saved.last_request_actor,
+      saved.last_request_hash) then return saved; end if;
+    raise exception 'Record changed' using errcode = '40001';
   end if;
 
   -- The record is dated today, on top of the garden the caller is looking at;
@@ -426,9 +427,10 @@ begin
     scene := jsonb_set(scene, array['beds', bed_index, 'areaPlan', 'areas', area_index, 'occupiedPlantPositions'], remaining);
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
-    last_request_id, plant_outcome)
+    last_request_id, last_request_actor, last_request_hash, plant_outcome)
   values (p_record_id, garden.id, today, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
-    'bed', p_bed_id, p_record_id, outcome || jsonb_build_object('groups', saved_groups))
+    'bed', p_bed_id, p_record_id, (select auth.uid()), request_hash,
+    outcome || jsonb_build_object('groups', saved_groups))
   returning * into saved;
   return saved;
 end;
@@ -445,6 +447,7 @@ declare
   garden public.gardens;
   latest public.garden_records;
   saved public.garden_records;
+  request_hash text;
   today date;
   scene jsonb;
 begin
@@ -454,12 +457,13 @@ begin
     or jsonb_typeof(p_composters) is distinct from 'array' then
     raise exception 'Check the composter change' using errcode = '22023';
   end if;
+  request_hash := private.request_hash(jsonb_build_array('composters', p_seen_record_id, p_seen_record_version,
+    btrim(p_title), btrim(coalesce(p_notes, '')), p_composters));
   select * into saved from public.garden_records where id = p_record_id and garden_id = garden.id;
   if found then
-    if saved.deleted_at is null and saved.last_request_id = p_record_id and saved.actor_id = (select auth.uid())
-      and saved.scene->'composters' = p_composters
-      and saved.title = btrim(p_title) and saved.notes = btrim(coalesce(p_notes, '')) then return saved; end if;
-    raise exception 'This request was already used' using errcode = '40001';
+    if private.replayed(p_record_id, request_hash, saved.last_request_id, saved.last_request_actor,
+      saved.last_request_hash) then return saved; end if;
+    raise exception 'Record changed' using errcode = '40001';
   end if;
 
   today := private.today_in(p_time_zone);
@@ -468,9 +472,10 @@ begin
   if not private.valid_scene(scene) then
     raise exception 'Check the composter change' using errcode = '22023';
   end if;
-  insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, last_request_id, layout_only)
+  insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, last_request_id,
+    last_request_actor, last_request_hash, layout_only)
   values (p_record_id, garden.id, today, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
-    p_record_id,
+    p_record_id, (select auth.uid()), request_hash,
     -- A move changes nothing but positions.
     (select jsonb_agg(bin - 'xCm' - 'yCm' order by bin->>'id')
        from jsonb_array_elements(coalesce(latest.scene->'composters', '[]'::jsonb)) bin)
@@ -494,6 +499,7 @@ declare
   layout public.garden_records;
   reading public.garden_composter_readings;
   actor uuid := (select auth.uid());
+  request_hash text;
   today date;
 begin
   garden := private.lock_garden(p_garden_id);
@@ -501,10 +507,11 @@ begin
     or p_percent is null or p_percent not in (0,20,40,60,80,100) or p_time_zone is null then
     raise exception 'Check the composter and fill level' using errcode='22023';
   end if;
+  request_hash := private.request_hash(jsonb_build_array('reading', p_composter_id, p_seen_record_id,
+    p_seen_record_version, p_expected_reading_id, p_percent, p_day));
   select * into reading from public.garden_composter_readings where id=p_request_id and garden_id=garden.id;
-  if found then
-    if reading.composter_id=p_composter_id and reading.actor_id=actor and reading.percent=p_percent then return reading; end if;
-    raise exception 'Request already used' using errcode='22023';
+  if private.replayed(p_request_id, request_hash, reading.id, reading.actor_id, reading.request_hash) then
+    return reading;
   end if;
   today := private.today_in(p_time_zone);
   if today is distinct from p_day then
@@ -522,8 +529,8 @@ begin
   if p_percent is not distinct from reading.percent then
     raise exception 'Choose a different fill level' using errcode='22023';
   end if;
-  insert into public.garden_composter_readings(id,garden_id,composter_id,percent,actor_id)
-    values(p_request_id,garden.id,p_composter_id,p_percent,actor) returning * into reading;
+  insert into public.garden_composter_readings(id,garden_id,composter_id,percent,actor_id,request_hash)
+    values(p_request_id,garden.id,p_composter_id,p_percent,actor,request_hash) returning * into reading;
   return reading;
 end;
 $$;

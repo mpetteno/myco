@@ -79,7 +79,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await click('Edit note');
   await change(currentForm().querySelector('textarea'), 'Updated area observation');
   await submit();
-  assert.equal(f().noteWrites.at(-1).expectedRevision, 1);
+  assert.equal(f().noteWrites.at(-1).expectedVersion, 1);
   assert.match(dialog.textContent, /Updated area observation/);
   await click('Delete note');
   await click('Delete note');

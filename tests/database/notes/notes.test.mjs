@@ -25,7 +25,7 @@ const save = (
   gardenId,
   {
     id = crypto.randomUUID(),
-    revision = null,
+    version = null,
     request = crypto.randomUUID(),
     kind = 'garden',
     target = null,
@@ -40,7 +40,7 @@ const save = (
   row('select * from public.save_garden_note($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [
     gardenId,
     id,
-    revision,
+    version,
     request,
     kind,
     target,
@@ -65,8 +65,8 @@ const photo = (path, bucket = notesBucket) =>
 const stageCatalogue = (id) => row('select public.stage_catalogue_photo($1) as ready', [id]);
 const note = (id) => row('select * from public.garden_notes where id=$1', [id]);
 
-const remove = (gardenId, id, revision) =>
-  db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, revision]);
+const remove = (gardenId, id, version) =>
+  db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, version]);
 
 // The garden as recorded on a date, written directly: these tests are about notes, not about recording.
 const scene = (gardenId, date, beds, composters) =>
@@ -91,22 +91,22 @@ const setup = databaseCopies(async () => {
 beforeEach(async () => ({ db } = await setup()));
 afterEach(() => db.close());
 
-test('garden notes allow shared editing, stable retries, and revision-checked removal', async () => {
+test('garden notes allow shared editing, stable retries, and version-checked removal', async () => {
   await db.as(owner);
   const gardenId = await garden();
   await share(gardenId);
   const id = crypto.randomUUID();
   const request = crypto.randomUUID();
-  assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
-  assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
+  assert.equal((await save(gardenId, { id, request, category: 'growth' })).version, 1);
+  assert.equal((await save(gardenId, { id, request, category: 'growth' })).version, 1);
   assert.equal((await row('select version from public.gardens where id=$1', [gardenId])).version, 1);
   await rejectsWith(save(gardenId, { body: '\n\t' }), '23514');
   await rejectsWith(save(gardenId, { date: '2999-01-01' }), 'P4522');
   await rejectsWith(save(gardenId, { category: 'other' }), '23514');
   await db.as(editor);
   assert.equal((await note(id)).category, 'growth');
-  assert.equal((await save(gardenId, { id, revision: 1, body: 'Editor observation' })).revision, 2);
-  await rejectsWith(save(gardenId, { id, revision: 1 }), '40001');
+  assert.equal((await save(gardenId, { id, version: 1, body: 'Editor observation' })).version, 2);
+  await rejectsWith(save(gardenId, { id, version: 1 }), '40001');
   await rejectsWith(remove(gardenId, id, 1), '40001');
   await rejectsWith(db.query('delete from public.garden_notes'), '42501');
   await db.as(outsider);
@@ -120,27 +120,23 @@ test('garden notes allow shared editing, stable retries, and revision-checked re
   assert.equal(await note(id), undefined);
 });
 
-test(
-  'a note keeps its author and a version, and a repeated request must match it',
-  { todo: 'red: one retry rule (Stage 4)' },
-  async () => {
-    await db.as(owner);
-    const gardenId = await garden();
-    await share(gardenId);
-    const id = crypto.randomUUID();
-    const request = crypto.randomUUID();
-    const first = await save(gardenId, { id, request });
-    assert.equal(first.version, 1);
-    assert.equal(first.author_id, owner);
-    assert.equal(first.last_request_actor, owner);
-    assert.deepEqual(await save(gardenId, { id, request }), first);
-    await rejectsWith(save(gardenId, { id, request, body: 'Other words' }), '22023');
-    await db.as(editor);
-    await rejectsWith(save(gardenId, { id, request }), '22023');
-    const edited = await save(gardenId, { id, revision: 1, body: 'Editor observation' });
-    assert.deepEqual([edited.version, edited.author_id, edited.last_request_actor], [2, owner, editor]);
-  },
-);
+test('a note keeps its author and a version, and a repeated request must match it', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const id = crypto.randomUUID();
+  const request = crypto.randomUUID();
+  const first = await save(gardenId, { id, request });
+  assert.equal(first.version, 1);
+  assert.equal(first.author_id, owner);
+  assert.equal(first.last_request_actor, owner);
+  assert.deepEqual(await save(gardenId, { id, request }), first);
+  await rejectsWith(save(gardenId, { id, request, body: 'Other words' }), '22023');
+  await db.as(editor);
+  await rejectsWith(save(gardenId, { id, request }), '22023');
+  const edited = await save(gardenId, { id, version: 1, body: 'Editor observation' });
+  assert.deepEqual([edited.version, edited.author_id, edited.last_request_actor], [2, owner, editor]);
+});
 
 test('recorded beds, areas and compost bins are valid targets and notes survive removal', async () => {
   await db.as(owner);
@@ -185,9 +181,9 @@ test('recorded beds, areas and compost bins are valid targets and notes survive 
   await scene(gardenId, '2020-06-02', [], []);
   await db.as(owner);
   await rejectsWith(save(gardenId, forArea), 'P4630');
-  const retained = await save(gardenId, { ...forArea, id: saved.id, revision: 1, label: 'Should preserve old label' });
+  const retained = await save(gardenId, { ...forArea, id: saved.id, version: 1, label: 'Should preserve old label' });
   assert.equal(retained.target_label, forArea.label);
-  await rejectsWith(save(gardenId, { ...forBed, id: saved.id, revision: 2 }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forBed, id: saved.id, version: 2 }), 'P4630');
 });
 
 test('photo policies and cleanup preserve committed images and revoke access with garden sharing', async () => {
@@ -210,11 +206,11 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   const replacement = crypto.randomUUID();
   const nextPath = `${gardenId}/${replacement}`;
   await stage(gardenId, replacement);
-  await rejectsWith(save(gardenId, { id: saved.id, revision: 1, image: nextPath }), 'P4631');
+  await rejectsWith(save(gardenId, { id: saved.id, version: 1, image: nextPath }), 'P4631');
   assert.equal((await note(saved.id)).photo_path, path);
   await upload(nextPath);
-  const changed = await save(gardenId, { id: saved.id, revision: 1, image: nextPath });
-  assert.equal(changed.revision, 2);
+  const changed = await save(gardenId, { id: saved.id, version: 1, image: nextPath });
+  assert.equal(changed.version, 2);
   assert.equal(await photo(path), undefined);
   assert.equal((await photo(nextPath)).name, nextPath);
   await db.as(outsider);
@@ -312,7 +308,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   const entry = await save(gardenId, stock);
   await addEvent('2020-06-02', 'discard', 0, 8);
   await rejectsWith(save(gardenId, stock), 'P4630');
-  const retained = await save(gardenId, { ...stock, id: entry.id, revision: 1, label: 'Changed label' });
+  const retained = await save(gardenId, { ...stock, id: entry.id, version: 1, label: 'Changed label' });
   assert.equal(retained.target_label, stock.label);
 });
 

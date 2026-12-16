@@ -1,7 +1,7 @@
 /*
  * Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
  * saves and deletes them through save_garden_note and delete_garden_note, and uploads their
- * photos. A write names the loaded revision. A refusal is thrown as the database gives it;
+ * photos. A write names the loaded version. A refusal is thrown as the database gives it;
  * noteError (noteErrors.ts) chooses the message. See docs/saved-gardens.md, "Garden Notes".
  */
 
@@ -15,7 +15,7 @@ const PAGE_SIZE = 20;
 
 type NoteRow = {
   id: string;
-  revision: number;
+  version: number;
   target_kind: NoteTargetKind;
   target_id: string | null;
   bed_id: string | null;
@@ -41,7 +41,7 @@ export async function listNotes(
 ): Promise<{ notes: Note[]; hasMore: boolean }> {
   let query = getSupabaseClient()
     .from('garden_notes')
-    .select('id,revision,target_kind,target_id,bed_id,target_label,observed_on,created_at,body,category,photo_path')
+    .select('id,version,target_kind,target_id,bed_id,target_label,observed_on,created_at,body,category,photo_path')
     .eq('garden_id', gardenId);
   if (target?.kind === 'seedbed') query = query.in('target_kind', ['seedbed', 'seedbed_crop']);
   else if (target) {
@@ -82,14 +82,14 @@ export function stageNoteImage(gardenId: string, imageId: string, file: File): P
 export async function saveNote(
   gardenId: string,
   note: NoteContent,
-  expectedRevision: number | null,
+  expectedVersion: number | null,
   requestId: string,
 ): Promise<void> {
   const { target } = note;
   const { error } = await getSupabaseClient().rpc('save_garden_note', {
     p_garden_id: gardenId,
     p_id: note.id,
-    p_expected_revision: expectedRevision,
+    p_expected_version: expectedVersion,
     p_request_id: requestId,
     p_target_kind: target.kind,
     p_target_id: 'id' in target ? target.id : null,
@@ -108,7 +108,7 @@ export async function deleteNote(gardenId: string, note: Note): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden_note', {
     p_garden_id: gardenId,
     p_id: note.id,
-    p_expected_revision: note.revision,
+    p_expected_version: note.version,
   });
   if (error) throw error;
 }
@@ -117,7 +117,7 @@ function fromRow(row: NoteRow): Note {
   const target = targetFromRow(row);
   return {
     id: row.id,
-    revision: row.revision,
+    version: row.version,
     target,
     date: row.observed_on,
     createdAt: row.created_at,

@@ -1467,8 +1467,9 @@ test('shared editors can schedule and reschedule; outsiders cannot inspect or sa
   assert.deepEqual(await revise(task, { date: mulchDate, request }), revised);
   await rejectsWith(revise(task, { date: plantingDate, request }), '22023');
   await rejectsWith(revise(task, { date: plantingDate }), '40001');
+  // Another member's request id is refused, not taken for a stale change.
   await user(owner);
-  await rejectsWith(revise(task, { date: mulchDate, request }), '40001');
+  await rejectsWith(revise(task, { date: mulchDate, request }), '22023');
   await user(editor);
   assert.equal((await revise(revised, { cancel: true })).status, 'cancelled');
   await rejectsWith(revise(revised, { cancel: true }), '40001');

@@ -51,7 +51,7 @@ export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;
 
 export type Note = {
   readonly id: string;
-  readonly revision: number;
+  readonly version: number;
   readonly target: NoteTarget;
   readonly date: string;
   readonly createdAt: string;

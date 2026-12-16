@@ -122,8 +122,8 @@ test('independent drafts have optimistic versions, payload-aware retries, valida
   await rejectsWith(save(id, null, { ...doc, name: 'Wrong' }, request), '22023');
   await rejectsWith(save(crypto.randomUUID(), 1), 'P0002');
   await user(editor);
-  // Another member cannot replay the owner's request: it is an ordinary, stale save.
-  await rejectsWith(save(id, null, doc, request), '40001');
+  // Another member cannot replay the owner's request: the id is refused.
+  await rejectsWith(save(id, null, doc, request), '22023');
   const revised = await save(id, 1, { ...doc, name: 'Alternative' });
   assert.equal(revised.version, 2);
   await rejectsWith(save(id, 1), '40001');
@@ -255,7 +255,7 @@ test('recording is atomic, retry-safe and scoped; historical corrections preserv
     request = crypto.randomUUID();
   const event = await record(draft, { id, request });
   assert.deepEqual(await record(draft, { id, request }), event);
-  await rejectsWith(record(draft, { id, request, title: 'Different' }), '40001');
+  await rejectsWith(record(draft, { id, request, title: 'Different' }), '22023');
   const later = await record(draft, { date: '2026-11-28', bed: 'a' });
   assert.equal(later.kind, 'bed');
   assert.deepEqual(later.scene, doc);

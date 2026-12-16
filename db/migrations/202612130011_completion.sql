@@ -71,11 +71,11 @@ begin
     changes := private.green_manure_cut_changes(activity, scene, p_completed_date);
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
-    planned_date, last_request_id, source_draft_id, source_draft_version)
+    planned_date, last_request_id, last_request_actor, source_draft_id, source_draft_version)
   values (gen_random_uuid(), garden.id, p_completed_date, activity.title, p_notes,
     private.apply_changes(scene, changes), (select auth.uid()),
     case when activity.bed_id is null then 'layout' else 'bed' end, activity.bed_id,
-    activity.planned_date, p_request_id, activity.source_draft_id, activity.source_draft_version)
+    activity.planned_date, p_request_id, (select auth.uid()), activity.source_draft_id, activity.source_draft_version)
   returning * into result;
   return result;
 end;
@@ -111,10 +111,8 @@ begin
   select * into activity from public.garden_activities where garden_id = garden.id and id = p_activity_id for update;
   if not found then raise exception 'Activity unavailable' using errcode = 'P0002'; end if;
   hash := private.request_hash(jsonb_build_array('complete', p_completed_date, done_notes, given));
-  if activity.last_request_id = p_request_id and activity.last_request_actor = (select auth.uid()) then
-    if activity.last_request_hash = hash and activity.status = 'completed' then return activity; end if;
-    raise exception 'Request already used' using errcode = '22023';
-  end if;
+  if private.replayed(p_request_id, hash, activity.last_request_id, activity.last_request_actor,
+    activity.last_request_hash) then return activity; end if;
   if activity.version <> p_expected_version or activity.status <> 'planned' then
     raise exception 'Activity changed; review again' using errcode = '40001';
   end if;
@@ -245,10 +243,7 @@ begin
   hash := private.request_hash(jsonb_build_array('record', p_draft_id, p_version, p_base_id, p_base_version,
     p_row, p_completed_date, btrim(coalesce(p_notes, '')), p_actual));
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
-  if found then
-    if receipt.actor_id is distinct from (select auth.uid()) or receipt.request_hash <> hash then
-      raise exception 'Request already used' using errcode = '22023';
-    end if;
+  if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     select * into strict activity from public.garden_activities where garden_id = garden.id and id = receipt.activity_ids[1];
     return activity;
   end if;
