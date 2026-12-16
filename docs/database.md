@@ -110,7 +110,13 @@ Every foreign key that deletes or clears garden rows has an index whose leading
 columns are the key's, so deleting a garden, a draft or a sowing does not scan
 whole tables; a test in `database-surface.test.mjs` checks this. The foreign
 keys to user accounts have none on purpose: they act only when an account is
-deleted.
+deleted. They are the 11 columns that say who did something:
+`garden_drafts.created_by` and `.last_request_actor`, `garden_records.actor_id`
+and `.last_request_actor`, `garden_record_revisions.corrected_by`,
+`garden_composter_readings.actor_id`, `garden_activities.last_request_actor`,
+`garden_activity_receipts.actor_id`, `garden_notes.author_id` and
+`.last_request_actor`, and `garden_calendar_subscriptions.owner_id`. The owner
+of a garden and a member's account are indexed, for the garden list.
 
 ### Catalogue
 
