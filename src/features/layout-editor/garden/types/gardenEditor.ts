@@ -25,8 +25,6 @@ export type GardenEditorInput = {
   readonly session: GardenSession;
   readonly active: boolean;
   readonly renderHeader: EditorHeaderRenderer;
-  /** The signed-in user's id, read from the session. */
-  readonly userId: string;
   readonly garden: SavedGarden;
   readonly pickerOpen: boolean;
   readonly actions: GardenEditorActions;

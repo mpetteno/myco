@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { getGardenRecap } from '@/domain/layout/summarizeGarden';
 import type { GardenRecapTotals } from '@/domain/layout/summarizeGarden';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -4,7 +4,7 @@ import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { removeMulchType } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { useMulchCatalogue } from '@/features/catalogue/mulch-materials/hooks/useMulchCatalogue';
 import type { MulchEditing, MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchEditing';
@@ -28,7 +28,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { MulchGroupSection } from './MulchGroupSection';
 import { MulchTypeDetail } from './MulchTypeDetail';
 
-export function MulchCataloguePanel({ userId }: { userId: string }) {
+export function MulchCataloguePanel() {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [search, setSearch] = useState('');
@@ -39,7 +39,7 @@ export function MulchCataloguePanel({ userId }: { userId: string }) {
   }>();
   const [removing, setRemoving] = useState<MulchType | null>(null);
   const [message, setMessage] = useState('');
-  const { data, setData, loading, error, reload } = useMulchCatalogue(userId, () => {
+  const { data, change, loading, error, reload } = useMulchCatalogue(() => {
     setEditing(null);
     setPlantDetail(undefined);
     setRemoving(null);
@@ -52,7 +52,7 @@ export function MulchCataloguePanel({ userId }: { userId: string }) {
     setEditing(null);
   }
   function saved(entry: MulchType) {
-    setData((current) => withSavedMaterial(current, entry));
+    change((current) => withSavedMaterial(current, entry));
     setEditing((current) => ({ ...current, formKey: current?.formKey ?? entry.id, current: entry }));
     setMessage(t('translation.materialSaved'));
   }
@@ -83,14 +83,11 @@ export function MulchCataloguePanel({ userId }: { userId: string }) {
   if (plantDetail)
     return (
       <PlantDetailNavigator
-        userId={userId}
         initial={plantDetail.target}
         siblings={plantDetail.siblings}
-        catalogue={data.plants}
         onBack={() => {
           detailScroll.restore();
           setPlantDetail(undefined);
-          reload();
         }}
       />
     );
@@ -112,9 +109,7 @@ export function MulchCataloguePanel({ userId }: { userId: string }) {
           onCancel={() => setRemoving(null)}
           onRemove={() => removeMulchType(removing)}
           onRemoved={() => {
-            setData((current) =>
-              current ? { ...current, types: current.types.filter((item) => item.id !== removing.id) } : current,
-            );
+            change((current) => ({ ...current, types: current.types.filter((item) => item.id !== removing.id) }));
             setRemoving(null);
             setMessage(t('catalogue.removed'));
           }}

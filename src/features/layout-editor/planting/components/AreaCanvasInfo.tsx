@@ -1,7 +1,7 @@
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, dangerText } from '@/shared/ui/classNames';
 

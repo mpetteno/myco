@@ -3,7 +3,7 @@ import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMix
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSeedMixtureForm } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -11,7 +11,7 @@ import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeomet
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';

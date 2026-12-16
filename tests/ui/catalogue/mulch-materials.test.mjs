@@ -38,15 +38,17 @@ async function type(id, value) {
 // Every saved material has a category.
 const organic = { id: 'organic', name: 'Organic mulch', code: 'organic' };
 
-async function open(data, loadError = false) {
+// The living mulch choices come from the plant catalogue: `plants` are its crops.
+async function open(data, loadError = false, plants = []) {
   globalThis.__fixture = catalogueFixture({
     mulchCatalogue: data,
+    catalogue: { families: [], plants, cultivars: [], rules: [], isAdmin: data.isAdmin },
     mulchLoadError: loadError,
     writes: [],
     removals: [],
   });
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(createElement(MulchCataloguePanel, { userId: 'user-a' })));
+  await act(async () => root.render(createElement(MulchCataloguePanel)));
 }
 
 test('readers can search names and notes without seeing editing controls', async () => {
@@ -176,25 +178,18 @@ test('removal prevents duplicate submission and dismissal while the request is p
 });
 
 test('living mulch is shown without material-management controls and cannot be created manually', async () => {
-  await open({
-    isAdmin: true,
-    categories: [
-      { id: 'organic', name: 'Organic mulch', code: 'organic' },
-      { id: 'living', name: 'Living mulch', code: 'living' },
-    ],
-    types: [
-      { id: 'straw', name: 'paglia', notes: '', version: 1, categoryId: 'organic' },
-      {
-        id: 'living:crop:basil',
-        name: 'Basil',
-        notes: '',
-        version: 1,
-        categoryId: 'living',
-        categoryCode: 'living',
-        cropId: 'basil',
-      },
-    ],
-  });
+  await open(
+    {
+      isAdmin: true,
+      categories: [
+        { id: 'organic', name: 'Organic mulch', code: 'organic' },
+        { id: 'living', name: 'Living mulch', code: 'living' },
+      ],
+      types: [{ id: 'straw', name: 'paglia', notes: '', version: 1, categoryId: 'organic' }],
+    },
+    false,
+    [{ id: 'basil', familyId: 'mint', name: 'Basil', notes: '', version: 1, livingMulchEnabled: true }],
+  );
   const section = document.querySelector('section[aria-label="Living mulch"]');
   assert.match(section.textContent, /Basil/);
   assert.ok(button('Open crop Basil'));

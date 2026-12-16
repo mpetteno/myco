@@ -4,7 +4,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -17,13 +17,12 @@ import { SeedbedGrid } from './SeedbedGrid';
 type Props = {
   draft: GardenDocument;
   location?: GardenLocation;
-  userId: string;
   disabled: boolean;
   /** Answers whether the sowing was saved. */
   onSave: (plant: SeedbedPlant, seeds: number) => Promise<boolean>;
 };
 
-export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props) {
+export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ group?: ManualSowing }>();
@@ -78,7 +77,7 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
                     {t('editor.suggestions')}
                   </Button>
                 </div>
-                {adviceKey === key && <SeedbedAdvice userId={userId} location={location} crop={group.crop} />}
+                {adviceKey === key && <SeedbedAdvice location={location} crop={group.crop} />}
               </li>
             );
           })}
@@ -91,7 +90,6 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
           phone={{ full: true }}
         >
           <ManualSowingForm
-            userId={userId}
             group={editing.group}
             groups={groups}
             disabled={disabled}

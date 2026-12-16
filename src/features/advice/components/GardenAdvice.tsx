@@ -29,7 +29,7 @@ export function GardenAdvice({
   const [view, setView] = useState<AdviceView>(selection ? 'cropIdeas' : 'upcoming');
   const [date, setDate] = useState(() => selection?.date ?? dayKey());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
-  const { gardenId, userId, revision } = scope;
+  const { gardenId, revision } = scope;
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
   return (
     <EditorSidebar
@@ -43,7 +43,6 @@ export function GardenAdvice({
       {view === 'upcoming' ? (
         <UpcomingWork
           source={draft.source}
-          userId={userId}
           revision={revision}
           saving={draft.saving}
           saveFailed={draft.saveFailed}
@@ -81,7 +80,6 @@ export function GardenAdvice({
                   areaChoice={selection?.bedId === bed.id ? selection.areaId : undefined}
                   date={date}
                   location={garden.location}
-                  userId={userId}
                   gardenId={gardenId}
                   revision={revision}
                   onOpenBed={onOpenBed}

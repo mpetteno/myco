@@ -145,7 +145,7 @@ export function GardensWorkspace() {
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>
         <div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
-          {catalogueVisited && <CatalogueContent userId={userId} backLabel={backLabel} onBack={back} />}
+          {catalogueVisited && <CatalogueContent backLabel={backLabel} onBack={back} />}
         </div>
       </FieldScope>
     </WorkspaceNavigation>

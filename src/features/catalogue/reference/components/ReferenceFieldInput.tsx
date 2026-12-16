@@ -2,7 +2,7 @@ import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalo
 import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { referenceFieldChoices } from '@/features/catalogue/reference/utils/referenceFieldChoices';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useI18n } from '@/shared/i18n/I18nProvider';

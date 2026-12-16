@@ -7,12 +7,7 @@ import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/components/CatalogueEntries';
 
 /** The catalogue with a saved entry in its list. */
-export function withSavedEntry(
-  current: Catalogue | null,
-  key: CatalogueSection,
-  entry: CatalogueSelection,
-): Catalogue | null {
-  if (!current) return current;
+export function withSavedEntry(current: Catalogue, key: CatalogueSection, entry: CatalogueSelection): Catalogue {
   const entries: readonly CatalogueSelection[] = current[key];
   const next = entries.some((item) => item.id === entry.id)
     ? entries.map((item) => (item.id === entry.id ? entry : item))
@@ -22,6 +17,6 @@ export function withSavedEntry(
 }
 
 /** The catalogue without a removed family or crop. */
-export function withoutEntry(current: Catalogue | null, key: CatalogueSection, id: string): Catalogue | null {
-  return current && { ...current, [key]: current[key].filter((item) => item.id !== id) };
+export function withoutEntry(current: Catalogue, key: CatalogueSection, id: string): Catalogue {
+  return { ...current, [key]: current[key].filter((item) => item.id !== id) };
 }

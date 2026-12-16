@@ -11,7 +11,7 @@ import type {
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';

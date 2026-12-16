@@ -1,7 +1,7 @@
 /*
  * The stand-in for referenceRepository in the UI tests: the reference rows are the fixture's
- * `references` (or what `referenceLoad` answers), a save is logged in `writes`, and removing a
- * cultivar goes through the catalogue removal stand-in.
+ * `references` (or what `referenceLoad` answers), a save is logged in `writes` and kept among
+ * those rows, and removing a cultivar goes through the catalogue removal stand-in.
  */
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
@@ -38,7 +38,12 @@ export const loadReferenceData: typeof Real.loadReferenceData = async () => {
 
 export const saveReference: typeof Real.saveReference = async (table, details, current) => {
   await catalogueWrite({ table, details, current }, wordedBy(catalogueTexts));
-  return { ...details, ...savedRevision(current, 'new-reference') };
+  const saved = { ...details, ...savedRevision(current, 'new-reference') };
+  const stored = fixture().references as Record<string, { id: string }[]> | undefined;
+  const rows = stored?.[table];
+  // What the next read answers: the saved row in place of the one it replaces.
+  if (stored && rows) stored[table] = [...rows.filter((row) => row.id !== saved.id), saved];
+  return saved;
 };
 
 export const removeCultivar: typeof Real.removeCultivar = (current) => removeCatalogueEntry('cultivar', current);

@@ -6,13 +6,12 @@ import { CatalogueDescription } from '@/features/catalogue/components/CatalogueD
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type { GroundDetail } from '@/features/catalogue/products/types/groundDetail';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import { groundEntryName, groundGroups, matchingGroundEntries } from '@/features/catalogue/products/utils/groundList';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
-import { useShownAgain } from '@/shared/hooks/useReloadWhenShown';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SuccessText } from '@/shared/ui/SuccessText';
@@ -20,11 +19,10 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { GroundEntryDetail } from './GroundEntryDetail';
 
-export function GroundCataloguePanel({ userId, section }: { userId: string; section: GroundSection }) {
+export function GroundCataloguePanel({ section }: { section: GroundSection }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  // Shown again after another section, it loads again and keeps the rows on screen meanwhile.
-  const result = useGroundCatalogue(userId, { refresh: useShownAgain() });
+  const result = useGroundCatalogue();
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<ProductCategory>();
   const [message, setMessage] = useState('');
@@ -59,7 +57,7 @@ export function GroundCataloguePanel({ userId, section }: { userId: string; sect
           }}
           onSaved={(entry) => {
             setDetail({ ...detail, current: entry });
-            result.retry();
+            result.changed();
           }}
         />
       </div>

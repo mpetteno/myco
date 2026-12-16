@@ -5,7 +5,7 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
 import type {
   AreaCanvasCamera,

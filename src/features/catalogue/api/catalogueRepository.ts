@@ -67,15 +67,19 @@ const cultivarColumns =
 // A save that no row answers: the entry changed elsewhere, went away, or the caller may no longer write.
 const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'catalogue.saveConflict' };
 
-/** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
-export async function isCatalogueAdmin(userId: string): Promise<boolean> {
-  const query = getSupabaseClient().from('catalogue_administrators').select('user_id').eq('user_id', userId);
+/**
+ * Whether the signed-in person administers the catalogue: one cheap read. The table shows a
+ * person only their own row, so the read names nobody.
+ */
+export async function isCatalogueAdmin(): Promise<boolean> {
+  const query = getSupabaseClient().from('catalogue_administrators').select('user_id');
   return !!(await dataOf(query.maybeSingle(), catalogueTexts));
 }
 
-export async function loadCatalogue(userId: string): Promise<Catalogue> {
+/** The plant catalogue's four lists; the administrator flag is read apart (queries.ts). */
+export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
   const client = getSupabaseClient();
-  const [families, plants, rules, cultivars, isAdmin] = await Promise.all([
+  const [families, plants, rules, cultivars] = await Promise.all([
     readAll(
       (from, to) => client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
       catalogueTexts,
@@ -92,7 +96,6 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
       (from, to) => client.from('plant_cultivars').select(cultivarColumns).order('name').order('id').range(from, to),
       catalogueTexts,
     ),
-    isCatalogueAdmin(userId),
   ]);
   return {
     families: (families as FamilyRow[]).map(family),
@@ -110,7 +113,6 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
       livingMulchEnabled: row.living_mulch_enabled as boolean | null,
       moonPreference: row.moon_preference as MoonPreference | null,
     })),
-    isAdmin,
   };
 }
 

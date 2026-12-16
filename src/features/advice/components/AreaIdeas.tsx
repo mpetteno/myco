@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { mixedPattern } from '@/features/advice/utils/mixedPattern';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Disclosure } from '@/shared/ui/Disclosure';

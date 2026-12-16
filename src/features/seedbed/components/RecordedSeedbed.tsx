@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { RecordedSeedbedLoad, SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbed';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useI18n } from '@/shared/i18n/I18nProvider';

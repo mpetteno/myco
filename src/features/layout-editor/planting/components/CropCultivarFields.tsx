@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';

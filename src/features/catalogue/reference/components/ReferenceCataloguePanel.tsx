@@ -3,10 +3,10 @@ import { useState } from 'react';
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PlantDetailNavigator } from '@/features/catalogue/plants/components/PlantDetailNavigator';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
-import { useReferenceData } from '@/features/catalogue/reference/hooks/useReferenceData';
+import { useReferenceCatalogue } from '@/features/catalogue/reference/hooks/useReferenceCatalogue';
 import { useReferenceListState } from '@/features/catalogue/reference/hooks/useReferenceListState';
 import { referenceRowTitle, visibleReferenceRows } from '@/features/catalogue/reference/utils/referenceRows';
 import type { ReferenceListView } from '@/features/catalogue/reference/utils/referenceRows';
@@ -23,32 +23,25 @@ import { ReferenceForm } from './ReferenceForm';
 import { ReferenceLoadState } from './ReferenceLoadState';
 import { ReferenceRemovalDialog } from './ReferenceRemovalDialog';
 
-type Props = {
-  userId: string;
-  section: SharedReferenceTable;
-};
-
-export function ReferenceCataloguePanel({ userId, section }: Props) {
+export function ReferenceCataloguePanel({ section }: { section: SharedReferenceTable }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ current?: ReferenceRow }>();
   const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [removing, setRemoving] = useState<ReferenceRow>();
   const list = useReferenceListState();
-  const { data, setData, error, reload } = useReferenceData(userId, () => setRemoving(undefined));
+  const { data, change, error, reload } = useReferenceCatalogue(() => setRemoving(undefined));
   const detailScroll = useDetailScroll(!guidance && !!data);
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
   if (guidance)
     return (
       <PlantDetailNavigator
-        userId={userId}
         initial={guidance.target}
         siblings={guidance.siblings}
         onBack={() => {
           detailScroll.restore();
           setGuidance(undefined);
           setEditing(undefined);
-          reload();
         }}
       />
     );
@@ -61,10 +54,10 @@ export function ReferenceCataloguePanel({ userId, section }: Props) {
         onCancel={() => setEditing(undefined)}
         onSaved={(row) => {
           setEditing({ current: row });
-          setData(
-            (current) =>
-              current && { ...current, [section]: [...current[section].filter((item) => item.id !== row.id), row] },
-          );
+          change((current) => ({
+            ...current,
+            [section]: [...current[section].filter((item) => item.id !== row.id), row],
+          }));
         }}
       />
     );
@@ -85,10 +78,10 @@ export function ReferenceCataloguePanel({ userId, section }: Props) {
     setRemoving(undefined);
     list.setMessage(t('catalogue.removed'));
     if (section === 'mulch_categories')
-      setData(
-        (current) =>
-          current && { ...current, mulch_categories: current.mulch_categories.filter((item) => item.id !== row.id) },
-      );
+      change((current) => ({
+        ...current,
+        mulch_categories: current.mulch_categories.filter((item) => item.id !== row.id),
+      }));
     else reload();
   }
   return (

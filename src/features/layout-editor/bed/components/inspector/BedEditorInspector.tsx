@@ -4,7 +4,7 @@ import { AdviceTabs } from '@/features/advice/components/AdviceTabs';
 import { BedSuggestions } from '@/features/advice/components/BedSuggestions';
 import { UpcomingWork } from '@/features/advice/components/UpcomingWork';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedAdvicePlanning } from '@/features/layout-editor/bed/types/bedPage';
@@ -101,7 +101,6 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
             {planning && adviceView === 'upcoming' ? (
               <UpcomingWork
                 {...planning}
-                userId={editor.userId}
                 revision={historyRevision ?? ''}
                 scope={{ bedId: bed.id, areaId: selected?.id }}
               />

@@ -25,8 +25,9 @@ const policySwitches = ['focusManager', 'notifyManager', 'onlineManager', 'Query
 
 const isQueriesFile = (path) => /^src\/features\/.+\/api\/queries\.ts$/.test(path);
 
-// A key as it is declared: `export const recordsKey = (gardenId) => ['garden', …]`.
-const keyDeclaration = /\bexport const (\w+Key)\b[^=]*=\s*(?:\([^)]*\)\s*=>\s*)?\[\s*(?:'([^']*)')?/g;
+// A key as it is declared: `export const recordsKey = (gardenId) => ['garden', …]`, or without
+// `export` when only its own file reads under it.
+const keyDeclaration = /\b(?:export )?const (\w+Key)\b[^=]*=\s*(?:\([^)]*\)\s*=>\s*)?\[\s*(?:'([^']*)')?/g;
 
 // A key as it is used: `queryKey: recordsKey(gardenId)`, or written on the spot.
 const keyUse = /\bqueryKey:\s*(\[\s*(?:'([^']*)')?|\w+)/g;
@@ -95,6 +96,8 @@ test('the checks catch a policy set beside a query and a key of another kind or 
       "import { queryOptions } from '@tanstack/react-query';",
       "export const recordsKey = (gardenId: string) => ['garden', gardenId, 'records'] as const;",
       "export const draftsKey = (gardenId: string) => ['drafts', gardenId] as const;",
+      "const ownKey = ['garden', 'own'] as const;",
+      'export const own = queryOptions({ queryKey: ownKey, queryFn });',
       'export const records = (id: string) => queryOptions({ queryKey: recordsKey(id), queryFn, staleTime: 0 });',
       "export const notes = (id: string) => queryOptions({ queryKey: ['notes', id], queryFn });",
       "export const tasks = (id: string) => queryOptions({ queryKey: ['garden', id, 'tasks'], queryFn });",

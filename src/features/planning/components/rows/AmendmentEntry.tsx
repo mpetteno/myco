@@ -15,7 +15,7 @@ import type { WorkItem } from '@/domain/activities/taskWork';
 import { formatAmount, validAmount, amendmentReferenceLabels } from '@/domain/catalogue/productCatalogue';
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAmendmentAmount } from '@/features/planning/hooks/useAmendmentAmount';
 import { amendmentField } from '@/features/planning/utils/amendmentField';
 import type { TranslationKey } from '@/shared/i18n/i18n';

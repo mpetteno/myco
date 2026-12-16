@@ -29,7 +29,7 @@ import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { PlanRows, ReviewContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { dataError } from '@/shared/errors/dataError';

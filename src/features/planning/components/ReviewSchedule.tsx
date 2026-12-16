@@ -71,7 +71,6 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
         <SeedbedPage
           draft={garden}
           location={garden.location}
-          userId={screen.userId}
           disabled={screen.disabled}
           onSave={(plant, count) => savePlan(setManualSowing(garden.seedbed ?? emptySeedbed, plant, count))}
         />

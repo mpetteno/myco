@@ -15,7 +15,7 @@ const noAnswer = () => Promise.reject({ message: 'TypeError: Failed to fetch', c
 
 // What the product form says when its save fails as `fail` arranges.
 async function productSave(fail) {
-  await open(CataloguePage, { userId: 'admin', onBack() {} });
+  await open(CataloguePage, { onBack() {} });
   await click('Products');
   await click('Add product');
   await change('ground-name', 'New product');
@@ -27,7 +27,7 @@ async function productSave(fail) {
 
 // What the seed mixture form says when its save fails as `fail` arranges.
 async function mixtureSave(fail) {
-  await open(CataloguePage, { userId: 'admin', onBack() {} });
+  await open(CataloguePage, { onBack() {} });
   await showCatalogueSection('seed_mixtures');
   await click('Edit');
   await change('mixture-percentage-0', '60');

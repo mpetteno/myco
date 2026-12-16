@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CatalogueLanguageButton } from './CatalogueLanguageButton';
-import { useCatalogueText } from './CatalogueTranslationsProvider';
 
 export function CatalogueLanguageField({
   children,

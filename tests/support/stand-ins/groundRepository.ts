@@ -1,7 +1,6 @@
 /*
  * The stand-in for groundRepository in the UI tests: the product catalogue is the fixture's
- * `groundCatalogue`, always loaded, and a save is logged in `writes` and stored as the database
- * would keep it.
+ * `groundCatalogue`, and a save is logged in `writes` and stored as the database would keep it.
  */
 
 import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
@@ -17,13 +16,6 @@ export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => 
   return clone(groundCatalogue);
 };
 
-export const useGroundCatalogue: typeof Real.useGroundCatalogue = () => ({
-  data: fixture().groundCatalogue,
-  loading: false,
-  error: false,
-  retry: () => {},
-});
-
 export const saveGroundCatalogue: typeof Real.saveGroundCatalogue = async (table, details, current) => {
   await catalogueWrite({ table, details, current }, wordedBy(productSaveTexts));
   const data = fixture();
@@ -36,4 +28,4 @@ export const saveGroundCatalogue: typeof Real.saveGroundCatalogue = async (table
   return saved as never;
 };
 
-standsInFor<typeof Real>({ loadGroundCatalogue, useGroundCatalogue, saveGroundCatalogue });
+standsInFor<typeof Real>({ loadGroundCatalogue, saveGroundCatalogue });

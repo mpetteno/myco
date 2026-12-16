@@ -243,7 +243,7 @@ Editing recomputes advice locally. Returning from history and refreshing
 references reload the evidence, including corrected/deleted records. The
 advice and the planner's amendments read one shared copy of the garden's
 history. Window focus reads it again only when it is more than a minute old,
-never the reference or product catalogue, and a screen hidden behind another
+never the catalogue, which every screen reads from one shared copy, and a screen hidden behind another
 reads nothing until it is shown again. While a reload runs, and after it
 fails, the last answer stays on screen: open sections stay open and amounts
 typed in the planner are kept. See

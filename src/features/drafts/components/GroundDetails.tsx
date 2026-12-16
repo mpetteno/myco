@@ -1,5 +1,5 @@
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { GroundSummary } from '@/features/drafts/hooks/draftHistory';
 import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
 import { useRecordedCropNames } from '@/features/drafts/hooks/useRecordedCropNames';

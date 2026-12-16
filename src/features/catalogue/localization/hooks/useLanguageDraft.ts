@@ -15,7 +15,7 @@ import type {
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
-import { useCatalogueTranslations } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';

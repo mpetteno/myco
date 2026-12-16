@@ -2,7 +2,8 @@
  * The stand-in for catalogueRepository in the UI tests: the catalogue is the fixture's
  * `catalogue` (`catalogueLoadError` fails its load, `adminCheckError` the administrator check),
  * and a save is logged in `writes`. A saved family also appears in the reference rows, as the
- * database would show it on the next load.
+ * database would show it on the next load. The person administers the catalogue when every
+ * catalogue the fixture holds says so, and never without a fixture.
  */
 
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
@@ -11,7 +12,7 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, fixtureIfSet, noteRead, offline, savedRevision, standsInFor } from './fixture';
 
 export const loadCatalogue: typeof Real.loadCatalogue = async () => {
   noteRead('plants');
@@ -23,9 +24,12 @@ export const loadCatalogue: typeof Real.loadCatalogue = async () => {
 
 export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
   noteRead('administrator');
-  const { references, catalogue, adminCheckError } = fixture();
-  if (adminCheckError) throw toDataError(offline, catalogueTexts);
-  return !!(references?.isAdmin ?? catalogue?.isAdmin);
+  const data = fixtureIfSet();
+  if (!data) return false;
+  if (data.adminCheckError) throw toDataError(offline, catalogueTexts);
+  const held = [data.catalogue, data.references, data.mulchCatalogue, data.groundCatalogue, data.translations];
+  const flags = held.flatMap((catalogue) => (catalogue ? [catalogue.isAdmin] : []));
+  return flags.length > 0 && flags.every(Boolean);
 };
 
 async function save<T>(table: string, details: object, current?: { id: string; version: number }): Promise<T> {

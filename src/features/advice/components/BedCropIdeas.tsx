@@ -4,7 +4,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { GardenAdviceProps } from '@/features/advice/types/gardenAdvice';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -16,7 +16,6 @@ export function BedCropIdeas({
   areaChoice,
   date,
   location,
-  userId,
   gardenId,
   revision,
   onOpenBed,
@@ -25,7 +24,6 @@ export function BedCropIdeas({
   areaChoice?: string;
   date: string;
   location: GardenDocument['location'];
-  userId: string;
   gardenId: string;
   revision: string;
   onOpenBed: GardenAdviceProps['onOpenBed'];
@@ -65,7 +63,6 @@ export function BedCropIdeas({
           area={area}
           date={date}
           location={location}
-          userId={userId}
           gardenId={gardenId}
           revision={revision}
         />

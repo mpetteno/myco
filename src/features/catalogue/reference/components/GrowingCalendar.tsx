@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import { monthName } from '@/domain/catalogue/calendarMonths';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropGuidancePanel } from '@/features/catalogue/plants/components/CropGuidancePanel';
 import { useCalendarFilters } from '@/features/catalogue/reference/hooks/useCalendarFilters';
 import { useCalendarReference } from '@/features/catalogue/reference/hooks/useCalendarReference';
@@ -27,14 +27,13 @@ import { CalendarViewControls } from './CalendarViewControls';
 import { ReferenceLoadState } from './ReferenceLoadState';
 
 type Props = {
-  userId: string;
   /** The garden the calendar is shown for; its location picks the calendar. */
   garden?: GardenDocument;
   /** Starts a plan with the given title; the plan buttons are hidden without it. */
   onPlan?: (title: string) => void;
 };
 
-export function GrowingCalendar({ userId, garden, onPlan }: Props) {
+export function GrowingCalendar({ garden, onPlan }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [configuration, setConfiguration] = useState<CalendarSection>();
@@ -42,7 +41,7 @@ export function GrowingCalendar({ userId, garden, onPlan }: Props) {
   const [detail, setDetail] = useState<CalendarOwner>();
   const scroll = useRef(0);
   const list = useRef<HTMLDivElement>(null);
-  const { data, error, reload } = useCalendarReference(userId);
+  const { data, error, reload } = useCalendarReference();
   const filters = useCalendarFilters();
   const contextLocation = garden?.location;
   if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
@@ -54,22 +53,11 @@ export function GrowingCalendar({ userId, garden, onPlan }: Props) {
     data.calendar_profiles.find((row) => row.id === (profileId || coverage?.calendar_profile_id)) ??
     data.calendar_profiles[0];
   if (configuration)
-    return (
-      <CalendarConfiguration
-        userId={userId}
-        section={configuration}
-        onBack={() => {
-          setConfiguration(undefined);
-          // As after a crop detail: what was saved there shows here; the rows stay on screen.
-          reload();
-        }}
-      />
-    );
+    return <CalendarConfiguration section={configuration} onBack={() => setConfiguration(undefined)} />;
   if (detail)
     return (
       <CropGuidancePanel
         {...detail}
-        userId={userId}
         onBack={() => {
           setDetail(undefined);
           requestAnimationFrame(() => {
@@ -77,7 +65,6 @@ export function GrowingCalendar({ userId, garden, onPlan }: Props) {
             const parent = list.current?.closest('[data-page-scroll]');
             if (parent) parent.scrollTop = scroll.current;
           });
-          reload();
         }}
       />
     );

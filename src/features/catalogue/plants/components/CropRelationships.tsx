@@ -1,4 +1,4 @@
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';

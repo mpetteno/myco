@@ -12,7 +12,6 @@ import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type Props = {
-  userId: string;
   group?: ManualSowing;
   groups: readonly ManualSowing[];
   disabled: boolean;
@@ -21,9 +20,9 @@ type Props = {
   onSave: (plant: SeedbedPlant, count: number) => Promise<boolean>;
 };
 
-export function ManualSowingForm({ userId, group, groups, disabled, onCancel, onSave }: Props) {
+export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: Props) {
   const { t } = useI18n();
-  const { catalogue, retry } = useSowingCatalogue(userId, group);
+  const { catalogue, retry } = useSowingCatalogue(group);
   const [plant, setPlant] = useState(group?.crop);
   const [count, setCount] = useState(group ? String(group.seeds) : '');
   const [dirty, setDirty] = useState(false);

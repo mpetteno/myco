@@ -52,8 +52,7 @@ export function plantTargets(items: readonly MulchType[]): PlantDetailTarget[] {
 }
 
 /** The catalogue with `entry` saved: replaced where it was, or added, and sorted by name. */
-export function withSavedMaterial(current: MulchCatalogue | null, entry: MulchType): MulchCatalogue | null {
-  if (!current) return current;
+export function withSavedMaterial(current: MulchCatalogue, entry: MulchType): MulchCatalogue {
   const types = current.types.some((item) => item.id === entry.id)
     ? current.types.map((item) => (item.id === entry.id ? entry : item))
     : [...current.types, entry];

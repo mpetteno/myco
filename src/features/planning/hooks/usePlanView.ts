@@ -36,8 +36,8 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type {
   PlanCards,
   PlanInputs,
@@ -60,7 +60,7 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
   const display = useCatalogueText();
   const { userId, context, source, review, proposals, garden, seedbedChanges, rows, overviewDefaults } = plan;
   const { activityFocus, stagedRemovals, removedLocalBatches } = plan;
-  const reference = usePlanningReferences(userId);
+  const reference = usePlanningReferences();
   const hasRemovals = stagedRemovals.length > 0;
   const work = reviewedWork(review, source.version);
   const { relatedById, related, completed } = work;
@@ -104,7 +104,7 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
       return scope ? [[row.id, scope] as const] : [];
     }),
   );
-  const amendmentCatalogue = useGroundCatalogue(userId, { enabled: amendmentScopes.size > 0 });
+  const amendmentCatalogue = useGroundCatalogue({ enabled: amendmentScopes.size > 0 });
   const amendmentHistory = useAmendmentHistory(
     garden.id,
     `${review.baseId}:${review.baseVersion}`,

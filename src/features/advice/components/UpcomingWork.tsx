@@ -10,7 +10,7 @@ import { LAST_DAY } from '@/domain/calendar/days';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
@@ -20,7 +20,6 @@ import { Hint } from '@/shared/ui/Hint';
 
 export function UpcomingWork({
   source,
-  userId,
   revision,
   saving,
   saveFailed,
@@ -29,7 +28,6 @@ export function UpcomingWork({
   scope,
 }: {
   source?: DraftSource;
-  userId: string;
   revision: string;
   saving: boolean;
   saveFailed?: boolean;
@@ -39,7 +37,7 @@ export function UpcomingWork({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const reference = usePlanningReferences(userId);
+  const reference = usePlanningReferences();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; review?: ActivityReview }>();
   const today = dayKey();

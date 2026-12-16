@@ -17,10 +17,7 @@ export { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDi
 export { dataError } from '@/shared/errors/dataError';
 export { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 
-export {
-  CatalogueTranslationsProvider,
-  useCatalogueTranslations,
-} from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+export { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 
 export { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 export { dayInMonth, shiftDay, latestRecorded } from '@/domain/activities/gardenTimeline';

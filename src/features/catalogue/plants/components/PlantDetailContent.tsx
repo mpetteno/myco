@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { loadCatalogue, saveFamily } from '@/features/catalogue/api/catalogueRepository';
+import { saveFamily } from '@/features/catalogue/api/catalogueRepository';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
+import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
-import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -13,20 +13,13 @@ import { CropGuidancePanel } from './CropGuidancePanel';
 import { PlantDetailLinks } from './PlantDetailLinks';
 import { PlantEntryForm } from './PlantEntryForm';
 
-export function PlantDetailContent({
-  userId,
-  initial,
-  siblings: initialSiblings,
-  catalogue: initialCatalogue,
-  onBack,
-}: PlantDetailProps) {
+export function PlantDetailContent({ initial, siblings: initialSiblings, onBack }: PlantDetailProps) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
   const [target, setTarget] = useState(initial);
   const [siblings, setSiblings] = useState(initialSiblings);
-  const [catalogue, setCatalogue] = useState(initialCatalogue);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
+  // The catalogue every screen shares: a family saved here shows in the list behind.
+  const { data: catalogue, error, reload, change } = usePlantCatalogue(() => {});
   const container = useRef<HTMLDivElement>(null);
   const reveal = useCallback(() => {
     const element = container.current;
@@ -37,37 +30,12 @@ export function PlantDetailContent({
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   }, []);
-  // The language at the time of failure words the message; a language change does not reload.
-  const failed = useEffectEvent((problem: unknown) => setError(errorText(problem, t)));
-  useEffect(() => {
-    if (target.kind !== 'family' || catalogue) return;
-    let alive = true;
-    void loadCatalogue(userId)
-      .then((data) => {
-        if (alive) setCatalogue(data);
-      })
-      .catch((problem) => {
-        if (alive) failed(problem);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [target.kind, catalogue, userId, attempt]);
   useEffect(reveal, [target.kind, target.id, reveal]);
 
-  function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[], data: Catalogue) {
+  function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) {
     const action = () => {
       setTarget(next);
       setSiblings(sequence);
-      // A Save-and-leave action was created before the save finished. Retain its newer family revisions.
-      setCatalogue((current) => ({
-        ...data,
-        families: data.families.map((family) => {
-          const saved = current?.families.find((item) => item.id === family.id);
-          return saved && saved.version > family.version ? saved : family;
-        }),
-      }));
-      setError('');
     };
     if (navigation) navigation.request(action);
     else action();
@@ -79,7 +47,6 @@ export function PlantDetailContent({
       <div ref={container}>
         <CropGuidancePanel
           key={key}
-          userId={userId}
           cropId={target.kind === 'cultivar' ? target.cropId : target.id}
           cultivarId={target.kind === 'cultivar' ? target.id : undefined}
           name={target.name}
@@ -103,13 +70,10 @@ export function PlantDetailContent({
           navigation={links(catalogue)}
           onSave={async (details) => {
             const saved = await saveFamily(details, family);
-            setCatalogue(
-              (current) =>
-                current && {
-                  ...current,
-                  families: current.families.map((item) => (item.id === saved.id ? saved : item)),
-                },
-            );
+            change((current) => ({
+              ...current,
+              families: current.families.map((item) => (item.id === saved.id ? saved : item)),
+            }));
           }}
         />
       ) : (
@@ -119,13 +83,7 @@ export function PlantDetailContent({
             {error || (catalogue ? t('catalogue.entryUnavailable') : t('catalogue.loadingReference'))}
           </p>
           {error && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setError('');
-                setAttempt((value) => value + 1);
-              }}
-            >
+            <Button variant="secondary" onClick={reload}>
               {t('catalogue.refresh')}
             </Button>
           )}

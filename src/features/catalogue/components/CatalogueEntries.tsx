@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Catalogue, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';

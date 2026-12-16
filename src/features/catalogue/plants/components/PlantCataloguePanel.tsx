@@ -26,7 +26,7 @@ const addLabels = {
   plants: 'translation.addCrop',
 } as const satisfies Record<CatalogueSection, TranslationKey>;
 
-export function PlantCataloguePanel({ userId, section }: { userId: string; section: CatalogueSection }) {
+export function PlantCataloguePanel({ section }: { section: CatalogueSection }) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const [removing, setRemoving] = useState<CatalogueSelection>();
@@ -34,7 +34,7 @@ export function PlantCataloguePanel({ userId, section }: { userId: string; secti
   const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
   const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [message, setMessage] = useState('');
-  const { data, setData, loading, error, reload } = usePlantCatalogue(userId, () => {
+  const { data, change, loading, error, reload } = usePlantCatalogue(() => {
     setEditing(null);
     setRemoving(undefined);
   });
@@ -56,20 +56,17 @@ export function PlantCataloguePanel({ userId, section }: { userId: string; secti
   if (detail)
     return (
       <PlantDetailNavigator
-        userId={userId}
         initial={detail.target}
         siblings={detail.siblings}
-        catalogue={data}
         onBack={() => {
           detailScroll.restore();
           setDetail(undefined);
-          reload();
         }}
       />
     );
 
   function saved(key: CatalogueSection, entry: CatalogueSelection) {
-    setData((current) => withSavedEntry(current, key, entry));
+    change((current) => withSavedEntry(current, key, entry));
     setEditing({ current: entry });
     setMessage(t('translation.catalogueSaved'));
   }
@@ -100,7 +97,7 @@ export function PlantCataloguePanel({ userId, section }: { userId: string; secti
           entry={removing}
           onCancel={() => setRemoving(undefined)}
           onRemoved={() => {
-            setData((current) => withoutEntry(current, section, removing.id));
+            change((current) => withoutEntry(current, section, removing.id));
             setRemoving(undefined);
             setMessage(t('catalogue.removed'));
           }}

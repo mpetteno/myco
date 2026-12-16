@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';

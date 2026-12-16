@@ -4,7 +4,7 @@ import { careGroups, hasCareValue, careFields } from '@/features/advice/utils/cr
 import {
   useCatalogueText,
   useCatalogueTranslations,
-} from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+} from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';

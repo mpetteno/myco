@@ -1,11 +1,12 @@
 /*
- * Crop ideas for a bed on the advice date. Loads the reference catalogue, again on retry, and
- * reads the garden's recorded history through its shared query (useGardenRecords). A reload
+ * Crop ideas for a bed on the advice date. Reads the reference catalogue and the garden's
+ * recorded history through their shared queries, again on retry. A read that is made again
  * keeps the last answer on screen. The suggestions are computed in the browser. The date
  * defaults to today and nothing is saved.
  * See docs/suggestions.md, "What is calculated and what is saved".
  */
 
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';
@@ -14,10 +15,9 @@ import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { referenceQuery } from '@/features/catalogue/api/queries';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 import { useChanged } from '@/shared/hooks/useChanged';
-import { useLastGoodLoad } from '@/shared/hooks/useLastGoodLoad';
 
 export type SuggestionContext = {
   gardenId: string;
@@ -43,22 +43,17 @@ export type BedSuggestionState = {
 };
 
 export function useBedSuggestions(
-  userId: string,
   context: SuggestionContext | undefined,
   input: Omit<SuggestionInput, 'date' | 'location' | 'references' | 'history' | 'catalogue'> & {
     catalogue: SuggestionInput['catalogue'] | null;
   },
-  referenceAttempt: number,
 ): BedSuggestionState {
   const [today, setToday] = useState(dayKey),
     [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
-  const [attempt, setAttempt] = useState(0);
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const live = enabled && gardenId;
-  const referenceLoad = useLastGoodLoad(live ? userId : undefined, `${attempt}:${referenceAttempt}`, () =>
-    loadReferenceData(userId),
-  );
+  const referenceLoad = useQuery({ ...referenceQuery, enabled: !!live });
   const historyLoad = useGardenRecords(live ? gardenId : undefined, context?.revision ?? '');
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
@@ -125,11 +120,11 @@ export function useBedSuggestions(
     result,
     forArea,
     references,
-    loading: enabled && (referenceLoad.loading || historyLoad.loading),
-    referenceError: referenceLoad.error,
+    loading: enabled && ((!!live && referenceLoad.isPending) || historyLoad.loading),
+    referenceError: referenceLoad.isError && referenceLoad.data === undefined,
     historyError: historyLoad.error || normalized.failed,
     retry: () => {
-      setAttempt((n) => n + 1);
+      void referenceLoad.refetch();
       historyLoad.retry();
     },
   };

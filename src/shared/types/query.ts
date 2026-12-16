@@ -3,8 +3,13 @@
  * See docs/architecture.md, "Loaded data".
  */
 
-/** The key the answer is kept under, and the call that gives it. */
+import type { QueryClient } from '@tanstack/react-query';
+
+/**
+ * The key the answer is kept under, and the call that gives it. The call is handed the store,
+ * for a read that takes part of its answer from another query.
+ */
 export type Query<Data> = {
   queryKey: readonly string[];
-  queryFn: () => Promise<Data>;
+  queryFn: (context: { client: QueryClient }) => Promise<Data>;
 };

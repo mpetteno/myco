@@ -3,7 +3,7 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import { PlantingSummary } from '@/features/layout-editor/planting/components/PlantingSummary';

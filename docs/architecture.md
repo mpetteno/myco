@@ -178,6 +178,18 @@ without the person knowing.
   reads nothing and catches up when it is shown. Until the workspace's saves
   mark the query themselves (Stage 6), the hook marks it out of date when the
   revision its caller passes changes.
+- **The catalogue** is read once per person. `features/catalogue/api/queries.ts`
+  has one query for each part (plants, seed mixtures, mulch materials,
+  reference data, products, translations) and one for the administrator
+  flag; every screen reads those copies through a hook, so a second bed, or
+  Crops opened after Families, asks the server nothing. A read that carries
+  the flag takes it from the flag's query, and the mulch materials take
+  their living choices from the plants query, so neither is asked for twice.
+  The flag's read names nobody: the table's row rule shows a person only
+  their own row. For now a save writes its entry into the shared copy and
+  marks the other catalogue reads out of date, which are then read again
+  behind what is shown; **Refresh catalogue** and the import read the whole
+  catalogue again.
 - **Focus.** The library listens only for the page becoming visible; the
   set-up also tells it when the window gets its focus back. It is the one
   file that listens for focus to read data again

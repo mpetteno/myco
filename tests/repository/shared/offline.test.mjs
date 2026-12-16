@@ -55,13 +55,13 @@ const rows = {
     removeCatalogueEntry: (m) => m.removeCatalogueEntry('crop', entry),
   },
   catalogueRepository: {
-    isCatalogueAdmin: (m) => m.isCatalogueAdmin('user-a'),
-    loadCatalogue: (m) => m.loadCatalogue('user-a'),
+    isCatalogueAdmin: (m) => m.isCatalogueAdmin(),
+    loadCatalogue: (m) => m.loadCatalogue(),
     saveFamily: (m) => m.saveFamily(family),
     savePlant: (m) => m.savePlant({ ...family, familyId: 'family-a', borderDistanceCm: 10 }),
   },
   translationRepository: {
-    loadTranslations: (m) => m.loadTranslations('user-a'),
+    loadTranslations: (m) => m.loadTranslations(),
     saveEntryTranslations: (m) =>
       m.saveEntryTranslations({ entity: 'crop', entry_id: 'crop-a', source_version: 1 }, [
         { locale: 'it', fields: { name: 'Porro' } },
@@ -69,7 +69,7 @@ const rows = {
   },
   mulchCatalogueRepository: {
     removeMulchType: (m) => m.removeMulchType({ ...entry, name: 'Straw', notes: '', categoryId: 'category-a' }),
-    loadMulchCatalogue: (m) => m.loadMulchCatalogue('user-a'),
+    loadMulchCatalogue: (m) => m.loadMulchCatalogue(),
     saveMulchType: (m) => m.saveMulchType({ name: 'Straw', notes: '', categoryId: 'category-a' }),
   },
   cataloguePhotoRepository: {
@@ -83,14 +83,12 @@ const rows = {
       ),
   },
   groundRepository: {
-    loadGroundCatalogue: (m) => m.loadGroundCatalogue('user-a'),
+    loadGroundCatalogue: (m) => m.loadGroundCatalogue(),
     saveGroundCatalogue: (m) => m.saveGroundCatalogue('products', { name: 'Pine biochar' }, entry),
-    // The hook asks through loadGroundCatalogue.
-    useGroundCatalogue: asksNothing,
   },
   referenceRepository: {
     removeCultivar: (m) => m.removeCultivar(entry),
-    loadReferenceData: (m) => m.loadReferenceData('user-a'),
+    loadReferenceData: (m) => m.loadReferenceData(),
     saveReference: (m) => m.saveReference('plant_cultivars', { name: 'Musselburgh' }, entry),
   },
   seedMixtureRepository: {

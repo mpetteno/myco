@@ -1,6 +1,6 @@
 import type { SowingCardGroup } from '@/domain/activities/planCards';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';

@@ -8,7 +8,6 @@ import { referenceTables } from '@/domain/catalogue/referenceModel';
 import type { ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
-import { isCatalogueAdmin } from '@/features/catalogue/api/catalogueRepository';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { photoTexts } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -17,7 +16,8 @@ import { readAll } from '@/shared/supabase/paging';
 
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
 
-export async function loadReferenceData(userId: string): Promise<ReferenceData> {
+/** The reference tables; the administrator flag is read apart (queries.ts). */
+export async function loadReferenceData(): Promise<Omit<ReferenceData, 'isAdmin'>> {
   const tables = [...referenceTables, 'crops', 'plant_families', 'calendar_windows'] as const;
   const client = getSupabaseClient();
   const results = await Promise.all(
@@ -28,11 +28,11 @@ export async function loadReferenceData(userId: string): Promise<ReferenceData> 
       ),
     ),
   );
-  const admin = await isCatalogueAdmin(userId);
-  return {
-    ...Object.fromEntries(tables.map((table, index) => [table, results[index]])),
-    isAdmin: admin,
-  } as ReferenceData;
+  // The rows are the domain types: each table name is a key of the reference data.
+  return Object.fromEntries(tables.map((table, index) => [table, results[index]])) as unknown as Omit<
+    ReferenceData,
+    'isAdmin'
+  >;
 }
 
 export async function saveReference(

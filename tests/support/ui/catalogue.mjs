@@ -40,9 +40,9 @@ for (const [name, source] of Object.entries(fixtures)) {
   await writeFile(aliases[name], source);
 }
 
-import { act, createElement, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
+import { act, createElement, createRoot as createReactRoot, root, setRoot, unmount } from './dom.mjs';
 
-export { act, createElement, root };
+export { act, createElement, root, unmount };
 
 globalThis.requestAnimationFrame = (callback) => {
   callback();
@@ -65,7 +65,7 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-export const { GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = built;
+export const { GardensWorkspace, GrowingCalendar, I18nProvider } = built;
 
 /** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
 export const CataloguePage = (props) =>

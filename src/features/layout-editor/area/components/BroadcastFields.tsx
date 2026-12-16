@@ -1,7 +1,7 @@
 import { MAX_SOWING_DENSITY, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';

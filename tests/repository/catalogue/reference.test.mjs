@@ -6,15 +6,12 @@ import { fakeSupabase } from '../../support/supabase-client.mjs';
 const repo = await loadModule('tests/support/modules/reference.ts', 'reference-repository');
 after(cleanupModules);
 
-test('reference reads remain available to non-admins and role checks are scoped to the signed-in user', async () => {
+test('the reference read answers its rows and leaves the administrator flag to its own read', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
-  const data = await repo.loadReferenceData('reader');
-  assert.equal(data.isAdmin, false);
+  const data = await repo.loadReferenceData();
+  assert.equal('isAdmin' in data, false);
   assert.deepEqual(data.plant_cultivars, []);
-  assert.equal(
-    requests.find((r) => r.url.pathname.endsWith('catalogue_administrators')).url.searchParams.get('user_id'),
-    'eq.reader',
-  );
+  assert.ok(!requests.some((r) => r.url.pathname.endsWith('catalogue_administrators')));
 });
 
 test('reference guidance loads all pages with a stable order', async () => {
@@ -25,7 +22,7 @@ test('reference guidance loads all pages with a stable order', async () => {
         : [{ id: 'last-window' }]
       : [],
   }));
-  const result = await repo.loadReferenceData('reader');
+  const result = await repo.loadReferenceData();
   assert.equal(result.calendar_windows.length, 201);
   const pages = requests.filter((r) => r.url.pathname.endsWith('calendar_windows'));
   assert.equal(pages.length, 2);

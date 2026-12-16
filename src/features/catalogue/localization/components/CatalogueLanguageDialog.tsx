@@ -1,16 +1,15 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
+import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText } from '@/shared/errors/dataError';
-import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import { useCatalogueTranslations } from './CatalogueTranslationsProvider';
 import { type LanguageFormHandle, LanguageForm } from './LanguageForm';
 
-// What the dialog shows: a hint to save first, a load failure, a missing entry, the form or nothing yet.
+// What the dialog shows: a hint to save first, a failed read, a missing entry, the form or nothing yet.
 type DialogView = 'saveFirst' | 'failed' | 'unavailable' | 'form' | 'waiting';
 
 export function CatalogueLanguageDialog({
@@ -28,44 +27,20 @@ export function CatalogueLanguageDialog({
   readOnly?: boolean;
   onClose: () => void;
 }) {
-  // The React Compiler cannot compile this: it uses a function above its declaration.
-  'use no memo';
   const { t } = useI18n(),
     state = useCatalogueTranslations();
-  const [ready, setReady] = useState(false),
-    [revision, setRevision] = useState(0),
+  const [revision, setRevision] = useState(0),
     [pending, setPending] = useState(false);
-  const bridge = useRef<LanguageFormHandle>(null),
-    alive = useRef(true);
-  // Another entry hides the form until its translations are fetched again.
-  if (useChanged([entity, current?.id])) setReady(false);
-  const load = useEffectEvent(() => {
-    if (current) void fetchEntry();
-  });
-  useEffect(() => {
-    const living = alive;
-    living.current = true;
-    load();
-    return () => {
-      living.current = false;
-    };
-  }, [entity, current?.id]);
+  const bridge = useRef<LanguageFormHandle>(null);
+  // The form starts over on what was read: its fields are a copy of the translations it opened with.
   async function reload() {
-    setReady(false);
-    await fetchEntry();
-  }
-  // Fetch before mounting the form; an external catalogue save may have changed
-  // both the source revision and independent translation versions.
-  async function fetchEntry() {
     await state.refresh();
-    if (alive.current) {
-      setRevision((value) => value + 1);
-      setReady(true);
-    }
+    setRevision((value) => value + 1);
   }
   const entry = state.data.entries.find((row) => row.entity === entity && row.entry_id === current?.id);
   const sourceChanged = entry && current && (entry.source[field] ?? '').trim() !== sourceValue.trim();
-  const view = dialogView({ saved: !!current, failed: !!state.error, ready, found: !!entry });
+  // An entry saved a moment ago shows once the translations, read again after its save, name it.
+  const view = dialogView({ saved: !!current, failed: !!state.error, reading: state.loading, found: !!entry });
   return (
     <Sheet
       title={t('language.dialog')}
@@ -85,7 +60,7 @@ export function CatalogueLanguageDialog({
       {view === 'unavailable' && <p role="alert">{t('translation.unavailable')}</p>}
       {view === 'form' && entry && (
         <LanguageForm
-          key={`${entry.entry_id}:${revision}`}
+          key={`${entry.entry_id}:${entry.source_version}:${revision}`}
           entry={entry}
           initialField={field}
           readOnly={readOnly || !!sourceChanged}
@@ -96,7 +71,7 @@ export function CatalogueLanguageDialog({
           onPending={setPending}
         />
       )}
-      {(!current || !ready || !!state.error || !entry) && (
+      {view !== 'form' && (
         <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
           {t('language.close')}
         </Button>
@@ -108,16 +83,16 @@ export function CatalogueLanguageDialog({
 function dialogView({
   saved,
   failed,
-  ready,
+  reading,
   found,
 }: {
   saved: boolean;
   failed: boolean;
-  ready: boolean;
+  reading: boolean;
   found: boolean;
 }): DialogView {
   if (!saved) return 'saveFirst';
-  if (failed) return 'failed';
-  if (!ready) return 'waiting';
-  return found ? 'form' : 'unavailable';
+  if (found) return 'form';
+  if (reading) return 'waiting';
+  return failed ? 'failed' : 'unavailable';
 }

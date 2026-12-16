@@ -275,18 +275,7 @@ test('after an import, a translated name comes from the imported translations', 
   }
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
-    root.render(
-      h(
-        m.I18nProvider,
-        { locale: 'it' },
-        h(
-          m.CatalogueTranslationsProvider,
-          { userId: 'admin' },
-          h(CropName),
-          h(m.CatalogueTransferPanel, { onImported() {} }),
-        ),
-      ),
-    ),
+    root.render(h(m.I18nProvider, { locale: 'it' }, h(CropName), h(m.CatalogueTransferPanel, { onImported() {} }))),
   );
   assert.equal(text('#crop-name'), 'Vecchio');
   await upload(JSON.stringify(catalogue));

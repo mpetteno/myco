@@ -29,7 +29,6 @@ export type BedDraftHistory = {
 /** The garden around the bed: whose it is, its saved state, and the areas copied in it. */
 export type BedPageGarden = {
   gardenId: string;
-  userId: string;
   getCurrent: () => SavedGarden;
   status: GardenSaveStatus;
   areaClipboard: AreaClipboard;

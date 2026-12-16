@@ -7,15 +7,16 @@
  */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
+import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
-import type * as Catalogue from '@/features/catalogue/api/catalogueRepository';
-import type * as Mulch from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import type * as Ground from '@/features/catalogue/products/api/groundRepository';
-import type * as Reference from '@/features/catalogue/reference/api/referenceRepository';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { FillReading } from '@/features/composters/api/composterRepository';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
@@ -59,21 +60,26 @@ export type StandInFixture = {
   gardenDelete?: Gate;
 
   // The catalogue (catalogueRepository, referenceRepository, groundRepository,
-  // mulchCatalogueRepository, seedMixtureRepository, catalogueRemovalRepository,
-  // cropEditorRepository, cataloguePhotoRepository).
-  catalogue?: Awaited<ReturnType<typeof Catalogue.loadCatalogue>>;
+  // mulchCatalogueRepository, seedMixtureRepository, translationRepository,
+  // catalogueRemovalRepository, cropEditorRepository, cataloguePhotoRepository). Each catalogue
+  // is written as a screen reads it, with `isAdmin`: the person administers the catalogue when
+  // every catalogue the fixture holds says so.
+  catalogue?: Catalogue;
   catalogueLoadError?: boolean;
-  references?: Awaited<ReturnType<typeof Reference.loadReferenceData>>;
+  references?: ReferenceData;
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
   /** `isCatalogueAdmin` fails as with no connection. */
   adminCheckError?: boolean;
-  groundCatalogue?: Awaited<ReturnType<typeof Ground.loadGroundCatalogue>>;
-  mulchCatalogue?: Awaited<ReturnType<typeof Mulch.loadMulchCatalogue>>;
+  groundCatalogue?: GroundCatalogue;
+  /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
+  mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
   seedMixtures?: Awaited<ReturnType<typeof SeedMixtures.loadSeedMixtures>>;
   mixtureLoadError?: boolean;
+  /** The entries and their translations; none when left out. */
+  translations?: TranslationData;
   /** The name of every catalogue read a stand-in answered, in order: `plants`, `reference`, … */
   reads?: string[];
   /** Catalogue writes are allowed only when this list exists; each one is added to it. */
@@ -159,14 +165,18 @@ export type StandInFixture = {
 
 /** The fixture of the running test. Fails when the test set none. */
 export function fixture(): StandInFixture {
-  const value = (globalThis as { __fixture?: StandInFixture }).__fixture;
+  const value = fixtureIfSet();
   if (!value) throw new Error('No stand-in fixture: set globalThis.__fixture before rendering');
   return value;
 }
 
-/** Notes a catalogue read by the name of its query. */
+/** The fixture of the running test, or nothing: for a read every screen makes, which a test may leave unanswered. */
+export const fixtureIfSet = (): StandInFixture | undefined => (globalThis as { __fixture?: StandInFixture }).__fixture;
+
+/** Notes a catalogue read by the name of its query, when the test set a fixture. */
 export function noteRead(name: string): void {
-  (fixture().reads ??= []).push(name);
+  const data = fixtureIfSet();
+  if (data) (data.reads ??= []).push(name);
 }
 
 /** A copy, so the screen never holds the fixture's own objects. */

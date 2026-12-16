@@ -45,8 +45,9 @@ measurements and search inputs do not have translation controls.
 
 The ordinary form edits original names, notes and growing facts. Save a new entry
 or changed original text before translating that text; the dialog explains this
-and never silently submits the original form. Before editing, it refreshes the
-source and independent translation revisions. Inherited guidance can be inspected
+and never silently submits the original form. The dialog shows the translations
+the app already holds and reads nothing when it opens; a save against text or
+a translation that changed since is refused, and **Reload** reads them again. Inherited guidance can be inspected
 without changing the parent plant's translations; save an own override first to
 translate it separately.
 
@@ -112,11 +113,12 @@ administrators. Source text without a translation displays the original.
 
 ## Frontend display and saved plans
 
-`CatalogueTranslationsProvider` loads both languages after sign-in, independently
-of the browser locale, and shares the cache across the catalogue and editors.
-Reads paginate with stable entity/entry/language order. Opening **Catalogue
-languages** refreshes source revisions after ordinary catalogue edits. Original
-text stays readable if the request fails, and the dialog offers a retry.
+The translations are one catalogue query, read with `useCatalogueTranslations()`:
+both languages are loaded once per person, independently of the browser locale,
+and shared across the catalogue and editors. Reads paginate with stable
+entity/entry/language order. An ordinary catalogue save marks them out of date,
+so the source revisions are read again behind what is shown. Original text
+stays readable if the request fails, and the dialog offers a retry.
 
 `useCatalogueText()` resolves labels at render time. Lists/search, planting
 selectors, mixed-pattern labels/legends, mulch choices, summaries, seasonal

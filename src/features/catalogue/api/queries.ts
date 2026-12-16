@@ -1,0 +1,106 @@
+/*
+ * The catalogue's queries: what each read is kept under in the store of loaded data, and the
+ * call that makes it. The administrator flag is one query; every read that carries the flag takes
+ * it from there, and the mulch materials take the plant catalogue from its query, so neither is
+ * asked for twice. See docs/architecture.md, "Loaded data".
+ */
+
+import type { QueryClient } from '@tanstack/react-query';
+
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import { livingMulchTypes } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
+import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { SeedMixture } from '@/domain/catalogue/seedMixture';
+import { isCatalogueAdmin, loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
+import { loadTranslations } from '@/features/catalogue/localization/api/translationRepository';
+import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
+import { loadGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
+import type { Query } from '@/shared/types/query';
+
+// The first word of every catalogue key: it names them all at once.
+const catalogueKey = ['catalogue'] as const;
+
+const administratorKey = ['catalogue', 'administrator'] as const;
+
+const mulchKey = ['catalogue', 'mulch'] as const;
+
+export const plantsKey = ['catalogue', 'plants'] as const;
+
+export const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
+
+export const referenceKey = ['catalogue', 'reference'] as const;
+
+export const productsKey = ['catalogue', 'products'] as const;
+
+export const translationsKey = ['catalogue', 'translations'] as const;
+
+/** Whether the signed-in person administers the catalogue. */
+export const administratorQuery: Query<boolean> = { queryKey: administratorKey, queryFn: isCatalogueAdmin };
+
+/** Families, crops, cultivars and companion rules. */
+export const plantsQuery: Query<Catalogue> = { queryKey: plantsKey, queryFn: withAdministrator(loadCatalogue) };
+
+export const seedMixturesQuery: Query<SeedMixture[]> = { queryKey: seedMixturesKey, queryFn: loadSeedMixtures };
+
+/** The saved materials, then the plants of the plant catalogue that allow living mulch. */
+export const mulchQuery: Query<MulchCatalogue> = {
+  queryKey: mulchKey,
+  queryFn: async ({ client }) => {
+    const [stored, plants] = await Promise.all([loadMulchCatalogue(), client.fetchQuery(plantsQuery)]);
+    return {
+      types: [...stored.types, ...livingMulchTypes(plants, stored.categories)],
+      categories: stored.categories,
+      plants,
+      isAdmin: plants.isAdmin,
+    };
+  },
+};
+
+/** Cultivars, care guidance, depths, rotation rules, planting calendars and mulch categories. */
+export const referenceQuery: Query<ReferenceData> = {
+  queryKey: referenceKey,
+  queryFn: withAdministrator(loadReferenceData),
+};
+
+/** Products, their categories and preparation rates. */
+export const productsQuery: Query<GroundCatalogue> = {
+  queryKey: productsKey,
+  queryFn: withAdministrator(loadGroundCatalogue),
+};
+
+/** Every translatable entry with its saved translations. */
+export const translationsQuery: Query<TranslationData> = {
+  queryKey: translationsKey,
+  queryFn: withAdministrator(loadTranslations),
+};
+
+/** Marks every catalogue read out of date; resolves when those on screen were read again. */
+export const reloadCatalogue = (client: QueryClient): Promise<void> =>
+  client.invalidateQueries({ queryKey: catalogueKey });
+
+/**
+ * Marks every catalogue read but those under `kept` out of date, after a save brought `kept` up
+ * to date itself: the others are read again behind what is shown.
+ */
+export function markOtherCatalogueReads(client: QueryClient, ...kept: readonly (readonly string[])[]): void {
+  const current = kept.map((key) => key[1]);
+  void client.invalidateQueries({
+    queryKey: catalogueKey,
+    predicate: (query) => !current.includes(String(query.queryKey[1])),
+  });
+}
+
+// The rows of `load` with the administrator flag, which is read once and then taken from the store.
+function withAdministrator<Rows extends object>(
+  load: () => Promise<Rows>,
+): Query<Rows & { isAdmin: boolean }>['queryFn'] {
+  return async ({ client }) => {
+    const [rows, isAdmin] = await Promise.all([load(), client.fetchQuery(administratorQuery)]);
+    return { ...rows, isAdmin };
+  };
+}

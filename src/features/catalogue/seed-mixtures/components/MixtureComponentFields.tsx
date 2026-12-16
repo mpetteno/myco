@@ -1,7 +1,7 @@
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
 import type { SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';

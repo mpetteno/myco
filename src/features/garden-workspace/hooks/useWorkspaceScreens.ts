@@ -16,7 +16,7 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { writeGardenView } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';

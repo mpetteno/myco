@@ -2,7 +2,7 @@ import { MAX_SCIENTIFIC_NAME_LENGTH } from '@/domain/catalogue/catalogue';
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';

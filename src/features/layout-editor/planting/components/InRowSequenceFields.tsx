@@ -1,7 +1,7 @@
 import { ceilToGridCm } from '@/domain/layout/garden';
 import { inRowComponentIndex } from '@/domain/layout/rowPattern';
 import type { InRowSequence, RowPattern } from '@/domain/layout/rowPattern';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';

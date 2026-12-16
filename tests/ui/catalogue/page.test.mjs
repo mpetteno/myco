@@ -154,7 +154,7 @@ test('Help is available without a garden and its search and index find and focus
 
 test('opening Help keeps an unsaved catalogue form and the original navigation guard', async () => {
   const data = fixture();
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   await click('Edit');
   await change('catalogue-entry-name', 'Unsaved family');
   const field = document.getElementById('catalogue-entry-name');
@@ -216,7 +216,7 @@ test('garden creation uses the sheet header Back to return to its list without c
 test('grouped navigation protects unsaved edits, handles failed saves, and permits discard', async () => {
   let backs = 0;
   const data = fixture();
-  await open(CataloguePage, { userId: 'admin', onBack: () => backs++ }, data);
+  await open(CataloguePage, { onBack: () => backs++ }, data);
   assert.deepEqual(
     [...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map((item) => item.textContent),
     ['Plants', 'Mulch', 'Products', 'Data'],
@@ -251,7 +251,7 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
 });
 
 test('ordinary users browse groups without administrator configuration or editing controls', async () => {
-  await open(CataloguePage, { userId: 'reader', onBack: () => {} }, fixture(false));
+  await open(CataloguePage, { onBack: () => {} }, fixture(false));
   assert.deepEqual(
     [...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map((item) => item.textContent),
     ['Plants', 'Mulch', 'Products'],
@@ -272,7 +272,7 @@ test('ordinary users browse groups without administrator configuration or editin
 });
 
 test('readers see the whole page without editing or saving controls', async () => {
-  await open(CataloguePage, { userId: 'reader', onBack: () => {} }, fixture(false));
+  await open(CataloguePage, { onBack: () => {} }, fixture(false));
   await showCatalogueSection('plants');
   await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('h4').length, 6);
@@ -307,7 +307,6 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
   await open(
     GrowingCalendar,
     {
-      userId: 'admin',
       garden: {
         name: 'Kitchen',
         beds: [],
@@ -340,7 +339,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
 test('calendar load failures allow retry; seedbed sowing shows only outside a garden; missing regional coverage remains explicit', async () => {
   const data = fixture();
   data.referenceLoadError = true;
-  await open(GrowingCalendar, { userId: 'admin' }, data);
+  await open(GrowingCalendar, {}, data);
   assert.ok(document.querySelector('[role="alert"]'));
   data.referenceLoadError = false;
   await click('Try again');
@@ -352,14 +351,14 @@ test('calendar load failures allow retry; seedbed sowing shows only outside a ga
   await act(async () => root.unmount());
   const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
   const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
-  await open(GrowingCalendar, { userId: 'admin', garden }, data);
+  await open(GrowingCalendar, { garden }, data);
   assert.equal(document.querySelector('#growing-activity option[value="seedbed_sowing"]'), null);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   assert.match(document.body.textContent, /not specific to your garden/);
 });
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
-  await open(CataloguePage, { userId: 'admin', onBack: () => {} });
+  await open(CataloguePage, { onBack: () => {} });
   await showCatalogueSection('families');
   await click('Edit');
   await change('catalogue-entry-name', 'Changed family');
@@ -373,7 +372,7 @@ test('family form Back uses the same Save, Discard and Stay protection', async (
 });
 
 test('catalogue starts at Families, uses compact lists and retains saved family identity', async () => {
-  await open(CataloguePage, { userId: 'admin', onBack() {} });
+  await open(CataloguePage, { onBack() {} });
   assert.deepEqual(
     [...document.querySelectorAll('[aria-label="Catalogue sections"] button')].map((item) => item.textContent),
     ['Families', 'Crops', 'Cultivars', 'Seed mixtures'],
@@ -400,7 +399,7 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
 });
 
 test('read-only family, mixture and mulch details preserve access without save actions', async () => {
-  await open(CataloguePage, { userId: 'reader', onBack() {} }, fixture(false));
+  await open(CataloguePage, { onBack() {} }, fixture(false));
   for (const section of ['families', 'seed_mixtures', 'materials']) {
     await showCatalogueSection(section);
     await click('View');
@@ -414,7 +413,7 @@ test('read-only family, mixture and mulch details preserve access without save a
 
 for (const admin of [true, false])
   test(`catalogue sections share consistent ${admin ? 'administrator' : 'reader'} descriptions`, async () => {
-    await open(CataloguePage, { userId: admin ? 'admin' : 'reader', onBack() {} }, fixture(admin));
+    await open(CataloguePage, { onBack() {} }, fixture(admin));
     const expected = admin
       ? 'Shared across all gardens. You can add, edit and remove entries.'
       : 'Shared across all gardens. Catalogue administrators manage these entries.';
@@ -446,7 +445,7 @@ for (const admin of [true, false])
 
 test('catalogue detail uses one header Back action and restores the workspace destination after returning to its list', async () => {
   let returns = 0;
-  await open(CataloguePage, { userId: 'admin', onBack: () => returns++ });
+  await open(CataloguePage, { onBack: () => returns++ });
   const header = document.querySelector('[data-page-header]'),
     title = header.querySelector('h1');
   await click('Edit');
@@ -470,7 +469,7 @@ test('catalogue detail uses one header Back action and restores the workspace de
 test('families offer confirmed removal beside Edit and preserve entries on dependency failures', async () => {
   const data = fixture();
   data.catalogue.families.push({ ...data.catalogue.families[0], id: 'unused', name: 'Unused family' });
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   await click('Remove Unused family');
   assert.match(document.querySelector('dialog').textContent, /Unused family/);
   await click('Cancel');
@@ -494,7 +493,7 @@ test('crops explain guidance cleanup and keep their Remove action after a failed
   const data = fixture();
   data.catalogue.cultivars = [];
   data.references.plant_cultivars = [];
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');
   await click('Remove Watermelon');
   assert.match(document.querySelector('dialog').textContent, /care, planting depths, companion rules/);
@@ -512,7 +511,7 @@ test('crops explain guidance cleanup and keep their Remove action after a failed
 test('seed mixtures and mulch categories have confirmed removal with pending-request protection', async () => {
   const data = fixture();
   data.mulchCatalogue.types = [];
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('seed_mixtures');
   await click('Remove Cover mix');
   let release;
@@ -538,7 +537,7 @@ test('seed mixtures and mulch categories have confirmed removal with pending-req
 });
 
 test('readers have no Remove actions in any plant section or mulch category configuration', async () => {
-  await open(CataloguePage, { userId: 'reader', onBack() {} }, fixture(false));
+  await open(CataloguePage, { onBack() {} }, fixture(false));
   for (const section of ['families', 'plants', 'plant_cultivars', 'seed_mixtures', 'materials']) {
     await showCatalogueSection(section);
     assert.equal(button('Remove'), undefined);
@@ -591,22 +590,18 @@ test('Create pressed again after a lost answer and an edit first says the first 
   assert.equal(sent[1].id, sent[0].id, 'under the same id, so the first garden opens if it was made');
 });
 
-test(
-  'Crops opened after Families reads the plant catalogue once',
-  { todo: 'red: the catalogue is read through shared queries (Stage 5)' },
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-    await showCatalogueSection('families');
-    await showCatalogueSection('plants');
-    const count = (name) => data.reads.filter((read) => read === name).length;
-    assert.equal(count('plants'), 1);
-    assert.equal(count('administrator'), 1, 'and the administrator flag once for every section');
-  },
-);
+test('Crops opened after Families reads the plant catalogue once', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('families');
+  await showCatalogueSection('plants');
+  const count = (name) => data.reads.filter((read) => read === name).length;
+  assert.equal(count('plants'), 1);
+  assert.equal(count('administrator'), 1, 'and the administrator flag once for every section');
+});
 
-test('a family added in Families is offered by Add crop when Crops is shown again', async () => {
-  await open(CataloguePage, { userId: 'admin', onBack() {} });
+test('a family added in Families is offered by Add crop when Crops is shown again, in the order of the names', async () => {
+  await open(CataloguePage, { onBack() {} });
   await showCatalogueSection('plants');
   await showCatalogueSection('families');
   await click('Add family');
@@ -617,32 +612,30 @@ test('a family added in Families is offered by Add crop when Crops is shown agai
   await click('Add crop');
   assert.deepEqual(
     [...document.getElementById('catalogue-family').options].map((option) => option.textContent),
-    ['Choose a family', 'Cucurbitaceae', 'Brassicaceae'],
+    ['Choose a family', 'Brassicaceae', 'Cucurbitaceae'],
   );
 });
 
 test('coverage added in Calendar settings covers the region after Back', async () => {
   const data = fixture();
-  const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
+  const location = { countryCode: 'IT', regionCode: 'IT-34', displayName: 'Veneto' };
   const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
-  await open(GrowingCalendar, { userId: 'admin', garden }, data);
+  await open(GrowingCalendar, { garden }, data);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   await click('Regional coverage');
-  // What the database shows once the administrator's coverage is saved.
-  data.references.calendar_coverage.push({
-    id: 'added',
-    calendar_profile_id: 'calendar',
-    country_code: 'IT',
-    region_code: 'missing',
-    version: 1,
-  });
+  await click('Add entry');
+  await change('reference-calendar_profile_id', 'calendar');
+  await change('reference-country_code', 'IT');
+  await change('reference-region_code', 'IT-34');
+  await click('Save entry');
+  assert.equal(data.writes.at(-1).table, 'calendar_coverage');
   await click('Back to seasonal guidance');
   assert.doesNotMatch(document.body.textContent, /No calendar covers this garden/);
 });
 
 test('saving a product without a connection says so, not that the entry changed', async () => {
   const data = fixture();
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   await click('Products');
   await click('Add product');
   await change('ground-name', 'New product');
@@ -659,7 +652,7 @@ test('a failed administrator check says the administrator sections are hidden, a
   const data = fixture();
   data.adminCheckError = true;
   data.referenceLoadError = true;
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   const sections = () => [...document.querySelectorAll('[aria-label="Catalogue sections"] button')];
   assert.equal(
     sections().some((item) => item.textContent === 'Data'),

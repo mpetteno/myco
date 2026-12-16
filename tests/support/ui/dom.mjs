@@ -92,7 +92,7 @@ for (const [name, [same, wanted]] of Object.entries(sameness)) {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 export const { act, createElement } = await import('react');
-export const { createRoot } = await import('react-dom/client');
+const { createRoot: createReactRoot } = await import('react-dom/client');
 
 /** The page's React root, or null. A test or harness makes it and stores it with `setRoot`. */
 export let root = null;
@@ -120,10 +120,31 @@ export const queries = () => (queryClient ??= createQueryClient({ retries: false
 /** `element` under the test's store of loaded data. */
 export const withQueries = (element) => createElement(QueryClientProvider, { client: queries() }, element);
 
-/** Renders `element` into the page, making a plain React root first if there is none. */
+/**
+ * Puts `data` in the test's store as the catalogue's translations, already read: for a test of
+ * the real translation repository. A test on stand-ins sets the fixture's `translations`.
+ */
+export const seedTranslations = (data) => queries().setQueryData(['catalogue', 'translations'], data);
+
+/**
+ * Marks everything in the test's store out of date, as a save does: what is on screen is read
+ * again, from the fixture as the test has changed it.
+ */
+export const readAgain = () => act(async () => queries().invalidateQueries());
+
+/**
+ * A React root in `container` whose screens read under the test's store of loaded data, as
+ * every signed-in screen of the app does.
+ */
+export function createRoot(container) {
+  const root = createReactRoot(container);
+  return { render: (element) => root.render(withQueries(element)), unmount: () => root.unmount() };
+}
+
+/** Renders `element` into the page, making a React root first if there is none. */
 export async function render(element) {
   root ??= createRoot(container());
-  await act(async () => root.render(withQueries(element)));
+  await act(async () => root.render(element));
 }
 
 /**
@@ -153,17 +174,20 @@ export function disclosureNote(title, within = document) {
   return summary.textContent.slice(title.length);
 }
 
-/** Unmounts the page's React root, as when a person leaves the app. */
+/**
+ * Unmounts the page's React root and drops the store of loaded data, as when a person leaves
+ * the app: what is mounted next reads everything again.
+ */
 export async function unmount() {
   if (root) await act(async () => root.unmount());
   root = null;
+  // Also stops the timers that would keep each query, and the test process, for minutes.
+  queryClient?.clear();
+  queryClient = null;
 }
 
 afterEach(async () => {
   await unmount();
-  // Also stops the timers that would keep each query, and the test process, for minutes.
-  queryClient?.clear();
-  queryClient = null;
   window.localStorage.clear();
   window.sessionStorage.clear();
   // A screen that reached Supabase without a stand-in would otherwise show a lost connection.

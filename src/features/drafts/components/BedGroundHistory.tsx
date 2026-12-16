@@ -1,4 +1,4 @@
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { describeGround } from '@/features/drafts/hooks/draftHistory';
 import type { RecordedGround } from '@/features/drafts/hooks/draftHistory';
 import type { BedHistoryScope } from '@/features/drafts/types/historyPanel';

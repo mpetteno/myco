@@ -1,6 +1,6 @@
 export * from '@/domain/catalogue/catalogueTranslation';
 export * from '@/features/catalogue/localization/api/translationRepository';
-export * from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+export * from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 export { CatalogueLanguageDialog } from '@/features/catalogue/localization/components/CatalogueLanguageDialog';
 
 export { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';

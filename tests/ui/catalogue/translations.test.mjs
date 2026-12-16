@@ -8,6 +8,7 @@ import {
   createElement as h,
   createRoot as createReactRoot,
   root,
+  seedTranslations,
   setRoot,
   unmount,
 } from '../../support/ui/dom.mjs';
@@ -156,6 +157,8 @@ function Probe() {
 }
 
 async function render(locale = 'it', extras = {}) {
+  // The translations are in the store before the screen first reads them, unless the test wants them read.
+  if (!root && !extras.unread) seedTranslations(fixture.data);
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
@@ -163,8 +166,8 @@ async function render(locale = 'it', extras = {}) {
         m.I18nProvider,
         { locale },
         h(
-          m.CatalogueTranslationsProvider,
-          { userId: 'admin', initial: fixture.data, ...extras.provider },
+          'div',
+          null,
           h(
             m.WorkspaceNavigation,
             {
@@ -352,7 +355,7 @@ test('readers can view field languages without write controls; a failed load lea
   await unmount();
   setup();
   fixture.loadError = { code: 'PGRST205' };
-  await render('it', { provider: { initial: undefined } });
+  await render('it', { unread: true });
   await openName();
   assert.match(document.querySelector('dialog').textContent, /Qualcosa è andato storto\. Riprova\./);
   assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carrot');
@@ -392,17 +395,16 @@ test('fallback and intentional blank notes remain distinct and only translatable
   for (const entity of m.catalogueEntities) assert.ok(m.translatableCatalogueFields[entity].length, entity);
 });
 
-test('translation reads paginate both views and preserve source fields and independently scoped administrator access', async () => {
+test('translation reads paginate both views and preserve source fields', async () => {
   setup();
   fixture.entryRows = Array.from({ length: 401 }, (_, i) => ({ ...entry, entry_id: `entry-${i}` }));
   fixture.translationRows = Array.from({ length: 201 }, (_, i) => ({
     ...fixture.data.translations[0],
     entry_id: `entry-${i}`,
   }));
-  const result = await m.loadTranslations('admin');
+  const result = await m.loadTranslations();
   assert.equal(result.entries.length, 401);
   assert.equal(result.translations.length, 201);
-  assert.equal(result.isAdmin, true);
   assert.deepEqual(
     fixture.reads.filter((row) => row.table === 'catalogue_translation_entries').map((row) => row.start),
     [0, 200, 400],
@@ -427,31 +429,11 @@ test('language and translation messages have Italian text and identical interpol
   }
 });
 
-test(
-  'opening the languages of a field reads no translations again: it shows what the app already holds',
-  { todo: 'red: the translations are one shared query (Stage 5)' },
-  async () => {
-    setup();
-    await render();
-    const before = fixture.reads.length;
-    await openName();
-    assert.equal(element('translation-name').value, 'Carota');
-    assert.equal(fixture.reads.length, before);
-  },
-);
-
-test('opening a field refreshes authoritative translation revisions before saving', async () => {
+test('opening the languages of a field reads no translations again: it shows what the app already holds', async () => {
   setup();
-  fixture.translationRows = fixture.data.translations.map((row) =>
-    row.entry_id === crop.id && row.locale === 'it'
-      ? { ...row, version: 3, fields: { ...row.fields, name: 'Nuova carota' } }
-      : row,
-  );
   await render();
+  const before = fixture.reads.length;
   await openName();
-  assert.equal(element('translation-name').value, 'Nuova carota');
-  await type('translation-name', 'Carota aggiornata');
-  await click('Salva traduzioni');
-  assert.equal(fixture.calls[0].args.p_translations[0].expected_version, 3);
-  assert.equal(fixture.calls[0].args.p_expected_source_version, crop.version);
+  assert.equal(element('translation-name').value, 'Carota');
+  assert.equal(fixture.reads.length, before);
 });

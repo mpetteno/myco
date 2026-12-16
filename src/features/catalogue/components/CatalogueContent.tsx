@@ -21,16 +21,16 @@ import { Select } from '@/shared/ui/Select';
 import { CatalogueNavigation } from './CatalogueNavigation';
 import { CatalogueSectionPanel } from './CatalogueSectionPanel';
 
-export type CatalogueContentProps = { userId: string; onBack: () => void; backLabel?: string };
+export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
 
-export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContentProps) {
+export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const navigation = useWorkspaceNavigation()!;
   const [section, setSection] = useState<CatalogueSectionId>('families');
   const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
   const screenShown = use(ScreenShownScope);
-  const admin = useCatalogueAdmin(userId);
+  const admin = useCatalogueAdmin();
   const { back: detailBack, register: registerBack } = usePageBackRegistry();
   const scroller = useRef<HTMLDivElement>(null);
   const positions = useRef<Partial<Record<CatalogueSectionId, number>>>({});
@@ -134,7 +134,7 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
                 <section hidden={item !== section} inert={item !== section} aria-label={t(sectionLabel(item))}>
                   {/* A visited section stays mounted; shown again, it loads its data again. */}
                   <ScreenShownScope value={screenShown && item === section}>
-                    <CatalogueSectionPanel userId={userId} section={item} onImported={() => setVisited(['transfer'])} />
+                    <CatalogueSectionPanel section={item} onImported={() => setVisited(['transfer'])} />
                   </ScreenShownScope>
                 </section>
               </PageBackScope>

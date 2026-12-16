@@ -1,10 +1,12 @@
 /*
  * The crops in harvest season for the month or day a calendar shows. For each day it takes the
- * record in force (the latest up to that day, never later than today), loads its scene and the
- * reference catalogue, and matches crops to the regional windows in the browser: nothing is
- * saved. See docs/activities.md, "Preparation, maintenance and harvest".
+ * record in force (the latest up to that day, never later than today), loads its scene, takes
+ * the reference catalogue from its shared query, and matches crops to the regional windows in
+ * the browser: nothing is saved. See docs/activities.md, "Preparation, maintenance and harvest".
  */
 
+import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { WorkEvent } from '@/domain/activities/workModel';
@@ -17,7 +19,7 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { referenceQuery } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
 
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
@@ -94,6 +96,7 @@ export function useHarvestCalendar({
   bedKey?: string;
   showMonth?: boolean;
 }): HarvestCalendar {
+  const client = useQueryClient();
   const [loaded, setLoaded] = useState<Loaded>();
   const cache = useMemo(() => newCache({ userId, visible, events }), [userId, visible, events]);
   const singleDay = showMonth ? '' : day;
@@ -123,13 +126,13 @@ export function useHarvestCalendar({
   useEffect(() => {
     if (!visible || !gardens.length) return;
     let active = true;
-    void loadHarvest(cache, { userId, gardens, requested }).then((result) => {
+    void loadHarvest(cache, { client, gardens, requested }).then((result) => {
       if (active) setLoaded({ cache, requested, ...result });
     });
     return () => {
       active = false;
     };
-  }, [userId, visible, gardens, requested, cache]);
+  }, [client, visible, gardens, requested, cache]);
   return {
     matches,
     counts,
@@ -193,11 +196,11 @@ function onBed(matches: readonly HarvestMatch[], bedKey: string | undefined): re
 // Loads the records and the reference catalogue the requested days need, reusing the cache's loads.
 async function loadHarvest(
   cache: HarvestCache,
-  { userId, gardens, requested }: { userId: string; gardens: readonly GardenSummary[]; requested: SnapshotsByDay },
+  { client, gardens, requested }: { client: QueryClient; gardens: readonly GardenSummary[]; requested: SnapshotsByDay },
 ): Promise<Omit<Loaded, 'cache' | 'requested'>> {
   const unique = [...new Map([...requested.values()].flat().map((event) => [event.id, event])).values()];
   const snapshotRequests = unique.map((event) => cachedSnapshot(cache, event));
-  if (gardens.some((garden) => garden.location)) cache.references ??= loadReferenceData(userId);
+  if (gardens.some((garden) => garden.location)) cache.references ??= client.fetchQuery(referenceQuery);
   const [[reference], results] = await Promise.all([
     Promise.allSettled([cache.references]),
     Promise.allSettled(snapshotRequests),

@@ -35,7 +35,7 @@ type BedPageProps = {
 
 /** The bed editor: the bed's areas on a canvas, with its inspector, toolbar and header. */
 export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) {
-  const { gardenId, userId, getCurrent, status, areaClipboard } = garden;
+  const { gardenId, getCurrent, status, areaClipboard } = garden;
   const { active = true, workflowBusy = false, historyDraft = false, draftHistory, initialAdvice } = session;
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
@@ -45,7 +45,6 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
   const recapOpen = !!draftHistory?.open;
   const editor = useBedEditor({
     bed,
-    userId,
     onSavePlan: actions.onSavePlan,
     beforeLeaving: actions.beforeLeaving,
     onBack: actions.onBack,

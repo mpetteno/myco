@@ -1,5 +1,6 @@
 /*
- * The bed editor when the catalogues its pickers offer fail to load: what it says, and Retry.
+ * The catalogues the bed editor's pickers offer: read once for the garden's beds, and what the
+ * editor says, with Retry, when one fails to load.
  */
 
 import assert from 'node:assert/strict';
@@ -37,25 +38,21 @@ test('a bed opened while the mulch materials cannot load says so', async () => {
   assert.match(alert(), /Could not connect\. Check your connection and try again\./);
 });
 
-test(
-  'a second bed opened in the same garden reads no catalogue again',
-  { todo: 'red: the catalogue is read through shared queries (Stage 5)' },
-  async () => {
-    await openBed(bed, { otherBeds: [{ ...bed, id: 'bed-b', name: 'Second bed', xCm: 200 }] });
-    const { reads } = globalThis.__fixture;
-    // The first bed read each catalogue it shows once, and the administrator flag once for them all.
-    assert.deepEqual([...reads].sort(), [
-      'administrator',
-      'mulch',
-      'plants',
-      'reference',
-      'seed-mixtures',
-      'translations',
-    ]);
-    await click('Back to garden');
-    await act(async () => canvasProps('garden').selection.onSelect('bed-b', { activate: true }));
-    await click('Edit bed');
-    assert.match(document.body.textContent, /Second bed/);
-    assert.equal(reads.length, 6, `read again: ${reads.slice(6).join(', ')}`);
-  },
-);
+test('a second bed opened in the same garden reads no catalogue again', async () => {
+  await openBed(bed, { otherBeds: [{ ...bed, id: 'bed-b', name: 'Second bed', xCm: 200 }] });
+  const { reads } = globalThis.__fixture;
+  // The first bed read each catalogue it shows once, and the administrator flag once for them all.
+  assert.deepEqual([...reads].sort(), [
+    'administrator',
+    'mulch',
+    'plants',
+    'reference',
+    'seed-mixtures',
+    'translations',
+  ]);
+  await click('Back to garden');
+  await act(async () => canvasProps('garden').selection.onSelect('bed-b', { activate: true }));
+  await click('Edit bed');
+  assert.match(document.body.textContent, /Second bed/);
+  assert.equal(reads.length, 6, `read again: ${reads.slice(6).join(', ')}`);
+});

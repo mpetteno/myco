@@ -1,6 +1,6 @@
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import type { PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

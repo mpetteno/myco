@@ -1,16 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
-import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import { errorText, toDataError } from '@/shared/errors/dataError';
-import type { DataError } from '@/shared/errors/dataError';
+import { useIdeaCatalogues } from '@/features/advice/hooks/useIdeaCatalogues';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -24,7 +20,6 @@ export function AreaCropIdeas({
   area,
   date,
   location,
-  userId,
   gardenId,
   revision,
 }: {
@@ -33,25 +28,17 @@ export function AreaCropIdeas({
   area: PlanArea;
   date: string;
   location: GardenDocument['location'];
-  userId: string;
   gardenId: string;
   revision: string;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const [componentId, setComponentId] = useState<string>();
-  const [attempt, setAttempt] = useState(0);
-  // The error keeps its kind (no access, no connection) as the catalogue mapper words it.
-  const [state, setState] = useState<{
-    catalogue: Catalogue | null;
-    mixtures: readonly SeedMixture[];
-    error: DataError | null;
-  }>({ catalogue: null, mixtures: [], error: null });
+  const state = useIdeaCatalogues();
   const pattern = area.kind === 'rows' ? area.pattern : undefined;
   const mixed = pattern && pattern.kind !== 'single' ? pattern : undefined;
   const component = mixed?.entries.find((entry) => entry.id === componentId) ?? mixed?.entries[0];
   const advice = useBedSuggestions(
-    userId,
     { gardenId, enabled: !!gardenId, location, revision, initialDate: date },
     {
       bed,
@@ -61,23 +48,7 @@ export function AreaCropIdeas({
       catalogue: state.catalogue,
       mixtures: state.mixtures,
     },
-    attempt,
   );
-  useEffect(() => {
-    let active = true;
-    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures()]).then(([catalogue, mixtures]) => {
-      if (!active) return;
-      const failure = [catalogue, mixtures].find((result) => result.status === 'rejected');
-      setState({
-        catalogue: catalogue.status === 'fulfilled' ? catalogue.value : null,
-        mixtures: mixtures.status === 'fulfilled' ? mixtures.value : [],
-        error: failure ? toDataError(failure.reason) : null,
-      });
-    });
-    return () => {
-      active = false;
-    };
-  }, [userId, attempt]);
   return (
     <div className="space-y-3 text-sm">
       {mixed && (
@@ -105,7 +76,7 @@ export function AreaCropIdeas({
         <Button
           variant="secondary"
           onClick={() => {
-            setAttempt((value) => value + 1);
+            state.retry();
             advice.retry();
           }}
         >

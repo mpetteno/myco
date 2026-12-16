@@ -38,11 +38,9 @@ export function focusListeners(files = sourceFiles(), read = readSource) {
 const componentsThatImportData = [
   'src/features/account/components/AuthServiceProvider.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
-  'src/features/advice/components/AreaCropIdeas.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
   'src/features/calendar/components/CalendarSync.tsx',
   'src/features/calendar/components/CalendarSyncFilters.tsx',
-  'src/features/catalogue/localization/components/CatalogueTranslationsProvider.tsx',
   'src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx',
   'src/features/catalogue/mulch-materials/components/MulchTypeDetail.tsx',
   'src/features/catalogue/plants/components/CropDetailsSection.tsx',
@@ -63,7 +61,6 @@ const componentsThatImportData = [
   'src/features/notes/components/NotePhoto.tsx',
   'src/features/notes/components/NotesFeed.tsx',
   'src/features/planning/components/DraftActivityPlanner.tsx',
-  'src/features/planning/components/rows/PreparationAmendments.tsx',
 ];
 
 // Where the reload policy is set: it tells the query library that the window has its focus back.

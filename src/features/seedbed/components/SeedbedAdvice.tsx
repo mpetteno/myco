@@ -10,19 +10,11 @@ import { Button } from '@/shared/ui/Button';
 
 import { SeedbedSeason } from './SeedbedSeason';
 
-export function SeedbedAdvice({
-  userId,
-  location,
-  crop: plant,
-}: {
-  userId: string;
-  location?: GardenLocation;
-  crop: SeedbedPlant;
-}) {
+export function SeedbedAdvice({ location, crop: plant }: { location?: GardenLocation; crop: SeedbedPlant }) {
   const { t } = useI18n();
   const [date, setDate] = useState(dayKey);
   const region = location?.regionCode;
-  const { references, retry } = useSeedbedReferences(userId, region);
+  const { references, retry } = useSeedbedReferences(region);
   return (
     <section
       aria-label={t('seedbed.sowingAdvice')}

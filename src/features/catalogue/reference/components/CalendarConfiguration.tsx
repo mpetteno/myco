@@ -8,12 +8,11 @@ import { BackButton } from '@/shared/ui/BackButton';
 import { ReferenceCataloguePanel } from './ReferenceCataloguePanel';
 
 type Props = {
-  userId: string;
   section: CalendarSection;
   onBack: () => void;
 };
 
-export function CalendarConfiguration({ userId, section, onBack }: Props) {
+export function CalendarConfiguration({ section, onBack }: Props) {
   const { t } = useI18n();
   const back = useGuardedBack(onBack);
   const inHeader = usePageBackAction({ label: t('calendar.backSeasonal'), onClick: back }, -1);
@@ -23,7 +22,7 @@ export function CalendarConfiguration({ userId, section, onBack }: Props) {
       {!inHeader && <BackButton showLabel label={t('calendar.backSeasonal')} onClick={back} />}
       <h2 className="text-lg font-semibold">{title}</h2>
       <PageBackLabel label={t(section === 'calendar_profiles' ? 'seasonal.backProfiles' : 'seasonal.backCoverage')}>
-        <ReferenceCataloguePanel userId={userId} section={section} />
+        <ReferenceCataloguePanel section={section} />
       </PageBackLabel>
     </div>
   );

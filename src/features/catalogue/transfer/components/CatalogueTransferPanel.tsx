@@ -7,7 +7,6 @@ import {
   summarizeCatalogue,
 } from '@/domain/catalogue/catalogueTransfer';
 import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
-import { useCatalogueTranslations } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { exportCatalogue, importCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 import { useCatalogueImport } from '@/features/catalogue/transfer/hooks/useCatalogueImport';
 import { errorText } from '@/shared/errors/dataError';
@@ -26,7 +25,6 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
   'use no memo';
   const { t, locale } = useI18n();
   const [importState, imported] = useCatalogueImport();
-  const translations = useCatalogueTranslations();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [pending, setPending] = useState<Pending>();
@@ -89,13 +87,11 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
           t('catalogueTransfer.missingTables', { tables: result.missingTables.join(', ') }),
       ].filter(Boolean);
       setPending(undefined);
-      // A successful import turns import off in the database.
+      // A successful import turns import off in the database, and the catalogue is read again.
       imported();
       setStatus(
         [t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }), ...notes].join(' '),
       );
-      // The import replaced the catalogue translations with the other tables.
-      void translations.refresh();
       onImported();
     } catch (problem) {
       setDialogError(message(problem));

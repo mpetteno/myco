@@ -61,11 +61,8 @@ test("the app's client and the tests' client switch the library's own read retri
 });
 
 // The repositories that still read the client's `error` themselves, or throw an error that is
-// not the app's. The list only gets shorter (Stage 5, step 17).
-const ownFailureHandling = [
-  // Its hook keeps a failed load as `error`; the hook goes when the catalogue is read as a query.
-  'src/features/catalogue/products/api/groundRepository.ts',
-];
+// not the app's. None is left, and none is added.
+const ownFailureHandling = [];
 
 // The code of a file without its comments and import statements.
 const codeOf = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replace(/^import\b[^;]*;/gm, '');

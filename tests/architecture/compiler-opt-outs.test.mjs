@@ -26,8 +26,6 @@ const leftOut = [
   'src/features/calendar/hooks/useOpenEntry.ts',
   'src/features/calendar/hooks/useWorkLoad.ts',
   'src/features/catalogue/components/CatalogueRemovalDialog.tsx',
-  'src/features/catalogue/localization/components/CatalogueLanguageDialog.tsx',
-  'src/features/catalogue/localization/components/CatalogueTranslationsProvider.tsx',
   'src/features/catalogue/localization/components/LanguageForm.tsx',
   'src/features/catalogue/localization/hooks/useLanguageDraft.ts',
   'src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx',

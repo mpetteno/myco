@@ -43,6 +43,13 @@ export type MulchType = MulchEstimateSettings & {
 /** A material an administrator saves: never living mulch, which is chosen as a plant. */
 export type MulchDetails = MulchEstimateSettings & Pick<MulchType, 'name' | 'notes'> & { readonly categoryId: string };
 
+/** The mulch tables as stored: the saved materials, and the categories. */
+export type StoredMulch = {
+  readonly types: readonly MulchType[];
+  readonly categories: readonly MulchCategory[];
+};
+
+/** The materials a screen offers: the stored ones, then the plants that allow living mulch. */
 export type MulchCatalogue = {
   readonly types: readonly MulchType[];
   readonly categories?: readonly MulchCategory[];

@@ -14,7 +14,7 @@ import type {
 } from '@/domain/catalogue/catalogueTranslation';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { call, dataOf } from '@/shared/supabase/database';
+import { call } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -27,9 +27,10 @@ const translationTexts: ErrorTexts = {
   [errorCodes.malformedValue]: 'translation.invalid',
 };
 
-export async function loadTranslations(userId: string): Promise<TranslationData> {
+/** Every entry and its translations; the administrator flag is read apart (queries.ts). */
+export async function loadTranslations(): Promise<Omit<TranslationData, 'isAdmin'>> {
   const client = getSupabaseClient();
-  const [entries, translations, admin] = await Promise.all([
+  const [entries, translations] = await Promise.all([
     readAll(
       (from, to) =>
         client
@@ -51,16 +52,11 @@ export async function loadTranslations(userId: string): Promise<TranslationData>
           .range(from, to),
       translationTexts,
     ),
-    dataOf(
-      client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
-      translationTexts,
-    ),
   ]);
   // The rows are the domain types: each names the columns of its table.
   return {
     entries: entries as TranslationEntry[],
     translations: translationsOf(translations),
-    isAdmin: !!admin,
   };
 }
 

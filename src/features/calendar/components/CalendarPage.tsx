@@ -119,7 +119,6 @@ export function CalendarPage({
                   >
                     {seasonalVisited && (
                       <GrowingCalendar
-                        userId={userId}
                         garden={garden}
                         onPlan={(title) => {
                           setView('work');

@@ -1,7 +1,7 @@
 import { activityTypeLabels } from '@/domain/activities/workModel';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
 import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventDetails';

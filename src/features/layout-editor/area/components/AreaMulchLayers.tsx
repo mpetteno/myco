@@ -6,7 +6,7 @@ import {
   formatMulchEstimate,
 } from '@/domain/layout/mulchEstimate';
 import type { MulchLayerEstimate } from '@/domain/layout/mulchEstimate';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

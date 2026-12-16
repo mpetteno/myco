@@ -20,7 +20,6 @@ import { act, createElement, createRoot as createReactRoot, disclosureNote, root
 export { act, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
 export const {
-  CatalogueTranslationsProvider,
   useCatalogueTranslations,
   DeleteGardenDialog,
   dataError,
@@ -163,6 +162,7 @@ export async function openBed(currentBed = bed, options = {}) {
       ],
       rules: [],
     },
+    ...(translationData ? { translations: translationData } : {}),
     ...values,
   });
   // The stand-ins hand out copies, so a test changes the catalogue before the editor reads it.
@@ -194,14 +194,8 @@ export async function openBed(currentBed = bed, options = {}) {
         createElement(
           I18nProvider,
           { locale: shownLocale },
-          translationData
-            ? createElement(
-                CatalogueTranslationsProvider,
-                { userId: 'owner-a', initial: translationData },
-                createElement(TranslationCapture),
-                editorPage,
-              )
-            : editorPage,
+          translationData ? createElement(TranslationCapture) : null,
+          editorPage,
         ),
       ),
     );

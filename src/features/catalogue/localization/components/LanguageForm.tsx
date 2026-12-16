@@ -3,6 +3,7 @@ import type { FormEvent, Ref } from 'react';
 
 import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
 import type { ContentLanguage, TranslationEntry } from '@/domain/catalogue/catalogueTranslation';
+import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useLanguageDraft } from '@/features/catalogue/localization/hooks/useLanguageDraft';
 import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,7 +12,6 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { useCatalogueTranslations } from './CatalogueTranslationsProvider';
 import { LanguageField } from './LanguageField';
 
 export type LanguageFormHandle = { close: () => void };
