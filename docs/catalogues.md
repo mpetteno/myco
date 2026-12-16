@@ -283,10 +283,12 @@ and refresh. Ordinary users have no removal controls.
 The `remove_cultivar` and `remove_mulch_type` RPCs require catalogue
 administrator membership and the loaded revision. Direct table deletion remains
 denied to clients. Removing a cultivar also removes its own care, depth and calendar
-overrides, including month windows, in one transaction; parent crop guidance stays
-intact. Calendar-profile revisions advance when their entries are removed. A living
-mulch type referencing a cultivar must be changed or removed before that cultivar
-can be removed. Unexpected foreign-key failures roll back all cleanup.
+overrides, including month windows, in one transaction: their foreign keys
+cascade, so the function deletes only the cultivar. Parent crop guidance stays
+intact. Adding, changing or removing a row of care, depths or calendar guidance
+advances the revision of the crop, cultivar or calendar profile it describes. A
+seed mixture that uses the cultivar refuses its removal, and any refusal rolls
+back the whole removal.
 
 Existing garden plans, activities and history retain their saved snapshots. Removed
 entries are absent from refreshed catalogues; saved references still display their

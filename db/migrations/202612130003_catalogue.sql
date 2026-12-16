@@ -183,7 +183,7 @@ create unique index mulch_types_name_idx on public.mulch_types(lower(btrim(name)
 
 create table public.plant_guidance (
   id uuid primary key default gen_random_uuid(),
-  plant_type_id uuid not null references public.plant_types(id),
+  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
   cultivar_id uuid,
   sun_requirement text check (sun_requirement in ('full_sun', 'sun_or_part_shade')),
   tolerates_shade boolean,
@@ -208,12 +208,12 @@ create table public.plant_guidance (
     and (seedbed_transplant_min_days is null
       or (seedbed_transplant_min_days >= 1 and seedbed_transplant_max_days >= seedbed_transplant_min_days))),
   unique nulls not distinct (plant_type_id, cultivar_id),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id)
+  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
 );
 
 create table public.plant_depths (
   id uuid primary key default gen_random_uuid(),
-  plant_type_id uuid not null references public.plant_types(id),
+  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
   cultivar_id uuid,
   planting_method text not null default 'seed' check (
     planting_method in ('seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant')),
@@ -223,7 +223,7 @@ create table public.plant_depths (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique nulls not distinct (plant_type_id, cultivar_id, planting_method),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id)
+  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
 );
 
 -- A rule relates two targets, each a family, a plant type or a cultivar. The
@@ -231,10 +231,10 @@ create table public.plant_depths (
 create table public.companion_rules (
   id uuid primary key default gen_random_uuid(),
   family_a_id uuid references public.plant_families(id),
-  plant_type_a_id uuid references public.plant_types(id),
+  plant_type_a_id uuid references public.plant_types(id) on delete cascade,
   cultivar_a_id uuid references public.plant_cultivars(id) on delete cascade,
   family_b_id uuid references public.plant_families(id),
-  plant_type_b_id uuid references public.plant_types(id),
+  plant_type_b_id uuid references public.plant_types(id) on delete cascade,
   cultivar_b_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('companion', 'caution')),
   notes text not null default '' check (length(notes) <= 2000),
@@ -255,10 +255,10 @@ create table public.companion_rules (
 create table public.rotation_rules (
   id uuid primary key default gen_random_uuid(),
   current_family_id uuid references public.plant_families(id),
-  current_plant_type_id uuid references public.plant_types(id),
+  current_plant_type_id uuid references public.plant_types(id) on delete cascade,
   current_cultivar_id uuid references public.plant_cultivars(id) on delete cascade,
   previous_family_id uuid references public.plant_families(id),
-  previous_plant_type_id uuid references public.plant_types(id),
+  previous_plant_type_id uuid references public.plant_types(id) on delete cascade,
   previous_cultivar_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('favourable_after', 'avoid_after')),
   notes text not null default '' check (length(notes) <= 2000),
@@ -300,7 +300,7 @@ create table public.calendar_coverage (
 create table public.plant_calendar_entries (
   id uuid primary key default gen_random_uuid(),
   calendar_profile_id uuid not null references public.calendar_profiles(id),
-  plant_type_id uuid not null references public.plant_types(id),
+  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
   cultivar_id uuid,
   activity text not null check (activity in ('seedbed_sowing', 'direct_sowing', 'transplant', 'harvest')),
   planting_method text not null default 'seed' check (
@@ -310,13 +310,13 @@ create table public.plant_calendar_entries (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique nulls not distinct (calendar_profile_id, plant_type_id, cultivar_id, activity, planting_method),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id)
+  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
 );
 
 -- A window that ends before it starts wraps over the new year.
 create table public.calendar_windows (
   id uuid primary key default gen_random_uuid(),
-  calendar_entry_id uuid not null references public.plant_calendar_entries(id),
+  calendar_entry_id uuid not null references public.plant_calendar_entries(id) on delete cascade,
   start_month integer not null check (start_month between 1 and 12),
   end_month integer not null check (end_month between 1 and 12),
   version bigint not null default 1 check (version > 0),
@@ -502,29 +502,33 @@ end;
 $$;
 
 -- An entry's version also covers the rows that describe it, so the editor of a
--- crop or calendar notices when another administrator changed any part of it.
--- The no-op updates below fire the owner's version trigger.
+-- crop or calendar notices when another administrator changed any part of it,
+-- removed rows included. The no-op updates below fire the owner's version
+-- trigger; an owner deleted in the same statement is simply not found.
 create function private.touch_calendar_profile() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  after_row jsonb := case when tg_op = 'DELETE' then '{}'::jsonb else to_jsonb(new) end;
+  before_row jsonb := case when tg_op = 'INSERT' then '{}'::jsonb else to_jsonb(old) end;
 begin
-  update public.calendar_profiles set notes = notes where id = new.calendar_profile_id;
-  if tg_op = 'UPDATE' and old.calendar_profile_id <> new.calendar_profile_id then
-    update public.calendar_profiles set notes = notes where id = old.calendar_profile_id;
-  end if;
-  return new;
+  update public.calendar_profiles set notes = notes
+  where id in ((after_row->>'calendar_profile_id')::uuid, (before_row->>'calendar_profile_id')::uuid);
+  return null;
 end;
 $$;
 
+-- A row describes its cultivar when it names one, else its crop.
 create function private.touch_guidance_owner() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  after_row jsonb := case when tg_op = 'DELETE' then '{}'::jsonb else to_jsonb(new) end;
+  before_row jsonb := case when tg_op = 'INSERT' then '{}'::jsonb else to_jsonb(old) end;
 begin
-  if new.cultivar_id is null then update public.plant_types set notes = notes where id = new.plant_type_id;
-  else update public.plant_cultivars set notes = notes where id = new.cultivar_id; end if;
-  if tg_op = 'UPDATE' and (old.plant_type_id, old.cultivar_id) is distinct from (new.plant_type_id, new.cultivar_id) then
-    if old.cultivar_id is null then update public.plant_types set notes = notes where id = old.plant_type_id;
-    else update public.plant_cultivars set notes = notes where id = old.cultivar_id; end if;
-  end if;
-  return new;
+  update public.plant_types set notes = notes where id in (
+    select (r->>'plant_type_id')::uuid from (values (after_row), (before_row)) v(r) where r->>'cultivar_id' is null);
+  update public.plant_cultivars set notes = notes where id in (
+    select (r->>'cultivar_id')::uuid from (values (after_row), (before_row)) v(r));
+  return null;
 end;
 $$;
 
@@ -602,15 +606,15 @@ begin
 end;
 $$;
 
-create trigger calendar_coverage_touch_profile after insert or update on public.calendar_coverage
+create trigger calendar_coverage_touch_profile after insert or delete or update on public.calendar_coverage
 for each row execute function private.touch_calendar_profile();
-create trigger plant_calendar_entries_touch_profile after insert or update on public.plant_calendar_entries
+create trigger plant_calendar_entries_touch_profile after insert or delete or update on public.plant_calendar_entries
 for each row execute function private.touch_calendar_profile();
-create trigger plant_calendar_entries_touch_owner after insert or update on public.plant_calendar_entries
+create trigger plant_calendar_entries_touch_owner after insert or delete or update on public.plant_calendar_entries
 for each row execute function private.touch_guidance_owner();
-create trigger plant_depths_touch_owner after insert or update on public.plant_depths
+create trigger plant_depths_touch_owner after insert or delete or update on public.plant_depths
 for each row execute function private.touch_guidance_owner();
-create trigger plant_guidance_touch_owner after insert or update on public.plant_guidance
+create trigger plant_guidance_touch_owner after insert or delete or update on public.plant_guidance
 for each row execute function private.touch_guidance_owner();
 create trigger companion_rules_touch_owners after insert or delete or update on public.companion_rules
 for each row execute function private.touch_relationship_owners();
@@ -778,50 +782,29 @@ begin
 end;
 $$;
 
--- Removes a crop with its guidance, depths, calendar entries and rules. Refused
+-- Removes a crop; its guidance, depths, calendar entries and rules go by
+-- foreign key, and the calendar profiles they named change version. Refused
 -- while cultivars or seed mixtures use it.
 create function public.remove_plant_type(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
-declare
-  affected_calendars uuid[];
 begin
   perform private.lock_catalogue_entry('plant_types', p_entry_id, p_expected_version);
   if exists (select 1 from public.plant_cultivars where plant_type_id = p_entry_id)
     or exists (select 1 from public.seed_mixture_components where plant_type_id = p_entry_id) then
     raise exception 'Crop is used by cultivars or seed mixtures' using errcode = '23503';
   end if;
-  select array_agg(distinct calendar_profile_id) into affected_calendars
-  from public.plant_calendar_entries where plant_type_id = p_entry_id;
-  delete from public.calendar_windows where calendar_entry_id in (
-    select id from public.plant_calendar_entries where plant_type_id = p_entry_id);
-  delete from public.plant_calendar_entries where plant_type_id = p_entry_id;
-  delete from public.plant_depths where plant_type_id = p_entry_id;
-  delete from public.plant_guidance where plant_type_id = p_entry_id;
-  delete from public.companion_rules where plant_type_a_id = p_entry_id or plant_type_b_id = p_entry_id;
-  delete from public.rotation_rules
-  where current_plant_type_id = p_entry_id or previous_plant_type_id = p_entry_id;
   delete from public.plant_types where id = p_entry_id;
-  update public.calendar_profiles set notes = notes where id = any(affected_calendars);
 end;
 $$;
 
--- Removes a cultivar with its guidance, depths and calendar entries; its rules
--- and preparation rates go by foreign key.
+-- Removes a cultivar; its guidance, depths, calendar entries, rules and
+-- preparation rates go by foreign key. A seed mixture that uses it refuses
+-- the delete (23503).
 create function public.remove_cultivar(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
-declare
-  affected_calendars uuid[];
 begin
   perform private.lock_catalogue_entry('plant_cultivars', p_entry_id, p_expected_version);
-  select array_agg(distinct calendar_profile_id) into affected_calendars
-  from public.plant_calendar_entries where cultivar_id = p_entry_id;
-  delete from public.calendar_windows where calendar_entry_id in (
-    select id from public.plant_calendar_entries where cultivar_id = p_entry_id);
-  delete from public.plant_calendar_entries where cultivar_id = p_entry_id;
-  delete from public.plant_depths where cultivar_id = p_entry_id;
-  delete from public.plant_guidance where cultivar_id = p_entry_id;
   delete from public.plant_cultivars where id = p_entry_id;
-  update public.calendar_profiles set notes = notes where id = any(affected_calendars);
 end;
 $$;
 
@@ -1216,10 +1199,7 @@ begin
 
     if coalesce((item->>'remove')::boolean, false) then
       if entry_id is null then raise exception 'Missing guidance entry' using errcode = '22023'; end if;
-      if table_name = 'plant_calendar_entries' then
-        delete from public.calendar_windows where calendar_entry_id = entry_id;
-        update public.calendar_profiles set notes = notes where id = (loaded->>'calendar_profile_id')::uuid;
-      end if;
+      -- A calendar entry's windows go by foreign key, and its profile changes version.
       execute format('delete from public.%I where id = $1', table_name) using entry_id;
     elsif table_name = 'plant_calendar_entries' then
       perform private.save_calendar_entry(entry_id, (item->>'version')::bigint, payload, item->'windows');

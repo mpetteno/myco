@@ -377,55 +377,51 @@ test('crop removal cleans owned guidance and relationships and never changes sav
   }
 });
 
-test(
-  'a crop or cultivar takes the rows that describe it along, and removing such a row changes what it describes',
-  { todo: 'red: the removals delete child rows by hand, and the touch triggers skip deletes (Stage 4)' },
-  async () => {
-    const { db, crop, cultivar, profile, entry, parentCare, family } = await setup();
-    const version = async (table, id) => Number((await fresh(db, table, id)).version);
-    const rows = async (table) => (await db.query(`select id from public.${table}`)).rows.length;
-    try {
-      // As the superuser, so that only the schema acts: no removal function runs.
-      await db.as();
-      const profileBefore = await version('calendar_profiles', profile),
-        cultivarBefore = await version('plant_cultivars', cultivar.id);
-      await db.query('delete from public.plant_calendar_entries where id=$1', [entry]);
-      assert.equal(await rows('calendar_windows'), 0);
-      assert.ok((await version('calendar_profiles', profile)) > profileBefore, 'the calendar profile');
-      assert.ok((await version('plant_cultivars', cultivar.id)) > cultivarBefore, 'the cultivar');
-      const cropBefore = await version('plant_types', crop.id);
-      await db.query('delete from public.plant_guidance where id=$1', [parentCare]);
-      assert.ok((await version('plant_types', crop.id)) > cropBefore, 'the crop');
+test('a crop or cultivar takes the rows that describe it along, and removing such a row changes what it describes', async () => {
+  const { db, crop, cultivar, profile, entry, parentCare, family } = await setup();
+  const version = async (table, id) => Number((await fresh(db, table, id)).version);
+  const rows = async (table) => (await db.query(`select id from public.${table}`)).rows.length;
+  try {
+    // As the superuser, so that only the schema acts: no removal function runs.
+    await db.as();
+    const profileBefore = await version('calendar_profiles', profile),
+      cultivarBefore = await version('plant_cultivars', cultivar.id);
+    await db.query('delete from public.plant_calendar_entries where id=$1', [entry]);
+    assert.equal(await rows('calendar_windows'), 0);
+    assert.ok((await version('calendar_profiles', profile)) > profileBefore, 'the calendar profile');
+    assert.ok((await version('plant_cultivars', cultivar.id)) > cultivarBefore, 'the cultivar');
+    const cropBefore = await version('plant_types', crop.id);
+    await db.query('delete from public.plant_guidance where id=$1', [parentCare]);
+    assert.ok((await version('plant_types', crop.id)) > cropBefore, 'the crop');
 
-      // A crop with cultivars stays; without them it goes with its own rows.
-      await rejectsWith(db.query('delete from public.plant_types where id=$1', [crop.id]), '23503');
-      await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
-      await db.query("insert into public.plant_depths(plant_type_id,planting_method,depth_cm) values($1,'seed',2)", [
-        crop.id,
-      ]);
-      await db.query(
-        "insert into public.companion_rules(family_a_id,plant_type_b_id,relationship) values($1,$2,'companion')",
-        [family, crop.id],
-      );
-      await db.query(
-        "insert into public.rotation_rules(current_plant_type_id,previous_family_id,relationship) values($1,$2,'avoid_after')",
-        [crop.id, family],
-      );
-      await db.query('delete from public.plant_types where id=$1', [crop.id]);
-      for (const table of [
-        'plant_guidance',
-        'plant_depths',
-        'plant_calendar_entries',
-        'calendar_windows',
-        'companion_rules',
-        'rotation_rules',
-      ])
-        assert.equal(await rows(table), 0, table);
-    } finally {
-      await db.close();
-    }
-  },
-);
+    // A crop with cultivars stays; without them it goes with its own rows.
+    await rejectsWith(db.query('delete from public.plant_types where id=$1', [crop.id]), '23503');
+    await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
+    await db.query("insert into public.plant_depths(plant_type_id,planting_method,depth_cm) values($1,'seed',2)", [
+      crop.id,
+    ]);
+    await db.query(
+      "insert into public.companion_rules(family_a_id,plant_type_b_id,relationship) values($1,$2,'companion')",
+      [family, crop.id],
+    );
+    await db.query(
+      "insert into public.rotation_rules(current_plant_type_id,previous_family_id,relationship) values($1,$2,'avoid_after')",
+      [crop.id, family],
+    );
+    await db.query('delete from public.plant_types where id=$1', [crop.id]);
+    for (const table of [
+      'plant_guidance',
+      'plant_depths',
+      'plant_calendar_entries',
+      'calendar_windows',
+      'companion_rules',
+      'rotation_rules',
+    ])
+      assert.equal(await rows(table), 0, table);
+  } finally {
+    await db.close();
+  }
+});
 
 test('seed mixtures remove components atomically while saved mixture snapshots and crops remain intact', async () => {
   const fixture = await setup();
