@@ -5,8 +5,8 @@
  */
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import { storedRow } from '@/domain/activities/plannerRows';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
-import type { WorkItem } from '@/domain/activities/taskWork';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validationError } from '@/shared/errors/gardenErrors';
@@ -154,42 +154,6 @@ const activityList = (row: Row): DraftActivities => ({
   version: Number(row.version),
   rows: row.activities as SavedPlanRow[],
 });
-
-const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());
-
-// A row as the list keeps it: each field named, so what only the screen uses stays behind.
-const storedRow = (row: SavedPlanRow): SavedPlanRow => {
-  const manure = row.greenManureDraft;
-  const cut = manure?.cutDetails;
-  return {
-    id: row.id,
-    activityType: row.activityType,
-    activityKey: row.activityKey,
-    bedId: row.bedId,
-    areaId: row.areaId,
-    plannedDate: row.plannedDate,
-    title: row.title,
-    notes: row.notes,
-    workRecap: row.workRecap,
-    workItems: filledItems(row.workItems),
-    greenManureDraft: manure && {
-      profile: manure.profile,
-      cutDate: manure.cutDate,
-      nextCropDate: manure.nextCropDate,
-      cutDetails: cut && {
-        title: cut.title,
-        notes: cut.notes,
-        workRecap: cut.workRecap,
-        workItems: filledItems(cut.workItems),
-      },
-    },
-    greenManureCut: row.greenManureCut,
-    transplantCropKey: row.transplantCropKey,
-    transplantBatch: row.transplantBatch,
-    sowingBatchId: row.sowingBatchId,
-    sowingPlan: row.sowingPlan,
-  };
-};
 
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id),

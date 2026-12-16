@@ -48,6 +48,8 @@ create policy note_photo_read on storage.objects for select to authenticated
 
 -- Adds or changes a note. The target must exist in the garden as recorded
 -- today; a note whose target has since gone can still be edited, but not moved.
+-- A note of another garden is not the caller's (42501), and a deleted note is
+-- gone (P0002), also for a late retry of the request that created it.
 create function public.save_garden_note(
   p_garden_id uuid, p_id uuid, p_expected_version bigint, p_request_id uuid,
   p_target_kind text, p_target_id text, p_bed_id text, p_target_label text,
@@ -62,9 +64,17 @@ declare
   target_found boolean;
   target_changed boolean;
   today date;
+  deleted_from uuid;
 begin
   perform private.lock_garden(p_garden_id);
-  select * into note from public.garden_notes where id = p_id and garden_id = p_garden_id;
+  select * into note from public.garden_notes where id = p_id;
+  if not found then
+    select garden_id into deleted_from from public.garden_note_deletions where id = p_id;
+  end if;
+  if coalesce(note.garden_id, deleted_from) <> p_garden_id then
+    raise exception 'Note unavailable' using errcode = '42501';
+  end if;
+  if deleted_from is not null then raise exception 'Note was deleted' using errcode = 'P0002'; end if;
   request_hash := private.request_hash(jsonb_build_array(p_target_kind, p_target_id, p_bed_id, p_target_label,
     p_observed_on, btrim(p_body), p_category, p_photo_path));
   if private.replayed(p_request_id, request_hash, note.last_request_id, note.last_request_actor,
@@ -140,6 +150,7 @@ begin
     raise exception 'Note changed' using errcode = '40001';
   end if;
   delete from public.garden_notes where id = p_id;
+  insert into public.garden_note_deletions(id, garden_id) values (p_id, p_garden_id);
 end;
 $$;
 

@@ -67,6 +67,22 @@ test('the transaction check finds statements that open or end a transaction, not
   );
 });
 
+test('a SQL-standard function body and an escaped E string are not taken for transaction statements', () => {
+  assert.equal(
+    transactionStatement(
+      'create function f() returns int language sql\nbegin atomic\n  select 1;\n  select case when true then 2 end;\nend;\n' +
+        'create function g() returns void language sql begin atomic end;\ncreate table a();',
+    ),
+    null,
+  );
+  assert.equal(transactionStatement("comment on table a is E'the garden\\'s row; commit later';"), null);
+  assert.equal(transactionStatement("select E'a\\\\';\ncommit;"), 'commit');
+  assert.equal(
+    transactionStatement('create function f() returns int language sql begin atomic select 1; end;\nend;'),
+    'end',
+  );
+});
+
 test('the runner names each file that opens or ends its own transaction', () => {
   assert.deepEqual(
     transactionProblems([

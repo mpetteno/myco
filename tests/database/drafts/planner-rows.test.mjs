@@ -263,3 +263,12 @@ test('rows are saved only for the current, open and unrecorded version of a draf
   await db.as(null);
   assert.equal(await stored(draft), undefined);
 });
+
+test('a late retry of the last save, after the whole draft was recorded, is refused as recorded', async () => {
+  const draft = await saveDraft(crypto.randomUUID());
+  const request = crypto.randomUUID();
+  await save(draft, list, { request });
+  await record(draft);
+  await rejectsWith(save(draft, list, { request, version: null }), 'P4514');
+  assert.deepEqual(await stored(draft), { activities: [], version: 2 });
+});

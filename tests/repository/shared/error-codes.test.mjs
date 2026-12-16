@@ -112,3 +112,5 @@ test('a bed record that overlaps the recorded garden reads as a bed conflict und
   for (const mapper of ['timelineError', 'historyError', 'taskError'])
     assert.equal(keyOf(mapper, 'P4503'), 'history.bedConflict', mapper);
 });
+
+test('a note someone deleted reads as deleted', () => assert.equal(keyOf('noteError', 'P0002'), 'notes.deleted'));

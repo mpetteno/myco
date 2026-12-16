@@ -15,6 +15,7 @@ import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
 import type { DraftSource, PlannedTask } from './gardenTimeline';
 import type { GreenManureDraft } from './greenManurePlan';
+import type { WorkItem } from './taskWork';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 
@@ -175,6 +176,43 @@ export function savedRow({ suggestion, seedbedPlan: _seedbed, ...row }: PlannerR
   };
 }
 
+/**
+ * A saved row as the draft's list in the database keeps it: each field named, so what only the screen uses
+ * stays behind, and no empty checklist item.
+ */
+export function storedRow(row: SavedPlanRow): SavedPlanRow {
+  const manure = row.greenManureDraft;
+  const cut = manure?.cutDetails;
+  return {
+    id: row.id,
+    activityType: row.activityType,
+    activityKey: row.activityKey,
+    bedId: row.bedId,
+    areaId: row.areaId,
+    plannedDate: row.plannedDate,
+    title: row.title,
+    notes: row.notes,
+    workRecap: row.workRecap,
+    workItems: filledItems(row.workItems),
+    greenManureDraft: manure && {
+      profile: manure.profile,
+      cutDate: manure.cutDate,
+      nextCropDate: manure.nextCropDate,
+      cutDetails: cut && {
+        title: cut.title,
+        notes: cut.notes,
+        workRecap: cut.workRecap,
+        workItems: filledItems(cut.workItems),
+      },
+    },
+    greenManureCut: row.greenManureCut,
+    transplantCropKey: row.transplantCropKey,
+    transplantBatch: row.transplantBatch,
+    sowingBatchId: row.sowingBatchId,
+    sowingPlan: row.sowingPlan,
+  };
+}
+
 /** Names a saved row: by its proposal when it has one, so the row of the same proposal replaces it. */
 export function draftRowKey(row: SavedPlanRow): string {
   return row.activityKey ? `activity:${row.activityKey}` : `manual:${row.id}`;
@@ -251,3 +289,5 @@ export function scopedRowSeedbed(
 export function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion): SavedPlanRow | undefined {
   return cached.find((row) => row.activityKey === activityKey(proposal));
 }
+
+const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());

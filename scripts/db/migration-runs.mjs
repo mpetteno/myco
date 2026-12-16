@@ -45,8 +45,13 @@ export function compare(files, history) {
   };
 }
 
-// Comments, quoted text and dollar-quoted bodies, which hold no statement of the file itself.
-const notStatements = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$([A-Za-z_]\w*)?\$[\s\S]*?\$\1\$/g;
+// Comments, quoted text (an E'' string may escape a quote with a backslash) and dollar-quoted
+// bodies, which hold no statement of the file itself.
+const notStatements =
+  /--[^\n]*|\/\*[\s\S]*?\*\/|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$([A-Za-z_]\w*)?\$[\s\S]*?\$\1\$/g;
+
+// A SQL-standard function body, once text is gone: its last statement ends just before its `end`.
+const atomicBodies = /\bbegin\s+atomic\b(?:\s*end\b|[\s\S]*?;\s*end\b)/gi;
 
 // The start of a statement that opens, ends or marks a transaction.
 const transactionControl =
@@ -54,11 +59,13 @@ const transactionControl =
 
 /**
  * The first statement of a file that opens, ends or marks a transaction, with its spacing
- * collapsed, or null. A top-level `end;` is a commit; the `end;` of a function body is not.
+ * collapsed, or null. A top-level `end;` is a commit; the `end` that closes a function body
+ * (`$$ … $$` or `begin atomic … end`) is not.
  */
 export function transactionStatement(sql) {
   const statement = sql
     .replace(notStatements, ' ')
+    .replace(atomicBodies, ' ')
     .split(';')
     .map((text) => text.trim().replace(/\s+/g, ' '))
     .find((text) => transactionControl.test(text));

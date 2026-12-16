@@ -1,7 +1,7 @@
 # Database
 
-The schema is defined by the files in [`db/migrations/`](../db/migrations/), one
-per domain, applied in order. This guide is the map: what each schema and table
+The schema is defined by the files in [`db/migrations/`](../db/migrations/),
+applied in the order they depend on each other. This guide is the map: what each schema and table
 is for, which functions the app calls, how layouts are stored and the rules new
 changes follow. For running migrations and rebuilding a database, see
 [deployment](deployment.md).
@@ -22,18 +22,26 @@ table or function is closed until a migration grants it. The rules:
 - Users write through `security definer` functions in `public`, which check
   access themselves. The exceptions are creating a garden and editing catalogue
   tables, which use column grants and policies.
-- A function in `private` is granted to `authenticated` only when a policy runs
-  it under the caller's rights (`is_catalogue_admin`, `my_garden_ids`,
-  `can_upload_note_photo`, `can_upload_catalogue_photo`).
+- A function in `private` is granted to `authenticated` only when it runs under
+  the caller's rights: in a policy (`is_catalogue_admin`, `my_garden_ids`,
+  `can_upload_note_photo`, `can_upload_catalogue_photo`), or in the check of a
+  shared column type (`max_safe_integer`, `valid_name`, `valid_title`,
+  `valid_notes`; see [Limits](#limits)).
 - A function in `private` runs with raised rights (`security definer`) only
   where the caller's own rights would not reach: under a policy, at commit (the
   seed-mixture check), or in a trigger on a catalogue table administrators
   write directly. Every other helper runs inside a public function that already
   has them. `database-surface.test.mjs` names the ones that do.
-- Every garden function starts with `private.garden_for` (the caller may open
-  the garden) or, to write, `private.lock_garden`, which also locks the garden
-  row `for no key update` so writes to one garden run one after another. A
-  review only reads and takes no lock.
+- Every function on a garden's content starts with `private.garden_for` (the
+  caller may open the garden) or, to write, `private.lock_garden`, which also
+  locks the garden row `for no key update` so writes to one garden run one after
+  another. A review only reads and takes no lock. Two read otherwise: the list
+  of draft creators reads through `private.my_garden_ids()` as a policy does,
+  and the calendar feed, read by the service role, is found by its feed id. The
+  functions on the garden itself check its owner instead: renaming and moving it
+  go through `private.lock_own_garden`, and deleting, sharing and listing
+  members compare the owner themselves. `leave_garden` locks the row without the
+  access check, so leaving a garden one has already left is a success.
 - Every garden table is read through one list, `private.my_garden_ids()`: the
   gardens the caller owns or is a member of. A policy reads it as
   `garden_id = any (array(select private.my_garden_ids()))`, which the primary
@@ -105,6 +113,7 @@ like after work was done on a date.
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
 | `garden_composter_readings` | Fill levels recorded for a composter. |
 | `garden_notes` | Dated notes on the garden, a bed, an area, a composter, the seedbed or one of its crops. |
+| `garden_note_deletions` | The id and garden of each deleted note and nothing else, so a late retry of its create or edit answers that it is gone. Written only by `delete_garden_note`, with no read rule or grant. |
 | `garden_calendar_subscriptions` | The owner's calendar feed settings for a garden. |
 | view `garden_record_summaries` | Records without their scene, for lists and the calendar. |
 
@@ -159,7 +168,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 
 | Area | Functions |
 | --- | --- |
-| Gardens | `delete_garden`, `share_garden`, `unshare_garden`, `list_garden_members` |
+| Gardens | `save_garden_name`, `save_garden_location`, `delete_garden`, `share_garden`, `unshare_garden`, `leave_garden`, `list_garden_members` |
 | Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
 | Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
@@ -201,7 +210,8 @@ recording work from a draft) name the record the user saw, and
 `private.seen_record` refuses them with `40001` when the latest record up to
 today is another one or has a newer version. A garden with no record yet is
 seen at the garden's own version. "Today" is worked out by `private.today_in`
-from the browser's time zone, which each of these requests sends.
+from the browser's time zone, which each of these requests sends; a zone further
+than 14 hours from UTC, as no real one is, is refused with `22023`.
 
 Every stored time, and "today" itself, comes from `now()`, the time the
 transaction started, so all the rows one request writes carry the same time.

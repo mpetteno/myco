@@ -3,15 +3,19 @@
  * made against an older version, or closing a draft whose activities are not all done, is refused
  * as the database refuses it, through the app's own timeline error. As in the database, what is
  * known of a draft's creator comes only with the list: a draft loaded or saved alone has none of it.
- * The planner's rows of a draft live in the fixture's `draftActivities`.
+ * The planner's rows of a draft live in the fixture's `draftActivities`: a save of them is refused,
+ * as the database refuses it, for a draft that is gone, closed, changed or recorded, or for a list
+ * that changed, and the list keeps the rows as the repository sends them.
  */
 
 import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import { storedRow } from '@/domain/activities/plannerRows';
 import type * as Real from '@/features/actual-state/api/draftRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
+import { isDraftVersionRecorded } from './timelineRepository';
 
 export const listDrafts: typeof Real.listDrafts = async () => {
   await passGate(fixture().draftListLoad, timelineError);
@@ -84,8 +88,15 @@ export const loadDraftActivities: typeof Real.loadDraftActivities = async (draft
 
 export const saveDraftActivities: typeof Real.saveDraftActivities = async (draft, currentVersion, rows) => {
   const data = fixture();
+  const current = data.drafts?.find((value) => value.id === draft.id && value.gardenId === draft.gardenId);
+  if (!current) throw timelineError(refusal(errorCodes.notFound));
+  if (current.closedAt) throw timelineError(refusal(errorCodes.draftClosed));
+  if (current.version !== draft.version) throw timelineError(refusal(errorCodes.rowChanged));
+  if (await isDraftVersionRecorded({ garden: { id: draft.gardenId }, draftId: draft.id, version: draft.version }))
+    throw timelineError(refusal(errorCodes.draftVersionRecorded));
   if (data.draftActivities?.[draft.id]?.version !== currentVersion) throw timelineError(refusal(errorCodes.rowChanged));
-  const saved = { version: (currentVersion ?? 0) + 1, rows: clone(rows) };
+  // The rows as the repository sends them, kept as JSON is, so a field left undefined is gone.
+  const saved = { version: (currentVersion ?? 0) + 1, rows: JSON.parse(JSON.stringify(rows.map(storedRow))) };
   data.draftActivities = { ...data.draftActivities, [draft.id]: saved };
   return clone(saved);
 };
