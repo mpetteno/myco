@@ -375,44 +375,40 @@ test('the order rules want exports above helpers and hooks in the order state, m
   ]);
 });
 
-test(
-  'the hook order rule reads a hook called in a condition, a later declarator, an assignment or a return',
-  { todo: 'red: the hook-order rule reads every statement (Stage 5)' },
-  (t) => {
-    const { reported } = runFileLayout(t, {
-      'Panel.tsx': [
-        "import { useEffect, useState } from 'react';",
-        '',
-        'export function Panel({ open }: { open: boolean }) {',
-        '  const [count, setCount] = useState(0);',
-        '  useEffect(() => {}, []);',
-        '  if (useChanged([open])) setCount(0);',
-        '  const label = String(count),',
-        '    theme = useTheme();',
-        '  let id = label;',
-        '  id = useScopedId(id);',
-        '  const text = describe(useLocale(), theme);',
-        '  const save = () => useNothing();',
-        '  return useShown(id + text) ? save : null;',
-        '}',
-        '',
-        'export function useEarly(open: boolean) {',
-        '  if (useChanged([open])) return useEffect(() => {}, []);',
-        '  return undefined;',
-        '}',
-        '',
-      ].join('\n'),
-    });
+test('the hook order rule reads a hook called in a condition, a later declarator, an assignment or a return', (t) => {
+  const { reported } = runFileLayout(t, {
+    'Panel.tsx': [
+      "import { useEffect, useState } from 'react';",
+      '',
+      'export function Panel({ open }: { open: boolean }) {',
+      '  const [count, setCount] = useState(0);',
+      '  useEffect(() => {}, []);',
+      '  if (useChanged([open])) setCount(0);',
+      '  const label = String(count),',
+      '    theme = useTheme();',
+      '  let id = label;',
+      '  id = useScopedId(id);',
+      '  const text = describe(useLocale(), theme);',
+      '  const save = () => useNothing();',
+      '  return useShown(id + text) ? save : null;',
+      '}',
+      '',
+      'export function useEarly(open: boolean) {',
+      '  if (useChanged([open])) return useEffect(() => {}, []);',
+      '  return undefined;',
+      '}',
+      '',
+    ].join('\n'),
+  });
 
-    assert.deepEqual(reported, [
-      'Panel.tsx:11 Call useLocale above the effects.',
-      'Panel.tsx:13 Call useShown above the effects.',
-      'Panel.tsx:6 Call useChanged above the effects.',
-      'Panel.tsx:7 Call useTheme above the effects.',
-      'Panel.tsx:9 Call useScopedId above the effects.',
-    ]);
-  },
-);
+  assert.deepEqual(reported, [
+    'Panel.tsx:10 Call useScopedId above the effects.',
+    'Panel.tsx:11 Call useLocale above the effects.',
+    'Panel.tsx:13 Call useShown above the effects.',
+    'Panel.tsx:6 Call useChanged above the effects.',
+    'Panel.tsx:7 Call useTheme above the effects.',
+  ]);
+});
 
 test('the pre-commit hook checks the staged copy of a partly staged file, not the one on disk', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-hook-'));

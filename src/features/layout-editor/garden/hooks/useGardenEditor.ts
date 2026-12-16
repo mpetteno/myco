@@ -94,6 +94,11 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     onRemove: removable ? () => handlers.removeBed(removable.id) : undefined,
   });
 
+  if (useChanged([bedToOpen]) && bedToOpen && !scopeBed) {
+    if (bedToOpen.id !== view.editingBedId && layout.beds.some((bed) => bed.id === bedToOpen.id))
+      handlers.showBed(bedToOpen.id);
+  }
+
   useEffect(() => {
     onSaveError?.(persistence.status.state === 'error' ? storageErrorText(persistence.status, t) : null);
   }, [persistence.status, onSaveError, t]);
@@ -111,11 +116,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   useEffect(() => {
     if (active && !editingBed) onEditorContextChange?.('garden');
   }, [active, editingBed, onEditorContextChange]);
-
-  if (useChanged([bedToOpen]) && bedToOpen && !scopeBed) {
-    if (bedToOpen.id !== view.editingBedId && layout.beds.some((bed) => bed.id === bedToOpen.id))
-      handlers.showBed(bedToOpen.id);
-  }
 
   const advice = session.advice;
   const adviceSource =

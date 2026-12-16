@@ -30,16 +30,16 @@ export function UserLanguageProvider({ user, children }: { user: AppUser; childr
   );
   const alive = useRef(true),
     busy = useRef(false);
+  if (useChanged([user.id, stored])) {
+    setPreference(stored);
+    setFailed(false);
+  }
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
     };
   }, []);
-  if (useChanged([user.id, stored])) {
-    setPreference(stored);
-    setFailed(false);
-  }
   useEffect(() => {
     const update = () => setBrowserLanguage(navigator.language);
     window.addEventListener('languagechange', update);

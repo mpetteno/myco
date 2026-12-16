@@ -110,6 +110,10 @@ export function useFullCalendar(
   const fullOpenRef = useLatest(fullOpen);
   const fullGeneration = useRef(0);
 
+  if (useChanged([fullOpen]) && !fullOpen) {
+    setAction((current) => (current?.surface === 'full' ? undefined : current));
+    setFullSelection(undefined);
+  }
   useEffect(
     () => () => {
       fullGeneration.current++;
@@ -138,10 +142,6 @@ export function useFullCalendar(
   }
 
   if (fullOpen && !fullVisit) setFullVisit(true);
-  if (useChanged([fullOpen]) && !fullOpen) {
-    setAction((current) => (current?.surface === 'full' ? undefined : current));
-    setFullSelection(undefined);
-  }
   useEffect(() => {
     // An entry still being read must not be selected in a calendar that has been closed.
     if (!fullOpen) fullGeneration.current++;

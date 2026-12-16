@@ -32,6 +32,11 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
   const [error, setError] = useState<TranslationKey>();
   const [request, setRequest] = useState<{ before?: Note } | null>({});
   const itemCount = useRef(0);
+
+  if (useChanged([revision])) {
+    setError(undefined);
+    setRequest({});
+  }
   const loading = request !== null;
   useEffect(() => {
     if (!request) return;
@@ -67,10 +72,6 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
       active = false;
     };
   }, [gardenId, target, kind, category, request]);
-  if (useChanged([revision])) {
-    setError(undefined);
-    setRequest({});
-  }
 
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
