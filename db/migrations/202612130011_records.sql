@@ -136,8 +136,11 @@ begin
     p_draft_id, p_draft_version)
   returning * into result;
   -- Recorded as a whole, the draft is settled: no row of its planner is left to schedule.
+  -- The record becomes the list's last request, so a late retry of an earlier save is
+  -- not taken for a replay.
   if p_bed_id is null then
-    update public.garden_draft_activities set activities = '[]', version = version + 1
+    update public.garden_draft_activities set activities = '[]', version = version + 1,
+      last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where draft_id = p_draft_id and activities <> '[]';
   end if;
   return result;
