@@ -90,3 +90,14 @@ test('the hint and the error of a field are not part of its label', () => {
     assert.equal(page.querySelector('label').control, page.getElementById('field'), kind);
   }
 });
+
+test(
+  "a control written without a field component has a field's box: 16 px text and the focus ring",
+  { todo: 'red: the plain input class has 14 px text and no focus ring (Stage 5)' },
+  async () => {
+    const { plainInput } = await loadModule('src/shared/ui/classNames.ts', 'class-names');
+    const classes = plainInput.split(' ');
+    assert.ok(!classes.includes('text-sm') && classes.includes('text-base'), 'smaller text makes an iPhone zoom in');
+    assert.ok(classes.includes('focus-visible:ring-2'));
+  },
+);
