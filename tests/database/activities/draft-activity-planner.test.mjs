@@ -1023,6 +1023,42 @@ test('equal sowing batches on separate dates retain independent quantities and s
   );
 });
 
+test(
+  "a dated sowing batch's own seed buffer is a whole number, zero or more",
+  { todo: 'red: a dated batch buffer is checked (Stage 4)' },
+  async () => {
+    const { pattern, ...bounds } = cropArea;
+    const plant = pattern.crop;
+    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+    const draft = await save(
+      garden,
+      layout([cropArea, neighbour], {
+        seedbed: {
+          links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+          manual: [{ crop: plant, seeds: 3 }],
+        },
+      }),
+    );
+    const sow = (buffer) =>
+      work('seedbed_sowing', '2026-03-01', {
+        bedId: '',
+        sowingBatchId: id(),
+        seedbedPlan: [
+          {
+            crop: plant,
+            planned: 2 + buffer,
+            buffer,
+            sources: [{ bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 }],
+          },
+        ],
+      });
+    await rejectsWith(schedule(draft, await review(draft), [sow(-1)]), 'P4502');
+    await rejectsWith(schedule(draft, await review(draft), [sow(0.5)]), 'P4502');
+    // The batch's buffer need not be the draft's manual seeds.
+    assert.equal((await schedule(draft, await review(draft), [sow(5)])).length, 1);
+  },
+);
+
 test('a sowing batch id already used, even by a cancelled sowing, is refused as already planned', async () => {
   const { pattern, ...bounds } = cropArea;
   const plant = pattern.crop;
