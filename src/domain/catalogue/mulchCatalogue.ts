@@ -88,11 +88,11 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
       id: `living:crop:${crop.id}`,
       name: crop.name,
       version: crop.version,
-      plantTypeId: crop.id,
+      cropId: crop.id,
       cultivarId: null,
     }));
   const cultivars: MulchType[] = (plants.cultivars ?? []).flatMap((cultivar) => {
-    const crop = plants.plants.find((item) => item.id === cultivar.plantTypeId);
+    const crop = plants.plants.find((item) => item.id === cultivar.cropId);
     if (!crop || !effectiveCultivar(crop, cultivar).livingMulchEnabled) return [];
     const name = livingMulchName(crop.name, cultivar.name);
     return [
@@ -101,7 +101,7 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
         id: `living:cultivar:${cultivar.id}`,
         name,
         version: Math.max(crop.version, cultivar.version),
-        plantTypeId: crop.id,
+        cropId: crop.id,
         cultivarId: cultivar.id,
       },
     ];

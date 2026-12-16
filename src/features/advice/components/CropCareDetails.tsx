@@ -35,7 +35,7 @@ export function CropCareDetails({ crop: plant, guidance, reasons }: CareReferenc
       const entries = translations.data.entries.filter(
         (entry) =>
           entry.entity === 'plant_guidance' &&
-          entry.context.plant_type_id === plant.id &&
+          entry.context.crop_id === plant.id &&
           entry.source.watering_notes === value,
       );
       const entry =

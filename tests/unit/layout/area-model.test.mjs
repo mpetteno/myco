@@ -151,8 +151,8 @@ test('mixture catalogue validates complete weight composition and cultivar-speci
     name: 'Mix',
     notes: '',
     components: [
-      { plantTypeId: 'crop', cultivarId: null, percentage: 60 },
-      { plantTypeId: 'other', cultivarId: null, percentage: 40 },
+      { cropId: 'crop', cultivarId: null, percentage: 60 },
+      { cropId: 'other', cultivarId: null, percentage: 40 },
     ],
   };
   assert.equal(model.validateSeedMixture(details), null);

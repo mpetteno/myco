@@ -345,10 +345,9 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   assert.equal((await row('select public from storage.buckets where id=$1', [catalogueBucket])).public, false);
   const category = await row("insert into public.product_categories(name) values('Photo test category') returning id");
   const family = await row("insert into public.plant_families(name) values('Photo test family') returning id");
-  const crop = await row(
-    "insert into public.plant_types(name,family_id) values('Photo test crop',$1) returning id,version",
-    [family.id],
-  );
+  const crop = await row("insert into public.crops(name,family_id) values('Photo test crop',$1) returning id,version", [
+    family.id,
+  ]);
   const uploadCatalogue = (path) => upload(path, catalogueBucket);
   const cataloguePhoto = (path) => photo(path, catalogueBucket);
   const first = crypto.randomUUID();
@@ -367,7 +366,7 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   assert.equal(await cataloguePhoto(firstPath), undefined);
 
   const cultivar = await row(
-    "insert into public.plant_cultivars(name,plant_type_id,photo_path) values('Photo cultivar',$1,$2) returning id,version",
+    "insert into public.plant_cultivars(name,crop_id,photo_path) values('Photo cultivar',$1,$2) returning id,version",
     [crop.id, firstPath],
   );
   await db.as(editor);

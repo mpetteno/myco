@@ -19,13 +19,12 @@ before(async () => {
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
   await db.as(admin);
   const family = (await db.query("insert into public.plant_families(name) values('Family') returning id")).rows[0].id;
-  crop = (await db.query("insert into public.plant_types(name,family_id) values('Crop',$1) returning id", [family]))
+  crop = (await db.query("insert into public.crops(name,family_id) values('Crop',$1) returning id", [family])).rows[0]
+    .id;
+  otherCrop = (await db.query("insert into public.crops(name,family_id) values('Other',$1) returning id", [family]))
     .rows[0].id;
-  otherCrop = (
-    await db.query("insert into public.plant_types(name,family_id) values('Other',$1) returning id", [family])
-  ).rows[0].id;
   cultivar = (
-    await db.query("insert into public.plant_cultivars(name,plant_type_id) values('Cultivar',$1) returning id", [crop])
+    await db.query("insert into public.plant_cultivars(name,crop_id) values('Cultivar',$1) returning id", [crop])
   ).rows[0].id;
   await db.as(reader);
   garden = (
@@ -42,8 +41,8 @@ after(async () => {
 });
 
 const composition = () => [
-  { plant_type_id: crop, cultivar_id: cultivar, weight_percent: 60 },
-  { plant_type_id: otherCrop, cultivar_id: null, weight_percent: 40 },
+  { crop_id: crop, cultivar_id: cultivar, weight_percent: 60 },
+  { crop_id: otherCrop, cultivar_id: null, weight_percent: 40 },
 ];
 
 const save = (id = null, version = null, components = composition(), name = 'Mix') =>
@@ -71,7 +70,7 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
     ]),
     '23505',
   );
-  await rejectsWith(save(id, 2, [{ plant_type_id: otherCrop, cultivar_id: cultivar, weight_percent: 100 }]), '23503');
+  await rejectsWith(save(id, 2, [{ crop_id: otherCrop, cultivar_id: cultivar, weight_percent: 100 }]), '23503');
   assert.equal(
     Number((await db.query('select version from public.seed_mixtures where id=$1', [id])).rows[0].version),
     2,

@@ -27,7 +27,7 @@ export type CatalogueRemovalKind =
   | 'mulch_type'
   | 'cultivar'
   | 'plant_family'
-  | 'plant_type'
+  | 'crop'
   | 'seed_mixture'
   | 'mulch_category'
   | 'product_category';
@@ -36,7 +36,7 @@ export type CatalogueRemovalKind =
 const inUseMessages: Partial<Record<CatalogueRemovalKind, TranslationKey>> = {
   cultivar: 'catalogue.cultivarInUse',
   plant_family: 'catalogue.familyInUse',
-  plant_type: 'catalogue.cropInUse',
+  crop: 'catalogue.cropInUse',
   mulch_category: 'catalogue.categoryInUse',
 };
 

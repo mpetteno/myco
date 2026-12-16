@@ -29,7 +29,7 @@ export const removeCatalogueEntry: typeof Real.removeCatalogueEntry = async (kin
   if (kind === 'mulch_category' && references)
     references.mulch_categories = without(references.mulch_categories, current.id);
   if (kind === 'plant_family' && catalogue) catalogue.families = without(catalogue.families, current.id);
-  if (kind === 'plant_type' && catalogue) catalogue.plants = without(catalogue.plants, current.id);
+  if (kind === 'crop' && catalogue) catalogue.plants = without(catalogue.plants, current.id);
   if (kind === 'cultivar' && references) references.plant_cultivars = without(references.plant_cultivars, current.id);
   if (kind === 'cultivar' && catalogue?.cultivars) catalogue.cultivars = without(catalogue.cultivars, current.id);
   if (kind === 'mulch_type' && mulchCatalogue) mulchCatalogue.types = without(mulchCatalogue.types, current.id);

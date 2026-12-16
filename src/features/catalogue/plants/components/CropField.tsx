@@ -127,7 +127,7 @@ function fieldSource({ draft, owner, cultivarId, baseCare }: CropEditorView, pre
 
 function fieldEntity(prefix: string, cultivarId: string | undefined, draftRow: EditorRow | undefined) {
   if (prefix !== 'details') return draftRow?.table;
-  return cultivarId ? 'plant_cultivars' : 'plant_types';
+  return cultivarId ? 'plant_cultivars' : 'crops';
 }
 
 // The options of a choice field: the field's own values, a reference table's rows, or yes and no.

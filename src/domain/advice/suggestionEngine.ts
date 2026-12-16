@@ -219,7 +219,7 @@ function careReferences(
     );
     if (harvestNow) reasons.push({ code: 'suggestions.harvest' });
     const depths = references.plant_depths.filter(
-      (depth) => depth.plant_type_id === crop.id && (!depth.cultivar_id || depth.cultivar_id === crop.cultivarId),
+      (depth) => depth.crop_id === crop.id && (!depth.cultivar_id || depth.cultivar_id === crop.cultivarId),
     );
     // A cultivar's own depth replaces the crop's for the same planting method.
     const shown = depths.filter(

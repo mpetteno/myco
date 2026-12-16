@@ -249,7 +249,7 @@ test('amendment advice checks crop guidance and physically overlapping cover as 
   const compost = { id: 'compost', name: 'Compost', preparation_kind: 'compost', rate_amount: 1200, rate_unit: 'g' };
   const manure = { id: 'manure', name: 'Manure', preparation_kind: 'manure', rate_amount: 1.2, rate_unit: 'kg' };
   const catalogue = { categories: [compost, manure], rates: [] };
-  const care = { plant_type_id: area.pattern.crop.id, cultivar_id: null, organic_feed_level: 'medium' };
+  const care = { crop_id: area.pattern.crop.id, cultivar_id: null, organic_feed_level: 'medium' };
   const recorded = (date, xCm) =>
     event({
       date,
@@ -354,7 +354,7 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
       ...model.emptyTranslations,
       translations: [
         {
-          entity: 'plant_types',
+          entity: 'crops',
           entry_id: row.pattern.crop.id,
           locale: 'it',
           version: 1,

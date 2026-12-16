@@ -194,8 +194,21 @@ is rebuilt. There the section offers export only.
 - A file from an older database version imports with the missing tables
   reported as empty; columns the database no longer has are skipped and listed.
   A file from a newer version can fail with a data error. Migrate first.
-- Files exported before the December 2026 rebuild (format version 1) are
-  refused. Export again from the rebuilt production.
+- A file in format version 2, exported before the crop tables were renamed,
+  is refused as it is. Convert it first, then import the output:
+
+  ```sh
+  node scripts/data/convert-catalogue.mjs myco-catalogue-<date>.json myco-catalogue-<date>-v3.json
+  ```
+
+  The script also gives the Fertilizer, Manure, Compost and Soil amendment
+  categories their amendment kind, and the compost and green manure cuttings
+  materials their role, going by their English names, unless an entry already
+  has that kind or role. It prints what it marked. It then lists any pair where
+  one value is filled and the other is empty (a rate without its unit, a
+  transplant window with one end), which the database refuses, and exits with 1:
+  fix those rows in the output by hand before importing it.
+- Files in format version 1 are refused. Export again from production.
 
 ## Continuous deployment
 

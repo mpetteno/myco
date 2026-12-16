@@ -32,14 +32,14 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
             id={`mixture-crop-${index}`}
             label={t('catalogue.label.crop')}
             required
-            value={component.plantTypeId}
+            value={component.cropId}
             disabled={disabled}
-            onChange={(event) => onUpdate(index, { plantTypeId: event.target.value, cultivarId: null })}
+            onChange={(event) => onUpdate(index, { cropId: event.target.value, cultivarId: null })}
           >
             <option value="">{t('editor.chooseCrop')}</option>
             {catalogue.plants.map((crop) => (
               <option key={crop.id} value={crop.id}>
-                {display.name('plant_types', crop)}
+                {display.name('crops', crop)}
               </option>
             ))}
           </SelectField>
@@ -52,7 +52,7 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
           >
             <option value="">{t('translation.anyCultivar')}</option>
             {catalogue.cultivars
-              ?.filter((cultivar) => cultivar.plantTypeId === component.plantTypeId)
+              ?.filter((cultivar) => cultivar.cropId === component.cropId)
               .map((cultivar) => (
                 <option key={cultivar.id} value={cultivar.id}>
                   {display.name('plant_cultivars', cultivar)}
@@ -88,7 +88,7 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
       <Button
         variant="secondary"
         disabled={disabled || components.length >= MAX_MIXTURE_COMPONENTS}
-        onClick={() => onChange([...components, { plantTypeId: '', cultivarId: null, percentage: 0 }])}
+        onClick={() => onChange([...components, { cropId: '', cultivarId: null, percentage: 0 }])}
       >
         {t('translation.addComponent')}
       </Button>

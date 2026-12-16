@@ -33,11 +33,11 @@ export function CropCultivarFields({
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   const crops = catalogue.plants
     .filter((crop) => !activeFamily || crop.familyId === activeFamily)
-    .map((crop) => ({ id: crop.id, name: display.name('plant_types', crop) }))
+    .map((crop) => ({ id: crop.id, name: display.name('crops', crop) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   const outsideFilter = !!plant && !crops.some((crop) => crop.id === plant.id) && !!activeFamily;
   const cultivars = (catalogue.cultivars ?? [])
-    .filter((cultivar) => cultivar.plantTypeId === cropId)
+    .filter((cultivar) => cultivar.cropId === cropId)
     .map((cultivar) => ({ id: cultivar.id, name: display.name('plant_cultivars', cultivar) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   const savedCrop = !!plant && !catalogue.plants.some((crop) => crop.id === plant.id);
@@ -71,7 +71,7 @@ export function CropCultivarFields({
         {savedCrop && !outsideFilter && (
           <option value={cropId}>
             {t('planting.savedReference', {
-              name: display.field('plant_types', { id: plant.id, version: plant.typeVersion }, 'name', plant.name),
+              name: display.field('crops', { id: plant.id, version: plant.typeVersion }, 'name', plant.name),
             })}
           </option>
         )}
@@ -85,7 +85,7 @@ export function CropCultivarFields({
       {outsideFilter && (
         <Hint size="sm" role="status">
           {t('planting.currentOutsideFilter', {
-            name: display.field('plant_types', { id: plant.id, version: plant.typeVersion }, 'name', plant.name),
+            name: display.field('crops', { id: plant.id, version: plant.typeVersion }, 'name', plant.name),
           })}
         </Hint>
       )}

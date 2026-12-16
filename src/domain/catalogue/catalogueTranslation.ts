@@ -15,7 +15,7 @@ import type { MulchType } from './mulchCatalogue';
 
 export const catalogueEntities = [
   'plant_families',
-  'plant_types',
+  'crops',
   'plant_cultivars',
   'seed_mixtures',
   'mulch_types',
@@ -91,7 +91,7 @@ export type CatalogueText = {
 
 export const translatableCatalogueFields: Record<CatalogueEntity, readonly string[]> = {
   plant_families: ['name', 'notes'],
-  plant_types: ['name', 'notes'],
+  crops: ['name', 'notes'],
   plant_cultivars: ['name', 'notes'],
   seed_mixtures: ['name', 'notes'],
   mulch_types: ['name', 'notes'],
@@ -160,7 +160,7 @@ function translatedField(
 
 // The crop's name, followed by its variety's when one is chosen.
 function plantName(field: FieldText, saved: SavedPlant): string {
-  const cropName = field('plant_types', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
+  const cropName = field('crops', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
   return saved.cultivarId && saved.cultivarName
     ? `${cropName} · ${field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)}`
     : cropName;
@@ -170,7 +170,7 @@ function plantName(field: FieldText, saved: SavedPlant): string {
 function plantLabel(field: FieldText, saved: SavedPlant): string {
   return saved.cultivarId && saved.cultivarName
     ? field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)
-    : field('plant_types', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
+    : field('crops', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
 }
 
 function materialName(
@@ -184,13 +184,13 @@ function materialName(
   const cultivar = saved.cultivarId
     ? entries.find((row) => row.entity === 'plant_cultivars' && row.entry_id === saved.cultivarId)
     : undefined;
-  const crop = entries.find((row) => row.entity === 'plant_types' && row.entry_id === saved.cropId);
+  const crop = entries.find((row) => row.entity === 'crops' && row.entry_id === saved.cropId);
   // Derived living material IDs are never independent translated catalogue entries.
   if (!crop) return saved.name;
   const originalName = cultivar ? `${crop.source.name} · ${cultivar.source.name}` : crop.source.name;
   const sourceVersion = cultivar ? Math.max(crop.source_version, cultivar.source_version) : crop.source_version;
   if (captured && originalName !== saved.name && sourceVersion !== saved.version) return saved.name;
-  const cropName = field('plant_types', { id: crop.entry_id }, 'name', crop.source.name ?? saved.name);
+  const cropName = field('crops', { id: crop.entry_id }, 'name', crop.source.name ?? saved.name);
   return cultivar
     ? `${cropName} · ${field('plant_cultivars', { id: cultivar.entry_id }, 'name', cultivar.source.name ?? '')}`
     : cropName;

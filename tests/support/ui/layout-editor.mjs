@@ -130,7 +130,7 @@ export async function openBed(currentBed = bed, options = {}) {
         name: 'Demo mixture',
         notes: 'Fixture',
         version: 1,
-        components: [{ plantTypeId: 'type-a', cultivarId: null, percentage: 100 }],
+        components: [{ cropId: 'type-a', cultivarId: null, percentage: 100 }],
       },
     ],
     mulchCatalogue: { isAdmin: false, types: [straw, chips] },
@@ -249,7 +249,7 @@ export const replacementOptions = () => {
   options.catalogue.cultivars = [
     {
       id: 'compact-c',
-      plantTypeId: 'type-c',
+      cropId: 'type-c',
       name: 'Compact C',
       version: 1,
       notes: '',

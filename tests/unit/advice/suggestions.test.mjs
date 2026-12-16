@@ -56,9 +56,7 @@ test('month windows include boundaries, December wrap and disjoint periods', () 
 
 test('cultivar calendar replacements distinguish explicit empty entries from missing guidance', () => {
   const catalogue = input().catalogue;
-  catalogue.cultivars = [
-    { ...crop('cultivar'), plantTypeId: 'crop', borderDistanceCm: null, livingMulchEnabled: null },
-  ];
+  catalogue.cultivars = [{ ...crop('cultivar'), cropId: 'crop', borderDistanceCm: null, livingMulchEnabled: null }];
   const result = suggest(
     input({
       catalogue,
@@ -179,9 +177,9 @@ test('ranking puts supported choices first, remains deterministic and cites matc
   const catalogue = input().catalogue;
   catalogue.plants.push(crop('better'));
   const data = references({
-    plant_calendar_entries: [entry(), entry({ id: 'better-entry', plant_type_id: 'better' })],
+    plant_calendar_entries: [entry(), entry({ id: 'better-entry', crop_id: 'better' })],
     calendar_windows: [window(), window({ calendar_entry_id: 'better-entry' })],
-    rotation_rules: [rotation({ current_family_id: null, current_plant_type_id: 'crop' })],
+    rotation_rules: [rotation({ current_family_id: null, current_crop_id: 'crop' })],
   });
   const history = groundHistory(
     [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: plant('old', 'old-family') })) })])],
@@ -300,7 +298,7 @@ test('care inheritance preserves false overrides and harvest advice never establ
       {
         id: 'base',
         version: 1,
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         cultivar_id: null,
         monthly_feed: true,
         watering_notes: 'Check soil',
@@ -308,7 +306,7 @@ test('care inheritance preserves false overrides and harvest advice never establ
       {
         id: 'override',
         version: 1,
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         cultivar_id: 'cultivar',
         monthly_feed: false,
         watering_notes: null,
@@ -318,7 +316,7 @@ test('care inheritance preserves false overrides and harvest advice never establ
     plant_depths: [
       {
         id: 'depth',
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         cultivar_id: null,
         planting_method: 'seed',
         depth_cm: 2,
@@ -421,8 +419,8 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
   const { location } = input();
   const value = { ...plant(), cultivarId: 'cultivar' };
   const data = references({
-    plant_types: [{ id: 'crop', moon_preference: 'waxing' }],
-    plant_cultivars: [{ id: 'cultivar', plant_type_id: 'crop', moon_preference: null }],
+    crops: [{ id: 'crop', moon_preference: 'waxing' }],
+    plant_cultivars: [{ id: 'cultivar', crop_id: 'crop', moon_preference: null }],
     calendar_windows: [window({ start_month: 6, end_month: 6 })],
   });
   const result = recommendActivityTiming(
@@ -453,11 +451,11 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
 test('mixed activities show evidence gaps and fall back to regional days for phase conflicts', () => {
   const { location } = input();
   const data = references({
-    plant_types: [
+    crops: [
       { id: 'crop', moon_preference: 'waxing' },
       { id: 'other', moon_preference: 'waning' },
     ],
-    plant_calendar_entries: [entry(), entry({ id: 'other', plant_type_id: 'other' })],
+    plant_calendar_entries: [entry(), entry({ id: 'other', crop_id: 'other' })],
     calendar_windows: [
       window({ start_month: 6, end_month: 6 }),
       window({ calendar_entry_id: 'other', start_month: 6, end_month: 7 }),
@@ -488,7 +486,7 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
   const data = references({
     plant_guidance: [
       {
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         cultivar_id: null,
         seedbed_transplant_min_days: 42,
         seedbed_transplant_max_days: 56,
@@ -517,7 +515,7 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
   assert.equal(transplantReadiness(unassigned), undefined);
 
   data.plant_guidance.push({
-    plant_type_id: 'crop',
+    crop_id: 'crop',
     cultivar_id: 'runner',
     seedbed_transplant_min_days: 20,
     seedbed_transplant_max_days: 28,
@@ -537,10 +535,10 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
 test('transplant recommendations intersect all seedbed windows with regional dates before using moon phases', () => {
   const { location } = input();
   const data = references({
-    plant_types: [{ id: 'crop', moon_preference: 'waxing' }, { id: 'other' }],
+    crops: [{ id: 'crop', moon_preference: 'waxing' }, { id: 'other' }],
     plant_calendar_entries: [
       entry({ activity: 'transplant' }),
-      entry({ id: 'other', plant_type_id: 'other', activity: 'transplant' }),
+      entry({ id: 'other', crop_id: 'other', activity: 'transplant' }),
     ],
     calendar_windows: [
       window({ start_month: 6, end_month: 6 }),
@@ -577,13 +575,13 @@ test('seedbed sowing backdates crop and cultivar ranges before applying the regi
   const { location } = input();
   const variety = { ...plant(), cultivarId: 'runner' };
   const data = references({
-    plant_types: [{ id: 'crop', moon_preference: 'waxing' }],
+    crops: [{ id: 'crop', moon_preference: 'waxing' }],
     plant_calendar_entries: [entry({ activity: 'seedbed_sowing' })],
     calendar_windows: [window({ start_month: 6, end_month: 6 })],
     plant_guidance: [
-      { plant_type_id: 'crop', seedbed_transplant_min_days: 42, seedbed_transplant_max_days: 56 },
+      { crop_id: 'crop', seedbed_transplant_min_days: 42, seedbed_transplant_max_days: 56 },
       {
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         cultivar_id: 'runner',
         seedbed_transplant_min_days: 30,
         seedbed_transplant_max_days: 45,

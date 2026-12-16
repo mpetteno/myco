@@ -19,9 +19,9 @@ const date = '2026-12-10';
 const early = { ...snapshot, cultivarId: 'early', cultivarName: 'Early', cultivarVersion: 1 };
 const late = { ...snapshot, cultivarId: 'late', cultivarName: 'Late', cultivarVersion: 1 };
 
-const entry = (id, cultivar_id = null, plant_type_id = snapshot.id) => ({
+const entry = (id, cultivar_id = null, crop_id = snapshot.id) => ({
   id,
-  plant_type_id,
+  crop_id,
   cultivar_id,
   calendar_profile_id: 'regional',
   activity: 'harvest',

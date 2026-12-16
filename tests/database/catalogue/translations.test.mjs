@@ -12,12 +12,12 @@ let db, family, crop, guidance, sourceVersion, beforeRows;
 async function canonical() {
   return (
     await db.query(
-      `select jsonb_build_object('families',(select jsonb_agg(to_jsonb(t) order by id) from public.plant_families t),'plants',(select jsonb_agg(to_jsonb(t) order by id) from public.plant_types t),'gardens',(select jsonb_agg(to_jsonb(t) order by id) from public.gardens t)) data`,
+      `select jsonb_build_object('families',(select jsonb_agg(to_jsonb(t) order by id) from public.plant_families t),'plants',(select jsonb_agg(to_jsonb(t) order by id) from public.crops t),'gardens',(select jsonb_agg(to_jsonb(t) order by id) from public.gardens t)) data`,
     )
   ).rows[0].data;
 }
 
-const batch = (changes, source = sourceVersion, entity = 'plant_types', entry = crop) =>
+const batch = (changes, source = sourceVersion, entity = 'crops', entry = crop) =>
   db.query('select public.save_catalogue_translations($1,$2,$3,$4) saved', [
     entity,
     entry,
@@ -25,13 +25,13 @@ const batch = (changes, source = sourceVersion, entity = 'plant_types', entry = 
     JSON.stringify(changes),
   ]);
 
-const save = async (locale, fields, version = 0, source = sourceVersion, entity = 'plant_types') =>
+const save = async (locale, fields, version = 0, source = sourceVersion, entity = 'crops') =>
   (await batch([{ locale, expected_version: version, fields }], source, entity)).rows[0].saved[0];
 
 const translation = async (locale) =>
   (
     await db.query('select * from public.catalogue_translations where entity=$1 and entry_id=$2 and locale=$3', [
-      'plant_types',
+      'crops',
       crop,
       locale,
     ])
@@ -60,19 +60,17 @@ const setup = databaseCopies(async () => {
     .rows[0].id;
   crop = (
     await db.query(
-      "insert into public.plant_types(name,notes,family_id,plant_spacing_cm,row_spacing_cm) values('Translation fixture crop','Original note',$1,30,40) returning id",
+      "insert into public.crops(name,notes,family_id,plant_spacing_cm,row_spacing_cm) values('Translation fixture crop','Original note',$1,30,40) returning id",
       [family],
     )
   ).rows[0].id;
   guidance = (
     await db.query(
-      "insert into public.plant_guidance(plant_type_id,watering_notes) values($1,'Frequent, no standing water') returning id",
+      "insert into public.plant_guidance(crop_id,watering_notes) values($1,'Frequent, no standing water') returning id",
       [crop],
     )
   ).rows[0].id;
-  sourceVersion = Number(
-    (await db.query('select version from public.plant_types where id=$1', [crop])).rows[0].version,
-  );
+  sourceVersion = Number((await db.query('select version from public.crops where id=$1', [crop])).rows[0].version);
   await db.query(
     "insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,'Original garden',300,300,$2)",
     [reader, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia, Italia' }],
@@ -88,9 +86,7 @@ afterEach(() => db.close());
 test('every translatable entry is listed with its source text, version and references', async () => {
   await db.as(reader);
   const [entry] = (
-    await db.query("select * from public.catalogue_translation_entries where entity='plant_types' and entry_id=$1", [
-      crop,
-    ])
+    await db.query("select * from public.catalogue_translation_entries where entity='crops' and entry_id=$1", [crop])
   ).rows;
   assert.deepEqual(entry.source, { name: 'Translation fixture crop', notes: 'Original note' });
   assert.equal(entry.source_version, sourceVersion);
@@ -98,17 +94,17 @@ test('every translatable entry is listed with its source text, version and refer
     .rows;
   assert.equal(care.entity, 'plant_guidance');
   assert.deepEqual(care.source, { watering_notes: 'Frequent, no standing water' });
-  assert.deepEqual(care.context, { plant_type_id: crop, cultivar_id: null });
+  assert.deepEqual(care.context, { crop_id: crop, cultivar_id: null });
   const entities = (
     await db.query('select distinct entity from public.catalogue_translation_entries order by entity')
   ).rows.map((row) => row.entity);
   assert.deepEqual(entities, [
     'calendar_profiles',
+    'crops',
     'mulch_categories',
     'mulch_types',
     'plant_families',
     'plant_guidance',
-    'plant_types',
     'product_categories',
   ]);
 });
@@ -119,7 +115,7 @@ test('readers can browse translations while only administrators can write throug
   await rejectsWith(save('it', { name: 'Coltura di prova' }), '42501');
   const direct = () =>
     db.query(
-      "insert into public.catalogue_translations(entity,entry_id,locale,fields,source_version,source_fields) values('plant_types',$1,'it','{}',1,'{}')",
+      "insert into public.catalogue_translations(entity,entry_id,locale,fields,source_version,source_fields) values('crops',$1,'it','{}',1,'{}')",
       [crop],
     );
   await rejectsWith(direct(), '42501');
@@ -193,7 +189,7 @@ test('two-language saves are atomic and duplicate languages, unsupported fields 
   ])
     await rejectsWith(save('it', fields, 2), '23514');
   await rejectsWith(save('fr', {}, 2), '22023');
-  await rejectsWith(save('it', {}, 2, sourceVersion, 'plant_types; drop table public.gardens'), '22023');
+  await rejectsWith(save('it', {}, 2, sourceVersion, 'crops; drop table public.gardens'), '22023');
   await rejectsWith(save('it', {}, 2, sourceVersion, 'gardens'), '22023');
   const result = (
     await batch([
@@ -216,26 +212,25 @@ test('two-language saves are atomic and duplicate languages, unsupported fields 
 test('translations are removed with their entry and cannot be saved for a missing one', async () => {
   await db.as();
   const id = (
-    await db.query(
-      "insert into public.plant_types(name,family_id) values('Removed translation fixture',$1) returning id",
-      [family],
-    )
+    await db.query("insert into public.crops(name,family_id) values('Removed translation fixture',$1) returning id", [
+      family,
+    ])
   ).rows[0].id;
   await db.as(admin);
-  await batch([{ locale: 'it', expected_version: 0, fields: { name: 'Da rimuovere' } }], 1, 'plant_types', id);
+  await batch([{ locale: 'it', expected_version: 0, fields: { name: 'Da rimuovere' } }], 1, 'crops', id);
   // The same id under another kind of entry is a different translation.
   await db.as();
   await db.query(
     'insert into public.catalogue_translations(entity,entry_id,locale,fields,source_version,source_fields) values(\'plant_families\',$1,\'it\',\'{"name":"Altra voce"}\',1,\'{"name":"Other entry"}\')',
     [id],
   );
-  await db.query('delete from public.plant_types where id=$1', [id]);
+  await db.query('delete from public.crops where id=$1', [id]);
   assert.deepEqual((await db.query('select entity from public.catalogue_translations where entry_id=$1', [id])).rows, [
     { entity: 'plant_families' },
   ]);
   await db.as(admin);
   await rejectsWith(
-    batch([{ locale: 'it', expected_version: 0, fields: { name: 'Orfana' } }], 1, 'plant_types', id),
+    batch([{ locale: 'it', expected_version: 0, fields: { name: 'Orfana' } }], 1, 'crops', id),
     'P0002',
   );
 });

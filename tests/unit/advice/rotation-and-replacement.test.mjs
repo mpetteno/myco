@@ -124,9 +124,9 @@ test('a rule naming the variety on one side beats a rule naming the crop on both
   const crops = rotation({
     id: 'crops',
     current_family_id: null,
-    current_plant_type_id: 'crop',
+    current_crop_id: 'crop',
     previous_family_id: null,
-    previous_plant_type_id: 'old',
+    previous_crop_id: 'old',
   });
   const advice = rotationAdvice(current, previous, [crops, variety]);
   assert.equal(advice.relationship, 'favourable_after');
@@ -138,7 +138,7 @@ test('a rule naming the variety on one side beats a rule naming the crop on both
 
 test('rotation intervals use removal upper bounds and never invent removal of ongoing crops', () => {
   const data = references({
-    plant_guidance: [{ id: 'care', version: 1, plant_type_id: 'crop', cultivar_id: null, rotation_years: 2 }],
+    plant_guidance: [{ id: 'care', version: 1, crop_id: 'crop', cultivar_id: null, rotation_years: 2 }],
   });
   const history = groundHistory([event('1', '2020-01-01', [bed()]), event('2', '2025-01-01', [])], '2026-11-18');
   assert.ok(
@@ -168,13 +168,13 @@ test('mixtures evaluate every component and preserve all predecessors observed t
       version: 1,
       notes: '',
       components: [
-        { plantTypeId: 'crop', cultivarId: null, percentage: 50 },
-        { plantTypeId: 'other', cultivarId: null, percentage: 50 },
+        { cropId: 'crop', cultivarId: null, percentage: 50 },
+        { cropId: 'other', cultivarId: null, percentage: 50 },
       ],
     },
   ];
   const data = references({
-    plant_calendar_entries: [entry(), entry({ id: 'other-entry', plant_type_id: 'other' })],
+    plant_calendar_entries: [entry(), entry({ id: 'other-entry', crop_id: 'other' })],
     calendar_windows: [window(), window({ calendar_entry_id: 'other-entry', start_month: 3, end_month: 4 })],
   });
   const mixture = suggest(input({ catalogue, references: data, mixtures })).candidates.find(
@@ -287,8 +287,8 @@ test('draft living mulch does not add companion warnings, but proposed mixture c
       version: 1,
       notes: '',
       components: [
-        { plantTypeId: 'crop', cultivarId: null, percentage: 50 },
-        { plantTypeId: 'other', cultivarId: null, percentage: 50 },
+        { cropId: 'crop', cultivarId: null, percentage: 50 },
+        { cropId: 'other', cultivarId: null, percentage: 50 },
       ],
     },
   ];
@@ -330,17 +330,17 @@ test('explicit family, crop and cultivar exceptions override the automatic fallb
   const cropRule = rotation({
     id: 'crop-exception',
     current_family_id: null,
-    current_plant_type_id: 'crop',
+    current_crop_id: 'crop',
     previous_family_id: null,
-    previous_plant_type_id: 'old',
+    previous_crop_id: 'old',
     relationship: 'favourable_after',
   });
   const cultivarRule = {
     ...cropRule,
     id: 'cultivar-exception',
-    current_plant_type_id: null,
+    current_crop_id: null,
     current_cultivar_id: 'current-variety',
-    previous_plant_type_id: null,
+    previous_crop_id: null,
     previous_cultivar_id: 'old-variety',
   };
   const avoid = rotation({ previous_family_id: 'family' });
@@ -385,7 +385,7 @@ test('interval warnings replace duplicate automatic warnings, while explicit exc
     '2026-11-18',
   );
   const data = references({
-    plant_guidance: [{ id: 'care', version: 1, plant_type_id: 'crop', cultivar_id: null, rotation_years: 3 }],
+    plant_guidance: [{ id: 'care', version: 1, crop_id: 'crop', cultivar_id: null, rotation_years: 3 }],
   });
   const candidate = suggest(input({ history, references: data })).candidates[0];
   assert.equal(candidate.reasons.filter((r) => r.code === 'suggestions.rotationInterval').length, 1);
@@ -396,9 +396,9 @@ test('interval warnings replace duplicate automatic warnings, while explicit exc
   data.rotation_rules = [
     rotation({
       current_family_id: null,
-      current_plant_type_id: 'crop',
+      current_crop_id: 'crop',
       previous_family_id: null,
-      previous_plant_type_id: 'old',
+      previous_crop_id: 'old',
       relationship: 'favourable_after',
       notes: 'Explicit exception',
     }),
@@ -428,13 +428,13 @@ test('family fallback is reflected in candidate ranking and each green-manure co
       version: 1,
       notes: '',
       components: [
-        { plantTypeId: 'crop', cultivarId: null, percentage: 50 },
-        { plantTypeId: 'unrelated', cultivarId: null, percentage: 50 },
+        { cropId: 'crop', cultivarId: null, percentage: 50 },
+        { cropId: 'unrelated', cultivarId: null, percentage: 50 },
       ],
     },
   ];
   const data = references({
-    plant_calendar_entries: [entry(), entry({ id: 'unrelated-entry', plant_type_id: 'unrelated' })],
+    plant_calendar_entries: [entry(), entry({ id: 'unrelated-entry', crop_id: 'unrelated' })],
     calendar_windows: [window(), window({ id: 'unrelated-window', calendar_entry_id: 'unrelated-entry' })],
   });
   const result = suggest(input({ history, catalogue, mixtures, references: data }));
@@ -516,7 +516,7 @@ test('mixed replacements use recorded companions outside the selected entry as d
     },
   ];
   options.mixtures = [
-    { id: 'mix', name: 'Mix', version: 1, components: [{ plantTypeId: 'new', cultivarId: null, percentage: 100 }] },
+    { id: 'mix', name: 'Mix', version: 1, components: [{ cropId: 'new', cultivarId: null, percentage: 100 }] },
   ];
   const history = groundHistory([event('1', '2026-01-01', [{ ...options.bed, areaPlan: recordedPlan }])], options.date);
   assert.ok(!codes(suggest(options).candidates[0]).includes('suggestions.companionCaution'));

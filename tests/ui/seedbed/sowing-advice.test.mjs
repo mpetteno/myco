@@ -30,7 +30,7 @@ const references = {
     {
       id: 'sow-leek',
       calendar_profile_id: 'profile',
-      plant_type_id: 'leek',
+      crop_id: 'leek',
       cultivar_id: null,
       activity: 'seedbed_sowing',
       planting_method: null,
@@ -39,7 +39,7 @@ const references = {
   ],
   rotation_rules: [],
   mulch_categories: [],
-  plant_types: [],
+  crops: [],
   plant_families: [],
   calendar_windows: [{ id: 'window', calendar_entry_id: 'sow-leek', start_month: 2, end_month: 3 }],
   isAdmin: false,

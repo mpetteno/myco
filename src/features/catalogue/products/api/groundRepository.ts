@@ -27,7 +27,7 @@ export async function loadGroundCatalogue(userId: string): Promise<GroundCatalog
   const [products, categories, rates, admin] = await Promise.all([
     rows<Product>('products', 'name'),
     rows<ProductCategory>('product_categories', 'name'),
-    rows<PreparationRate>('preparation_rates', 'plant_type_id'),
+    rows<PreparationRate>('preparation_rates', 'crop_id'),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
   if (admin.error) throw admin.error;

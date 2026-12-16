@@ -41,7 +41,7 @@ export type ReferenceTable = (typeof referenceTables)[number];
 
 export type ReferenceRow = { readonly id: string; readonly version: number; readonly [key: string]: unknown };
 
-export type GuidanceOwner = { readonly plant_type_id: string; readonly cultivar_id: string | null };
+export type GuidanceOwner = { readonly crop_id: string; readonly cultivar_id: string | null };
 
 export type CareGuidance = ReferenceRow &
   GuidanceOwner & {
@@ -86,9 +86,9 @@ export type CalendarWindow = ReferenceRow & {
 
 export type RotationRule = ReferenceRow & {
   readonly current_family_id: string | null;
-  readonly current_plant_type_id: string | null;
+  readonly current_crop_id: string | null;
   readonly previous_family_id: string | null;
-  readonly previous_plant_type_id: string | null;
+  readonly previous_crop_id: string | null;
   readonly current_cultivar_id?: string | null;
   readonly previous_cultivar_id?: string | null;
   readonly relationship: RotationRelationship;
@@ -104,7 +104,7 @@ export type ReferenceData = {
   readonly plant_calendar_entries: readonly PlantCalendarEntry[];
   readonly rotation_rules: readonly RotationRule[];
   readonly mulch_categories: readonly ReferenceRow[];
-  readonly plant_types: readonly ReferenceRow[];
+  readonly crops: readonly ReferenceRow[];
   readonly plant_families: readonly ReferenceRow[];
   readonly calendar_windows: readonly CalendarWindow[];
   readonly isAdmin: boolean;
@@ -116,14 +116,14 @@ export type Field = {
   readonly label: TranslationKey;
   readonly type?: 'number' | 'boolean' | 'text' | 'choice';
   readonly required?: boolean;
-  readonly reference?: 'plant_types' | 'plant_cultivars' | 'calendar_profiles';
+  readonly reference?: 'crops' | 'plant_cultivars' | 'calendar_profiles';
   readonly choices?: readonly string[];
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
 };
 
-const crop: Field = { key: 'plant_type_id', label: 'catalogue.label.crop', required: true, reference: 'plant_types' };
+const crop: Field = { key: 'crop_id', label: 'catalogue.label.crop', required: true, reference: 'crops' };
 
 const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
 
@@ -260,7 +260,7 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
 };
 
 export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarId?: string): Record<string, unknown> {
-  const base = data.plant_guidance.find((row) => row.plant_type_id === cropId && !row.cultivar_id) ?? {};
+  const base = data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id) ?? {};
   const overrides = data.plant_guidance.find((row) => row.cultivar_id === cultivarId && cultivarId) ?? {};
   return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== null)) };
 }
@@ -302,7 +302,7 @@ export function effectiveCalendar(
   cultivarId?: string,
 ): PlantCalendarEntry[] {
   const rows = data.plant_calendar_entries.filter(
-    (row) => row.calendar_profile_id === profileId && row.plant_type_id === cropId,
+    (row) => row.calendar_profile_id === profileId && row.crop_id === cropId,
   );
   const overrides = rows.filter((row) => cultivarId && row.cultivar_id === cultivarId);
   return [

@@ -148,7 +148,7 @@ test('Italian garden action dialogs translate permissions and preserve user name
 test('catalogue language updates change mixed crop labels without autosaving or rewriting saved snapshots', async () => {
   const original = patternPlan(patternArea('in-row'));
   const translations = original.areas[0].pattern.entries.map((entry, index) => ({
-    entity: 'plant_types',
+    entity: 'crops',
     entry_id: entry.crop.id,
     locale: 'it',
     source_version: entry.crop.typeVersion,

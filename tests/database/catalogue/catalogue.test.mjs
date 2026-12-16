@@ -19,14 +19,12 @@ const setup = databaseCopies(async () => {
   ).rows[0].id;
   familyB = (await db.query("insert into public.plant_families(name) values ('Family B') returning id")).rows[0].id;
   plantA = (
-    await db.query(
-      "insert into public.plant_types(name,family_id,plant_spacing_cm) values ('Type A',$1,12.5) returning id",
-      [familyA],
-    )
+    await db.query("insert into public.crops(name,family_id,plant_spacing_cm) values ('Type A',$1,12.5) returning id", [
+      familyA,
+    ])
   ).rows[0].id;
-  plantB = (
-    await db.query("insert into public.plant_types(name,family_id) values ('Type B',$1) returning id", [familyB])
-  ).rows[0].id;
+  plantB = (await db.query("insert into public.crops(name,family_id) values ('Type B',$1) returning id", [familyB]))
+    .rows[0].id;
   ruleId = (await insertRule(['plant', plantA], ['family', familyB])).rows[0].id;
   return { db, familyA, familyB, plantA, plantB, ruleId };
 });
@@ -38,7 +36,7 @@ async function insertRule(first, second, relationship = 'companion') {
   const [a, b] = [`${first[0]}:${first[1]}`, `${second[0]}:${second[1]}`].sort();
   const parts = [a.split(':'), b.split(':')];
   return db.query(
-    'insert into public.companion_rules(family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,relationship) values($1,$2,$3,$4,$5) returning id',
+    'insert into public.companion_rules(family_a_id,crop_a_id,family_b_id,crop_b_id,relationship) values($1,$2,$3,$4,$5) returning id',
     [
       parts[0][0] === 'family' ? parts[0][1] : null,
       parts[0][0] === 'plant' ? parts[0][1] : null,
@@ -52,20 +50,20 @@ async function insertRule(first, second, relationship = 'companion') {
 test('all signed-in users can read the global catalogue but cannot promote themselves or change it', async () => {
   await db.as(reader);
   assert.equal((await db.query('select id from public.plant_families')).rows.length, 2);
-  assert.equal((await db.query('select id from public.plant_types')).rows.length, 2);
+  assert.equal((await db.query('select id from public.crops')).rows.length, 2);
   assert.equal((await db.query('select id from public.companion_rules')).rows.length, 1);
   assert.equal((await db.query('select user_id from public.catalogue_administrators')).rows.length, 0);
   await rejectsWith(db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]), '42501');
   await rejectsWith(db.query('delete from public.catalogue_administrators where user_id=$1', [admin]), '42501');
   await rejectsWith(db.query("insert into public.plant_families(name) values ('Unauthorised')"), '42501');
   await rejectsWith(
-    db.query("insert into public.plant_types(name,family_id) values ('Unauthorised',$1)", [familyA]),
+    db.query("insert into public.crops(name,family_id) values ('Unauthorised',$1)", [familyA]),
     '42501',
   );
   await rejectsWith(insertRule(['family', familyA], ['family', familyB]), '42501');
   for (const [table, id] of [
     ['plant_families', familyA],
-    ['plant_types', plantA],
+    ['crops', plantA],
     ['companion_rules', ruleId],
   ]) {
     assert.equal(
@@ -81,7 +79,7 @@ test('administrators can edit with revision checks but cannot set identity, time
   assert.deepEqual((await db.query('select user_id from public.catalogue_administrators')).rows, [{ user_id: admin }]);
   for (const [table, id] of [
     ['plant_families', familyA],
-    ['plant_types', plantA],
+    ['crops', plantA],
     ['companion_rules', ruleId],
   ]) {
     // A rule's crop is touched when the rule is saved, so read the version to send.
@@ -114,8 +112,7 @@ test('checks references, positive spacing, names, canonical pairs and case-insen
   await db.as(admin);
   assert.equal(
     Number(
-      (await db.query('select plant_spacing_cm from public.plant_types where id=$1', [plantA])).rows[0]
-        .plant_spacing_cm,
+      (await db.query('select plant_spacing_cm from public.crops where id=$1', [plantA])).rows[0].plant_spacing_cm,
     ),
     12.5,
   );
@@ -126,17 +123,11 @@ test('checks references, positive spacing, names, canonical pairs and case-insen
     );
   await rejectsWith(db.query("insert into public.plant_families(name) values (' family a ')"), '23505');
   await rejectsWith(db.query("insert into public.plant_families(name) values ('  ')"), '23514');
-  await rejectsWith(
-    db.query("insert into public.plant_types(name,family_id) values ('Missing',gen_random_uuid())"),
-    '23503',
-  );
-  await rejectsWith(
-    db.query("insert into public.plant_types(name,family_id) values ('TYPE A',$1)", [familyA]),
-    '23505',
-  );
+  await rejectsWith(db.query("insert into public.crops(name,family_id) values ('Missing',gen_random_uuid())"), '23503');
+  await rejectsWith(db.query("insert into public.crops(name,family_id) values ('TYPE A',$1)", [familyA]), '23505');
   await rejectsWith(insertRule(['family', familyB], ['plant', plantA]), '23505');
   await rejectsWith(
-    db.query("insert into public.companion_rules(plant_type_a_id,family_b_id,relationship) values ($1,$2,'caution')", [
+    db.query("insert into public.companion_rules(crop_a_id,family_b_id,relationship) values ($1,$2,'caution')", [
       plantB,
       familyA,
     ]),
@@ -151,7 +142,7 @@ test('checks references, positive spacing, names, canonical pairs and case-insen
 
 test('anonymous access is denied and adding/removing additional administrators takes effect immediately', async () => {
   await db.as(null, 'anon');
-  for (const table of ['catalogue_administrators', 'plant_families', 'plant_types', 'companion_rules'])
+  for (const table of ['catalogue_administrators', 'plant_families', 'crops', 'companion_rules'])
     await rejectsWith(db.query(`select * from public.${table}`), '42501');
   await db.as();
   await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]);
@@ -176,39 +167,32 @@ test('plant border defaults are readable by everyone, writable only by admins an
   await db.as(admin);
   assert.equal(
     Number(
-      (await db.query('select border_distance_cm from public.plant_types where id=$1', [plantA])).rows[0]
-        .border_distance_cm,
+      (await db.query('select border_distance_cm from public.crops where id=$1', [plantA])).rows[0].border_distance_cm,
     ),
     15,
   );
   for (const value of [0, -5, 12, 12.5, 'NaN', 'Infinity', '9007199254740995'])
-    await rejectsWith(
-      db.query('update public.plant_types set border_distance_cm=$1 where id=$2', [value, plantA]),
-      '23514',
-    );
-  await rejectsWith(db.query('update public.plant_types set border_distance_cm=null where id=$1', [plantA]), '23502');
-  const before = (await db.query('select version from public.plant_types where id=$1', [plantA])).rows[0].version;
+    await rejectsWith(db.query('update public.crops set border_distance_cm=$1 where id=$2', [value, plantA]), '23514');
+  await rejectsWith(db.query('update public.crops set border_distance_cm=null where id=$1', [plantA]), '23502');
+  const before = (await db.query('select version from public.crops where id=$1', [plantA])).rows[0].version;
   const saved = (
-    await db.query(
-      'update public.plant_types set border_distance_cm=25 where id=$1 returning border_distance_cm,version',
-      [plantA],
-    )
+    await db.query('update public.crops set border_distance_cm=25 where id=$1 returning border_distance_cm,version', [
+      plantA,
+    ])
   ).rows[0];
   assert.equal(Number(saved.border_distance_cm), 25);
   assert.equal(Number(saved.version), Number(before) + 1);
   await db.as(reader);
   assert.equal(
-    (await db.query('update public.plant_types set border_distance_cm=5 where id=$1 returning id', [plantA])).rows
-      .length,
+    (await db.query('update public.crops set border_distance_cm=5 where id=$1 returning id', [plantA])).rows.length,
     0,
   );
   assert.equal(
     Number(
-      (await db.query('select border_distance_cm from public.plant_types where id=$1', [plantA])).rows[0]
-        .border_distance_cm,
+      (await db.query('select border_distance_cm from public.crops where id=$1', [plantA])).rows[0].border_distance_cm,
     ),
     25,
   );
   await db.as(null, 'anon');
-  await rejectsWith(db.query('select border_distance_cm from public.plant_types'), '42501');
+  await rejectsWith(db.query('select border_distance_cm from public.crops'), '42501');
 });

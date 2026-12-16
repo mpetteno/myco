@@ -10,13 +10,13 @@ const fixture = (code) => fakeSupabase(() => ({ data: code ? { code } : null, st
 
 test('all removal kinds submit the loaded ID and revision through their scoped RPC', async () => {
   const requests = fixture();
-  for (const kind of ['plant_family', 'plant_type', 'seed_mixture', 'mulch_category', 'cultivar', 'mulch_type'])
+  for (const kind of ['plant_family', 'crop', 'seed_mixture', 'mulch_category', 'cultivar', 'mulch_type'])
     await removeCatalogueEntry(kind, { id: 'entry', version: 4 });
   assert.deepEqual(
     requests.map((request) => request.url.pathname.split('/').at(-1)),
     [
       'delete_plant_family',
-      'delete_plant_type',
+      'delete_crop',
       'delete_seed_mixture',
       'delete_mulch_category',
       'delete_cultivar',
@@ -29,7 +29,7 @@ test('all removal kinds submit the loaded ID and revision through their scoped R
 test('removal errors explain dependency, access and stale-data failures', async () => {
   for (const [kind, message] of [
     ['plant_family', /used by crops/],
-    ['plant_type', /used by cultivars/],
+    ['crop', /used by cultivars/],
     ['mulch_category', /used by materials/],
   ]) {
     fixture('23503');

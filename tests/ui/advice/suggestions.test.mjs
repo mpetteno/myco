@@ -45,14 +45,14 @@ function suggestionOptions() {
       plant_depths: [],
       rotation_rules: [],
       mulch_categories: [],
-      plant_types: [],
+      crops: [],
       plant_families: [],
       isAdmin: false,
       calendar_profiles: [{ id: 'profile', name: 'Regional', code: 'regional', version: 1 }],
       calendar_coverage: [{ id: 'coverage', country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
       plant_calendar_entries: ['type-a', 'type-b'].map((id) => ({
         id,
-        plant_type_id: id,
+        crop_id: id,
         cultivar_id: null,
         calendar_profile_id: 'profile',
         activity: 'direct_sowing',
@@ -191,14 +191,14 @@ test('Italian care guidance groups advice for all crops in a mixed area before t
   options.references.plant_guidance = [
     {
       id: 'care-a',
-      plant_type_id: 'type-a',
+      crop_id: 'type-a',
       sun_requirement: 'full_sun',
       monthly_feed: false,
       watering_notes: 'Annaffiare al mattino.\nControllare il terreno.',
       seedbed_transplant_min_days: 20,
       seedbed_transplant_max_days: 35,
     },
-    { id: 'care-b', plant_type_id: 'type-b', organic_feed_level: 'medium' },
+    { id: 'care-b', crop_id: 'type-b', organic_feed_level: 'medium' },
   ];
   await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...options, locale: 'it' });
   await click('Suggerimenti');
@@ -328,7 +328,7 @@ test('window focus refreshes suggestions, including corrected and deleted observ
 
 test('window focus keeps the advice on screen and reads only the history again', async () => {
   const options = suggestionOptions();
-  options.references.plant_guidance = [{ id: 'care-a', plant_type_id: 'type-a', watering_notes: 'Water early.' }];
+  options.references.plant_guidance = [{ id: 'care-a', crop_id: 'type-a', watering_notes: 'Water early.' }];
   let referenceReads = 0;
   options.referenceLoad = async () => {
     referenceReads += 1;
@@ -490,15 +490,15 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
       id: 'exception',
       version: 1,
       current_family_id: null,
-      current_plant_type_id: 'type-a',
+      current_crop_id: 'type-a',
       previous_family_id: null,
-      previous_plant_type_id: 'old-crop',
+      previous_crop_id: 'old-crop',
       relationship: 'favourable_after',
       notes: 'Explicit exception',
     },
   ];
   globalThis.__fixture.references.plant_guidance = [
-    { id: 'care', version: 1, plant_type_id: 'type-a', cultivar_id: null, rotation_years: 3 },
+    { id: 'care', version: 1, crop_id: 'type-a', cultivar_id: null, rotation_years: 3 },
   ];
   // Window focus reads only the history again; the reference catalogue is refreshed on request.
   await refreshAreaReferences();

@@ -6,7 +6,7 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 const reader = '22222222-2222-4222-8222-222222222222';
-let db, categoryId, plantTypeId;
+let db, categoryId, cropId;
 
 // The catalogue, an administrator, an unused category "Biochar" and a crop; each test gets its own copy.
 const setup = databaseCopies(async () => {
@@ -18,13 +18,13 @@ const setup = databaseCopies(async () => {
     .rows[0].id;
   const familyId = (await db.query("insert into public.plant_families(name) values ('Nightshades') returning id"))
     .rows[0].id;
-  const plantTypeId = (
-    await db.query("insert into public.plant_types(family_id,name) values ($1,'Tomato') returning id", [familyId])
+  const cropId = (
+    await db.query("insert into public.crops(family_id,name) values ($1,'Tomato') returning id", [familyId])
   ).rows[0].id;
-  return { db, categoryId, plantTypeId };
+  return { db, categoryId, cropId };
 });
 
-beforeEach(async () => ({ db, categoryId, plantTypeId } = await setup()));
+beforeEach(async () => ({ db, categoryId, cropId } = await setup()));
 afterEach(() => db.close());
 
 const categoryCount = async () =>
@@ -87,15 +87,11 @@ test('a product rate needs both an amount and a unit', async () => {
 test('a seedbed transplant range needs both its first and last day', async () => {
   await db.as(admin);
   await rejectsWith(
-    db.query('insert into public.plant_guidance(plant_type_id,seedbed_transplant_min_days) values ($1,5)', [
-      plantTypeId,
-    ]),
+    db.query('insert into public.plant_guidance(crop_id,seedbed_transplant_min_days) values ($1,5)', [cropId]),
     '23514',
   );
   await rejectsWith(
-    db.query('insert into public.plant_guidance(plant_type_id,seedbed_transplant_max_days) values ($1,-3)', [
-      plantTypeId,
-    ]),
+    db.query('insert into public.plant_guidance(crop_id,seedbed_transplant_max_days) values ($1,-3)', [cropId]),
     '23514',
   );
 });

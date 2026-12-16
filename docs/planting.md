@@ -75,7 +75,7 @@ appear, so the viewport scale does not jump in the middle of a gesture.
 
 New areas start with **2 rows**. Leave **Number of rows** empty to calculate rows from the chosen spacing. Enter
 a positive whole count to centre that many rows at the chosen spacing. Border
-gaps share the remaining space. If they would fall below the plant type’s saved
+gaps share the remaining space. If they would fall below the crop’s saved
 minimum border distance (15 cm by default), rows move closer
 to keep that minimum. Rows remain on the 5 cm grid; compressed neighbouring gaps
 and opposite borders can differ by 5 cm. One row is
@@ -111,7 +111,7 @@ Inspect and record completed history through **Actual state**.
 Expanding an edge or corner shrinks overlapping areas in the same planting plan.
 Horizontal and vertical edges can adjust several neighbours together, including
 diagonal neighbours during corner drags. Neighbours retain their opposite borders,
-plant types, orientations and chosen row counts; plant positions/counts recompute.
+crops, orientations and chosen row counts; plant positions/counts recompute.
 The complete resize is rejected if any affected area cannot keep its grid,
 saved plant-type clearances or rows. Spacing warnings remain advisory. Moving an area still
 stops at other areas; shrinking an area leaves free space instead of expanding
@@ -185,7 +185,7 @@ The measurements use the saved type/family reference selected for the plan.
 The **Reset** button beside Number of rows restores the two-row default. The
 **Reset** beside Between plants in a row restores that field’s saved catalogue
 recommendation; it is disabled if no recommendation was saved. Each reset leaves
-the other field unchanged. Selecting a plant type captures its current catalogue
+the other field unchanged. Selecting a crop captures its current catalogue
 reference. A maximum of eight
 labels is shown per selected area to keep large plans readable. Measurements
 and the size bar use transient drag geometry, so they update before release.

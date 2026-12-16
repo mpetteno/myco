@@ -48,8 +48,8 @@ create table public.plant_families (
 );
 create unique index plant_families_name_idx on public.plant_families(lower(btrim(name)));
 
--- A plant type is a crop: tomato, garlic. The app calls it "crop".
-create table public.plant_types (
+-- A crop is a kind of plant: tomato, garlic.
+create table public.crops (
   id uuid primary key default gen_random_uuid(),
   family_id uuid not null references public.plant_families(id),
   name private.name_text not null,
@@ -65,13 +65,13 @@ create table public.plant_types (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index plant_types_family_name_idx on public.plant_types(family_id, lower(btrim(name)));
+create unique index crops_family_name_idx on public.crops(family_id, lower(btrim(name)));
 
 -- A null spacing, border distance, living-mulch flag or moon preference
--- inherits the plant type's value.
+-- inherits the crop's value.
 create table public.plant_cultivars (
   id uuid primary key default gen_random_uuid(),
-  plant_type_id uuid not null references public.plant_types(id),
+  crop_id uuid not null references public.crops(id),
   name private.name_text not null,
   notes private.notes_text not null default '',
   plant_spacing_cm private.measure_cm,
@@ -84,11 +84,11 @@ create table public.plant_cultivars (
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  -- Target of the (cultivar_id, plant_type_id) foreign keys that keep a
-  -- cultivar reference consistent with its plant type.
-  unique (id, plant_type_id)
+  -- Target of the (cultivar_id, crop_id) foreign keys that keep a
+  -- cultivar reference consistent with its crop.
+  unique (id, crop_id)
 );
-create unique index plant_cultivars_name_idx on public.plant_cultivars(plant_type_id, lower(btrim(name)));
+create unique index plant_cultivars_name_idx on public.plant_cultivars(crop_id, lower(btrim(name)));
 
 -- Products and soil preparation -------------------------------------------------
 
@@ -127,10 +127,10 @@ create table public.products (
 create unique index products_name_idx on public.products(lower(btrim(name)));
 
 -- Amount of a product, or of any product in a category, per square metre when
--- preparing a bed for a crop. A cultivar row overrides its plant type's.
+-- preparing a bed for a crop. A cultivar row overrides its crop's.
 create table public.preparation_rates (
   id uuid primary key default gen_random_uuid(),
-  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete cascade,
   cultivar_id uuid,
   category_id uuid references public.product_categories(id),
   product_id uuid references public.products(id),
@@ -140,8 +140,8 @@ create table public.preparation_rates (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (num_nonnulls(category_id, product_id) = 1),
-  unique nulls not distinct (plant_type_id, cultivar_id, category_id, product_id),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
+  unique nulls not distinct (crop_id, cultivar_id, category_id, product_id),
+  foreign key (cultivar_id, crop_id) references public.plant_cultivars(id, crop_id) on delete cascade
 );
 
 -- Mulch ------------------------------------------------------------------------
@@ -179,12 +179,12 @@ create table public.mulch_types (
 create unique index mulch_types_name_idx on public.mulch_types(lower(btrim(name)));
 
 -- Crop guidance ------------------------------------------------------------------
--- Guidance, depths and calendar entries belong to a plant type, or to one of
+-- Guidance, depths and calendar entries belong to a crop, or to one of
 -- its cultivars when cultivar_id is set; a cultivar row overrides the type's.
 
 create table public.plant_guidance (
   id uuid primary key default gen_random_uuid(),
-  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete cascade,
   cultivar_id uuid,
   sun_requirement text check (sun_requirement in ('full_sun', 'sun_or_part_shade')),
   tolerates_shade boolean,
@@ -208,13 +208,13 @@ create table public.plant_guidance (
     num_nonnulls(seedbed_transplant_min_days, seedbed_transplant_max_days) in (0, 2)
     and (seedbed_transplant_min_days is null
       or (seedbed_transplant_min_days >= 1 and seedbed_transplant_max_days >= seedbed_transplant_min_days))),
-  unique nulls not distinct (plant_type_id, cultivar_id),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
+  unique nulls not distinct (crop_id, cultivar_id),
+  foreign key (cultivar_id, crop_id) references public.plant_cultivars(id, crop_id) on delete cascade
 );
 
 create table public.plant_depths (
   id uuid primary key default gen_random_uuid(),
-  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete cascade,
   cultivar_id uuid,
   planting_method text not null default 'seed' check (
     planting_method in ('seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant')),
@@ -223,31 +223,31 @@ create table public.plant_depths (
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique nulls not distinct (plant_type_id, cultivar_id, planting_method),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
+  unique nulls not distinct (crop_id, cultivar_id, planting_method),
+  foreign key (cultivar_id, crop_id) references public.plant_cultivars(id, crop_id) on delete cascade
 );
 
--- A rule relates two targets, each a family, a plant type or a cultivar. The
+-- A rule relates two targets, each a family, a crop or a cultivar. The
 -- generated keys keep one row per unordered pair.
 create table public.companion_rules (
   id uuid primary key default gen_random_uuid(),
   family_a_id uuid references public.plant_families(id),
-  plant_type_a_id uuid references public.plant_types(id) on delete cascade,
+  crop_a_id uuid references public.crops(id) on delete cascade,
   cultivar_a_id uuid references public.plant_cultivars(id) on delete cascade,
   family_b_id uuid references public.plant_families(id),
-  plant_type_b_id uuid references public.plant_types(id) on delete cascade,
+  crop_b_id uuid references public.crops(id) on delete cascade,
   cultivar_b_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('companion', 'caution')),
   notes private.notes_text not null default '',
   first_key text generated always as (coalesce(
-    'family:' || family_a_id::text, 'plant:' || plant_type_a_id::text, 'cultivar:' || cultivar_a_id::text)) stored,
+    'family:' || family_a_id::text, 'plant:' || crop_a_id::text, 'cultivar:' || cultivar_a_id::text)) stored,
   second_key text generated always as (coalesce(
-    'family:' || family_b_id::text, 'plant:' || plant_type_b_id::text, 'cultivar:' || cultivar_b_id::text)) stored,
+    'family:' || family_b_id::text, 'plant:' || crop_b_id::text, 'cultivar:' || cultivar_b_id::text)) stored,
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (num_nonnulls(family_a_id, plant_type_a_id, cultivar_a_id) = 1),
-  check (num_nonnulls(family_b_id, plant_type_b_id, cultivar_b_id) = 1),
+  check (num_nonnulls(family_a_id, crop_a_id, cultivar_a_id) = 1),
+  check (num_nonnulls(family_b_id, crop_b_id, cultivar_b_id) = 1),
   check (first_key <= second_key),
   unique (first_key, second_key)
 );
@@ -256,20 +256,20 @@ create table public.companion_rules (
 create table public.rotation_rules (
   id uuid primary key default gen_random_uuid(),
   current_family_id uuid references public.plant_families(id),
-  current_plant_type_id uuid references public.plant_types(id) on delete cascade,
+  current_crop_id uuid references public.crops(id) on delete cascade,
   current_cultivar_id uuid references public.plant_cultivars(id) on delete cascade,
   previous_family_id uuid references public.plant_families(id),
-  previous_plant_type_id uuid references public.plant_types(id) on delete cascade,
+  previous_crop_id uuid references public.crops(id) on delete cascade,
   previous_cultivar_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('favourable_after', 'avoid_after')),
   notes private.notes_text not null default '',
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (num_nonnulls(current_family_id, current_plant_type_id, current_cultivar_id) = 1),
-  check (num_nonnulls(previous_family_id, previous_plant_type_id, previous_cultivar_id) = 1),
-  unique nulls not distinct (current_family_id, current_plant_type_id, current_cultivar_id,
-    previous_family_id, previous_plant_type_id, previous_cultivar_id)
+  check (num_nonnulls(current_family_id, current_crop_id, current_cultivar_id) = 1),
+  check (num_nonnulls(previous_family_id, previous_crop_id, previous_cultivar_id) = 1),
+  unique nulls not distinct (current_family_id, current_crop_id, current_cultivar_id,
+    previous_family_id, previous_crop_id, previous_cultivar_id)
 );
 
 -- Planting calendar ------------------------------------------------------------
@@ -301,7 +301,7 @@ create table public.calendar_coverage (
 create table public.plant_calendar_entries (
   id uuid primary key default gen_random_uuid(),
   calendar_profile_id uuid not null references public.calendar_profiles(id),
-  plant_type_id uuid not null references public.plant_types(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete cascade,
   cultivar_id uuid,
   activity text not null check (activity in ('seedbed_sowing', 'direct_sowing', 'transplant', 'harvest')),
   planting_method text not null default 'seed' check (
@@ -310,8 +310,8 @@ create table public.plant_calendar_entries (
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique nulls not distinct (calendar_profile_id, plant_type_id, cultivar_id, activity, planting_method),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id) on delete cascade
+  unique nulls not distinct (calendar_profile_id, crop_id, cultivar_id, activity, planting_method),
+  foreign key (cultivar_id, crop_id) references public.plant_cultivars(id, crop_id) on delete cascade
 );
 
 -- A window that ends before it starts wraps over the new year.
@@ -341,13 +341,13 @@ create unique index seed_mixtures_name_idx on public.seed_mixtures(lower(btrim(n
 create table public.seed_mixture_components (
   id uuid primary key default gen_random_uuid(),
   mixture_id uuid not null references public.seed_mixtures(id) on delete cascade,
-  plant_type_id uuid not null references public.plant_types(id),
+  crop_id uuid not null references public.crops(id),
   cultivar_id uuid,
   weight_percent numeric not null check (weight_percent > 0 and weight_percent <= 100),
   position integer not null check (position between 0 and 49),
-  unique nulls not distinct (mixture_id, plant_type_id, cultivar_id),
+  unique nulls not distinct (mixture_id, crop_id, cultivar_id),
   unique (mixture_id, position),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id)
+  foreign key (cultivar_id, crop_id) references public.plant_cultivars(id, crop_id)
 );
 
 -- Translations -------------------------------------------------------------------
@@ -359,7 +359,7 @@ create table public.seed_mixture_components (
 create function private.translated_fields(p_entity text) returns text[]
 language sql immutable set search_path = '' as $$
   select case
-    when p_entity in ('plant_families', 'plant_types', 'plant_cultivars', 'seed_mixtures', 'mulch_types',
+    when p_entity in ('plant_families', 'crops', 'plant_cultivars', 'seed_mixtures', 'mulch_types',
       'mulch_categories', 'calendar_profiles', 'products') then array['name', 'notes']
     when p_entity = 'product_categories' then array['name']
     when p_entity = 'plant_guidance' then array['watering_notes']
@@ -407,8 +407,8 @@ select 'plant_families'::text as entity, b.id as entry_id, b.version as source_v
   jsonb_build_object('name', b.name, 'notes', b.notes) as source, b.name as label, '{}'::jsonb as context
 from public.plant_families b
 union all
-select 'plant_types', b.id, b.version, jsonb_build_object('name', b.name, 'notes', b.notes), b.name, '{}'
-from public.plant_types b
+select 'crops', b.id, b.version, jsonb_build_object('name', b.name, 'notes', b.notes), b.name, '{}'
+from public.crops b
 union all
 select 'plant_cultivars', b.id, b.version, jsonb_build_object('name', b.name, 'notes', b.notes), b.name, '{}'
 from public.plant_cultivars b
@@ -434,25 +434,25 @@ from public.product_categories b
 union all
 select 'plant_guidance', b.id, b.version, jsonb_build_object('watering_notes', b.watering_notes),
   p.name || coalesce(' · ' || c.name, ''),
-  jsonb_build_object('plant_type_id', b.plant_type_id, 'cultivar_id', b.cultivar_id)
+  jsonb_build_object('crop_id', b.crop_id, 'cultivar_id', b.cultivar_id)
 from public.plant_guidance b
-join public.plant_types p on p.id = b.plant_type_id
+join public.crops p on p.id = b.crop_id
 left join public.plant_cultivars c on c.id = b.cultivar_id
 union all
 select 'plant_depths', b.id, b.version, jsonb_build_object('notes', b.notes),
   p.name || coalesce(' · ' || c.name, '') || ' · ' || b.planting_method,
-  jsonb_build_object('plant_type_id', b.plant_type_id, 'cultivar_id', b.cultivar_id,
+  jsonb_build_object('crop_id', b.crop_id, 'cultivar_id', b.cultivar_id,
     'planting_method', b.planting_method)
 from public.plant_depths b
-join public.plant_types p on p.id = b.plant_type_id
+join public.crops p on p.id = b.crop_id
 left join public.plant_cultivars c on c.id = b.cultivar_id
 union all
 select 'plant_calendar_entries', b.id, b.version, jsonb_build_object('notes', b.notes),
   p.name || coalesce(' · ' || c.name, '') || ' · ' || b.planting_method || ' · ' || b.activity,
-  jsonb_build_object('plant_type_id', b.plant_type_id, 'cultivar_id', b.cultivar_id,
+  jsonb_build_object('crop_id', b.crop_id, 'cultivar_id', b.cultivar_id,
     'planting_method', b.planting_method, 'activity', b.activity)
 from public.plant_calendar_entries b
-join public.plant_types p on p.id = b.plant_type_id
+join public.crops p on p.id = b.crop_id
 left join public.plant_cultivars c on c.id = b.cultivar_id
 union all
 select 'companion_rules', b.id, b.version, jsonb_build_object('notes', b.notes),
@@ -460,10 +460,10 @@ select 'companion_rules', b.id, b.version, jsonb_build_object('notes', b.notes),
     || ' · ' || b.relationship, '{}'
 from public.companion_rules b
 left join public.plant_families fa on fa.id = b.family_a_id
-left join public.plant_types pa on pa.id = b.plant_type_a_id
+left join public.crops pa on pa.id = b.crop_a_id
 left join public.plant_cultivars ca on ca.id = b.cultivar_a_id
 left join public.plant_families fb on fb.id = b.family_b_id
-left join public.plant_types pb on pb.id = b.plant_type_b_id
+left join public.crops pb on pb.id = b.crop_b_id
 left join public.plant_cultivars cb on cb.id = b.cultivar_b_id
 union all
 select 'rotation_rules', b.id, b.version, jsonb_build_object('notes', b.notes),
@@ -471,10 +471,10 @@ select 'rotation_rules', b.id, b.version, jsonb_build_object('notes', b.notes),
     || ' · ' || b.relationship, '{}'
 from public.rotation_rules b
 left join public.plant_families fa on fa.id = b.current_family_id
-left join public.plant_types pa on pa.id = b.current_plant_type_id
+left join public.crops pa on pa.id = b.current_crop_id
 left join public.plant_cultivars ca on ca.id = b.current_cultivar_id
 left join public.plant_families fb on fb.id = b.previous_family_id
-left join public.plant_types pb on pb.id = b.previous_plant_type_id
+left join public.crops pb on pb.id = b.previous_crop_id
 left join public.plant_cultivars cb on cb.id = b.previous_cultivar_id;
 grant select on public.catalogue_translation_entries to authenticated;
 
@@ -525,8 +525,8 @@ declare
   after_row jsonb := case when tg_op = 'DELETE' then '{}'::jsonb else to_jsonb(new) end;
   before_row jsonb := case when tg_op = 'INSERT' then '{}'::jsonb else to_jsonb(old) end;
 begin
-  update public.plant_types set notes = notes where id in (
-    select (r->>'plant_type_id')::uuid from (values (after_row), (before_row)) v(r) where r->>'cultivar_id' is null);
+  update public.crops set notes = notes where id in (
+    select (r->>'crop_id')::uuid from (values (after_row), (before_row)) v(r) where r->>'cultivar_id' is null);
   update public.plant_cultivars set notes = notes where id in (
     select (r->>'cultivar_id')::uuid from (values (after_row), (before_row)) v(r));
   return null;
@@ -538,14 +538,14 @@ language plpgsql security definer set search_path = '' as $$
 declare
   after_row jsonb := case when tg_op = 'DELETE' then '{}'::jsonb else to_jsonb(new) end;
   before_row jsonb := case when tg_op = 'INSERT' then '{}'::jsonb else to_jsonb(old) end;
-  plant_type_keys constant text[] := array['plant_type_a_id', 'plant_type_b_id',
-    'current_plant_type_id', 'previous_plant_type_id'];
+  crop_keys constant text[] := array['crop_a_id', 'crop_b_id',
+    'current_crop_id', 'previous_crop_id'];
   cultivar_keys constant text[] := array['cultivar_a_id', 'cultivar_b_id',
     'current_cultivar_id', 'previous_cultivar_id'];
 begin
-  update public.plant_types set notes = notes where id in (
-    select value::uuid from jsonb_each_text(after_row) join unnest(plant_type_keys) key using (key)
-    union select value::uuid from jsonb_each_text(before_row) join unnest(plant_type_keys) key using (key));
+  update public.crops set notes = notes where id in (
+    select value::uuid from jsonb_each_text(after_row) join unnest(crop_keys) key using (key)
+    union select value::uuid from jsonb_each_text(before_row) join unnest(crop_keys) key using (key));
   update public.plant_cultivars set notes = notes where id in (
     select value::uuid from jsonb_each_text(after_row) join unnest(cultivar_keys) key using (key)
     union select value::uuid from jsonb_each_text(before_row) join unnest(cultivar_keys) key using (key));
@@ -652,7 +652,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['plant_families', 'plant_types', 'plant_cultivars', 'product_categories', 'products',
+  foreach t in array array['plant_families', 'crops', 'plant_cultivars', 'product_categories', 'products',
     'preparation_rates', 'mulch_categories', 'mulch_types', 'plant_guidance', 'plant_depths', 'companion_rules',
     'rotation_rules', 'calendar_profiles', 'calendar_coverage', 'plant_calendar_entries', 'calendar_windows',
     'seed_mixtures', 'seed_mixture_components', 'catalogue_translations']
@@ -692,10 +692,10 @@ grant insert (family_id, name, scientific_name, notes, plant_spacing_cm, row_spa
     living_mulch_enabled, moon_preference),
   update (family_id, name, scientific_name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference)
-  on public.plant_types to authenticated;
-grant insert (plant_type_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
+  on public.crops to authenticated;
+grant insert (crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference, photo_path),
-  update (plant_type_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
+  update (crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference, photo_path)
   on public.plant_cultivars to authenticated;
 grant insert (name, rate_amount, rate_unit), update (name, rate_amount, rate_unit)
@@ -707,27 +707,27 @@ grant insert (code, name, notes), update (code, name, notes) on public.mulch_cat
 grant insert (category_id, name, notes, estimate_mode, default_depth_cm),
   update (category_id, name, notes, estimate_mode, default_depth_cm)
   on public.mulch_types to authenticated;
-grant insert (plant_type_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
+grant insert (crop_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
     feed_in_planting_hole, monthly_feed, reduce_water_before_harvest, stop_water_before_harvest, watering_notes,
     irrigation_l_m2_per_watering, seedbed_transplant_min_days, seedbed_transplant_max_days,
     seedbed_survival_percent, preparation_category_id),
-  update (plant_type_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
+  update (crop_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
     feed_in_planting_hole, monthly_feed, reduce_water_before_harvest, stop_water_before_harvest, watering_notes,
     irrigation_l_m2_per_watering, seedbed_transplant_min_days, seedbed_transplant_max_days,
     seedbed_survival_percent, preparation_category_id)
   on public.plant_guidance to authenticated;
-grant insert (plant_type_id, cultivar_id, planting_method, depth_cm, notes),
-  update (plant_type_id, cultivar_id, planting_method, depth_cm, notes)
+grant insert (crop_id, cultivar_id, planting_method, depth_cm, notes),
+  update (crop_id, cultivar_id, planting_method, depth_cm, notes)
   on public.plant_depths to authenticated;
-grant insert (family_a_id, plant_type_a_id, cultivar_a_id, family_b_id, plant_type_b_id, cultivar_b_id,
+grant insert (family_a_id, crop_a_id, cultivar_a_id, family_b_id, crop_b_id, cultivar_b_id,
     relationship, notes),
-  update (family_a_id, plant_type_a_id, cultivar_a_id, family_b_id, plant_type_b_id, cultivar_b_id,
+  update (family_a_id, crop_a_id, cultivar_a_id, family_b_id, crop_b_id, cultivar_b_id,
     relationship, notes)
   on public.companion_rules to authenticated;
-grant insert (current_family_id, current_plant_type_id, current_cultivar_id, previous_family_id,
-    previous_plant_type_id, previous_cultivar_id, relationship, notes),
-  update (current_family_id, current_plant_type_id, current_cultivar_id, previous_family_id,
-    previous_plant_type_id, previous_cultivar_id, relationship, notes)
+grant insert (current_family_id, current_crop_id, current_cultivar_id, previous_family_id,
+    previous_crop_id, previous_cultivar_id, relationship, notes),
+  update (current_family_id, current_crop_id, current_cultivar_id, previous_family_id,
+    previous_crop_id, previous_cultivar_id, relationship, notes)
   on public.rotation_rules to authenticated;
 grant insert (code, name, notes), update (code, name, notes) on public.calendar_profiles to authenticated;
 grant insert (calendar_profile_id, country_code, region_code),
@@ -800,15 +800,15 @@ $$;
 -- Removes a crop; its guidance, depths, calendar entries and rules go by
 -- foreign key, and the calendar profiles they named change version. Refused
 -- while cultivars or seed mixtures use it.
-create function public.delete_plant_type(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_crop(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.lock_catalogue_entry('plant_types', p_entry_id, p_expected_version);
-  if exists (select 1 from public.plant_cultivars where plant_type_id = p_entry_id)
-    or exists (select 1 from public.seed_mixture_components where plant_type_id = p_entry_id) then
+  perform private.lock_catalogue_entry('crops', p_entry_id, p_expected_version);
+  if exists (select 1 from public.plant_cultivars where crop_id = p_entry_id)
+    or exists (select 1 from public.seed_mixture_components where crop_id = p_entry_id) then
     raise exception 'Crop is used by cultivars or seed mixtures' using errcode = '23503';
   end if;
-  delete from public.plant_types where id = p_entry_id;
+  delete from public.crops where id = p_entry_id;
 end;
 $$;
 
@@ -831,8 +831,8 @@ language sql stable set search_path = '' as $$
   select coalesce((
     select case when p_cultivar_id is null then p.living_mulch_enabled
       else coalesce(c.living_mulch_enabled, p.living_mulch_enabled) end
-    from public.plant_types p
-    left join public.plant_cultivars c on c.plant_type_id = p.id and c.id::text = p_cultivar_id
+    from public.crops p
+    left join public.plant_cultivars c on c.crop_id = p.id and c.id::text = p_cultivar_id
     where p.id::text = p_crop_id and (p_cultivar_id is null or c.id is not null)), false)
 $$;
 
@@ -843,9 +843,9 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('mulch_categories', p_entry_id, p_expected_version);
   if exists (select 1 from public.mulch_categories where id = p_entry_id and code = 'living') and (
-    exists (select 1 from public.plant_types p where private.living_mulch_eligible(p.id::text, null))
+    exists (select 1 from public.crops p where private.living_mulch_eligible(p.id::text, null))
     or exists (select 1 from public.plant_cultivars c
-      where private.living_mulch_eligible(c.plant_type_id::text, c.id::text))) then
+      where private.living_mulch_eligible(c.crop_id::text, c.id::text))) then
     raise exception 'Category is used by enabled living-mulch plants' using errcode = '23503';
   end if;
   delete from public.mulch_categories where id = p_entry_id;
@@ -933,13 +933,13 @@ declare
 begin
   merged_windows := private.normalize_calendar_windows(p_windows);
   if p_entry_id is null then
-    insert into public.plant_calendar_entries(plant_type_id, cultivar_id, calendar_profile_id, activity,
+    insert into public.plant_calendar_entries(crop_id, cultivar_id, calendar_profile_id, activity,
       planting_method, notes)
-    values ((p_details->>'plant_type_id')::uuid, (p_details->>'cultivar_id')::uuid,
+    values ((p_details->>'crop_id')::uuid, (p_details->>'cultivar_id')::uuid,
       (p_details->>'calendar_profile_id')::uuid, p_details->>'activity', p_details->>'planting_method', entry_notes)
     returning * into saved;
   else
-    update public.plant_calendar_entries set plant_type_id = (p_details->>'plant_type_id')::uuid,
+    update public.plant_calendar_entries set crop_id = (p_details->>'crop_id')::uuid,
       cultivar_id = (p_details->>'cultivar_id')::uuid,
       calendar_profile_id = (p_details->>'calendar_profile_id')::uuid, activity = p_details->>'activity',
       planting_method = p_details->>'planting_method', notes = entry_notes
@@ -981,7 +981,7 @@ begin
     raise exception 'Use 1 to 50 components' using errcode = '23514';
   end if;
   for item in select jsonb_array_elements(p_components) loop
-    if jsonb_typeof(item) is distinct from 'object' or jsonb_typeof(item->'plant_type_id') is distinct from 'string'
+    if jsonb_typeof(item) is distinct from 'object' or jsonb_typeof(item->'crop_id') is distinct from 'string'
       or jsonb_typeof(item->'cultivar_id') not in ('string', 'null')
       or jsonb_typeof(item->'weight_percent') is distinct from 'number'
       or (item->>'weight_percent')::numeric <= 0 or (item->>'weight_percent')::numeric > 100 then
@@ -1009,8 +1009,8 @@ begin
     delete from public.seed_mixture_components where mixture_id = mixture;
   end if;
   for item in select jsonb_array_elements(p_components) loop
-    insert into public.seed_mixture_components(mixture_id, plant_type_id, cultivar_id, weight_percent, position)
-    values (mixture, (item->>'plant_type_id')::uuid, (item->>'cultivar_id')::uuid,
+    insert into public.seed_mixture_components(mixture_id, crop_id, cultivar_id, weight_percent, position)
+    values (mixture, (item->>'crop_id')::uuid, (item->>'cultivar_id')::uuid,
       (item->>'weight_percent')::numeric, place);
     place := place + 1;
   end loop;
@@ -1091,24 +1091,24 @@ end;
 $$;
 
 -- Whether a guidance, depth, calendar or rule row belongs to the entry being
--- edited, as opposed to one the entry merely inherits from its plant type.
-create function private.crop_owns_row(p_table text, p_row jsonb, p_plant_type_id uuid, p_cultivar_id uuid)
+-- edited, as opposed to one the entry merely inherits from its crop.
+create function private.crop_owns_row(p_table text, p_row jsonb, p_crop_id uuid, p_cultivar_id uuid)
 returns boolean
 language sql immutable set search_path = '' as $$
   select coalesce(case
     when p_table in ('plant_guidance', 'plant_depths', 'plant_calendar_entries') then
-      (p_row->>'plant_type_id')::uuid = p_plant_type_id
+      (p_row->>'crop_id')::uuid = p_crop_id
       and (p_row->>'cultivar_id')::uuid is not distinct from p_cultivar_id
     when p_table = 'rotation_rules' and p_cultivar_id is null then
-      p_row->>'current_plant_type_id' = p_plant_type_id::text
+      p_row->>'current_crop_id' = p_crop_id::text
     when p_table = 'rotation_rules' then p_row->>'current_cultivar_id' = p_cultivar_id::text
     when p_cultivar_id is null then
-      p_plant_type_id::text in (p_row->>'plant_type_a_id', p_row->>'plant_type_b_id')
+      p_crop_id::text in (p_row->>'crop_a_id', p_row->>'crop_b_id')
     else p_cultivar_id::text in (p_row->>'cultivar_a_id', p_row->>'cultivar_b_id')
   end, false)
 $$;
 
--- Saves the crop editor: the details of a plant type (or of one cultivar when
+-- Saves the crop editor: the details of a crop (or of one cultivar when
 -- p_cultivar_id is set) together with the guidance, depth, rule and calendar
 -- rows the administrator changed, all or nothing.
 --
@@ -1117,12 +1117,12 @@ $$;
 -- inherited row a cultivar override was based on, and must be unchanged.
 -- Optional columns keep their value when the payload leaves them out.
 create function public.save_crop(
-  p_plant_type_id uuid, p_cultivar_id uuid, p_expected_version bigint, p_expected_plant_type_version bigint,
+  p_crop_id uuid, p_cultivar_id uuid, p_expected_version bigint, p_expected_crop_version bigint,
   p_details jsonb, p_changes jsonb, p_photo_path text default null, p_set_photo boolean default false
 ) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  plant_type public.plant_types;
+  crop public.crops;
   cultivar public.plant_cultivars;
   item jsonb;
   payload jsonb;
@@ -1135,24 +1135,23 @@ declare
   columns_sql text;
   values_sql text;
   entry_id uuid;
-  owner_id uuid := coalesce(p_cultivar_id, p_plant_type_id);
-  owner_kind text := case when p_cultivar_id is null then 'plant_type' else 'cultivar' end;
+  owner_id uuid := coalesce(p_cultivar_id, p_crop_id);
   owned boolean;
 begin
   perform private.require_catalogue_admin();
-  if p_plant_type_id is null or p_expected_version is null or p_expected_plant_type_version is null
+  if p_crop_id is null or p_expected_version is null or p_expected_crop_version is null
     or jsonb_typeof(p_details) is distinct from 'object' or jsonb_typeof(p_changes) is distinct from 'array'
     or jsonb_array_length(p_changes) > 1000 or (p_set_photo and p_cultivar_id is null) then
     raise exception 'Invalid crop draft' using errcode = '22023';
   end if;
-  select * into plant_type from public.plant_types where id = p_plant_type_id for update;
+  select * into crop from public.crops where id = p_crop_id for update;
   if not found then raise exception 'Crop was removed' using errcode = 'P0002'; end if;
-  if plant_type.version <> p_expected_plant_type_version then
+  if crop.version <> p_expected_crop_version then
     raise exception 'Crop changed; refresh before saving' using errcode = '40001';
   end if;
   if p_cultivar_id is not null then
     select * into cultivar from public.plant_cultivars
-    where id = p_cultivar_id and plant_type_id = p_plant_type_id for update;
+    where id = p_cultivar_id and crop_id = p_crop_id for update;
     if not found then raise exception 'Cultivar was removed' using errcode = 'P0002'; end if;
     if cultivar.version <> p_expected_version then
       raise exception 'Cultivar changed; refresh before saving' using errcode = '40001';
@@ -1161,10 +1160,10 @@ begin
     required := array['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm',
       'living_mulch_enabled'];
   else
-    if plant_type.version <> p_expected_version then
+    if crop.version <> p_expected_version then
       raise exception 'Crop changed; refresh before saving' using errcode = '40001';
     end if;
-    table_name := 'plant_types';
+    table_name := 'crops';
     required := array['name', 'notes', 'family_id', 'scientific_name', 'plant_spacing_cm', 'row_spacing_cm',
       'border_distance_cm', 'living_mulch_enabled'];
   end if;
@@ -1189,21 +1188,21 @@ begin
     optional := '{}';
     case table_name
       when 'plant_guidance' then
-        required := array['plant_type_id', 'cultivar_id', 'sun_requirement', 'tolerates_shade', 'rotation_years',
+        required := array['crop_id', 'cultivar_id', 'sun_requirement', 'tolerates_shade', 'rotation_years',
           'organic_feed_level', 'feed_in_planting_hole', 'monthly_feed', 'reduce_water_before_harvest',
           'stop_water_before_harvest', 'watering_notes'];
         optional := array['seedbed_transplant_min_days', 'seedbed_transplant_max_days',
           'seedbed_survival_percent', 'preparation_category_id', 'irrigation_l_m2_per_watering'];
       when 'plant_depths' then
-        required := array['plant_type_id', 'cultivar_id', 'planting_method', 'depth_cm', 'notes'];
+        required := array['crop_id', 'cultivar_id', 'planting_method', 'depth_cm', 'notes'];
       when 'companion_rules' then
-        required := array['family_a_id', 'plant_type_a_id', 'cultivar_a_id', 'family_b_id', 'plant_type_b_id',
+        required := array['family_a_id', 'crop_a_id', 'cultivar_a_id', 'family_b_id', 'crop_b_id',
           'cultivar_b_id', 'relationship', 'notes'];
       when 'rotation_rules' then
-        required := array['current_family_id', 'current_plant_type_id', 'current_cultivar_id',
-          'previous_family_id', 'previous_plant_type_id', 'previous_cultivar_id', 'relationship', 'notes'];
+        required := array['current_family_id', 'current_crop_id', 'current_cultivar_id',
+          'previous_family_id', 'previous_crop_id', 'previous_cultivar_id', 'relationship', 'notes'];
       when 'plant_calendar_entries' then
-        required := array['plant_type_id', 'cultivar_id', 'calendar_profile_id', 'activity', 'planting_method',
+        required := array['crop_id', 'cultivar_id', 'calendar_profile_id', 'activity', 'planting_method',
           'notes'];
       else raise exception 'Invalid crop editor table' using errcode = '22023';
     end case;
@@ -1215,7 +1214,7 @@ begin
       raise exception 'Invalid guidance fields' using errcode = '22023';
     end if;
 
-    if not private.crop_owns_row(table_name, payload, p_plant_type_id, p_cultivar_id) then
+    if not private.crop_owns_row(table_name, payload, p_crop_id, p_cultivar_id) then
       raise exception 'Guidance belongs to a different entry' using errcode = '23514';
     end if;
     if item->>'source_id' is not null then
@@ -1233,7 +1232,7 @@ begin
       if (loaded->>'version')::bigint is distinct from (item->>'version')::bigint then
         raise exception 'Guidance changed' using errcode = '40001';
       end if;
-      if not private.crop_owns_row(table_name, loaded, p_plant_type_id, p_cultivar_id) then
+      if not private.crop_owns_row(table_name, loaded, p_crop_id, p_cultivar_id) then
         raise exception 'Cannot edit inherited guidance' using errcode = '23514';
       end if;
     end if;
@@ -1266,7 +1265,7 @@ $$;
 
 grant execute on function
   public.stage_catalogue_photo(uuid),
-  public.delete_plant_family(uuid, bigint), public.delete_plant_type(uuid, bigint),
+  public.delete_plant_family(uuid, bigint), public.delete_crop(uuid, bigint),
   public.delete_cultivar(uuid, bigint), public.delete_mulch_category(uuid, bigint),
   public.delete_mulch_type(uuid, bigint), public.delete_product_category(uuid, bigint),
   public.delete_seed_mixture(uuid, bigint),

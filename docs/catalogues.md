@@ -9,7 +9,7 @@ of growing windows. Resolve an unsaved entry before leaving its form.
 Opening the catalogue keeps the garden editor mounted and preserves its draft.
 
 There is one catalogue for the whole app. All signed-in users may browse and
-search its families and plant types. Administrators may add and
+search its families and crops. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
 A fresh database starts with an empty catalogue: migrations add no entries.
 Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
@@ -93,7 +93,8 @@ production's IDs, so saved snapshots in new gardens reference the same entries
 as production. The database's checks stay on, so a file that breaks one is
 refused as a whole. Administrators, gardens and
 accounts are not part of the file. Photo paths are cleared. The file carries
-`formatVersion: 2`, and the import refuses any other version. After an import the
+`formatVersion: 3`, and the import refuses any other version (a format 2 file is
+converted first; see the transfer guide). After an import the
 app loads the catalogue translations again, so names in other languages are the
 imported ones.
 
@@ -124,7 +125,7 @@ spacing inheritance, companion precedence and Supabase repository requests.
 Tests create no live users and populate no live catalogue data.
 
 For browser review, open the catalogue as an administrator, add two families and
-plant types, set defaults and overrides, and add a companion or caution rule in a
+crops, set defaults and overrides, and add a companion or caution rule in a
 crop's editor.
 Open it in an ordinary account to verify browsing without editing controls.
 
@@ -237,19 +238,19 @@ coordinates.
 
 ```mermaid
 erDiagram
-  plant_families ||--o{ plant_types : contains
-  plant_types ||--o{ plant_cultivars : contains
-  plant_types ||--o{ plant_guidance : defaults
+  plant_families ||--o{ crops : contains
+  crops ||--o{ plant_cultivars : contains
+  crops ||--o{ plant_guidance : defaults
   plant_cultivars o|--o| plant_guidance : overrides
-  plant_types ||--o{ plant_depths : defaults
+  crops ||--o{ plant_depths : defaults
   plant_cultivars o|--o{ plant_depths : overrides
   calendar_profiles ||--o{ calendar_coverage : covers
   calendar_profiles ||--o{ plant_calendar_entries : contains
-  plant_types ||--o{ plant_calendar_entries : defaults
+  crops ||--o{ plant_calendar_entries : defaults
   plant_cultivars o|--o{ plant_calendar_entries : overrides
   plant_calendar_entries ||--o{ calendar_windows : contains
   mulch_categories ||--o{ mulch_types : groups
-  plant_types o|--o{ mulch_types : living_crop
+  crops o|--o{ mulch_types : living_crop
   plant_cultivars o|--o{ mulch_types : living_cultivar
 ```
 
@@ -361,7 +362,7 @@ activity does not apply; it is not converted to missing guidance.
 
 ## Remove catalogue entries
 
-Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving an entry someone removed says so, apart from one that changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_plant_type`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
+Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving an entry someone removed says so, apart from one that changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_crop`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
 
 Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 

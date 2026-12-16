@@ -7,7 +7,6 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 // scripts/data/convert-catalogue.mjs turns an export made before the crops rename
 // into one this database imports. `source` exports, `target` imports.
 const admin = '11111111-1111-4111-8111-111111111111';
-const red = { todo: 'red: the catalogue conversion script (Stage 4)' };
 let source, target;
 
 const row = async (db, sql, params) => (await db.query(sql, params)).rows[0];
@@ -37,9 +36,9 @@ function beforeRename(data) {
   };
 }
 
-const setup = databaseCopies(async () => {
-  source = await build();
-  await source.exec(`
+const sourceCopy = databaseCopies(async () => {
+  const db = await build();
+  await db.exec(`
     insert into public.plant_families(name) values ('Solanaceae');
     insert into public.crops(name, family_id) select 'Tomato', id from public.plant_families;
     insert into public.plant_cultivars(name, crop_id) select 'Datterino', id from public.crops;
@@ -51,15 +50,17 @@ const setup = databaseCopies(async () => {
       select 'crops', id, 'it', '{"name":"Pomodoro"}', jsonb_build_object('name', name, 'notes', notes), version
       from public.crops;
   `);
-  target = await build();
-  return { source, target };
+  return { db };
 });
 
+const targetCopy = databaseCopies(async () => ({ db: await build() }));
+
 beforeEach(async () => {
-  ({ source, target } = await setup());
+  ({ db: source } = await sourceCopy());
+  ({ db: target } = await targetCopy());
+  await target.query("update myco_meta.settings set value = 'true' where key = 'catalogue_import_enabled'");
   await source.as(admin);
   await target.as(admin);
-  await target.query("update myco_meta.settings set value = 'true' where key = 'catalogue_import_enabled'");
 });
 
 afterEach(async () => {
@@ -67,7 +68,7 @@ afterEach(async () => {
   await target.close();
 });
 
-test('an export from before the crops rename converts to one that imports', red, async () => {
+test('an export from before the crops rename converts to one that imports', async () => {
   const exported = (await row(source, 'select public.export_catalogue() as data')).data;
   const { data, marked, halfFilled } = await convert(JSON.parse(JSON.stringify(beforeRename(exported))));
   assert.equal(data.formatVersion, 3);
@@ -102,7 +103,7 @@ test('an export from before the crops rename converts to one that imports', red,
   );
 });
 
-test('a kind or role already given is kept, and never given twice', red, async () => {
+test('a kind or role already given is kept, and never given twice', async () => {
   const exported = (await row(source, 'select public.export_catalogue() as data')).data;
   const old = beforeRename(exported);
   const categories = old.tables.product_categories;
@@ -116,7 +117,7 @@ test('a kind or role already given is kept, and never given twice', red, async (
   assert.equal(marked.length, 2);
 });
 
-test('half-filled pairs are listed to fix by hand', red, async () => {
+test('half-filled pairs are listed to fix by hand', async () => {
   const exported = (await row(source, 'select public.export_catalogue() as data')).data;
   const old = beforeRename(exported);
   old.tables.plant_guidance[0].seedbed_transplant_max_days = null;
@@ -128,7 +129,7 @@ test('half-filled pairs are listed to fix by hand', red, async () => {
   ]);
 });
 
-test('only a format 2 catalogue export is converted', red, async () => {
+test('only a format 2 catalogue export is converted', async () => {
   const exported = (await row(source, 'select public.export_catalogue() as data')).data;
   await assert.rejects(convert({ ...beforeRename(exported), formatVersion: 3 }), /format 2/);
   await assert.rejects(convert({ format: 'myco-garden', formatVersion: 2, tables: {} }), /format 2/);

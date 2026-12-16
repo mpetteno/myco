@@ -42,9 +42,9 @@ type PlantRow = FamilyRow & {
 type RuleRow = {
   id: string;
   family_a_id: string | null;
-  plant_type_a_id: string | null;
+  crop_a_id: string | null;
   family_b_id: string | null;
-  plant_type_b_id: string | null;
+  crop_b_id: string | null;
   cultivar_a_id?: string | null;
   cultivar_b_id?: string | null;
   relationship: CompanionRule['relationship'];
@@ -57,7 +57,7 @@ const familyColumns = 'id,name,notes,plant_spacing_cm,row_spacing_cm,version';
 const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference`;
 
 const ruleColumns =
-  'id,family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
+  'id,family_a_id,crop_a_id,family_b_id,crop_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
 
 /** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
 export async function isCatalogueAdmin(userId: string): Promise<boolean> {
@@ -76,7 +76,7 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
     readAll((from, to) =>
       client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
     ),
-    readAll((from, to) => client.from('plant_types').select(plantColumns).order('name').order('id').range(from, to)),
+    readAll((from, to) => client.from('crops').select(plantColumns).order('name').order('id').range(from, to)),
     readAll((from, to) =>
       client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
     ),
@@ -93,7 +93,7 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
       name: row.name as string,
       notes: row.notes as string,
       version: Number(row.version),
-      plantTypeId: row.plant_type_id as string,
+      cropId: row.crop_id as string,
       plantSpacingCm: row.plant_spacing_cm as number | null,
       rowSpacingCm: row.row_spacing_cm as number | null,
       borderDistanceCm: row.border_distance_cm as number | null,
@@ -113,7 +113,7 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
   if (problem) throw problem;
   return plant(
     (await write(
-      'plant_types',
+      'crops',
       plantColumns,
       {
         ...detailsPayload(details),
@@ -151,8 +151,8 @@ const rule = (row: RuleRow): CompanionRule => ({
   notes: row.notes,
   relationship: row.relationship,
   version: row.version,
-  first: companionTarget(row.cultivar_a_id, row.family_a_id, row.plant_type_a_id),
-  second: companionTarget(row.cultivar_b_id, row.family_b_id, row.plant_type_b_id),
+  first: companionTarget(row.cultivar_a_id, row.family_a_id, row.crop_a_id),
+  second: companionTarget(row.cultivar_b_id, row.family_b_id, row.crop_b_id),
 });
 
 async function write(
@@ -185,10 +185,10 @@ function detailsPayload(details: FamilyDetails) {
 function companionTarget(
   cultivarId: string | null | undefined,
   familyId: string | null,
-  plantTypeId: string | null,
+  cropId: string | null,
 ): CompanionTarget {
   if (cultivarId) return { kind: 'cultivar', id: cultivarId };
   if (familyId) return { kind: 'family', id: familyId };
   // The database checks that exactly one of the three is set, so the crop is set here.
-  return { kind: 'plant', id: plantTypeId! };
+  return { kind: 'plant', id: cropId! };
 }

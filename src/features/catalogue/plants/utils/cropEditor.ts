@@ -145,7 +145,7 @@ function rowChange(row: EditorRow, before: EditorRow | undefined, scope: ChangeS
   } else if (row.table === 'companion_rules' || row.table === 'rotation_rules')
     details = relationshipDetails(row, scope.owner);
   if (['plant_guidance', 'plant_depths', 'plant_calendar_entries'].includes(row.table))
-    Object.assign(details, { plant_type_id: scope.cropId, cultivar_id: scope.cultivarId ?? null });
+    Object.assign(details, { crop_id: scope.cropId, cultivar_id: scope.cultivarId ?? null });
   return [
     {
       table: row.table,
@@ -199,10 +199,10 @@ function relationshipDetails(row: EditorRow, owner: CompanionTarget): Record<str
 
 function companionColumns(index: number): string[] {
   const side = index ? 'b' : 'a';
-  return [`family_${side}_id`, `plant_type_${side}_id`, `cultivar_${side}_id`];
+  return [`family_${side}_id`, `crop_${side}_id`, `cultivar_${side}_id`];
 }
 
 function rotationColumns(index: number): string[] {
   const side = index ? 'previous' : 'current';
-  return [`${side}_family_id`, `${side}_plant_type_id`, `${side}_cultivar_id`];
+  return [`${side}_family_id`, `${side}_crop_id`, `${side}_cultivar_id`];
 }

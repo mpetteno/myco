@@ -21,7 +21,7 @@ after(cleanupModules);
 
 const catalogue = {
   format: 'myco-catalogue',
-  formatVersion: 2,
+  formatVersion: 3,
   exportedAt: '2026-12-13T09:30:00.000Z',
   schemaVersion: '202612130082',
   tables: {
@@ -29,7 +29,7 @@ const catalogue = {
       { id: 'family-a', name: 'Solanaceae' },
       { id: 'family-b', name: 'Amaryllidaceae' },
     ],
-    plant_types: [{ id: 'crop-a', name: 'Tomato', family_id: 'family-a' }],
+    crops: [{ id: 'crop-a', name: 'Tomato', family_id: 'family-a' }],
   },
 };
 
@@ -43,7 +43,7 @@ function setup({ enabled = true, results = {} } = {}) {
       if (name === 'export_catalogue') return { data: structuredClone(catalogue), error: null };
       if (name === 'import_catalogue')
         return {
-          data: { tables: { plant_families: 2, plant_types: 1 }, ignoredColumns: {}, missingTables: [] },
+          data: { tables: { plant_families: 2, crops: 1 }, ignoredColumns: {}, missingTables: [] },
           error: null,
         };
       throw new Error(`Unexpected call ${name}`);
@@ -186,8 +186,8 @@ test('files that are not catalogue exports are refused before any database call'
   for (const content of [
     'not json',
     '{"format":"myco-garden","formatVersion":1,"exportedAt":"x","tables":{}}',
-    JSON.stringify({ ...catalogue, formatVersion: 1 }),
-    JSON.stringify({ ...catalogue, tables: { plant_types: [1] } }),
+    JSON.stringify({ ...catalogue, formatVersion: 2 }),
+    JSON.stringify({ ...catalogue, tables: { crops: [1] } }),
     JSON.stringify({ ...catalogue, schemaVersion: undefined }),
     JSON.stringify({ ...catalogue, schemaVersion: 202612130082 }),
   ]) {
@@ -216,8 +216,8 @@ test('reports skipped columns and missing tables from older exports', async () =
     results: {
       import_catalogue: {
         data: {
-          tables: { plant_families: 2, plant_types: 1 },
-          ignoredColumns: { plant_types: ['old_field'] },
+          tables: { plant_families: 2, crops: 1 },
+          ignoredColumns: { crops: ['old_field'] },
           missingTables: ['seed_mixtures'],
         },
         error: null,
@@ -229,7 +229,7 @@ test('reports skipped columns and missing tables from older exports', async () =
   await click('Replace catalogue');
   assert.equal(
     text('[role=status]'),
-    'Imported 3 rows. Columns this database does not have were skipped: plant_types (old_field). The file has no data for: seed_mixtures. Those tables are now empty.',
+    'Imported 3 rows. Columns this database does not have were skipped: crops (old_field). The file has no data for: seed_mixtures. Those tables are now empty.',
   );
 });
 
@@ -251,7 +251,7 @@ test('after an import, a translated name comes from the imported translations', 
     catalogue_translation_entries: () => [],
     catalogue_translations: () => [
       {
-        entity: 'plant_types',
+        entity: 'crops',
         entry_id: 'crop-a',
         locale: 'it',
         source_version: 1,
@@ -277,7 +277,7 @@ test('after an import, a translated name comes from the imported translations', 
     return h(
       'p',
       { id: 'crop-name' },
-      m.useCatalogueText().name('plant_types', { id: 'crop-a', version: 1, name: 'Tomato' }),
+      m.useCatalogueText().name('crops', { id: 'crop-a', version: 1, name: 'Tomato' }),
     );
   }
   if (!root) setRoot(createRoot(document.getElementById('root')));

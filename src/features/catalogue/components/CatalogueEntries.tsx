@@ -34,7 +34,7 @@ export function CatalogueEntries({
   const display = useCatalogueText();
   const match = (text: string) => text.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale));
   const familyName = (item: PlantFamily) => display.name('plant_families', item);
-  const cropName = (item: PlantType) => display.name('plant_types', item);
+  const cropName = (item: PlantType) => display.name('crops', item);
   const card = (entry: CatalogueSelection, title: string, open = () => onEdit(entry)) => (
     <CatalogueEntryRow
       key={entry.id}
@@ -77,7 +77,7 @@ export function CatalogueEntries({
     const matches = data.plants
       .filter((item) =>
         match(
-          `${item.name} ${cropName(item)} ${display.field('plant_types', { id: item.id }, 'notes', item.notes)} ${item.scientificName ?? ''} ${data.families.find((family) => family.id === item.familyId)?.name ?? ''}`,
+          `${item.name} ${cropName(item)} ${display.field('crops', { id: item.id }, 'notes', item.notes)} ${item.scientificName ?? ''} ${data.families.find((family) => family.id === item.familyId)?.name ?? ''}`,
         ),
       )
       .sort((a, b) => cropName(a).localeCompare(cropName(b), locale));

@@ -14,7 +14,7 @@ const deleteFunctions = {
   mulch_type: 'delete_mulch_type',
   cultivar: 'delete_cultivar',
   plant_family: 'delete_plant_family',
-  plant_type: 'delete_plant_type',
+  crop: 'delete_crop',
   seed_mixture: 'delete_seed_mixture',
   mulch_category: 'delete_mulch_category',
   product_category: 'delete_product_category',

@@ -56,7 +56,7 @@ export function PlantEntryForm({
   const save = useEntrySave();
   const { pending } = save;
   const { name, notes, familyId, plant, row, border } = fields;
-  const table = kind === 'family' ? 'plant_families' : 'plant_types';
+  const table = kind === 'family' ? 'plant_families' : 'crops';
   const formRef = useFormLeave({
     dirty: !readOnly && entryFieldsKey(fields) !== originalFields,
     pending,

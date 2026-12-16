@@ -53,7 +53,7 @@ export function plantSnapshot(catalogue: Catalogue | null, key: string): PlantSn
   const cultivar = key.startsWith('cultivar:')
     ? catalogue?.cultivars?.find((item) => item.id === key.slice(9))
     : undefined;
-  const crop = catalogue?.plants.find((item) => item.id === (cultivar?.plantTypeId ?? key));
+  const crop = catalogue?.plants.find((item) => item.id === (cultivar?.cropId ?? key));
   return crop && catalogue ? snapshotPlant(crop, catalogue, cultivar) : undefined;
 }
 

@@ -24,32 +24,28 @@ const setup = databaseCopies(async () => {
     .id;
   const crop = (
     await db.query(
-      "insert into public.plant_types(name,family_id,plant_spacing_cm,row_spacing_cm,living_mulch_enabled) values('Tomato',$1,50,80,true) returning *",
+      "insert into public.crops(name,family_id,plant_spacing_cm,row_spacing_cm,living_mulch_enabled) values('Tomato',$1,50,80,true) returning *",
       [family],
     )
   ).rows[0];
   const cultivar = (
-    await db.query("insert into public.plant_cultivars(name,plant_type_id) values('Datterini',$1) returning *", [
-      crop.id,
-    ])
+    await db.query("insert into public.plant_cultivars(name,crop_id) values('Datterini',$1) returning *", [crop.id])
   ).rows[0];
   const parentCare = (
-    await db.query('insert into public.plant_guidance(plant_type_id,monthly_feed) values($1,true) returning id', [
-      crop.id,
-    ])
+    await db.query('insert into public.plant_guidance(crop_id,monthly_feed) values($1,true) returning id', [crop.id])
   ).rows[0].id;
-  await db.query('insert into public.plant_guidance(plant_type_id,cultivar_id,monthly_feed) values($1,$2,false)', [
+  await db.query('insert into public.plant_guidance(crop_id,cultivar_id,monthly_feed) values($1,$2,false)', [
     crop.id,
     cultivar.id,
   ]);
-  await db.query('insert into public.plant_depths(plant_type_id,cultivar_id,depth_cm) values($1,$2,0.5)', [
+  await db.query('insert into public.plant_depths(crop_id,cultivar_id,depth_cm) values($1,$2,0.5)', [
     crop.id,
     cultivar.id,
   ]);
   const profile = (await db.query('select id from public.calendar_profiles')).rows[0].id;
   const entry = (
     await db.query(
-      "insert into public.plant_calendar_entries(plant_type_id,cultivar_id,calendar_profile_id,activity,planting_method) values($1,$2,$3,'harvest','plant') returning id",
+      "insert into public.plant_calendar_entries(crop_id,cultivar_id,calendar_profile_id,activity,planting_method) values($1,$2,$3,'harvest','plant') returning id",
       [crop.id, cultivar.id, profile],
     )
   ).rows[0].id;
@@ -216,7 +212,7 @@ test('removal cleans cultivar-owned guidance atomically and preserves parent gui
     assert.equal(Number((await db.query('select count(*) from public.mulch_types')).rows[0].count), materialCount - 1);
     assert.equal((await db.query('select id from public.mulch_types where id=$1', [material.id])).rows.length, 0);
     assert.equal((await db.query('select id from public.plant_guidance')).rows[0].id, parentCare);
-    assert.equal((await db.query('select id from public.plant_types')).rows[0].id, crop.id);
+    assert.equal((await db.query('select id from public.crops')).rows[0].id, crop.id);
     assert.equal(
       Number((await db.query('select version from public.calendar_profiles where id=$1', [profile])).rows[0].version),
       profileVersion + 1,
@@ -280,17 +276,17 @@ const fresh = async (db, table, id) => (await db.query(`select * from public.${t
 test('new removal RPCs deny readers, anonymous callers and stale requests while direct deletes stay unavailable', async () => {
   const { db, crop } = await setup();
   try {
-    const kinds = ['plant_family', 'plant_type', 'seed_mixture', 'mulch_category'];
+    const kinds = ['plant_family', 'crop', 'seed_mixture', 'mulch_category'];
     await db.as(reader);
     for (const kind of kinds) await rejectsWith(removeEntry(db, kind, crop), '42501');
     await db.as(null, 'anon');
     for (const kind of kinds) await rejectsWith(removeEntry(db, kind, crop), '42501');
     await db.as(admin);
-    await rejectsWith(removeEntry(db, 'plant_type', { id: crop.id, version: 999999 }), '40001');
+    await rejectsWith(removeEntry(db, 'crop', { id: crop.id, version: 999999 }), '40001');
     // Every other kind has no entry with this id: there is nothing to remove.
-    for (const kind of kinds.filter((kind) => kind !== 'plant_type'))
+    for (const kind of kinds.filter((kind) => kind !== 'crop'))
       await removeEntry(db, kind, { id: crop.id, version: 999999 });
-    for (const table of ['plant_families', 'plant_types', 'seed_mixtures', 'mulch_categories'])
+    for (const table of ['plant_families', 'crops', 'seed_mixtures', 'mulch_categories'])
       await rejectsWith(db.query(`delete from public.${table}`), '42501');
     await db.as();
     await db.query('delete from public.catalogue_administrators where user_id=$1', [admin]);
@@ -322,7 +318,7 @@ test('families and mulch categories reject dependencies and remove only unused e
     await removeEntry(db, 'mulch_type', sheet);
     await removeEntry(db, 'mulch_category', synthetic);
     assert.equal((await db.query('select id from public.mulch_categories where id=$1', [synthetic.id])).rows.length, 0);
-    assert.ok(await fresh(db, 'plant_types', crop.id));
+    assert.ok(await fresh(db, 'crops', crop.id));
   } finally {
     await db.close();
   }
@@ -335,34 +331,32 @@ test('crop removal cleans owned guidance and relationships and never changes sav
     await documents(fixture);
     const before = await snapshots(db);
     await db.as(admin);
-    await rejectsWith(removeEntry(db, 'plant_type', await fresh(db, 'plant_types', crop.id)), '23503');
+    await rejectsWith(removeEntry(db, 'crop', await fresh(db, 'crops', crop.id)), '23503');
     await removeEntry(db, 'cultivar', cultivar);
     await db.as();
-    await db.query("insert into public.plant_depths(plant_type_id,planting_method,depth_cm) values($1,'seed',2)", [
-      crop.id,
-    ]);
+    await db.query("insert into public.plant_depths(crop_id,planting_method,depth_cm) values($1,'seed',2)", [crop.id]);
     const entry = (
       await db.query(
-        "insert into public.plant_calendar_entries(plant_type_id,calendar_profile_id,activity,planting_method) values($1,$2,'harvest','plant') returning id",
+        "insert into public.plant_calendar_entries(crop_id,calendar_profile_id,activity,planting_method) values($1,$2,'harvest','plant') returning id",
         [crop.id, profile],
       )
     ).rows[0];
     await db.query('insert into public.calendar_windows(calendar_entry_id,start_month,end_month) values($1,5,8)', [
       entry.id,
     ]);
+    await db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+      family,
+      crop.id,
+    ]);
     await db.query(
-      "insert into public.companion_rules(family_a_id,plant_type_b_id,relationship) values($1,$2,'companion')",
-      [family, crop.id],
-    );
-    await db.query(
-      "insert into public.rotation_rules(current_plant_type_id,previous_family_id,relationship) values($1,$2,'avoid_after')",
+      "insert into public.rotation_rules(current_crop_id,previous_family_id,relationship) values($1,$2,'avoid_after')",
       [crop.id, family],
     );
     const revision = Number((await fresh(db, 'calendar_profiles', profile)).version);
     await db.as(admin);
-    await removeEntry(db, 'plant_type', await fresh(db, 'plant_types', crop.id));
+    await removeEntry(db, 'crop', await fresh(db, 'crops', crop.id));
     for (const table of [
-      'plant_types',
+      'crops',
       'plant_guidance',
       'plant_depths',
       'plant_calendar_entries',
@@ -391,25 +385,23 @@ test('a crop or cultivar takes the rows that describe it along, and removing suc
     assert.equal(await rows('calendar_windows'), 0);
     assert.ok((await version('calendar_profiles', profile)) > profileBefore, 'the calendar profile');
     assert.ok((await version('plant_cultivars', cultivar.id)) > cultivarBefore, 'the cultivar');
-    const cropBefore = await version('plant_types', crop.id);
+    const cropBefore = await version('crops', crop.id);
     await db.query('delete from public.plant_guidance where id=$1', [parentCare]);
-    assert.ok((await version('plant_types', crop.id)) > cropBefore, 'the crop');
+    assert.ok((await version('crops', crop.id)) > cropBefore, 'the crop');
 
     // A crop with cultivars stays; without them it goes with its own rows.
-    await rejectsWith(db.query('delete from public.plant_types where id=$1', [crop.id]), '23503');
+    await rejectsWith(db.query('delete from public.crops where id=$1', [crop.id]), '23503');
     await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
-    await db.query("insert into public.plant_depths(plant_type_id,planting_method,depth_cm) values($1,'seed',2)", [
+    await db.query("insert into public.plant_depths(crop_id,planting_method,depth_cm) values($1,'seed',2)", [crop.id]);
+    await db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+      family,
       crop.id,
     ]);
     await db.query(
-      "insert into public.companion_rules(family_a_id,plant_type_b_id,relationship) values($1,$2,'companion')",
-      [family, crop.id],
-    );
-    await db.query(
-      "insert into public.rotation_rules(current_plant_type_id,previous_family_id,relationship) values($1,$2,'avoid_after')",
+      "insert into public.rotation_rules(current_crop_id,previous_family_id,relationship) values($1,$2,'avoid_after')",
       [crop.id, family],
     );
-    await db.query('delete from public.plant_types where id=$1', [crop.id]);
+    await db.query('delete from public.crops where id=$1', [crop.id]);
     for (const table of [
       'plant_guidance',
       'plant_depths',
@@ -431,7 +423,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
     await db.exec('begin;');
     const mix = (await db.query("insert into public.seed_mixtures(name) values('Cover mixture') returning *")).rows[0];
     await db.query(
-      'insert into public.seed_mixture_components(mixture_id,plant_type_id,cultivar_id,weight_percent,position) values($1,$2,$3,100,0)',
+      'insert into public.seed_mixture_components(mixture_id,crop_id,cultivar_id,weight_percent,position) values($1,$2,$3,100,0)',
       [mix.id, crop.id, cultivar.id],
     );
     await db.exec('commit;');
@@ -465,7 +457,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
     await rejectsWith(removeEntry(db, 'cultivar', await fresh(db, 'plant_cultivars', cultivar.id)), '23503');
     await removeEntry(db, 'seed_mixture', mix);
     assert.equal((await db.query('select id from public.seed_mixture_components')).rows.length, 0);
-    assert.ok(await fresh(db, 'plant_types', crop.id));
+    assert.ok(await fresh(db, 'crops', crop.id));
     assert.deepEqual(await snapshots(db), before);
   } finally {
     await db.close();
@@ -478,13 +470,13 @@ test('unexpected crop dependencies roll back guidance cleanup', async () => {
     await db.as(admin);
     await removeEntry(db, 'cultivar', cultivar);
     await db.as();
-    await db.exec('create table public.future_crop_reference(crop_id uuid references public.plant_types(id));');
+    await db.exec('create table public.future_crop_reference(crop_id uuid references public.crops(id));');
     await db.query('insert into public.future_crop_reference values($1)', [crop.id]);
     const before = (await db.query('select to_jsonb(g) as row from public.plant_guidance g')).rows;
     await db.as(admin);
-    await rejectsWith(removeEntry(db, 'plant_type', await fresh(db, 'plant_types', crop.id)), '23503');
+    await rejectsWith(removeEntry(db, 'crop', await fresh(db, 'crops', crop.id)), '23503');
     assert.deepEqual((await db.query('select to_jsonb(g) as row from public.plant_guidance g')).rows, before);
-    assert.ok(await fresh(db, 'plant_types', crop.id));
+    assert.ok(await fresh(db, 'crops', crop.id));
   } finally {
     await db.close();
   }
@@ -494,7 +486,7 @@ test('an entry removed already: removing it again succeeds quietly, and saving i
   const { db, crop, cultivar, material, entry } = await setup();
   try {
     const calendar = (await db.query('select version from public.plant_calendar_entries where id=$1', [entry])).rows[0];
-    const components = JSON.stringify([{ plant_type_id: crop.id, cultivar_id: null, weight_percent: 100 }]);
+    const components = JSON.stringify([{ crop_id: crop.id, cultivar_id: null, weight_percent: 100 }]);
     const details = '{"name":"Spring","notes":""}';
     await db.as(admin);
     const mixtureId = (await db.query('select * from public.save_seed_mixture(null,null,$1,$2)', [details, components]))
@@ -508,7 +500,7 @@ test('an entry removed already: removing it again succeeds quietly, and saving i
       await db.query(`select public.${name}($1,$2)`, [row.id, row.version]);
       await db.query(`select public.${name}($1,$2)`, [row.id, row.version]);
     }
-    const plantType = (await db.query('select version from public.plant_types where id=$1', [crop.id])).rows[0];
+    const plantType = (await db.query('select version from public.crops where id=$1', [crop.id])).rows[0];
     await rejectsWith(
       db.query("select public.save_crop($1,$2,$3,$4,'{}','[]')", [
         crop.id,
@@ -538,7 +530,7 @@ test('an entry removed already: removing it again succeeds quietly, and saving i
       db.query(`select private.save_calendar_entry($1,$2,$3,'[]')`, [
         entry,
         calendar.version,
-        { plant_type_id: crop.id, cultivar_id: null, activity: 'harvest', planting_method: 'plant', notes: '' },
+        { crop_id: crop.id, cultivar_id: null, activity: 'harvest', planting_method: 'plant', notes: '' },
       ]),
       'P0002',
     );

@@ -21,7 +21,7 @@ const cultivar = {
   id: 'crimson',
   name: 'Crimson Sweet',
   notes: '',
-  plantTypeId: crop.id,
+  cropId: crop.id,
   plantSpacingCm: 120,
   rowSpacingCm: null,
   borderDistanceCm: null,
@@ -40,7 +40,7 @@ const catalogue = {
 test('cultivars inherit independently and snapshots retain crop identity, cultivar identity and effective spacing', () => {
   assert.deepEqual(model.effectiveCultivar(crop, cultivar), { ...crop, plantSpacingCm: 120 });
   assert.equal(model.effectiveCultivar(crop, { ...cultivar, livingMulchEnabled: false }).livingMulchEnabled, false);
-  assert.throws(() => model.effectiveCultivar(crop, { ...cultivar, plantTypeId: 'wrong' }), /does not belong/);
+  assert.throws(() => model.effectiveCultivar(crop, { ...cultivar, cropId: 'wrong' }), /does not belong/);
   const snapshot = model.snapshotPlant(crop, catalogue, cultivar);
   assert.equal(snapshot.id, crop.id);
   assert.equal(snapshot.name, crop.name);
@@ -57,13 +57,13 @@ test('cultivars inherit independently and snapshots retain crop identity, cultiv
 test('care overrides preserve explicit false and missing activity overrides inherit while empty overrides suppress', () => {
   const data = {
     plant_guidance: [
-      { plant_type_id: 'crop', cultivar_id: null, monthly_feed: true, watering_notes: 'Often' },
-      { plant_type_id: 'crop', cultivar_id: 'variety', monthly_feed: false, watering_notes: null },
+      { crop_id: 'crop', cultivar_id: null, monthly_feed: true, watering_notes: 'Often' },
+      { crop_id: 'crop', cultivar_id: 'variety', monthly_feed: false, watering_notes: null },
     ],
     plant_calendar_entries: [
       {
         id: 'base',
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         calendar_profile_id: 'italy',
         cultivar_id: null,
         activity: 'harvest',
@@ -71,7 +71,7 @@ test('care overrides preserve explicit false and missing activity overrides inhe
       },
       {
         id: 'override-without-windows',
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         calendar_profile_id: 'italy',
         cultivar_id: 'variety',
         activity: 'harvest',
@@ -79,7 +79,7 @@ test('care overrides preserve explicit false and missing activity overrides inhe
       },
       {
         id: 'sow',
-        plant_type_id: 'crop',
+        crop_id: 'crop',
         calendar_profile_id: 'italy',
         cultivar_id: null,
         activity: 'direct_sowing',
@@ -137,8 +137,8 @@ test('a region location allows an optional trimmed city and nothing else', () =>
 
 test('linked lists deduplicate inherited targets using the most specific relationship', () => {
   const data = {
-    plant_types: [{ id: 'crop', family_id: 'family', name: 'Crop' }],
-    plant_cultivars: [{ id: 'variety', plant_type_id: 'crop', name: 'Variety' }],
+    crops: [{ id: 'crop', family_id: 'family', name: 'Crop' }],
+    plant_cultivars: [{ id: 'variety', crop_id: 'crop', name: 'Variety' }],
     plant_guidance: [],
     plant_depths: [],
     calendar_profiles: [],
@@ -147,15 +147,15 @@ test('linked lists deduplicate inherited targets using the most specific relatio
         id: 'broad',
         version: 1,
         current_family_id: 'family',
-        previous_plant_type_id: 'other',
+        previous_crop_id: 'other',
         relationship: 'avoid_after',
         notes: '',
       },
       {
         id: 'specific',
         version: 1,
-        current_plant_type_id: 'crop',
-        previous_plant_type_id: 'other',
+        current_crop_id: 'crop',
+        previous_crop_id: 'other',
         relationship: 'favourable_after',
         notes: '',
       },

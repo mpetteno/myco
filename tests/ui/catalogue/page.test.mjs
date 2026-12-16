@@ -506,7 +506,7 @@ test('crops explain guidance cleanup and keep their Remove action after a failed
   data.removalError = null;
   await click('Remove from catalogue');
   assert.equal(button('Edit Watermelon'), undefined);
-  assert.equal(data.removals.at(-1).kind, 'plant_type');
+  assert.equal(data.removals.at(-1).kind, 'crop');
   assert.equal(data.removals.at(-1).current.version, 1);
 });
 

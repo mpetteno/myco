@@ -59,9 +59,9 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
   };
   const references = adviceReferences();
   references.plant_guidance.push(
-    { plant_type_id: 'type-a', cultivar_id: null, seedbed_survival_percent: 60 },
-    { plant_type_id: 'type-a', cultivar_id: 'early', seedbed_survival_percent: 100 },
-    { plant_type_id: 'type-a', cultivar_id: 'late', seedbed_survival_percent: null },
+    { crop_id: 'type-a', cultivar_id: null, seedbed_survival_percent: 60 },
+    { crop_id: 'type-a', cultivar_id: 'early', seedbed_survival_percent: 100 },
+    { crop_id: 'type-a', cultivar_id: 'late', seedbed_survival_percent: null },
   );
   for (const [cultivar, activity, month] of [
     ['early', 'seedbed_sowing', 5],
@@ -409,7 +409,7 @@ async function amendmentPlanner(t) {
   fixture.drafts[0].document.beds = [bed];
   fixture.references.plant_guidance[0].organic_feed_level = 'abundant';
   fixture.references.plant_guidance[0].feed_in_planting_hole = true;
-  fixture.references.plant_guidance.push({ plant_type_id: bean.id, cultivar_id: null, organic_feed_level: 'low' });
+  fixture.references.plant_guidance.push({ crop_id: bean.id, cultivar_id: null, organic_feed_level: 'low' });
   fixture.activityProposals[0].changes[0].after = { pattern: transplant.pattern };
   fixture.activityProposals.push({
     type: 'layout',

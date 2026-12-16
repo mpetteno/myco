@@ -34,7 +34,7 @@ export type PlantingSuggestion = {
 export function cropCandidates(scope: SuggestionScope, selected: PlanArea): PlantingSuggestion[] {
   const { catalogue } = scope;
   return catalogue.plants.flatMap((crop) =>
-    [undefined, ...(catalogue.cultivars ?? []).filter((cultivar) => cultivar.plantTypeId === crop.id)].map((cultivar) =>
+    [undefined, ...(catalogue.cultivars ?? []).filter((cultivar) => cultivar.cropId === crop.id)].map((cultivar) =>
       cropCandidate(
         scope,
         selected,

@@ -28,7 +28,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
       name: 'Cover mix',
       notes: '',
       version: 1,
-      components: [{ plantTypeId: 'type-a', cultivarId: null, percentage: 100 }],
+      components: [{ cropId: 'type-a', cultivarId: null, percentage: 100 }],
     },
   ];
   await click('Fit bed');
@@ -139,8 +139,8 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
     livingMulchEnabled: null,
   };
   catalogue.cultivars = [
-    { ...cultivar, id: 'var-a', plantTypeId: 'type-a', name: 'Early A' },
-    { ...cultivar, id: 'var-b', plantTypeId: 'type-b', name: 'Early B' },
+    { ...cultivar, id: 'var-a', cropId: 'type-a', name: 'Early A' },
+    { ...cultivar, id: 'var-b', cropId: 'type-b', name: 'Early B' },
   ];
   await refreshAreaReferences();
   assert.deepEqual(
@@ -250,7 +250,7 @@ test('area names follow crop, optional cultivar and seed mixture selections with
   catalogue.cultivars = [
     {
       id: 'var-a',
-      plantTypeId: 'type-a',
+      cropId: 'type-a',
       name: 'Early A',
       notes: '',
       version: 1,
@@ -294,7 +294,7 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
   const cropB = { ...cropA, id: 'type-b', name: 'Chard', familyId: 'family-b' };
   const cultivar = {
     id: 'var-b',
-    plantTypeId: cropB.id,
+    cropId: cropB.id,
     name: 'Émeraude',
     version: 1,
     notes: '',
@@ -352,7 +352,7 @@ test('family filtering narrows crop choices without editing planting and works i
   catalogue.cultivars = [
     {
       id: 'var-b',
-      plantTypeId: 'type-b',
+      cropId: 'type-b',
       name: 'Early B',
       version: 1,
       notes: '',

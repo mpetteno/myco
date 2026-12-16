@@ -13,7 +13,7 @@ const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'tomato', transplantOn
 
 // Reference data in which the tomato's seedlings survive at `percent`.
 const survivingAt = (percent) => ({
-  plant_guidance: [{ plant_type_id: 'tomato', cultivar_id: null, seedbed_survival_percent: percent }],
+  plant_guidance: [{ crop_id: 'tomato', cultivar_id: null, seedbed_survival_percent: percent }],
 });
 
 const change = (values) => ({ crop: plant, sown: 0, transplanted: 0, lost: 0, discarded: 0, ...values });

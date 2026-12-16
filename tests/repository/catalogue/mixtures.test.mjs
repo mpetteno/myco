@@ -10,18 +10,18 @@ after(cleanupModules);
 const details = {
   name: ' Cover mix ',
   notes: ' Notes ',
-  components: [{ plantTypeId: 'crop', cultivarId: null, percentage: 100 }],
+  components: [{ cropId: 'crop', cultivarId: null, percentage: 100 }],
 };
 
 test('mixtures load crop/cultivar components in composition order and save atomically with the parent revision', async () => {
   fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('seed_mixtures')
       ? [{ id: 'mix', name: 'Mix', notes: '', version: '4' }]
-      : [{ id: 'component', mixture_id: 'mix', plant_type_id: 'crop', cultivar_id: 'cultivar', weight_percent: '100' }],
+      : [{ id: 'component', mixture_id: 'mix', crop_id: 'crop', cultivar_id: 'cultivar', weight_percent: '100' }],
   }));
   const mixtures = await repo.loadSeedMixtures();
   assert.equal(mixtures[0].version, 4);
-  assert.deepEqual(mixtures[0].components, [{ plantTypeId: 'crop', cultivarId: 'cultivar', percentage: 100 }]);
+  assert.deepEqual(mixtures[0].components, [{ cropId: 'crop', cultivarId: 'cultivar', percentage: 100 }]);
   const { requests } = fakeSupabase(() => ({ data: functionRow('seed_mixtures', { id: 'mix', version: 5 }) }));
   assert.equal(await repo.saveSeedMixture(details, { id: 'mix', version: 4 }), 'mix');
   assert.equal(requests.length, 1);
@@ -30,7 +30,7 @@ test('mixtures load crop/cultivar components in composition order and save atomi
     p_mixture_id: 'mix',
     p_expected_version: 4,
     p_details: { name: 'Cover mix', notes: 'Notes' },
-    p_components: [{ plant_type_id: 'crop', cultivar_id: null, weight_percent: 100 }],
+    p_components: [{ crop_id: 'crop', cultivar_id: null, weight_percent: 100 }],
   });
 });
 
@@ -55,7 +55,7 @@ test('mixtures keep every component past the 1,000 rows of one answer', async ()
   const components = Array.from({ length: 1001 }, (_, index) => ({
     id: `component-${index}`,
     mixture_id: index < 1000 ? 'first' : 'last',
-    plant_type_id: 'crop',
+    crop_id: 'crop',
     cultivar_id: null,
     weight_percent: '100',
   }));

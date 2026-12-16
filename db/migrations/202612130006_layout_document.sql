@@ -505,7 +505,7 @@ exception when others then return false;
 end;
 $$;
 
--- Identifies a crop in the seedbed: the plant type, or one of its cultivars.
+-- Identifies a crop in the seedbed: the crop, or one of its cultivars.
 create function private.seedbed_crop_key(plant jsonb) returns text
 language sql immutable set search_path = '' as $$
   select (plant->>'id') || coalesce(':' || (plant->>'cultivarId'), '')

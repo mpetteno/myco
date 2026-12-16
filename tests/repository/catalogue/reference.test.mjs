@@ -86,7 +86,7 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_crop');
   assert.equal(requests[0].body.p_expected_version, 4);
-  assert.equal(requests[0].body.p_expected_plant_type_version, 4);
+  assert.equal(requests[0].body.p_expected_crop_version, 4);
   assert.equal(requests[0].body.p_details.name, 'Renamed');
   assert.equal(requests[0].body.p_details.plant_spacing_cm, null);
   assert.equal(requests[0].body.p_details.living_mulch_enabled, false);

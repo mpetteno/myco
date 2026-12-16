@@ -20,7 +20,7 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
     readAll((from, to) =>
       client
         .from('seed_mixture_components')
-        .select('id,mixture_id,plant_type_id,cultivar_id,weight_percent')
+        .select('id,mixture_id,crop_id,cultivar_id,weight_percent')
         .order('position')
         .order('id')
         .range(from, to),
@@ -33,7 +33,7 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
     components: (components.data ?? [])
       .filter((item) => item.mixture_id === row.id)
       .map((item) => ({
-        plantTypeId: item.plant_type_id,
+        cropId: item.crop_id,
         cultivarId: item.cultivar_id,
         percentage: Number(item.weight_percent),
       })),
@@ -50,7 +50,7 @@ export async function saveSeedMixture(details: SeedMixtureDetails, current?: See
       p_expected_version: current?.version ?? null,
       p_details: { name: details.name.trim(), notes: details.notes.trim() },
       p_components: details.components.map((item) => ({
-        plant_type_id: item.plantTypeId,
+        crop_id: item.cropId,
         cultivar_id: item.cultivarId,
         weight_percent: item.percentage,
       })),

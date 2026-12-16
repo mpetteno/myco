@@ -51,8 +51,8 @@ repository or an Edge Function. A helper belongs in `private`.
   `save_garden_draft(p_garden_id, …)`.
 - An **activity** is planned or completed work. A **record** is the state of the
   garden on a date. A **scene** is the whole garden document a record holds.
-- A crop reference is always named `plant_type_id` (with a prefix or suffix when
-  a table has two: `plant_type_a_id`, `current_plant_type_id`).
+- A crop reference is always named `crop_id` (with a prefix or suffix when
+  a table has two: `crop_a_id`, `current_crop_id`).
 
 ## Migration files
 
@@ -124,7 +124,7 @@ of a garden and a member's account are indexed, for the garden list.
 
 | Table | Purpose |
 | --- | --- |
-| `plant_families`, `plant_types`, `plant_cultivars` | Families, crops and cultivars with spacing defaults. |
+| `plant_families`, `crops`, `plant_cultivars` | Families, crops and cultivars with spacing defaults. |
 | `plant_guidance`, `plant_depths` | Care and sowing depth, per crop or cultivar. |
 | `companion_rules`, `rotation_rules` | Relationships between families, crops and cultivars. |
 | `calendar_profiles`, `calendar_coverage`, `plant_calendar_entries`, `calendar_windows` | Growing calendars and the regions each one covers. |
@@ -160,7 +160,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 | Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
 | Calendar feed | `load_garden_calendar_subscription`, `save_garden_calendar_subscription`, `reset_garden_calendar_subscription`, `delete_garden_calendar_subscription`, `read_garden_calendar_feed` (service role) |
-| Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `delete_cultivar`, `delete_plant_type`, `delete_plant_family`, `delete_seed_mixture`, `delete_mulch_type`, `delete_mulch_category`, `delete_product_category`, `stage_catalogue_photo` |
+| Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `delete_cultivar`, `delete_crop`, `delete_plant_family`, `delete_seed_mixture`, `delete_mulch_type`, `delete_mulch_category`, `delete_product_category`, `stage_catalogue_photo` |
 | Catalogue transfer | `export_catalogue`, `import_catalogue`, `catalogue_import_enabled` |
 | Photo cleanup | `claim_expired_photos`, `finish_photo_cleanup` (service role) |
 

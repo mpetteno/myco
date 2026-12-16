@@ -36,7 +36,7 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
     const cultivar = key.startsWith('cultivar:')
       ? catalogue.cultivars?.find((item) => item.id === key.slice(9))
       : undefined;
-    const crop = catalogue.plants.find((item) => item.id === (cultivar?.plantTypeId ?? key));
+    const crop = catalogue.plants.find((item) => item.id === (cultivar?.cropId ?? key));
     if (!crop) return;
     const next = snapshotPlant(crop, catalogue, cultivar);
     const matching = groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(next));

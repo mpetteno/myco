@@ -110,7 +110,7 @@ test('living choices derive automatically from flags, inherit cultivar eligibili
   };
   const cultivar = {
     id: 'cultivar',
-    plantTypeId: 'crop',
+    cropId: 'crop',
     name: 'White',
     notes: '',
     version: 1,
@@ -147,7 +147,7 @@ test('repository refresh builds eligible living choices from the plants', async 
       ? []
       : url.pathname.endsWith('mulch_categories')
         ? [{ id: 'living', code: 'living', name: 'Living', version: 1 }]
-        : url.pathname.endsWith('plant_types')
+        : url.pathname.endsWith('crops')
           ? [{ id: 'crop', name: 'Basil', notes: '', version: 1, family_id: 'family', living_mulch_enabled: enabled }]
           : [],
   }));

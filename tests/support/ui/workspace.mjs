@@ -385,7 +385,7 @@ export function emulatePhone() {
 
 export function adviceReferences() {
   return {
-    plant_types: [{ id: 'type-a', moon_preference: 'waxing' }],
+    crops: [{ id: 'type-a', moon_preference: 'waxing' }],
     plant_cultivars: [],
     calendar_profiles: [{ id: 'profile' }],
     calendar_coverage: [{ country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
@@ -393,7 +393,7 @@ export function adviceReferences() {
       {
         id: 'entry',
         calendar_profile_id: 'profile',
-        plant_type_id: 'type-a',
+        crop_id: 'type-a',
         activity: 'direct_sowing',
         planting_method: 'seed',
         notes: '',
@@ -430,9 +430,9 @@ export function transplantReadinessFixture() {
     manual: [],
   };
   const references = adviceReferences();
-  references.plant_types[0].moon_preference = 'any';
+  references.crops[0].moon_preference = 'any';
   references.plant_guidance.push({
-    plant_type_id: plant.id,
+    crop_id: plant.id,
     cultivar_id: null,
     seedbed_transplant_min_days: 30,
     seedbed_transplant_max_days: 45,

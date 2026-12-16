@@ -163,7 +163,7 @@ export function amendmentAdvice(
             .filter(
               (rate) =>
                 rate.category_id &&
-                rate.plant_type_id === plant.id &&
+                rate.crop_id === plant.id &&
                 (rate.cultivar_id === null || rate.cultivar_id === plant.cultivarId),
             )
             .map((rate) => rate.category_id),

@@ -40,7 +40,7 @@ const catalogue = { families: [family], plants: [crop], cultivars: [], rules: []
 const snapshot = m.snapshotPlant(crop, catalogue);
 
 const entry = {
-  entity: 'plant_types',
+  entity: 'crops',
   entry_id: crop.id,
   source_version: 4,
   label: 'Carrot',
@@ -65,7 +65,7 @@ function data(admin = true) {
     isAdmin: admin,
     translations: [
       {
-        entity: 'plant_types',
+        entity: 'crops',
         entry_id: crop.id,
         locale: 'it',
         source_version: 4,
@@ -74,7 +74,7 @@ function data(admin = true) {
         fields: { name: 'Carota', notes: 'Nota italiana' },
       },
       {
-        entity: 'plant_types',
+        entity: 'crops',
         entry_id: crop.id,
         locale: 'en',
         source_version: 4,
@@ -242,11 +242,8 @@ test('translated choices and saved references preserve canonical snapshots and d
     'same captured source text permits spacing-only revisions',
   );
   assert.equal(text.plant({ ...snapshot, name: 'An older name', typeVersion: 1 }), 'An older name');
-  assert.equal(
-    text.field('plant_types', { id: 'missing', version: 1 }, 'name', 'Saved removed crop'),
-    'Saved removed crop',
-  );
-  assert.equal(text.field('plant_types', { id: crop.id, version: 4 }, 'notes', 'Original note'), 'Nota italiana');
+  assert.equal(text.field('crops', { id: 'missing', version: 1 }, 'name', 'Saved removed crop'), 'Saved removed crop');
+  assert.equal(text.field('crops', { id: crop.id, version: 4 }, 'notes', 'Original note'), 'Nota italiana');
   assert.deepEqual(catalogue, before);
   assert.deepEqual(m.snapshotPlant(crop, catalogue), saved);
   assert.equal(fixture.calls.length, 0);
@@ -390,7 +387,7 @@ test('fallback and intentional blank notes remain distinct and only translatable
   await click('Salva traduzioni');
   assert.equal(fixture.calls[0].args.p_translations[0].fields.notes, '');
   assert.equal(fixture.calls[0].args.p_translations[0].fields.name, 'Carota');
-  assert.equal(m.isTranslatableCatalogueField('plant_types', 'scientific_name'), false);
+  assert.equal(m.isTranslatableCatalogueField('crops', 'scientific_name'), false);
   assert.equal(m.isTranslatableCatalogueField('calendar_profiles', 'code'), false);
   for (const entity of m.catalogueEntities) assert.ok(m.translatableCatalogueFields[entity].length, entity);
 });
