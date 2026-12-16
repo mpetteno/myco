@@ -107,3 +107,12 @@ test('a catalogue entry removed by someone else reads as removed, apart from one
   assert.equal(keyOf('catalogueError', 'P0002'), 'translation.errorRemoved');
   assert.equal(keyOf('translationError', 'P0002'), 'translation.errorRemoved');
 });
+
+test(
+  'a bed record that overlaps the recorded garden reads as a bed conflict under its own code',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  () => {
+    for (const mapper of ['timelineError', 'historyError', 'taskError'])
+      assert.equal(keyOf(mapper, 'P4503'), 'history.bedConflict', mapper);
+  },
+);

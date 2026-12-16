@@ -84,3 +84,18 @@ test('a draft with an empty name is refused with a message key, not English text
   );
   assert.equal(requests.length, 0);
 });
+
+test(
+  'closing a draft sends the version that was loaded',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  async () => {
+    const { requests } = fakeSupabase([{ data: row({ closed_at: '2026-03-03T08:00:00Z' }) }]);
+    await repository.setDraftClosed(summary, true);
+    assert.deepEqual(requests[0].body, {
+      p_garden_id: 'garden-1',
+      p_draft_id: 'draft-1',
+      p_expected_version: 3,
+      p_closed: true,
+    });
+  },
+);

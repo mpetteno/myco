@@ -338,6 +338,21 @@ test('a bed record cannot create an overlapping garden on its date', async () =>
   assert.equal((await recordDraft(swapped, crypto.randomUUID(), '2026-02-01', 'Swap')).scene.beds[0].xCm, 200);
 });
 
+test(
+  'a bed record that overlaps the garden on its date has a code of its own',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  async () => {
+    const draft = await saveDraft(gardenId, {
+      ...original,
+      beds: [
+        { ...bed, xCm: 200 },
+        { ...other, xCm: 0 },
+      ],
+    });
+    await rejectsWith(recordDraft(draft, crypto.randomUUID(), '2026-02-15', 'Planting', bed.id), 'P4503');
+  },
+);
+
 test('deletion checks the viewed revision and keeps a recovery copy without altering later records', async () => {
   await db.as(owner);
   const garden = await createGarden('Deletion garden');

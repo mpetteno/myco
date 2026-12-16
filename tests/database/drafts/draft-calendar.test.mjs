@@ -388,6 +388,24 @@ const setClosed = async (draft, closed) =>
     closed,
   ]);
 
+test(
+  'closing a draft checks the version that was loaded',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  async () => {
+    const draft = await save(crypto.randomUUID());
+    const close = (current, closed) =>
+      row(
+        `select * from public.set_garden_draft_closed(p_garden_id => $1, p_draft_id => $2, p_expected_version => $3,
+          p_closed => $4)`,
+        [garden, current.id, current.version, closed],
+      );
+    await rejectsWith(close({ ...draft, version: draft.version + 1 }, true), '40001');
+    await rejectsWith(close({ id: crypto.randomUUID(), version: 1 }, true), 'P0002');
+    // Open with nothing done: closing is refused for that reason, not as a conflict.
+    await rejectsWith(close(draft, true), 'P4523');
+  },
+);
+
 test('a draft or an activity that is gone answers P0002', async () => {
   const missing = { id: crypto.randomUUID(), version: 1 };
   await rejectsWith(review(missing), 'P0002');
