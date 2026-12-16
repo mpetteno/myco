@@ -7,7 +7,7 @@
 
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
-import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
+import { errorCodes, errorCodeOf, errorKindOfCode } from '@/shared/supabase/errorCodes';
 
 type MessageValues = Readonly<Record<string, string | number>>;
 
@@ -76,7 +76,8 @@ export function messageForCode(problem: unknown, messages: CodeMessages): Transl
 
 /** Whether a request was refused because the row changed since it was loaded. */
 export function changedElsewhere(problem: unknown): boolean {
-  return errorCodeOf(problem) === errorCodes.rowChanged;
+  const code = errorCodeOf(problem);
+  return code !== null && errorKindOfCode(code) === 'conflict';
 }
 
 /** The failure to show for a refused request whose code is in `messages`. A row changed elsewhere is a conflict. */

@@ -72,7 +72,7 @@ export function codeProblems(
 const kinds = ['offline', 'denied', 'gone', 'conflict', 'invalid', 'refused', 'unknown'];
 
 const block = (text, name) =>
-  text.match(new RegExp(`export const ${name}\\b[^=]*= \\{\\n([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+  text.match(new RegExp(`(?:export )?const ${name}\\b[^=]*= \\{\\n([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
 
 /** The code names without a kind, and the kinds that are misspelt or name no code, in the text of the names file. */
 export function kindProblems(source = readFileSync(join(root, namesFile), 'utf8')) {
@@ -135,7 +135,7 @@ test('the check catches unnamed, stale, unmapped and literal codes', () => {
   ]);
 });
 
-test('every code name has a kind', { todo: 'red: every error code has a kind (Stage 5)' }, () => {
+test('every code name has a kind', () => {
   assert.deepEqual(kindProblems(), [], `Give the name one of ${kinds.join(', ')} in errorKinds, in ${namesFile}.`);
 });
 
@@ -147,7 +147,7 @@ test('the check catches a name without a kind, a misspelt kind and a kind withou
     "  tooMany: 'P4701',",
     '} as const;',
     '',
-    'export const errorKinds: Readonly<Record<ErrorCodeName, ErrorKind>> = {',
+    'const errorKinds: Readonly<Record<ErrorCodeName, ErrorKind>> = {',
     "  notAllowed: 'denied',",
     "  rowChanged: 'clash',",
     "  retired: 'refused',",
