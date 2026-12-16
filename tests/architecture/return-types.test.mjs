@@ -5,6 +5,10 @@
  * and the linter cannot tell a component from a hook, so this test covers the files that
  * hold components: there, an exported function whose name starts with a small letter
  * declares its return type.
+ *
+ * The type then has a name, and its users import that name. No file borrows it from the
+ * function with `ReturnType<typeof …>` or `Parameters<typeof …>`: a borrowed type has no
+ * place to read it, and changes with the function unseen.
  */
 
 import assert from 'node:assert/strict';
@@ -12,9 +16,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
+import { readSource, sourceFiles } from '../support/source-tree.mjs';
+
 const root = new URL('../../', import.meta.url).pathname;
 const exported = /^export (?:async )?function ([a-z]\w*)|^export const ([a-z]\w*) = (?:async )?(?=[(<])/gm;
 const closing = { '(': ')', '{': '}', '[': ']' };
+const borrowed = /\b(?:ReturnType|Parameters)<\s*typeof\s+([\w$.]+)/g;
+
+// A timer's handle is a number in the browser and an object in Node, so its type is read from the function.
+const timers = new Set(['setTimeout', 'setInterval']);
 
 function componentFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -66,6 +76,17 @@ export function untypedReturns(
   });
 }
 
+/** Types borrowed from a function of the app instead of named, as `path:line function`. */
+export function borrowedTypes(files = sourceFiles(), read = readSource) {
+  return files.flatMap((path) => {
+    const text = read(path);
+    return [...text.matchAll(borrowed)].flatMap((match) => {
+      const line = text.slice(0, match.index).split('\n').length;
+      return timers.has(match[1]) ? [] : [`${path}:${line} ${match[1]}`];
+    });
+  });
+}
+
 test('an exported hook or helper in a component file declares its return type', () => {
   assert.deepEqual(untypedReturns(), [], 'Write the return type after the parameters: `): string {`.');
 });
@@ -98,6 +119,36 @@ test('the check catches untyped hooks and helpers, and leaves components alone',
       'src/shared/ui/FieldScope.tsx:4 useScopedId',
       'src/shared/ui/FieldScope.tsx:7 useFieldPrefix',
       'src/features/notes/NoteList.tsx:5 loadNotes',
+    ],
+  );
+});
+
+test('no type is borrowed from a function of the app', { todo: 'red: return types have names (Stage 5)' }, () => {
+  assert.deepEqual(borrowedTypes(), [], 'Give the type a name beside the function, and import that name.');
+});
+
+test('the check catches a type borrowed from a function, and leaves a timer handle alone', () => {
+  const files = {
+    'src/features/notes/hooks/noteContext.ts': [
+      "import type { useNotes } from './useNotes';",
+      'export type NoteContext = { notes: ReturnType<typeof useNotes> };',
+      'let timer: ReturnType<typeof setTimeout>;',
+    ].join('\n'),
+    'src/features/notes/components/NoteList.tsx': [
+      'type Loaded = NonNullable<ReturnType<typeof loadNotes>>;',
+      'type Translate = Parameters<typeof noteTitle>[1];',
+      'type Row = ReturnType<',
+      '  typeof display.note',
+      '>;',
+    ].join('\n'),
+  };
+  assert.deepEqual(
+    borrowedTypes(Object.keys(files), (path) => files[path]),
+    [
+      'src/features/notes/hooks/noteContext.ts:2 useNotes',
+      'src/features/notes/components/NoteList.tsx:1 loadNotes',
+      'src/features/notes/components/NoteList.tsx:2 noteTitle',
+      'src/features/notes/components/NoteList.tsx:3 display.note',
     ],
   );
 });
