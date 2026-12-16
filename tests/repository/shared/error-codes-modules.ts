@@ -1,7 +1,7 @@
 export { timelineTexts } from '@/features/records/api/timelineErrors';
 export { historyTexts } from '@/features/records/api/historyErrors';
 export { taskTexts } from '@/features/records/api/taskErrors';
-export { noteError } from '@/features/notes/api/noteErrors';
+export { noteTexts } from '@/features/notes/api/noteErrors';
 export { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 export { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 export { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';

@@ -393,6 +393,14 @@ Beside these:
   in one table. The names of tables and database functions stay literal in the
   repository that uses them. See [Error codes](database.md#error-codes).
   [`error-codes.test.mjs`, `database-surface.test.mjs`]
+- **Failures.** A repository asks through the helpers of `shared/supabase`
+  (`dataOf`, `resultOf`, `readOne`, `readAll`, `saveRow`, `call`) and throws
+  only `DataError`. It does not read the client's `error` and does not throw
+  a plain `Error` or a bare object. A screen shows what was thrown with
+  `errorText`, and asks the error's `kind`, never its message key, when it
+  must act on a failure. See
+  [Backend boundary](architecture.md#backend-boundary).
+  [`backend-boundary.test.mjs`, `offline.test.mjs`]
 - **Colours.** A colour written as a number lives in
   `shared/theme/canvasPalette.ts`. A class list that sets a colour and is
   needed in several places has one name: a component such as `Hint` or

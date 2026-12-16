@@ -18,10 +18,6 @@ const root = new URL('../../../', import.meta.url).pathname;
 const repositories = await loadModule('tests/repository/shared/repositories-modules.ts', 'offline');
 after(cleanupModules);
 
-// The repositories that still let another error through. The list only gets shorter: a
-// repository leaves it when it moves onto the shared helpers (Stage 5, step 17).
-const notMoved = ['authRepository', 'calendarSyncRepository', 'noteRepository', 'photoRepository'];
-
 // A function that asks the backend nothing itself: it reads a row, builds a value, or is a hook.
 const asksNothing = 'asks nothing';
 
@@ -226,10 +222,6 @@ function repositoryFiles(directory = join(root, 'src')) {
 test('every repository of src is in this table', () => {
   assert.deepEqual(Object.keys(repositories).sort(), repositoryFiles().sort(), 'repositories-modules.ts');
   assert.deepEqual(Object.keys(rows).sort(), repositoryFiles().sort(), 'the rows of this file');
-  assert.deepEqual(
-    notMoved.filter((name) => !Object.hasOwn(rows, name)),
-    [],
-  );
 });
 
 test('every function a repository exports has a row', () => {
@@ -259,8 +251,7 @@ async function problemOf(module, row) {
 }
 
 for (const [name, functions] of Object.entries(rows)) {
-  const options = notMoved.includes(name) ? { todo: 'red: every repository throws only DataError (Stage 5)' } : {};
-  test(`${name}: a request that gets no answer fails as offline`, options, async () => {
+  test(`${name}: a request that gets no answer fails as offline`, async () => {
     const problems = [];
     for (const [title, row] of Object.entries(functions)) {
       if (row === asksNothing) continue;

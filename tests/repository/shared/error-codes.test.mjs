@@ -34,7 +34,7 @@ const worded = {
   timeline: (code) => mappers.toDataError(refusal(code), mappers.timelineTexts),
   history: (code) => mappers.toDataError(refusal(code), mappers.historyTexts),
   tasks: (code) => mappers.toDataError(refusal(code), mappers.taskTexts),
-  noteError: (code) => mappers.noteError(refusal(code), 'fallback.key'),
+  notes: (code) => mappers.toDataError(refusal(code), mappers.noteTexts),
   catalogue: (code) => mappers.toDataError(refusal(code), mappers.catalogueTexts),
   mulch: (code) => mappers.toDataError(refusal(code), mappers.mulchTexts),
   products: (code) => mappers.toDataError(refusal(code), mappers.productSaveTexts),
@@ -87,7 +87,7 @@ const cases = {
     22023: 'calendar.invalid',
     23514: 'calendar.invalid',
   },
-  noteError: { 40001: 'notes.conflict', 42501: 'notes.unavailable' },
+  notes: { 40001: 'notes.conflict', 42501: 'notes.unavailable' },
   catalogue: {
     40001: 'translation.errorStale',
     42501: 'translation.errorAdmin',
@@ -135,7 +135,7 @@ test('a timeline request refused as a duplicate reads as work already planned, n
 
 test('a date after today reads as such in history and in notes', async () => {
   assert.equal(await keyOf('history', 'P4522'), 'timeline.workFutureDate');
-  assert.equal(await keyOf('noteError', 'P4522'), 'notes.invalidDate');
+  assert.equal(await keyOf('notes', 'P4522'), 'notes.invalidDate');
 });
 
 test('a stale version is a conflict for every area that gives an error', async () => {
@@ -163,7 +163,7 @@ test('a bed record that overlaps the recorded garden reads as a bed conflict und
 });
 
 test('a note someone deleted reads as deleted', async () =>
-  assert.equal(await keyOf('noteError', 'P0002'), 'notes.deleted'));
+  assert.equal(await keyOf('notes', 'P0002'), 'notes.deleted'));
 
 test('a catalogue transfer that gets no answer reads as a lost connection', async () => {
   fakeSupabase(() => {

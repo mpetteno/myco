@@ -170,12 +170,24 @@ else:
     one (no row back is a `conflict`), and `call` runs a database function.
     The table, the columns and the arguments stay written out at the call, so
     `tests/architecture/database-surface.test.mjs` checks them against the
-    database.
+    database. `dataOf` gives the data of any other database answer, and
+    `resultOf` that of the account, the files and the Edge Functions, in the
+    type the service declares.
   - `rows.ts`: the checked column readers. A row arrives as loose JSON; a
     reader returns a column in its type or fails with the column's name.
 
   The client is made with the library's own read retries off: a read is asked
   once, and the app decides about a second try.
+
+  A repository throws nothing but `DataError`: it never reads the client's
+  `error` itself and never throws a plain `Error` or a bare object. The words
+  of a failure are a table (`ErrorTexts`) beside the repository, in a
+  `*Errors.ts` file, so a test stand-in words its failures with the same table.
+  A screen shows the error as it was thrown, with `errorText`.
+  `tests/repository/shared/offline.test.mjs` calls every exported function of
+  every repository while no answer comes and expects an `offline` `DataError`;
+  `tests/architecture/backend-boundary.test.mjs` refuses a repository that
+  handles a failure on its own.
 - **Auth** has an explicit interface, `AuthPort` in
   `features/account/types/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`,
   `mustChangePassword`;
@@ -320,9 +332,9 @@ What the tests share lives in `tests/support/`:
   TypeScript. Each one imports the real module's type, types every export as
   the real one and ends with `standsInFor<typeof Real>({ ... })`, so a missing,
   extra or changed export fails `npm run typecheck`. A refusal is the error the
-  real repository throws: a database code (`refusal('40001')`) passed through
-  the app's own mapper (`timelineError`, `historyError`, `catalogueError`,
-  `catalogueRemovalError`, ...), never a plain `Error`. The stand-ins read and
+  real repository throws: a database code (`refusal('40001')`) worded by the
+  repository's own table (`wordedBy(timelineTexts)` from
+  `stand-ins/failures.ts`), never a plain `Error`. The stand-ins read and
   write one object, `globalThis.__fixture`, whose keys are typed in
   `stand-ins/fixture.ts`: the data each repository returns, the lists a
   write is logged in (`writes`, `draftWrites`, `removals`, ...), the

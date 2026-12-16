@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
-import { authErrorMessage } from '@/features/account/api/authErrors';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { Button } from '@/shared/ui/Button';
@@ -36,7 +36,7 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
       }
       await auth.signOut();
     } catch (problem) {
-      setError(authErrorMessage(problem, t));
+      setError(errorText(problem, t));
     } finally {
       submitting.current = false;
       setPending(false);
@@ -66,7 +66,7 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
             <option value="it">Italiano</option>
           </SelectField>
           <Hint size="sm">{t('language.help')}</Hint>
-          {language.failed && <ErrorText role="alert">{t('language.failed')}</ErrorText>}
+          {language.failure && <ErrorText role="alert">{t(language.failure)}</ErrorText>}
         </section>
       )}
       <ErrorText role="alert">{error}</ErrorText>

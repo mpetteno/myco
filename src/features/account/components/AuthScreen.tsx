@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { authErrorMessage } from '@/features/account/api/authErrors';
 import { useCredentials } from '@/features/account/hooks/useCredentials';
+import { errorText } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -62,7 +62,7 @@ export function AuthScreen() {
         await auth.signIn(email.trim(), password);
       }
     } catch (problem) {
-      setError(authErrorMessage(problem, t));
+      setError(errorText(problem, t));
     } finally {
       submitting.current = false;
       setPending(false);

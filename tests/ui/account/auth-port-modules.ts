@@ -5,3 +5,5 @@ export { AuthServiceProvider } from '@/features/account/components/AuthServicePr
 export { useSession } from '@/shared/account/SessionProvider';
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
+export { authTexts } from '@/features/account/api/authErrors';
+export { toDataError } from '@/shared/errors/dataError';

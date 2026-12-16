@@ -1,8 +1,8 @@
 /*
  * Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
  * saves and deletes them through save_garden_note and delete_garden_note, and uploads their
- * photos. A write names the loaded version. A refused write is thrown as the database gives it
- * and a failed read as the app's error; noteError (noteErrors.ts) chooses the message either way.
+ * photos. A write names the loaded version. A refusal is the app's error in the words of
+ * noteTexts (noteErrors.ts); any other failure has no words, and the screen gives its own.
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
@@ -11,6 +11,7 @@ import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
 import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
@@ -66,12 +67,8 @@ export async function listNotes(
 
 export function stageNoteImage(gardenId: string, imageId: string, file: File): Promise<string> {
   return uploadStagedPhoto(`${gardenId}/${imageId}`, file, async () => {
-    const { data, error } = await getSupabaseClient().rpc('stage_note_photo', {
-      p_garden_id: gardenId,
-      p_photo_id: imageId,
-    });
-    if (error) throw error;
-    return data === true;
+    const stored = await call('stage_note_photo', { p_garden_id: gardenId, p_photo_id: imageId }, { texts: noteTexts });
+    return stored === true;
   });
 }
 
@@ -82,31 +79,37 @@ export async function saveNote(
   requestId: string,
 ): Promise<void> {
   const { target } = note;
-  const { error } = await getSupabaseClient().rpc('save_garden_note', {
-    p_garden_id: gardenId,
-    p_id: note.id,
-    p_expected_version: expectedVersion,
-    p_request_id: requestId,
-    p_target_kind: target.kind,
-    p_target_id: 'id' in target ? target.id : null,
-    p_bed_id: target.kind === 'area' ? target.bedId : null,
-    p_target_label: 'label' in target ? target.label.slice(0, MAX_NOTE_TARGET_LABEL_LENGTH) : null,
-    p_observed_on: note.date,
-    p_time_zone: browserTimeZone(),
-    p_body: note.body,
-    p_category: note.category,
-    p_photo_path: note.imagePath,
-  });
-  if (error) throw error;
+  await call(
+    'save_garden_note',
+    {
+      p_garden_id: gardenId,
+      p_id: note.id,
+      p_expected_version: expectedVersion,
+      p_request_id: requestId,
+      p_target_kind: target.kind,
+      p_target_id: 'id' in target ? target.id : null,
+      p_bed_id: target.kind === 'area' ? target.bedId : null,
+      p_target_label: 'label' in target ? target.label.slice(0, MAX_NOTE_TARGET_LABEL_LENGTH) : null,
+      p_observed_on: note.date,
+      p_time_zone: browserTimeZone(),
+      p_body: note.body,
+      p_category: note.category,
+      p_photo_path: note.imagePath,
+    },
+    { texts: noteTexts },
+  );
 }
 
 export async function deleteNote(gardenId: string, note: Note): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('delete_garden_note', {
-    p_garden_id: gardenId,
-    p_id: note.id,
-    p_expected_version: note.version,
-  });
-  if (error) throw error;
+  await call(
+    'delete_garden_note',
+    {
+      p_garden_id: gardenId,
+      p_id: note.id,
+      p_expected_version: note.version,
+    },
+    { texts: noteTexts },
+  );
 }
 
 function fromRow(row: Row): Note {

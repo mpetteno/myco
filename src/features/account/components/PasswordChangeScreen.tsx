@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { authErrorMessage } from '@/features/account/api/authErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -39,7 +39,7 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
     try {
       await auth.changePassword(password);
     } catch (problem) {
-      setError(authErrorMessage(problem, t));
+      setError(errorText(problem, t));
     } finally {
       submitting.current = false;
       setPending(false);
@@ -51,7 +51,7 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
     try {
       await auth.signOut();
     } catch (problem) {
-      setError(authErrorMessage(problem, t));
+      setError(errorText(problem, t));
     }
   }
 

@@ -35,10 +35,7 @@ export function focusListeners(files = sourceFiles(), read = readSource) {
 // Component files that still import a repository, an error table or a type of one. A file
 // that reads through a query hook leaves the list. Stage 6 empties it.
 const componentsThatImportData = [
-  'src/features/account/components/AccountPanel.tsx',
-  'src/features/account/components/AuthScreen.tsx',
   'src/features/account/components/AuthServiceProvider.tsx',
-  'src/features/account/components/PasswordChangeScreen.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
   'src/features/advice/components/AreaCropIdeas.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
@@ -97,8 +94,7 @@ test('the checks catch a component that imports a repository, an error table or 
   const files = {
     'src/features/notes/components/NotesFeed.tsx': "import { listNotes } from '@/features/notes/api/noteRepository';",
     'src/features/notes/components/NotePhoto.tsx': "import { loadPhoto } from '@/shared/photos/photoRepository';",
-    'src/features/account/components/AuthScreen.tsx':
-      "import { authErrorMessage } from '@/features/account/api/authErrors';",
+    'src/features/account/components/AuthScreen.tsx': "import { authTexts } from '@/features/account/api/authErrors';",
     'src/features/composters/components/FillHistory.tsx':
       "import type { FillPage } from '@/features/composters/api/composterRepository';",
     'src/features/notes/components/NoteForm.tsx': "import { useNotes } from '@/features/notes/hooks/useNotes';",

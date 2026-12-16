@@ -34,6 +34,7 @@ export const uiMessages = {
   'auth.unauthorizedEmail': 'Account emails cannot be sent to this address yet. Please contact the app owner.',
   'auth.connection': 'Unable to reach the account service. Check your connection and try again.',
   'auth.requestFailed': 'We could not complete that request. Please try again.',
+  'auth.accountChanged': 'Your account changed. Open Account again.',
   'auth.changeHeading': 'Choose a new password',
   'auth.changeHelp': 'This account was created with a default password. Choose your own before you continue.',
   'auth.newPassword': 'New password',
@@ -195,6 +196,7 @@ export const italianUiMessages = {
   'auth.unauthorizedEmail': 'Al momento non è possibile inviare email a questo indirizzo. Contatta chi gestisce l’app.',
   'auth.connection': 'Impossibile contattare il servizio account. Controlla la connessione e riprova.',
   'auth.requestFailed': 'Impossibile completare la richiesta. Riprova.',
+  'auth.accountChanged': 'Il tuo account è cambiato. Apri di nuovo Account.',
   'auth.changeHeading': 'Scegli una nuova password',
   'auth.changeHelp':
     'Questo account è stato creato con una password predefinita. Scegline una tua prima di continuare.',

@@ -14,7 +14,6 @@ import { referencePayload } from '@/features/catalogue/reference/utils/reference
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { photoError } from '@/shared/photos/photoStorage';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
 export type ReferenceSaveOptions = {
@@ -70,8 +69,7 @@ export function useReferenceSave({
       onSaved(saved);
       return true;
     } catch (e) {
-      const imageError = photoError(e);
-      setError(imageError ? t(imageError) : errorText(e, t));
+      setError(errorText(e, t));
     } finally {
       setPending(false);
     }

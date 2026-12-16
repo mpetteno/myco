@@ -12,7 +12,6 @@ import { saveCropEditor } from '@/features/catalogue/plants/api/cropEditorReposi
 import type { CropEditorScope } from '@/features/catalogue/plants/types/cropEditorScope';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { photoError } from '@/shared/photos/photoStorage';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
 /** What a save needs: the editor, its photo, whether anything changed, and how to reload. */
@@ -81,8 +80,7 @@ export function useCropSave({ scope, photo, dirty, refresh }: CropSaveSource): C
       setNeedsRefresh(true);
       return await refreshSaved();
     } catch (problem) {
-      const imageError = photoError(problem);
-      setError(imageError ? t(imageError) : errorText(problem, t));
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setPending(false);

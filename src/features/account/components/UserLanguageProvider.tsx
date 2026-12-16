@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useSignedInUser } from '@/shared/account/SessionProvider';
+import { toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 
@@ -11,7 +13,8 @@ import { useAuthService } from './AuthServiceProvider';
 type LanguagePreference = {
   preference: InterfaceLanguage;
   pending: boolean;
-  failed: boolean;
+  /** Why the last change was not saved, as a message: the general one, or that the account changed. */
+  failure: TranslationKey | null;
   change: (value: InterfaceLanguage) => Promise<void>;
 };
 
@@ -27,7 +30,7 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
   const stored = user.language;
   const [preference, setPreference] = useState<InterfaceLanguage>(stored);
   const [pending, setPending] = useState(false),
-    [failed, setFailed] = useState(false);
+    [failure, setFailure] = useState<TranslationKey | null>(null);
   const [browserLanguage, setBrowserLanguage] = useState(() =>
     typeof navigator === 'undefined' ? 'en' : navigator.language,
   );
@@ -35,7 +38,7 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
     busy = useRef(false);
   if (useChanged([user.id, stored])) {
     setPreference(stored);
-    setFailed(false);
+    setFailure(null);
   }
   useEffect(() => {
     alive.current = true;
@@ -52,19 +55,21 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
     if (busy.current || value === preference) return;
     busy.current = true;
     setPending(true);
-    setFailed(false);
+    setFailure(null);
     try {
       await auth.updateLanguage(user.id, value);
       if (alive.current) setPreference(value);
-    } catch {
-      if (alive.current) setFailed(true);
+    } catch (problem) {
+      // Another account signed in in another tab: saving again cannot help.
+      const changed = toDataError(problem).kind === 'conflict';
+      if (alive.current) setFailure(changed ? 'auth.accountChanged' : 'language.failed');
     } finally {
       busy.current = false;
       if (alive.current) setPending(false);
     }
   }
   return (
-    <Context value={{ preference, pending, failed, change }}>
+    <Context value={{ preference, pending, failure, change }}>
       <I18nProvider locale={preference === 'system' ? browserLanguage : preference}>{children}</I18nProvider>
     </Context>
   );

@@ -83,7 +83,6 @@ const { supabaseAuth: service } = await loadModule('src/features/account/api/aut
 const observeAuthSession = service.observeSession;
 const saveUserLanguage = service.updateLanguage;
 const redirect = 'http://localhost:5173/';
-const { authErrorMessage } = await loadModule('src/features/account/api/authErrors.ts', 'errors');
 after(cleanupModules);
 
 test('confirmation-required signup does not unlock the editor and uses the app redirect', async () => {
@@ -142,7 +141,8 @@ test('invalid credentials surface a useful message and create no session', async
   fixture.server.invalidCredentials = true;
   globalThis.__mycoAuthClient = fixture.client;
   await assert.rejects(service.signIn(user.email, 'incorrect'), (error) => {
-    assert.equal(authErrorMessage(error), 'The email or password is incorrect.');
+    assert.equal(error.messageKey, 'auth.credentials');
+    assert.equal(error.message, 'The email or password is incorrect.');
     return true;
   });
   assert.equal((await fixture.client.auth.getSession()).data.session, null);

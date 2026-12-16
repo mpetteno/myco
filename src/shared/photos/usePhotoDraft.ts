@@ -1,14 +1,15 @@
 /*
  * The photo of a form until the form is saved. On save the caller passes its upload to
  * `resolve`, which prepares the file once and keeps the id it gave it, so a save that is tried
- * again uploads to the same path. A photo the browser cannot prepare is thrown as
- * { code: PHOTO_PREPARE_FAILED }.
+ * again uploads to the same path. A photo the browser cannot prepare is the app's error, in
+ * its own words.
  */
 
 import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { PHOTO_PREPARE_FAILED } from './photoStorage';
+import { dataError } from '@/shared/errors/dataError';
+
 import { preparePhoto } from './preparePhoto';
 
 /** The photo of a form before it is saved: undefined when untouched, null when removed. */
@@ -38,7 +39,7 @@ export function usePhotoDraft(): PhotoDraft {
       try {
         prepared.current = { id: crypto.randomUUID(), file: await preparePhoto(value) };
       } catch {
-        throw { code: PHOTO_PREPARE_FAILED };
+        throw dataError('notes.imagePreparationFailed');
       }
     }
     return upload(prepared.current.id, prepared.current.file);

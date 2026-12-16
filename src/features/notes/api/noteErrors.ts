@@ -1,26 +1,20 @@
 /*
- * The message for a refused note request: the database's refusal codes and photo failures
- * become messages here, anything else gets the caller's fallback. Kept apart from the
- * repository so the UI tests' stand-ins report the same messages.
- * See docs/saved-gardens.md, "Garden Notes".
+ * The words for a note request the database refused: a message for each refusal code, and for a
+ * photo it no longer accepts. Any other failure has no words here: each screen has its own for
+ * a note that did not load, save or delete. Kept apart from the repository so the UI tests'
+ * stand-ins word their failures the same way. See docs/saved-gardens.md, "Garden Notes".
  */
 
-import { DataError, messageForCode } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
-import type { TranslationKey } from '@/shared/i18n/i18n';
-import { photoError } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoStorage';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of the notes for each refusal. */
 export const noteTexts: ErrorTexts = {
+  ...photoTexts,
   [errorCodes.rowChanged]: 'notes.conflict',
   [errorCodes.notAllowed]: 'notes.unavailable',
   [errorCodes.notFound]: 'notes.deleted',
   [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
   [errorCodes.recordDateInFuture]: 'notes.invalidDate',
 };
-
-export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {
-  if (error instanceof DataError) return error.messageKey ?? fallback;
-  return messageForCode(error, noteTexts) ?? photoError(error) ?? fallback;
-}

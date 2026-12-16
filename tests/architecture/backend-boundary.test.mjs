@@ -63,12 +63,8 @@ test("the app's client and the tests' client switch the library's own read retri
 // The repositories that still read the client's `error` themselves, or throw an error that is
 // not the app's. The list only gets shorter (Stage 5, step 17).
 const ownFailureHandling = [
-  'src/features/account/api/authRepository.ts',
-  'src/features/calendar/api/calendarSyncRepository.ts',
   // Its hook keeps a failed load as `error`; the hook goes when the catalogue is read as a query.
   'src/features/catalogue/products/api/groundRepository.ts',
-  'src/features/notes/api/noteRepository.ts',
-  'src/shared/photos/photoRepository.ts',
 ];
 
 // The code of a file without its comments and import statements.
@@ -88,7 +84,11 @@ export function ownFailures(
 }
 
 test("a repository asks through the shared helpers, which throw the app's error", () => {
-  assert.deepEqual(ownFailures(), ownFailureHandling, 'Ask through dataOf, readOne, readAll, saveRow or call.');
+  assert.deepEqual(
+    ownFailures(),
+    ownFailureHandling,
+    'Ask through dataOf, resultOf, readOne, readAll, saveRow or call.',
+  );
 });
 
 test('the check catches an error read off an answer, a plain Error and a bare object', () => {

@@ -190,19 +190,15 @@ for (const [language, words] of [
   ['en', /Your account changed\. Open Account again\./],
   ['it', /Il tuo account è cambiato\. Apri di nuovo Account\./],
 ])
-  test(
-    `a language change after the account changed in another tab says so (${language})`,
-    { todo: 'red: the account-changed message in both languages (Stage 5)' },
-    async () => {
-      setup(user('gardener', language));
-      await render();
-      fixture.user = user('other', language);
-      await change('account-interface-language', language === 'en' ? 'it' : 'en');
-      assert.match(document.querySelector('[role="alert"]').textContent, words);
-      assert.equal(fixture.updates.length, 0);
-      assert.equal(document.getElementById('account-interface-language').value, language);
-    },
-  );
+  test(`a language change after the account changed in another tab says so (${language})`, async () => {
+    setup(user('gardener', language));
+    await render();
+    fixture.user = user('other', language);
+    await change('account-interface-language', language === 'en' ? 'it' : 'en');
+    assert.match(document.querySelector('[role="alert"]').textContent, words);
+    assert.equal(fixture.updates.length, 0);
+    assert.equal(document.getElementById('account-interface-language').value, language);
+  });
 
 test('browser defaults and account metadata updates stay isolated by user', async () => {
   for (const value of [undefined, null, 'de', 'IT', '<script>'])
@@ -226,9 +222,9 @@ test('language persistence rejects signed-out or switched users and unsupported 
   setup();
   await assert.rejects(m.supabaseAuth.updateLanguage('other', 'it'), /account changed/);
   assert.equal(fixture.updates.length, 0);
-  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'fr'), /Unsupported/);
+  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'fr'), { kind: 'invalid' });
   assert.equal(fixture.updates.length, 0);
   fixture.sessionError = Error('Session unavailable');
-  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'it'), /Session unavailable/);
+  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'it'), /Unable to reach the account service/);
   assert.equal(fixture.updates.length, 0);
 });

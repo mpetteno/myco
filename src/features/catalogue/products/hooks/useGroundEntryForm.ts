@@ -17,7 +17,6 @@ import type { GroundEntry, GroundSection } from '@/features/catalogue/products/u
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
-import { photoError } from '@/shared/photos/photoStorage';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
@@ -145,8 +144,7 @@ export function useGroundEntryForm({
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {
-      const imageError = photoError(problem);
-      setError(imageError ? t(imageError) : errorText(problem, t));
+      setError(errorText(problem, t));
       return false;
     } finally {
       busy.current = false;

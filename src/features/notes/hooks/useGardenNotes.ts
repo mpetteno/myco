@@ -9,12 +9,12 @@ import type { RefObject } from 'react';
 
 import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
-import { noteError } from '@/features/notes/api/noteErrors';
 import { deleteNote } from '@/features/notes/api/noteRepository';
 import { useNoteBrowserBack } from '@/features/notes/hooks/useNoteBrowserBack';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
+import { toDataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -161,7 +161,7 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
       setRefresh((value) => value + 1);
       showFeed();
     } catch (problem) {
-      setError(noteError(problem, 'notes.deleteFailed'));
+      setError(toDataError(problem).messageKey ?? 'notes.deleteFailed');
     } finally {
       setPending(false);
     }

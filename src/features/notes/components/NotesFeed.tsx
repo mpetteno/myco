@@ -3,9 +3,9 @@ import { useState, useRef, useEffect } from 'react';
 import type { Note } from '@/domain/notes/noteModel';
 import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import { parseDay } from '@/domain/records/gardenHistory';
-import { noteError } from '@/features/notes/api/noteErrors';
 import { listNotes } from '@/features/notes/api/noteRepository';
 import type { NoteListFilters, NotesGarden, Screen } from '@/features/notes/types/gardenNotes';
+import { toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -64,7 +64,7 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
       },
       (problem) => {
         if (!active) return;
-        setError(noteError(problem, 'notes.loadFailed'));
+        setError(toDataError(problem).messageKey ?? 'notes.loadFailed');
         setRequest(null);
       },
     );

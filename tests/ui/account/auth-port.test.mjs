@@ -56,7 +56,8 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
       },
       async changePassword(password) {
         calls.push(['changePassword', password]);
-        if (changeError) throw changeError;
+        // As the real port: the service's refusal is the app's error, in the account's words.
+        if (changeError) throw m.toDataError(changeError, m.authTexts);
         current = { ...current, mustChangePassword: false };
         emit({ user: current });
         return current;

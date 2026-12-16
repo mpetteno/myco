@@ -7,8 +7,10 @@
 
 import { targetKey } from '@/domain/notes/noteModel';
 import type { Note } from '@/domain/notes/noteModel';
+import { noteTexts } from '@/features/notes/api/noteErrors';
 import type * as Real from '@/features/notes/api/noteRepository';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, standsInFor } from './fixture';
 
 export const listNotes: typeof Real.listNotes = async (gardenId, filters, before) => {
@@ -44,12 +46,13 @@ export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedVer
 
 export const deleteNote: typeof Real.deleteNote = async (_gardenId, note) => {
   const data = fixture();
-  await passGate(data.noteDelete, (problem) => problem);
+  await passGate(data.noteDelete, wordedBy(noteTexts));
   data.notes = data.notes?.filter((item) => item.id !== note.id);
 };
 
 export const stageNoteImage: typeof Real.stageNoteImage = async (gardenId, id, file) => {
-  await fixture().photoUpload?.(file);
+  const upload = fixture().photoUpload;
+  await passGate(upload && (() => upload(file)), wordedBy(noteTexts));
   return `${gardenId}/${id}`;
 };
 
