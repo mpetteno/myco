@@ -227,10 +227,10 @@ the app explains with a specific message.
 
 | Code | Meaning |
 | --- | --- |
-| `42501` | Not signed in, not a member, or not an administrator |
+| `42501` | Not yours: not signed in, not a member, not the owner or not an administrator, or an id that belongs to another garden |
 | `40001` | The row changed since the user loaded it |
-| `22023`, `23514` | Invalid input or document |
-| `P0002` | The row no longer exists |
+| `22023`, `23514` | Invalid input or document, or a request id used for another request |
+| `P0002` | Gone: no such row in this garden, or a catalogue entry someone removed. Deleting a row that is gone succeeds quietly instead |
 | `P0001` | A bed record conflicts with the recorded garden on that date |
 | `P4501`, `P4502` | Seedbed balance exceeded; seedbed quantities invalid |
 | `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |

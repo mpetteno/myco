@@ -1,6 +1,6 @@
 /*
  * The message for each code the database refuses a catalogue request with: not an administrator,
- * a stale version, a duplicate, a broken reference or an invalid field. A failure with any other
+ * a stale version, an entry someone removed, a duplicate, a broken reference or an invalid field. A failure with any other
  * code, or none, reads as a lost connection. A refused removal has its own messages, which name
  * what still uses the entry. Kept apart from the repositories so the UI tests' stand-ins throw
  * the same errors. See docs/database.md, "Error codes".
@@ -15,6 +15,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 const catalogueMessages: CodeMessages = {
   [errorCodes.notAllowed]: 'translation.errorAdmin',
   [errorCodes.rowChanged]: 'translation.errorStale',
+  [errorCodes.notFound]: 'translation.errorRemoved',
   [errorCodes.duplicate]: 'translation.errorDuplicate',
   [errorCodes.brokenReference]: 'translation.errorReference',
   [errorCodes.checkFailed]: 'translation.errorFields',

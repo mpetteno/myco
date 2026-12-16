@@ -590,7 +590,7 @@ begin
   hash := private.request_hash(jsonb_build_array('revise', p_planned_date, btrim(p_title), btrim(coalesce(p_notes, '')),
     btrim(p_work_recap), p_work_items, p_cancel));
   select * into existing from public.garden_activities where id = p_activity_id and garden_id = garden.id for update;
-  if not found then raise exception 'Activity unavailable' using errcode = '42501'; end if;
+  if not found then raise exception 'Activity unavailable' using errcode = 'P0002'; end if;
   if private.replayed(p_request_id, hash, existing.last_request_id, existing.last_request_actor,
     existing.last_request_hash) then return existing; end if;
   if existing.version <> p_expected_version or existing.status <> 'planned' then

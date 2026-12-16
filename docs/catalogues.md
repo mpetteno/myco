@@ -361,7 +361,7 @@ activity does not apply; it is not converted to missing guidance.
 
 ## Remove catalogue entries
 
-Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_plant_type`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
+Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving an entry someone removed says so, apart from one that changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_plant_type`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
 
 Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 

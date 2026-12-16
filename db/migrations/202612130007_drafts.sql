@@ -174,7 +174,7 @@ begin
   end if;
   select * into draft from public.garden_drafts
     where id = p_draft_id and garden_id = p_garden_id for update;
-  if not found then raise exception 'Draft unavailable' using errcode = '42501'; end if;
+  if not found then raise exception 'Draft unavailable' using errcode = 'P0002'; end if;
   if (draft.closed_at is not null) = p_closed then return draft; end if;
   if draft.updated_at <> p_expected_updated_at then
     raise exception 'Draft changed; reload before changing its status' using errcode = '40001';
@@ -223,7 +223,7 @@ begin
     raise exception 'Review a saved draft' using errcode = '22023';
   end if;
   select * into draft from public.garden_drafts where id = p_draft_id and garden_id = garden.id for share;
-  if not found then raise exception 'Draft unavailable' using errcode = '42501'; end if;
+  if not found then raise exception 'Draft unavailable' using errcode = 'P0002'; end if;
   if draft.closed_at is not null then raise exception 'Reopen this draft before using it' using errcode = 'P4524'; end if;
   if draft.version <> p_version then raise exception 'Draft changed; review again' using errcode = '40001'; end if;
   return draft.document - array['seedbed', 'composters'];

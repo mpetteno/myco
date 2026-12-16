@@ -91,6 +91,7 @@ export const translationMessages = {
   'translation.noMulch': 'No matching mulch types.',
   'translation.errorAdmin': 'Only catalogue administrators can make changes. Refresh to check your access.',
   'translation.errorStale': 'This entry changed. Refresh the catalogue before editing again.',
+  'translation.errorRemoved': 'This entry was removed. Refresh the catalogue.',
   'translation.errorDuplicate':
     'This name, guidance entry or relationship already exists. Edit the existing entry instead.',
   'translation.errorReference': 'A referenced family or plant type is no longer available. Refresh the catalogue.',
@@ -193,6 +194,7 @@ export const italianCatalogueMessages = {
   'translation.errorAdmin':
     'Solo gli amministratori del catalogo possono apportare modifiche. Aggiorna per verificare il tuo accesso.',
   'translation.errorStale': 'Questa voce è cambiata. Aggiorna il catalogo prima di modificarla di nuovo.',
+  'translation.errorRemoved': 'Questa voce è stata rimossa. Aggiorna il catalogo.',
   'translation.errorDuplicate': 'Questo nome, indicazione o relazione esiste già. Modifica la voce esistente.',
   'translation.errorReference': 'Una famiglia o coltura di riferimento non è più disponibile. Aggiorna il catalogo.',
   'translation.errorFields':

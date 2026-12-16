@@ -291,6 +291,8 @@ begin
 end;
 $$;
 
+-- Deletes a record and keeps a recovery copy. A record that is gone, or that
+-- someone deleted first, stays deleted: deleting it again succeeds quietly.
 create function public.delete_garden_record(
   p_garden_id uuid, p_record_id uuid, p_record_version bigint, p_request_id uuid
 ) returns void
@@ -304,10 +306,11 @@ begin
   end if;
   request_hash := private.request_hash(jsonb_build_array('delete', p_record_version));
   select * into existing from public.garden_records where id = p_record_id and garden_id = garden.id for update;
-  if not found then raise exception 'Record is unavailable' using errcode = 'P0002'; end if;
+  -- Gone already, or deleted by someone else first: the deletion holds.
+  if not found then return; end if;
   if private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
     existing.last_request_hash) then return; end if;
-  if existing.deleted_at is not null then raise exception 'Record is unavailable' using errcode = 'P0002'; end if;
+  if existing.deleted_at is not null then return; end if;
   if existing.version <> p_record_version then raise exception 'Record changed' using errcode = '40001'; end if;
   insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by, action)
   values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()), 'deletion');

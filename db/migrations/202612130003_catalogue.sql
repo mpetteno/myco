@@ -754,7 +754,9 @@ create policy catalogue_photo_read on storage.objects for select to authenticate
 -- Functions for entries that span several rows -----------------------------------------------
 
 -- Common start of a removal: the caller is an administrator and the entry is
--- still at the version they loaded. Leaves the entry locked.
+-- still at the version they loaded. Leaves the entry locked. An entry already
+-- gone needs no check: the removal that follows changes nothing, so removing
+-- it again succeeds quietly.
 create function private.lock_catalogue_entry(p_table text, p_entry_id uuid, p_expected_version bigint)
 returns void
 language plpgsql set search_path = '' as $$
@@ -767,8 +769,8 @@ begin
   end if;
   execute format('select version from public.%I where id = $1 for update', p_table)
     into loaded_version using p_entry_id;
-  if loaded_version is null or loaded_version <> p_expected_version then
-    raise exception 'Entry changed or was removed; refresh before removing' using errcode = '40001';
+  if loaded_version <> p_expected_version then
+    raise exception 'Entry changed; refresh before removing' using errcode = '40001';
   end if;
 end;
 $$;
@@ -917,6 +919,9 @@ begin
       planting_method = p_details->>'planting_method', notes = entry_notes
     where id = p_entry_id and version = p_expected_version returning * into saved;
     if not found then
+      if not exists (select 1 from public.plant_calendar_entries where id = p_entry_id) then
+        raise exception 'Calendar entry was removed' using errcode = 'P0002';
+      end if;
       raise exception 'Calendar changed; refresh before editing' using errcode = '40001';
     end if;
     delete from public.calendar_windows where calendar_entry_id = p_entry_id;
@@ -967,7 +972,8 @@ begin
     values (btrim(p_details->>'name'), btrim(p_details->>'notes')) returning id into mixture;
   else
     select version into loaded_version from public.seed_mixtures where id = p_mixture_id for update;
-    if not found or p_expected_version is null or loaded_version <> p_expected_version then
+    if not found then raise exception 'Mixture was removed' using errcode = 'P0002'; end if;
+    if p_expected_version is null or loaded_version <> p_expected_version then
       raise exception 'Mixture changed; refresh before editing' using errcode = '40001';
     end if;
     mixture := p_mixture_id;
@@ -1012,7 +1018,10 @@ begin
   end if;
   execute format('select version from public.%I where id = $1 for share', p_entity)
     into entry_version using p_entry_id;
-  if entry_version is null or entry_version <> p_expected_source_version then
+  if entry_version is null then
+    raise exception 'The source entry was removed' using errcode = 'P0002';
+  end if;
+  if entry_version <> p_expected_source_version then
     raise exception 'The source entry changed; refresh before translating' using errcode = '40001';
   end if;
   select source into entry_text from public.catalogue_translation_entries
@@ -1109,13 +1118,15 @@ begin
     raise exception 'Invalid crop draft' using errcode = '22023';
   end if;
   select * into plant_type from public.plant_types where id = p_plant_type_id for update;
-  if not found or plant_type.version <> p_expected_plant_type_version then
+  if not found then raise exception 'Crop was removed' using errcode = 'P0002'; end if;
+  if plant_type.version <> p_expected_plant_type_version then
     raise exception 'Crop changed; refresh before saving' using errcode = '40001';
   end if;
   if p_cultivar_id is not null then
     select * into cultivar from public.plant_cultivars
     where id = p_cultivar_id and plant_type_id = p_plant_type_id for update;
-    if not found or cultivar.version <> p_expected_version then
+    if not found then raise exception 'Cultivar was removed' using errcode = 'P0002'; end if;
+    if cultivar.version <> p_expected_version then
       raise exception 'Cultivar changed; refresh before saving' using errcode = '40001';
     end if;
     table_name := 'plant_cultivars';
@@ -1182,14 +1193,16 @@ begin
     if item->>'source_id' is not null then
       execute format('select to_jsonb(t) from public.%I t where id = $1 for share', table_name)
         into source_row using (item->>'source_id')::uuid;
-      if source_row is null or (source_row->>'version')::bigint is distinct from (item->>'source_version')::bigint then
+      if source_row is null then raise exception 'Inherited guidance was removed' using errcode = 'P0002'; end if;
+      if (source_row->>'version')::bigint is distinct from (item->>'source_version')::bigint then
         raise exception 'Inherited guidance changed' using errcode = '40001';
       end if;
     end if;
     if entry_id is not null then
       execute format('select to_jsonb(t) from public.%I t where id = $1 for update', table_name)
         into loaded using entry_id;
-      if loaded is null or (loaded->>'version')::bigint is distinct from (item->>'version')::bigint then
+      if loaded is null then raise exception 'Guidance was removed' using errcode = 'P0002'; end if;
+      if (loaded->>'version')::bigint is distinct from (item->>'version')::bigint then
         raise exception 'Guidance changed' using errcode = '40001';
       end if;
       if not private.crop_owns_row(table_name, loaded, p_plant_type_id, p_cultivar_id) then

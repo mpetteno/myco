@@ -236,6 +236,6 @@ test('translations are removed with their entry and cannot be saved for a missin
   await db.as(admin);
   await rejectsWith(
     batch([{ locale: 'it', expected_version: 0, fields: { name: 'Orfana' } }], 1, 'plant_types', id),
-    '40001',
+    'P0002',
   );
 });

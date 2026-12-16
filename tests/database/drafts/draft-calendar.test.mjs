@@ -291,10 +291,10 @@ test('RLS and RPCs deny outsiders, anonymous access, direct writes and cross-gar
   await rejectsWith(save(draft.id, 1), '42501');
   await rejectsWith(review(draft), '42501');
   await rejectsWith(plan(draft, { info, type: 'care' }), '42501');
-  // The outsider's own garden cannot borrow a draft or an activity of another garden.
-  await rejectsWith(review(draft, other), '42501');
-  await rejectsWith(plan(draft, { info, type: 'care', garden: other }), '42501');
-  await rejectsWith(record(draft, { garden: other }), '42501');
+  // The outsider's own garden cannot borrow a draft or an activity of another garden: in it they are gone.
+  await rejectsWith(review(draft, other), 'P0002');
+  await rejectsWith(plan(draft, { info, type: 'care', garden: other }), 'P0002');
+  await rejectsWith(record(draft, { garden: other }), 'P0002');
   await rejectsWith(complete(task), '42501');
   await rejectsWith(complete({ ...task, garden_id: other }), 'P0002');
   await rejectsWith(db.query('select public.delete_garden_draft($1,$2,1)', [other, draft.id]), '42501');
@@ -388,15 +388,11 @@ const setClosed = async (draft, closed) =>
     closed,
   ]);
 
-test(
-  'a draft or an activity that is gone answers P0002',
-  { todo: 'red: each error code means one thing (Stage 4)' },
-  async () => {
-    const missing = { id: crypto.randomUUID(), version: 1 };
-    await rejectsWith(review(missing), 'P0002');
-    await rejectsWith(revise(missing), 'P0002');
-  },
-);
+test('a draft or an activity that is gone answers P0002', async () => {
+  const missing = { id: crypto.randomUUID(), version: 1 };
+  await rejectsWith(review(missing), 'P0002');
+  await rejectsWith(revise(missing), 'P0002');
+});
 
 test('an activity’s copy of the draft is checked when it is stored, not when the activity is revised or cancelled', async () => {
   const draft = await save(crypto.randomUUID()),

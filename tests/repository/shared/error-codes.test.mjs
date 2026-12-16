@@ -103,11 +103,7 @@ test('a timeline failure the app raised itself keeps its key; any other error wi
   assert.equal(mappers.timelineError(new Error('Answer lost')).translationKey, 'timeline.connection');
 });
 
-test(
-  'a catalogue entry removed by someone else reads as removed, apart from one that changed',
-  { todo: 'red: each error code means one thing (Stage 4)' },
-  () => {
-    assert.equal(keyOf('catalogueError', 'P0002'), 'translation.errorRemoved');
-    assert.equal(keyOf('translationError', 'P0002'), 'translation.errorRemoved');
-  },
-);
+test('a catalogue entry removed by someone else reads as removed, apart from one that changed', () => {
+  assert.equal(keyOf('catalogueError', 'P0002'), 'translation.errorRemoved');
+  assert.equal(keyOf('translationError', 'P0002'), 'translation.errorRemoved');
+});

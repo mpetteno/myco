@@ -558,7 +558,7 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
         [change('plant_guidance', care, { source_id: '11111111-1111-4111-8111-111111111111', source_version: 1 })],
         fresh.version,
       ),
-      '40001',
+      'P0002',
     );
     const loadedCare = (await db.query('select * from public.plant_guidance where cultivar_id=$1', [variety.id]))
       .rows[0];

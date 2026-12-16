@@ -256,7 +256,7 @@ test('invalid details and scopes that exist in neither the draft nor the garden 
       crypto.randomUUID(),
       JSON.stringify([work()]),
     ]),
-    '42501',
+    'P0002',
   );
 });
 

@@ -20,6 +20,7 @@ import { readAll } from '@/shared/supabase/paging';
 
 const translationMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'translation.conflict',
+  [errorCodes.notFound]: 'translation.errorRemoved',
   [errorCodes.notAllowed]: 'translation.permission',
   [errorCodes.checkFailed]: 'translation.invalid',
   [errorCodes.invalidInput]: 'translation.invalid',
