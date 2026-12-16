@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { bed } from '../../support/fixtures/planting.mjs';
-import { button, click, openBed } from '../../support/ui/layout-editor.mjs';
+import { act, button, canvasProps, click, openBed } from '../../support/ui/layout-editor.mjs';
 
 const alert = () => document.querySelector('[role="alert"]')?.textContent ?? '';
 
@@ -36,3 +36,26 @@ test('a bed opened while the mulch materials cannot load says so', async () => {
   await openBed(bed, { mulchLoadError: true });
   assert.match(alert(), /Could not connect\. Check your connection and try again\./);
 });
+
+test(
+  'a second bed opened in the same garden reads no catalogue again',
+  { todo: 'red: the catalogue is read through shared queries (Stage 5)' },
+  async () => {
+    await openBed(bed, { otherBeds: [{ ...bed, id: 'bed-b', name: 'Second bed', xCm: 200 }] });
+    const { reads } = globalThis.__fixture;
+    // The first bed read each catalogue it shows once, and the administrator flag once for them all.
+    assert.deepEqual([...reads].sort(), [
+      'administrator',
+      'mulch',
+      'plants',
+      'reference',
+      'seed-mixtures',
+      'translations',
+    ]);
+    await click('Back to garden');
+    await act(async () => canvasProps('garden').selection.onSelect('bed-b', { activate: true }));
+    await click('Edit bed');
+    assert.match(document.body.textContent, /Second bed/);
+    assert.equal(reads.length, 6, `read again: ${reads.slice(6).join(', ')}`);
+  },
+);

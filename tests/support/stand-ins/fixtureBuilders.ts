@@ -32,6 +32,7 @@ const catalogueKeys = [
   'mulchLoadError',
   'seedMixtures',
   'mixtureLoadError',
+  'reads',
   'writes',
   'saveError',
   'saveWait',

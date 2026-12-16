@@ -591,6 +591,20 @@ test('Create pressed again after a lost answer and an edit first says the first 
   assert.equal(sent[1].id, sent[0].id, 'under the same id, so the first garden opens if it was made');
 });
 
+test(
+  'Crops opened after Families reads the plant catalogue once',
+  { todo: 'red: the catalogue is read through shared queries (Stage 5)' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+    await showCatalogueSection('families');
+    await showCatalogueSection('plants');
+    const count = (name) => data.reads.filter((read) => read === name).length;
+    assert.equal(count('plants'), 1);
+    assert.equal(count('administrator'), 1, 'and the administrator flag once for every section');
+  },
+);
+
 test('a family added in Families is offered by Add crop when Crops is shown again', async () => {
   await open(CataloguePage, { userId: 'admin', onBack() {} });
   await showCatalogueSection('plants');

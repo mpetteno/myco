@@ -8,9 +8,10 @@ import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors
 import type * as Real from '@/features/catalogue/products/api/groundRepository';
 
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, noteRead, savedRevision, standsInFor } from './fixture';
 
 export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => {
+  noteRead('products');
   const { groundCatalogue } = fixture();
   if (!groundCatalogue) throw new Error('No product catalogue in the stand-in fixture');
   return clone(groundCatalogue);

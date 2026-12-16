@@ -11,9 +11,10 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
 
 export const loadCatalogue: typeof Real.loadCatalogue = async () => {
+  noteRead('plants');
   const { catalogue, catalogueLoadError } = fixture();
   if (catalogueLoadError) throw toDataError(offline, catalogueTexts);
   if (!catalogue) throw new Error('No catalogue in the stand-in fixture');
@@ -21,6 +22,7 @@ export const loadCatalogue: typeof Real.loadCatalogue = async () => {
 };
 
 export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
+  noteRead('administrator');
   const { references, catalogue, adminCheckError } = fixture();
   if (adminCheckError) throw toDataError(offline, catalogueTexts);
   return !!(references?.isAdmin ?? catalogue?.isAdmin);

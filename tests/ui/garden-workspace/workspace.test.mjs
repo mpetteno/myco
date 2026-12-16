@@ -793,7 +793,7 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
 
 test(
   'a family renamed in the catalogue shows its new name in the open bed editor',
-  { todo: 'Stage 5: one catalogue copy that every save marks out of date' },
+  { todo: 'red: the open bed editor reads the catalogue’s shared copy (Stage 5)' },
   async () => {
     const family = { id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
     const crop = { id: 'type-a', familyId: family.id, name: 'Type A', notes: '', version: 1 };

@@ -427,6 +427,19 @@ test('language and translation messages have Italian text and identical interpol
   }
 });
 
+test(
+  'opening the languages of a field reads no translations again: it shows what the app already holds',
+  { todo: 'red: the translations are one shared query (Stage 5)' },
+  async () => {
+    setup();
+    await render();
+    const before = fixture.reads.length;
+    await openName();
+    assert.equal(element('translation-name').value, 'Carota');
+    assert.equal(fixture.reads.length, before);
+  },
+);
+
 test('opening a field refreshes authoritative translation revisions before saving', async () => {
   setup();
   fixture.translationRows = fixture.data.translations.map((row) =>

@@ -74,6 +74,8 @@ export type StandInFixture = {
   mulchLoadError?: boolean;
   seedMixtures?: Awaited<ReturnType<typeof SeedMixtures.loadSeedMixtures>>;
   mixtureLoadError?: boolean;
+  /** The name of every catalogue read a stand-in answered, in order: `plants`, `reference`, … */
+  reads?: string[];
   /** Catalogue writes are allowed only when this list exists; each one is added to it. */
   writes?: FixtureWrite[];
   /** The database code a catalogue save is refused with. */
@@ -160,6 +162,11 @@ export function fixture(): StandInFixture {
   const value = (globalThis as { __fixture?: StandInFixture }).__fixture;
   if (!value) throw new Error('No stand-in fixture: set globalThis.__fixture before rendering');
   return value;
+}
+
+/** Notes a catalogue read by the name of its query. */
+export function noteRead(name: string): void {
+  (fixture().reads ??= []).push(name);
 }
 
 /** A copy, so the screen never holds the fixture's own objects. */

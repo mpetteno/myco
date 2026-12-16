@@ -12,11 +12,12 @@ import { dataError, toDataError } from '@/shared/errors/dataError';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
 
 const noMulch = { types: [], categories: [], plants: undefined, isAdmin: false } as unknown as MulchCatalogue;
 
 export const loadMulchCatalogue: typeof Real.loadMulchCatalogue = async () => {
+  noteRead('mulch');
   const data = fixture();
   if (data.mulchLoadError) throw toDataError(offline, mulchTexts);
   return clone(data.mulchCatalogue ?? noMulch);

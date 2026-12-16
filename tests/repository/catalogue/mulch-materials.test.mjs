@@ -28,6 +28,25 @@ test('loads global mulch types and only the current account administrator member
   assert.equal((await repository.loadMulchCatalogue('reader-a')).isAdmin, false);
 });
 
+test(
+  'the mulch read asks for the mulch tables only: the saved materials and their categories',
+  { todo: 'red: the living choices come from the plants query (Stage 5)' },
+  async () => {
+    const { requests } = fakeSupabase(({ url }) => ({ data: url.pathname.endsWith('mulch_types') ? [row] : [] }));
+    const loaded = await repository.loadMulchCatalogue();
+    assert.deepEqual(Object.keys(loaded).sort(), ['categories', 'types']);
+    assert.deepEqual([...new Set(requests.map((item) => item.url.pathname.split('/').at(-1)))].sort(), [
+      'mulch_categories',
+      'mulch_types',
+    ]);
+    const { category_id: categoryId, ...fields } = row;
+    assert.deepEqual(loaded.types, [{ ...fields, categoryId, categoryCode: undefined }]);
+    assert.deepEqual(loaded.categories, []);
+    const request = (table) => requests.find((item) => item.url.pathname.endsWith(table));
+    assert.equal(request('mulch_types').url.searchParams.get('order'), 'name.asc,id.asc');
+  },
+);
+
 test('saves only trimmed details and checks the loaded revision on edits', async () => {
   const { requests } = fakeSupabase(({ method }) => ({ data: method === 'PATCH' ? [{ ...row, version: 2 }] : row }));
   const details = { name: ' Straw ', notes: ' Dry material ', categoryId: 'organic' };

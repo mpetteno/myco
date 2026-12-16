@@ -11,7 +11,7 @@ import { toDataError } from '@/shared/errors/dataError';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
 
 const noReferences = {
   plant_cultivars: [],
@@ -29,6 +29,7 @@ const noReferences = {
 } as unknown as ReferenceData;
 
 export const loadReferenceData: typeof Real.loadReferenceData = async () => {
+  noteRead('reference');
   const data = fixture();
   if (data.referenceLoadError) throw toDataError(offline, catalogueTexts);
   if (data.referenceLoad) return (await data.referenceLoad()) as ReferenceData;
