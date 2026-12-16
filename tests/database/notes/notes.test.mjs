@@ -465,3 +465,37 @@ test('a note’s date stays within the years the app shows', async () => {
   await db.as();
   await rejectsWith(db.query("update public.garden_notes set observed_on = '10000-01-01' where id=$1", [id]), '23514');
 });
+
+test(
+  'a deleted note stays deleted: a retried create and a later edit answer that it is gone',
+  { todo: 'red: a deleted note leaves a trace (Stage 4 review)' },
+  async () => {
+    await db.as(owner);
+    const gardenId = await garden();
+    await share(gardenId);
+    const id = crypto.randomUUID();
+    const request = crypto.randomUUID();
+    // The owner's create succeeds but its answer is lost; the editor then deletes the note.
+    await save(gardenId, { id, request, body: 'Aphids' });
+    await db.as(editor);
+    await remove(gardenId, id, 1);
+    await db.as(owner);
+    await rejectsWith(save(gardenId, { id, request, body: 'Aphids' }), 'P0002');
+    await rejectsWith(save(gardenId, { id, version: 1, body: 'Fewer aphids' }), 'P0002');
+    assert.equal(await note(id), undefined);
+  },
+);
+
+test(
+  'a note id used in another garden is not yours',
+  { todo: 'red: a note is looked up by its id alone (Stage 4 review)' },
+  async () => {
+    await db.as(owner);
+    const [first, second] = [await garden(), await garden()];
+    const id = crypto.randomUUID();
+    await save(first, { id });
+    await rejectsWith(save(second, { id }), '42501');
+    await remove(first, id, 1);
+    await rejectsWith(save(second, { id }), '42501');
+  },
+);
