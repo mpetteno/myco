@@ -330,6 +330,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   calls `dismiss` when another change makes that Undo mean something else.
   The shell holds the message (`UndoToastHost`), and the `Sheet` opened last
   draws it, so it is never under a pop-up. [`undo-toast.test.mjs`]
+- These parts are the one way to draw what they draw. A new file has no
+  `<button>` outside the kit, no `<details>` outside `Disclosure`, no status
+  or alert role on a `<p>`, no field whose class list sets 14 px text, and
+  no save guard written by hand, which is a `finally` that sets a pending
+  flag back: that is `useSave`. The files that still have one are on five
+  lists that may only get shorter. [`kit.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).

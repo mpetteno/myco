@@ -14,19 +14,157 @@ import { parseSource, readSource, sourceFiles, walk } from '../support/source-tr
 const kit = 'src/shared/ui/';
 
 // The files outside the kit that draw a `<button>` of their own.
-const rawButtons = [];
+const rawButtons = [
+  'src/features/actual-state/components/AgendaEntry.tsx',
+  'src/features/actual-state/components/CalendarAgenda.tsx',
+  'src/features/actual-state/components/CalendarPanelActions.tsx',
+  'src/features/actual-state/components/RecordedAreaAside.tsx',
+  'src/features/calendar/components/CalendarSyncFilters.tsx',
+  'src/features/calendar/components/MonthDay.tsx',
+  'src/features/calendar/components/MonthHeader.tsx',
+  'src/features/calendar/components/WorkAgenda.tsx',
+  'src/features/catalogue/components/CatalogueNavigation.tsx',
+  'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx',
+  'src/features/catalogue/plants/components/CalendarEntryEditor.tsx',
+  'src/features/catalogue/plants/components/CropCalendarSection.tsx',
+  'src/features/catalogue/plants/components/CropEditorFooter.tsx',
+  'src/features/catalogue/plants/components/EditorRowHeader.tsx',
+  'src/features/catalogue/plants/components/RelationshipEntry.tsx',
+  'src/features/catalogue/plants/components/RelationshipGroup.tsx',
+  'src/features/catalogue/reference/components/CalendarOwnerCard.tsx',
+  'src/features/garden-workspace/components/PlanDraftPrompt.tsx',
+  'src/features/garden-workspace/components/TimelineFeedback.tsx',
+  'src/features/garden-workspace/components/header/WorkspaceDraftButtons.tsx',
+  'src/features/garden-workspace/components/header/WorkspaceNotesButton.tsx',
+  'src/features/garden-workspace/components/header/WorkspacePlanButton.tsx',
+  'src/features/garden-workspace/components/header/WorkspaceTitle.tsx',
+  'src/features/garden-workspace/components/header/WorkspaceViewToggle.tsx',
+  'src/features/garden-workspace/components/phone/PhoneActivityList.tsx',
+  'src/features/garden-workspace/components/phone/PhoneTabBar.tsx',
+  'src/features/gardens/components/GardensPicker.tsx',
+  'src/features/guide/components/GuideTopicList.tsx',
+  'src/features/layout-editor/bed/components/BedPageNotices.tsx',
+  'src/features/layout-editor/camera/components/CanvasControl.tsx',
+  'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
+  'src/features/layout-editor/planting/components/CropSearchField.tsx',
+  'src/features/planning/components/DraftCalendar.tsx',
+  'src/features/planning/components/cards/SowingDateCard.tsx',
+  'src/features/planning/components/timing/DateChoice.tsx',
+  'src/features/planning/components/work/PositionPoint.tsx',
+  'src/features/planning/components/work/TaskWorkFields.tsx',
+  'src/shared/navigation/WorkspaceNav.tsx',
+  'src/shared/theme/ThemeToggle.tsx',
+];
 
 // The files that draw a `<details>` of their own.
-const rawDisclosures = [];
+const rawDisclosures = [
+  'src/features/actual-state/components/PlantStatistics.tsx',
+  'src/features/catalogue/plants/components/PlantDetailLinks.tsx',
+  'src/features/catalogue/reference/components/CalendarProfileSummary.tsx',
+  'src/features/catalogue/reference/components/CalendarSettings.tsx',
+  'src/features/garden-workspace/components/phone/PhoneBedAreas.tsx',
+  'src/features/garden-workspace/components/phone/PhoneFullSelection.tsx',
+  'src/features/layout-editor/area/components/AreaMulchLayers.tsx',
+  'src/features/layout-editor/bed/components/inspector/BedAreaControls.tsx',
+  'src/features/layout-editor/garden/components/GardenRecap.tsx',
+  'src/features/layout-editor/planting/components/PlantClearanceFields.tsx',
+  'src/features/planning/components/DraftActivityDisclosure.tsx',
+  'src/features/planning/components/DraftActivityGroups.tsx',
+  'src/features/planning/components/ReviewSchedule.tsx',
+  'src/features/planning/components/cards/TransplantBatchForm.tsx',
+  'src/features/planning/components/rows/DraftRowDetails.tsx',
+  'src/features/planning/components/rows/PreparationAmendments.tsx',
+  'src/features/planning/components/timing/ActivityCalendar.tsx',
+  'src/features/planning/components/work/TaskWorkPreview.tsx',
+];
 
 // The files outside the kit with a status or alert role on a `<p>`.
-const rawStatusLines = [];
+const rawStatusLines = [
+  'src/features/actual-state/components/ComposterEditor.tsx',
+  'src/features/actual-state/components/MissingInspection.tsx',
+  'src/features/actual-state/components/OutcomePlantTools.tsx',
+  'src/features/actual-state/components/PlantStatistics.tsx',
+  'src/features/actual-state/components/ReadOnlyBed.tsx',
+  'src/features/actual-state/components/SeedbedRecordPreview.tsx',
+  'src/features/advice/components/AreaCropIdeas.tsx',
+  'src/features/advice/components/UpcomingWork.tsx',
+  'src/features/calendar/components/WorkCalendar.tsx',
+  'src/features/catalogue/localization/components/CatalogueLanguageDialog.tsx',
+  'src/features/catalogue/localization/components/LanguageForm.tsx',
+  'src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx',
+  'src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx',
+  'src/features/catalogue/plants/components/CropEditorFooter.tsx',
+  'src/features/catalogue/plants/components/CropLoading.tsx',
+  'src/features/catalogue/plants/components/PlantCataloguePanel.tsx',
+  'src/features/catalogue/plants/components/PlantDetailContent.tsx',
+  'src/features/catalogue/plants/components/PlantEntryForm.tsx',
+  'src/features/catalogue/products/components/GroundCatalogueForm.tsx',
+  'src/features/catalogue/reference/components/GrowingCalendar.tsx',
+  'src/features/catalogue/reference/components/ReferenceForm.tsx',
+  'src/features/catalogue/reference/components/ReferenceLoadState.tsx',
+  'src/features/catalogue/seed-mixtures/components/MixtureComponentFields.tsx',
+  'src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx',
+  'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
+  'src/features/garden-workspace/components/phone/PhoneActivityDetail.tsx',
+  'src/features/garden-workspace/components/phone/PhoneAgendaTab.tsx',
+  'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
+  'src/features/garden-workspace/components/phone/PhoneNoteSaved.tsx',
+  'src/features/garden-workspace/components/phone/PhoneRecapTab.tsx',
+  'src/features/garden-workspace/components/phone/PhoneRetry.tsx',
+  'src/features/layout-editor/bed/components/BedPageNotices.tsx',
+  'src/features/layout-editor/bed/components/BedTouchActions.tsx',
+  'src/features/layout-editor/bed/components/inspector/BedEditorInspector.tsx',
+  'src/features/layout-editor/bed/components/inspector/BedRecap.tsx',
+  'src/features/layout-editor/garden/components/GardenDimensionsForm.tsx',
+  'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
+  'src/features/layout-editor/garden/components/GardenRecap.tsx',
+  'src/features/layout-editor/planting/components/PlantingSummary.tsx',
+  'src/features/planning/components/DraftActivityPlanner.tsx',
+  'src/features/planning/components/PlanActivityList.tsx',
+  'src/features/planning/components/PlanDraftStatus.tsx',
+  'src/features/planning/components/RecordedPlan.tsx',
+  'src/features/planning/components/cards/TransplantDaySowing.tsx',
+  'src/features/planning/components/rows/AmendmentEntry.tsx',
+  'src/features/planning/components/rows/PreparationAmendments.tsx',
+  'src/features/planning/components/timing/ActivityDateAdvice.tsx',
+  'src/features/planning/components/work/GreenManureCutAdvice.tsx',
+];
 
 // The files with an input, select or textarea whose class list sets 14 px text.
-const smallFields = [];
+const smallFields = [
+  'src/features/actual-state/components/CalendarDaySection.tsx',
+  'src/features/planning/components/work/TaskWorkFields.tsx',
+];
 
 // The files with a save guard written by hand: a `finally` that sets a pending flag back.
-const handGuards = [];
+const handGuards = [
+  'src/features/actual-state/components/PlantOutcomeForm.tsx',
+  'src/features/actual-state/hooks/useDialogSave.ts',
+  'src/features/calendar/hooks/useCalendarSubscription.ts',
+  'src/features/calendar/hooks/useOpenEntry.ts',
+  'src/features/calendar/hooks/useWorkLoad.ts',
+  'src/features/catalogue/mulch-materials/hooks/useMulchTypeForm.ts',
+  'src/features/catalogue/plants/hooks/useCropSave.ts',
+  'src/features/catalogue/plants/hooks/useEntrySave.ts',
+  'src/features/catalogue/products/hooks/useGroundEntryForm.ts',
+  'src/features/catalogue/reference/hooks/useReferenceSave.ts',
+  'src/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm.ts',
+  'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
+  'src/features/composters/components/ComposterForm.tsx',
+  'src/features/composters/hooks/useFillReadings.ts',
+  'src/features/garden-workspace/hooks/useInspectionMoves.ts',
+  'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
+  'src/features/gardens/hooks/useGardens.ts',
+  'src/features/layout-editor/bed/hooks/useBedLeave.ts',
+  'src/features/notes/hooks/useNoteForm.ts',
+  'src/features/planning/hooks/useDraftSave.ts',
+  'src/features/planning/hooks/useRecording.ts',
+  'src/features/planning/hooks/useScheduledEdits.ts',
+  'src/features/planning/hooks/useScheduling.ts',
+  'src/features/planning/hooks/useUnplan.ts',
+  'src/features/seedbed/hooks/useAdjustmentSave.ts',
+  'src/shared/navigation/WorkspaceNavigation.tsx',
+];
 
 // What a `finally` of a save guard does: it calls a state setter, clears a ref or reports the pending flag.
 const setsFlagBack = /\bset[A-Z]\w*\(|\.current = |[pP]ending\w*\(/;
@@ -68,7 +206,7 @@ const found = handMade();
 
 const shorter = 'A file that no longer does is deleted from the list.';
 
-test('only the listed files draw a button of their own', { todo: 'red: the list is not written yet (Stage 5)' }, () => {
+test('only the listed files draw a button of their own', () => {
   assert.deepEqual(
     found.rawButtons,
     rawButtons,
@@ -76,31 +214,23 @@ test('only the listed files draw a button of their own', { todo: 'red: the list 
   );
 });
 
-test(
-  'only the listed files draw a disclosure of their own',
-  { todo: 'red: the list is not written yet (Stage 5)' },
-  () => {
-    assert.deepEqual(
-      found.rawDisclosures,
-      rawDisclosures,
-      `A part that opens and closes is the kit's Disclosure. ${shorter}`,
-    );
-  },
-);
+test('only the listed files draw a disclosure of their own', () => {
+  assert.deepEqual(
+    found.rawDisclosures,
+    rawDisclosures,
+    `A part that opens and closes is the kit's Disclosure. ${shorter}`,
+  );
+});
 
-test(
-  'only the listed files put a status or alert role on a paragraph of their own',
-  { todo: 'red: the list is not written yet (Stage 5)' },
-  () => {
-    assert.deepEqual(
-      found.rawStatusLines,
-      rawStatusLines,
-      `A line that says what happens is the kit's StatusText, with \`alert\` for what went wrong. ${shorter}`,
-    );
-  },
-);
+test('only the listed files put a status or alert role on a paragraph of their own', () => {
+  assert.deepEqual(
+    found.rawStatusLines,
+    rawStatusLines,
+    `A line that says what happens is the kit's StatusText, with \`alert\` for what went wrong. ${shorter}`,
+  );
+});
 
-test('only the listed files give a field text of 14 px', { todo: 'red: the list is not written yet (Stage 5)' }, () => {
+test('only the listed files give a field text of 14 px', () => {
   assert.deepEqual(
     found.smallFields,
     smallFields,
@@ -108,7 +238,7 @@ test('only the listed files give a field text of 14 px', { todo: 'red: the list 
   );
 });
 
-test('only the listed files write a save guard by hand', { todo: 'red: the list is not written yet (Stage 5)' }, () => {
+test('only the listed files write a save guard by hand', () => {
   assert.deepEqual(
     found.handGuards,
     handGuards,
