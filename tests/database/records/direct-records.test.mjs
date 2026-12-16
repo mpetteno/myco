@@ -245,9 +245,7 @@ test('fill readings are independent, revision checked, idempotent and available 
   const lastReading = (await readings()).at(-1);
   const moved = await recordComposters(garden, [{ ...bin, xCm: 300, sideCm: 105 }]);
   await rejectsWith(fill(20, lastReading.id), '40001');
-  const afterMove = await fill(20, lastReading.id, id(), garden, moved);
-  const removed = await recordComposters(garden, []);
-  await rejectsWith(fill(40, afterMove.id, id(), garden, removed), '40001');
+  await fill(20, lastReading.id, id(), garden, moved);
   assert.equal((await readings()).length, 7);
 });
 
@@ -312,3 +310,24 @@ test('a first fill reading of 0% is saved, and a reading must change the level',
   await rejectsWith(read(0, first.id), '22023');
   assert.equal((await read(20, first.id)).percent, 20);
 });
+
+test(
+  'a fill reading for a composter missing from the record the user saw is refused as bad input',
+  { todo: 'red: a reading names a composter the user saw (Stage 4)' },
+  async () => {
+    const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+    const garden = await createGarden();
+    const seen = await recordComposters(garden, [bin]);
+    const removed = await recordComposters(garden, []);
+    const read = (composter, record) =>
+      one(
+        `select * from public.record_garden_composter_reading(p_garden_id => $1, p_composter_id => $2,
+            p_seen_record_id => $3, p_seen_record_version => $4, p_expected_reading_id => null, p_request_id => $5,
+            p_percent => 20, p_day => (now() at time zone 'UTC')::date, p_time_zone => 'UTC')`,
+        [garden, composter, record.id, record.version, id()],
+      );
+    await rejectsWith(read(bin.id, seen), '40001');
+    await rejectsWith(read(bin.id, removed), '22023');
+    await rejectsWith(read(id(), removed), '22023');
+  },
+);
