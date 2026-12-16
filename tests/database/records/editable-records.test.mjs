@@ -173,7 +173,7 @@ test('record corrections save a revision copy and preserve later records', async
   const saved = (await save(firstId, 1, correctionRequest, '2026-01-02', corrected, 'Corrected entry')).rows[0];
   assert.equal(saved.version, 2);
   assert.equal(saved.source_draft_version, old.source_draft_version);
-  assert.equal(saved.updated_by, owner);
+  assert.equal(saved.last_request_actor, owner);
   assert.deepEqual(saved.scene, corrected);
   await db.as();
   const audit = await one('select * from public.garden_record_revisions where record_id=$1', [firstId]);
@@ -301,7 +301,7 @@ test('shared editors can correct history, while outsiders, revoked editors, anon
   await db.as(editor);
   const edited = (await save(laterId, 1, crypto.randomUUID(), '2026-03-01', laterBefore.scene, 'Editor correction'))
     .rows[0];
-  assert.equal(edited.updated_by, editor);
+  assert.equal(edited.last_request_actor, editor);
   assert.equal(edited.actor_id, owner);
   await rejectsWith(db.query("update public.garden_records set title='Direct' where id=$1", [firstId]), '42501');
   await rejectsWith(db.query('delete from public.garden_record_revisions'), '42501');
@@ -356,7 +356,7 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await remove(first, 1, request, garden);
   const deleted = await record(first);
   assert.ok(deleted.deleted_at);
-  assert.equal(deleted.deleted_by, owner);
+  assert.equal(deleted.last_request_actor, owner);
   assert.equal(deleted.version, 2);
   await db.as();
   const audits = (await db.query('select * from public.garden_record_revisions where record_id=$1', [first])).rows;
@@ -403,7 +403,7 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await rejectsWith(remove(later, 1, crypto.randomUUID(), garden), '42501');
   await db.as(editor);
   await remove(later, 1, crypto.randomUUID(), garden);
-  assert.equal((await record(later)).deleted_by, editor);
+  assert.equal((await record(later)).last_request_actor, editor);
   await rejectsWith(db.query('update public.garden_records set deleted_at=null where id=$1', [later]), '42501');
   await db.as(owner);
   await db.query('select public.unshare_garden($1,$2)', [garden, editor]);

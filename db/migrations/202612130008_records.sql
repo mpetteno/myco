@@ -31,9 +31,7 @@ create table public.garden_records (
   actor_id uuid references auth.users(id) on delete set null,
   recorded_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default clock_timestamp(),
-  updated_by uuid references auth.users(id) on delete set null,
   deleted_at timestamptz,
-  deleted_by uuid references auth.users(id) on delete set null,
   last_request_id uuid,
   last_request_actor uuid references auth.users(id) on delete set null,
   last_request_hash text,
@@ -277,7 +275,7 @@ begin
     values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()));
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
-      updated_at = clock_timestamp(), updated_by = (select auth.uid()),
+      updated_at = clock_timestamp(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
   else
@@ -313,8 +311,8 @@ begin
   if existing.version <> p_record_version then raise exception 'Record changed' using errcode = '40001'; end if;
   insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by, action)
   values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()), 'deletion');
-  update public.garden_records set deleted_at = clock_timestamp(), deleted_by = (select auth.uid()),
-    version = version + 1, updated_at = clock_timestamp(), updated_by = (select auth.uid()),
+  update public.garden_records set deleted_at = clock_timestamp(),
+    version = version + 1, updated_at = clock_timestamp(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
   where id = existing.id;
 end;

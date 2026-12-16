@@ -56,7 +56,6 @@ create table public.garden_activities (
   -- For lists, which do not load the snapshot or the positions.
   completed_transplant_count integer generated always as (jsonb_array_length(completed_transplant_positions)) stored,
 
-  created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   last_request_id uuid not null,
@@ -530,11 +529,11 @@ begin
     insert into public.garden_activities (id,garden_id,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,
       work_recap,work_items,planned_snapshot,seedbed_plan,activity_changes,source_draft_id,source_draft_version,
       green_manure_sowing,green_manure_cut,green_manure_sowing_id,sowing_batch_id,
-      created_by,last_request_id,last_request_actor)
+      last_request_id,last_request_actor)
     values(new_id,garden.id,item_bed,bed->>'name',item_area,item_area_number,item_type,planned,btrim(item->>'title'),btrim(coalesce(item->>'notes','')),
       btrim(coalesce(item->>'workRecap','')),coalesce(item->'workItems','[]'),target,seedbed,changes,p_draft_id,p_version,
       is_green_manure_sowing,cut,sowing.id,sowing_batch,
-      (select auth.uid()),p_request_id,(select auth.uid()));
+      p_request_id,(select auth.uid()));
     ids := array_append(ids,new_id);
   end loop;
   return ids;

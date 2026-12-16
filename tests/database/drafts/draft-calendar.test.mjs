@@ -166,7 +166,7 @@ test('scheduling freezes the draft; later changes and deletion of the draft cann
   assert.equal(task.source_draft_version, 1);
   assert.deepEqual(task.work_items, checklist);
   assert.equal(task.work_recap, 'Work');
-  assert.equal(task.created_by, owner);
+  assert.equal(task.last_request_actor, owner);
   assert.deepEqual(await plan(draft, { request, info }), task);
   await rejectsWith(plan(draft, { request, info, title: 'Other' }), '22023');
   await save(draft.id, 1, { ...doc, name: 'Changed', beds: [{ ...bed, name: 'Changed herbs' }] });

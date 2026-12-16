@@ -101,9 +101,9 @@ begin
     raise exception 'No recorded sowing for this crop by the selected date' using errcode = 'P4501';
   end if;
   insert into public.garden_activities(id, garden_id, activity_type, planned_date, title, notes, status,
-    completed_date, completed_notes, created_by, last_request_id, last_request_actor, last_request_hash)
+    completed_date, completed_notes, last_request_id, last_request_actor, last_request_hash)
   values (p_request_id, garden.id, 'seedbed_' || p_kind, p_date, btrim(p_title), btrim(coalesce(p_notes, '')), 'completed',
-    p_date, btrim(coalesce(p_notes, '')), (select auth.uid()), p_request_id, (select auth.uid()), hash)
+    p_date, btrim(coalesce(p_notes, '')), p_request_id, (select auth.uid()), hash)
   returning * into activity;
   insert into public.garden_seedbed_events(id, garden_id, activity_id, event_date, kind, notes, changes)
   values (p_request_id, garden.id, activity.id, p_date, p_kind, btrim(coalesce(p_notes, '')),

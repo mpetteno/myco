@@ -16,7 +16,6 @@ create table public.garden_notes (
   version bigint not null default 1 check (version > 0),
   author_id uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
   last_request_id uuid not null,
   last_request_actor uuid references auth.users(id) on delete set null,
   last_request_hash text not null,
@@ -153,7 +152,7 @@ begin
   else
     update public.garden_notes set target_kind = p_target_kind, target_id = p_target_id, bed_id = p_bed_id,
       target_label = p_target_label, observed_on = p_observed_on, body = btrim(p_body), category = p_category,
-      photo_path = p_photo_path, version = version + 1, updated_at = now(), last_request_id = p_request_id,
+      photo_path = p_photo_path, version = version + 1, last_request_id = p_request_id,
       last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = p_id returning * into note;
   end if;
