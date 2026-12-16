@@ -375,9 +375,7 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   const mountWorkspace = async () => {
     await act(async () => root.unmount());
     setRoot(createRoot(document.getElementById('root')));
-    await act(async () =>
-      root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-    );
+    await act(async () => root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace))));
   };
   await mountWorkspace();
   await editDraft();
@@ -402,9 +400,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   f().gardens = [garden];
   f().currentGarden = garden;
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () =>
-    root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-  );
+  await act(async () => root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace))));
   assert.equal(selectedPage(), 'inspect');
   assert.equal(canvasProps('garden').mode.readOnly, true);
   await switchPage('drafts');

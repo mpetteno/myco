@@ -41,7 +41,6 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
           <>
             <ThemeToggle />
             <WorkspaceNav
-              user={menu.user}
               phoneMenu
               onChooseGardens={menu.onChooseGardens}
               onOpenCalendar={menu.onOpenCalendar}

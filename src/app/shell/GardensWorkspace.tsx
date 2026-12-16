@@ -7,7 +7,7 @@ import { GardenTimelinePage } from '@/features/garden-workspace/components/Garde
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
-import type { AppUser } from '@/shared/account/appUser';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -38,13 +38,14 @@ type NoGardenStatusProps = {
   onCreate: () => void;
 };
 
-export function GardensWorkspace({ user }: { user: AppUser }) {
+export function GardensWorkspace() {
   const { t } = useI18n();
-  const store = useGardens(user.id);
+  const userId = useSignedInUser().id;
+  const store = useGardens(userId);
   const phone = usePhoneLayout();
   const settled = !store.loading && !store.error;
   const { destination, previous, catalogueVisited, picking, setPicking, navigate, back, restart } =
-    useWorkspaceDestination(user.id, { hasActive: !!store.active, settled });
+    useWorkspaceDestination(userId, { hasActive: !!store.active, settled });
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [changing, setChanging] = useState(false);
@@ -67,12 +68,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
     setCreatingGarden(false);
   }
   return (
-    <WorkspaceNavigation
-      destination={destination}
-      onNavigate={navigate}
-      user={user}
-      calendarAvailable={!!store.active && settled}
-    >
+    <WorkspaceNavigation destination={destination} onNavigate={navigate} calendarAvailable={!!store.active && settled}>
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <FieldScope prefix={catalogueOpen ? 'hidden-gardens-' : ''}>
         <div data-workspace-screen="gardens" hidden={catalogueOpen} inert={catalogueOpen}>
@@ -80,7 +76,6 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
             {store.active && settled ? (
               <GardenTimelinePage
                 key={`${store.active.id}:${store.editorVersion}`}
-                user={user}
                 garden={store.active}
                 onEditorContextChange={setEditorContext}
                 onSaved={store.remember}
@@ -130,7 +125,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                 <GardensPicker
                   gardens={store.gardens}
                   currentId={store.active?.id}
-                  userId={user.id}
+                  userId={userId}
                   onRefresh={store.refresh}
                   onPendingChange={setChanging}
                   creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
@@ -150,7 +145,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>
         <div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
-          {catalogueVisited && <CatalogueContent userId={user.id} backLabel={backLabel} onBack={back} />}
+          {catalogueVisited && <CatalogueContent userId={userId} backLabel={backLabel} onBack={back} />}
         </div>
       </FieldScope>
     </WorkspaceNavigation>

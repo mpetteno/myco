@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { authErrorMessage } from '@/features/account/api/authErrors';
-import type { AppUser } from '@/shared/account/appUser';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { Button } from '@/shared/ui/Button';
@@ -12,13 +12,12 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { useAuthService } from './AuthServiceProvider';
 import { useUserLanguage } from './UserLanguageProvider';
 
-type AccountPanelProps = { user: AppUser; beforeSignOut?: () => Promise<string | null> };
-
-export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
+export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<string | null> }) {
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
   const { t } = useI18n();
   const auth = useAuthService();
+  const user = useSignedInUser();
   const language = useUserLanguage();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

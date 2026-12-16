@@ -1,7 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -16,13 +15,11 @@ export function WorkspaceNavigation({
   destination,
   onNavigate,
   children,
-  user,
   calendarAvailable = false,
 }: {
   destination: Destination;
   onNavigate: (next: Destination) => void;
   children: ReactNode;
-  user?: AppUser;
   calendarAvailable?: boolean;
 }) {
   // The React Compiler cannot compile this: a `try` with `finally` and a `try` without `catch`.
@@ -118,7 +115,6 @@ export function WorkspaceNavigation({
         request,
         register: guards.register,
         suspended: !!intent,
-        user,
         registerBeforeSignOut,
         beforeSignOut,
       }}

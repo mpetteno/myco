@@ -7,6 +7,7 @@
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { storageError } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 
@@ -61,13 +62,15 @@ export type WorkspaceScreen = Workspace &
 /** The workspace of one garden. */
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const phone = usePhoneLayout();
-  const view = useWorkspaceView(props.user.id, props.garden.id);
+  const userId = useSignedInUser().id;
+  const view = useWorkspaceView(userId, props.garden.id);
   const actual = useActualState(props.garden);
   const work = useWorkspaceWork(props.active !== false);
   const requests = useWorkspaceRequests(props.garden.id);
   const dialogs = useWorkspaceDialogs();
   const state: WorkspaceState = {
     props,
+    userId,
     ...useWorkspaceNotes(),
     ...view,
     ...usePhoneWorkspace(phone, view.initialView),
@@ -105,7 +108,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
 
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,
-    userId: props.user.id,
+    userId,
     onSaved: (value) => {
       ws.setMetadata(value);
       props.onSaved(value);
@@ -128,7 +131,6 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   };
 
   const workspacePage: WorkspaceScreen['workspacePage'] = {
-    user: props.user,
     phone,
     page: ws.page,
     gardenView: ws.gardenView,

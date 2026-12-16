@@ -18,10 +18,8 @@ import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { AppUser } from '@/shared/account/appUser';
 
 export type WorkspaceProps = GardenEditorActions & {
-  user: AppUser;
   garden: SavedGarden;
   /** False while another screen covers the workspace. */
   active?: boolean;
@@ -244,7 +242,11 @@ export type WorkspaceHistory = {
 };
 
 /** The props, the state and the requests of the workspace. */
-export type WorkspaceState = { props: WorkspaceProps } & WorkspaceNotes &
+export type WorkspaceState = {
+  props: WorkspaceProps;
+  /** The signed-in user's id, read from the session. */
+  userId: string;
+} & WorkspaceNotes &
   WorkspacePhone &
   WorkspaceView &
   WorkspaceActual &

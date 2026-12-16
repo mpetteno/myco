@@ -23,7 +23,7 @@ export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
           <GardenDraftPage
             active={draftVisible && props.active !== false}
             chooserOpen={chooserOpen}
-            userId={props.user.id}
+            userId={screen.userId}
             header={<WorkspacePageHeader draftPicker />}
             list={{
               drafts: screen.drafts,

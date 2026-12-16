@@ -266,10 +266,9 @@ test('global Account checks protect an invalid bed draft and wait for the garden
     root.render(
       createElement(
         WorkspaceNavigation,
-        { destination: 'gardens', user: { id: 'owner-a' }, onNavigate() {} },
+        { destination: 'gardens', onNavigate() {} },
         createElement(Probe),
         createElement(GardenPage, {
-          user: { id: 'owner-a' },
           garden,
           pickerOpen: false,
           actions: {

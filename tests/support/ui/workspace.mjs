@@ -10,6 +10,7 @@ import { after } from 'node:test';
 
 import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
+import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { workspaceFixture } from '../stand-ins/fixtureBuilders.ts';
 import {
@@ -38,9 +39,19 @@ export const {
   shiftDay,
   latestRecorded,
   WorkspaceShell,
+  AuthServiceProvider,
+  SessionProvider,
 } = await loadEditor();
 
-export const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell });
+/** Every test of the workspace is signed in as owner-a. */
+export const createRoot = shellRoot({
+  createRoot: createReactRoot,
+  createElement: h,
+  WorkspaceShell,
+  AuthServiceProvider,
+  SessionProvider,
+  session: signedIn(account('owner-a')),
+});
 
 after(cleanupEditor);
 
@@ -308,9 +319,7 @@ export async function open(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
   globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () =>
-    root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-  );
+  await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace))));
   for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
   assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
 }
@@ -330,9 +339,8 @@ export async function openPageAlone(options = {}) {
         { locale: options.locale ?? 'en' },
         h(
           WorkspaceNavigation,
-          { destination: 'gardens', onNavigate: () => {}, user: { id: 'owner-a' } },
+          { destination: 'gardens', onNavigate: () => {} },
           h(GardenTimelinePage, {
-            user: { id: 'owner-a' },
             garden: shown,
             onSaved: (value) => {
               f().metadata = value;

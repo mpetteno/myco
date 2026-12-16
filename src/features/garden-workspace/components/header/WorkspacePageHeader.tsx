@@ -27,7 +27,6 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
   const { t, locale } = useI18n();
   const workspace = useWorkspacePage();
   const {
-    user,
     phone,
     page,
     gardenView,
@@ -68,12 +67,7 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
           actions={
             <>
               <ThemeToggle />
-              <WorkspaceNav
-                user={user}
-                phoneMenu
-                onChooseGardens={chooseGardens}
-                onOpenCalendar={openCalendarFromMenu}
-              />
+              <WorkspaceNav phoneMenu onChooseGardens={chooseGardens} onOpenCalendar={openCalendarFromMenu} />
             </>
           }
         />
@@ -124,7 +118,7 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
           notesDisabled: !workLoaded || workError || reading || acting,
           actions: context.actions,
         }}
-        menu={{ user, onChooseGardens: chooseGardens, onOpenCalendar: openCalendarFromMenu }}
+        menu={{ onChooseGardens: chooseGardens, onOpenCalendar: openCalendarFromMenu }}
         busy={busy || context.disabled}
       />
       {phone && feedback}

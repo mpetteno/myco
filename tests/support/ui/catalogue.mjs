@@ -11,6 +11,7 @@ import { resolve, join } from 'node:path';
 import { after } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../loader.mjs';
+import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { catalogueFixture } from '../stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../stand-ins/plugin.mjs';
@@ -74,7 +75,15 @@ export const CataloguePage = (props) =>
     createElement(built.CatalogueContent, props),
   );
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell: built.WorkspaceShell });
+// Every test of the catalogue is signed in as admin.
+const createRoot = shellRoot({
+  createRoot: createReactRoot,
+  createElement,
+  WorkspaceShell: built.WorkspaceShell,
+  AuthServiceProvider: built.AuthServiceProvider,
+  SessionProvider: built.SessionProvider,
+  session: signedIn(account('admin')),
+});
 
 after(cleanupModules);
 

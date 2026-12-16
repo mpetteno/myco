@@ -12,7 +12,6 @@ import { GardenEditor } from '@/features/layout-editor/garden/components/GardenE
 import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
-import type { AppUser } from '@/shared/account/appUser';
 import { storageError } from '@/shared/errors/gardenErrors';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
@@ -22,7 +21,7 @@ import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { fixture } from './stand-ins/fixture';
 
 // Like the workspace's header, a new focus key moves the focus to the heading.
-function PlainHeader({ user, context }: { user: AppUser; context: EditorHeaderContext }) {
+function PlainHeader({ context }: { context: EditorHeaderContext }) {
   const { title, subtitle, status, back, backLabel, disabled, actions, focusKey } = context;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -46,21 +45,19 @@ function PlainHeader({ user, context }: { user: AppUser; context: EditorHeaderCo
       )}
       {actions}
       <ThemeToggle />
-      <WorkspaceNav user={user} />
+      <WorkspaceNav />
     </header>
   );
 }
 
-const plainHeader =
-  (user: AppUser): EditorHeaderRenderer =>
-  (context) => <PlainHeader user={user} context={context} />;
+const plainHeader: EditorHeaderRenderer = (context) => <PlainHeader context={context} />;
 
 export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
   const navigation = useWorkspaceNavigation();
   const bridge = useRef<HistoryDraftBridge>(null);
   const [session] = useState<GardenSession>(() => ({
     bridge,
-    renderHeader: plainHeader(props.user),
+    renderHeader: plainHeader,
     save: async (current, document) => {
       const data = fixture();
       if (!data.saves) data.saves = [];
@@ -75,7 +72,7 @@ export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
   const editor = <GardenEditor {...props} session={session} />;
   if (navigation) return editor;
   return (
-    <WorkspaceNavigation destination="gardens" onNavigate={() => {}} user={props.user}>
+    <WorkspaceNavigation destination="gardens" onNavigate={() => {}}>
       {editor}
     </WorkspaceNavigation>
   );

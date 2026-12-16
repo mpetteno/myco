@@ -8,7 +8,7 @@ type Props = { editor: GardenEditorModel; bed: Bed; feedback: ReactNode };
 
 /** The garden editor with one bed open in the bed editor. */
 export function GardenBedEditor({ editor, bed, feedback }: Props) {
-  const { session, persistence, layout, view, handlers, user, garden, active } = editor;
+  const { session, persistence, layout, view, handlers, userId, garden, active } = editor;
   const { advice, draftHistory } = session;
   return (
     <BedPage
@@ -16,7 +16,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       bed={bed}
       garden={{
         gardenId: garden.id,
-        userId: user.id,
+        userId,
         getCurrent: () => ({ ...persistence.getCurrent(), location: garden.location }),
         status: persistence.status,
         areaClipboard: editor.areaClipboard,

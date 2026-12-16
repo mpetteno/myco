@@ -15,7 +15,6 @@ import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClip
 import type { GardenCanvasState } from '@/features/layout-editor/garden/hooks/useGardenCanvasState';
 import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
-import type { AppUser } from '@/shared/account/appUser';
 
 import type { GardenEditorActions } from './gardenEditorActions';
 import type { GardenPanel } from './gardenPanel';
@@ -26,7 +25,8 @@ export type GardenEditorInput = {
   readonly session: GardenSession;
   readonly active: boolean;
   readonly renderHeader: EditorHeaderRenderer;
-  readonly user: AppUser;
+  /** The signed-in user's id, read from the session. */
+  readonly userId: string;
   readonly garden: SavedGarden;
   readonly pickerOpen: boolean;
   readonly actions: GardenEditorActions;

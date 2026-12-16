@@ -6,7 +6,6 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
-import type { AppUser } from '@/shared/account/appUser';
 import { useLatest } from '@/shared/hooks/useLatest';
 
 import type { LeaveGuard } from './leaveGuards';
@@ -21,7 +20,6 @@ export type Navigation = {
   request: (action: () => void) => void;
   register: (guard: LeaveGuard) => () => void;
   suspended: boolean;
-  user?: AppUser;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
   beforeSignOut: () => Promise<string | null>;
 };

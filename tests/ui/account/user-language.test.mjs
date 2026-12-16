@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { signedIn } from '../../support/session.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import {
   act,
@@ -73,24 +74,29 @@ function Editor() {
   );
 }
 
+// As App.tsx does: the language provider starts again for another account.
+function SignedIn({ menu }) {
+  const { user } = m.useSession();
+  return h(
+    m.UserLanguageProvider,
+    { key: user.id },
+    h(
+      m.WorkspaceNavigation,
+      { destination: 'gardens', onNavigate: () => {} },
+      menu ? h(m.WorkspaceNav) : h(m.AccountPanel),
+      h(Editor),
+    ),
+  );
+}
+
+// The account service is the real one over the fixture's client. The session is the test's own,
+// so that a test can report another account or a changed one with `renderUser`.
 async function render(current = fixture.user, menu = false) {
   if (!root) setRoot(createRoot(document.getElementById('root')));
-  renderUser = (account = current) => {
-    const value = m.toAppUser(account);
-    root.render(
-      h(
-        m.UserLanguageProvider,
-        { key: value.id, user: value },
-        h(
-          m.WorkspaceNavigation,
-          { destination: 'gardens', onNavigate: () => {}, user: value },
-          menu ? h(m.WorkspaceNav) : h(m.AccountPanel, { user: value }),
-          h(Editor),
-        ),
-      ),
-    );
-  };
-  await act(async () => renderUser());
+  const session = signedIn(m.toAppUser(current));
+  renderUser = (account) => session.show(m.toAppUser(account));
+  const screen = h(m.SessionProvider, { store: session }, h(SignedIn, { menu }));
+  await act(async () => root.render(h(m.AuthServiceProvider, null, screen)));
 }
 
 const button = (label) =>

@@ -332,7 +332,9 @@ lists what breaks them.
 7. **What lives outside React is read with `useSyncExternalStore`.** The
    session, a media query, the network, a save queue: one module with
    `subscribe` and `getSnapshot`, shared by every reader. No effect copies it
-   into state.
+   into state. The session is the model (`shared/account/sessionStore.ts`):
+   a component reads the signed-in user with `useSignedInUser()` and does not
+   take it as a prop.
 8. **Interface state stays as low as it can.** For one component, `useState`.
    For values that change together, or that several handlers change, one
    reducer with named events: a pure function, tested without rendering. Move

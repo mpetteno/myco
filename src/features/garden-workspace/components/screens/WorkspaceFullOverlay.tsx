@@ -36,7 +36,7 @@ export function WorkspaceFullOverlay({ screen, form }: Props) {
           actions={
             <>
               <ThemeToggle />
-              <WorkspaceNav user={screen.props.user} />
+              <WorkspaceNav />
             </>
           }
         />

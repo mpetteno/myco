@@ -14,10 +14,8 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
-import type { AppUser } from '@/shared/account/appUser';
 
 export type WorkspacePage = {
-  user: AppUser;
   phone: boolean;
   page: GardenWorkspacePage;
   gardenView: GardenWorkspaceView;

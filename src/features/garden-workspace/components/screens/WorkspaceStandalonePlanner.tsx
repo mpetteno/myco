@@ -43,11 +43,7 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
             actions={
               <>
                 <ThemeToggle />
-                <WorkspaceNav
-                  user={screen.props.user}
-                  onOpenCalendar={screen.openCalendarFromMenu}
-                  calendarDisabled={screen.busy}
-                />
+                <WorkspaceNav onOpenCalendar={screen.openCalendarFromMenu} calendarDisabled={screen.busy} />
               </>
             }
             heading={{ ref: screen.plannerHeading }}

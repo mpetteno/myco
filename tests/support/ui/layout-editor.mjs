@@ -12,6 +12,7 @@ import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { straw, chips } from '../fixtures/mulch.mjs';
 import { patternArea } from '../fixtures/patterns.mjs';
 import { bed, snapshot } from '../fixtures/planting.mjs';
+import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
 import { act, createElement, createRoot as createReactRoot, disclosureNote, root, setRoot } from './dom.mjs';
@@ -35,9 +36,20 @@ export const {
   WorkspaceNavigation,
   useWorkspaceNavigation,
   WorkspaceShell,
+  AuthServiceProvider,
+  SessionProvider,
 } = await loadEditor();
 
-export const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
+/** Every test of the editor is signed in as owner-a. */
+export const createRoot = shellRoot({
+  createRoot: createReactRoot,
+  createElement,
+  WorkspaceShell,
+  AuthServiceProvider,
+  SessionProvider,
+  session: signedIn(account('owner-a')),
+});
+
 export let renderEditorLocale, currentTranslations;
 
 function TranslationCapture() {
@@ -156,7 +168,6 @@ export async function openBed(currentBed = bed, options = {}) {
   prepare?.(globalThis.__fixture);
   setRoot(createRoot(document.getElementById('root')));
   const editorPage = createElement(GardenPage, {
-    user: { id: 'owner-a' },
     garden: {
       id: 'garden-a',
       ownerId: 'owner-a',

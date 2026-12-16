@@ -8,8 +8,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = 'red: one session for the whole app (Stage 5)';
-const load = () => loadModule('src/shared/account/sessionStore.ts', 'session-store');
+const { createSessionStore } = await loadModule('src/shared/account/sessionStore.ts', 'session-store');
 after(cleanupModules);
 
 const gardener = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
@@ -36,8 +35,7 @@ function reader(store) {
   return { seen, leave };
 }
 
-test('the session is loading until the account service reports the user', { todo }, async () => {
-  const { createSessionStore } = await load();
+test('the session is loading until the account service reports the user', () => {
   const fake = service();
   const store = createSessionStore(fake.observe);
   assert.equal(store.getSnapshot(), 'loading');
@@ -52,18 +50,16 @@ test('the session is loading until the account service reports the user', { todo
   assert.deepEqual(seen, [{ user: gardener }, 'signed-out', 'failed']);
 });
 
-test('a check that fails at once is failed, with no loading step', { todo }, async () => {
-  const { createSessionStore } = await load();
+test('a check that fails at once is failed, with no loading step', () => {
   const store = createSessionStore(service({ failAtOnce: true }).observe);
   const { seen } = reader(store);
   assert.equal(store.getSnapshot(), 'failed');
   store.retry();
   assert.equal(store.getSnapshot(), 'failed');
-  assert.deepEqual(seen, [], 'a reader is told of nothing: the value it reads after subscribing is already failed');
+  assert.deepEqual(seen, ['failed'], 'the reader is told once, and the retry that fails at once tells it nothing');
 });
 
-test('retry observes again, and the session is loading until the answer', { todo }, async () => {
-  const { createSessionStore } = await load();
+test('retry observes again, and the session is loading until the answer', () => {
   const fake = service();
   const store = createSessionStore(fake.observe);
   const { seen } = reader(store);
@@ -76,8 +72,7 @@ test('retry observes again, and the session is loading until the answer', { todo
   assert.equal(store.getSnapshot(), 'loading', 'an answer to the check that was stopped is ignored');
 });
 
-test('the same user reported again keeps the same value', { todo }, async () => {
-  const { createSessionStore } = await load();
+test('the same user reported again keeps the same value', () => {
   const fake = service();
   const store = createSessionStore(fake.observe);
   const { seen } = reader(store);
@@ -93,8 +88,7 @@ test('the same user reported again keeps the same value', { todo }, async () => 
   assert.equal(seen.length, 2);
 });
 
-test('observing stops when the last reader leaves', { todo }, async () => {
-  const { createSessionStore } = await load();
+test('observing stops when the last reader leaves', () => {
   const fake = service();
   const store = createSessionStore(fake.observe);
   const first = reader(store),

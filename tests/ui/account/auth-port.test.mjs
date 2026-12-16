@@ -66,12 +66,11 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
 }
 
 function Probe() {
-  const auth = m.useAuthSession();
-  if (auth.loading) return h('p', null, 'loading');
-  if (auth.session?.user.mustChangePassword) return h(m.PasswordChangeScreen, { email: auth.session.user.email });
-  return auth.session
-    ? h('div', null, h('p', { id: 'who' }, auth.session.user.email), h(m.AccountPanel, { user: auth.session.user }))
-    : h(m.AuthScreen);
+  const session = m.useSession();
+  if (session === 'loading') return h('p', null, 'loading');
+  if (session === 'signed-out' || session === 'failed') return h(m.AuthScreen);
+  if (session.user.mustChangePassword) return h(m.PasswordChangeScreen, { email: session.user.email });
+  return h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel));
 }
 
 async function render(fake) {

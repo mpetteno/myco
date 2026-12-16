@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { AppUser } from '@/shared/account/appUser';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
@@ -19,10 +19,11 @@ const Context = createContext<LanguagePreference | null>(null);
 export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
 
 /** Keep the authenticated workspace mounted across preference/auth metadata updates. */
-export function UserLanguageProvider({ user, children }: { user: AppUser; children: ReactNode }) {
+export function UserLanguageProvider({ children }: { children: ReactNode }) {
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
   const auth = useAuthService();
+  const user = useSignedInUser();
   const stored = user.language;
   const [preference, setPreference] = useState<InterfaceLanguage>(stored);
   const [pending, setPending] = useState(false),

@@ -22,7 +22,6 @@ export function WorkspaceFullCalendar({ screen, form }: Props) {
         className="min-h-0 flex-1 [--editor-height:100%]"
       >
         <CalendarPage
-          user={props.user}
           garden={screen.actualGarden}
           active={shown && props.active !== false}
           backLabel={props.fullCalendar.backLabel}

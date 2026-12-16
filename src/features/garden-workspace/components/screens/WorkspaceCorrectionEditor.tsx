@@ -45,7 +45,6 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
       garden={{ ...screen.metadata, ...correction.event.document, version: 1 }}
       session={session}
       active={props.active !== false && screen.page === 'drafts' && !screen.editorHidden}
-      user={props.user}
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.correctionSaved,

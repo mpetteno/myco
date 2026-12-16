@@ -102,8 +102,8 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const standalonePlanner = action?.kind === 'plan' && !!draft && (action.surface !== 'full' || fullOpen);
   useLayoutEffect(() => {
     if (page === 'drafts' && restoreDraftId) return;
-    writeGardenView(props.user.id, props.garden.id, { page, view: gardenView, draftId: openDraftId, phoneMap });
-  }, [props.user.id, props.garden.id, page, gardenView, openDraftId, phoneMap, restoreDraftId]);
+    writeGardenView(ws.userId, props.garden.id, { page, view: gardenView, draftId: openDraftId, phoneMap });
+  }, [ws.userId, props.garden.id, page, gardenView, openDraftId, phoneMap, restoreDraftId]);
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);

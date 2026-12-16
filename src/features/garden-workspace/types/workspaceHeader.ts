@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
-import type { AppUser } from '@/shared/account/appUser';
 
 export type EditorHeaderContext = {
   title?: string;
@@ -65,9 +64,8 @@ export type HeaderTools = {
   readonly actions?: ReactNode;
 };
 
-/** The app menu: its user, and where its garden and calendar entries go. */
+/** The app menu: where its garden and calendar entries go. */
 export type HeaderMenu = {
-  readonly user: AppUser;
   readonly onChooseGardens?: () => void;
   readonly onOpenCalendar: () => void;
 };

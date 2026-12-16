@@ -26,3 +26,5 @@ export { dayInMonth, shiftDay, latestRecorded } from '@/domain/activities/garden
 
 export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
+export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
+export { SessionProvider } from '@/shared/account/SessionProvider';

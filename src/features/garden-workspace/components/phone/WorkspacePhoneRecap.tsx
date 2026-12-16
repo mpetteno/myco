@@ -12,7 +12,6 @@ export function WorkspacePhoneRecap({ screen }: Props) {
   return (
     <PhoneGardenWorkspace
       display={{ visible: screen.phoneVisible, active: props.active !== false }}
-      user={props.user}
       place={{
         garden: screen.actualGarden,
         name: screen.metadata.name,

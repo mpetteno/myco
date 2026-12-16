@@ -7,4 +7,5 @@ export { useUndoState } from '@/shared/hooks/useUndoState';
 export { parseInterfaceLanguage } from '@/shared/i18n/userLanguage';
 export { supabaseAuth, toAppUser } from '@/features/account/api/authRepository';
 export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
+export { SessionProvider, useSession } from '@/shared/account/SessionProvider';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

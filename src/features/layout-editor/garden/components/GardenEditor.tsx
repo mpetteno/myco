@@ -4,7 +4,7 @@ import { useGardenEditor } from '@/features/layout-editor/garden/hooks/useGarden
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import type { AppUser } from '@/shared/account/appUser';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 
 import { GardenBedEditor } from './GardenBedEditor';
@@ -17,18 +17,17 @@ import { GardenToolbar } from './GardenToolbar';
 export type GardenEditorProps = {
   session: GardenSession;
   active?: boolean;
-  user: AppUser;
   garden: SavedGarden;
   pickerOpen: boolean;
   actions: GardenEditorActions;
 };
 
-export function GardenEditor({ session, active = true, user, garden, pickerOpen, actions }: GardenEditorProps) {
+export function GardenEditor({ session, active = true, garden, pickerOpen, actions }: GardenEditorProps) {
   const editor = useGardenEditor({
     session,
     renderHeader: session.renderHeader,
     active,
-    user,
+    userId: useSignedInUser().id,
     garden,
     pickerOpen,
     actions,

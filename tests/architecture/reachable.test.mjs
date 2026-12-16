@@ -118,7 +118,6 @@ const testSeams = [
   'src/domain/layout/rowPattern.ts IN_ROW_SEQUENCES',
   'src/domain/seedbed/seedbed.ts MAX_CROP_KEY_LENGTH',
   'src/features/account/api/authRepository.ts toAppUser',
-  'src/features/account/components/AuthServiceProvider.tsx AuthServiceProvider',
   'src/features/catalogue/products/api/groundRepository.ts loadGroundCatalogue',
   'src/features/composters/api/composterRepository.ts endOfInspectionDay',
   'src/features/layout-editor/mulch/utils/mulchRendering.ts mulchColor',

@@ -108,18 +108,17 @@ test('an account that must change its password sees only the password screen', a
   assert.equal(document.getElementById('auth-email'), null);
 });
 
-test(
-  'a signed-in session gives the menu its Account entry, with no user handed down',
-  { todo: 'red: one session for the whole app (Stage 5)' },
-  async () => {
-    const fake = service();
-    if (!root) setRoot(createRoot(document.getElementById('root')));
-    const menu = h(m.AuthServiceProvider, { service: fake }, h(m.WorkspaceNav));
-    await act(async () => root.render(h(m.I18nProvider, { locale: 'en' }, menu)));
-    const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
-    await act(async () => fake.observers[0].onSession({ user }));
-    await act(async () => document.querySelector('button[aria-haspopup="dialog"]').click());
-    const entries = [...document.querySelectorAll('nav button')].map((item) => item.textContent.trim());
-    assert.deepEqual(entries, ['Account']);
-  },
-);
+test('a signed-in session gives the menu its Account entry, with no user handed down', async () => {
+  const fake = service();
+  if (!root) setRoot(createRoot(document.getElementById('root')));
+  const menu = h(m.AuthServiceProvider, { service: fake }, h(m.WorkspaceNav));
+  await act(async () => root.render(h(m.I18nProvider, { locale: 'en' }, menu)));
+  const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
+  const menuButton = () => document.querySelector('button[aria-haspopup="dialog"]');
+  await act(async () => fake.observers[0].onSession({ user: { ...user, mustChangePassword: true } }));
+  assert.equal(menuButton(), null, 'no Account before the password is changed');
+  await act(async () => fake.observers[0].onSession({ user }));
+  await act(async () => menuButton().click());
+  const entries = [...document.querySelectorAll('nav button')].map((item) => item.textContent.trim());
+  assert.deepEqual(entries, ['Account']);
+});

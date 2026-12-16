@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
 import { GrowingCalendar } from '@/features/catalogue/reference/components/GrowingCalendar';
-import type { AppUser } from '@/shared/account/appUser';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
@@ -22,14 +22,12 @@ import { WorkCalendar } from './WorkCalendar';
 type CalendarView = 'work' | 'seasonal';
 
 export function CalendarPage({
-  user,
   garden,
   backLabel,
   onBack,
   active,
   timeline,
 }: {
-  user: AppUser;
   garden: SavedGarden;
   backLabel: string;
   onBack: () => void;
@@ -41,7 +39,8 @@ export function CalendarPage({
   const [view, setView] = useState<CalendarView>('work'),
     [seasonalVisited, setSeasonalVisited] = useState(false);
   const [syncGardenId, setSyncGardenId] = useState<string>();
-  const owner = garden.ownerId === user.id;
+  const userId = useSignedInUser().id;
+  const owner = garden.ownerId === userId;
   const [planRequest, setPlanRequest] = useState<{ title: string; revision: number }>();
   const { back: detailBack, register } = usePageBackRegistry();
   function changeView(next: CalendarView) {
@@ -103,7 +102,7 @@ export function CalendarPage({
                 <div hidden={view !== 'work'} inert={view !== 'work'}>
                   <WorkCalendar
                     garden={garden}
-                    userId={user.id}
+                    userId={userId}
                     planRequest={planRequest}
                     visible={active && !covered && view === 'work'}
                     onOpenSync={owner ? () => setSyncGardenId(garden.id) : undefined}
@@ -120,7 +119,7 @@ export function CalendarPage({
                   >
                     {seasonalVisited && (
                       <GrowingCalendar
-                        userId={user.id}
+                        userId={userId}
                         garden={garden}
                         onPlan={(title) => {
                           setView('work');

@@ -35,6 +35,14 @@ update and the password change. Components read it with `useAuthService()` and r
 `authRepository.ts` is the implementation and the only code that maps Supabase
 accounts and their `ui_language` metadata. `AuthServiceProvider` supplies a
 different implementation, as `tests/ui/account/auth-port.test.mjs` does with a fake.
+
+The session is one store, built by `AuthServiceProvider` from the port's
+session observation (`src/shared/account/sessionStore.ts`). Its value is
+`'loading'`, `'failed'`, `'signed-out'` or `{ user }`. `App.tsx` chooses the
+first screen from it with `useSession()`, and a screen behind the sign-in reads
+the account with `useSignedInUser()` (`src/shared/account/SessionProvider.tsx`).
+The user is never passed down as a prop. A UI test that mounts a screen without
+the account service signs in through `tests/support/session.mjs`.
 See [backend boundary](architecture.md#backend-boundary).
 
 An account whose metadata has `must_change_password: true` sees **Choose a new
