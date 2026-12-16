@@ -6,6 +6,9 @@
  * The loader also compiles components with the React Compiler, as vite.config.ts does,
  * so a test runs the code the app ships. It keeps each compiled file, and reads it back
  * only while the file's text and the compiler are the same.
+ *
+ * The query library is left out of every built module, so the store of loaded data a
+ * harness provides is of the same copy as the hooks that read it.
  */
 
 import assert from 'node:assert/strict';
@@ -105,3 +108,18 @@ test('a function the React Compiler cannot compile stops the build', async () =>
     /finally/,
   );
 });
+
+test(
+  'the query library is left out of every built module, whatever the test lists',
+  { todo: 'red: TanStack Query, with one reload policy (Stage 5)' },
+  async () => {
+    const folder = join(moduleDirectory, 'queries');
+    mkdirSync(folder, { recursive: true });
+    const file = join(folder, 'entry.ts');
+    writeFileSync(file, "export { useQuery } from '@tanstack/react-query';");
+    for (const external of [undefined, ['react', 'react-dom', 'react/jsx-runtime']]) {
+      const built = readFileSync(await buildModule(file, `queries-${external?.length ?? 0}`, { external }), 'utf8');
+      assert.match(built, /from "@tanstack\/react-query"/, 'A built module carries its own copy of the query library.');
+    }
+  },
+);

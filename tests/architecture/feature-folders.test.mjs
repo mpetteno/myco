@@ -85,3 +85,24 @@ test('the check finds files outside a type folder or in the wrong one', () => {
     ],
   );
 });
+
+test(
+  'the queries of an area sit in its api folder, in queries.ts',
+  { todo: 'red: TanStack Query, with one reload policy (Stage 5)' },
+  () => {
+    const files = {
+      'src/features/a/api/queries.ts': 'export const aKey = [];',
+      'src/features/a/api/aQueries.ts': 'export const aKey = [];',
+      'src/features/a/hooks/queries.ts': 'export const aKey = [];',
+      'src/features/a/utils/queries.ts': 'export const aKey = [];',
+    };
+    assert.deepEqual(
+      misplacedFeatureFiles(Object.keys(files), (path) => files[path]),
+      [
+        'src/features/a/api/aQueries.ts: api holds repositories, error translators and queries.ts',
+        'src/features/a/hooks/queries.ts: the queries of an area belong in api',
+        'src/features/a/utils/queries.ts: the queries of an area belong in api',
+      ],
+    );
+  },
+);
