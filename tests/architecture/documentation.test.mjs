@@ -138,6 +138,35 @@ test('compatibility code says when it can be removed', () => {
   );
 });
 
+test(
+  'a lint rule is switched off only with a reason',
+  { todo: 'red: a kept cast or ! says why, in its switch-off comment (Stage 5)' },
+  async () => {
+    const { switchOffsWithoutReason } = await import('./documentation.test.mjs');
+    const files = {
+      'src/domain/layout/bed.ts': [
+        '// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the row was checked on read',
+        'const bed = row as Bed;',
+        '// oxlint-disable-next-line typescript/no-non-null-assertion',
+        'const first = beds[0]!;',
+        'const last = beds.at(-1)!; // oxlint-disable-line typescript/no-non-null-assertion --',
+        '/* oxlint-disable no-magic-numbers */',
+        '/* eslint-disable no-console -- a script prints its result */',
+      ].join('\n'),
+    };
+
+    assert.deepEqual(
+      switchOffsWithoutReason(Object.keys(files), (path) => files[path]),
+      ['src/domain/layout/bed.ts:3', 'src/domain/layout/bed.ts:5', 'src/domain/layout/bed.ts:6'],
+    );
+    assert.deepEqual(
+      switchOffsWithoutReason(),
+      [],
+      'Write the reason after two dashes: `// oxlint-disable-next-line rule -- reason`.',
+    );
+  },
+);
+
 test('the checks catch a missing header, a dead reference and an open-ended deprecation', () => {
   const files = {
     'src/domain/layout/bed.ts': '/* A bed: a rectangle of the garden, in cm. */\n\nexport type Bed = { id: string };\n',
