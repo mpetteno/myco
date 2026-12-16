@@ -32,6 +32,8 @@ export function ComposterForm({
   onSave: (details: ComposterDetails) => string | null | Promise<string | null>;
   onRemove?: () => void;
 }) {
+  // The React Compiler cannot compile this: a `try` without `catch`.
+  'use no memo';
   const { t } = useI18n();
   const formId = useScopedId('composter-dimensions');
   const defaults = {

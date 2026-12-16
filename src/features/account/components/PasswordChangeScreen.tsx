@@ -16,6 +16,8 @@ import { AuthShell } from './AuthShell';
  * Saving clears the flag; the session update then opens the app.
  */
 export function PasswordChangeScreen({ email }: { email: string | null }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const auth = useAuthService();
   const [password, setPassword] = useState('');

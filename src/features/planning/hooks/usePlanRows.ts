@@ -55,6 +55,8 @@ export function usePlanRows({
   initialFocus,
   ...opened
 }: Opened): PlanRows {
+  // The React Compiler cannot compile this: it uses a function above its declaration.
+  'use no memo';
   const { userId, bedId, manualTitle, manualDate } = opened;
   const { t, locale } = useI18n();
   const display = useCatalogueText();

@@ -31,6 +31,8 @@ type Restoring = {
 
 /** Brings scheduled activities back into the plan. */
 export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
+  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
+  'use no memo';
   const { t } = useI18n();
   const { userId, source, review, context, garden, proposals, rows, isSaving, setSaving, setPending, setError } = plan;
 

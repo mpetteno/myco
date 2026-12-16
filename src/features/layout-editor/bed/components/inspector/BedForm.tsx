@@ -30,7 +30,8 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const [error, setError] = useState('');
 
   // A bed read again or saved elsewhere replaces what the form shows.
-  if (useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]) && bed) {
+  const bedChanged = useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]);
+  if (bedChanged && bed) {
     setName(bed.name);
     setWidth(String(bed.widthCm));
     setLength(String(bed.lengthCm));

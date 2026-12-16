@@ -40,6 +40,8 @@ export type WorkLoad = {
 type LoadResult = { readonly available: readonly GardenSummary[]; readonly data: WorkData };
 
 export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, plan }: WorkLoadScope): WorkLoad {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [gardens, setGardens] = useState<readonly GardenSummary[]>([garden]);
   const [refresh, setRefresh] = useState(0),

@@ -25,6 +25,8 @@ type RowChanges = Pick<Planner, 'changeRow' | 'showNewSowing'>;
 
 /** Edits scheduled transplants. */
 export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowChanges): ScheduledEdits {
+  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
+  'use no memo';
   const { t } = useI18n();
   const { source, garden, isSaving, setSaving, disabled, needsDraftSave, setPending, setError, setScheduledEdits } =
     plan;

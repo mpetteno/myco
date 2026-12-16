@@ -27,6 +27,8 @@ export function SeedMixtureForm({
   readOnly?: boolean;
   onSave: (details: SeedMixtureDetails) => Promise<() => Promise<void>>;
 }) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const mixture = useSeedMixtureForm({ catalogue, current, readOnly, onSave, onCancel });

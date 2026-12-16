@@ -38,6 +38,8 @@ export function GroundCatalogueForm({
   readOnly: boolean;
   navigation?: ReactNode;
 }) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const entry = useGroundEntryForm({ section, current, readOnly, onBack, onSaved });

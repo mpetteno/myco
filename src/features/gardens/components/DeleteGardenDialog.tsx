@@ -18,6 +18,8 @@ export function DeleteGardenDialog({
   onCancel: () => void;
   onPending?: (pending: boolean) => void;
 }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const busy = useRef(false);
   const [pending, setPending] = useState(false),

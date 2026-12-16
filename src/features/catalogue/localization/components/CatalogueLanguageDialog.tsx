@@ -28,6 +28,8 @@ export function CatalogueLanguageDialog({
   readOnly?: boolean;
   onClose: () => void;
 }) {
+  // The React Compiler cannot compile this: it uses a function above its declaration.
+  'use no memo';
   const { t } = useI18n(),
     state = useCatalogueTranslations();
   const [ready, setReady] = useState(false),

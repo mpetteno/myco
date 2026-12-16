@@ -14,6 +14,8 @@ import { TextField } from '@/shared/ui/TextField';
 type GardenSharingPanelProps = { gardenId: string; isOwner: boolean };
 
 export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProps) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const list = useGardenMembers(gardenId, isOwner);
   const [email, setEmail] = useState('');

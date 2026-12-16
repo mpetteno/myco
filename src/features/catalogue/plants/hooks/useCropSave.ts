@@ -37,6 +37,8 @@ export type CropSave = {
 
 /** The crop editor's save and the state around it. */
 export function useCropSave({ scope, photo, dirty, refresh }: CropSaveSource): CropSave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

@@ -14,6 +14,8 @@ type GardenSaveFeedbackProps = {
 };
 
 export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges }: GardenSaveFeedbackProps) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

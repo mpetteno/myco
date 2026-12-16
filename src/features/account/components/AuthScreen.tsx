@@ -22,6 +22,8 @@ const submitLabels = { signin: 'auth.signin', signup: 'auth.signup' } as const s
 type AuthMode = 'signin' | 'signup';
 
 export function AuthScreen() {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const auth = useAuthService();
   const credentials = useCredentials();

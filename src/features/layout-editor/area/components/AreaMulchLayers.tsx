@@ -111,7 +111,7 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
                 />
               )}
               {canAdoptSettings && (
-                <Button variant="secondary" onClick={() => editor.useCatalogueLayerSettings(layer.id)}>
+                <Button variant="secondary" onClick={() => editor.adoptCatalogueSettings(layer.id)}>
                   {t('mulch.useCatalogueSettings')}
                 </Button>
               )}

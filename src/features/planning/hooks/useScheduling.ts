@@ -22,6 +22,8 @@ export type Scheduling = Pick<Planner, 'schedule' | 'recordRow' | 'recordSchedul
 
 /** Schedules rows, and starts recording one. */
 export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
+  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
+  'use no memo';
   const { t } = useI18n();
   const { source, review, garden, today, isSaving, setSaving, disabled, needsDraftSave, setPending, setError } = plan;
   const { rowPayload, invalidActivity, reportRowProblem } = calendar;

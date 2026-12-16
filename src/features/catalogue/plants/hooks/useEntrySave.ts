@@ -21,6 +21,8 @@ export type EntrySave = {
 
 /** Runs a save and reports it; run resolves to true when the save succeeded, as useFormLeave expects. */
 export function useEntrySave(): EntrySave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

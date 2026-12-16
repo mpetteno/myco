@@ -35,6 +35,8 @@ export function LanguageForm({
   onReload: () => Promise<void>;
   onPending: (pending: boolean) => void;
 }) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t, locale } = useI18n(),
     state = useCatalogueTranslations();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');

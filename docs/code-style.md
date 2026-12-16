@@ -265,10 +265,23 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `react/set-state-in-effect` does not see state set inside an effect event,
   or after an effect calls one, so review checks those effects.
   [lint: `react/exhaustive-deps`]
-- No `useMemo` or `useCallback` by default. Add one for a cost that was
-  measured, or for a value that must stay the same between renders. One that
-  stays lists exactly what it reads.
+- The React Compiler memoizes every component and hook, in the app and in the
+  tests alike (`vite.react.ts`). So no `useMemo` or `useCallback` by default.
+  Add one for a cost that was measured, or for a value that must stay the
+  same between renders. One that stays lists exactly what it reads.
   [lint: `react/preserve-manual-memoization`]
+- Every component and hook compiles. The build and the tests stop on one the
+  compiler cannot compile, with the line and the reason: write it in a shape
+  the compiler takes. The functions that could not be compiled when the
+  compiler was turned on say so in their first lines, `'use no memo'` under
+  its reason, and their list only gets shorter. In such a function a
+  hand-written memo is the only memo. [`compiler-opt-outs.test.mjs`,
+  `test-loader.test.mjs`]
+- What a memo made, or a hook returned, is not changed afterwards: compiled,
+  a `Map` or a list built inside a memo is made once and kept. A container
+  that fills over time is state, a ref, or made whole by a function outside
+  the component. A component is never called as a plain function: what a test
+  wants to call directly is a plain function the component calls.
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).

@@ -35,6 +35,8 @@ export type GardenList = {
 };
 
 export function useGardens(ownerId: string): GardenList {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);

@@ -32,6 +32,8 @@ export function MulchTypeForm({
   readOnly = false,
   navigation,
 }: MulchTypeFormProps) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const categories = catalogue.categories?.filter((category) => category.code !== 'living') ?? [];

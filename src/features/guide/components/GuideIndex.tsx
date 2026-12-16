@@ -9,6 +9,8 @@ import { GuideTopicList } from './GuideTopicList';
 type Props = { search: GuideSearch; phone: boolean };
 
 export function GuideIndex({ search, phone }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const { query, indexOpen, updateSearch } = search;
   return (

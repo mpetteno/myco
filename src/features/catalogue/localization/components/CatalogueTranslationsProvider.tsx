@@ -32,6 +32,8 @@ export function CatalogueTranslationsProvider({
   children: ReactNode;
   initial?: TranslationData;
 }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const [data, setData] = useState(initial ?? emptyTranslations),
     [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<GardenStorageError>();

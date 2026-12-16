@@ -63,7 +63,8 @@ export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
     renderHeader: plainHeader(props.user),
     save: async (current, document) => {
       const data = fixture();
-      (data.saves ??= []).push(document);
+      if (!data.saves) data.saves = [];
+      data.saves.push(document);
       await data.save?.();
       if (data.gardenConflict) throw storageError('editor.gardenConflict', { conflict: true });
       const next = { ...current, ...document, version: current.version + 1 };

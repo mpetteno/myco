@@ -25,6 +25,8 @@ export function WorkspaceNavigation({
   user?: AppUser;
   calendarAvailable?: boolean;
 }) {
+  // The React Compiler cannot compile this: a `try` with `finally` and a `try` without `catch`.
+  'use no memo';
   const { t } = useI18n();
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);

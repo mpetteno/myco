@@ -8,6 +8,8 @@ export function UncompiledProbe({ read }: { read: () => string }) {
   let text = '';
   try {
     text = read();
+  } catch {
+    text = '?';
   } finally {
     text = text.trim();
   }

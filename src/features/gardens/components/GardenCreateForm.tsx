@@ -17,6 +17,8 @@ import { TextField } from '@/shared/ui/TextField';
 import { GardenLocationFields } from './GardenLocationFields';
 
 export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
+  // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
+  'use no memo';
   const { t } = useI18n();
   const [location, setLocation] = useState<GardenLocation>();
   const [name, setName] = useState('');

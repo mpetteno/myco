@@ -71,6 +71,8 @@ export type NotesScreenState = {
 };
 
 export function useGardenNotes({ garden, opening, display, onClose, events }: NotesScreenOptions): NotesScreenState {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { phone, active = true } = display;
   const { onScreenChange, onSaved, onChange } = events;
   const heading = useRef<HTMLHeadingElement>(null);

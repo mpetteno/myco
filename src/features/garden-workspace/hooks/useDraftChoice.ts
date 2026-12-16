@@ -45,6 +45,8 @@ export type DraftChoice = {
 
 /** Chooses and starts drafts. */
 export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): DraftChoice {
+  // The React Compiler cannot compile this: it refers to a function above its declaration.
+  'use no memo';
   const { t } = useI18n();
   const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, setPickerBed } = ws;
   const { setAction, setChooserOpen, setBedDraftError, setBedToOpen, setDrafts, setRequestedPlan } = ws;

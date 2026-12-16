@@ -27,6 +27,8 @@ export type BedLeave = {
 
 /** Goes back to the garden once beforeLeaving reports no problem, or shows the problem. */
 export function useBedLeave({ beforeLeaving, onBack, setError }: BedLeaveOptions): BedLeave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [confirmLeave, setConfirmLeave] = useState(false),
     [leaving, setLeaving] = useState(false);

@@ -51,6 +51,8 @@ export type LanguageDraft = {
 
 /** The edited translations of one entry and their save. */
 export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOptions): LanguageDraft {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const state = useCatalogueTranslations();
   const [original, setOriginal] = useState(() => savedRows(entry, state.data.translations));

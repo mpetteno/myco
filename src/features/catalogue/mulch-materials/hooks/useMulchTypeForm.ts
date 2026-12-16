@@ -50,6 +50,8 @@ export function useMulchTypeForm({
   onSave,
   onCancel,
 }: MulchTypeFormOptions): MulchTypeFormState {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [fields, setFields] = useState(() => initialFields(current, defaultCategoryId));
   const [pending, setPending] = useState(false);

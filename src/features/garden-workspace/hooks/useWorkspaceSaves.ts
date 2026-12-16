@@ -39,6 +39,8 @@ export function useWorkspaceSaves(
   { showResult }: InspectionMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
+  // The React Compiler cannot compile this: a condition inside `try`.
+  'use no memo';
   const { t, locale } = useI18n();
   const { metadata, inspection, run, token, forgetToken, isAlive, setTasks, setEvents } = ws;
 

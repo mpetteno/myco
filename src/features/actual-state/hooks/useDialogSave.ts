@@ -21,6 +21,8 @@ export type DialogSave = {
 
 /** Runs the dialog's save and holds its error. */
 export function useDialogSave(): DialogSave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

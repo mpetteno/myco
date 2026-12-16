@@ -34,6 +34,8 @@ export type ActivityRecording = {
 
 /** Records activities as done, and follows the review. */
 export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecording {
+  // The React Compiler cannot compile this: a `try` without `catch`.
+  'use no memo';
   const { t } = useI18n();
   const { source, review, context, garden, activityFocus, isSaving, setSaving, setPending, setError } = plan;
   const { setContext, setRows, setInitialRows, setReviewRefreshNeeded, newRow, missingPositionRows } = plan;

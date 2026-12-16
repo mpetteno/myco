@@ -20,7 +20,7 @@ export function useNoteBrowserBack(open: boolean, onBack: () => boolean): void {
   useEffect(() => {
     clearLeftoverEntry();
     if (!open) return;
-    const noteEntry = `${pageLoad}:${++nextEntry}`;
+    const noteEntry = newNoteEntry();
     const push = () => window.history.pushState({ ...window.history.state, mycoNote: noteEntry }, '');
     // Let React finish mounting before adding the entry, including in StrictMode.
     const timer = window.setTimeout(push, 0);
@@ -37,6 +37,12 @@ export function useNoteBrowserBack(open: boolean, onBack: () => boolean): void {
 }
 
 // Once per page load: drops the note mark an earlier load left on the current entry.
+// A name for the history entry of one opened note. Counted here, outside React: the hook only asks for the next one.
+function newNoteEntry(): string {
+  nextEntry += 1;
+  return `${pageLoad}:${nextEntry}`;
+}
+
 function clearLeftoverEntry() {
   if (leftoverCleared) return;
   leftoverCleared = true;

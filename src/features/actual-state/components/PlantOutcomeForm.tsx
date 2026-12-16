@@ -49,6 +49,8 @@ export function PlantOutcomeForm({
   onSave: (outcome: PlantOutcomeInput) => Promise<void>;
   onReload: () => void;
 }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();

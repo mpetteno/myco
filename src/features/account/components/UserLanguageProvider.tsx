@@ -20,6 +20,8 @@ export const useUserLanguage = (): LanguagePreference | null => useContext(Conte
 
 /** Keep the authenticated workspace mounted across preference/auth metadata updates. */
 export function UserLanguageProvider({ user, children }: { user: AppUser; children: ReactNode }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const auth = useAuthService();
   const stored = user.language;
   const [preference, setPreference] = useState<InterfaceLanguage>(stored);

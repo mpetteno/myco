@@ -26,6 +26,8 @@ type Props = {
 };
 
 export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phone }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t, locale } = useI18n();
   const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
   const { values, edit, photo, error, submit } = draft;

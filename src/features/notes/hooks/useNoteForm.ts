@@ -69,6 +69,8 @@ export type NoteFormDraft = {
 };
 
 export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, events }: NoteFormOptions): NoteFormDraft {
+  // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
+  'use no memo';
   const today = dayKey();
   const [target, setTarget] = useState(initialTarget);
   const [date, setDate] = useState(note?.date ?? today);

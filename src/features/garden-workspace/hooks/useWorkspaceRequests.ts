@@ -30,6 +30,8 @@ type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
 
 /** The requests of the workspace of one garden. */
 export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);

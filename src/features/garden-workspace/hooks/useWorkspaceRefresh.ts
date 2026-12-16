@@ -36,6 +36,8 @@ export type WorkspaceRefresh = {
 
 /** Loads the workspace's data, now and on request. */
 export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
+  // The React Compiler cannot compile this: it uses a function above its declaration.
+  'use no memo';
   const { t } = useI18n();
   const { props, metadata, events, workLoaded, workError, phone, actualAttempt, isAlive, fail } = ws;
   const refreshGeneration = useRef(0);

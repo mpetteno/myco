@@ -280,7 +280,14 @@ one file, use
 What the tests share lives in `tests/support/`:
 
 - `loader.mjs` builds a piece of the app with Vite and imports it; every test
-  that needs app code goes through it. Built code never gets the real Supabase
+  that needs app code goes through it. It runs the React plugins of
+  `vite.config.ts`, the React Compiler among them: both take the one list in
+  `vite.react.ts`, so a test runs the code the app ships, and a component the
+  compiler cannot compile fails the tests as it fails the build.
+  `compile-cache.mjs` keeps each compiled file in `node_modules/.cache`, under
+  a key made of its text, its path, the package versions and `vite.react.ts`;
+  a clean install empties it, and the first run after one takes a few seconds
+  longer. Built code never gets the real Supabase
   client: the loader swaps in a stand-in, found by the file an import leads to,
   so it holds wherever a module is moved. The stand-in hands out the client a
   test put in `globalThis.__mycoAuthClient`; without one, every call throws "No

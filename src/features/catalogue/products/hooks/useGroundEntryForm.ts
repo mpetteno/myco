@@ -82,6 +82,8 @@ export function useGroundEntryForm({
   onBack,
   onSaved,
 }: GroundEntryFormOptions): GroundEntryForm {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const existingProduct = current && isProduct(current) ? current : undefined;
   const [fields, setFields] = useState(() => initialFields(current));

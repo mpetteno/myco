@@ -44,6 +44,8 @@ export type FillReadings = {
 };
 
 export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefresh }: FillOptions): FillReadings {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [page, setPage] = useState<FillPage>();
   const [choice, setChoice] = useState<FillLevel>();

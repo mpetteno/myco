@@ -33,6 +33,8 @@ export type DraftSave = {
 
 /** Saves the draft behind the plan, then rebuilds the plan from it. */
 export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): DraftSave {
+  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
+  'use no memo';
   const { t } = useI18n();
   const { source, review, garden, context, stagedRemovals, editableRows, seedbedEdited, isSaving, setSaving } = plan;
   const { setPending, setError, setRows, setInitialRows, setStagedRemovals, setSaved } = plan;

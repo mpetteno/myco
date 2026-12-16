@@ -97,7 +97,7 @@ export type BedEditor = {
   addLayer: () => void;
   chooseMaterial: (id: string, materialId: string) => void;
   setLayerMeasurement: (id: string, field: 'depthCm' | 'weightPerUnit', value: number | undefined) => void;
-  useCatalogueLayerSettings: (id: string) => void;
+  adoptCatalogueSettings: (id: string) => void;
   removeLayer: (id: string) => void;
   reorderLayer: (id: string, step: number) => void;
   canUndo: boolean;

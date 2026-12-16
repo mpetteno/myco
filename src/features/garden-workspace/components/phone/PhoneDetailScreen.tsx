@@ -31,6 +31,8 @@ type Props = {
 };
 
 export function PhoneDetailScreen({ nav, user, place, status, work, actions, savedNotice, onMap }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const { bed, entry } = detailSubject(nav.detail, place.garden, work.entries);
   const { recordPending } = status;

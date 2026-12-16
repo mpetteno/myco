@@ -22,6 +22,8 @@ type Props = {
 
 /** The notes of a garden: the list with its filters, and the screens to add, edit or delete a note. */
 export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, onClose, events = {} }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const notes = useGardenNotes({ garden, opening, display, onClose, events });
   const { screen, filters, pending } = notes;

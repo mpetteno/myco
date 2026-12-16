@@ -49,6 +49,8 @@ export function useSeedMixtureForm({
   onSave,
   onCancel,
 }: SeedMixtureFormOptions): SeedMixtureForm {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [draft, setDraft] = useState<SeedMixtureDetails>(() => ({
     name: current?.name ?? '',

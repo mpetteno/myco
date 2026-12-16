@@ -15,6 +15,8 @@ import { useUserLanguage } from './UserLanguageProvider';
 type AccountPanelProps = { user: AppUser; beforeSignOut?: () => Promise<string | null> };
 
 export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const auth = useAuthService();
   const language = useUserLanguage();

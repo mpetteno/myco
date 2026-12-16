@@ -34,6 +34,8 @@ export type AdjustmentSave = {
 };
 
 export function useAdjustmentSave(onSave: SaveSeedbedAdjustment, onClose: () => void): AdjustmentSave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);

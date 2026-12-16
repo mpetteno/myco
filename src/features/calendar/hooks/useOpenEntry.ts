@@ -16,6 +16,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 export type OpenEntry = { readonly opening: boolean; readonly open: (entry: WorkEntry) => Promise<void> };
 
 export function useOpenEntry(timeline: TimelineWorkCalendar, setError: Dispatch<SetStateAction<string>>): OpenEntry {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [opening, setOpening] = useState(false);
   const busy = useRef(false),

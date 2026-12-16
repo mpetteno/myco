@@ -27,6 +27,8 @@ type Props = {
 
 /** The notes screen on the phone: the list with its filter sheet, and a form over it. */
 export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const { screen, screenOpen, pending, filters } = notes;
 

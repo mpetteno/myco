@@ -27,6 +27,8 @@ export type CalendarSubscription = {
 };
 
 export function useCalendarSubscription(gardenId: string): CalendarSubscription {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const [subscription, setSubscription] = useState<Subscription | null>();
   const [filters, setFilters] = useState(defaultFilters);
   const [pending, setPending] = useState(true);

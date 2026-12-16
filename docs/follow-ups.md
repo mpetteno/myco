@@ -1054,7 +1054,6 @@ With the bed editor rebuild (Stage 6).
 
 | Where | Today | Rename to |
 | --- | --- | --- |
-| `src/features/layout-editor/bed/hooks/useMulchLayers.ts:62` | `useCatalogueLayerSettings` (also `src/features/layout-editor/bed/hooks/useBedEditor.ts:97`) | `adoptCatalogueSettings` (not a hook) |
 | `src/features/layout-editor/bed/hooks/useBedEditor.ts:212` | `draft.setSelectedId` | `selectArea` (`src/features/layout-editor/bed/hooks/useAreaSelection.ts:14` has a different `setSelectedId`) |
 | `src/features/layout-editor/bed/hooks/useBedEditor.ts:58` | `bounds` | `setAreaBounds` (moves or resizes an area) |
 | `src/features/layout-editor/bed/hooks/useBedEditor.ts:59` | `choosePlant` | `chooseCrop` and `chooseMixture` (also chooses mixtures) |

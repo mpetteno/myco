@@ -35,6 +35,8 @@ export function GardensPicker({
   onRefresh,
   creating: creatingForm,
 }: GardensPickerProps) {
+  // The React Compiler cannot compile this: a `try` without `catch`.
+  'use no memo';
   const { t } = useI18n();
   const [creating, setCreating] = useState(!!creatingForm?.initial || gardens.length === 0);
   const onCreatingChange = creatingForm?.onChange;

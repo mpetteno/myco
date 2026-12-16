@@ -16,6 +16,8 @@ export function useDraftPickerView(
   drafts: readonly GardenDraftSummary[],
   closableIds: ReadonlySet<string>,
 ): DraftPickerView {
+  // The React Compiler cannot compile this: it refers to a function above its declaration.
+  'use no memo';
   const { t } = useI18n();
   const [activeAuthor, setActiveAuthor] = useState(userId);
   const [closedAuthor, setClosedAuthor] = useState('all');

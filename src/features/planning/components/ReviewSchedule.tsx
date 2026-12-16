@@ -20,6 +20,8 @@ import { PlanDraftStatus } from './PlanDraftStatus';
 
 /** The plan of a draft that has not been recorded: its rows, the calendar they go to and the seedbed behind them. */
 export function ReviewSchedule(props: ReviewScheduleProps) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const screen = usePlanDraftController(props);
   const seedbedSection = useRef<HTMLDetailsElement>(null);

@@ -26,6 +26,8 @@ type Pending = { data: CatalogueExport; summary: CatalogueFileSummary };
 
 /** Administrator tools to copy the catalogue from production into local or dev. */
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t, locale } = useI18n();
   const [importState, imported] = useCatalogueImport();
   const translations = useCatalogueTranslations();
