@@ -604,6 +604,7 @@ begin
       or jsonb_typeof(line->'sources') is distinct from 'array' then return false; end if;
     crop := private.seedbed_crop_key(plant);
     buffer := (line->>'buffer')::numeric;
+    if buffer < 0 or buffer <> trunc(buffer) then return false; end if;
     if activity_type = 'seedbed_sowing' then
       if seen_lines @> jsonb_build_array(crop) then return false; end if;
       seen_lines := seen_lines || jsonb_build_array(crop);
