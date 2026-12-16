@@ -77,6 +77,25 @@ test('the actual state shows recorded work without a reload', async ({ page, acc
   await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./, { timeout: 5000 });
 });
 
+test('a day typed in two steps in a date field is applied once it is whole', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await page.getByRole('button', { name: 'Advice', exact: true }).click();
+  await page.getByRole('button', { name: 'Crop ideas' }).click();
+  const date = page.getByLabel('Advice date');
+  await date.fill('2026-01-15');
+  // The first part of the day is emptied: until it is typed again the browser reports no day,
+  // and the field must keep what is there instead of putting the old day back.
+  await date.focus();
+  await page.keyboard.press('Backspace');
+  await expect(date).toHaveValue('');
+  // Whether that part is the month or the day follows the computer's own language, so the
+  // test types a number that is both: the day is whole again either way.
+  await page.keyboard.type('11');
+  await expect(date).toHaveValue(/^2026-(01-11|11-15)$/);
+});
+
 test(
   'on a phone, a new garden opens on its recap, with nothing recorded',
   { tag: '@phone' },

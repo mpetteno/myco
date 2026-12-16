@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
-import { plainInput } from '@/shared/ui/classNames';
+import { fieldBox } from './classNames';
+import { Field } from './Field';
+import { useScopedId } from './FieldScope';
 
 type Props = {
+  /** The id of the control. One is made up when a list of fields has none to give. */
+  id?: string;
   label: string;
   count: number;
   minimum: number;
@@ -16,19 +20,21 @@ type Props = {
  * A whole-number field that can be emptied while a new count is typed. Emptied, it reads as 0 when
  * the minimum is 0 and otherwise keeps the last count, which it shows again when it loses focus.
  */
-export function CountField({ label, count, minimum, maximum, disabled, onCount }: Props) {
+export function CountField({ id, label, count, minimum, maximum, disabled, onCount }: Props) {
+  const ownId = useId();
+  const scopedId = useScopedId(id ?? ownId);
   // The count the field was emptied at; it shows empty only while the count stays that.
   const [emptiedAt, setEmptiedAt] = useState<number>();
   return (
-    <label className="block text-sm">
-      {label}
+    <Field id={scopedId} label={label}>
       <input
+        id={scopedId}
         type="number"
         inputMode="numeric"
         min={minimum}
         step={1}
         max={maximum}
-        className={plainInput}
+        className={`min-h-12 w-full px-3 ${fieldBox}`}
         disabled={disabled}
         value={emptiedAt === count ? '' : count}
         onBlur={() => setEmptiedAt(undefined)}
@@ -46,6 +52,6 @@ export function CountField({ label, count, minimum, maximum, disabled, onCount }
           if (value !== count) onCount(value);
         }}
       />
-    </label>
+    </Field>
   );
 }

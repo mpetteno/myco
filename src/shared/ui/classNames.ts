@@ -52,6 +52,5 @@ export const fieldBox =
 /** The box of a select: a field with the arrow of `form-select`, a hover outline and a disabled look. */
 export const selectBox = `form-select cursor-pointer pl-3 shadow-xs hover:border-stone-700 disabled:cursor-not-allowed disabled:opacity-55 dark:hover:border-stone-300 ${fieldBox}`;
 
-/** A date, text or select control written without one of the field components. */
-export const plainInput =
-  'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
+/** A date, text or select control written without one of the field components: a field's box, one step lower. */
+export const plainInput = `block min-h-11 w-full px-2 ${fieldBox}`;

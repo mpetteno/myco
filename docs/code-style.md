@@ -284,14 +284,20 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the component. A component is never called as a plain function: what a test
   wants to call directly is a plain function the component calls.
 - A field of a form is one of the kit's fields (`TextField`, `NumberField`,
-  `SelectField`, `TextAreaField`). Its explanation and its error go in as
+  `SelectField`, `TextAreaField`, `DateField`, `CountField`,
+  `CheckboxField`). A day that is always set is a `DateField`: it keeps a
+  day being typed and passes on only a full one, so the screen never checks
+  the text itself. A control that cannot be one of them takes `plainInput`.
+  No field has text smaller than 16 px: an iPhone zooms in on one that
+  has. A field's explanation and its error go in as
   `hint` and `error`: the field draws them under itself, is described by
   them and is marked invalid, so no screen writes `aria-describedby` or
   `aria-invalid` for them. A form that checks its own fields sets
   `noValidate`, gives each error to its field and, when it refuses a submit,
   calls `refuse` from `useInvalidFocus` (`shared/ui/focusFirstInvalid.ts`):
   focus goes to the first field in error. Only what no single field explains
-  is an `ErrorText` beside the button. [`fields.test.mjs`]
+  is an `ErrorText` beside the button. [`fields.test.mjs`,
+  `date-field.test.mjs`]
 - A button that shows only an icon is the kit's `IconButton`: its `label`
   is required, and is the name a screen reader says and the tooltip. A
   button whose action takes time gets `busy` while it runs and a

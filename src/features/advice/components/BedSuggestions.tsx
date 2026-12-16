@@ -3,10 +3,10 @@ import { mixedPattern } from '@/features/advice/utils/mixedPattern';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { DateField } from '@/shared/ui/DateField';
 import { Hint } from '@/shared/ui/Hint';
 
 import { AdviceContent } from './AdviceContent';
-import { AdviceDate } from './AdviceDate';
 import { AdviceReasons } from './AdviceReasons';
 import { AreaIdeas } from './AreaIdeas';
 import { ComponentPicker } from './ComponentPicker';
@@ -21,7 +21,13 @@ export function BedSuggestions({ editor, onEditMulch }: { editor: BedEditor; onE
   return (
     <section aria-label={t('suggestions.title')} className="space-y-4 text-sm">
       <div className="space-y-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/60">
-        <AdviceDate date={advice.date} onChange={advice.setDate} onToday={advice.today} />
+        <DateField
+          id="bed-advice-date"
+          label={t('suggestions.date')}
+          value={advice.date}
+          onDay={advice.setDate}
+          onToday={advice.today}
+        />
         {editor.suggestionLocation && <Hint>{editor.suggestionLocation.displayName}</Hint>}
         <AdviceReasons
           items={

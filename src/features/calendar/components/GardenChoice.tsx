@@ -1,6 +1,7 @@
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
   gardens: readonly GardenSummary[];
@@ -15,22 +16,19 @@ export function GardenChoice({ gardens, values, onChange }: Props) {
     <fieldset className="flex flex-wrap gap-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
       <legend className="text-sm font-medium">{t('calendar.chooseGardens')}</legend>
       {gardens.map((item) => (
-        <label key={item.id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm">
-          <input
-            className="shrink-0"
-            type="checkbox"
-            checked={values.selected.includes(item.id)}
-            onChange={(event) =>
-              onChange({
-                selected: event.target.checked
-                  ? [...values.selected, item.id]
-                  : values.selected.filter((id) => id !== item.id),
-                bed: '',
-              })
-            }
-          />
-          <span className="min-w-0 break-words">{item.name}</span>
-        </label>
+        <CheckboxField
+          key={item.id}
+          label={item.name}
+          checked={values.selected.includes(item.id)}
+          onChange={(event) =>
+            onChange({
+              selected: event.target.checked
+                ? [...values.selected, item.id]
+                : values.selected.filter((id) => id !== item.id),
+              bed: '',
+            })
+          }
+        />
       ))}
     </fieldset>
   );

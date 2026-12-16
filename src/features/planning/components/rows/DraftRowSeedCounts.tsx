@@ -8,9 +8,9 @@ import {
   seedbedLinkKey,
   seedbedRecommendation,
 } from '@/domain/seedbed/seedbed';
-import { CountField } from '@/features/planning/components/CountField';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { CountField } from '@/shared/ui/CountField';
 
 /** The seeds a sowing takes: a count per destination area, or one quantity for a sowing with no destination. */
 export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
