@@ -49,16 +49,22 @@ const callers = [...files('src', /Repository\.ts$/), ...files('supabase/function
   source: readFileSync(join(root, path), 'utf8'),
 }));
 
+// The functions each `.rpc(` call may name: a literal, or every name of the table it
+// indexes, as in `.rpc(deleteFunctions[kind], …)` with `const deleteFunctions = { … }`.
+function rpcCalls(source) {
+  return [...source.matchAll(/\.rpc\(\s*(?:'([a-z_]+)'|([A-Za-z_$][\w$]*)\[)/g)].map((match) => {
+    if (match[1]) return { start: match.index + '.rpc'.length, names: [match[1]] };
+    const table = source.match(new RegExp(`^const ${match[2]}\\b[^=]*=\\s*\\{([^}]*)\\}`, 'm'));
+    const names = table ? [...table[1].matchAll(/:\s*'([a-z_]+)'/g)].map((item) => item[1]) : [];
+    return { start: match.index + '.rpc'.length, names, table: match[2] };
+  });
+}
+
 test('every public function is called by a repository or an Edge Function', async () => {
   const functions = await column(`select p.proname as name from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' order by 1`);
-  // A name is used when it is written as a string, or built from a prefix such as `remove_${kind}`.
-  const prefixes = callers.flatMap(({ source }) => [...source.matchAll(/`([a-z_]+)\$\{/g)].map((match) => match[1]));
-  const unused = functions.filter(
-    (name) =>
-      !callers.some(({ source }) => source.includes(`'${name}'`)) &&
-      !prefixes.some((prefix) => name.startsWith(prefix)),
-  );
+  // A name is used when it is written as a string; a name built from parts is not.
+  const unused = functions.filter((name) => !callers.some(({ source }) => source.includes(`'${name}'`)));
   assert.deepEqual(unused, [], 'Move helpers to the private schema and drop functions nothing calls.');
 });
 
@@ -72,9 +78,10 @@ test('every RPC and table the app names exists', async () => {
     join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'v')`),
   );
   const missing = callers.flatMap(({ path, source }) => [
-    ...[...source.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)]
-      .filter((match) => !functions.has(match[1]))
-      .map((match) => `${path}: rpc ${match[1]}`),
+    ...rpcCalls(source)
+      .flatMap(({ names, table }) => (table && !names.length ? [`table ${table}`] : names))
+      .filter((name) => !functions.has(name))
+      .map((name) => `${path}: rpc ${name}`),
     ...[...source.matchAll(/(?<!storage)\.from\(\s*'([a-z_]+)'/g)]
       .filter((match) => !relations.has(match[1]))
       .map((match) => `${path}: table ${match[1]}`),
@@ -103,10 +110,9 @@ test('every RPC call names parameters the function has and passes the required o
   });
   const problems = [];
   for (const { path, source } of callers) {
-    for (const match of source.matchAll(/\.rpc(?=\(\s*(?:'([a-z_]+)'|`([a-z_]+)\$\{))/g)) {
-      const [literal, prefix] = [match[1], match[2]];
-      const text = callArguments(source, match.index + match[0].length);
-      const targets = declared.filter(({ name }) => (literal ? name === literal : name.startsWith(prefix)));
+    for (const { start, names } of rpcCalls(source)) {
+      const text = callArguments(source, start);
+      const targets = declared.filter(({ name }) => names.includes(name));
       const passed = [...text.matchAll(/(?<![\w.$])(p_[a-z0-9_]+)\s*(?=[:,}])/g)].map((item) => item[1]);
       // A call that passes a variable instead of an object cannot be read here.
       const readable = !/^[^,]+,\s*[A-Za-z_$][\w$.]*\s*$/.test(text);

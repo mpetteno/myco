@@ -774,7 +774,7 @@ end;
 $$;
 
 -- Foreign keys refuse a family that crops or relationship rules still use.
-create function public.remove_plant_family(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_plant_family(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('plant_families', p_entry_id, p_expected_version);
@@ -785,7 +785,7 @@ $$;
 -- Removes a crop; its guidance, depths, calendar entries and rules go by
 -- foreign key, and the calendar profiles they named change version. Refused
 -- while cultivars or seed mixtures use it.
-create function public.remove_plant_type(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_plant_type(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('plant_types', p_entry_id, p_expected_version);
@@ -800,7 +800,7 @@ $$;
 -- Removes a cultivar; its guidance, depths, calendar entries, rules and
 -- preparation rates go by foreign key. A seed mixture that uses it refuses
 -- the delete (23503).
-create function public.remove_cultivar(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_cultivar(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('plant_cultivars', p_entry_id, p_expected_version);
@@ -810,7 +810,7 @@ $$;
 
 -- Foreign keys refuse a category that materials still use. The living
 -- category also stays while any plant is enabled as living mulch.
-create function public.remove_mulch_category(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_mulch_category(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('mulch_categories', p_entry_id, p_expected_version);
@@ -824,7 +824,7 @@ begin
 end;
 $$;
 
-create function public.remove_mulch_type(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_mulch_type(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('mulch_types', p_entry_id, p_expected_version);
@@ -833,7 +833,7 @@ end;
 $$;
 
 -- Foreign keys refuse a category that products, rates or guidance still use.
-create function public.remove_product_category(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_product_category(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('product_categories', p_entry_id, p_expected_version);
@@ -842,7 +842,7 @@ end;
 $$;
 
 -- Components go with the mixture. Gardens keep their own copy of a mixture.
-create function public.remove_seed_mixture(p_entry_id uuid, p_expected_version bigint) returns void
+create function public.delete_seed_mixture(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.lock_catalogue_entry('seed_mixtures', p_entry_id, p_expected_version);
@@ -1225,10 +1225,10 @@ $$;
 
 grant execute on function
   public.stage_catalogue_photo(uuid),
-  public.remove_plant_family(uuid, bigint), public.remove_plant_type(uuid, bigint),
-  public.remove_cultivar(uuid, bigint), public.remove_mulch_category(uuid, bigint),
-  public.remove_mulch_type(uuid, bigint), public.remove_product_category(uuid, bigint),
-  public.remove_seed_mixture(uuid, bigint),
+  public.delete_plant_family(uuid, bigint), public.delete_plant_type(uuid, bigint),
+  public.delete_cultivar(uuid, bigint), public.delete_mulch_category(uuid, bigint),
+  public.delete_mulch_type(uuid, bigint), public.delete_product_category(uuid, bigint),
+  public.delete_seed_mixture(uuid, bigint),
   public.save_seed_mixture(uuid, bigint, jsonb, jsonb),
   public.save_catalogue_translations(text, uuid, bigint, jsonb),
   public.save_crop(uuid, uuid, bigint, bigint, jsonb, jsonb, text, boolean)

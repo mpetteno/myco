@@ -22,7 +22,7 @@ trigger. [Database](database.md#catalogue) lists the catalogue tables.
 Administrator provisioning is documented in [catalogue setup](catalogues.md).
 
 Administrators can remove a type using **Remove** and a confirmation. The
-`remove_mulch_type` function checks administrator membership and the loaded
+`delete_mulch_type` function checks administrator membership and the loaded
 revision. Plans, activities and history keep their saved material references;
 direct table deletion is denied to clients.
 

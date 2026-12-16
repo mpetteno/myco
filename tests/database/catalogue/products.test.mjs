@@ -42,21 +42,21 @@ test('a signed-in reader cannot add a product or a product category', async () =
 
 test('an unused product category is removed', async () => {
   await db.as(admin);
-  await db.query('select public.remove_product_category($1,1)', [categoryId]);
+  await db.query('select public.delete_product_category($1,1)', [categoryId]);
   assert.equal(await categoryCount(), 0);
 });
 
 test('a product category in use cannot be removed', async () => {
   await db.as(admin);
   await db.query("insert into public.products(category_id,name) values ($1,'Pine biochar')", [categoryId]);
-  await rejectsWith(db.query('select public.remove_product_category($1,1)', [categoryId]), '23503');
+  await rejectsWith(db.query('select public.delete_product_category($1,1)', [categoryId]), '23503');
   assert.equal(await categoryCount(), 1);
 });
 
 test('removing a product category with a stale version is refused and keeps it', async () => {
   await db.as(admin);
   await db.query("update public.product_categories set rate_amount=2, rate_unit='kg' where id=$1", [categoryId]);
-  await rejectsWith(db.query('select public.remove_product_category($1,1)', [categoryId]), '40001');
+  await rejectsWith(db.query('select public.delete_product_category($1,1)', [categoryId]), '40001');
   assert.equal(await categoryCount(), 1);
 });
 

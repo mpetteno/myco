@@ -15,12 +15,12 @@ test('all removal kinds submit the loaded ID and revision through their scoped R
   assert.deepEqual(
     requests.map((request) => request.url.pathname.split('/').at(-1)),
     [
-      'remove_plant_family',
-      'remove_plant_type',
-      'remove_seed_mixture',
-      'remove_mulch_category',
-      'remove_cultivar',
-      'remove_mulch_type',
+      'delete_plant_family',
+      'delete_plant_type',
+      'delete_seed_mixture',
+      'delete_mulch_category',
+      'delete_cultivar',
+      'delete_mulch_type',
     ],
   );
   assert.ok(requests.every((request) => request.body.p_entry_id === 'entry' && request.body.p_expected_version === 4));

@@ -170,27 +170,27 @@ test('only admins can use removal RPCs; anonymous and direct deletes are denied,
   const { db, cultivar, material } = await setup();
   try {
     await db.as(reader);
-    await rejectsWith(db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]), '42501');
-    await rejectsWith(db.query('select public.remove_mulch_type($1,$2)', [material.id, material.version]), '42501');
+    await rejectsWith(db.query('select public.delete_cultivar($1,$2)', [cultivar.id, cultivar.version]), '42501');
+    await rejectsWith(db.query('select public.delete_mulch_type($1,$2)', [material.id, material.version]), '42501');
     await db.as(admin);
     await rejectsWith(db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]), '42501');
     await rejectsWith(db.query('delete from public.mulch_types where id=$1', [material.id]), '42501');
     await rejectsWith(
-      db.query('select public.remove_cultivar($1,$2)', [cultivar.id, Number(cultivar.version) + 1]),
+      db.query('select public.delete_cultivar($1,$2)', [cultivar.id, Number(cultivar.version) + 1]),
       '40001',
     );
     await rejectsWith(
-      db.query('select public.remove_mulch_type($1,$2)', [material.id, Number(material.version) + 1]),
+      db.query('select public.delete_mulch_type($1,$2)', [material.id, Number(material.version) + 1]),
       '40001',
     );
     await db.as(null, 'anon');
-    await rejectsWith(db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]), '42501');
-    await rejectsWith(db.query('select public.remove_mulch_type($1,$2)', [material.id, material.version]), '42501');
+    await rejectsWith(db.query('select public.delete_cultivar($1,$2)', [cultivar.id, cultivar.version]), '42501');
+    await rejectsWith(db.query('select public.delete_mulch_type($1,$2)', [material.id, material.version]), '42501');
     await db.as();
     await db.query('delete from public.catalogue_administrators where user_id=$1', [admin]);
     await db.as(admin);
-    await rejectsWith(db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]), '42501');
-    await rejectsWith(db.query('select public.remove_mulch_type($1,$2)', [material.id, material.version]), '42501');
+    await rejectsWith(db.query('select public.delete_cultivar($1,$2)', [cultivar.id, cultivar.version]), '42501');
+    await rejectsWith(db.query('select public.delete_mulch_type($1,$2)', [material.id, material.version]), '42501');
     assert.equal((await db.query('select id from public.plant_cultivars where id=$1', [cultivar.id])).rows.length, 1);
     assert.equal((await db.query('select id from public.mulch_types where id=$1', [material.id])).rows.length, 1);
   } finally {
@@ -209,10 +209,10 @@ test('removal cleans cultivar-owned guidance atomically and preserves parent gui
       (await db.query('select version from public.calendar_profiles where id=$1', [profile])).rows[0].version,
     );
     await db.as(admin);
-    await db.query('select public.remove_mulch_type($1,$2)', [material.id, material.version]);
-    await rejectsWith(db.query('select public.remove_mulch_type($1,$2)', [material.id, material.version]), '40001');
-    await db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]);
-    await rejectsWith(db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]), '40001');
+    await db.query('select public.delete_mulch_type($1,$2)', [material.id, material.version]);
+    await rejectsWith(db.query('select public.delete_mulch_type($1,$2)', [material.id, material.version]), '40001');
+    await db.query('select public.delete_cultivar($1,$2)', [cultivar.id, cultivar.version]);
+    await rejectsWith(db.query('select public.delete_cultivar($1,$2)', [cultivar.id, cultivar.version]), '40001');
     for (const table of ['plant_cultivars', 'plant_depths', 'plant_calendar_entries', 'calendar_windows'])
       assert.equal((await db.query(`select id from public.${table}`)).rows.length, 0, table);
     assert.equal(Number((await db.query('select count(*) from public.mulch_types')).rows[0].count), materialCount - 1);
@@ -254,7 +254,7 @@ test('unexpected foreign-key failures roll back all child cleanup and calendar r
     const profileVersion = (await db.query('select version from public.calendar_profiles where id=$1', [profile]))
       .rows[0].version;
     await db.as(admin);
-    await rejectsWith(db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]), '23503');
+    await rejectsWith(db.query('select public.delete_cultivar($1,$2)', [cultivar.id, cultivar.version]), '23503');
     assert.equal(
       (await db.query('select id from public.calendar_windows where calendar_entry_id=$1', [entry])).rows.length,
       1,
@@ -276,7 +276,7 @@ test('unexpected foreign-key failures roll back all child cleanup and calendar r
   }
 });
 
-const removeEntry = (db, kind, row) => db.query(`select public.remove_${kind}($1,$2)`, [row.id, Number(row.version)]);
+const removeEntry = (db, kind, row) => db.query(`select public.delete_${kind}($1,$2)`, [row.id, Number(row.version)]);
 const fresh = async (db, table, id) => (await db.query(`select * from public.${table} where id=$1`, [id])).rows[0];
 
 test('new removal RPCs deny readers, anonymous callers and stale requests while direct deletes stay unavailable', async () => {

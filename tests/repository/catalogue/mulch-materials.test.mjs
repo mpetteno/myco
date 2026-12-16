@@ -83,7 +83,7 @@ test('validates before writing and reports duplicates, revoked access and confli
 test('removes mulch through the admin RPC with the loaded revision and reports failures', async () => {
   const { requests } = fakeSupabase(() => ({ data: null }));
   await repository.removeMulchType(row);
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/remove_mulch_type');
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/delete_mulch_type');
   assert.deepEqual(requests[0].body, { p_entry_id: row.id, p_expected_version: row.version });
   for (const [code, message] of [
     ['42501', /Only catalogue administrators/],

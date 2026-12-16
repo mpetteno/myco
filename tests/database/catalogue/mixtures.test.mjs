@@ -85,7 +85,7 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
     ).rows[0].total,
     100,
   );
-  await rejectsWith(db.query('select public.remove_cultivar($1,1)', [cultivar]), '23503');
+  await rejectsWith(db.query('select public.delete_cultivar($1,1)', [cultivar]), '23503');
   await db.as();
   await rejectsWith(
     db.query('update public.seed_mixture_components set weight_percent=1 where mixture_id=$1', [id]),

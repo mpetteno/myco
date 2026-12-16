@@ -53,7 +53,7 @@ test('entry edits condition on revision and explain refusals', async () => {
 test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {
   const { requests } = fakeSupabase(() => ({ data: null }));
   await repo.removeCultivar({ id: 'datterini', version: 4 });
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/remove_cultivar');
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/delete_cultivar');
   assert.deepEqual(requests[0].body, { p_entry_id: 'datterini', p_expected_version: 4 });
   for (const [code, message] of [
     ['23503', /living mulch type/],
