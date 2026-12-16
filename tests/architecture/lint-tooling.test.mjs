@@ -66,6 +66,115 @@ test('recording the baseline accepts lower counts and refuses higher ones and un
   assert.deepEqual(added.refused, []);
 });
 
+test(
+  'the rules a config sets to warn are listed by the code Oxlint prints',
+  { todo: 'red: the baseline is checked against the rules set to warn (Stage 5)' },
+  async () => {
+    const { rulesSetToWarn } = await import('../../scripts/lint/baseline.mjs');
+    const config = {
+      categories: { correctness: 'error' },
+      rules: {
+        'max-depth': ['warn', { max: 3 }],
+        'react/refs': 'warn',
+        'typescript/no-explicit-any': 'error',
+        'react-budgets/max-props': ['warn', { max: 8 }],
+        'no-empty': 'off',
+      },
+      overrides: [
+        { files: ['src/**'], rules: { 'typescript/no-unsafe-type-assertion': 'warn', 'no-console': 'error' } },
+        { files: ['tests/**'], rules: { 'max-depth': 'off', 'react/refs': 'warn' } },
+      ],
+    };
+
+    assert.deepEqual(rulesSetToWarn(config), [
+      'eslint(max-depth)',
+      'react(refs)',
+      'react-budgets(max-props)',
+      'typescript(no-unsafe-type-assertion)',
+    ]);
+  },
+);
+
+test(
+  'the recorded baseline lists exactly the rules .oxlintrc.json sets to warn',
+  { todo: 'red: the baseline is checked against the rules set to warn (Stage 5)' },
+  async () => {
+    const { readLintConfig, rulesSetToWarn } = await import('../../scripts/lint/baseline.mjs');
+    const config = readLintConfig();
+    const baseline = JSON.parse(readFileSync('lint-baseline.json', 'utf8'));
+
+    assert.deepEqual(
+      Object.keys(baseline).sort(),
+      rulesSetToWarn(config),
+      'A rule set to "warn" has its count in lint-baseline.json (npm run lint:baseline -- --add-rule="<rule>"), and a rule with no count is an error.',
+    );
+    // A whole category as warnings would be counted under rules nobody chose.
+    assert.deepEqual(
+      Object.entries(config.categories).filter(([, level]) => level === 'warn'),
+      [],
+    );
+  },
+);
+
+test(
+  'a count that differs from the baseline becomes one GitHub annotation per rule',
+  { todo: 'red: a count above the baseline is annotated on GitHub (Stage 5)' },
+  async () => {
+    const { baselineAnnotations } = await import('../../scripts/lint/baseline.mjs');
+
+    const lines = baselineAnnotations({
+      higher: [{ rule: 'eslint(max-depth)', found: 3, allowed: 2 }],
+      lower: [{ rule: 'react(refs)', found: 0, allowed: 1 }],
+    });
+
+    assert.deepEqual(lines, [
+      '::error title=eslint(max-depth)::3 warnings, 2 allowed by lint-baseline.json. Fix the new ones; the job log lists every place.',
+      '::error title=react(refs)::0 warnings, 1 allowed by lint-baseline.json. Record the lower count with: npm run lint:baseline',
+    ]);
+  },
+);
+
+test(
+  'state worked out in an effect is a lint error',
+  { todo: 'red: react/no-deriving-state-in-effects is an error (Stage 5)' },
+  async (t) => {
+    const { readLintConfig } = await import('../../scripts/lint/baseline.mjs');
+    const rule = 'react/no-deriving-state-in-effects';
+    const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    // The rule at the level the repository gives it, alone, so that the fixture needs no project.
+    writeFileSync(
+      join(directory, '.oxlintrc.json'),
+      JSON.stringify({
+        plugins: ['react'],
+        categories: { correctness: 'off' },
+        rules: { [rule]: readLintConfig().rules[rule] ?? 'off' },
+      }),
+    );
+    writeFileSync(
+      join(directory, 'FullName.tsx'),
+      `import { useEffect, useState } from 'react';
+export function FullName({ first, last }: { first: string; last: string }) {
+  const [full, setFull] = useState('');
+  useEffect(() => setFull(first + ' ' + last), [first, last]);
+  return full;
+}
+`,
+    );
+    const require = createRequire(import.meta.url);
+    const packagePath = require.resolve('oxlint/package.json');
+    const oxlint = join(dirname(packagePath), JSON.parse(readFileSync(packagePath, 'utf8')).bin.oxlint);
+
+    const run = spawnSync(process.execPath, [oxlint, '--format', 'json', 'FullName.tsx'], {
+      cwd: directory,
+      encoding: 'utf8',
+    });
+    const found = JSON.parse(run.stdout).diagnostics.map((diagnostic) => `${diagnostic.severity} ${diagnostic.code}`);
+
+    assert.deepEqual(found, ['error react(no-deriving-state-in-effects)']);
+  },
+);
+
 test('the budget rules count props and useState calls of components and hooks', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
