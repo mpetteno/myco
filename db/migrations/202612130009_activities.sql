@@ -402,6 +402,12 @@ begin
     if item ? 'sowingBatchId' and (item_type<>'seedbed_sowing' or sowing_batch is null) then
       raise exception 'Choose a dated seedbed sowing' using errcode='P4502';
     end if;
+    -- A batch id names one sowing for good: a cancelled sowing keeps it, since a
+    -- transplant may still name it.
+    if sowing_batch is not null and exists (select 1 from public.garden_activities t
+      where t.garden_id=garden.id and t.sowing_batch_id=sowing_batch) then
+      raise exception 'This sowing is already planned' using errcode='P4513';
+    end if;
     cut := item->'greenManureCut';
     sowing := null;
     is_green_manure_sowing := coalesce(item->'greenManureSowing'='true'::jsonb,false);

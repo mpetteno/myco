@@ -14,6 +14,8 @@ const timelineMessages: CodeMessages = {
   [errorCodes.activityGeometry]: 'timeline.activityGeometry',
   [errorCodes.activityBackdated]: 'timeline.activityBackdated',
   [errorCodes.activityAlreadyPlanned]: 'timeline.activityPlanned',
+  // A unique index refused the row: a duplicate the checks above did not foresee.
+  [errorCodes.duplicate]: 'timeline.activityPlanned',
   [errorCodes.draftVersionRecorded]: 'timeline.draftVersionRecorded',
   [errorCodes.greenManureNotSown]: 'greenManure.waitForSowing',
   [errorCodes.greenManureCutLinked]: 'greenManure.removeCutFirst',

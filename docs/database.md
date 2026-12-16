@@ -217,7 +217,7 @@ the app explains with a specific message.
 | `P0002` | The row no longer exists |
 | `P0001` | A bed record conflicts with the recorded garden on that date |
 | `P4501`, `P4502` | Seedbed balance exceeded; seedbed quantities invalid |
-| `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned |
+| `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |
 | `P4514` | This draft version has already been recorded |
 | `P4515`–`P4519` | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
 | `P4522` | A record date in the future |

@@ -80,11 +80,8 @@ for (const [mapper, codes] of Object.entries(cases))
     for (const [code, key] of Object.entries(codes)) assert.equal(keyOf(mapper, code), key, `${mapper} ${code}`);
   });
 
-test(
-  'a timeline request refused as a duplicate reads as work already planned, not as a lost connection',
-  { todo: 'red: 23505 is not mapped (Stage 4)' },
-  () => assert.equal(keyOf('timelineError', '23505'), 'timeline.activityPlanned'),
-);
+test('a timeline request refused as a duplicate reads as work already planned, not as a lost connection', () =>
+  assert.equal(keyOf('timelineError', '23505'), 'timeline.activityPlanned'));
 
 test('a stale version is a conflict for every mapper that returns an error', () => {
   for (const mapper of ['timelineError', 'historyError', 'taskError', 'catalogueError', 'translationError'])

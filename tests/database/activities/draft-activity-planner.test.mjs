@@ -983,44 +983,39 @@ test('equal sowing batches on separate dates retain independent quantities and s
   );
 });
 
-test(
-  'a sowing batch id already used, even by a cancelled sowing, is refused as already planned',
-  { todo: 'red: only the same plan on the same date gets P4513, the rest a raw 23505 (Stage 4)' },
-  async () => {
-    const { pattern, ...bounds } = cropArea;
-    const plant = pattern.plant;
-    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
-    const draft = await save(
-      garden,
-      layout([cropArea, neighbour], {
-        seedbed: {
-          links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
-          manual: [{ plant, seeds: 3 }],
-        },
-      }),
-    );
-    const line = {
-      plant,
-      planned: 2,
-      buffer: 0,
-      sources: [{ bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 }],
-    };
-    const sow = (date, sowingBatchId) =>
-      work('seedbed_sowing', date, { bedId: '', seedbedPlan: [line], sowingBatchId });
-    const batch = id();
-    const [sowing] = await schedule(draft, await review(draft), [sow('2026-03-01', batch)]);
-    // The same batch on another date, and twice in one request.
-    await rejectsWith(schedule(draft, await review(draft), [sow('2026-03-02', batch)]), 'P4513');
-    const twice = id();
-    await rejectsWith(
-      schedule(draft, await review(draft), [sow('2026-03-03', twice), sow('2026-03-04', twice)]),
-      'P4513',
-    );
-    // A cancelled sowing keeps its batch id, which a transplant may still name.
-    await revise(sowing, { date: '2026-03-01', cancel: true });
-    await rejectsWith(schedule(draft, await review(draft), [sow('2026-03-01', batch)]), 'P4513');
-  },
-);
+test('a sowing batch id already used, even by a cancelled sowing, is refused as already planned', async () => {
+  const { pattern, ...bounds } = cropArea;
+  const plant = pattern.plant;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const draft = await save(
+    garden,
+    layout([cropArea, neighbour], {
+      seedbed: {
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+        manual: [{ plant, seeds: 3 }],
+      },
+    }),
+  );
+  const line = {
+    plant,
+    planned: 2,
+    buffer: 0,
+    sources: [{ bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 }],
+  };
+  const sow = (date, sowingBatchId) => work('seedbed_sowing', date, { bedId: '', seedbedPlan: [line], sowingBatchId });
+  const batch = id();
+  const [sowing] = await schedule(draft, await review(draft), [sow('2026-03-01', batch)]);
+  // The same batch on another date, and twice in one request.
+  await rejectsWith(schedule(draft, await review(draft), [sow('2026-03-02', batch)]), 'P4513');
+  const twice = id();
+  await rejectsWith(
+    schedule(draft, await review(draft), [sow('2026-03-03', twice), sow('2026-03-04', twice)]),
+    'P4513',
+  );
+  // A cancelled sowing keeps its batch id, which a transplant may still name.
+  await revise(sowing, { date: '2026-03-01', cancel: true });
+  await rejectsWith(schedule(draft, await review(draft), [sow('2026-03-01', batch)]), 'P4513');
+});
 
 test('a dated sowing batch whose destination carries its transplant target is accepted', async () => {
   const { pattern, ...bounds } = cropArea;
