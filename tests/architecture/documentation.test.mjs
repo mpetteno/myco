@@ -1,12 +1,9 @@
 /*
- * Comments are few, so each one has to be true. Four things are checked.
+ * Comments are few, so each one has to be true. Three things are checked.
  *
  * - A logic file starts with a header: one plain block comment that says what the module
  *   owns and its main rule. Logic files are the `.ts` files of `src`, the Edge Functions
  *   and the scripts. A component (`.tsx`) has no header: its name and props say what it is.
- * - A comment on an export is a doc comment, which an editor shows wherever the export is
- *   used. A line comment is for everything that hover does not show.
- *   scripts/lint/file-layout.mjs checks the same in every file, and fixes it.
  * - A file that a comment names exists, and so does a heading of the docs that it quotes:
  *   `See docs/areas.md, "Row patterns".` A file that moves takes its mentions with it.
  * - Code kept only for compatibility says when it goes, `@deprecated reason. Remove
@@ -42,8 +39,6 @@ const commentedFiles = () =>
     .flatMap((directory) => sources(directory, /\.(?:tsx?|mjs|js)$/))
     .filter((path) => path !== self);
 
-// A line that instructs a tool. It is not a comment for the reader and stays as it is.
-const directive = /^\/\/ ?(?:oxlint-|eslint-|@ts-|deno-)/;
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
 /** Logic files that do not start with a plain block comment as header. A doc comment or an instruction to a tool is not one. */
@@ -53,18 +48,6 @@ export function missingHeaders(paths = logicFiles(), read = readSource) {
       .replace(/^#!.*\n/, '')
       .split('\n', 1)[0];
     return !/^\/\*(?!\*)/.test(first) || /^\/\* ?(?:oxlint-|eslint-)/.test(first);
-  });
-}
-
-/** Line comments placed on an export, where a doc comment belongs, as `path:line`. The header is not one. */
-export function lineCommentsOnExports(paths = sources('src', /\.tsx?$/), read = readSource) {
-  return paths.flatMap((path) => {
-    const lines = read(path).split('\n');
-    return lines.flatMap((line, row) => {
-      if (!line.startsWith('export ') || !lines[row - 1]?.startsWith('//') || directive.test(lines[row - 1])) return [];
-      const first = lines.findLastIndex((other, at) => at < row && !other.startsWith('//')) + 1;
-      return first === 0 ? [] : [`${path}:${first + 1}`];
-    });
   });
 }
 
@@ -139,10 +122,6 @@ test('a logic file starts with a header', () => {
   );
 });
 
-test('a comment on an export is a doc comment', () => {
-  assert.deepEqual(lineCommentsOnExports(), [], 'Write `/** sentence */` above an export, so that it shows on hover.');
-});
-
 test('a file or a heading of the docs that a comment names exists', () => {
   assert.deepEqual(
     brokenReferences(),
@@ -159,7 +138,7 @@ test('compatibility code says when it can be removed', () => {
   );
 });
 
-test('the checks catch a missing header, a line comment on an export, a dead reference and an open-ended deprecation', () => {
+test('the checks catch a missing header, a dead reference and an open-ended deprecation', () => {
   const files = {
     'src/domain/layout/bed.ts': '/* A bed: a rectangle of the garden, in cm. */\n\nexport type Bed = { id: string };\n',
     'src/domain/layout/plot.ts':
@@ -177,27 +156,6 @@ test('the checks catch a missing header, a line comment on an export, a dead ref
       'src/shared/supabase/client.ts',
       'src/shared/units/area.ts',
     ],
-  );
-
-  const commented = {
-    'src/domain/layout/bed.ts': [
-      '/* A bed: a rectangle of the garden, in cm. */',
-      'export type Bed = { id: string };',
-      '',
-      '// The smallest bed that can hold a row.',
-      '// One grid step on each side.',
-      'export const MIN_BED_CM = 10;',
-      '/** The largest bed. */',
-      'export const MAX_BED_CM = 10_000;',
-      '// oxlint-disable-next-line no-magic-numbers -- the list is the definition',
-      'export const steps = [5, 10];',
-      '// Not exported, so a line comment is fine.',
-      'const steps = 2;',
-    ].join('\n'),
-  };
-  assert.deepEqual(
-    lineCommentsOnExports(Object.keys(commented), (path) => commented[path]),
-    ['src/domain/layout/bed.ts:4'],
   );
 
   const references = {

@@ -1,8 +1,8 @@
 /*
  * Oxlint plugin for the React rules that no built-in rule covers: how many
- * props a component takes, how many useState calls a component or hook holds
- * (warnings counted by scripts/lint/baseline.mjs), and which components may
- * share a file (an error). See docs/code-style.md, "React".
+ * props a component takes, how many useState calls a component or hook holds,
+ * and which components may share a file. .oxlintrc.json sets each rule's level.
+ * See docs/code-style.md, "React".
  */
 
 const DEFAULT_MAX_PROPS = 8;

@@ -40,6 +40,7 @@
     // Correctness rules from the React Compiler and type-aware sets.
     "react/exhaustive-deps": "error",
     "react/set-state-in-effect": "error",
+    "react/no-deriving-state-in-effects": "error",
     "react/immutability": "error",
     "react/preserve-manual-memoization": "error",
     "import/no-cycle": "error",

@@ -220,7 +220,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   rendering and set the component's own state in answer; React applies it
   before anything is shown. An effect is for what lies outside React: the
   page, a listener, storage, the network.
-  [lint: `react/set-state-in-effect`]
+  [lint: `react/set-state-in-effect`, `react/no-deriving-state-in-effects`]
 - Hooks are called at the top of a component or hook, and an effect lists what
   it reads. [lint: `react/rules-of-hooks`, `react/exhaustive-deps`]
 - When an effect needs the latest value of something that must not start it
@@ -247,7 +247,7 @@ lists what breaks them.
 1. **Worked out, not stored.** A value that can be worked out from props,
    state or loaded data is not state: compute it while rendering. Keep the
    smallest fact, an id rather than the object, and pass one fact once.
-   [lint: `react/set-state-in-effect`]
+   [lint: `react/set-state-in-effect`, `react/no-deriving-state-in-effects`]
 2. **Server data is read through TanStack Query.** A copy of what the
    database owns is read with a query hook of its feature, keyed by what it
    asks for, which calls the repository. It is not copied into `useState`
