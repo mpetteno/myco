@@ -32,19 +32,18 @@ export function addressUses(files = sourceFiles(), read = readSource) {
 const navigationModule = [];
 
 // Files that still read or write the address themselves. The navigation module takes both over.
-const outsideTheModule = [];
+const outsideTheModule = [
+  'src/features/account/components/AuthScreen.tsx',
+  'src/features/notes/hooks/useNoteBrowserBack.ts',
+];
 
-test(
-  'only the navigation module touches the browser history and location',
-  { todo: 'red: the state rules get their checks (Stage 5)' },
-  () => {
-    assert.deepEqual(
-      addressUses(),
-      [...navigationModule, ...outsideTheModule].sort(),
-      'Go through the navigation module. A file that no longer touches the address is deleted from the list.',
-    );
-  },
-);
+test('only the navigation module touches the browser history and location', () => {
+  assert.deepEqual(
+    addressUses(),
+    [...navigationModule, ...outsideTheModule].sort(),
+    'Go through the navigation module. A file that no longer touches the address is deleted from the list.',
+  );
+});
 
 test('the check catches the browser history and location, and leaves the app own words alone', () => {
   const files = {

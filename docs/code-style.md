@@ -289,7 +289,9 @@ lists what breaks them.
    and not kept in a context. A reload keeps the last data on screen, and a
    hidden screen does not reload. Each kind of data has one reload policy,
    set in its query: garden data reloads on window focus when it is out of
-   date; catalogue data does not.
+   date; catalogue data does not. No component file imports a repository,
+   and no file listens for window focus to reload.
+   [`server-reads.test.mjs`]
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of
@@ -306,11 +308,13 @@ lists what breaks them.
    through the History API and `useSyncExternalStore`, so a reload, a link
    and the Back gesture bring them back. Session storage keeps only what a
    link should not carry. No other file calls `history.pushState` or reads
-   `location`.
+   `location`. [`navigation.test.mjs`]
 6. **Browser storage goes through one typed module per concern.** Its key
    names its owner and a version, what it reads is checked, it is read
    through `useSyncExternalStore` and never while rendering, and it says when
    its keys are removed. The theme is the model (`shared/theme/theme.ts`).
+   No other file names `localStorage` or `sessionStorage`.
+   [`storage.test.mjs`]
 7. **What lives outside React is read with `useSyncExternalStore`.** The
    session, a media query, the network, a save queue: one module with
    `subscribe` and `getSnapshot`, shared by every reader. No effect copies it

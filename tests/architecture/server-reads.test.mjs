@@ -34,37 +34,65 @@ export function focusListeners(files = sourceFiles(), read = readSource) {
 
 // Component files that still import a repository, an error table or a type of one. A file
 // that reads through a query hook leaves the list. Stage 6 empties it.
-const componentsThatImportData = [];
+const componentsThatImportData = [
+  'src/features/account/components/AccountPanel.tsx',
+  'src/features/account/components/AuthScreen.tsx',
+  'src/features/account/components/AuthServiceProvider.tsx',
+  'src/features/account/components/PasswordChangeScreen.tsx',
+  'src/features/actual-state/components/PlantOutcomeForm.tsx',
+  'src/features/actual-state/components/SeedbedRecordPreview.tsx',
+  'src/features/advice/components/AreaCropIdeas.tsx',
+  'src/features/advice/components/UpcomingWork.tsx',
+  'src/features/calendar/components/CalendarSync.tsx',
+  'src/features/calendar/components/CalendarSyncFilters.tsx',
+  'src/features/catalogue/localization/components/CatalogueTranslationsProvider.tsx',
+  'src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx',
+  'src/features/catalogue/mulch-materials/components/MulchTypeDetail.tsx',
+  'src/features/catalogue/plants/components/CropDetailsSection.tsx',
+  'src/features/catalogue/plants/components/PlantCatalogueEditor.tsx',
+  'src/features/catalogue/plants/components/PlantDetailContent.tsx',
+  'src/features/catalogue/plants/components/PlantRemovalDialog.tsx',
+  'src/features/catalogue/products/components/GroundCatalogueForm.tsx',
+  'src/features/catalogue/products/components/GroundCataloguePanel.tsx',
+  'src/features/catalogue/reference/components/ReferenceForm.tsx',
+  'src/features/catalogue/reference/components/ReferenceRemovalDialog.tsx',
+  'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
+  'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
+  'src/features/composters/components/FillHistory.tsx',
+  'src/features/garden-workspace/components/header/GardenSettingsSection.tsx',
+  'src/features/garden-workspace/components/screens/WorkspaceFullCalendar.tsx',
+  'src/features/gardens/components/GardenSharingPanel.tsx',
+  'src/features/notes/components/NoteForm.tsx',
+  'src/features/notes/components/NotePhoto.tsx',
+  'src/features/notes/components/NotesFeed.tsx',
+  'src/features/planning/components/DraftActivityPlanner.tsx',
+  'src/features/planning/components/rows/PreparationAmendments.tsx',
+];
 
 // Hooks that reload data when the window regains focus. The garden history query replaces both.
-const focusReloaders = [];
+const focusReloaders = [
+  'src/features/advice/hooks/useBedSuggestions.ts',
+  'src/features/planning/hooks/useAmendmentHistory.ts',
+];
 
 // Hooks that listen for focus only to move the clock. Stage 6 makes one shared "today".
-const clockListeners = [];
+const clockListeners = ['src/features/calendar/hooks/useHarvestCalendar.ts', 'src/features/planning/hooks/useToday.ts'];
 
-test(
-  'no component file imports from a data module',
-  { todo: 'red: the state rules get their checks (Stage 5)' },
-  () => {
-    assert.deepEqual(
-      repositoryImports(),
-      componentsThatImportData,
-      'Read through a query hook of the feature. A file that no longer imports a data module is deleted from the list.',
-    );
-  },
-);
+test('no component file imports from a data module', () => {
+  assert.deepEqual(
+    repositoryImports(),
+    componentsThatImportData,
+    'Read through a query hook of the feature. A file that no longer imports a data module is deleted from the list.',
+  );
+});
 
-test(
-  'nothing listens for the window focus outside the named files',
-  { todo: 'red: the state rules get their checks (Stage 5)' },
-  () => {
-    assert.deepEqual(
-      focusListeners(),
-      [...focusReloaders, ...clockListeners].sort(),
-      'The query set-up reloads on focus. A file that no longer listens is deleted from its list.',
-    );
-  },
-);
+test('nothing listens for the window focus outside the named files', () => {
+  assert.deepEqual(
+    focusListeners(),
+    [...focusReloaders, ...clockListeners].sort(),
+    'The query set-up reloads on focus. A file that no longer listens is deleted from its list.',
+  );
+});
 
 test('the checks catch a component that imports a repository, an error table or a type, and a focus listener', () => {
   const files = {

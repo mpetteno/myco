@@ -18,15 +18,15 @@ export function storageUses(files = sourceFiles(), read = readSource) {
 }
 
 // One module for each thing that is stored. A new concern gets a module of its own and a line here.
-const storageModules = [];
+const storageModules = [
+  'src/features/gardens/utils/workspaceSession.ts',
+  'src/features/planning/utils/draftPlanStorage.ts',
+  'src/shared/theme/theme.ts',
+];
 
-test(
-  'only the storage modules touch the browser storage',
-  { todo: 'red: the state rules get their checks (Stage 5)' },
-  () => {
-    assert.deepEqual(storageUses(), storageModules, 'Read and write what is stored through its module.');
-  },
-);
+test('only the storage modules touch the browser storage', () => {
+  assert.deepEqual(storageUses(), storageModules, 'Read and write what is stored through its module.');
+});
 
 test('the check catches local storage, session storage and a storage listener', () => {
   const files = {
