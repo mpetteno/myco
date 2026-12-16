@@ -10,9 +10,8 @@ import { activityTypeLabels } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/records/api/timelineErrors';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The form's fields as typed; `hasCrop` is false until a remaining crop is chosen. */
@@ -61,7 +60,7 @@ export function useAdjustmentSave(onSave: SaveSeedbedAdjustment, onClose: () => 
       onClose();
       return true;
     } catch (problem) {
-      const failure = timelineError(problem);
+      const failure = toDataError(problem);
       setError(errorText(failure, t));
       return false;
     } finally {

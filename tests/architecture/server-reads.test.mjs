@@ -39,7 +39,6 @@ const componentsThatImportData = [
   'src/features/account/components/AuthScreen.tsx',
   'src/features/account/components/AuthServiceProvider.tsx',
   'src/features/account/components/PasswordChangeScreen.tsx',
-  'src/features/actual-state/components/PlantOutcomeForm.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
   'src/features/advice/components/AreaCropIdeas.tsx',
   'src/features/advice/components/UpcomingWork.tsx',

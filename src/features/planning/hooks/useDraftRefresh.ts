@@ -23,7 +23,6 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -156,7 +155,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
       return true;
     } catch (problem) {
       setInitialRows(suggestions.map((item) => item.baseline));
-      setError(errorText(timelineError(problem), t));
+      setError(errorText(problem, t));
       return false;
     }
   }

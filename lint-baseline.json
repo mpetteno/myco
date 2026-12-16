@@ -3,5 +3,5 @@
   "react-budgets(max-props)": 24,
   "react-budgets(no-object-literal-props)": 222,
   "typescript(no-non-null-assertion)": 56,
-  "typescript(no-unsafe-type-assertion)": 109
+  "typescript(no-unsafe-type-assertion)": 99
 }

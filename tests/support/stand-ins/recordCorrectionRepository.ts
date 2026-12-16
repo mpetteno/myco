@@ -6,17 +6,21 @@
  */
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { historyError } from '@/features/records/api/historyErrors';
+import { historyTexts } from '@/features/records/api/historyErrors';
 import type * as Real from '@/features/records/api/recordCorrectionRepository';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 
-const stale = () => historyError(refusal('40001'));
+// A failure as the real repository throws it.
+const historyFailure = wordedBy(historyTexts);
+
+const stale = () => historyFailure(refusal('40001'));
 
 export const deleteRecord: typeof Real.deleteRecord = async (gardenId, eventId, version, requestId) => {
   const data = fixture();
   logTo('historyDeletes', { gardenId, eventId, version, requestId });
-  await passGate(data.historyDelete, historyError);
+  await passGate(data.historyDelete, historyFailure);
   const event = data.historyEvents?.find((item) => item.id === eventId);
   if (event && (event.eventVersion ?? 1) !== version) throw stale();
   data.historyEvents = data.historyEvents?.filter((item) => item.id !== eventId);

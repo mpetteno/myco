@@ -1,21 +1,18 @@
 /*
  * Records a draft or a plant outcome in a garden's history. A refusal of any draft or activity
- * function becomes the app's error through timelineError (timelineErrors.ts). Each write checks
+ * function becomes the app's error in the words of timelineTexts (timelineErrors.ts). Each write checks
  * the caller and what the person last saw. See docs/database.md, "Functions the app calls".
  */
 
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import { dataError } from '@/shared/errors/dataError';
-import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
+import { call } from '@/shared/supabase/database';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 import { recordWithSceneFromRow } from './recordRepository';
-import { timelineError } from './timelineErrors';
-
-export type Row = Record<string, unknown>;
+import { timelineTexts } from './timelineErrors';
 
 /** What happened to which plants of a bed, and the record's title. */
 export type OutcomeRecord = { readonly bedId: string; readonly outcome: PlantOutcomeInput; readonly title: string };
@@ -29,8 +26,9 @@ export async function recordPlantOutcome(
   { bedId, outcome, title }: OutcomeRecord,
   requestId: string,
 ): Promise<GardenEventSnapshot> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_plant_outcome', {
+  const data = await call(
+    'record_garden_plant_outcome',
+    {
       p_garden_id: layout.gardenId,
       p_seen_record_id: layout.id,
       p_seen_record_version: layout.eventVersion ?? 1,
@@ -43,10 +41,9 @@ export async function recordPlantOutcome(
       p_outcome: outcome.kind,
       p_title: title,
       p_notes: outcome.notes,
-    })
-    .single();
-  if (errorCodeOf(error) === errorCodes.invalidInput) throw dataError('plants.outcomeInvalid');
-  if (error) throw timelineError(error);
+    },
+    { oneRow: true, texts: { ...timelineTexts, [errorCodes.invalidInput]: 'plants.outcomeInvalid' } },
+  );
   return recordWithSceneFromRow(data);
 }
 
@@ -55,8 +52,9 @@ export async function recordDraft(
   details: GardenEventDetails,
   { bedId, recordId, requestId }: DraftRecordTarget,
 ): Promise<GardenEventSnapshot> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_draft', {
+  const data = await call(
+    'record_garden_draft',
+    {
       p_garden_id: source.garden.id,
       p_draft_id: source.draftId ?? null,
       p_draft_version: source.version,
@@ -67,8 +65,8 @@ export async function recordDraft(
       p_notes: details.notes,
       p_bed_id: bedId || null,
       p_time_zone: browserTimeZone(),
-    })
-    .single();
-  if (error) throw timelineError(error);
+    },
+    { oneRow: true, texts: timelineTexts },
+  );
   return recordWithSceneFromRow(data);
 }

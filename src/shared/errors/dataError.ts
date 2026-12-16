@@ -125,12 +125,6 @@ export function messageForCode(problem: unknown, messages: ErrorTexts): Translat
   return code === null ? undefined : textIn(messages, code);
 }
 
-/** Whether a request was refused because the row changed since it was loaded. */
-export function changedElsewhere(problem: unknown): boolean {
-  const code = errorCodeOf(problem);
-  return code !== null && errorKindOfCode(code) === 'conflict';
-}
-
 const textIn = (texts: ErrorTexts, name: string): TranslationKey | undefined =>
   Object.hasOwn(texts, name) ? texts[name] : undefined;
 

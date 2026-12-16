@@ -8,7 +8,6 @@ import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import { loadActivity, reviseTransplantBatch } from '@/features/records/api/activityRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
 import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -57,7 +56,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       const batch = task.transplantBatch;
       setScheduledEdits((current) => ({ ...current, [id]: { task, batch } }));
     } catch (problem) {
-      setError(errorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -78,7 +77,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       clearScheduledEdit(id);
       calendar.adoptTasks([], [saved], { close: false });
     } catch (problem) {
-      setError(errorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -115,7 +114,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       calendar.adoptTasks([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
     } catch (problem) {
-      setError(errorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);

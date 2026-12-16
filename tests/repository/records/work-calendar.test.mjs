@@ -80,12 +80,13 @@ test('empty scopes make no requests and lost access fails without reading privat
 });
 
 test('storage errors preserve conflicts, permission failures and connection messages', async () => {
-  const conflict = api.taskError({ code: '40001' });
+  const taskError = (problem) => api.toDataError(problem, api.taskTexts);
+  const conflict = taskError({ code: '40001' });
   assert.equal(conflict.kind, 'conflict');
   assert.match(conflict.message, /Reload/);
-  assert.match(api.taskError(new Error('This task is no longer planned.')).message, /task storage/);
-  assert.match(api.taskError(new TypeError('Failed to fetch')).message, /task storage/);
-  assert.match(api.taskError({ code: '42501' }).message, /access|permission/i);
+  assert.match(taskError(new Error('This task is no longer planned.')).message, /task storage/);
+  assert.match(taskError(new TypeError('Failed to fetch')).message, /task storage/);
+  assert.match(taskError({ code: '42501' }).message, /access|permission/i);
 });
 
 test('a failed activity or record read fails the whole load', async () => {

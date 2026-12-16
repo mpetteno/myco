@@ -1,6 +1,6 @@
-export { timelineError } from '@/features/records/api/timelineErrors';
-export { historyError } from '@/features/records/api/historyErrors';
-export { taskError } from '@/features/records/api/taskErrors';
+export { timelineTexts } from '@/features/records/api/timelineErrors';
+export { historyTexts } from '@/features/records/api/historyErrors';
+export { taskTexts } from '@/features/records/api/taskErrors';
 export { noteError } from '@/features/notes/api/noteErrors';
 export { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 export { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';

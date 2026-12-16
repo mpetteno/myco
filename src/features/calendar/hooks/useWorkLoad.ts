@@ -10,7 +10,6 @@ import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument
 import type { TimelineWorkCalendar, WorkData } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { listGardens } from '@/features/gardens/api/gardenRepository';
-import { taskError } from '@/features/records/api/taskErrors';
 import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -81,7 +80,7 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
         });
       } catch (problem) {
         settle(() => {
-          setError(errorText(taskError(problem), translate));
+          setError(errorText(problem, translate));
           drop();
         });
       } finally {

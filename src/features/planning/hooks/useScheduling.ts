@@ -11,7 +11,6 @@ import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { loadActivity, scheduleDraftActivities } from '@/features/records/api/activityRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
 import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -55,7 +54,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
       calendar.adoptTasks(ordered, scheduled, { close });
     } catch (problem) {
-      setError(errorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -105,7 +104,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       }
       plan.setRecording({ task: { ...task, title: scheduled.title } });
     } catch (problem) {
-      setError(errorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);

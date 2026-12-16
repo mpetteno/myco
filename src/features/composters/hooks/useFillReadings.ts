@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FillLevel } from '@/domain/layout/composter';
 import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
 import type { FillPage, RecordedLayout } from '@/features/composters/api/composterRepository';
-import { changedElsewhere } from '@/shared/errors/dataError';
+import { toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 // A save in flight, and whether the last one succeeded; choosing another level clears "saved".
@@ -119,7 +119,7 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
       setSaveStatus('saved');
       request.current = null;
     } catch (problem) {
-      const stale = changedElsewhere(problem);
+      const stale = toDataError(problem).kind === 'conflict';
       setSaveStatus('idle');
       setConflict(stale);
       setError(t(stale ? 'composter.conflict' : 'composter.saveFailed'));

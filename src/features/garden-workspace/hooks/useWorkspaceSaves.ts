@@ -15,7 +15,6 @@ import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { saveDraft } from '@/features/records/api/draftRepository';
 import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { dataError, errorText } from '@/shared/errors/dataError';
@@ -122,7 +121,7 @@ export function useWorkspaceSaves(
         void refresh({ updateInspection: false });
         problem = null;
       } catch (error) {
-        problem = errorText(timelineError(error), t);
+        problem = errorText(error, t);
         // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
         if (inBanner) throw error;
       }

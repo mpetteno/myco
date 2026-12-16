@@ -5,11 +5,15 @@
  */
 
 import type * as Real from '@/features/composters/api/composterRepository';
-import { historyError } from '@/features/records/api/historyErrors';
+import { historyTexts } from '@/features/records/api/historyErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 import { addRecord, recordedLayout } from './recordingRepository';
+
+// A failure as the real repository throws it.
+const historyFailure = wordedBy(historyTexts);
 
 export const saveActualComposters: typeof Real.saveActualComposters = async (
   { gardenId, layout },
@@ -18,12 +22,12 @@ export const saveActualComposters: typeof Real.saveActualComposters = async (
   composters,
 ) => {
   const data = fixture();
-  await passGate(data.composterSave, historyError);
+  await passGate(data.composterSave, historyFailure);
   const existing = data.historyEvents?.find((event) => event.id === id);
   if (existing) return clone(existing);
   const latest = recordedLayout(gardenId, date);
   if (latest?.id !== layout?.id || latest?.eventVersion !== layout?.version)
-    throw historyError(refusal(errorCodes.rowChanged));
+    throw historyFailure(refusal(errorCodes.rowChanged));
   const garden = data.currentGarden;
   const document = latest?.document ?? { name: garden?.name ?? '', dimensions: garden!.dimensions, beds: [] };
   const withoutPosition = (bins: readonly { id: string; xCm: number; yCm: number }[]) =>
@@ -48,10 +52,6 @@ export const saveActualComposters: typeof Real.saveActualComposters = async (
   });
 };
 
-export const endOfInspectionDay: typeof Real.endOfInspectionDay = () => {
-  throw new Error('endOfInspectionDay is not part of the stand-in');
-};
-
 export const loadFillReadings: typeof Real.loadFillReadings = async (gardenId, binId, day) => {
   const readings = (fixture().fillReadings ?? []).filter(
     (item) => item.gardenId === gardenId && item.binId === binId && item.recordedAt.slice(0, 10) <= day,
@@ -64,7 +64,7 @@ export const recordFillReading: typeof Real.recordFillReading = async (
   { expected, requestId, percent },
 ) => {
   const data = fixture();
-  await passGate(data.fillSave, (problem) => problem);
+  await passGate(data.fillSave, wordedBy({}));
   logTo('fillWrites', { gardenId, binId, layout, expected, requestId, percent });
   const reading = {
     id: requestId,
@@ -78,4 +78,4 @@ export const recordFillReading: typeof Real.recordFillReading = async (
   return clone(reading);
 };
 
-standsInFor<typeof Real>({ saveActualComposters, endOfInspectionDay, loadFillReadings, recordFillReading });
+standsInFor<typeof Real>({ saveActualComposters, loadFillReadings, recordFillReading });

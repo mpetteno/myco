@@ -67,15 +67,7 @@ const ownFailureHandling = [
   'src/features/calendar/api/calendarSyncRepository.ts',
   // Its hook keeps a failed load as `error`; the hook goes when the catalogue is read as a query.
   'src/features/catalogue/products/api/groundRepository.ts',
-  'src/features/composters/api/composterRepository.ts',
   'src/features/notes/api/noteRepository.ts',
-  'src/features/records/api/activityRepository.ts',
-  'src/features/records/api/draftRepository.ts',
-  'src/features/records/api/recordCorrectionRepository.ts',
-  'src/features/records/api/recordRepository.ts',
-  'src/features/records/api/recordingRepository.ts',
-  'src/features/records/api/taskRepository.ts',
-  'src/features/seedbed/api/recordedSeedbedRepository.ts',
   'src/shared/photos/photoRepository.ts',
 ];
 

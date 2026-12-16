@@ -31,9 +31,9 @@ async function refused(code, call) {
 // How each area words a refusal: through its mapper or its table of words, or, where the
 // table is the repository's own, by asking the repository while the database refuses.
 const worded = {
-  timelineError: (code) => mappers.timelineError(refusal(code)),
-  historyError: (code) => mappers.historyError(refusal(code)),
-  taskError: (code) => mappers.taskError(refusal(code)),
+  timeline: (code) => mappers.toDataError(refusal(code), mappers.timelineTexts),
+  history: (code) => mappers.toDataError(refusal(code), mappers.historyTexts),
+  tasks: (code) => mappers.toDataError(refusal(code), mappers.taskTexts),
   noteError: (code) => mappers.noteError(refusal(code), 'fallback.key'),
   catalogue: (code) => mappers.toDataError(refusal(code), mappers.catalogueTexts),
   mulch: (code) => mappers.toDataError(refusal(code), mappers.mulchTexts),
@@ -59,7 +59,7 @@ const keyOf = async (area, code) => {
 };
 
 const cases = {
-  timelineError: {
+  timeline: {
     40001: 'timeline.conflict',
     42501: 'timeline.denied',
     P0002: 'timeline.denied',
@@ -70,7 +70,7 @@ const cases = {
     22003: 'timeline.invalid',
     '22P02': 'timeline.invalid',
   },
-  historyError: {
+  history: {
     40001: 'history.conflict',
     42501: 'history.accessRemoved',
     P0002: 'history.accessRemoved',
@@ -79,7 +79,7 @@ const cases = {
     22023: 'history.invalid',
     23514: 'history.invalid',
   },
-  taskError: {
+  tasks: {
     40001: 'calendar.conflict',
     42501: 'calendar.noAccess',
     P0002: 'calendar.noAccess',
@@ -131,24 +131,25 @@ for (const [area, codes] of Object.entries(cases))
   });
 
 test('a timeline request refused as a duplicate reads as work already planned, not as a lost connection', async () =>
-  assert.equal(await keyOf('timelineError', '23505'), 'timeline.activityPlanned'));
+  assert.equal(await keyOf('timeline', '23505'), 'timeline.activityPlanned'));
 
 test('a date after today reads as such in history and in notes', async () => {
-  assert.equal(await keyOf('historyError', 'P4522'), 'timeline.workFutureDate');
+  assert.equal(await keyOf('history', 'P4522'), 'timeline.workFutureDate');
   assert.equal(await keyOf('noteError', 'P4522'), 'notes.invalidDate');
 });
 
 test('a stale version is a conflict for every area that gives an error', async () => {
-  for (const area of ['timelineError', 'historyError', 'taskError', 'catalogue', 'translations', 'transfer'])
+  for (const area of ['timeline', 'history', 'tasks', 'catalogue', 'translations', 'transfer'])
     assert.equal((await worded[area]('40001')).kind, 'conflict', area);
 });
 
 test('a timeline failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
   const own = mappers.dataError('timeline.plannedActivityChanged');
-  assert.equal(mappers.timelineError(own), own);
-  const fault = mappers.timelineError(new TypeError("Cannot read properties of undefined (reading 'id')"));
+  const timeline = (problem) => mappers.toDataError(problem, mappers.timelineTexts);
+  assert.equal(timeline(own), own);
+  const fault = timeline(new TypeError("Cannot read properties of undefined (reading 'id')"));
   assert.equal(fault.messageKey, 'timeline.connection');
-  assert.equal(mappers.timelineError(new Error('Answer lost')).messageKey, 'timeline.connection');
+  assert.equal(timeline(new Error('Answer lost')).messageKey, 'timeline.connection');
 });
 
 test('a catalogue entry removed by someone else reads as removed, apart from one that changed', async () => {
@@ -157,7 +158,7 @@ test('a catalogue entry removed by someone else reads as removed, apart from one
 });
 
 test('a bed record that overlaps the recorded garden reads as a bed conflict under its own code', async () => {
-  for (const area of ['timelineError', 'historyError', 'taskError'])
+  for (const area of ['timeline', 'history', 'tasks'])
     assert.equal(await keyOf(area, 'P4503'), 'history.bedConflict', area);
 });
 

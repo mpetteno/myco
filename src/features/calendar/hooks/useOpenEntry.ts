@@ -8,7 +8,6 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
-import { taskError } from '@/features/records/api/taskErrors';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -36,7 +35,7 @@ export function useOpenEntry(timeline: TimelineWorkCalendar, setError: Dispatch<
     try {
       await timeline.onEntry(entry);
     } catch (problem) {
-      if (alive.current) setError(errorText(taskError(problem), t));
+      if (alive.current) setError(errorText(problem, t));
     } finally {
       busy.current = false;
       if (alive.current) setOpening(false);

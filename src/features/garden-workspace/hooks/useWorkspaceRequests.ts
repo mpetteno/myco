@@ -19,8 +19,7 @@ import type {
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { readEntry, readPhoneActivity } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadGarden } from '@/features/gardens/api/gardenRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -62,7 +61,7 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   }
 
   function fail(problem: unknown) {
-    const failure = timelineError(problem);
+    const failure = toDataError(problem);
     setError(errorText(failure, t));
   }
 

@@ -8,10 +8,14 @@
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import type * as Real from '@/features/records/api/recordingRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
+import { timelineTexts } from '@/features/records/api/timelineErrors';
 
+import { wordedBy } from './failures';
 import { clone, fixture, passGate, standsInFor } from './fixture';
 import type { FixtureEvent } from './fixture';
+
+// A failure as the real repository throws it.
+const timelineFailure = wordedBy(timelineTexts);
 
 /** The latest record of a garden on or before `date`. */
 export function recordedLayout(gardenId: string, date: string): FixtureEvent | undefined {
@@ -30,12 +34,12 @@ export function addRecord(event: FixtureEvent): FixtureEvent {
 
 export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout, { bedId, outcome, title }, id) => {
   const data = fixture();
-  await passGate(data.outcomeSave, timelineError);
+  await passGate(data.outcomeSave, timelineFailure);
   const document = clone(layout.document);
   const bed = document.beds.find((item) => item.id === bedId);
-  if (!bed) throw timelineError({ code: '22023' });
+  if (!bed) throw timelineFailure({ code: '22023' });
   const placed = outcomeLayout(bed, outcome.areaId);
-  if (!placed) throw timelineError({ code: '22023' });
+  if (!placed) throw timelineFailure({ code: '22023' });
   const { points } = placed;
   const selected = new Set(outcome.groups.flatMap((group) => group.positions));
   const groups = outcome.groups.map((group) => ({

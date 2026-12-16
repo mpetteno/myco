@@ -11,19 +11,23 @@ import type { TaskDetails } from '@/domain/activities/workModel';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type * as Real from '@/features/records/api/activityRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
+import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 import type { FixtureEvent, FixtureTask } from './fixture';
 import { addSeedbedEvent } from './recordedSeedbedRepository';
 import { addRecord, isDraftVersionRecorded, recordedLayout } from './recordingRepository';
 
+// A failure as the real repository throws it.
+const timelineFailure = wordedBy(timelineTexts);
+
 // The planned activity `current` names, or the refusal of a stale one.
 function plannedTask(current: PlannedTask): FixtureTask {
   const task = fixture().tasks?.find((value) => value.id === current.id);
   if (task?.status !== 'planned' || task.version !== current.version)
-    throw timelineError(refusal(errorCodes.rowChanged));
+    throw timelineFailure(refusal(errorCodes.rowChanged));
   return task;
 }
 
@@ -35,13 +39,13 @@ function replaceTask(saved: FixtureTask): void {
 
 export const loadActivity: typeof Real.loadActivity = async (id) => {
   const task = fixture().tasks?.find((value) => value.id === id);
-  if (!task) throw timelineError(refusal(errorCodes.notAllowed));
+  if (!task) throw timelineFailure(refusal(errorCodes.notAllowed));
   return clone(task);
 };
 
 export const loadGardensWork: typeof Real.loadGardensWork = async () => {
   const data = fixture();
-  await passGate(data.timelineLoad, timelineError);
+  await passGate(data.timelineLoad, timelineFailure);
   return {
     tasks: clone(data.tasks ?? []),
     events: clone((data.historyEvents ?? []).map((event) => ({ ...event, deleted: false }))),
@@ -51,13 +55,13 @@ export const loadGardensWork: typeof Real.loadGardensWork = async () => {
 export const unplanDraftActivity: typeof Real.unplanDraftActivity = async (source, current) => {
   const data = fixture();
   const task = data.tasks?.find((value) => value.id === current.id);
-  if (await isDraftVersionRecorded(source)) throw timelineError(refusal(errorCodes.draftVersionRecorded));
+  if (await isDraftVersionRecorded(source)) throw timelineFailure(refusal(errorCodes.draftVersionRecorded));
   if (!task) return;
   if (task.sourceDraftId !== source.draftId || task.status !== 'planned' || task.version !== current.version)
-    throw timelineError(refusal(errorCodes.rowChanged));
-  await passGate(data.unplanSave, timelineError);
+    throw timelineFailure(refusal(errorCodes.rowChanged));
+  await passGate(data.unplanSave, timelineFailure);
   data.tasks = (data.tasks ?? []).filter((value) => value.id !== current.id);
-  await passGate(data.unplanResponse, timelineError);
+  await passGate(data.unplanResponse, timelineFailure);
 };
 
 export const reviseActivity: typeof Real.reviseActivity = (current, details, request) =>
@@ -85,7 +89,7 @@ async function reviseOrCancel(
 
 export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (current, batch, date, request) => {
   const task = plannedTask(current);
-  await passGate(fixture().reviseSave, timelineError);
+  await passGate(fixture().reviseSave, timelineFailure);
   const saved: FixtureTask = {
     ...task,
     transplantBatch: clone(batch),
@@ -101,7 +105,7 @@ export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (c
 export const completeActivity: typeof Real.completeActivity = async (current, details, request, result) => {
   const actual = result?.actual;
   const data = fixture();
-  await passGate(data.completionSave, timelineError);
+  await passGate(data.completionSave, timelineFailure);
   logTo('completionWrites', clone({ current, details, request, actual }));
   const seedbed = isSeedbedPlanType(current.activityType);
   const sowing = current.activityType === 'seedbed_sowing';
@@ -240,9 +244,9 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
 ) => {
   const data = fixture();
   logTo('scheduleRequests', request);
-  await passGate(data.planSave, timelineError);
+  await passGate(data.planSave, timelineFailure);
   const draft = data.drafts?.find((value) => value.id === source.draftId);
-  if (!draft) throw timelineError(refusal(errorCodes.notAllowed));
+  if (!draft) throw timelineFailure(refusal(errorCodes.notAllowed));
   const { name, dimensions, beds } = draft.document;
   const manureSowings = new Map<string, string>();
   const scheduled = rows.map((row) => {

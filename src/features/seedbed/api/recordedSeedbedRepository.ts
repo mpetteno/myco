@@ -8,10 +8,11 @@
 import type { GardenTask } from '@/domain/activities/workModel';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { activityFromRow } from '@/features/records/api/taskRepository';
-import { timelineError, timelineTexts } from '@/features/records/api/timelineErrors';
+import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { call } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
-import { checked, integer, oneOf, optionalText, text } from '@/shared/supabase/rows';
+import { checked, integer, oneOf, optionalText, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
@@ -44,8 +45,9 @@ export async function recordSeedbedAdjustment(
   requestId: string,
   details: { kind: SeedbedAdjustment; date: string; cropKey: string; count: number; title: string; notes: string },
 ): Promise<GardenTask> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_seedbed_adjustment', {
+  const data = await call(
+    'record_garden_seedbed_adjustment',
+    {
       p_garden_id: gardenId,
       p_request_id: requestId,
       p_kind: details.kind,
@@ -55,10 +57,10 @@ export async function recordSeedbedAdjustment(
       p_count: details.count,
       p_title: details.title,
       p_notes: details.notes,
-    })
-    .single();
-  if (error) throw timelineError(error);
-  return activityFromRow(data as Record<string, unknown>);
+    },
+    { oneRow: true, texts: timelineTexts },
+  );
+  return activityFromRow(rowOf(data));
 }
 
 // The changes are JSON the database wrote itself; their shape is not checked here.

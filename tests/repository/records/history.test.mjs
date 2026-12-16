@@ -213,9 +213,10 @@ test('drafts are listed in pages with their creator labels and closed state', as
 });
 
 test('a refused activity request shows the message for its code, and only a changed row is a conflict', () => {
-  const stale = repository.timelineError({ code: '40001' });
-  const unchosen = repository.timelineError({ code: 'P4525' });
-  const unknown = repository.timelineError({ code: 'XX000' });
+  const refused = (code) => repository.toDataError({ code }, repository.timelineTexts);
+  const stale = refused('40001');
+  const unchosen = refused('P4525');
+  const unknown = refused('XX000');
 
   assert.equal(stale.messageKey, 'timeline.conflict');
   assert.equal(stale.kind, 'conflict');

@@ -4,8 +4,7 @@ import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
 import { useToday } from '@/features/planning/hooks/useToday';
 import type { PlanDraftProps } from '@/features/planning/types/planDraftTypes';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -28,7 +27,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
         if (active) setReview(value);
       },
       (problem) => {
-        const failure = timelineError(problem);
+        const failure = toDataError(problem);
         if (active) setError(errorText(failure, t));
       },
     );

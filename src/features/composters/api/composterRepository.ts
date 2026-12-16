@@ -8,10 +8,11 @@
 import { fillLevels } from '@/domain/layout/composter';
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
-import { parseDay } from '@/domain/records/gardenHistory';
-import { historyError } from '@/features/records/api/historyErrors';
+import { endOfInspectionDay } from '@/features/composters/utils/inspectionDay';
+import { historyTexts } from '@/features/records/api/historyErrors';
 import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
@@ -46,8 +47,9 @@ export async function saveActualComposters(
   { title, notes }: GardenEventDetails,
   composters: readonly Composter[],
 ): Promise<GardenEventSnapshot> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('save_garden_composters', {
+  const data = await call(
+    'save_garden_composters',
+    {
       p_garden_id: gardenId,
       p_seen_record_id: layout?.id ?? null,
       p_seen_record_version: layout?.version ?? gardenVersion,
@@ -56,20 +58,10 @@ export async function saveActualComposters(
       p_title: title,
       p_composters: composters,
       p_notes: notes,
-    })
-    .single();
-  if (error) throw historyError(error);
+    },
+    { oneRow: true, texts: historyTexts },
+  );
   return recordWithSceneFromRow(data);
-}
-
-/** The first instant after `day` in the browser's time zone, as ISO text. */
-export function endOfInspectionDay(day: string): string {
-  const parsed = parseDay(day);
-  if (!parsed) throw new RangeError('Invalid inspection date.');
-  const next = new Date(0);
-  next.setFullYear(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate() + 1);
-  next.setHours(0, 0, 0, 0);
-  return next.toISOString();
 }
 
 /** Newest first, 20 at a time, up to the end of `day`; `before` is the order of the last reading shown. */
@@ -95,8 +87,10 @@ export async function recordFillReading(
   { gardenId, binId, layout }: FillTarget,
   { expected, requestId, percent, day }: FillWrite,
 ): Promise<FillReading> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_composter_reading', {
+  // The screen has its own words for a reading that did not save.
+  const data = await call(
+    'record_garden_composter_reading',
+    {
       p_garden_id: gardenId,
       p_composter_id: binId,
       p_seen_record_id: layout.id,
@@ -106,9 +100,9 @@ export async function recordFillReading(
       p_percent: percent,
       p_day: day,
       p_time_zone: browserTimeZone(),
-    })
-    .single();
-  if (error) throw error;
+    },
+    { oneRow: true },
+  );
   return readingFromRow(rowOf(data));
 }
 

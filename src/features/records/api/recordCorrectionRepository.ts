@@ -10,12 +10,12 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
 import type { HistoryDraft } from '@/features/records/types/historyDraft';
-import { dataError, validationError } from '@/shared/errors/dataError';
-import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
+import { validationError } from '@/shared/errors/dataError';
+import { call } from '@/shared/supabase/database';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
-import { historyError } from './historyErrors';
+import { historyTexts } from './historyErrors';
 import { recordWithSceneFromRow } from './recordRepository';
 
 /** The record's new content: the garden as it was, and its date, title and notes. */
@@ -33,8 +33,9 @@ export async function saveRecord(
 ): Promise<GardenEventSnapshot> {
   const problem = validationError((t) => validateEventDetails(details, t) ?? validateGarden(document, t));
   if (problem) throw problem;
-  const { data, error } = await getSupabaseClient()
-    .rpc('save_garden_record', {
+  const data = await call(
+    'save_garden_record',
+    {
       p_garden_id: gardenId,
       p_record_id: eventId,
       p_record_version: draft.event?.eventVersion ?? null,
@@ -46,10 +47,9 @@ export async function saveRecord(
       p_document: document,
       p_kind: draft.kind,
       p_bed_id: draft.bedId ?? null,
-    })
-    .single();
-  if (errorCodeOf(error) === errorCodes.bedConflict) throw dataError('history.editBedConflict');
-  if (error) throw historyError(error);
+    },
+    { oneRow: true, texts: { ...historyTexts, [errorCodes.bedConflict]: 'history.editBedConflict' } },
+  );
   return recordWithSceneFromRow(data);
 }
 
@@ -59,11 +59,14 @@ export async function deleteRecord(
   version: number,
   requestId: string,
 ): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('delete_garden_record', {
-    p_garden_id: gardenId,
-    p_record_id: eventId,
-    p_record_version: version,
-    p_request_id: requestId,
-  });
-  if (error) throw historyError(error);
+  await call(
+    'delete_garden_record',
+    {
+      p_garden_id: gardenId,
+      p_record_id: eventId,
+      p_record_version: version,
+      p_request_id: requestId,
+    },
+    { texts: historyTexts },
+  );
 }

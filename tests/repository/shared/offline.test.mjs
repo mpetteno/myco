@@ -20,13 +20,7 @@ after(cleanupModules);
 
 // The repositories that still let another error through. The list only gets shorter: a
 // repository leaves it when it moves onto the shared helpers (Stage 5, step 17).
-const notMoved = [
-  'authRepository',
-  'calendarSyncRepository',
-  'composterRepository',
-  'noteRepository',
-  'photoRepository',
-];
+const notMoved = ['authRepository', 'calendarSyncRepository', 'noteRepository', 'photoRepository'];
 
 // A function that asks the backend nothing itself: it reads a row, builds a value, or is a hook.
 const asksNothing = 'asks nothing';
@@ -116,7 +110,6 @@ const rows = {
   composterRepository: {
     saveActualComposters: (m) =>
       m.saveActualComposters({ gardenId: 'garden-a', gardenVersion: 1, layout: null }, 'record-b', details, []),
-    endOfInspectionDay: asksNothing,
     loadFillReadings: (m) => m.loadFillReadings('garden-a', 'bin-a', '2026-05-01'),
     recordFillReading: (m) =>
       m.recordFillReading(

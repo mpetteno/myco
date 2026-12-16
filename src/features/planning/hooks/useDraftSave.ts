@@ -16,8 +16,7 @@ import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { saveDraft } from '@/features/records/api/draftRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
-import { errorText, validationError } from '@/shared/errors/dataError';
+import { errorText, validationError, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { DraftRefresh } from './useDraftRefresh';
@@ -101,7 +100,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
       plan.setRefreshContext(next);
       return await refreshSavedPlan(next);
     } catch (problem) {
-      const failure = timelineError(problem);
+      const failure = toDataError(problem);
       setError(errorText(failure, t));
       return false;
     } finally {

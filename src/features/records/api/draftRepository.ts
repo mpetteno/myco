@@ -11,11 +11,12 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { readOne } from '@/shared/supabase/database';
+import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
+import { optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 
-import { type Row } from './recordingRepository';
-import { timelineError, timelineTexts } from './timelineErrors';
+import { timelineTexts } from './timelineErrors';
 
 /** The draft as the person saved it: `currentVersion` is the one they saw, none for a new draft. */
 export type DraftChange = {
@@ -34,8 +35,8 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
   const client = getSupabaseClient();
   // The labels go out beside the pages; a failure there leaves the list without names, marked.
   // A creator the labels do not list has left the garden.
-  const [labelsAnswer, read] = await Promise.all([
-    client.rpc('list_garden_draft_creators', { p_garden_id: gardenId }).then((answer) => answer),
+  const [creators, read] = await Promise.all([
+    call('list_garden_draft_creators', { p_garden_id: gardenId }).then(rowsOf, () => null),
     readAll(
       (from, to) =>
         client
@@ -49,13 +50,8 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
     ),
   ]);
   const rows: GardenDraftSummary[] = read.map(summary);
-  if (labelsAnswer.error) return rows.map((row) => ({ ...row, creatorLabelMissing: true }));
-  const labels = new Map(
-    ((labelsAnswer.data as readonly { user_id: string; display_label: string | null }[] | null) ?? []).map((row) => [
-      row.user_id,
-      row.display_label ?? undefined,
-    ]),
-  );
+  if (!creators) return rows.map((row) => ({ ...row, creatorLabelMissing: true }));
+  const labels = new Map(creators.map((row) => [text(row, 'user_id'), optionalText(row, 'display_label')]));
   return rows.map((row) => {
     if (!row.createdBy) return row;
     if (!labels.has(row.createdBy)) return { ...row, creatorLeft: true };
@@ -79,51 +75,58 @@ export async function saveDraft(
 ): Promise<GardenDraft> {
   const problem = validationError((t) => validateGarden(document, t));
   if (problem) throw problem;
-  const { data, error } = await getSupabaseClient()
-    .rpc('save_garden_draft', {
+  const data = await call(
+    'save_garden_draft',
+    {
       p_garden_id: gardenId,
       p_draft_id: id,
       p_expected_version: currentVersion ?? null,
       p_request_id: requestId,
       p_title: title,
       p_document: document,
-    })
-    .single();
-  if (error) throw timelineError(error);
-  return draft(data as Row);
+    },
+    { oneRow: true, texts: timelineTexts },
+  );
+  return draft(rowOf(data));
 }
 
 export async function removeDraft(current: GardenDraftSummary): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('delete_garden_draft', {
-    p_garden_id: current.gardenId,
-    p_draft_id: current.id,
-    p_expected_version: current.version,
-  });
-  if (error) throw timelineError(error);
+  await call(
+    'delete_garden_draft',
+    {
+      p_garden_id: current.gardenId,
+      p_draft_id: current.id,
+      p_expected_version: current.version,
+    },
+    { texts: timelineTexts },
+  );
 }
 
 /** Closes or reopens the draft at the version that was loaded; closing leaves the version alone. */
 export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('set_garden_draft_closed', {
+  const data = await call(
+    'set_garden_draft_closed',
+    {
       p_garden_id: current.gardenId,
       p_draft_id: current.id,
       p_expected_version: current.version,
       p_closed: closed,
-    })
-    .single();
-  if (error) throw timelineError(error);
-  return summary(data as Row);
+    },
+    { oneRow: true, texts: timelineTexts },
+  );
+  return summary(rowOf(data));
 }
 
 export async function loadDraftActivities(draftId: string): Promise<DraftActivities> {
-  const { data, error } = await getSupabaseClient()
-    .from('garden_draft_activities')
-    .select('activities,version')
-    .eq('draft_id', draftId)
-    .maybeSingle();
-  if (error) throw timelineError(error);
-  return data ? activityList(data) : { version: undefined, rows: [] };
+  const data = await dataOf(
+    getSupabaseClient()
+      .from('garden_draft_activities')
+      .select('activities,version')
+      .eq('draft_id', draftId)
+      .maybeSingle(),
+    timelineTexts,
+  );
+  return data ? activityList(rowOf(data)) : { version: undefined, rows: [] };
 }
 
 /**
@@ -136,18 +139,19 @@ export async function saveDraftActivities(
   rows: readonly SavedPlanRow[],
   requestId: string,
 ): Promise<DraftActivities> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('save_garden_draft_activities', {
+  const data = await call(
+    'save_garden_draft_activities',
+    {
       p_garden_id: draft.gardenId,
       p_draft_id: draft.id,
       p_draft_version: draft.version,
       p_expected_version: currentVersion ?? null,
       p_request_id: requestId,
       p_activities: rows.map(storedRow),
-    })
-    .single();
-  if (error) throw timelineError(error);
-  return activityList(data as Row);
+    },
+    { oneRow: true, texts: timelineTexts },
+  );
+  return activityList(rowOf(data));
 }
 
 const activityList = (row: Row): DraftActivities => ({

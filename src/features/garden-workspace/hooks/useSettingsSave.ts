@@ -8,8 +8,7 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
-import { timelineError } from '@/features/records/api/timelineErrors';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** Who hears the panel: the garden it saves to, how it closes, and who follows its pending flag. */
@@ -57,7 +56,7 @@ export function useSettingsSave({ settings, onClose, onPendingChange }: Settings
       settings?.onSaved(await action());
       if (mounted.current) onClose();
     } catch (problem) {
-      const failure = timelineError(problem);
+      const failure = toDataError(problem);
       setError(errorText(failure, t));
     } finally {
       changePending(false);

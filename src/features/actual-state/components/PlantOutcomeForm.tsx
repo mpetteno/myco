@@ -12,8 +12,7 @@ import type {
 } from '@/domain/records/plantOutcomes';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { timelineError } from '@/features/records/api/timelineErrors';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -93,7 +92,7 @@ export function PlantOutcomeForm({
       await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
       return true;
     } catch (problem) {
-      const failure = timelineError(problem);
+      const failure = toDataError(problem);
       setError(errorText(failure, t));
       setConflict(failure.kind === 'conflict');
       return false;

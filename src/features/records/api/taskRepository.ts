@@ -8,12 +8,13 @@
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { dataOf } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
-import { optionalText } from '@/shared/supabase/rows';
+import { optionalText, rowsOf } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 import { recordFromRow } from './recordRepository';
-import { taskError, taskTexts } from './taskErrors';
+import { taskTexts } from './taskErrors';
 
 const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_plan,green_manure_sowing,green_manure_cut';
@@ -60,9 +61,8 @@ export async function loadWork(
 ): Promise<{ tasks: readonly GardenTask[]; events: readonly WorkEvent[] }> {
   if (!gardenIds.length) return { tasks: [], events: [] };
   const client = getSupabaseClient();
-  const access = await client.from('gardens').select('id').in('id', gardenIds);
-  if (access.error) throw taskError(access.error);
-  if (access.data.length !== new Set(gardenIds).size) throw dataError('calendar.gardenNoAccess');
+  const readable = rowsOf(await dataOf(client.from('gardens').select('id').in('id', gardenIds), taskTexts));
+  if (readable.length !== new Set(gardenIds).size) throw dataError('calendar.gardenNoAccess');
   const [activities, records] = await Promise.all([
     readAllAfter(
       'activity_order',

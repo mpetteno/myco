@@ -33,7 +33,6 @@ const areaImports = {
     'layout-editor',
     'notes',
     'planning',
-    'records',
     'seedbed',
   ],
   advice: ['catalogue', 'layout-editor', 'planning', 'records'],

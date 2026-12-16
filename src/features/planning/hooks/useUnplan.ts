@@ -16,8 +16,7 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { loadActivity, unplanDraftActivity } from '@/features/records/api/activityRepository';
-import { timelineError } from '@/features/records/api/timelineErrors';
-import { dataError, errorText } from '@/shared/errors/dataError';
+import { dataError, errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Restoring = {
@@ -115,7 +114,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
       plan.focusAfterUpdate(restored.id);
       plan.onUnplanned(task.id);
     } catch (problem) {
-      const failure = timelineError(problem);
+      const failure = toDataError(problem);
       setError(errorText(failure, t));
     } finally {
       setSaving(false);

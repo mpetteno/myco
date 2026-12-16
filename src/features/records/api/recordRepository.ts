@@ -12,12 +12,12 @@ import type { GardenEvent, GardenEventSnapshot, RecordKind } from '@/domain/reco
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
 import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { readOne } from '@/shared/supabase/database';
+import { dataOf, readOne } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
-import { historyError, historyTexts } from './historyErrors';
+import { historyTexts } from './historyErrors';
 
 // The two kinds the database writes.
 const isRecordKind = oneOf<RecordKind>(['layout', 'bed']);
@@ -73,9 +73,8 @@ export async function loadRecord(gardenId: string, id: string): Promise<GardenEv
 /** Every record of a garden in date order, for advice that depends on what grew where. */
 export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot[]> {
   const client = getSupabaseClient();
-  const access = await client.from('gardens').select('id').eq('id', gardenId).maybeSingle();
-  if (access.error) throw historyError(access.error);
-  if (!access.data) throw dataError('history.accessRemoved');
+  const garden = await dataOf(client.from('gardens').select('id').eq('id', gardenId).maybeSingle(), historyTexts);
+  if (!garden) throw dataError('history.accessRemoved');
   const rows = await readAllAfter(
     'record_order',
     (after, limit) =>
