@@ -12,7 +12,7 @@ import { transplantBatchLines } from '@/domain/activities/transplantPositions';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { loadActivity, scheduleDraftActivities } from '@/features/records/api/activityRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { Planner } from './plannerContext';
@@ -55,7 +55,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
       calendar.adoptTasks(ordered, scheduled, { close });
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(timelineError(problem), t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -101,11 +101,11 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     try {
       const task = await loadActivity(scheduled.id);
       if (task.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw storageError('timeline.plannedActivityChanged');
+        throw dataError('timeline.plannedActivityChanged');
       }
       plan.setRecording({ task: { ...task, title: scheduled.title } });
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(timelineError(problem), t));
     } finally {
       setSaving(false);
       setPending(false);

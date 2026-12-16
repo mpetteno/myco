@@ -9,7 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
@@ -64,7 +64,7 @@ export async function loadWork(
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').in('id', gardenIds);
   if (access.error) throw taskError(access.error);
-  if (access.data.length !== new Set(gardenIds).size) throw storageError('calendar.gardenNoAccess');
+  if (access.data.length !== new Set(gardenIds).size) throw dataError('calendar.gardenNoAccess');
   const [activities, records] = await Promise.all([
     readPages(client, gardenIds, { table: 'garden_activities', columns: activityColumns, order: 'activity_order' }),
     readPages(client, gardenIds, { table: 'garden_record_summaries', columns: recordColumns, order: 'record_order' }),

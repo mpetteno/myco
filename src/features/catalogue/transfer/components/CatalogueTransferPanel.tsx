@@ -14,7 +14,7 @@ import {
   importCatalogue,
 } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 import { useCatalogueImport } from '@/features/catalogue/transfer/hooks/useCatalogueImport';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -40,7 +40,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
   const fileInput = useRef<HTMLInputElement>(null);
   const exportHeading = useId();
   const importHeading = useId();
-  const message = (problem: unknown) => storageErrorText(catalogueTransferError(problem), t);
+  const message = (problem: unknown) => errorText(catalogueTransferError(problem), t);
   async function download() {
     setExporting(true);
     setError('');

@@ -16,7 +16,7 @@ import type {
 } from '@/domain/catalogue/mulchCatalogue';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
-import { storageError, validationError } from '@/shared/errors/gardenErrors';
+import { dataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -36,7 +36,7 @@ type MulchRow = {
 };
 
 export async function removeMulchType(current: MulchType): Promise<void> {
-  if (isLivingMulch(current)) throw storageError('mulch.livingFromPlants');
+  if (isLivingMulch(current)) throw dataError('mulch.livingFromPlants');
   return removeCatalogueEntry('mulch_type', current);
 }
 
@@ -60,7 +60,7 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
 }
 
 export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
-  if (current && isLivingMulch(current)) throw storageError('mulch.livingFromPlants');
+  if (current && isLivingMulch(current)) throw dataError('mulch.livingFromPlants');
   const problem = validationError((t) => validateMulchDetails(details, t));
   if (problem) throw problem;
   const payload = {
@@ -77,7 +77,7 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
     : await query.insert(payload).select(columns).single();
   if (error) throw mulchCatalogueError(error);
-  if (!data) throw storageError('mulch.errorStaleOrAccess');
+  if (!data) throw dataError('mulch.errorStaleOrAccess');
   return fromRow(data);
 }
 

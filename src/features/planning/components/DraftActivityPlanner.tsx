@@ -5,7 +5,7 @@ import { useToday } from '@/features/planning/hooks/useToday';
 import type { PlanDraftProps } from '@/features/planning/types/planDraftTypes';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -29,7 +29,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
       },
       (problem) => {
         const failure = timelineError(problem);
-        if (active) setError(storageErrorText(failure, t));
+        if (active) setError(errorText(failure, t));
       },
     );
     return () => {

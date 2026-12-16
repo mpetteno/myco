@@ -112,8 +112,8 @@ test('the check catches unnamed, stale, unmapped and literal codes', () => {
       '} as const;',
     ].join('\n'),
     'src/features/x/xRepository.ts': [
-      "const messages: CodeMessages = { [errorCodes.tooMany]: 'x.tooMany', [errorCodes.notAllowed]: 'x.denied' };",
-      "if (error?.code === '40001') throw storageError('x.conflict');",
+      "const messages: ErrorTexts = { [errorCodes.tooMany]: 'x.tooMany', [errorCodes.notAllowed]: 'x.denied' };",
+      "if (error?.code === '40001') throw dataError('x.conflict');",
       "const limit = '12000';",
     ].join('\n'),
     'supabase/functions/feed/errorCodes.ts': [

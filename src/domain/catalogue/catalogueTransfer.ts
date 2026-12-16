@@ -7,7 +7,7 @@
  */
 
 import { isoDay } from '@/domain/calendar/days';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 
 // The format this app and its database write and read.
 const CATALOGUE_FORMAT_VERSION = 3;
@@ -59,7 +59,7 @@ export function parseCatalogueFile(text: string): CatalogueExport {
       (rows) => Array.isArray(rows) && rows.every((row) => row && typeof row === 'object' && !Array.isArray(row)),
     )
   ) {
-    throw storageError('catalogueTransfer.invalidFile');
+    throw dataError('catalogueTransfer.invalidFile');
   }
   return candidate as CatalogueExport;
 }

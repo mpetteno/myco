@@ -12,8 +12,8 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
-import type { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import type { DataError } from '@/shared/errors/dataError';
+import { errorText, gardenStorageError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -41,8 +41,8 @@ export function useGardens(ownerId: string): GardenList {
   const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState<GardenStorageError>();
-  const error = failure ? storageErrorText(failure, t) : '';
+  const [failure, setFailure] = useState<DataError>();
+  const error = failure ? errorText(failure, t) : '';
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
   const deleted = useRef(new Set<string>());
@@ -148,8 +148,8 @@ async function openFirstGarden(
     try {
       garden = await loadGarden(remembered.id);
     } catch (problem) {
-      const { translationKey } = gardenStorageError(problem);
-      if (translationKey !== 'editor.gardenGone' && translationKey !== 'editor.permission') throw problem;
+      const { messageKey } = gardenStorageError(problem);
+      if (messageKey !== 'editor.gardenGone' && messageKey !== 'editor.permission') throw problem;
       list = list.filter((item) => item.id !== remembered.id);
     }
   }

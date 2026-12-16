@@ -13,7 +13,7 @@ import type {
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -94,8 +94,8 @@ export function PlantOutcomeForm({
       return true;
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
-      setConflict(failure.conflict);
+      setError(errorText(failure, t));
+      setConflict(failure.kind === 'conflict');
       return false;
     } finally {
       pending.current = false;

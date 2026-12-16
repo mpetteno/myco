@@ -10,6 +10,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { SavedGarden, GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import { GardenSaveQueue } from '@/features/gardens/utils/GardenSaveQueue';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The save queue of one garden editor: its status, and what the editor asks of it. */
@@ -46,8 +47,7 @@ export function useGardenPersistence(
       await queue.flush();
       return null;
     } catch {
-      const { message, translationKey } = queue.getSnapshot();
-      return translationKey ? t(translationKey) : message;
+      return errorText(queue.getSnapshot().error, t);
     }
   }
 

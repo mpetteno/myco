@@ -8,7 +8,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/components/C
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, dangerText, recapBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -129,7 +129,7 @@ function PlantTotals({ recap, bedCount }: { recap: GardenRecapTotals; bedCount: 
   const { t, locale } = useI18n();
   if (recap.invalidBeds.length)
     return (
-      <p role="alert" className={errorText}>
+      <p role="alert" className={dangerText}>
         {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
       </p>
     );

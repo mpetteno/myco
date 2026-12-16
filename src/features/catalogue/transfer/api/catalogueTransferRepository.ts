@@ -6,24 +6,24 @@
  */
 
 import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { DataError, dataError, messageForCode, toDataError } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes, errorCodeOf, CONSTRAINT_CLASS } from '@/shared/supabase/errorCodes';
 
-const transferMessages: CodeMessages = {
+const transferMessages: ErrorTexts = {
   [errorCodes.notAllowed]: 'catalogueTransfer.errorAccess',
   [errorCodes.importDisabled]: 'catalogueTransfer.errorDisabled',
   [errorCodes.invalidInput]: 'catalogueTransfer.invalidFile',
   [errorCodes.timedOut]: 'catalogueTransfer.errorTimeout',
+  offline: 'catalogueTransfer.errorConnection',
 };
 
-export function catalogueTransferError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  const refused = storageErrorForCode(problem, transferMessages);
-  if (refused) return refused;
-  if (errorCodeOf(problem)?.startsWith(CONSTRAINT_CLASS)) return storageError('catalogueTransfer.errorData');
-  return storageError('catalogueTransfer.errorConnection');
+export function catalogueTransferError(problem: unknown): DataError {
+  // Any other refusal of a table constraint says the file's data is wrong.
+  const constraint = !(problem instanceof DataError) && !messageForCode(problem, transferMessages);
+  if (constraint && errorCodeOf(problem)?.startsWith(CONSTRAINT_CLASS)) return dataError('catalogueTransfer.errorData');
+  return toDataError(problem, transferMessages);
 }
 
 export const exportCatalogue = (): Promise<CatalogueExport> => call<CatalogueExport>('export_catalogue');

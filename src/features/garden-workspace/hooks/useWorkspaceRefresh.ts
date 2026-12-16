@@ -17,7 +17,7 @@ import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
 import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -71,7 +71,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     } catch (problem) {
       if (!isAlive() || id !== draftListGeneration.current) return;
       const failure = timelineError(problem);
-      ws.setDraftListError(storageErrorText(failure, t));
+      ws.setDraftListError(errorText(failure, t));
       // Only the first read restores: a later one must not open it over the person's choice.
       ws.setRestoreDraftId(undefined);
     }
@@ -96,7 +96,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     ws.setSeedbedError(seedbed.status === 'rejected');
     ws.setWorkLoaded(true);
     // The failure keeps its own message: a later action clears the shared error, not this one.
-    ws.setWorkFailure(work.status === 'rejected' ? storageErrorText(timelineError(work.reason), t) : '');
+    ws.setWorkFailure(work.status === 'rejected' ? errorText(timelineError(work.reason), t) : '');
     if (work.status === 'rejected') return;
     ws.setTasks(work.value.tasks);
     ws.setEvents(work.value.events);

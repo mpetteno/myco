@@ -3,13 +3,13 @@
  * A lost connection and an unknown code each get a general message, never the service's own text.
  */
 
-import { messageForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { messageForCode } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
 // The message for each code the sign-in service refuses a request with.
-const authMessages: CodeMessages = {
+const authMessages: ErrorTexts = {
   invalid_credentials: 'auth.credentials',
   email_not_confirmed: 'auth.unconfirmed',
   user_already_exists: 'auth.existingUser',

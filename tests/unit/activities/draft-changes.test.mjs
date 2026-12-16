@@ -14,7 +14,7 @@ const { undoDraftActivityChanges } = await loadModule(
 after(cleanupModules);
 
 // The refusal carries its message key, so any screen words it in the reader's language.
-const changed = { translationKey: 'timeline.sowingRemovalChanged' };
+const changed = { messageKey: 'timeline.sowingRemovalChanged' };
 const leek = { id: 'leek', name: 'Leek', typeVersion: 1 };
 
 const leekArea = (id, values = {}) =>

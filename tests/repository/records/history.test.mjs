@@ -206,11 +206,11 @@ test('a refused activity request shows the message for its code, and only a chan
   const unchosen = repository.timelineError({ code: 'P4525' });
   const unknown = repository.timelineError({ code: 'XX000' });
 
-  assert.equal(stale.translationKey, 'timeline.conflict');
-  assert.equal(stale.conflict, true);
-  assert.equal(unchosen.translationKey, 'timeline.invalidTransplantPositions');
-  assert.equal(unchosen.conflict, false);
-  assert.equal(unknown.translationKey, 'timeline.connection');
+  assert.equal(stale.messageKey, 'timeline.conflict');
+  assert.equal(stale.kind, 'conflict');
+  assert.equal(unchosen.messageKey, 'timeline.invalidTransplantPositions');
+  assert.notEqual(unchosen.kind, 'conflict');
+  assert.equal(unknown.messageKey, 'timeline.connection');
 });
 
 test('the creator labels are asked for beside the draft pages, and a failed labels request still lists the drafts', async () => {

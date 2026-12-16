@@ -90,8 +90,8 @@ Done on the branch `stage/2-bugs`: every bug this section listed on 15 December 
 
 - A row area that records planted positions keeps its size when the bed is resized, as the database requires; only a row area with no plants in its layout no longer blocks a resize.
 - The rule that occupied positions and waiting marks belong to the row's pattern was left to Stage 4, so both sides gained it together, which they did there.
-- Repositories check their input with `validationError` (`src/shared/errors/gardenErrors.ts`), which runs the domain check with a recording translator and throws a keyed error; the validators still return text.
-- An error without a code that is not a `GardenStorageError` reads as the connection message; the app's own translated rethrows are `GardenStorageError`s.
+- Repositories check their input with `validationError` (`src/shared/errors/dataError.ts`), which runs the domain check with a recording translator and throws a keyed error; the validators still return text.
+- An error without a code that is not a `DataError` (Stage 2's `GardenStorageError`) reads as the connection message; the app's own translated rethrows are `DataError`s.
 - The catalogue admin check runs once each time the catalogue opens, not once a session; the Stage 5 query makes it once a session.
 - The bed-editor case of "catalogue sections keep stale copies" stays a `todo` for Stage 5 (in `tests/ui/garden-workspace/workspace.test.mjs`).
 - The pre-commit hook checks the formatting of a partly staged file's staged copy; lint still reads that file from disk, as type-aware rules need the project around it.

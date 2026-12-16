@@ -275,11 +275,15 @@ the app explains with a specific message.
 | `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
 | `P4630`, `P4631` | Note target unavailable; photo upload expired |
 
-The app names each code once, in `src/shared/supabase/errorCodes.ts`. A
-repository maps the names to messages in one table and builds the failure with
-`storageErrorForCode` from `src/shared/errors/gardenErrors.ts`. When a migration
+The app names each code once, in `src/shared/supabase/errorCodes.ts`, and gives
+each name a kind there: denied, gone, conflict, invalid or refused. A failure
+without a code is offline, and a code without a name is unknown. A repository
+maps the names to messages in one table and builds the failure with
+`toDataError` from `src/shared/errors/dataError.ts`, which takes the table's
+words by code, else by kind. When a migration
 raises a new `P4xxx` code, add its name and a message for it:
-`tests/architecture/error-codes.test.mjs` fails until both exist, and whenever a
+`tests/architecture/error-codes.test.mjs` fails until both exist and the name has
+a kind, and whenever a
 code is written as a literal elsewhere in `src` or `supabase/functions`. An Edge
 Function cannot import from `src`, so `calendar-sync` names the codes it answers
 in its own `errorCodes.ts`, under the same names; the test checks that they

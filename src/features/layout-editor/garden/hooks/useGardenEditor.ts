@@ -14,7 +14,7 @@ import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-edi
 import { gardenEditorScene } from '@/features/layout-editor/garden/utils/gardenEditorScene';
 import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -100,7 +100,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   }
 
   useEffect(() => {
-    onSaveError?.(persistence.status.state === 'error' ? storageErrorText(persistence.status, t) : null);
+    onSaveError?.(persistence.status.state === 'error' ? errorText(persistence.status.error, t) : null);
   }, [persistence.status, onSaveError, t]);
   const loadHistoryLayouts = session.draftHistory?.loadLayouts;
   useEffect(() => {

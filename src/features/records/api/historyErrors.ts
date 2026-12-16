@@ -4,11 +4,11 @@
  * the UI tests' stand-ins throw the same errors. See docs/database.md, "Planning and history".
  */
 
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { toDataError } from '@/shared/errors/dataError';
+import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const historyMessages: CodeMessages = {
+const historyMessages: ErrorTexts = {
   [errorCodes.notAllowed]: 'history.accessRemoved',
   [errorCodes.notFound]: 'history.accessRemoved',
   [errorCodes.rowChanged]: 'history.conflict',
@@ -17,9 +17,9 @@ const historyMessages: CodeMessages = {
   [errorCodes.recordDateInFuture]: 'timeline.workFutureDate',
   [errorCodes.invalidInput]: 'history.invalid',
   [errorCodes.checkFailed]: 'history.invalid',
+  offline: 'history.connection',
 };
 
-export function historyError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  return storageErrorForCode(problem, historyMessages) ?? storageError('history.connection');
+export function historyError(problem: unknown): DataError {
+  return toDataError(problem, historyMessages);
 }

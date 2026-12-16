@@ -11,7 +11,7 @@ import type { TimelineWorkCalendar, WorkData } from '@/features/calendar/types/w
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { listGardens } from '@/features/gardens/api/gardenRepository';
 import { taskError } from '@/features/records/api/taskErrors';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { usePlanRequest } from './usePlanRequest';
@@ -81,7 +81,7 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
         });
       } catch (problem) {
         settle(() => {
-          setError(storageErrorText(taskError(problem), translate));
+          setError(errorText(taskError(problem), translate));
           drop();
         });
       } finally {
@@ -106,6 +106,6 @@ async function loadWork(
     selected: selectedKey.split(',').filter(Boolean),
     current: gardenId,
   });
-  if (chosen.some((id) => !available.some((item) => item.id === id))) throw storageError('calendar.selectionStale');
+  if (chosen.some((id) => !available.some((item) => item.id === id))) throw dataError('calendar.selectionStale');
   return { available, data: await timeline.load(chosen) };
 }

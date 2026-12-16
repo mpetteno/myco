@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueText, CatalogueTranslation, TranslationData } from '@/domain/catalogue/catalogueTranslation';
 import { loadTranslations, translationError } from '@/features/catalogue/localization/api/translationRepository';
-import type { GardenStorageError } from '@/shared/errors/gardenErrors';
+import type { DataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type State = {
   data: TranslationData;
   loading: boolean;
-  error?: GardenStorageError;
+  error?: DataError;
   refresh: () => Promise<void>;
   saved: (translation: CatalogueTranslation) => void;
 };
@@ -36,7 +36,7 @@ export function CatalogueTranslationsProvider({
   'use no memo';
   const [data, setData] = useState(initial ?? emptyTranslations),
     [loading, setLoading] = useState(!initial);
-  const [error, setError] = useState<GardenStorageError>();
+  const [error, setError] = useState<DataError>();
   const request = useRef(0);
   // A new person loads again, unless data was given at the start.
   if (useChanged([userId]) && !initial) startLoading();

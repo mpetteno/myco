@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 
 import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -54,7 +54,7 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
     : await query.insert(payload).select('*').single();
   if (error) throw error;
   // No row: the version changed or the entry is gone.
-  if (!data) throw storageError('ground.conflict', { conflict: true });
+  if (!data) throw dataError('ground.conflict', { kind: 'conflict' });
   return data;
 }
 

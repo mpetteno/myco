@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type DialogSave = {
@@ -37,7 +37,7 @@ export function useDialogSave(): DialogSave {
       return true;
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
+      setError(errorText(failure, t));
       return false;
     } finally {
       submitting.current = false;

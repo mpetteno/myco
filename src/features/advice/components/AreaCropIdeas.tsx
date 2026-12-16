@@ -10,8 +10,8 @@ import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
-import type { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -46,7 +46,7 @@ export function AreaCropIdeas({
   const [state, setState] = useState<{
     catalogue: Catalogue | null;
     mixtures: readonly SeedMixture[];
-    error: GardenStorageError | null;
+    error: DataError | null;
   }>({ catalogue: null, mixtures: [], error: null });
   const pattern = area.kind === 'rows' ? area.pattern : undefined;
   const mixed = pattern && pattern.kind !== 'single' ? pattern : undefined;
@@ -99,7 +99,7 @@ export function AreaCropIdeas({
         </SelectField>
       )}
       {(advice.loading || (!state.catalogue && !state.error)) && <p role="status">{t('suggestions.loading')}</p>}
-      {state.error && <p role="status">{storageErrorText(state.error, t)}</p>}
+      {state.error && <p role="status">{errorText(state.error, t)}</p>}
       {!state.error && advice.referenceError && <p role="status">{t('suggestions.referencesFailed')}</p>}
       {advice.historyError && <p role="status">{t('suggestions.historyFailed')}</p>}
       {(state.error || advice.referenceError || advice.historyError) && (

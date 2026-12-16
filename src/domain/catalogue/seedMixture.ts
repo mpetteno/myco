@@ -8,7 +8,7 @@
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { snapshotPlant } from '@/domain/layout/plantingPlan';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 import { FULL_PERCENT } from '@/shared/units/percent';
@@ -78,7 +78,7 @@ export function snapshotSeedMixture(mixture: SeedMixture, catalogue: Catalogue):
       const cultivar = component.cultivarId
         ? catalogue.cultivars?.find((item) => item.id === component.cultivarId && item.cropId === component.cropId)
         : undefined;
-      if (!crop || (component.cultivarId && !cultivar)) throw storageError('catalogue.mixtureReferenceMissing');
+      if (!crop || (component.cultivarId && !cultivar)) throw dataError('catalogue.mixtureReferenceMissing');
       return { crop: snapshotPlant(crop, catalogue, cultivar), percentage: component.percentage };
     }),
   };

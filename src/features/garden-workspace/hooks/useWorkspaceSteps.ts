@@ -7,7 +7,7 @@
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
@@ -17,7 +17,7 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
 
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
-    if (problem) throw new GardenStorageError(problem);
+    if (problem) throw new DataError('refused', { text: problem });
     return editor.current?.getCurrent();
   }
 

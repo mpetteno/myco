@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 import { shareGarden, unshareGarden } from '@/features/gardens/api/sharingRepository';
 import { useGardenMembers } from '@/features/gardens/hooks/useGardenMembers';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -80,7 +80,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
         </Button>
       </form>
       <SuccessText role="status">{message}</SuccessText>
-      <ErrorText role="alert">{error && storageErrorText(error, t)}</ErrorText>
+      <ErrorText role="alert">{error && errorText(error, t)}</ErrorText>
       {error && (
         <Button variant="secondary" disabled={pending || loading} onClick={list.retry}>
           {t('editor.refreshAccess')}

@@ -38,7 +38,7 @@ test('an adjustment that overdraws the seedbed shows the balance message', async
   fakeSupabase([{ data: { code: 'P4501', message: 'Seedbed balance exceeded' }, status: 400 }]);
   await assert.rejects(
     repository.recordSeedbedAdjustment('garden-1', 'request-1', adjustment),
-    (error) => error.translationKey === 'seedbed.balanceExceeded' && error.conflict === false,
+    (error) => error.messageKey === 'seedbed.balanceExceeded' && error.kind !== 'conflict',
   );
 });
 

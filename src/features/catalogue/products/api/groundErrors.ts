@@ -5,13 +5,13 @@
  * See docs/database.md, "Error codes".
  */
 
-import { GardenStorageError, messageForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { DataError, messageForCode } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { photoError } from '@/shared/photos/photoStorage';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
 
-const productMessages: CodeMessages = {
+const productMessages: ErrorTexts = {
   [errorCodes.duplicate]: 'ground.invalid',
   [errorCodes.checkFailed]: 'ground.invalid',
 };
@@ -23,6 +23,6 @@ export function groundSaveError(problem: unknown): TranslationKey {
 
 // A failure the repository named itself, a refusal with no message of its own, or no answer.
 function otherFailure(problem: unknown): TranslationKey {
-  if (problem instanceof GardenStorageError && problem.translationKey) return problem.translationKey;
+  if (problem instanceof DataError && problem.messageKey) return problem.messageKey;
   return errorCodeOf(problem) ? 'ground.conflict' : 'ground.connection';
 }

@@ -9,7 +9,7 @@ import type { ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceMo
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
@@ -46,6 +46,6 @@ export async function saveReference(
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
     : await query.insert(payload).select('*').single();
   if (error) throw photoError(error) ? error : catalogueError(error);
-  if (!data) throw storageError('translation.errorStaleOrAccess');
+  if (!data) throw dataError('translation.errorStaleOrAccess');
   return data as ReferenceRow;
 }

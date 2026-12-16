@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { GardenSaveQueue, GardenStorageError } = await loadModule('tests/support/modules/gardens.ts', 'queue');
+const { GardenSaveQueue, DataError, dataError } = await loadModule('tests/support/modules/gardens.ts', 'queue');
 after(cleanupModules);
 
 const initial = {
@@ -95,7 +95,7 @@ test('a version conflict keeps unsaved edits and exposes reload feedback', async
     initial,
     async (_current, next) => {
       sent.push(next.name);
-      throw new GardenStorageError('Changed elsewhere', { conflict: true });
+      throw new DataError('conflict', { message: 'Changed elsewhere' });
     },
     () => {},
   );
@@ -103,7 +103,7 @@ test('a version conflict keeps unsaved edits and exposes reload feedback', async
   await assert.rejects(queue.flush());
   assert.equal(queue.getSnapshot().state, 'error');
   assert.equal(queue.getSnapshot().conflict, true);
-  assert.equal(queue.getSnapshot().message, 'Changed elsewhere');
+  assert.equal(queue.getSnapshot().error.message, 'Changed elsewhere');
   await assert.rejects(queue.flush());
   assert.deepEqual(sent, ['Local', 'Local']);
 });
@@ -126,7 +126,7 @@ test('the current garden cannot be replaced while an edit waits after a failure'
   const queue = new GardenSaveQueue(
     initial,
     async () => {
-      throw new GardenStorageError('Offline');
+      throw new DataError('offline');
     },
     () => {},
   );
@@ -180,7 +180,7 @@ test('discard drops the document a refused save left waiting, so leaving sends n
   await tick();
   assert.equal(queue.getSnapshot().state, 'error');
   queue.discard();
-  assert.deepEqual(queue.getSnapshot(), { state: 'saved', message: '', conflict: false });
+  assert.deepEqual(queue.getSnapshot(), { state: 'saved', conflict: false });
   await queue.flush();
   assert.equal(calls, 1);
 });
@@ -189,34 +189,27 @@ test('a keyed error from the save keeps its key, so the banner words it in the r
   const queue = new GardenSaveQueue(
     initial,
     async () => {
-      throw new GardenStorageError('No drafts yet.', { translationKey: 'workspace.noDrafts' });
+      throw dataError('workspace.noDrafts');
     },
     () => {},
   );
   queue.enqueue(document('Autosaved'));
   await assert.rejects(queue.flush());
   assert.equal(queue.getSnapshot().state, 'error');
-  assert.equal(queue.getSnapshot().translationKey, 'workspace.noDrafts');
+  assert.equal(queue.getSnapshot().error.messageKey, 'workspace.noDrafts');
 });
 
-test(
-  'a save refused with a key and values keeps the values',
-  { todo: 'red: the save queue keeps the whole error (Stage 5)' },
-  async () => {
-    const refused = new GardenStorageError('Leave at least 30 cm.', {
-      translationKey: 'planting.validation.minimum',
-      values: { minimum: 30 },
-    });
-    const queue = new GardenSaveQueue(
-      initial,
-      async () => {
-        throw refused;
-      },
-      () => {},
-    );
-    queue.enqueue(document('Autosaved'));
-    await assert.rejects(queue.flush());
-    assert.equal(queue.getSnapshot().error, refused);
-    assert.deepEqual(queue.getSnapshot().error.values, { minimum: 30 });
-  },
-);
+test('a save refused with a key and values keeps the values', async () => {
+  const refused = dataError('planting.validation.minimum', { values: { minimum: 30 } });
+  const queue = new GardenSaveQueue(
+    initial,
+    async () => {
+      throw refused;
+    },
+    () => {},
+  );
+  queue.enqueue(document('Autosaved'));
+  await assert.rejects(queue.flush());
+  assert.equal(queue.getSnapshot().error, refused);
+  assert.deepEqual(queue.getSnapshot().error.values, { minimum: 30 });
+});

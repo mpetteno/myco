@@ -16,7 +16,7 @@ import type {
   CompanionTarget,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
-import { storageError, validationError } from '@/shared/errors/gardenErrors';
+import { dataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -166,7 +166,7 @@ async function write(
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
     : await query.insert(payload).select(columns).single();
   if (error) throw catalogueError(error);
-  if (!data) throw storageError('translation.errorStaleOrAccess');
+  if (!data) throw dataError('translation.errorStaleOrAccess');
   return data;
 }
 

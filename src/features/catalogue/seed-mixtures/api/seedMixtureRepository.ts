@@ -7,7 +7,7 @@
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
-import { validationError } from '@/shared/errors/gardenErrors';
+import { validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 

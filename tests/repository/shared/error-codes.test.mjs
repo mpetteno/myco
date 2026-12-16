@@ -17,7 +17,7 @@ after(cleanupModules);
 // The message key a mapper gives a refusal: some return the error, some the key itself.
 const keyOf = (mapper, code) => {
   const result = mappers[mapper]({ code, message: 'Refused' }, 'fallback.key');
-  return typeof result === 'string' ? result : result.translationKey;
+  return typeof result === 'string' ? result : result.messageKey;
 };
 
 const cases = {
@@ -90,17 +90,15 @@ test('a date after today reads as such in history and in notes', () => {
 
 test('a stale version is a conflict for every mapper that returns an error', () => {
   for (const mapper of ['timelineError', 'historyError', 'taskError', 'catalogueError', 'translationError'])
-    assert.equal(mappers[mapper]({ code: '40001', message: 'Changed' }).conflict, true, mapper);
+    assert.equal(mappers[mapper]({ code: '40001', message: 'Changed' }).kind, 'conflict', mapper);
 });
 
 test('a timeline failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
-  const own = new mappers.GardenStorageError('This activity is no longer pending.', {
-    translationKey: 'timeline.plannedActivityChanged',
-  });
+  const own = mappers.dataError('timeline.plannedActivityChanged');
   assert.equal(mappers.timelineError(own), own);
   const fault = mappers.timelineError(new TypeError("Cannot read properties of undefined (reading 'id')"));
-  assert.equal(fault.translationKey, 'timeline.connection');
-  assert.equal(mappers.timelineError(new Error('Answer lost')).translationKey, 'timeline.connection');
+  assert.equal(fault.messageKey, 'timeline.connection');
+  assert.equal(mappers.timelineError(new Error('Answer lost')).messageKey, 'timeline.connection');
 });
 
 test('a catalogue entry removed by someone else reads as removed, apart from one that changed', () => {

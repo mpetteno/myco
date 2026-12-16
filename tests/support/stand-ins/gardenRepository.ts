@@ -6,7 +6,7 @@
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type * as Real from '@/features/gardens/api/gardenRepository';
-import { gardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, dataError, messageForCode } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
@@ -36,7 +36,7 @@ export const loadGarden: typeof Real.loadGarden = async (id) => {
       updatedAt: '2026-11-16T12:00:00Z',
     });
   const found = data.gardens?.find((garden) => garden.id === id);
-  if (!found) throw storageError('editor.gardenGone');
+  if (!found) throw dataError('editor.gardenGone');
   return clone(found as SavedGarden);
 };
 
@@ -47,7 +47,9 @@ export const createGarden: typeof Real.createGarden = async () => {
 export const deleteGarden: typeof Real.deleteGarden = async (garden) => {
   const data = fixture();
   logTo('gardenDeletions', garden);
-  await passGate(data.gardenDelete, (problem) => storageErrorForCode(problem, deleteRefusals) ?? problem);
+  await passGate(data.gardenDelete, (problem) =>
+    messageForCode(problem, deleteRefusals) ? gardenStorageError(problem, deleteRefusals) : problem,
+  );
   data.gardens = data.gardens?.filter((item) => item.id !== garden.id);
 };
 

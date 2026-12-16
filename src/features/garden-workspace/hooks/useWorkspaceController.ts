@@ -8,7 +8,7 @@ import type { GardenSettingsOptions } from '@/features/garden-workspace/types/ga
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 
 import { useActionSubmit } from './useActionSubmit';
@@ -114,17 +114,17 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
       props.onSaved(value);
     },
     onDelete: async (value) => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
       await props.onDeleteGarden(value);
     },
     onLeave: async (value) => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
       await props.onLeaveGarden(value);
     },
     onReload: async () => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
       await props.onReload();
     },

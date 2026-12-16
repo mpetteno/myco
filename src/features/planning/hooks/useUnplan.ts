@@ -17,7 +17,7 @@ import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { loadActivity, unplanDraftActivity } from '@/features/records/api/activityRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Restoring = {
@@ -46,7 +46,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
     try {
       const task = await loadActivity(scheduled.id);
       if (task?.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw storageError('timeline.plannedActivityChanged');
+        throw dataError('timeline.plannedActivityChanged');
       }
       const nextReview = {
         ...review,
@@ -95,7 +95,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
       try {
         writeDraftPlan(userId, source, [...cached, ...entries]);
       } catch {
-        throw storageError('timeline.draftPlanStorageFailed');
+        throw dataError('timeline.draftPlanStorageFailed');
       }
       await unplanDraftActivity(source, task);
       plan.setContext(nextContext);
@@ -116,7 +116,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
       plan.onUnplanned(task.id);
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
+      setError(errorText(failure, t));
     } finally {
       setSaving(false);
       setPending(false);

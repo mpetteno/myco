@@ -79,19 +79,19 @@ test('text for a person is written only in the message catalogs and the guide', 
   assert.deepEqual(
     strayText(),
     [],
-    'Add a message to src/shared/i18n/messages and use its key: t(key) in a component, storageError(key) for a failure.',
+    'Add a message to src/shared/i18n/messages and use its key: t(key) in a component, dataError(key) for a failure.',
   );
 });
 
 test('the check catches sentences, literal text attributes and words between tags', () => {
   const files = {
     'src/features/x/xRepository.ts': [
-      "if (code === '40001') return new GardenStorageError('This garden changed in another session.');",
+      "if (code === '40001') return new DataError('conflict', { text: 'This garden changed in another session.' });",
       "if (!data) throw new Error('The request returned no rows.');",
       'throw new RangeError(',
       "  'Months must be between 1 and 12.',",
       ');',
-      "return storageError('editor.connection');",
+      "return dataError('editor.connection');",
     ].join('\n'),
     'src/domain/x/rules.ts': [
       '// Keep the bed inside the garden.',

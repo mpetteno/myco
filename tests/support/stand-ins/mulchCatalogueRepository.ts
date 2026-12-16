@@ -8,7 +8,7 @@ import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import type * as Real from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
@@ -32,7 +32,7 @@ export const saveMulchType: typeof Real.saveMulchType = async (details, current)
 };
 
 export const removeMulchType: typeof Real.removeMulchType = async (current) => {
-  if (isLivingMulch(current)) throw storageError('mulch.livingFromPlants');
+  if (isLivingMulch(current)) throw dataError('mulch.livingFromPlants');
   return removeCatalogueEntry('mulch_type', current);
 };
 

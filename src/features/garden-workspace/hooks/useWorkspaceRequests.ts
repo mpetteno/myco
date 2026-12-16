@@ -20,7 +20,7 @@ import type {
 import { readEntry, readPhoneActivity } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadGarden } from '@/features/gardens/api/gardenRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -63,7 +63,7 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 
   function fail(problem: unknown) {
     const failure = timelineError(problem);
-    setError(storageErrorText(failure, t));
+    setError(errorText(failure, t));
   }
 
   async function run(operation: () => Promise<void>) {

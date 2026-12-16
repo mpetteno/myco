@@ -12,7 +12,7 @@ import { GardenEditor } from '@/features/layout-editor/garden/components/GardenE
 import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
@@ -63,7 +63,7 @@ export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
       if (!data.saves) data.saves = [];
       data.saves.push(document);
       await data.save?.();
-      if (data.gardenConflict) throw storageError('editor.gardenConflict', { conflict: true });
+      if (data.gardenConflict) throw dataError('editor.gardenConflict', { kind: 'conflict' });
       const next = { ...current, ...document, version: current.version + 1 };
       data.currentGarden = next;
       return next;

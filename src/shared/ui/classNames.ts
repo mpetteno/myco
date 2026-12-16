@@ -18,7 +18,7 @@ export const faintText = 'text-xs text-stone-500';
 export const warningText = 'text-amber-800 dark:text-amber-300';
 
 /** The colour of an error, for text that is not a paragraph of its own. */
-export const errorText = 'text-red-700 dark:text-red-400';
+export const dangerText = 'text-red-700 dark:text-red-400';
 
 /** An error as notes and photos show it: one step lighter in the dark theme. */
 export const paleErrorText = 'text-sm text-red-700 dark:text-red-300';

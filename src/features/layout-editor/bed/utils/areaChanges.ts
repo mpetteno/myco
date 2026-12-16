@@ -21,7 +21,7 @@ import {
   snapshotPlant,
 } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The catalogue and bed an area change draws on. */
@@ -125,7 +125,7 @@ export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources:
       },
     };
   } catch (problem) {
-    return { error: storageErrorText(problem as Error, sources.t) };
+    return { error: errorText(problem, sources.t) };
   }
 }
 
@@ -152,7 +152,7 @@ export function newArea(areas: readonly PlanArea[], sources: AreaSources, loadin
       },
     };
   } catch (problem) {
-    return { error: storageErrorText(problem as Error, t) };
+    return { error: errorText(problem, t) };
   }
 }
 
@@ -199,7 +199,7 @@ function mixtureChoice(selected: PlanArea, key: string, { catalogue, mixtures, t
       },
     };
   } catch (problem) {
-    return { error: storageErrorText(problem as Error, t) };
+    return { error: errorText(problem, t) };
   }
 }
 
@@ -275,7 +275,7 @@ function manureArea(base: AreaShape, selectionKey: SuggestionAction['selectionKe
       },
     };
   } catch (problem) {
-    return { error: storageErrorText(problem as Error, t) };
+    return { error: errorText(problem, t) };
   }
 }
 

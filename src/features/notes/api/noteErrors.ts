@@ -5,13 +5,13 @@
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
-import { messageForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { messageForCode } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { photoError } from '@/shared/photos/photoStorage';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const noteMessages: CodeMessages = {
+const noteMessages: ErrorTexts = {
   [errorCodes.rowChanged]: 'notes.conflict',
   [errorCodes.notAllowed]: 'notes.unavailable',
   [errorCodes.notFound]: 'notes.deleted',

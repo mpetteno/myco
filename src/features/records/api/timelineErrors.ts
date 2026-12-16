@@ -5,11 +5,11 @@
  * See docs/database.md, "Functions the app calls".
  */
 
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { toDataError } from '@/shared/errors/dataError';
+import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const timelineMessages: CodeMessages = {
+const timelineMessages: ErrorTexts = {
   [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
   [errorCodes.activityGeometry]: 'timeline.activityGeometry',
   [errorCodes.activityBackdated]: 'timeline.activityBackdated',
@@ -37,11 +37,11 @@ const timelineMessages: CodeMessages = {
   [errorCodes.checkFailed]: 'timeline.invalid',
   [errorCodes.numberOutOfRange]: 'timeline.invalid',
   [errorCodes.malformedValue]: 'timeline.invalid',
+  offline: 'timeline.connection',
 };
 
-export function timelineError(problem: unknown): GardenStorageError {
+export function timelineError(problem: unknown): DataError {
   // Only the app's own errors keep their text; any other error without a code, a programming
   // fault included, reads as a lost connection.
-  if (problem instanceof GardenStorageError) return problem;
-  return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
+  return toDataError(problem, timelineMessages);
 }

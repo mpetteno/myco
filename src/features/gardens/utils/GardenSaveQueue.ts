@@ -6,23 +6,24 @@
  */
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import { gardenStorageError } from '@/shared/errors/gardenErrors';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { gardenStorageError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 
 type Save = (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
 
 export type GardenSaveStatus = {
   state: 'saved' | 'saving' | 'error';
-  message: string;
+  /** The failure of the last save, whole: its message key keeps its values. */
+  error?: DataError;
+  /** The garden changed elsewhere: the document cannot be saved over it. */
   conflict: boolean;
-  translationKey?: TranslationKey;
 };
 
 export class GardenSaveQueue {
   private pending: GardenDocument | null = null;
   private running: Promise<void> | null = null;
   private listeners = new Set<() => void>();
-  private status: GardenSaveStatus = { state: 'saved', message: '', conflict: false };
+  private status: GardenSaveStatus = { state: 'saved', conflict: false };
 
   constructor(
     private current: SavedGarden,
@@ -36,7 +37,7 @@ export class GardenSaveQueue {
     if (this.pending || this.running) throw new Error('Finish saving before refreshing the current garden.');
     this.current = garden;
     this.onSaved(garden);
-    this.notify({ state: 'saved', message: '', conflict: false });
+    this.notify({ state: 'saved', conflict: false });
   };
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -57,13 +58,13 @@ export class GardenSaveQueue {
   /** Drops the document a failed save left waiting, so leaving no longer tries to send it. */
   discard = (): void => {
     this.pending = null;
-    if (!this.running) this.notify({ state: 'saved', message: '', conflict: false });
+    if (!this.running) this.notify({ state: 'saved', conflict: false });
   };
 
   flush = (): Promise<void> => {
     if (this.running) return this.running;
     if (!this.pending) return Promise.resolve();
-    this.notify({ state: 'saving', message: '', conflict: false });
+    this.notify({ state: 'saving', conflict: false });
     this.running = this.drain().finally(() => {
       this.running = null;
     });
@@ -80,15 +81,10 @@ export class GardenSaveQueue {
       } catch (problem) {
         this.pending ??= document;
         const error = gardenStorageError(problem);
-        this.notify({
-          state: 'error',
-          message: error.message,
-          conflict: error.conflict,
-          translationKey: error.translationKey,
-        });
+        this.notify({ state: 'error', error, conflict: error.kind === 'conflict' });
         throw error;
       }
     }
-    this.notify({ state: 'saved', message: '', conflict: false });
+    this.notify({ state: 'saved', conflict: false });
   }
 }

@@ -173,11 +173,14 @@ defaults for non-UI callers.
 No sentence, label or option name is written in code outside the message files
 and the guide's content. Code passes a message key and the screen translates it:
 
-- A failure is raised with `storageError(key)` from
-  `shared/errors/gardenErrors.ts` and shown with `storageErrorText(error, t)`.
-  Its `message` is the English text, for logs. A repository runs a domain check
-  through `validationError`, which returns the check's failure with the key and
-  values that worded it.
+- Every failure is a `DataError` (`shared/errors/dataError.ts`): it carries its
+  kind, the key of its message and the values that word it. The app raises its
+  own with `dataError(key)`, and `toDataError` makes one from whatever the
+  Supabase client reported. A screen shows any failure with
+  `errorText(problem, t)`, which reads what is not the app's error and has no
+  code as a lost connection. The error's `message` is the English text, for
+  logs. A repository runs a domain check through `validationError`, which
+  returns the check's failure with the key and values that worded it.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message

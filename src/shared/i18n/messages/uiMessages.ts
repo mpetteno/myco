@@ -6,6 +6,7 @@
  */
 
 export const uiMessages = {
+  'error.offline': 'Could not connect. Check your connection and try again.',
   'auth.welcome': 'Welcome to Myco',
   'auth.checkingSession': 'Checking your session…',
   'auth.sessionFailed': 'Unable to load your session',
@@ -166,6 +167,7 @@ export const uiMessages = {
 };
 
 export const italianUiMessages = {
+  'error.offline': 'Connessione non riuscita. Controlla la connessione e riprova.',
   'auth.welcome': 'Ti diamo il benvenuto in Myco',
   'auth.checkingSession': 'Verifica della sessione…',
   'auth.sessionFailed': 'Impossibile caricare la sessione',

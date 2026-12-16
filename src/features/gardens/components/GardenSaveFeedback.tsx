@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
-import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -31,7 +31,7 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
       else setError((await onRetry()) ?? '');
     } catch (problem) {
       const error = gardenStorageError(problem);
-      setError(storageErrorText(error, t));
+      setError(errorText(error, t));
     } finally {
       setPending(false);
     }
@@ -42,7 +42,7 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
       className="shrink-0 space-y-2 border-b border-red-200 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100"
     >
       <p>
-        {error || storageErrorText(status, t)} {t('editor.unsavedChanges')}
+        {error || errorText(status.error, t)} {t('editor.unsavedChanges')}
       </p>
       <div className="flex flex-wrap gap-2">
         {!status.conflict && (

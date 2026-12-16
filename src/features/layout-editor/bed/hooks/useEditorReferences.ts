@@ -13,7 +13,7 @@ import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import type { GardenStorageError } from '@/shared/errors/gardenErrors';
+import type { DataError } from '@/shared/errors/dataError';
 
 /** The catalogues as loaded so far, whether a load is running, and why the last one failed. */
 export type EditorReferences = {
@@ -21,13 +21,13 @@ export type EditorReferences = {
   readonly mixtures: readonly SeedMixture[];
   readonly mulchCatalogue: MulchCatalogue | null;
   readonly loading: boolean;
-  readonly referenceError: GardenStorageError | null;
+  readonly referenceError: DataError | null;
   /** Counts the loads asked for, so suggestions can load again with them. */
   readonly attempt: number;
   readonly retry: () => void;
 };
 
-type LoadStatus = { readonly loading: boolean; readonly error: GardenStorageError | null };
+type LoadStatus = { readonly loading: boolean; readonly error: DataError | null };
 
 const startingLoad: LoadStatus = { loading: true, error: null };
 
@@ -81,7 +81,7 @@ export function useEditorReferences(userId: string): EditorReferences {
 function loadFailure(
   plantParts: readonly PromiseSettledResult<unknown>[],
   mulch: PromiseSettledResult<unknown>,
-): GardenStorageError | null {
+): DataError | null {
   const plants = plantParts.find((result) => result.status === 'rejected');
   if (plants) return catalogueError(plants.reason);
   return mulch.status === 'rejected' ? mulchCatalogueError(mulch.reason) : null;

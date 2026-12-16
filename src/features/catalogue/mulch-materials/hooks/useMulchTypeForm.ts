@@ -10,7 +10,7 @@ import { validateMulchDetails, validMulchMeasurement } from '@/domain/catalogue/
 import type { MulchDetails, MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -96,7 +96,7 @@ export function useMulchTypeForm({
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {
-      setError(storageErrorText(mulchCatalogueError(problem), t));
+      setError(errorText(mulchCatalogueError(problem), t));
     } finally {
       busy.current = false;
       setPending(false);

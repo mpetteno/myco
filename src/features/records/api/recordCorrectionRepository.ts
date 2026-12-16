@@ -10,7 +10,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
 import type { HistoryDraft } from '@/features/records/types/historyDraft';
-import { storageError, validationError } from '@/shared/errors/gardenErrors';
+import { dataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
@@ -48,7 +48,7 @@ export async function saveRecord(
       p_bed_id: draft.bedId ?? null,
     })
     .single();
-  if (errorCodeOf(error) === errorCodes.bedConflict) throw storageError('history.editBedConflict');
+  if (errorCodeOf(error) === errorCodes.bedConflict) throw dataError('history.editBedConflict');
   if (error) throw historyError(error);
   return recordWithSceneFromRow(data);
 }

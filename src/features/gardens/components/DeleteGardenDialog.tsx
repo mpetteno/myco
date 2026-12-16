@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -36,9 +36,9 @@ export function DeleteGardenDialog({
       else await onDelete();
     } catch (problem) {
       const failure = gardenStorageError(problem);
-      setError(storageErrorText(failure, t));
+      setError(errorText(failure, t));
       // Only a Reload that succeeds (and replaces this dialog) clears a conflict.
-      setConflict((current) => current || failure.conflict);
+      setConflict((current) => current || failure.kind === 'conflict');
     } finally {
       busy.current = false;
       setPending(false);

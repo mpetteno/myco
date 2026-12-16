@@ -95,7 +95,7 @@ test('manual regions create and update location independently from the layout wi
   assert.deepEqual(saved.location, city);
   assert.equal(requests[1].url.pathname, '/rest/v1/rpc/save_garden_location');
   assert.deepEqual(requests[1].body, { p_garden_id: row.id, p_expected_version: 1, p_location: city });
-  await assert.rejects(repository.saveGardenLocation(created, city), (error) => error.conflict === true);
+  await assert.rejects(repository.saveGardenLocation(created, city), (error) => error.kind === 'conflict');
   await assert.rejects(repository.saveGardenLocation(created, city), /Only the garden owner can rename/);
 });
 
@@ -150,7 +150,7 @@ test('garden deletion uses the owner-only revision-checked RPC and reports permi
   assert.deepEqual(requests[0].body, { p_garden_id: row.id, p_expected_version: 7 });
   await assert.rejects(
     repository.deleteGarden(current),
-    (error) => error.conflict === true && /Reload/.test(error.message),
+    (error) => error.kind === 'conflict' && /Reload/.test(error.message),
   );
   await assert.rejects(repository.deleteGarden(current), /Only the garden owner/);
 });
@@ -174,7 +174,7 @@ test('renaming a garden that changed meanwhile is a conflict, and only its owner
     { data: { code: '42501' }, status: 403 },
     { data: { code: 'P0002' }, status: 404 },
   ]);
-  await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
+  await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.kind === 'conflict');
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), /Only the garden owner can rename/);
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), /no longer available/);
 });

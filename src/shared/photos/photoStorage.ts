@@ -5,8 +5,8 @@
  * reads all three.
  */
 
-import { messageForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { messageForCode } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
@@ -14,7 +14,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 export const PHOTO_PREPARE_FAILED = 'photo-prepare';
 export const PHOTO_UPLOAD_FAILED = 'photo-upload';
 
-const photoMessages: CodeMessages = {
+const photoMessages: ErrorTexts = {
   [PHOTO_PREPARE_FAILED]: 'notes.imagePreparationFailed',
   [PHOTO_UPLOAD_FAILED]: 'notes.uploadFailed',
   [errorCodes.photoUploadExpired]: 'notes.imageExpired',

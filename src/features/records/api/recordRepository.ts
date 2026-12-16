@@ -9,7 +9,7 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
@@ -41,7 +41,7 @@ const recordColumns =
 /** A record row carries the whole garden as it stood after the record: its scene. */
 export function recordWithSceneFromRow(value: unknown): GardenEventSnapshot {
   const row = value as RecordRow;
-  if (row?.deleted_at) throw storageError('history.accessRemoved');
+  if (row?.deleted_at) throw dataError('history.accessRemoved');
   const document = row?.scene;
   let invalid = true;
   try {
@@ -49,7 +49,7 @@ export function recordWithSceneFromRow(value: unknown): GardenEventSnapshot {
   } catch {
     /* Reject unsupported stored formats. */
   }
-  if (invalid || !document) throw storageError('history.invalidLayout');
+  if (invalid || !document) throw dataError('history.invalidLayout');
   return { ...eventFromRow(row), document };
 }
 
@@ -62,7 +62,7 @@ export async function loadRecord(gardenId: string, id: string): Promise<GardenEv
     .is('deleted_at', null)
     .maybeSingle();
   if (error) throw historyError(error);
-  if (!data) throw storageError('history.accessRemoved');
+  if (!data) throw dataError('history.accessRemoved');
   return recordWithSceneFromRow(data);
 }
 
@@ -71,7 +71,7 @@ export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').eq('id', gardenId).maybeSingle();
   if (access.error) throw historyError(access.error);
-  if (!access.data) throw storageError('history.accessRemoved');
+  if (!access.data) throw dataError('history.accessRemoved');
   const rows: RecordRow[] = [];
   let cursor = 0;
   while (true) {

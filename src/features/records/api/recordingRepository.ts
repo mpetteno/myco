@@ -7,7 +7,7 @@
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
@@ -45,7 +45,7 @@ export async function recordPlantOutcome(
       p_notes: outcome.notes,
     })
     .single();
-  if (errorCodeOf(error) === errorCodes.invalidInput) throw storageError('plants.outcomeInvalid');
+  if (errorCodeOf(error) === errorCodes.invalidInput) throw dataError('plants.outcomeInvalid');
   if (error) throw timelineError(error);
   return recordWithSceneFromRow(data);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -76,7 +76,7 @@ export function CatalogueLanguageDialog({
       {view === 'saveFirst' && <p>{t('language.saveFirst')}</p>}
       {view === 'failed' && state.error && (
         <div className="space-y-3">
-          <p role="alert">{storageErrorText(state.error, t)}</p>
+          <p role="alert">{errorText(state.error, t)}</p>
           <Button variant="secondary" disabled={state.loading} onClick={() => void reload()}>
             {t('translation.refresh')}
           </Button>

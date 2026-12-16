@@ -11,8 +11,8 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { gardenStorageError, storageError, storageErrorForCode, validationError } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, dataError, validationError } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
@@ -30,18 +30,18 @@ type Row = {
   location?: GardenLocation | null;
 };
 
-const deleteMessages: CodeMessages = {
+const deleteMessages: ErrorTexts = {
   [errorCodes.rowChanged]: 'editor.deleteConflict',
   [errorCodes.notAllowed]: 'editor.deleteOwner',
 };
 
-const nameMessages: CodeMessages = {
+const nameMessages: ErrorTexts = {
   [errorCodes.rowChanged]: 'editor.gardenConflict',
   [errorCodes.notAllowed]: 'editor.settingsOwner',
   [errorCodes.notFound]: 'editor.gardenGone',
 };
 
-const locationMessages: CodeMessages = { ...nameMessages, [errorCodes.rowChanged]: 'editor.locationConflict' };
+const locationMessages: ErrorTexts = { ...nameMessages, [errorCodes.rowChanged]: 'editor.locationConflict' };
 
 export async function listGardens(): Promise<GardenSummary[]> {
   const client = getSupabaseClient();
@@ -55,7 +55,7 @@ export async function listGardens(): Promise<GardenSummary[]> {
 export async function loadGarden(id: string): Promise<SavedGarden> {
   const { data, error } = await getSupabaseClient().from('gardens').select(columns).eq('id', id).maybeSingle();
   if (error) throw gardenStorageError(error);
-  if (!data) throw storageError('editor.gardenGone');
+  if (!data) throw dataError('editor.gardenGone');
   return saved(data);
 }
 
@@ -65,7 +65,7 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
  */
 export async function createGarden(ownerId: string, document: GardenDocument, id: string): Promise<SavedGarden> {
   const body = payload(document);
-  if (!validGardenLocation(document.location)) throw storageError('editor.requiredRegion');
+  if (!validGardenLocation(document.location)) throw dataError('editor.requiredRegion');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
     .insert({ id, ...body, owner_id: ownerId, location: document.location })
@@ -77,13 +77,13 @@ export async function createGarden(ownerId: string, document: GardenDocument, id
 }
 
 export async function saveGardenLocation(current: SavedGarden, location: GardenLocation): Promise<SavedGarden> {
-  if (!validGardenLocation(location)) throw storageError('editor.requiredRegion');
+  if (!validGardenLocation(location)) throw dataError('editor.requiredRegion');
   const { data, error } = await getSupabaseClient().rpc('save_garden_location', {
     p_garden_id: current.id,
     p_expected_version: current.version,
     p_location: location,
   });
-  if (error) throw storageErrorForCode(error, locationMessages) ?? gardenStorageError(error);
+  if (error) throw gardenStorageError(error, locationMessages);
   return saved(data as Row);
 }
 
@@ -92,17 +92,17 @@ export async function deleteGarden(current: SavedGarden): Promise<void> {
     p_garden_id: current.id,
     p_expected_version: current.version,
   });
-  if (error) throw storageErrorForCode(error, deleteMessages) ?? gardenStorageError(error);
+  if (error) throw gardenStorageError(error, deleteMessages);
 }
 
 export async function saveGardenName(current: SavedGarden, name: string): Promise<SavedGarden> {
-  if (!name.trim() || name.trim().length > MAX_NAME_LENGTH) throw storageError('editor.gardenNameInvalid');
+  if (!name.trim() || name.trim().length > MAX_NAME_LENGTH) throw dataError('editor.gardenNameInvalid');
   const { data, error } = await getSupabaseClient().rpc('save_garden_name', {
     p_garden_id: current.id,
     p_expected_version: current.version,
     p_name: name.trim(),
   });
-  if (error) throw storageErrorForCode(error, nameMessages) ?? gardenStorageError(error);
+  if (error) throw gardenStorageError(error, nameMessages);
   return saved(data as Row);
 }
 

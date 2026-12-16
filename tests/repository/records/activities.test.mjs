@@ -101,8 +101,8 @@ test('completing other work sends no actual result', async () => {
 test('a stale version is a conflict with the timeline message', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Activity changed; review again' }, status: 409 }]);
   await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), (error) => {
-    assert.equal(error.conflict, true);
-    assert.equal(error.translationKey, 'timeline.conflict');
+    assert.equal(error.kind, 'conflict');
+    assert.equal(error.messageKey, 'timeline.conflict');
     return true;
   });
 });
@@ -112,8 +112,8 @@ test('a failed request reads as a lost connection', async () => {
     throw new TypeError('Failed to fetch');
   });
   await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), (error) => {
-    assert.equal(error.conflict, false);
-    assert.equal(error.translationKey, 'timeline.connection');
+    assert.notEqual(error.kind, 'conflict');
+    assert.equal(error.messageKey, 'timeline.connection');
     return true;
   });
 });

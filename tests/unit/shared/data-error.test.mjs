@@ -9,15 +9,17 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = 'red: DataError, toDataError and errorText (Stage 5)';
-const load = () => loadModule('src/shared/errors/dataError.ts', 'data-error');
+const { DataError, dataError, errorText, toDataError, validationError } = await loadModule(
+  'src/shared/errors/dataError.ts',
+  'data-error',
+);
+
 after(cleanupModules);
 
 // A translator that shows what it was asked for.
 const t = (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key);
 
-test('each database code gives its kind, and a code without a name is unknown', { todo }, async () => {
-  const { toDataError } = await load();
+test('each database code gives its kind, and a code without a name is unknown', () => {
   const kinds = {
     42501: 'denied',
     40001: 'conflict',
@@ -42,8 +44,7 @@ test('each database code gives its kind, and a code without a name is unknown', 
   assert.equal(toDataError({ code: 'PGRST301' }).refusal, undefined);
 });
 
-test('the four shapes of "no answer" are offline, and so is an error without a code', { todo }, async () => {
-  const { toDataError } = await load();
+test('the four shapes of "no answer" are offline, and so is an error without a code', () => {
   const shapes = {
     'a table read or a database function': { message: 'TypeError: Failed to fetch', details: '', hint: '', code: '' },
     'an Edge Function': Object.assign(new Error('Failed to send a request to the Edge Function'), {
@@ -60,8 +61,7 @@ test('the four shapes of "no answer" are offline, and so is an error without a c
   for (const [name, problem] of Object.entries(shapes)) assert.equal(toDataError(problem).kind, 'offline', name);
 });
 
-test('an HTTP status without a code gives its kind', { todo }, async () => {
-  const { toDataError } = await load();
+test('an HTTP status without a code gives its kind', () => {
   const fromFunction = (status) =>
     Object.assign(new Error('Edge Function returned a non-2xx status code'), {
       name: 'FunctionsHttpError',
@@ -81,15 +81,13 @@ test('an HTTP status without a code gives its kind', { todo }, async () => {
   assert.equal(toDataError(account).kind, 'unknown');
 });
 
-test('a DataError passes through unchanged', { todo }, async () => {
-  const { toDataError, dataError } = await load();
+test('a DataError passes through unchanged', () => {
   const error = dataError('calendar.selectionStale');
   assert.equal(toDataError(error), error);
   assert.equal(toDataError(error, { offline: 'editor.connection' }), error);
 });
 
-test('the caller’s table words a failure by its code, else by its kind', { todo }, async () => {
-  const { toDataError, DataError } = await load();
+test('the caller’s table words a failure by its code, else by its kind', () => {
   const texts = {
     P0002: 'editor.unknownEmail',
     invalid_credentials: 'auth.credentials',
@@ -109,16 +107,14 @@ test('the caller’s table words a failure by its code, else by its kind', { tod
   assert.equal(toDataError({ code: '40001' }).messageKey, undefined);
 });
 
-test('a failure the table has no words for reads as its lost connection', { todo }, async () => {
-  const { toDataError } = await load();
+test('a failure the table has no words for reads as its lost connection', () => {
   const texts = { 42501: 'editor.permission', offline: 'editor.connection' };
   for (const code of ['P0002', 'PGRST301', '57014'])
     assert.equal(toDataError({ code }, texts).messageKey, 'editor.connection', code);
   assert.equal(toDataError({ code: 'P0002' }, texts).kind, 'gone', 'the kind stays what the code says');
 });
 
-test('the app’s own refusal carries its key, its values and its kind', { todo }, async () => {
-  const { dataError, DataError } = await load();
+test('the app’s own refusal carries its key, its values and its kind', () => {
   const refused = dataError('planting.validation.minimum', { values: { minimum: 30 } });
   assert.ok(refused instanceof DataError && refused instanceof Error);
   assert.deepEqual(
@@ -129,8 +125,7 @@ test('the app’s own refusal carries its key, its values and its kind', { todo 
   assert.equal(dataError('ground.conflict', { kind: 'conflict' }).kind, 'conflict');
 });
 
-test('a check worded with a translator becomes an invalid error with the key that worded it', { todo }, async () => {
-  const { validationError } = await load();
+test('a check worded with a translator becomes an invalid error with the key that worded it', () => {
   assert.equal(
     validationError(() => null),
     null,
@@ -142,8 +137,7 @@ test('a check worded with a translator becomes an invalid error with the key tha
   );
 });
 
-test('errorText words anything that was thrown', { todo }, async () => {
-  const { errorText, dataError, toDataError } = await load();
+test('errorText words anything that was thrown', () => {
   assert.equal(
     errorText(dataError('planting.validation.minimum', { values: { minimum: 30 } }), t),
     'planting.validation.minimum {"minimum":30}',

@@ -18,7 +18,7 @@ import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -56,7 +56,7 @@ export function useWorkspaceSaves(
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
     // Another request is running: nothing changed elsewhere, so this is no conflict.
-    if (ws.isBusy()) throw storageError('workspace.busy');
+    if (ws.isBusy()) throw dataError('workspace.busy');
     const title = t(outcomeTitleKey(outcome.kind));
     const selection = {
       ...outcome,
@@ -122,7 +122,7 @@ export function useWorkspaceSaves(
         void refresh({ updateInspection: false });
         problem = null;
       } catch (error) {
-        problem = storageErrorText(timelineError(error), t);
+        problem = errorText(timelineError(error), t);
         // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
         if (inBanner) throw error;
       }
@@ -132,7 +132,7 @@ export function useWorkspaceSaves(
 
   const draftSave: GardenSession['save'] = async (current, document) => {
     const selected = ws.selectedDraft();
-    if (!selected) throw storageError('workspace.noDrafts');
+    if (!selected) throw dataError('workspace.noDrafts');
     const snapshot = documentOf(document);
     const key = JSON.stringify(['save', selected.id, current.version, snapshot]);
     const value = await saveDraft(

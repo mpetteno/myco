@@ -8,8 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { listGardenMembers } from '@/features/gardens/api/sharingRepository';
 import type { GardenMember } from '@/features/gardens/api/sharingRepository';
-import type { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { gardenStorageError } from '@/shared/errors/gardenErrors';
+import type { DataError } from '@/shared/errors/dataError';
+import { gardenStorageError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The garden's editors, the state of their read, and the ways to read them again. */
@@ -18,7 +18,7 @@ export type GardenMembers = {
   readonly loading: boolean;
   /** The list on screen is the latest one read. */
   readonly loaded: boolean;
-  readonly error: GardenStorageError | null;
+  readonly error: DataError | null;
   readonly showError: (problem: unknown) => void;
   readonly clearError: () => void;
   /** Reads the list again after a change; the caller handles a failure. A read overtaken by a newer one changes nothing. */
@@ -30,7 +30,7 @@ export function useGardenMembers(gardenId: string, isOwner: boolean): GardenMemb
   const [members, setMembers] = useState<readonly GardenMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<GardenStorageError | null>(null);
+  const [error, setError] = useState<DataError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const showError = (problem: unknown) => setError(gardenStorageError(problem));
   const latestRead = useRef(0);

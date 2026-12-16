@@ -6,7 +6,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
-import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { errorText, gardenStorageError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -63,7 +63,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       failedFields.current = warnedFields.current = undefined;
     } catch (problem) {
       failedFields.current ??= fields;
-      setError(storageErrorText(gardenStorageError(problem), t));
+      setError(errorText(gardenStorageError(problem), t));
     } finally {
       busy.current = false;
       setPending(false);

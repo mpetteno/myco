@@ -4,23 +4,21 @@
  * Kept apart from the repository so the UI tests' stand-ins throw the same errors.
  */
 
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { toDataError } from '@/shared/errors/dataError';
+import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const taskMessages: CodeMessages = {
+const taskMessages: ErrorTexts = {
   [errorCodes.rowChanged]: 'calendar.conflict',
   [errorCodes.invalidInput]: 'calendar.invalid',
   [errorCodes.checkFailed]: 'calendar.invalid',
   [errorCodes.notAllowed]: 'calendar.noAccess',
   [errorCodes.notFound]: 'calendar.noAccess',
   [errorCodes.bedConflict]: 'history.bedConflict',
+  offline: 'calendar.connection',
 };
 
-export function taskError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  const refused = storageErrorForCode(problem, taskMessages);
-  if (refused) return refused;
+export function taskError(problem: unknown): DataError {
   // Only the app's own errors keep their text; any other error reads as a lost connection.
-  return storageError('calendar.connection');
+  return toDataError(problem, taskMessages);
 }

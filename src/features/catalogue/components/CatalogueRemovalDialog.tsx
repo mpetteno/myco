@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -37,9 +37,7 @@ export function CatalogueRemovalDialog({
       onRemoved();
     } catch (problem) {
       setError(
-        problem instanceof GardenStorageError && problem.translationKey
-          ? t(problem.translationKey)
-          : t('catalogue.removalFailed'),
+        problem instanceof DataError && problem.messageKey ? t(problem.messageKey) : t('catalogue.removalFailed'),
       );
     } finally {
       busy.current = false;

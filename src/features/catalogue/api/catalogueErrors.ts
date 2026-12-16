@@ -6,13 +6,13 @@
  * the same errors. See docs/database.md, "Error codes".
  */
 
-import { GardenStorageError, storageError, storageErrorText, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { errorText, toDataError } from '@/shared/errors/dataError';
+import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const catalogueMessages: CodeMessages = {
+const catalogueMessages: ErrorTexts = {
   [errorCodes.notAllowed]: 'translation.errorAdmin',
   [errorCodes.rowChanged]: 'translation.errorStale',
   [errorCodes.notFound]: 'translation.errorRemoved',
@@ -20,6 +20,7 @@ const catalogueMessages: CodeMessages = {
   [errorCodes.brokenReference]: 'translation.errorReference',
   [errorCodes.checkFailed]: 'translation.errorFields',
   [errorCodes.numberOutOfRange]: 'translation.errorFields',
+  offline: 'translation.errorConnection',
 };
 
 /** The kinds of catalogue entry that can be removed, each by its own database function. */
@@ -41,21 +42,21 @@ const inUseMessages: Partial<Record<CatalogueRemovalKind, TranslationKey>> = {
 };
 
 /** The failure to show when the database refuses to remove an entry of `kind`. */
-export function catalogueRemovalError(kind: CatalogueRemovalKind, problem: unknown): GardenStorageError {
-  const messages: CodeMessages = {
+export function catalogueRemovalError(kind: CatalogueRemovalKind, problem: unknown): DataError {
+  const messages: ErrorTexts = {
     [errorCodes.notAllowed]: 'catalogue.removalAdminOnly',
     [errorCodes.rowChanged]: 'catalogue.removalStale',
     [errorCodes.brokenReference]: inUseMessages[kind] ?? 'catalogue.removalInUse',
+    offline: 'catalogue.removalFailed',
   };
-  return storageErrorForCode(problem, messages) ?? storageError('catalogue.removalFailed');
+  return toDataError(problem, messages);
 }
 
-export function catalogueError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  return storageErrorForCode(problem, catalogueMessages) ?? storageError('translation.errorConnection');
+export function catalogueError(problem: unknown): DataError {
+  return toDataError(problem, catalogueMessages);
 }
 
 export function catalogueErrorMessage(problem: unknown, t: Translator = english): string {
   const error = catalogueError(problem);
-  return storageErrorText(error, t);
+  return errorText(error, t);
 }

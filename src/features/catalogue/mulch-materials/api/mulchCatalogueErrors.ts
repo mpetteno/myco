@@ -3,18 +3,18 @@
  * any other code, or none, reads as a lost connection. See docs/database.md, "Error codes".
  */
 
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { toDataError } from '@/shared/errors/dataError';
+import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
-const mulchMessages: CodeMessages = {
+const mulchMessages: ErrorTexts = {
   [errorCodes.notAllowed]: 'translation.errorAdmin',
   [errorCodes.duplicate]: 'mulch.duplicateMaterial',
   [errorCodes.checkFailed]: 'mulch.invalidMaterial',
   [errorCodes.textTooLong]: 'mulch.invalidMaterial',
+  offline: 'mulch.catalogueConnection',
 };
 
-export function mulchCatalogueError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  return storageErrorForCode(problem, mulchMessages) ?? storageError('mulch.catalogueConnection');
+export function mulchCatalogueError(problem: unknown): DataError {
+  return toDataError(problem, mulchMessages);
 }

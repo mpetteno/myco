@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FillLevel } from '@/domain/layout/composter';
 import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
 import type { FillPage, RecordedLayout } from '@/features/composters/api/composterRepository';
-import { changedElsewhere } from '@/shared/errors/gardenErrors';
+import { changedElsewhere } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 // A save in flight, and whether the last one succeeded; choosing another level clears "saved".

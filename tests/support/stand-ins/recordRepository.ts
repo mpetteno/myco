@@ -6,7 +6,7 @@
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type * as Real from '@/features/records/api/recordRepository';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 
 import { clone, fixture, standsInFor } from './fixture';
 
@@ -21,7 +21,7 @@ export const loadRecord: typeof Real.loadRecord = async (_gardenId, id) => {
   const data = fixture();
   if (data.historyLoad) return (await data.historyLoad(id)) as GardenEventSnapshot;
   const event = data.historyEvents?.find((item) => item.id === id);
-  if (!event) throw storageError('history.accessRemoved');
+  if (!event) throw dataError('history.accessRemoved');
   return clone(event);
 };
 

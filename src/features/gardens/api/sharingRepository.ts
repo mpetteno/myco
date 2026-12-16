@@ -5,14 +5,14 @@
  * See docs/sharing.md, "Access implementation".
  */
 
-import { gardenStorageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages, GardenStorageError } from '@/shared/errors/gardenErrors';
+import { gardenStorageError } from '@/shared/errors/dataError';
+import type { ErrorTexts, DataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 export type GardenMember = { userId: string; email: string };
 
-const sharingMessages: CodeMessages = {
+const sharingMessages: ErrorTexts = {
   [errorCodes.notFound]: 'editor.unknownEmail',
   [errorCodes.invalidInput]: 'editor.ownerEmail',
   [errorCodes.notAllowed]: 'editor.sharingPermission',
@@ -43,6 +43,6 @@ export async function leaveGarden(gardenId: string): Promise<void> {
   if (error) throw gardenStorageError(error);
 }
 
-function sharingError(problem: unknown): GardenStorageError {
-  return storageErrorForCode(problem, sharingMessages) ?? gardenStorageError(problem);
+function sharingError(problem: unknown): DataError {
+  return gardenStorageError(problem, sharingMessages);
 }

@@ -16,7 +16,7 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedLink } from '@/domain/seedbed/seedbed';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 
 // Two positions closer than a hundredth of a millimetre are at the same place.
 const PLACE_STEPS_PER_CM = 1000;
@@ -38,7 +38,7 @@ type Removing = {
 
 export function removeDraftPlanting(document: GardenDocument, removals: readonly Removal[]): GardenDocument {
   const seedbed = document.seedbed;
-  if (!seedbed) throw storageError('timeline.sowingRemovalChanged');
+  if (!seedbed) throw dataError('timeline.sowingRemovalChanged');
   const removing: Removing = {
     links: new Map(seedbed.links.map((link) => [seedbedLinkKey(link), link])),
     manual: new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.crop), entry])),
@@ -62,8 +62,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
 function removeLine(removing: Removing, removal: Removal, { crop: plant, buffer, sources }: SeedbedPlanLine): void {
   const cropKey = plantSelectionKey(plant);
   if (removal.activityType === 'seedbed_sowing') {
-    if (buffer > 0 && removing.manual.get(cropKey)?.seeds !== buffer)
-      throw storageError('timeline.sowingRemovalChanged');
+    if (buffer > 0 && removing.manual.get(cropKey)?.seeds !== buffer) throw dataError('timeline.sowingRemovalChanged');
     if (buffer > 0) removing.removedManual.add(cropKey);
     return;
   }
@@ -72,7 +71,7 @@ function removeLine(removing: Removing, removal: Removal, { crop: plant, buffer,
 
 function removeDestination(removing: Removing, cropKey: string, { bedId, areaId }: SeedbedPlanLine['sources'][number]) {
   const link = seedbedLinkKey({ bedId, areaId, cropKey });
-  if (!removing.links.has(link)) throw storageError('timeline.sowingRemovalChanged');
+  if (!removing.links.has(link)) throw dataError('timeline.sowingRemovalChanged');
   removing.removedLinks.add(link);
   const areas = removing.destinations.get(bedId) ?? new Map<string, Set<string>>();
   const crops = areas.get(areaId) ?? new Set<string>();
@@ -89,11 +88,11 @@ function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
     if (!targets) return bed;
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
     const areas = plan.areas.flatMap((area) => areaAfterRemoval(bed, targets, area));
-    if (targets.size) throw storageError('timeline.sowingRemovalChanged');
+    if (targets.size) throw dataError('timeline.sowingRemovalChanged');
     destinations.delete(bed.id);
     return { ...bed, areaPlan: { ...plan, areas } };
   });
-  if (destinations.size) throw storageError('timeline.sowingRemovalChanged');
+  if (destinations.size) throw dataError('timeline.sowingRemovalChanged');
   return beds;
 }
 
@@ -101,9 +100,9 @@ function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
 function areaAfterRemoval(bed: Bed, targets: Map<string, Set<string>>, area: PlanArea): PlanArea[] {
   const crops = targets.get(area.id);
   if (!crops) return [area];
-  if (area.kind !== 'rows') throw storageError('timeline.sowingRemovalChanged');
+  if (area.kind !== 'rows') throw dataError('timeline.sowingRemovalChanged');
   const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.crop)));
-  if ([...crops].some((crop) => !present.has(crop))) throw storageError('timeline.sowingRemovalChanged');
+  if ([...crops].some((crop) => !present.has(crop))) throw dataError('timeline.sowingRemovalChanged');
   targets.delete(area.id);
   const next = removeFromArea(area, crops, bed);
   return next.kind === 'unplanted' && !next.mulch.length ? [] : [next];

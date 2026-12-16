@@ -16,7 +16,7 @@ import type {
 } from '@/domain/catalogue/catalogueTranslation';
 import { saveEntryTranslations, translationError } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -103,8 +103,8 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
       return true;
     } catch (problem) {
       const failure = translationError(problem);
-      setError(storageErrorText(failure, t));
-      setConflict(failure.conflict);
+      setError(errorText(failure, t));
+      setConflict(failure.kind === 'conflict');
       return false;
     } finally {
       busy.current = false;

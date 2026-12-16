@@ -8,7 +8,7 @@ import { CatalogueRemovalDialog } from '@/features/catalogue/components/Catalogu
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { loadSeedMixtures, saveSeedMixture } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import { useSeedMixtures } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtures';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -44,7 +44,7 @@ export function SeedMixturePanel({ userId }: { userId: string }) {
           return async () => {
             const mixtures = await loadSeedMixtures();
             const saved = mixtures.find((item) => item.id === id);
-            if (!saved) throw storageError('catalogue.mixtureUnavailable');
+            if (!saved) throw dataError('catalogue.mixtureUnavailable');
             setData({ catalogue, mixtures });
             setEditing({ current: saved });
           };

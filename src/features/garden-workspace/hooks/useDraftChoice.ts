@@ -14,7 +14,7 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
@@ -92,7 +92,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const value = await loadDraft(id);
       if (value.closedAt) {
         setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
-        throw storageError('workspace.draftReopenRequired');
+        throw dataError('workspace.draftReopenRequired');
       }
       if (
         phoneBedEdit &&
@@ -140,7 +140,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   ) {
     guarded(async () => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
-      if (!document) throw storageError('workspace.noState');
+      if (!document) throw dataError('workspace.noState');
       if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id)) {
         setBedDraftError(t('phone.recordedMissingBed', { name: phoneBedEdit.name }));
         return;

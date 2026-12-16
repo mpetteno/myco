@@ -82,7 +82,7 @@ test('empty scopes make no requests and lost access fails without reading privat
 
 test('storage errors preserve conflicts, permission failures and connection messages', async () => {
   const conflict = api.taskError({ code: '40001' });
-  assert.equal(conflict.conflict, true);
+  assert.equal(conflict.kind, 'conflict');
   assert.match(conflict.message, /Reload/);
   assert.match(api.taskError(new Error('This task is no longer planned.')).message, /task storage/);
   assert.match(api.taskError(new TypeError('Failed to fetch')).message, /task storage/);

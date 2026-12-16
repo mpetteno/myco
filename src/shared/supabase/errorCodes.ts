@@ -51,6 +51,9 @@ export const errorCodes = {
   photoUploadExpired: 'P4631',
 } as const;
 
+/** The app's name for a database code. */
+export type ErrorCodeName = keyof typeof errorCodes;
+
 /**
  * What a failure is to the person, whatever was asked:
  * - `offline`: no answer came.
@@ -65,7 +68,7 @@ export type ErrorKind = 'offline' | 'denied' | 'gone' | 'conflict' | 'invalid' |
 
 // The kind of each named code. A duplicate, a broken reference, a switched-off import and a
 // timeout are refusals: what they mean depends on the operation.
-const errorKinds: Readonly<Record<keyof typeof errorCodes, ErrorKind>> = {
+const errorKinds: Readonly<Record<ErrorCodeName, ErrorKind>> = {
   notAllowed: 'denied',
   rowChanged: 'conflict',
   notFound: 'gone',
@@ -101,10 +104,10 @@ const errorKinds: Readonly<Record<keyof typeof errorCodes, ErrorKind>> = {
   photoUploadExpired: 'refused',
 };
 
-const codesByName: Readonly<Record<string, string>> = errorCodes;
-
-const kindsByCode: ReadonlyMap<string, ErrorKind> = new Map(
-  Object.entries(errorKinds).map(([name, kind]) => [codesByName[name], kind]),
+const namesByCode: ReadonlyMap<string, ErrorCodeName> = new Map(
+  Object.keys(errorCodes)
+    .filter(isCodeName)
+    .map((name) => [errorCodes[name], name]),
 );
 
 /** Every code of this class says a table constraint refused the data. */
@@ -116,7 +119,17 @@ export function errorCodeOf(problem: unknown): string | null {
   return typeof code === 'string' ? code : null;
 }
 
+/** The app's name for a database code, if it has one. */
+export function errorNameOfCode(code: string): ErrorCodeName | undefined {
+  return namesByCode.get(code);
+}
+
 /** The kind of a database code: `unknown` for a code the app has no name for. */
 export function errorKindOfCode(code: string): ErrorKind {
-  return kindsByCode.get(code) ?? 'unknown';
+  const name = namesByCode.get(code);
+  return name ? errorKinds[name] : 'unknown';
+}
+
+function isCodeName(name: string): name is ErrorCodeName {
+  return Object.hasOwn(errorCodes, name);
 }

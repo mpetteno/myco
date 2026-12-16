@@ -9,7 +9,7 @@ import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import { loadActivity, reviseTransplantBatch } from '@/features/records/api/activityRepository';
 import { timelineError } from '@/features/records/api/timelineErrors';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { Planner } from './plannerContext';
@@ -52,12 +52,12 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         task.sourceDraftId !== source.draftId ||
         !task.transplantBatch
       ) {
-        throw storageError('timeline.plannedActivityChanged');
+        throw dataError('timeline.plannedActivityChanged');
       }
       const batch = task.transplantBatch;
       setScheduledEdits((current) => ({ ...current, [id]: { task, batch } }));
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(timelineError(problem), t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -78,7 +78,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       clearScheduledEdit(id);
       calendar.adoptTasks([], [saved], { close: false });
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(timelineError(problem), t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -103,7 +103,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         task.sourceDraftId !== source.draftId ||
         !task.transplantBatch
       ) {
-        throw storageError('timeline.plannedActivityChanged');
+        throw dataError('timeline.plannedActivityChanged');
       }
       const batch = {
         ...task.transplantBatch,
@@ -115,7 +115,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       calendar.adoptTasks([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(timelineError(problem), t));
     } finally {
       setSaving(false);
       setPending(false);

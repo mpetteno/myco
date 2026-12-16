@@ -27,7 +27,7 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { BedSuggestionState, SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import type { UndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -232,7 +232,7 @@ export function useBedEditor({
       loading,
       error,
       setError,
-      referenceError: referenceError ? storageErrorText(referenceError, t) : '',
+      referenceError: referenceError ? errorText(referenceError, t) : '',
       retry: references.retry,
       ...areaChanges,
     },

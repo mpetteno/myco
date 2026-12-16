@@ -234,7 +234,7 @@ test('reports skipped columns and missing tables from older exports', async () =
 });
 
 test('error codes map to transfer messages', () => {
-  const key = (code) => m.catalogueTransferError({ code }).translationKey;
+  const key = (code) => m.catalogueTransferError({ code }).messageKey;
   assert.equal(key('42501'), 'catalogueTransfer.errorAccess');
   assert.equal(key('55000'), 'catalogueTransfer.errorDisabled');
   assert.equal(key('22023'), 'catalogueTransfer.invalidFile');

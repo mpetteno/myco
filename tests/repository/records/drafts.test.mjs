@@ -65,7 +65,7 @@ test('removing a draft sends the version that was loaded', async () => {
 
 test('removing a draft that changed is a conflict', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Draft changed' }, status: 409 }]);
-  await assert.rejects(repository.removeDraft(summary), (error) => error.conflict === true);
+  await assert.rejects(repository.removeDraft(summary), (error) => error.kind === 'conflict');
 });
 
 test('closing a draft returns it closed', async () => {
@@ -78,7 +78,7 @@ test('a draft with an empty name is refused with a message key, not English text
   const { requests } = fakeSupabase([]);
   await assert.rejects(
     repository.saveDraft('garden-1', { id: 'draft-1', title: 'Plan', document: { ...document, name: ' ' } }, 'r'),
-    { translationKey: 'editor.gardenNameInvalid' },
+    { messageKey: 'editor.gardenNameInvalid' },
   );
   assert.equal(requests.length, 0);
 });
@@ -163,6 +163,6 @@ test('planner rows are saved whole for the draft version shown, without empty ch
 
 test('a planner list someone changed since it was loaded is a conflict', async () => {
   const { requests } = fakeSupabase([{ data: { code: '40001', message: 'Planner rows changed' }, status: 409 }]);
-  await assert.rejects(repository.saveDraftActivities(summary, 2, kept, 'r'), (error) => error.conflict === true);
+  await assert.rejects(repository.saveDraftActivities(summary, 2, kept, 'r'), (error) => error.kind === 'conflict');
   assert.equal(requests[0].body.p_expected_version, 2);
 });
