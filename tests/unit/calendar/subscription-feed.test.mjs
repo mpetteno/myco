@@ -22,28 +22,24 @@ test('calendar tokens can be copied again and reject tampering or a different si
   assert.equal(await verifyCalendarToken(key, token + '/extra'), null);
 });
 
-test(
-  'the signing key is 64 lowercase hex characters, used as the 32 bytes they spell',
-  { todo: 'red: the calendar feed (Stage 4)' },
-  async () => {
-    const secret = '0123456789abcdef'.repeat(4);
-    assert.equal(await importCalendarSigningKey(secret.toUpperCase()), null);
-    assert.equal(await importCalendarSigningKey(secret.slice(1)), null);
-    const id = crypto.randomUUID();
-    const raw = await crypto.subtle.importKey(
-      'raw',
-      Buffer.from(secret, 'hex'),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign'],
-    );
-    const signature = Buffer.from(
-      await crypto.subtle.sign('HMAC', raw, new TextEncoder().encode('myco-calendar-v1:' + id)),
-    );
-    const key = await importCalendarSigningKey(secret);
-    assert.equal(await verifyCalendarToken(key, `${id}.${signature.toString('hex')}`), id);
-  },
-);
+test('the signing key is 64 lowercase hex characters, used as the 32 bytes they spell', async () => {
+  const secret = '0123456789abcdef'.repeat(4);
+  assert.equal(await importCalendarSigningKey(secret.toUpperCase()), null);
+  assert.equal(await importCalendarSigningKey(secret.slice(1)), null);
+  const id = crypto.randomUUID();
+  const raw = await crypto.subtle.importKey(
+    'raw',
+    Buffer.from(secret, 'hex'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = Buffer.from(
+    await crypto.subtle.sign('HMAC', raw, new TextEncoder().encode('myco-calendar-v1:' + id)),
+  );
+  const key = await importCalendarSigningKey(secret);
+  assert.equal(await verifyCalendarToken(key, `${id}.${signature.toString('hex')}`), id);
+});
 
 test('feed contains all-day events with stable IDs and safely folded UTF-8 lines', () => {
   const event = {

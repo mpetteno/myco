@@ -395,9 +395,11 @@ The two buckets share Supabase's Free plan storage allowance.
 ## Calendar sync
 
 Set a project-specific `CALENDAR_SYNC_SIGNING_KEY` in Supabase Edge Function
-Secrets using 32 random bytes encoded as 64 hex characters. Generate it with
-`openssl rand -hex 32`. Keep the key across deployments. Replacing it
-invalidates all existing links. The deploy job publishes the function; to
+Secrets using 32 random bytes encoded as 64 lowercase hex characters. Generate
+it with `openssl rand -hex 32`. The function signs with the 32 bytes and answers
+503 to every request while the key is missing or written any other way, capitals
+included. Keep the key across deployments. Replacing it invalidates all existing
+links. The deploy job publishes the function; to
 deploy it by hand:
 
 ```sh

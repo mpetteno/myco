@@ -131,15 +131,11 @@ test('a feed with a signed token is the calendar of its subscription', async () 
   assert.equal(requests[0].body.p_feed_id, feedId);
 });
 
-test(
-  'a signing key in capitals leaves the function unavailable',
-  { todo: 'red: the calendar feed (Stage 4)' },
-  async () => {
-    const { send, requests } = await deployed({ CALENDAR_SYNC_SIGNING_KEY: 'A'.repeat(64) });
-    assert.equal((await send('POST', '/calendar-sync', { body: manageBody })).status, 503);
-    assert.equal(requests.length, 0);
-  },
-);
+test('a signing key in capitals leaves the function unavailable', async () => {
+  const { send, requests } = await deployed({ CALENDAR_SYNC_SIGNING_KEY: 'A'.repeat(64) });
+  assert.equal((await send('POST', '/calendar-sync', { body: manageBody })).status, 503);
+  assert.equal(requests.length, 0);
+});
 
 test('without a signing key every request is unavailable', async () => {
   const { send } = await deployed({ CALENDAR_SYNC_SIGNING_KEY: undefined });

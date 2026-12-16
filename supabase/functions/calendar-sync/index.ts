@@ -7,6 +7,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { errorCodes } from './errorCodes.ts';
 import { serializeCalendar } from './ical.ts';
 import { importCalendarSigningKey, signCalendarToken, verifyCalendarToken } from './token.ts';
 
@@ -18,8 +19,7 @@ const corsHeaders = {
 };
 
 const responseHeaders = { ...corsHeaders, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' };
-const secret = Deno.env.get('CALENDAR_SYNC_SIGNING_KEY');
-const signingKey = secret && /^[0-9a-f]{64}$/i.test(secret) ? importCalendarSigningKey(secret) : undefined;
+const signingKey = importCalendarSigningKey(Deno.env.get('CALENDAR_SYNC_SIGNING_KEY'));
 const supabaseUrl = Deno.env.get('SUPABASE_URL');
 const auth = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
@@ -45,6 +45,14 @@ const serviceKey = projectKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY
 const supabaseAdmin = supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey, { auth }) : undefined;
 const unavailable = () => new Response(null, { status: 503, headers: responseHeaders });
 const notFound = () => new Response(null, { status: 404, headers: responseHeaders });
+
+// The database's refusals the app can act on; any other failure is 503.
+const refusals: Record<string, number> = {
+  [errorCodes.invalidInput]: 400,
+  [errorCodes.malformedValue]: 400,
+  [errorCodes.notAllowed]: 403,
+  [errorCodes.rowChanged]: 409,
+};
 
 type ManageBody = {
   gardenId: string;
@@ -83,7 +91,8 @@ function subscriptionCall(supabase: SupabaseClient, body: ManageBody) {
 }
 
 async function manage(request: Request) {
-  if (!signingKey || !supabaseUrl || !publishableKey) return unavailable();
+  const key = await signingKey;
+  if (!key || !supabaseUrl || !publishableKey) return unavailable();
   const authorization = request.headers.get('Authorization');
   if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401, headers: responseHeaders });
   // PostgREST validates the session JWT. The RPC checks auth.uid() against the garden owner.
@@ -97,22 +106,22 @@ async function manage(request: Request) {
   if (!call) return new Response(null, { status: 400, headers: responseHeaders });
   const { data: subscription, error, status: rpcStatus } = await call;
   if (error) {
-    const statuses: Record<string, number> = { '22023': 400, '22P02': 400, '42501': 403, '40001': 409 };
-    const status = rpcStatus === 401 || rpcStatus === 403 ? rpcStatus : statuses[error.code];
+    const status = rpcStatus === 401 || rpcStatus === 403 ? rpcStatus : refusals[error.code];
     return status ? new Response(null, { status, headers: responseHeaders }) : unavailable();
   }
   if (!subscription) return Response.json(null, { headers: responseHeaders });
-  const token = await signCalendarToken(await signingKey, subscription.feedId);
+  const token = await signCalendarToken(key, subscription.feedId);
   return Response.json({ ...subscription, token }, { headers: responseHeaders });
 }
 
 async function feed(request: Request) {
-  if (!signingKey || !supabaseAdmin) return unavailable();
+  const key = await signingKey;
+  if (!key || !supabaseAdmin) return unavailable();
 
   const path = new URL(request.url).pathname;
   const match = /\/calendar-sync\/([^/]+)\.ics$/.exec(path);
   if (!match) return notFound();
-  const feedId = await verifyCalendarToken(await signingKey, match[1]);
+  const feedId = await verifyCalendarToken(key, match[1]);
   if (!feedId) return notFound();
 
   const { data, error } = await supabaseAdmin.rpc('read_garden_calendar_feed', { p_feed_id: feedId });

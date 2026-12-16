@@ -6,12 +6,30 @@
 -- revokes the old address. The calendar-sync Edge Function signs addresses and
 -- reads the feed with the service role.
 
+-- A feed's filters name at least one known value, each once.
+create function private.valid_calendar_filter(p_values text[], p_known text[]) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(cardinality(p_values) > 0 and array_ndims(p_values) = 1 and p_values <@ p_known
+    and cardinality(p_values) = (select count(distinct value) from unnest(p_values) value), false)
+$$;
+
+create function private.valid_calendar_statuses(p_statuses text[]) returns boolean
+language sql immutable set search_path = '' as $$
+  select private.valid_calendar_filter(p_statuses, array['planned', 'completed'])
+$$;
+
+create function private.valid_calendar_activity_types(p_activity_types text[]) returns boolean
+language sql immutable set search_path = '' as $$
+  select private.valid_calendar_filter(p_activity_types, array['layout', 'planting', 'mulch', 'care', 'harvest',
+    'other', 'seedbed_sowing', 'transplant', 'seedbed_loss', 'seedbed_discard'])
+$$;
+
 create table public.garden_calendar_subscriptions (
   garden_id uuid primary key references public.gardens(id) on delete cascade,
   owner_id uuid not null references auth.users(id) on delete cascade,
   feed_id uuid not null unique default gen_random_uuid(),
-  statuses text[] not null,
-  activity_types text[] not null
+  statuses text[] not null check (private.valid_calendar_statuses(statuses)),
+  activity_types text[] not null check (private.valid_calendar_activity_types(activity_types))
 );
 alter table public.garden_calendar_subscriptions enable row level security;
 
@@ -59,11 +77,8 @@ begin
   if subscription.feed_id is distinct from p_expected_feed_id then
     raise exception 'Calendar subscription changed' using errcode = '40001';
   end if;
-  if coalesce(cardinality(p_statuses), 0) not between 1 and 2
-    or not (p_statuses <@ array['planned', 'completed'])
-    or coalesce(cardinality(p_activity_types), 0) not between 1 and 10
-    or not (p_activity_types <@ array['layout','planting','mulch','care','harvest','other',
-      'seedbed_sowing','transplant','seedbed_loss','seedbed_discard']) then
+  -- The table checks the same, but its refusal would not read as "invalid" to the Edge Function.
+  if not private.valid_calendar_statuses(p_statuses) or not private.valid_calendar_activity_types(p_activity_types) then
     raise exception 'Choose valid calendar statuses and activity types' using errcode = '22023';
   end if;
   insert into public.garden_calendar_subscriptions (garden_id, owner_id, statuses, activity_types)
@@ -75,27 +90,28 @@ begin
 end;
 $$;
 
--- Gives the subscription a new feed id, which revokes the old address.
+-- Gives the subscription a new feed id, which revokes the old address. A reset
+-- sent again finds the old address already replaced, and answers what is there now.
 create function public.reset_garden_calendar_subscription(p_garden_id uuid, p_expected_feed_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   subscription public.garden_calendar_subscriptions := private.own_calendar_subscription(p_garden_id, true);
 begin
-  if subscription.feed_id is distinct from p_expected_feed_id then
-    raise exception 'Calendar subscription changed' using errcode = '40001';
+  if subscription.feed_id = p_expected_feed_id then
+    update public.garden_calendar_subscriptions set feed_id = gen_random_uuid()
+      where garden_id = p_garden_id returning * into subscription;
   end if;
-  update public.garden_calendar_subscriptions set feed_id = gen_random_uuid()
-    where garden_id = p_garden_id returning * into subscription;
   return private.calendar_subscription_json(subscription);
 end;
 $$;
 
--- Removes the subscription, which revokes its address.
+-- Removes the subscription, which revokes its address. A delete sent again is quiet.
 create function public.delete_garden_calendar_subscription(p_garden_id uuid, p_expected_feed_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   subscription public.garden_calendar_subscriptions := private.own_calendar_subscription(p_garden_id, true);
 begin
+  if subscription.feed_id is null then return; end if;
   if subscription.feed_id is distinct from p_expected_feed_id then
     raise exception 'Calendar subscription changed' using errcode = '40001';
   end if;

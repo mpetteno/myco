@@ -251,7 +251,10 @@ repository maps the names to messages in one table and builds the failure with
 `storageErrorForCode` from `src/shared/errors/gardenErrors.ts`. When a migration
 raises a new `P4xxx` code, add its name and a message for it:
 `tests/architecture/error-codes.test.mjs` fails until both exist, and whenever a
-code is written as a literal elsewhere in `src`.
+code is written as a literal elsewhere in `src` or `supabase/functions`. An Edge
+Function cannot import from `src`, so `calendar-sync` names the codes it answers
+in its own `errorCodes.ts`, under the same names; the test checks that they
+agree.
 
 ## Limits
 
