@@ -83,6 +83,15 @@ for (const [mapper, codes] of Object.entries(cases))
 test('a timeline request refused as a duplicate reads as work already planned, not as a lost connection', () =>
   assert.equal(keyOf('timelineError', '23505'), 'timeline.activityPlanned'));
 
+test(
+  'a date after today reads as such in history and in notes',
+  { todo: 'red: P4522 reads as a lost connection there (Stage 4)' },
+  () => {
+    assert.equal(keyOf('historyError', 'P4522'), 'timeline.workFutureDate');
+    assert.equal(keyOf('noteError', 'P4522'), 'notes.invalidDate');
+  },
+);
+
 test('a stale version is a conflict for every mapper that returns an error', () => {
   for (const mapper of ['timelineError', 'historyError', 'taskError', 'catalogueError', 'translationError'])
     assert.equal(mappers[mapper]({ code: '40001', message: 'Changed' }).conflict, true, mapper);

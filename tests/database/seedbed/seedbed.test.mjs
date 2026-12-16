@@ -472,3 +472,23 @@ test('a draft whose seedbed link points to a bed, area or crop it no longer has 
     '23514',
   );
 });
+
+// Two days ahead, so it is after today in every time zone.
+const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+
+test(
+  'a seedbed loss is not dated after today in the time zone the browser sends',
+  { todo: 'red: a loss may be dated in the future (Stage 4)' },
+  async () => {
+    await db.as(owner);
+    const adjust = (date, zone) =>
+      row(`select * from public.record_garden_seedbed_adjustment($1,$2,'loss',$3,$4,'tomato',1,'Loss','')`, [
+        garden,
+        crypto.randomUUID(),
+        date,
+        zone,
+      ]);
+    await rejectsWith(adjust(future, 'UTC'), 'P4522');
+    await rejectsWith(adjust('2026-03-15', null), '22023');
+  },
+);

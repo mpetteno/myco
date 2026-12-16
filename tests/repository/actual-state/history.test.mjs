@@ -267,3 +267,13 @@ test('a draft whose creator is not among the listed creators is marked as by som
   assert.equal(left.creatorLabel, undefined);
   assert.equal(left.creatorLeft, true);
 });
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+test("a record correction sends the browser's time zone", { todo: 'red: no time zone is sent (Stage 4)' }, async () => {
+  const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
+  const draft = { event: { id: 'event-a', eventVersion: 1 }, kind: 'layout', document };
+  const details = { date: '2026-01-10', title: 'Correction', notes: '' };
+  await repository.saveHistoricalEvent('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
+  assert.equal(requests[0].body.p_time_zone, browserZone);
+});

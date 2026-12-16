@@ -41,3 +41,11 @@ test('an adjustment that overdraws the seedbed shows the balance message', async
     (error) => error.translationKey === 'seedbed.balanceExceeded' && error.conflict === false,
   );
 });
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+test("a seedbed loss sends the browser's time zone", { todo: 'red: no time zone is sent (Stage 4)' }, async () => {
+  const { requests } = fakeSupabase([{ data: { code: 'P4501', message: 'Seedbed balance exceeded' }, status: 400 }]);
+  await assert.rejects(repository.recordSeedbedAdjustment('garden-1', 'request-1', adjustment));
+  assert.equal(requests[0].body.p_time_zone, browserZone);
+});

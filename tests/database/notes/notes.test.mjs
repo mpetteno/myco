@@ -412,3 +412,18 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   assert.equal((await row('select state from public.photo_uploads where path=$1', [productPath])).state, 'cleaned');
   assert.equal((await row('select state from public.photo_uploads where path=$1', [firstPath])).state, 'retired');
 });
+
+test(
+  'a note’s date stays within the years the app shows',
+  { todo: 'red: a note may be dated in the year 10000 (Stage 4)' },
+  async () => {
+    await db.as(owner);
+    const id = crypto.randomUUID();
+    await save(await garden(), { id });
+    await db.as();
+    await rejectsWith(
+      db.query("update public.garden_notes set observed_on = '10000-01-01' where id=$1", [id]),
+      '23514',
+    );
+  },
+);

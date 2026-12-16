@@ -412,3 +412,30 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await db.as(null, 'anon');
   await rejectsWith(remove(first, 1, request, garden), '42501');
 });
+
+// Two days ahead, so it is after today in every time zone.
+const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+
+test(
+  'a record is not dated after today in the time zone the browser sends',
+  { todo: 'red: a correction may be dated in the future (Stage 4)' },
+  async () => {
+    const correct = (date, zone) =>
+      db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [
+        gardenId,
+        firstId,
+        1,
+        crypto.randomUUID(),
+        date,
+        zone,
+        'Corrected entry',
+        '',
+        corrected,
+        'layout',
+        null,
+      ]);
+    await rejectsWith(correct(future, 'UTC'), 'P4522');
+    await rejectsWith(correct('2026-01-02', null), '22023');
+    assert.equal((await record(firstId)).version, 1);
+  },
+);

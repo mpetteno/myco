@@ -122,3 +122,11 @@ test('a planned cut is loaded with the day its green manure was sown', async () 
   assert.equal(task.greenManureSownOn, '2026-03-04');
   assert.equal(requests[1].url.searchParams.get('id'), 'eq.sowing-1');
 });
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+test("completing work sends the browser's time zone", { todo: 'red: no time zone is sent (Stage 4)' }, async () => {
+  const { requests } = fakeSupabase([{ data: row({ activity_type: 'care', status: 'completed' }) }]);
+  await repository.completePlan(planned(), details, 'request-2');
+  assert.equal(requests[0].body.p_time_zone, browserZone);
+});
