@@ -95,10 +95,7 @@ export function useHarvestCalendar({
   showMonth?: boolean;
 }): HarvestCalendar {
   const [loaded, setLoaded] = useState<Loaded>();
-  const cache = useMemo<HarvestCache>(
-    () => ({ owner: { userId, visible, events }, snapshots: new Map() }),
-    [userId, visible, events],
-  );
+  const cache = useMemo(() => newCache({ userId, visible, events }), [userId, visible, events]);
   const singleDay = showMonth ? '' : day;
   const requested = useMemo(() => {
     const days = singleDay
@@ -226,6 +223,11 @@ async function loadHarvest(
     uncovered,
     failed: reference.status === 'rejected' || snapshots.size < unique.length,
   };
+}
+
+// Made here and not in the hook's memo: the cache fills as records load, and each owner starts with an empty one.
+function newCache(owner: HarvestCache['owner']): HarvestCache {
+  return { owner, snapshots: new Map() };
 }
 
 function cachedSnapshot(cache: HarvestCache, event: WorkEvent): Promise<GardenEventSnapshot> {

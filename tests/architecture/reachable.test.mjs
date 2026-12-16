@@ -123,7 +123,6 @@ const testSeams = [
   'src/features/composters/api/composterRepository.ts endOfInspectionDay',
   'src/features/layout-editor/mulch/utils/mulchRendering.ts mulchColor',
   'src/features/layout-editor/mulch/utils/mulchRendering.ts paintMulch',
-  'src/features/layout-editor/planting/components/PlantingMarks.tsx plantColor',
 ];
 
 // Values written ahead of the code that will use them: the planner-row reads and saves of Stage 4,

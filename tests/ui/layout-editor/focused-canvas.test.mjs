@@ -33,7 +33,7 @@ writeFileSync(
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
-  export const PlantingMarks=()=>null;export const plantColor=()=>"#15803d";export const AreaRowDistanceGuides=()=>null;
+  export const PlantingMarks=()=>null;export const AreaRowDistanceGuides=()=>null;
   export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
 `,
 );

@@ -1,6 +1,6 @@
 /*
- * What PlantingMarks draws: its Konva shape is replaced by a stub, and the
- * shape's draw function runs on a context that records every call.
+ * What the planting marks draw: the function their Konva shape calls runs on a
+ * context that records every call.
  */
 
 import assert from 'node:assert/strict';
@@ -8,18 +8,9 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-// The shape draws through its sceneFunc; the test calls the component as a function and reads that prop.
-const konvaStub = {
-  name: 'konva-stub',
-  enforce: 'pre',
-  resolveId: (source) => (source === 'react-konva' ? '\0konva-stub' : undefined),
-  load: (id) => (id === '\0konva-stub' ? 'export const Shape = () => null;' : undefined),
-};
-
-const { PlantingMarks } = await loadModule(
-  'src/features/layout-editor/planting/components/PlantingMarks.tsx',
+const { drawPlantingMarks } = await loadModule(
+  'src/features/layout-editor/planting/utils/plantingMarksDrawing.ts',
   'planting-marks',
-  { plugins: [konvaStub] },
 );
 
 after(cleanupModules);
@@ -44,7 +35,7 @@ function recorder() {
 
 function draw(props) {
   const { calls, context } = recorder();
-  PlantingMarks({ dark: false, pixelsPerCm, ...props }).props.sceneFunc(context);
+  drawPlantingMarks(context, { dark: false, pixelsPerCm, ...props });
   return calls;
 }
 
