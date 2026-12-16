@@ -1,5 +1,5 @@
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
-import type { RowComponent, RowPattern } from '@/domain/layout/rowPattern';
+import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
 import { removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -9,8 +9,6 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 
 import { CropCultivarFields } from './CropCultivarFields';
-
-type MixedPattern = Exclude<RowPattern, { kind: 'single' }>;
 
 type Props = {
   area: PatternRowArea;

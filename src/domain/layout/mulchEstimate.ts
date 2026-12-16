@@ -17,7 +17,13 @@ import type { MulchArea, MulchLayer } from './mulchPlan';
 
 type Settings = { readonly estimateMode: MulchEstimateMode; readonly defaultDepthCm?: number };
 type Unit = 'L' | 'm²';
-type Estimate = { readonly unit: Unit; readonly quantity: number | null; readonly weightKg: number | null };
+
+/** How much material a mulch layer takes, in its unit and in kilograms; null where it cannot be worked out. */
+export type MulchLayerEstimate = {
+  readonly unit: Unit;
+  readonly quantity: number | null;
+  readonly weightKg: number | null;
+};
 
 const CM_PER_M = 100;
 
@@ -66,7 +72,7 @@ export function mulchEstimateSettings(material: MulchType): Settings | undefined
 export function estimateMulchLayer(
   area: Pick<BedBounds, 'widthCm' | 'lengthCm'>,
   layer: MulchLayer,
-): Estimate | undefined {
+): MulchLayerEstimate | undefined {
   const settings = mulchEstimateSettings(layer.material);
   if (!settings) return;
   const areaCm2 = area.widthCm * area.lengthCm;
@@ -86,10 +92,10 @@ export function estimateMulchLayer(
 
 export function totalMulchEstimates(
   areas: readonly MulchArea[],
-): (Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number })[] {
+): (MulchLayerEstimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number })[] {
   const totals = new Map<
     string,
-    Mutable<Estimate> & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
+    Mutable<MulchLayerEstimate> & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
   >();
   for (const area of areas) {
     for (const layer of area.layers) {
@@ -118,7 +124,7 @@ export function formatMulchQuantity(quantity: number, unit: Unit | 'kg', locale:
   return `${quantity.toLocaleString(locale, { maximumFractionDigits: 0 })} ${unit}`;
 }
 
-export function formatMulchEstimate({ quantity, unit, weightKg }: Estimate, locale: string): string {
+export function formatMulchEstimate({ quantity, unit, weightKg }: MulchLayerEstimate, locale: string): string {
   if (quantity === null) return '';
   const amount = formatMulchQuantity(quantity, unit, locale);
   return weightKg === null ? amount : `${amount} · ${formatMulchQuantity(weightKg, 'kg', locale)}`;
@@ -126,8 +132,8 @@ export function formatMulchEstimate({ quantity, unit, weightKg }: Estimate, loca
 
 // Adds one layer's amounts to its material's total, counting the layers with no depth or weight.
 function addEstimate(
-  total: Mutable<Estimate> & { missingDepth: number; missingWeight: number },
-  estimate: Estimate,
+  total: Mutable<MulchLayerEstimate> & { missingDepth: number; missingWeight: number },
+  estimate: MulchLayerEstimate,
 ): void {
   if (estimate.quantity === null) {
     total.missingDepth++;

@@ -13,7 +13,8 @@ import type { LeaveGuard } from './leaveGuards';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 
-type Navigation = {
+/** Where the person is among gardens, catalogue and calendar, and the guards asked before leaving. */
+export type Navigation = {
   destination: Destination;
   calendarAvailable: boolean;
   navigate: (destination: Destination, leaveScreen?: () => void) => void;

@@ -83,6 +83,9 @@ export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   readonly greenManureSowing?: boolean;
 };
 
+/** The positions of an area that the transplants already in the plan take. */
+export type PositionReservations = { readonly positions: readonly string[] };
+
 const activityPhase: Record<ActivityType, number> = {
   planting: 0,
   transplant: 0,
@@ -201,11 +204,7 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
   return !!crop(proposal.seedbedPlan) && crop(proposal.seedbedPlan) === crop(scheduled.seedbedPlan);
 }
 
-export function positionReservations(
-  review: ActivityReview,
-  scope: Scope,
-  exceptId?: string,
-): { positions: readonly string[] } {
+export function positionReservations(review: ActivityReview, scope: Scope, exceptId?: string): PositionReservations {
   const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []

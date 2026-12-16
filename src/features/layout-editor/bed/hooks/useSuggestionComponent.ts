@@ -6,7 +6,7 @@
 import { useState } from 'react';
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { RowPattern } from '@/domain/layout/rowPattern';
+import type { MixedPattern } from '@/domain/layout/rowPattern';
 
 /** The crop suggestions are for, and how the person picks another. */
 export type SuggestionComponent = {
@@ -14,8 +14,6 @@ export type SuggestionComponent = {
   readonly suggestionComponentId: string | null;
   readonly selectSuggestionComponent: (componentId: string) => void;
 };
-
-type MixedPattern = Exclude<RowPattern, { kind: 'single' }>;
 
 type Target = { readonly areaId: string; readonly componentId: string };
 

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { getGardenRecap } from '@/domain/layout/summarizeGarden';
+import type { GardenRecapTotals } from '@/domain/layout/summarizeGarden';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -12,8 +13,6 @@ import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import { CompostSummary } from './CompostSummary';
-
-type GardenRecapData = ReturnType<typeof getGardenRecap>;
 
 export function GardenRecap({
   garden,
@@ -126,7 +125,7 @@ export function GardenRecap({
   );
 }
 
-function PlantTotals({ recap, bedCount }: { recap: GardenRecapData; bedCount: number }) {
+function PlantTotals({ recap, bedCount }: { recap: GardenRecapTotals; bedCount: number }) {
   const { t, locale } = useI18n();
   if (recap.invalidBeds.length)
     return (

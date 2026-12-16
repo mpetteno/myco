@@ -12,18 +12,21 @@ import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue'
 import { GardenSaveQueue } from '@/features/gardens/utils/GardenSaveQueue';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-export function useGardenPersistence(
-  initial: SavedGarden,
-  onSaved: (garden: SavedGarden) => void,
-  save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>,
-): {
+/** The save queue of one garden editor: its status, and what the editor asks of it. */
+export type GardenPersistence = {
   status: GardenSaveStatus;
   enqueue: (document: GardenDocument) => void;
   beforeLeaving: () => Promise<string | null>;
   discard: () => void;
   getCurrent: () => SavedGarden;
   adopt: (garden: SavedGarden) => void;
-} {
+};
+
+export function useGardenPersistence(
+  initial: SavedGarden,
+  onSaved: (garden: SavedGarden) => void,
+  save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>,
+): GardenPersistence {
   const { t } = useI18n();
   const [queue] = useState(() => new GardenSaveQueue(initial, save, onSaved));
   const status = useSyncExternalStore(queue.subscribe, queue.getSnapshot);

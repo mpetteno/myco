@@ -71,7 +71,7 @@ export type ActivityTiming = {
 
 type MonthSegment = { month: number; range: DateRange };
 
-type ActivityMonths = ReturnType<typeof activityMonths>;
+type ActivityMonths = { readonly status: RegionalTiming['status']; readonly contains: (month: number) => boolean };
 
 export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
@@ -244,7 +244,7 @@ function activityMonths(
   profileId: string | undefined,
   plant: TimingPlant,
   activity: PlantingActivity,
-) {
+): ActivityMonths {
   const entries =
     references && profileId
       ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter(
@@ -257,7 +257,7 @@ function activityMonths(
   return {
     status: windowStatus(windows.length, entries.length),
     contains: (month: number) => windows.some((window) => monthInWindow(month, window.start_month, window.end_month)),
-  } as const;
+  };
 }
 
 function windowStatus(windows: number, entries: number): RegionalTiming['status'] {

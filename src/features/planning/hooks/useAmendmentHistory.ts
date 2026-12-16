@@ -13,11 +13,15 @@ import { useLastGoodLoad } from '@/shared/hooks/useLastGoodLoad';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
-export function useAmendmentHistory(
-  gardenId: string,
-  revision: string,
-  enabled: boolean,
-): { events: readonly GardenEventSnapshot[] | undefined; loading: boolean; error: boolean; retry: () => void } {
+/** The garden's recorded events as the amendments read them: the last ones loaded, and the state of the load. */
+export type AmendmentHistoryState = {
+  events: readonly GardenEventSnapshot[] | undefined;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+};
+
+export function useAmendmentHistory(gardenId: string, revision: string, enabled: boolean): AmendmentHistoryState {
   const [attempt, setAttempt] = useState(0);
   const shown = useLatest(useContext(ScreenShownScope));
   const history = useLastGoodLoad(enabled ? gardenId : undefined, JSON.stringify([revision, attempt]), () =>

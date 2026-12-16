@@ -11,6 +11,7 @@ import type { SheetPanel } from './SheetMenuScope';
 import { useWorkspaceHelp } from './WorkspaceHelp';
 import type { HelpControls } from './WorkspaceHelp';
 import { useWorkspaceNavigation } from './workspaceNavigationContext';
+import type { Navigation } from './workspaceNavigationContext';
 
 /** The screen-specific parts of the menu, as the screen header passes them. */
 export type WorkspaceMenuOptions = {
@@ -25,7 +26,7 @@ export type WorkspaceMenuOptions = {
 
 /** The menu's navigation and help, and one action per entry. */
 export type WorkspaceMenuActions = {
-  readonly navigation: ReturnType<typeof useWorkspaceNavigation>;
+  readonly navigation: Navigation | null;
   readonly help: HelpControls | null;
   readonly goTo: (destination: 'gardens' | 'catalogue') => void;
   readonly openCalendar: () => void;

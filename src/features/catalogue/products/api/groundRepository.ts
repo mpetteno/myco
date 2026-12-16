@@ -15,6 +15,14 @@ import { readAll } from '@/shared/supabase/paging';
 // The tables an administrator's client writes; preparation rates arrive only with a catalogue import.
 type Tables = { products: Product; product_categories: ProductCategory };
 
+/** The product catalogue as a screen reads it: the last one loaded, whether a load runs or failed, and the way to try again. */
+export type ProductCatalogueState = {
+  data: GroundCatalogue | undefined;
+  error: boolean;
+  loading: boolean;
+  retry: () => void;
+};
+
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
   const client = getSupabaseClient();
   async function rows<T>(table: keyof Tables | 'preparation_rates', order: string) {
@@ -53,7 +61,7 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
 export function useGroundCatalogue(
   userId: string,
   { enabled = true, refresh = 0 }: { readonly enabled?: boolean; readonly refresh?: number } = {},
-): { data: GroundCatalogue | undefined; error: boolean; loading: boolean; retry: () => void } {
+): ProductCatalogueState {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ userId: string; key: string; data?: GroundCatalogue; error?: true }>();
   const key = `${userId}:${revision}:${refresh}`;

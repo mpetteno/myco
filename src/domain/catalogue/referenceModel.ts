@@ -110,6 +110,9 @@ export type ReferenceData = {
   readonly isAdmin: boolean;
 };
 
+/** How long a seedling grows in the seedbed before it is transplanted, in days. */
+export type GrowingDays = { readonly minDays: number; readonly maxDays: number };
+
 export type Field = {
   readonly key: string;
   /** The message that names the field. */
@@ -280,16 +283,7 @@ export function validSeedbedGrowingDays(values: Record<string, string>): boolean
   return (!min && !max) || !!growingDaysRange(Number(min), Number(max));
 }
 
-export function seedbedGrowingDays(
-  data: ReferenceData,
-  cropId: string,
-  cultivarId?: string,
-):
-  | {
-      minDays: number;
-      maxDays: number;
-    }
-  | undefined {
+export function seedbedGrowingDays(data: ReferenceData, cropId: string, cultivarId?: string): GrowingDays | undefined {
   const guidance = effectiveGuidance(data, cropId, cultivarId);
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }

@@ -163,9 +163,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   gets is read from the first line and a change to it shows in review. Give a
   return type that does not fit on that line a name beside the function
   (`RowLayout`, `BedEditor`) and use that name elsewhere, not
-  `ReturnType<typeof …>`. Components are exempt. [lint in logic files;
-  `return-types.test.mjs` for hooks and helpers that share a file with a
-  component]
+  `ReturnType<typeof …>` or `Parameters<typeof …>`. The handle of a timer is
+  the one exception (`ReturnType<typeof setTimeout>`). Components are exempt.
+  [lint in logic files; `return-types.test.mjs` for hooks and helpers that
+  share a file with a component, and for borrowed types]
 - Treat domain data as read-only and change it by building a new value, so the
   screen, the Undo history and a pending save can hold the same garden safely.
   Every field of an exported type in `src/domain` is `readonly` and every list

@@ -11,14 +11,12 @@ import { useChanged } from '@/shared/hooks/useChanged';
 
 type ReferenceState = { references: ReferenceData | null; error: boolean; loaded: boolean };
 
+/** The reference catalogue as a screen reads it, and the way to load it again after a failure. */
+export type PlanningReferences = ReferenceState & { retry: () => void };
+
 const LOADING: ReferenceState = { references: null, error: false, loaded: false };
 
-export function usePlanningReferences(userId: string | undefined): {
-  references: ReferenceData | null;
-  error: boolean;
-  loaded: boolean;
-  retry: () => void;
-} {
+export function usePlanningReferences(userId: string | undefined): PlanningReferences {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<ReferenceState>(LOADING);
   // A new account loads again: show the loading state from the first render for it.

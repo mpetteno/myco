@@ -11,12 +11,13 @@ import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { itemActivity } from '@/domain/activities/plannerRows';
 import type { PlanItem } from '@/domain/activities/plannerRows';
 import type { DraftCalendarEntry } from '@/features/planning/components/DraftCalendar';
+import type { Translator } from '@/shared/i18n/i18n';
 
 /** The garden and plan an entry is named in, and the language of its names. */
 export type EntryScope = {
   readonly garden: DraftSource['garden'];
   readonly base: ActivityReview['base'];
-  readonly t: Parameters<typeof scopeLabel>[3];
+  readonly t: Translator;
 };
 
 export function planCalendarEntry(

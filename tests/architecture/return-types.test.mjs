@@ -123,7 +123,7 @@ test('the check catches untyped hooks and helpers, and leaves components alone',
   );
 });
 
-test('no type is borrowed from a function of the app', { todo: 'red: return types have names (Stage 5)' }, () => {
+test('no type is borrowed from a function of the app', () => {
   assert.deepEqual(borrowedTypes(), [], 'Give the type a name beside the function, and import that name.');
 });
 

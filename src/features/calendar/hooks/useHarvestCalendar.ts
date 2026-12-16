@@ -11,7 +11,7 @@ import type { WorkEvent } from '@/domain/activities/workModel';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { isoDay, monthNumberOf } from '@/domain/calendar/days';
 import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from '@/domain/calendar/harvestModel';
-import type { HarvestBed, HarvestMatch } from '@/domain/calendar/harvestModel';
+import type { HarvestBed, HarvestMatch, SnapshotsByDay } from '@/domain/calendar/harvestModel';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
@@ -28,11 +28,9 @@ type HarvestCache = {
   snapshots: Map<string, Promise<GardenEventSnapshot>>;
 };
 
-type SnapshotDays = ReturnType<typeof harvestSnapshotsByDay>;
-
 type Loaded = {
   cache: HarvestCache;
-  requested: SnapshotDays;
+  requested: SnapshotsByDay;
   references?: ReferenceData;
   snapshots: Map<string, GardenEventSnapshot>;
   uncovered: readonly GardenSummary[];
@@ -150,7 +148,7 @@ export function useHarvestCalendar({
 function harvestsByDay(
   current: Loaded | undefined,
   gardens: readonly GardenSummary[],
-  requested: SnapshotDays,
+  requested: SnapshotsByDay,
   bedKey: string | undefined,
 ): HarvestDays {
   const byDay = new Map<string, readonly HarvestMatch[]>();
@@ -198,7 +196,7 @@ function onBed(matches: readonly HarvestMatch[], bedKey: string | undefined): re
 // Loads the records and the reference catalogue the requested days need, reusing the cache's loads.
 async function loadHarvest(
   cache: HarvestCache,
-  { userId, gardens, requested }: { userId: string; gardens: readonly GardenSummary[]; requested: SnapshotDays },
+  { userId, gardens, requested }: { userId: string; gardens: readonly GardenSummary[]; requested: SnapshotsByDay },
 ): Promise<Omit<Loaded, 'cache' | 'requested'>> {
   const unique = [...new Map([...requested.values()].flat().map((event) => [event.id, event])).values()];
   const snapshotRequests = unique.map((event) => cachedSnapshot(cache, event));

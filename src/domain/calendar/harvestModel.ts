@@ -34,6 +34,9 @@ export type HarvestMatch = HarvestSource & {
   readonly beds: readonly HarvestBed[];
 };
 
+/** For each asked day, the records that say what stands in the gardens on it. */
+export type SnapshotsByDay = ReadonlyMap<string, readonly WorkEvent[]>;
+
 export function harvestMatchesInMonth(
   byDay: ReadonlyMap<string, readonly HarvestMatch[]>,
   month: string,
@@ -55,7 +58,7 @@ export function harvestSnapshotsByDay(
   events: readonly WorkEvent[],
   days: readonly string[],
   today: string,
-): Map<string, readonly WorkEvent[]> {
+): SnapshotsByDay {
   const byDay = new Map(days.map((day) => [day, [] as WorkEvent[]]));
   for (const id of gardenIds) {
     const history = events

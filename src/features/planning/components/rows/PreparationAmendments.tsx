@@ -11,10 +11,11 @@ import {
 import type { AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
 import type { WorkItem } from '@/domain/activities/taskWork';
 import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
-import type { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
+import type { CropIdentity } from '@/domain/layout/plantingPlan';
+import type { PlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import type { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
-import type { useAmendmentHistory } from '@/features/planning/hooks/useAmendmentHistory';
+import type { ProductCatalogueState } from '@/features/catalogue/products/api/groundRepository';
+import type { AmendmentHistoryState } from '@/features/planning/hooks/useAmendmentHistory';
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -26,9 +27,9 @@ type Props = {
   scope: AmendmentScope;
   transplants: readonly Suggestion[];
   through: string;
-  catalogue: ReturnType<typeof useGroundCatalogue>;
-  reference: ReturnType<typeof usePlanningReferences>;
-  history: ReturnType<typeof useAmendmentHistory>;
+  catalogue: ProductCatalogueState;
+  reference: PlanningReferences;
+  history: AmendmentHistoryState;
   items: readonly WorkItem[];
   onChange: (items: readonly WorkItem[]) => void;
 };
@@ -58,8 +59,7 @@ export function PreparationAmendments({
   const finding = !!categories.length && (!reference.loaded || history.loading);
   const advice =
     catalogue.data && !finding ? amendmentAdvice(targets, catalogue.data, reference.references, recorded) : undefined;
-  const names = (plants: readonly Parameters<typeof display.plant>[0][]) =>
-    [...new Set(plants.map(display.plant))].join(', ');
+  const names = (plants: readonly CropIdentity[]) => [...new Set(plants.map(display.plant))].join(', ');
   const prior = advice ? names(priorAmendmentCrops(recorded, advice.target)) : '';
   const references = reference.references;
   const plantingHole = references
