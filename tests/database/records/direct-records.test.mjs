@@ -57,6 +57,27 @@ test('unscheduled draft recording rejects future dates in the supplied time zone
   assert.deepEqual(await recordOn(0), event);
 });
 
+test(
+  'a time zone further than 14 hours from UTC is invalid, so it cannot move today ahead',
+  { todo: 'red: today is bounded by the widest real time zone (Stage 4 review)' },
+  async () => {
+    const garden = await createGarden();
+    const draft = await save(garden, base);
+    const recordIn = (zone, offset) =>
+      one(
+        `select * from public.record_garden_draft(
+      $1,$2,$3,$4,$5,(now() at time zone 'UTC')::date + $7::int,'Recorded','',null,$6)`,
+        [garden, draft.id, draft.version, id(), id(), zone, offset],
+      );
+    // A POSIX offset of 160 hours, which PostgreSQL reads as a zone a week ahead.
+    await rejectsWith(recordIn('XXX-160', 6), '22023');
+    await rejectsWith(recordIn('XXX+160', 0), '22023');
+    // The furthest real zones still work.
+    assert.ok(await recordIn('Pacific/Kiritimati', 0));
+    assert.ok(await recordIn('Etc/GMT+12', -1));
+  },
+);
+
 test('composter geometry is validated, recorded in Actual State, and preserved during bed work', async () => {
   const garden = await createGarden();
   const bin = { id: id(), name: 'Rear composter', shape: 'cylinder', radiusCm: 27.5, heightCm: 70, xCm: 250, yCm: 0 };
