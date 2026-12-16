@@ -96,3 +96,16 @@ test('a compiled file is read back while its text and the compiler are the same'
   await newer.transform.handler('const a = 1;', '/app/A.tsx');
   assert.equal(compiled, 4, 'another version of the compiler compiles again');
 });
+
+test(
+  'a function the React Compiler cannot compile stops the build',
+  { todo: 'red: the build stops on a function the compiler skips (Stage 5)' },
+  async () => {
+    await assert.rejects(
+      buildModule('tests/support/fixtures/UncompiledProbe.tsx', 'uncompiled-probe', {
+        external: ['react', 'react/jsx-runtime'],
+      }),
+      /finally/,
+    );
+  },
+);
