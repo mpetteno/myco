@@ -185,6 +185,25 @@ test('pending language writes block duplicates and sign-out; failure retains the
   assert.doesNotMatch(document.body.textContent, /Could not save your language/);
 });
 
+// The session the browser holds belongs to another account: someone signed in in another tab.
+for (const [language, words] of [
+  ['en', /Your account changed\. Open Account again\./],
+  ['it', /Il tuo account è cambiato\. Apri di nuovo Account\./],
+])
+  test(
+    `a language change after the account changed in another tab says so (${language})`,
+    { todo: 'red: the account-changed message in both languages (Stage 5)' },
+    async () => {
+      setup(user('gardener', language));
+      await render();
+      fixture.user = user('other', language);
+      await change('account-interface-language', language === 'en' ? 'it' : 'en');
+      assert.match(document.querySelector('[role="alert"]').textContent, words);
+      assert.equal(fixture.updates.length, 0);
+      assert.equal(document.getElementById('account-interface-language').value, language);
+    },
+  );
+
 test('browser defaults and account metadata updates stay isolated by user', async () => {
   for (const value of [undefined, null, 'de', 'IT', '<script>'])
     assert.equal(m.parseInterfaceLanguage(value), 'system');
