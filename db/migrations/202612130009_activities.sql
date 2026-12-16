@@ -65,9 +65,10 @@ create table public.garden_activities (
   last_request_hash text,
 
   constraint garden_activities_completion check ((status = 'completed') = (completed_date is not null)),
-  constraint garden_activities_area_scope check (
+  -- coalesce: an area id without its number would make the check unknown, which passes.
+  constraint garden_activities_area_scope check (coalesce(
     (area_id is null and area_number is null)
-    or (area_id is not null and area_number > 0 and bed_id is not null and activity_changes is not null)),
+    or (area_id is not null and area_number > 0 and bed_id is not null and activity_changes is not null), false)),
   constraint garden_activities_snapshot_source check ((planned_snapshot is null) = (source_draft_version is null)),
   constraint garden_activities_seedbed_plan check (
     (seedbed_plan is not null) = (activity_type in ('seedbed_sowing', 'transplant'))

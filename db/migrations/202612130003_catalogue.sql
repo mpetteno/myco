@@ -42,7 +42,7 @@ create table public.plant_families (
   notes text not null default '' check (length(notes) <= 2000),
   plant_spacing_cm numeric check (plant_spacing_cm > 0 and plant_spacing_cm <= 9007199254740991),
   row_spacing_cm numeric check (row_spacing_cm > 0 and row_spacing_cm <= 9007199254740991),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -61,7 +61,7 @@ create table public.plant_types (
     border_distance_cm between 5 and 9007199254740991 and mod(border_distance_cm, 5) = 0),
   living_mulch_enabled boolean not null default false,
   moon_preference text not null default 'any' check (moon_preference in ('any', 'waxing', 'waning')),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -81,7 +81,7 @@ create table public.plant_cultivars (
   living_mulch_enabled boolean,
   moon_preference text check (moon_preference in ('any', 'waxing', 'waning')),
   photo_path text unique references public.photo_uploads(path),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   -- Target of the (cultivar_id, plant_type_id) foreign keys that keep a
@@ -100,11 +100,12 @@ create table public.product_categories (
   -- Marks the category bed preparation uses for this kind of amendment. Set by
   -- the catalogue import, not editable in the app.
   preparation_kind text unique check (preparation_kind in ('fertilizer', 'manure', 'compost', 'soil_amendment')),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint product_categories_rate check ((rate_amount is null and rate_unit is null) or (
-    rate_amount > 0 and rate_amount <= 9007199254740991 and rate_unit in ('g', 'kg', 'mL', 'L')))
+  -- Both or neither: with one side empty a plain "or" check would be unknown, which passes.
+  constraint product_categories_rate check (num_nonnulls(rate_amount, rate_unit) in (0, 2) and (rate_amount is null
+    or (rate_amount > 0 and rate_amount <= 9007199254740991 and rate_unit in ('g', 'kg', 'mL', 'L'))))
 );
 create unique index product_categories_name_idx on public.product_categories(lower(btrim(name)));
 
@@ -117,11 +118,11 @@ create table public.products (
   rate_unit text,
   archived boolean not null default false,
   photo_path text unique references public.photo_uploads(path),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint products_rate check ((rate_amount is null and rate_unit is null) or (
-    rate_amount > 0 and rate_amount <= 9007199254740991 and rate_unit in ('g', 'kg', 'mL', 'L')))
+  constraint products_rate check (num_nonnulls(rate_amount, rate_unit) in (0, 2) and (rate_amount is null
+    or (rate_amount > 0 and rate_amount <= 9007199254740991 and rate_unit in ('g', 'kg', 'mL', 'L'))))
 );
 create unique index products_name_idx on public.products(lower(btrim(name)));
 
@@ -135,7 +136,7 @@ create table public.preparation_rates (
   product_id uuid references public.products(id),
   rate_amount numeric not null check (rate_amount > 0 and rate_amount <= 9007199254740991),
   rate_unit text not null check (rate_unit in ('g', 'kg', 'mL', 'L')),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (num_nonnulls(category_id, product_id) = 1),
@@ -150,7 +151,7 @@ create table public.mulch_categories (
   code text not null unique check (code in ('organic', 'synthetic', 'living')),
   name text not null check (length(btrim(name)) between 1 and 100),
   notes text not null default '' check (length(notes) <= 2000),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -167,7 +168,7 @@ create table public.mulch_types (
   -- The material a built-in workflow uses: cutting a green manure leaves
   -- 'green_manure_cuttings' on the bed.
   role text unique check (role in ('green_manure_cuttings')),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint mulch_estimate_mode check (estimate_mode is null or estimate_mode in ('bulk', 'sheet')),
@@ -199,12 +200,13 @@ create table public.plant_guidance (
   seedbed_transplant_max_days integer,
   seedbed_survival_percent integer check (seedbed_survival_percent between 1 and 100),
   preparation_category_id uuid references public.product_categories(id),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint plant_guidance_seedbed_transplant_days_range check (
-    (seedbed_transplant_min_days is null and seedbed_transplant_max_days is null) or (
-      seedbed_transplant_min_days >= 1 and seedbed_transplant_max_days >= seedbed_transplant_min_days)),
+    num_nonnulls(seedbed_transplant_min_days, seedbed_transplant_max_days) in (0, 2)
+    and (seedbed_transplant_min_days is null
+      or (seedbed_transplant_min_days >= 1 and seedbed_transplant_max_days >= seedbed_transplant_min_days))),
   unique nulls not distinct (plant_type_id, cultivar_id),
   foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id)
 );
@@ -217,7 +219,7 @@ create table public.plant_depths (
     planting_method in ('seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant')),
   depth_cm numeric not null check (depth_cm > 0 and depth_cm <= 1000),
   notes text not null default '' check (length(notes) <= 2000),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique nulls not distinct (plant_type_id, cultivar_id, planting_method),
@@ -240,7 +242,7 @@ create table public.companion_rules (
     'family:' || family_a_id::text, 'plant:' || plant_type_a_id::text, 'cultivar:' || cultivar_a_id::text)) stored,
   second_key text generated always as (coalesce(
     'family:' || family_b_id::text, 'plant:' || plant_type_b_id::text, 'cultivar:' || cultivar_b_id::text)) stored,
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (num_nonnulls(family_a_id, plant_type_a_id, cultivar_a_id) = 1),
@@ -260,7 +262,7 @@ create table public.rotation_rules (
   previous_cultivar_id uuid references public.plant_cultivars(id) on delete cascade,
   relationship text not null check (relationship in ('favourable_after', 'avoid_after')),
   notes text not null default '' check (length(notes) <= 2000),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (num_nonnulls(current_family_id, current_plant_type_id, current_cultivar_id) = 1),
@@ -279,7 +281,7 @@ create table public.calendar_profiles (
   code text not null unique check (code ~ '^[a-z][a-z0-9_-]{0,63}$'),
   name text not null check (length(btrim(name)) between 1 and 100),
   notes text not null default '' check (length(notes) <= 2000),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -290,7 +292,7 @@ create table public.calendar_coverage (
   country_code text not null check (country_code = 'IT'),
   region_code text not null unique check (region_code in (
     'IT-21', 'IT-23', 'IT-25', 'IT-32', 'IT-34', 'IT-36', 'IT-42', 'IT-45', 'IT-52', 'IT-55', 'IT-57', 'IT-62')),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -304,7 +306,7 @@ create table public.plant_calendar_entries (
   planting_method text not null default 'seed' check (
     planting_method in ('seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant')),
   notes text not null default '' check (length(notes) <= 2000),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique nulls not distinct (calendar_profile_id, plant_type_id, cultivar_id, activity, planting_method),
@@ -317,7 +319,7 @@ create table public.calendar_windows (
   calendar_entry_id uuid not null references public.plant_calendar_entries(id),
   start_month integer not null check (start_month between 1 and 12),
   end_month integer not null check (end_month between 1 and 12),
-  version bigint not null default 1,
+  version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (calendar_entry_id, start_month, end_month)

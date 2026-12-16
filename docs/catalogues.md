@@ -423,7 +423,8 @@ preparation role (`preparation_kind`): fertilizer, manure, compost or soil
 amendment. Bed preparation uses the category with that role for that kind of
 amendment. The role comes with the catalogue import and is not editable in the
 app. A category's rate and a crop's preparation rates are amounts per square
-metre. Preparation and
+metre. A product's or category's rate has both an amount and a unit, or
+neither; the database refuses one without the other. Preparation and
 maintenance use catalogue references when proposing activities. See
 [work planning](activities.md#preparation-maintenance-and-harvest).
 

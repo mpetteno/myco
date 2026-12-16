@@ -60,24 +60,19 @@ test('removing a product category with a stale version is refused and keeps it',
   assert.equal(await categoryCount(), 1);
 });
 
-// The checks read "both empty, or both valid"; with one side empty Postgres accepts the row (Stage 4).
-test(
-  'a product category rate needs both an amount and a unit',
-  { todo: 'red: half-filled rates are stored' },
-  async () => {
-    await db.as(admin);
-    await rejectsWith(
-      db.query("insert into public.product_categories(name,rate_amount) values ('Amount only',2)"),
-      '23514',
-    );
-    await rejectsWith(
-      db.query("insert into public.product_categories(name,rate_unit) values ('Unit only','kg')"),
-      '23514',
-    );
-  },
-);
+test('a product category rate needs both an amount and a unit', async () => {
+  await db.as(admin);
+  await rejectsWith(
+    db.query("insert into public.product_categories(name,rate_amount) values ('Amount only',2)"),
+    '23514',
+  );
+  await rejectsWith(
+    db.query("insert into public.product_categories(name,rate_unit) values ('Unit only','kg')"),
+    '23514',
+  );
+});
 
-test('a product rate needs both an amount and a unit', { todo: 'red: half-filled rates are stored' }, async () => {
+test('a product rate needs both an amount and a unit', async () => {
   await db.as(admin);
   await rejectsWith(
     db.query("insert into public.products(category_id,name,rate_amount) values ($1,'Amount only',2)", [categoryId]),
@@ -89,22 +84,18 @@ test('a product rate needs both an amount and a unit', { todo: 'red: half-filled
   );
 });
 
-test(
-  'a seedbed transplant range needs both its first and last day',
-  { todo: 'red: a range with one end is stored' },
-  async () => {
-    await db.as(admin);
-    await rejectsWith(
-      db.query('insert into public.plant_guidance(plant_type_id,seedbed_transplant_min_days) values ($1,5)', [
-        plantTypeId,
-      ]),
-      '23514',
-    );
-    await rejectsWith(
-      db.query('insert into public.plant_guidance(plant_type_id,seedbed_transplant_max_days) values ($1,-3)', [
-        plantTypeId,
-      ]),
-      '23514',
-    );
-  },
-);
+test('a seedbed transplant range needs both its first and last day', async () => {
+  await db.as(admin);
+  await rejectsWith(
+    db.query('insert into public.plant_guidance(plant_type_id,seedbed_transplant_min_days) values ($1,5)', [
+      plantTypeId,
+    ]),
+    '23514',
+  );
+  await rejectsWith(
+    db.query('insert into public.plant_guidance(plant_type_id,seedbed_transplant_max_days) values ($1,-3)', [
+      plantTypeId,
+    ]),
+    '23514',
+  );
+});

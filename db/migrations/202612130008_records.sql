@@ -50,7 +50,7 @@ create index garden_records_source_draft_idx on public.garden_records(source_dra
 -- copies go with their record, and the record with its garden.
 create table public.garden_record_revisions (
   record_id uuid not null references public.garden_records(id) on delete cascade,
-  version bigint not null,
+  version bigint not null check (version > 0),
   previous_record jsonb not null,
   action text not null default 'correction' check (action in ('correction', 'deletion')),
   corrected_at timestamptz not null default clock_timestamp(),
