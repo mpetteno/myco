@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { listGardenMembers } from '@/features/gardens/api/sharingRepository';
 import type { GardenMember } from '@/features/gardens/api/sharingRepository';
 import type { DataError } from '@/shared/errors/dataError';
-import { gardenStorageError } from '@/shared/errors/dataError';
+import { toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The garden's editors, the state of their read, and the ways to read them again. */
@@ -32,7 +32,7 @@ export function useGardenMembers(gardenId: string, isOwner: boolean): GardenMemb
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<DataError | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const showError = (problem: unknown) => setError(gardenStorageError(problem));
+  const showError = (problem: unknown) => setError(toDataError(problem));
   const latestRead = useRef(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
   if (useChanged([gardenId, isOwner, attempt]) && isOwner) {
@@ -54,7 +54,7 @@ export function useGardenMembers(gardenId: string, isOwner: boolean): GardenMemb
         }
       })
       .catch((problem) => {
-        if (wanted()) setError(gardenStorageError(problem));
+        if (wanted()) setError(toDataError(problem));
       })
       .finally(() => {
         if (alive) setLoading(false);

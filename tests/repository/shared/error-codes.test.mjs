@@ -45,7 +45,11 @@ const worded = {
       ]),
     ),
   transfer: (code) => refused(code, () => mappers.importCatalogue({ format: 'myco-catalogue', tables: {} })),
-  gardenStorageError: (code) => mappers.gardenStorageError(refusal(code)),
+  gardens: (code) => mappers.toDataError(refusal(code), mappers.gardenTexts),
+  gardenDelete: (code) => mappers.toDataError(refusal(code), mappers.gardenDeleteTexts),
+  gardenName: (code) => mappers.toDataError(refusal(code), mappers.gardenNameTexts),
+  gardenLocation: (code) => mappers.toDataError(refusal(code), mappers.gardenLocationTexts),
+  sharing: (code) => mappers.toDataError(refusal(code), mappers.sharingTexts),
 };
 
 // The message key an area gives a refusal: some give the error, some the key itself.
@@ -114,7 +118,11 @@ const cases = {
     23503: 'catalogueTransfer.errorData',
     57014: 'catalogueTransfer.errorTimeout',
   },
-  gardenStorageError: { 42501: 'editor.permission', 23514: 'editor.invalidStorage' },
+  gardens: { 42501: 'editor.permission', 23514: 'editor.invalidStorage' },
+  gardenDelete: { 40001: 'editor.deleteConflict', 42501: 'editor.deleteOwner', 23514: 'editor.invalidStorage' },
+  gardenName: { 40001: 'editor.gardenConflict', 42501: 'editor.settingsOwner', P0002: 'editor.gardenGone' },
+  gardenLocation: { 40001: 'editor.locationConflict', 42501: 'editor.settingsOwner', P0002: 'editor.gardenGone' },
+  sharing: { P0002: 'editor.unknownEmail', 22023: 'editor.ownerEmail', 42501: 'editor.sharingPermission' },
 };
 
 for (const [area, codes] of Object.entries(cases))

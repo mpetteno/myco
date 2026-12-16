@@ -14,6 +14,7 @@ export { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
 export { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';
+export { dataError } from '@/shared/errors/dataError';
 export { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 
 export {

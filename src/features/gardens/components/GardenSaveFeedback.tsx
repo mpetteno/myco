@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
-import { gardenStorageError, errorText } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -30,8 +30,7 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
       if (reload) await onReload();
       else setError((await onRetry()) ?? '');
     } catch (problem) {
-      const error = gardenStorageError(problem);
-      setError(errorText(error, t));
+      setError(errorText(problem, t));
     } finally {
       setPending(false);
     }

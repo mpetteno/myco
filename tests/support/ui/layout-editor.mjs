@@ -23,6 +23,7 @@ export const {
   CatalogueTranslationsProvider,
   useCatalogueTranslations,
   DeleteGardenDialog,
+  dataError,
   GardenSharingPanel,
   I18nProvider,
   useBedEditor,

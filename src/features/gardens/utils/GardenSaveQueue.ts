@@ -6,7 +6,7 @@
  */
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import { gardenStorageError } from '@/shared/errors/dataError';
+import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 
 type Save = (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
@@ -80,7 +80,7 @@ export class GardenSaveQueue {
         this.onSaved(this.current);
       } catch (problem) {
         this.pending ??= document;
-        const error = gardenStorageError(problem);
+        const error = toDataError(problem);
         this.notify({ state: 'error', error, conflict: error.kind === 'conflict' });
         throw error;
       }

@@ -7,4 +7,13 @@ export { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalo
 export { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
 export { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 export { importCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
-export { dataError, gardenStorageError, toDataError } from '@/shared/errors/dataError';
+
+export {
+  gardenDeleteTexts,
+  gardenLocationTexts,
+  gardenNameTexts,
+  gardenTexts,
+  sharingTexts,
+} from '@/features/gardens/api/gardenErrors';
+
+export { dataError, toDataError } from '@/shared/errors/dataError';

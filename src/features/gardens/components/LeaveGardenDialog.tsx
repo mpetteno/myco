@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { gardenStorageError, errorText } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -32,7 +32,7 @@ export function LeaveGardenDialog({
     try {
       await onLeave();
     } catch (problem) {
-      setError(errorText(gardenStorageError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setPending(false);

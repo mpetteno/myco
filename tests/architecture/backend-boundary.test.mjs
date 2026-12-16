@@ -68,8 +68,6 @@ const ownFailureHandling = [
   // Its hook keeps a failed load as `error`; the hook goes when the catalogue is read as a query.
   'src/features/catalogue/products/api/groundRepository.ts',
   'src/features/composters/api/composterRepository.ts',
-  'src/features/gardens/api/gardenRepository.ts',
-  'src/features/gardens/api/sharingRepository.ts',
   'src/features/notes/api/noteRepository.ts',
   'src/features/records/api/activityRepository.ts',
   'src/features/records/api/draftRepository.ts',

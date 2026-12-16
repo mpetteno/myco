@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { gardenStorageError, errorText } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** What leaving waits for, where it goes, and where it reports a failure. */
@@ -42,7 +42,7 @@ export function useBedLeave({ beforeLeaving, onBack, setError }: BedLeaveOptions
       if (problem) setError(problem);
       else onBack();
     } catch (problem) {
-      setError(errorText(gardenStorageError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setLeaving(false);

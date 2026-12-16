@@ -5,44 +5,27 @@
  * See docs/sharing.md, "Access implementation".
  */
 
-import { gardenStorageError } from '@/shared/errors/dataError';
-import type { ErrorTexts, DataError } from '@/shared/errors/dataError';
-import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodes } from '@/shared/supabase/errorCodes';
+import { call } from '@/shared/supabase/database';
+import { rowsOf, text } from '@/shared/supabase/rows';
+
+import { gardenTexts, sharingTexts } from './gardenErrors';
 
 export type GardenMember = { userId: string; email: string };
 
-const sharingMessages: ErrorTexts = {
-  [errorCodes.notFound]: 'editor.unknownEmail',
-  [errorCodes.invalidInput]: 'editor.ownerEmail',
-  [errorCodes.notAllowed]: 'editor.sharingPermission',
-};
-
 export async function listGardenMembers(gardenId: string): Promise<GardenMember[]> {
-  const { data, error } = await getSupabaseClient().rpc('list_garden_members', { p_garden_id: gardenId });
-  if (error) throw sharingError(error);
-  return (data as readonly { user_id: string; email: string }[]).map((member) => ({
-    userId: member.user_id,
-    email: member.email,
-  }));
+  const members = await call('list_garden_members', { p_garden_id: gardenId }, { texts: sharingTexts });
+  return rowsOf(members).map((member) => ({ userId: text(member, 'user_id'), email: text(member, 'email') }));
 }
 
 export async function shareGarden(gardenId: string, email: string): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('share_garden', { p_garden_id: gardenId, p_email: email.trim() });
-  if (error) throw sharingError(error);
+  await call('share_garden', { p_garden_id: gardenId, p_email: email.trim() }, { texts: sharingTexts });
 }
 
 export async function unshareGarden(gardenId: string, userId: string): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('unshare_garden', { p_garden_id: gardenId, p_user_id: userId });
-  if (error) throw sharingError(error);
+  await call('unshare_garden', { p_garden_id: gardenId, p_user_id: userId }, { texts: sharingTexts });
 }
 
 /** The signed-in editor leaves the garden. Leaving one already left succeeds, so a retry is safe. */
 export async function leaveGarden(gardenId: string): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('leave_garden', { p_garden_id: gardenId });
-  if (error) throw gardenStorageError(error);
-}
-
-function sharingError(problem: unknown): DataError {
-  return gardenStorageError(problem, sharingMessages);
+  await call('leave_garden', { p_garden_id: gardenId }, { texts: gardenTexts });
 }

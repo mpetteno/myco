@@ -6,6 +6,7 @@ import { bed } from '../../support/fixtures/planting.mjs';
 import {
   canvasProps,
   DeleteGardenDialog,
+  dataError,
   GardenSharingPanel,
   I18nProvider,
   act,
@@ -111,11 +112,11 @@ test('garden save failures display the active language without changing or retry
   await openBed(bed, { locale: 'it' });
   globalThis.__fixture.failing('saveGarden', { code: '42501' });
   await click('Aggiungi area');
-  assert.match(document.body.textContent, /Non hai il permesso di accedere a questo orto/);
+  assert.match(document.body.textContent, /Questa versione non è disponibile oppure il tuo accesso è stato rimosso/);
   assert.match(document.body.textContent, /Le modifiche attuali non sono salvate/);
   const saved = structuredClone(globalThis.__fixture.saves);
   await renderEditorLocale('en');
-  assert.match(document.body.textContent, /You do not have permission to access this garden/);
+  assert.match(document.body.textContent, /This garden version is unavailable, or your access was removed/);
   assert.deepEqual(globalThis.__fixture.saves, saved);
 });
 
@@ -129,8 +130,9 @@ test('Italian garden action dialogs translate permissions and preserve user name
         { locale: 'it-IT' },
         createElement(DeleteGardenDialog, {
           name,
+          // What the gardens repository throws when someone who is not the owner deletes.
           onDelete: async () => {
-            throw { code: '42501' };
+            throw dataError('editor.deleteOwner', { kind: 'denied' });
           },
           onCancel: () => {},
         }),
@@ -141,7 +143,7 @@ test('Italian garden action dialogs translate permissions and preserve user name
   assert.equal(document.querySelector('h3').textContent, `Eliminare «${name}»?`);
   assert.match(document.body.textContent, /Solo il proprietario può aggiungere o rimuovere persone/);
   await click('Elimina orto');
-  assert.match(document.querySelector('[role="alert"]').textContent, /Non hai il permesso/);
+  assert.match(document.querySelector('[role="alert"]').textContent, /Solo il proprietario può eliminare questo orto/);
   assert.ok(button('Mantieni orto'));
 });
 

@@ -12,13 +12,15 @@ import { GardenEditor } from '@/features/layout-editor/garden/components/GardenE
 import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { dataError } from '@/shared/errors/dataError';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
-import { fixture } from './stand-ins/fixture';
+import { wordedBy } from './stand-ins/failures';
+import { fixture, passGate } from './stand-ins/fixture';
 
 // Like the workspace's header, a new focus key moves the focus to the heading.
 function PlainHeader({ context }: { context: EditorHeaderContext }) {
@@ -62,7 +64,8 @@ export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
       const data = fixture();
       if (!data.saves) data.saves = [];
       data.saves.push(document);
-      await data.save?.();
+      // A failed save comes out as the draft repository throws it.
+      await passGate(data.save, wordedBy(timelineTexts));
       if (data.gardenConflict) throw dataError('editor.gardenConflict', { kind: 'conflict' });
       const next = { ...current, ...document, version: current.version + 1 };
       data.currentGarden = next;

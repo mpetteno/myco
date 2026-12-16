@@ -11,29 +11,16 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { gardenStorageError, gardenTexts, dataError, validationError } from '@/shared/errors/dataError';
-import type { ErrorTexts } from '@/shared/errors/dataError';
+import { dataError, toDataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { readOne } from '@/shared/supabase/database';
-import { errorCodes } from '@/shared/supabase/errorCodes';
+import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { integer, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
+import { gardenDeleteTexts, gardenLocationTexts, gardenNameTexts, gardenTexts } from './gardenErrors';
+
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
-
-const deleteMessages: ErrorTexts = {
-  [errorCodes.rowChanged]: 'editor.deleteConflict',
-  [errorCodes.notAllowed]: 'editor.deleteOwner',
-};
-
-const nameMessages: ErrorTexts = {
-  [errorCodes.rowChanged]: 'editor.gardenConflict',
-  [errorCodes.notAllowed]: 'editor.settingsOwner',
-  [errorCodes.notFound]: 'editor.gardenGone',
-};
-
-const locationMessages: ErrorTexts = { ...nameMessages, [errorCodes.rowChanged]: 'editor.locationConflict' };
 
 export async function listGardens(): Promise<GardenSummary[]> {
   const client = getSupabaseClient();
@@ -60,44 +47,45 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
 export async function createGarden(ownerId: string, document: GardenDocument, id: string): Promise<SavedGarden> {
   const body = payload(document);
   if (!validGardenLocation(document.location)) throw dataError('editor.requiredRegion');
-  const { data, error } = await getSupabaseClient()
+  const insert = getSupabaseClient()
     .from('gardens')
     .insert({ id, ...body, owner_id: ownerId, location: document.location })
     .select(columns)
     .single();
-  if (error?.code === errorCodes.duplicate) return loadGarden(id);
-  if (error) throw gardenStorageError(error);
-  return saved(rowOf(data));
+  try {
+    return saved(rowOf(await dataOf(insert, gardenTexts)));
+  } catch (problem) {
+    if (toDataError(problem).refusal === 'duplicate') return loadGarden(id);
+    throw problem;
+  }
 }
 
 export async function saveGardenLocation(current: SavedGarden, location: GardenLocation): Promise<SavedGarden> {
   if (!validGardenLocation(location)) throw dataError('editor.requiredRegion');
-  const { data, error } = await getSupabaseClient().rpc('save_garden_location', {
-    p_garden_id: current.id,
-    p_expected_version: current.version,
-    p_location: location,
-  });
-  if (error) throw gardenStorageError(error, locationMessages);
-  return saved(rowOf(data));
+  const row = await call(
+    'save_garden_location',
+    { p_garden_id: current.id, p_expected_version: current.version, p_location: location },
+    { texts: gardenLocationTexts },
+  );
+  return saved(rowOf(row));
 }
 
 export async function deleteGarden(current: SavedGarden): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('delete_garden', {
-    p_garden_id: current.id,
-    p_expected_version: current.version,
-  });
-  if (error) throw gardenStorageError(error, deleteMessages);
+  await call(
+    'delete_garden',
+    { p_garden_id: current.id, p_expected_version: current.version },
+    { texts: gardenDeleteTexts },
+  );
 }
 
 export async function saveGardenName(current: SavedGarden, name: string): Promise<SavedGarden> {
   if (!name.trim() || name.trim().length > MAX_NAME_LENGTH) throw dataError('editor.gardenNameInvalid');
-  const { data, error } = await getSupabaseClient().rpc('save_garden_name', {
-    p_garden_id: current.id,
-    p_expected_version: current.version,
-    p_name: name.trim(),
-  });
-  if (error) throw gardenStorageError(error, nameMessages);
-  return saved(rowOf(data));
+  const row = await call(
+    'save_garden_name',
+    { p_garden_id: current.id, p_expected_version: current.version, p_name: name.trim() },
+    { texts: gardenNameTexts },
+  );
+  return saved(rowOf(row));
 }
 
 // The location is JSON the database checked when it was saved.

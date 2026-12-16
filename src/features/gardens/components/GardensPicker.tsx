@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
-import { errorText, gardenStorageError } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
@@ -50,7 +50,7 @@ export function GardensPicker({
     setRefreshing(true);
     setError('');
   }
-  const failed = useEffectEvent((problem: unknown) => setError(errorText(gardenStorageError(problem), t)));
+  const failed = useEffectEvent((problem: unknown) => setError(errorText(problem, t)));
   useLayoutEffect(() => {
     onCreatingChange?.(creating);
   }, [creating, onCreatingChange]);
@@ -85,7 +85,7 @@ export function GardensPicker({
     try {
       await run(() => onChoose(id));
     } catch (problem) {
-      setError(errorText(gardenStorageError(problem), t));
+      setError(errorText(problem, t));
     }
   }
   if (refreshing)

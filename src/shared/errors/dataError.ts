@@ -9,7 +9,7 @@
 
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
-import { errorCodeOf, errorCodes, errorKindOfCode, errorNameOfCode } from '@/shared/supabase/errorCodes';
+import { errorCodeOf, errorKindOfCode, errorNameOfCode } from '@/shared/supabase/errorCodes';
 import type { ErrorCodeName, ErrorKind } from '@/shared/supabase/errorCodes';
 
 type MessageValues = Readonly<Record<string, string | number>>;
@@ -29,13 +29,6 @@ type DataErrorDetails = {
  * (`offline`, `conflict`…). A code wins over its kind.
  */
 export type ErrorTexts = Readonly<Record<string, TranslationKey>>;
-
-/** The words of the garden requests; they move to the gardens with step 17. */
-export const gardenTexts: ErrorTexts = {
-  [errorCodes.notAllowed]: 'editor.permission',
-  [errorCodes.checkFailed]: 'editor.invalidStorage',
-  offline: 'editor.connection',
-};
 
 export class DataError extends Error {
   readonly kind: ErrorKind;
@@ -136,14 +129,6 @@ export function messageForCode(problem: unknown, messages: ErrorTexts): Translat
 export function changedElsewhere(problem: unknown): boolean {
   const code = errorCodeOf(problem);
   return code !== null && errorKindOfCode(code) === 'conflict';
-}
-
-/**
- * Any failure of a garden request as an error to show, with `texts` for the words of one
- * operation: a code outside both tables reads as a lost connection.
- */
-export function gardenStorageError(error: unknown, texts: ErrorTexts = {}): DataError {
-  return toDataError(error, { ...gardenTexts, ...texts });
 }
 
 const textIn = (texts: ErrorTexts, name: string): TranslationKey | undefined =>

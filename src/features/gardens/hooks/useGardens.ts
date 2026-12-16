@@ -13,7 +13,7 @@ import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import type { DataError } from '@/shared/errors/dataError';
-import { errorText, gardenStorageError } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -79,7 +79,7 @@ export function useGardens(ownerId: string): GardenList {
           setActive(garden && !deleted.current.has(garden.id) ? garden : null);
         }
       } catch (problem) {
-        if (alive) setFailure(gardenStorageError(problem));
+        if (alive) setFailure(toDataError(problem));
       } finally {
         if (alive) setLoading(false);
       }
@@ -148,8 +148,8 @@ async function openFirstGarden(
     try {
       garden = await loadGarden(remembered.id);
     } catch (problem) {
-      const { messageKey } = gardenStorageError(problem);
-      if (messageKey !== 'editor.gardenGone' && messageKey !== 'editor.permission') throw problem;
+      const { kind } = toDataError(problem);
+      if (kind !== 'gone' && kind !== 'denied') throw problem;
       list = list.filter((item) => item.id !== remembered.id);
     }
   }
