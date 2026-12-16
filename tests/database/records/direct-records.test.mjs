@@ -260,3 +260,73 @@ test('fill readings are independent, revision checked, idempotent and available 
   await rejectsWith(fill(40, afterMove.id, id(), garden, removed), '40001');
   assert.equal((await readings()).length, 7);
 });
+
+// The latest record of a garden, as a caller who loaded it would have seen it.
+const latestRecord = (garden) =>
+  one(
+    `select id,version from public.garden_records
+    where garden_id=$1 and deleted_at is null order by record_date desc,record_order desc limit 1`,
+    [garden],
+  );
+
+test(
+  'composters are saved today in the sent time zone, on top of the record the caller saw',
+  { todo: 'red: one check that the record seen is current (Stage 4)' },
+  async () => {
+    const garden = await createGarden();
+    const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+    const seen = await latestRecord(garden);
+    const write = (gardenId, seenId, seenVersion, zone = 'Pacific/Kiritimati', request = id()) =>
+      one(
+        `select * from public.save_garden_composters(p_garden_id => $1, p_seen_record_id => $2,
+          p_seen_record_version => $3, p_record_id => $4, p_time_zone => $5, p_title => 'Composter added',
+          p_composters => $6)`,
+        [gardenId, seenId, seenVersion, request, zone, JSON.stringify([bin])],
+      );
+    await rejectsWith(write(garden, seen.id, seen.version, null), '22023');
+    await rejectsWith(write(garden, seen.id, seen.version + 1), '40001');
+    await rejectsWith(write(garden, null, 1), '40001');
+    const request = id();
+    const saved = await write(garden, seen.id, seen.version, 'Pacific/Kiritimati', request);
+    assert.deepEqual(
+      await one(
+        `select record_date = (now() at time zone 'Pacific/Kiritimati')::date as today
+        from public.garden_records where id=$1`,
+        [saved.id],
+      ),
+      { today: true },
+    );
+    assert.deepEqual(await write(garden, seen.id, seen.version, 'Pacific/Kiritimati', request), saved);
+    await rejectsWith(write(garden, seen.id, seen.version), '40001');
+
+    // A garden with no record yet is seen at its own version, as the planner sees it.
+    const empty = await one(
+      'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id,version',
+      [owner, 'Empty', { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
+    );
+    await rejectsWith(write(empty.id, null, null), '40001');
+    await rejectsWith(write(empty.id, null, empty.version + 1), '40001');
+    assert.deepEqual((await write(empty.id, null, empty.version)).scene.composters, [bin]);
+  },
+);
+
+test(
+  'a first fill reading of 0% is saved, and a reading must change the level',
+  { todo: 'red: one check that the record seen is current (Stage 4)' },
+  async () => {
+    const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+    const garden = await createGarden({ ...base, composters: [bin] });
+    const seen = await latestRecord(garden);
+    const read = (percent, expected = null) =>
+      one(
+        `select * from public.record_garden_composter_reading(p_garden_id => $1, p_composter_id => $2,
+          p_seen_record_id => $3, p_seen_record_version => $4, p_expected_reading_id => $5, p_request_id => $6,
+          p_percent => $7, p_day => (now() at time zone 'UTC')::date, p_time_zone => 'UTC')`,
+        [garden, bin.id, seen.id, seen.version, expected, id(), percent],
+      );
+    const first = await read(0);
+    assert.equal(first.percent, 0);
+    await rejectsWith(read(0, first.id), '22023');
+    assert.equal((await read(20, first.id)).percent, 20);
+  },
+);

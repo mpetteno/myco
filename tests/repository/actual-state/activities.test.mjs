@@ -53,21 +53,25 @@ const planned = (values = {}) => ({
 
 const details = { date: '2026-04-03', notes: 'Done' };
 
-test('scheduling sends the reviewed draft and base', async () => {
-  const { requests } = fakeSupabase([{ data: [row()] }]);
-  await repository.scheduleDraftActivities({ source, today: '2026-04-01', review }, [{ title: 'Row' }], 'request-1');
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/schedule_garden_activities');
-  assert.deepEqual(requests[0].body, {
-    p_garden_id: garden.id,
-    p_draft_id: 'draft-1',
-    p_version: 4,
-    p_today: '2026-04-01',
-    p_base_id: 'record-7',
-    p_base_version: 2,
-    p_request_id: 'request-1',
-    p_rows: [{ title: 'Row' }],
-  });
-});
+test(
+  'scheduling sends the reviewed draft and base, and the browser’s time zone',
+  { todo: 'red: the planner sends its time zone, not its date (Stage 4)' },
+  async () => {
+    const { requests } = fakeSupabase([{ data: [row()] }]);
+    await repository.scheduleDraftActivities({ source, review }, [{ title: 'Row' }], 'request-1');
+    assert.equal(requests[0].url.pathname, '/rest/v1/rpc/schedule_garden_activities');
+    assert.deepEqual(requests[0].body, {
+      p_garden_id: garden.id,
+      p_draft_id: 'draft-1',
+      p_version: 4,
+      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      p_base_id: 'record-7',
+      p_base_version: 2,
+      p_request_id: 'request-1',
+      p_rows: [{ title: 'Row' }],
+    });
+  },
+);
 
 test('a scheduled transplant comes back with its batch and source draft', async () => {
   fakeSupabase([{ data: [row()] }]);
