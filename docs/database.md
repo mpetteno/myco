@@ -307,7 +307,10 @@ database both accept the first and refuse the second.
 
 ## Changing the schema
 
-1. Add a migration with `npm run db:new <name>`. Never edit an applied file.
+1. Add a migration with `npm run db:new <name>`. The baseline files may be
+   edited in place only until the new production applies them; after that
+   they are frozen, so never edit an applied file. See
+   [Migrations](deployment.md#migrations).
 2. Put new helpers in `private`. Add a function to `public` only when the app
    calls it, and grant it explicitly.
 3. Give every new table row level security and a read policy in the same file.

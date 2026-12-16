@@ -131,13 +131,12 @@ Rules for migration files:
   letters, digits and underscores. The runner refuses a folder that breaks
   this, and `npm test` fails on it first
   (`tests/architecture/migrations.test.mjs`).
-- The baseline files may be edited in place only while production does not
-  exist on the baseline. The runner does not re-apply an edited file, so
-  recreate every database that already applied it: `npm run db:reset` locally,
-  and the dev project by
-  [Create a hosted project](#create-a-hosted-project).
-- Once production exists on the baseline, never edit an applied file. Put the
-  change in a new file.
+- The baseline files may be edited in place only until the new production
+  applies them. The runner does not re-apply an edited file, so recreate every
+  database that already applied it: `npm run db:reset` locally, and the dev
+  project by [Create a hosted project](#create-a-hosted-project).
+- Once the new production has applied them, the files are frozen: never edit
+  an applied file. Put the change in a new file.
 - Keep each migration compatible with the frontend currently deployed. The
   old frontend keeps serving for the seconds between the migration and the
   frontend upload, and stays live if the frontend step fails. Add first,
@@ -289,9 +288,9 @@ A frontend change and the migration it needs can ship in the same merge: the
 job applies the migration before it uploads the frontend.
 
 To roll back the frontend, use **Deployments** on the Worker in the Cloudflare
-dashboard, or re-run an earlier successful workflow run. Once production
-exists on the baseline, migrations only go forward: fix a bad one with a new
-migration.
+dashboard, or re-run an earlier successful workflow run. Once the new
+production has applied the baseline, migrations only go forward: fix a bad one
+with a new migration.
 
 ## Hosted project setup
 
