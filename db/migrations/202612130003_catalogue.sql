@@ -393,7 +393,7 @@ create table public.catalogue_translations (
   source_fields jsonb not null,
   source_version bigint not null check (source_version > 0),
   version bigint not null default 1 check (version > 0),
-  updated_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default now(),
   primary key (entity, entry_id, locale),
   check (private.valid_catalogue_translation(entity, fields)),
   check (private.valid_catalogue_translation(entity, source_fields))
@@ -486,7 +486,7 @@ begin
     raise exception 'Catalogue identity cannot be changed' using errcode = '42501';
   end if;
   new.version := old.version + 1;
-  new.updated_at := clock_timestamp();
+  new.updated_at := now();
   return new;
 end;
 $$;
@@ -1052,7 +1052,7 @@ begin
     else
       update public.catalogue_translations set fields = item->'fields',
         source_fields = entry_text, source_version = entry_version,
-        version = version + 1, updated_at = clock_timestamp()
+        version = version + 1, updated_at = now()
       where entity = p_entity and entry_id = p_entry_id and locale = item->>'locale'
       returning * into saved;
     end if;

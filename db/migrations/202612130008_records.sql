@@ -29,8 +29,8 @@ create table public.garden_records (
   source_draft_version bigint check (source_draft_version > 0),
   version bigint not null default 1 check (version > 0),
   actor_id uuid references auth.users(id) on delete set null,
-  recorded_at timestamptz not null default clock_timestamp(),
-  updated_at timestamptz not null default clock_timestamp(),
+  recorded_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   deleted_at timestamptz,
   last_request_id uuid,
   last_request_actor uuid references auth.users(id) on delete set null,
@@ -52,7 +52,7 @@ create table public.garden_record_revisions (
   version bigint not null check (version > 0),
   previous_record jsonb not null,
   action text not null default 'correction' check (action in ('correction', 'deletion')),
-  corrected_at timestamptz not null default clock_timestamp(),
+  corrected_at timestamptz not null default now(),
   corrected_by uuid references auth.users(id) on delete set null,
   primary key (record_id, version)
 );
@@ -64,7 +64,7 @@ create table public.garden_composter_readings (
   composter_id uuid not null,
   reading_order bigint generated always as identity,
   percent smallint not null check (percent in (0, 20, 40, 60, 80, 100)),
-  recorded_at timestamptz not null default clock_timestamp(),
+  recorded_at timestamptz not null default now(),
   -- Who recorded the reading; its id is the request that did, with this fingerprint.
   actor_id uuid references auth.users(id) on delete set null,
   request_hash text not null
@@ -275,7 +275,7 @@ begin
     values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()));
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
-      updated_at = clock_timestamp(),
+      updated_at = now(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
   else
@@ -314,8 +314,8 @@ begin
   if existing.version <> p_record_version then raise exception 'Record changed' using errcode = '40001'; end if;
   insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by, action)
   values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()), 'deletion');
-  update public.garden_records set deleted_at = clock_timestamp(),
-    version = version + 1, updated_at = clock_timestamp(),
+  update public.garden_records set deleted_at = now(),
+    version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
   where id = existing.id;
 end;

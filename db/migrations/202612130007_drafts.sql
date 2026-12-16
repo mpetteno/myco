@@ -121,7 +121,7 @@ begin
 
   if existing.id is not null then
     update public.garden_drafts set title = btrim(p_title), document = p_document,
-      version = version + 1, updated_at = clock_timestamp(),
+      version = version + 1, updated_at = now(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
   else
@@ -188,7 +188,7 @@ begin
   end if;
   -- Keep the content revision used by existing plans and history.
   update public.garden_drafts
-    set closed_at = case when p_closed then statement_timestamp() end, updated_at = clock_timestamp()
+    set closed_at = case when p_closed then now() end, updated_at = now()
     where id = draft.id returning * into draft;
   return draft;
 end; $$;

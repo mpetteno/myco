@@ -599,7 +599,7 @@ begin
   update public.garden_activities set planned_date = p_planned_date, title = btrim(p_title),
     notes = btrim(coalesce(p_notes, '')), work_recap = btrim(p_work_recap), work_items = p_work_items,
     status = case when p_cancel then 'cancelled' else 'planned' end,
-    version = version + 1, updated_at = clock_timestamp(),
+    version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = hash
   where id = existing.id returning * into result;
   return result;
@@ -659,7 +659,7 @@ begin
   batch_size := jsonb_array_length(p_batch->'positions');
   update public.garden_activities set planned_date=p_planned_date,activity_changes=jsonb_build_array(change),
     seedbed_plan=jsonb_set(jsonb_set(activity.seedbed_plan,'{0,planned}',to_jsonb(batch_size)),'{0,sources,0,count}',to_jsonb(batch_size)),
-    version=version+1,updated_at=clock_timestamp(),last_request_id=p_request_id,
+    version=version+1,updated_at=now(),last_request_id=p_request_id,
     last_request_actor=(select auth.uid()),last_request_hash=hash
   where id=activity.id returning * into activity;
   return activity;

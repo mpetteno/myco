@@ -215,7 +215,7 @@ begin
   update public.garden_activities set status = 'completed', completed_date = p_completed_date,
     completed_notes = done_notes, completion_record_id = recorded.id,
     completed_transplant_positions = planted, completed_transplant_seedbed_count = home_grown::integer,
-    version = version + 1, updated_at = clock_timestamp(),
+    version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = hash
   where id = activity.id returning * into activity;
   return activity;

@@ -45,7 +45,7 @@ begin
     raise exception 'Garden identity cannot be changed' using errcode = '42501';
   end if;
   new.version := old.version + 1;
-  new.updated_at := clock_timestamp();
+  new.updated_at := now();
   return new;
 end;
 $$;

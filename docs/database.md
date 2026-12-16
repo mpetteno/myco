@@ -182,6 +182,9 @@ today is another one or has a newer version. A garden with no record yet is
 seen at the garden's own version. "Today" is worked out by `private.today_in`
 from the browser's time zone, which each of these requests sends.
 
+Every stored time, and "today" itself, comes from `now()`, the time the
+transaction started, so all the rows one request writes carry the same time.
+
 ## Layout documents
 
 Drafts and records store the garden as one JSON document:
