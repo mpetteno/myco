@@ -20,6 +20,20 @@ import {
   type,
 } from '../../support/ui/layout-editor.mjs';
 
+const MINUTE_MS = 60_000;
+const aged = new WeakSet();
+
+// Moves the clock past the minute the garden's history is trusted for, so the next window focus
+// reads it again (tests/ui/advice/history-reads.test.mjs).
+function ageHistory(t) {
+  const later = Date.now() + MINUTE_MS + 1;
+  if (aged.has(t)) t.mock.timers.setTime(later);
+  else t.mock.timers.enable({ apis: ['Date'], now: later });
+  aged.add(t);
+}
+
+const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
+
 function suggestionOptions() {
   const crop = (id, name) => ({
     id,
@@ -224,7 +238,7 @@ test('Italian care guidance groups advice for all crops in a mixed area before t
   assert.equal(bedGround.nextElementSibling, disclosure('Indicazioni per la cura'));
 });
 
-test('advice date changes update seasonal results without saving or fetching and Today restores the local date', async () => {
+test('advice date changes update seasonal results without saving or fetching and Today restores the local date', async (t) => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
   const reads = globalThis.__fixture.suggestionReads;
@@ -235,7 +249,8 @@ test('advice date changes update seasonal results without saving or fetching and
   assert.match(suggestionsPanel().textContent, /In the regional calendar window/);
   assert.equal(globalThis.__fixture.suggestionReads, reads);
   assert.equal(globalThis.__fixture.saves.length, 0);
-  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  ageHistory(t);
+  await focusWindow();
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-11-01', 'focus preserves explicit date');
   assert.equal(globalThis.__fixture.suggestionReads, reads + 1);
   await click('Today');
@@ -295,7 +310,7 @@ test('suggestion failures retry independently without blocking editing or claimi
   assert.equal(globalThis.__fixture.saves.length, 1);
 });
 
-test('window focus refreshes suggestions, including corrected and deleted observations', async () => {
+test('window focus refreshes suggestions that are out of date, including corrected and deleted observations', async (t) => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
   const fixture = globalThis.__fixture;
@@ -315,18 +330,21 @@ test('window focus refreshes suggestions, including corrected and deleted observ
       },
     },
   ];
-  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  ageHistory(t);
+  await focusWindow();
   assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
   fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.crop.name = 'Corrected crop';
-  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  ageHistory(t);
+  await focusWindow();
   assert.match(suggestionsPanel().textContent, /Corrected cropRecorded/);
   fixture.historyEvents = [];
-  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  ageHistory(t);
+  await focusWindow();
   assert.ok(!suggestionsPanel().textContent.includes('Corrected cropRecorded'));
   assert.equal(fixture.saves.length, 0);
 });
 
-test('window focus keeps the advice on screen and reads only the history again', async () => {
+test('window focus keeps the advice on screen and reads only the history again, once it is out of date', async (t) => {
   const options = suggestionOptions();
   options.references.plant_guidance = [{ id: 'care-a', crop_id: 'type-a', watering_notes: 'Water early.' }];
   let referenceReads = 0;
@@ -344,7 +362,8 @@ test('window focus keeps the advice on screen and reads only the history again',
   assert.equal(care().open, true);
   const references = referenceReads,
     history = globalThis.__fixture.suggestionReads;
-  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  ageHistory(t);
+  await focusWindow();
   assert.equal(care()?.open, true, 'Care guidance stays open');
   assert.equal(referenceReads, references, 'the reference catalogue is not read again');
   assert.equal(globalThis.__fixture.suggestionReads, history + 1, 'the history is');
@@ -383,21 +402,27 @@ test('automatic advice date advances at midnight while an explicit planning date
   };
   globalThis.setTimeout = (callback, delay, ...args) => {
     const timer = nativeTimeout(callback, delay, ...args);
-    if (delay >= 1000) scheduled.push({ callback, timer });
+    if (delay >= 1000) scheduled.push({ callback, timer, delay });
     return timer;
+  };
+  // The timer the advice set for the next midnight. The store of loaded data sets long timers too.
+  const midnightTimer = () => {
+    const next = new NativeDate(now);
+    next.setHours(24, 0, 0, 0);
+    return scheduled.findLast((item) => item.delay === next.getTime() - now);
   };
   try {
     await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
     await click('Suggestions');
     assert.equal(suggestionsPanel().querySelector('input').value, '2026-11-18');
+    const midnight = midnightTimer();
     now = new NativeDate(2026, 10, 19, 0, 0, 0).getTime();
-    const midnight = scheduled.at(-1);
     clearTimeout(midnight.timer);
     await act(async () => midnight.callback());
     assert.equal(suggestionsPanel().querySelector('input').value, '2026-11-19');
     await type(suggestionsPanel().querySelector('input').id, '2027-04-01');
+    const nextMidnight = midnightTimer();
     now = new NativeDate(2026, 10, 20, 0, 0, 0).getTime();
-    const nextMidnight = scheduled.at(-1);
     clearTimeout(nextMidnight.timer);
     await act(async () => nextMidnight.callback());
     assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');

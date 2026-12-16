@@ -24,8 +24,8 @@ Set the region in **Garden settings**. Missing references are shown explicitly.
 references and recorded garden history from Supabase, then evaluates the
 current draft, selected area or mixed-row component, and the advice date.
 Changing the layout, target or date recalculates the result using the data
-already loaded. Focus, a relevant revision change or Retry can reload the
-inputs. Suggestions can change when those inputs change. The shortlist,
+already loaded. A relevant revision change or Retry reloads the inputs, and
+so does coming back to the window once the history is more than a minute old. Suggestions can change when those inputs change. The shortlist,
 its reasons and the advice date are temporary.
 
 **Upcoming work** requests a fresh review of the saved draft when its inputs
@@ -240,11 +240,14 @@ green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without task records.
 
 Editing recomputes advice locally. Returning from history and refreshing
-references reload the evidence, including corrected/deleted records. Window
-focus reads the garden's history again, never the reference or product
-catalogue, and waits while the screen is hidden behind another. While a reload
-runs, and after it fails, the last answer stays on screen: open sections stay
-open and amounts typed in the planner are kept.
+references reload the evidence, including corrected/deleted records. The
+advice and the planner's amendments read one shared copy of the garden's
+history. Window focus reads it again only when it is more than a minute old,
+never the reference or product catalogue, and a screen hidden behind another
+reads nothing until it is shown again. While a reload runs, and after it
+fails, the last answer stays on screen: open sections stay open and amounts
+typed in the planner are kept. See
+[Loaded data](architecture.md#loaded-data).
 Snapshots and reference data are paginated. Late responses are discarded after
 leaving or switching gardens. A history or reference failure has its own retry
 and does not block plan editing or turn missing evidence into favourable advice.

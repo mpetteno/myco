@@ -2,9 +2,9 @@
  * Data the database owns is read through a query hook of its feature, so a component file
  * imports no repository, and nothing reloads data by listening for the window's focus: the
  * query set-up (src/app/queryClient.ts) owns that policy and is the one file that listens for
- * it. Both lists hold what breaks the rule today and may only shrink. The two files that
- * listen for focus only to learn that the day changed are named apart, until one shared
- * "today" replaces them.
+ * it. Both lists hold what breaks the rule today and may only shrink. The files that listen
+ * for focus only to learn that the day changed are named, until one shared "today" replaces
+ * them.
  * See docs/code-style.md, "State", and docs/follow-ups.md, "Stage 6. Rebuild".
  */
 
@@ -69,14 +69,12 @@ const componentsThatImportData = [
 // Where the reload policy is set: it tells the query library that the window has its focus back.
 const querySetUp = 'src/app/queryClient.ts';
 
-// Hooks that reload data when the window regains focus. The garden history query replaces both.
-const focusReloaders = [
-  'src/features/advice/hooks/useBedSuggestions.ts',
-  'src/features/planning/hooks/useAmendmentHistory.ts',
-];
-
 // Hooks that listen for focus only to move the clock. Stage 6 makes one shared "today".
-const clockListeners = ['src/features/calendar/hooks/useHarvestCalendar.ts', 'src/features/planning/hooks/useToday.ts'];
+const clockListeners = [
+  'src/features/advice/hooks/useBedSuggestions.ts',
+  'src/features/calendar/hooks/useHarvestCalendar.ts',
+  'src/features/planning/hooks/useToday.ts',
+];
 
 test('no component file imports from a data module', () => {
   assert.deepEqual(
@@ -89,8 +87,8 @@ test('no component file imports from a data module', () => {
 test('nothing listens for the window focus outside the named files', () => {
   assert.deepEqual(
     focusListeners(),
-    [querySetUp, ...focusReloaders, ...clockListeners].sort(),
-    'The query set-up reloads on focus. A file that no longer listens is deleted from its list.',
+    [querySetUp, ...clockListeners].sort(),
+    'The query set-up reloads on focus. A file that no longer listens is deleted from the list.',
   );
 });
 

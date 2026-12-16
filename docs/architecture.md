@@ -172,6 +172,12 @@ without the person knowing.
   with `garden` or `catalogue`; a hook of the area reads the query. No file
   but the set-up says how long data is trusted, when it is read again or what
   is retried (`tests/architecture/queries.test.mjs`).
+- **The garden's history** is the first query: `recordsQuery` in
+  `features/records/api/queries.ts`, read with `useGardenRecords`. The advice
+  and the planner's amendments share it. A screen hidden behind another
+  reads nothing and catches up when it is shown. Until the workspace's saves
+  mark the query themselves (Stage 6), the hook marks it out of date when the
+  revision its caller passes changes.
 - **Focus.** The library listens only for the page becoming visible; the
   set-up also tells it when the window gets its focus back. It is the one
   file that listens for focus to read data again

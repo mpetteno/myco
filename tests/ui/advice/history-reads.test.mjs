@@ -11,8 +11,6 @@ import { act, adviceReferences, click, editDraft, f, garden, open } from '../../
 
 const MINUTE_MS = 60_000;
 
-const red = { todo: 'red: the garden history through one query (Stage 5)' };
-
 const located = { ...garden, location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
 
 // The person comes back from another window.
@@ -30,7 +28,7 @@ async function openBedWithAdvice(t) {
 
 const laterThanFresh = (t) => t.mock.timers.setTime(Date.now() + MINUTE_MS + 1);
 
-test('a focus right after the bed opens reads no history', red, async (t) => {
+test('a focus right after the bed opens reads no history', async (t) => {
   const reads = await openBedWithAdvice(t);
   assert.ok(reads > 0, 'the bed read the history when it opened');
   await focusWindow();
@@ -44,23 +42,19 @@ test('a focus once the history is a minute old reads it again', async (t) => {
   assert.equal(f().suggestionReads, reads + 1);
 });
 
-test(
-  'with the catalogue open over the garden a focus reads nothing, and Back reads the history once',
-  red,
-  async (t) => {
-    const reads = await openBedWithAdvice(t);
-    await click('App menu');
-    await act(async () =>
-      [...document.querySelectorAll('dialog[open] button')]
-        .find((item) => item.textContent.trim() === 'Catalogue')
-        .click(),
-    );
-    laterThanFresh(t);
-    await focusWindow();
-    assert.equal(f().suggestionReads, reads, 'the hidden bed reads nothing');
-    await click('Back to bed');
-    assert.equal(f().suggestionReads, reads + 1, 'shown again, it catches up');
-    await focusWindow();
-    assert.equal(f().suggestionReads, reads + 1, 'and is fresh again');
-  },
-);
+test('with the catalogue open over the garden a focus reads nothing, and Back reads the history once', async (t) => {
+  const reads = await openBedWithAdvice(t);
+  await click('App menu');
+  await act(async () =>
+    [...document.querySelectorAll('dialog[open] button')]
+      .find((item) => item.textContent.trim() === 'Catalogue')
+      .click(),
+  );
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(f().suggestionReads, reads, 'the hidden bed reads nothing');
+  await click('Back to bed');
+  assert.equal(f().suggestionReads, reads + 1, 'shown again, it catches up');
+  await focusWindow();
+  assert.equal(f().suggestionReads, reads + 1, 'and is fresh again');
+});

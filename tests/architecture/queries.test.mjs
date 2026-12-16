@@ -9,14 +9,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { readSource, sourceFiles } from '../support/source-tree.mjs';
+import { parseSource, readSource, sourceFiles, walk } from '../support/source-tree.mjs';
 
 const policyFile = 'src/app/queryClient.ts';
+
+// The shape of a query: its `queryKey` is a type there, not a key.
+const queryType = 'src/shared/types/query.ts';
 const usesQueries = /from '@tanstack\/react-query'/;
 
-// A setting of the policy, or one of the library's own switches for focus, timing and the network.
-const policyWord =
-  /\b(?:staleTime|gcTime|retry|retryDelay|refetchOn\w+|refetchInterval\w*|networkMode)\s*:|\b(?:focusManager|notifyManager|onlineManager)\b|\bnew QueryClient\b/g;
+// A setting of the policy, as an option of a query or a save.
+const policyOption = /^(?:staleTime|gcTime|retry|retryDelay|refetchOn\w+|refetchInterval\w*|networkMode)$/;
+
+// The library's own switches for focus, timing and the network, and the store itself.
+const policySwitches = ['focusManager', 'notifyManager', 'onlineManager', 'QueryClient'];
 
 const isQueriesFile = (path) => /^src\/features\/.+\/api\/queries\.ts$/.test(path);
 
@@ -28,13 +33,30 @@ const keyUse = /\bqueryKey:\s*(\[\s*(?:'([^']*)')?|\w+)/g;
 
 const scopes = ['garden', 'catalogue'];
 
+// The policy words in `text`: an option of that name in the arguments of any call (a query, a
+// save, a set of options), and a use of one of the library's switches. An object that is not
+// an argument, such as what a hook returns, may name a field `retry`.
+function policyWords(path, text) {
+  const words = [];
+  walk(parseSource(path, text), (node, parent) => {
+    if (node.type === 'CallExpression')
+      for (const argument of node.arguments)
+        walk(argument, (inner) => {
+          if (inner.type === 'Property' && policyOption.test(inner.key.name ?? '')) words.push(inner.key.name);
+        });
+    const constructed = parent?.type === 'NewExpression' && parent.callee === node;
+    const used = parent?.type === 'MemberExpression' && parent.object === node;
+    if (node.type === 'Identifier' && policySwitches.includes(node.name) && (constructed || used))
+      words.push(node.name);
+  });
+  return [...new Set(words)];
+}
+
 /** The files outside the query set-up that set a part of the reload policy, as `path: word`. */
 export function policyOutsideSetUp(files = sourceFiles(), read = readSource) {
   return files
     .filter((path) => path !== policyFile && usesQueries.test(read(path)))
-    .flatMap((path) =>
-      [...read(path).matchAll(policyWord)].map((match) => `${path}: ${match[0].replace(/\s*:$/, '')}`),
-    );
+    .flatMap((path) => policyWords(path, read(path)).map((word) => `${path}: ${word}`));
 }
 
 /** The keys that do not start with `garden` or `catalogue`, or that are not one a queries.ts declares. */
@@ -47,7 +69,7 @@ export function strayKeys(files = sourceFiles(), read = readSource) {
       else problems.push(`${path}: ${name} does not start with 'garden' or 'catalogue'`);
     }
   }
-  for (const path of files) {
+  for (const path of files.filter((file) => file !== queryType)) {
     for (const [, written, scope] of read(path).matchAll(keyUse)) {
       if (written.startsWith('[')) {
         if (!isQueriesFile(path)) problems.push(`${path}: a key is written outside an api/queries.ts`);
@@ -79,10 +101,16 @@ test('the checks catch a policy set beside a query and a key of another kind or 
     ].join('\n'),
     'src/features/advice/hooks/useAdvice.ts': [
       "import { focusManager, useQuery } from '@tanstack/react-query';",
-      'useQuery({ ...records(id), enabled: shown, retry: 2, refetchOnWindowFocus: false });',
-      "useQuery({ queryKey: ['garden', id, 'advice'], queryFn });",
-      'client.invalidateQueries({ queryKey: recordsKey(id) });',
-      'client.invalidateQueries({ queryKey: adviceKey });',
+      "import type { QueryClient } from '@tanstack/react-query';",
+      'export function useAdvice(client: QueryClient) {',
+      '  const { refetch } = useQuery({ ...records(id), enabled: shown, retry: 2, refetchOnWindowFocus: false });',
+      "  useQuery({ queryKey: ['garden', id, 'advice'], queryFn });",
+      '  client.invalidateQueries({ queryKey: recordsKey(id) });',
+      '  client.invalidateQueries({ queryKey: adviceKey });',
+      '  focusManager.setFocused(true);',
+      // What the hook hands out is not an option of a query.
+      '  return { retry: () => void refetch() };',
+      '}',
     ].join('\n'),
     // A key of the right kind in the wrong place: its use is refused.
     'src/features/advice/utils/keys.ts': "export const adviceKey = ['garden', 'advice'] as const;",
@@ -93,11 +121,16 @@ test('the checks catch a policy set beside a query and a key of another kind or 
   const paths = Object.keys(files).sort();
 
   assert.deepEqual(policyOutsideSetUp(paths, read), [
-    'src/features/advice/hooks/useAdvice.ts: focusManager',
     'src/features/advice/hooks/useAdvice.ts: retry',
     'src/features/advice/hooks/useAdvice.ts: refetchOnWindowFocus',
+    'src/features/advice/hooks/useAdvice.ts: focusManager',
     'src/features/records/api/queries.ts: staleTime',
   ]);
+  const made = { 'src/app/Other.tsx': "import { QueryClient } from '@tanstack/react-query';\nnew QueryClient();" };
+  assert.deepEqual(
+    policyOutsideSetUp(Object.keys(made), (path) => made[path]),
+    ['src/app/Other.tsx: QueryClient'],
+  );
   assert.deepEqual(strayKeys(paths, read), [
     'src/features/advice/hooks/useAdvice.ts: a key is written outside an api/queries.ts',
     'src/features/advice/hooks/useAdvice.ts: adviceKey is not a key an api/queries.ts declares',

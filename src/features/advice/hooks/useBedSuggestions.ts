@@ -1,12 +1,12 @@
 /*
  * Crop ideas for a bed on the advice date. Loads the reference catalogue, again on retry, and
- * the garden's recorded history, again when the revision changes, on retry and when the window
- * regains focus while the screen is shown. A reload keeps the last answer on screen. The
- * suggestions are computed in the browser. The date defaults to today and nothing is saved.
+ * reads the garden's recorded history through its shared query (useGardenRecords). A reload
+ * keeps the last answer on screen. The suggestions are computed in the browser. The date
+ * defaults to today and nothing is saved.
  * See docs/suggestions.md, "What is calculated and what is saved".
  */
 
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';
 import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggestionEngine';
@@ -15,11 +15,9 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
-import { loadRecords } from '@/features/records/api/recordRepository';
+import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLastGoodLoad } from '@/shared/hooks/useLastGoodLoad';
-import { useLatest } from '@/shared/hooks/useLatest';
-import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
 export type SuggestionContext = {
   gardenId: string;
@@ -54,23 +52,17 @@ export function useBedSuggestions(
 ): BedSuggestionState {
   const [today, setToday] = useState(dayKey),
     [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
-  const [attempt, setAttempt] = useState(0),
-    [focusVersion, setFocusVersion] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
-  const shown = useLatest(useContext(ScreenShownScope));
   const live = enabled && gardenId;
   const referenceLoad = useLastGoodLoad(live ? userId : undefined, `${attempt}:${referenceAttempt}`, () =>
     loadReferenceData(userId),
   );
-  const historyLoad = useLastGoodLoad(
-    live ? `${userId}:${gardenId}` : undefined,
-    `${context?.revision}:${attempt}:${focusVersion}`,
-    () => loadRecords(gardenId!),
-  );
+  const historyLoad = useGardenRecords(live ? gardenId : undefined, context?.revision ?? '');
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
-  const events = historyLoad.data;
+  const events = historyLoad.events;
   const normalized = useMemo(() => {
     if (!events) return { observations: null, failed: false };
     try {
@@ -111,18 +103,15 @@ export function useBedSuggestions(
       next.setHours(24, 0, 0, 0);
       timeout = setTimeout(tick, Math.max(1, next.getTime() - Date.now()));
     }
-    // Only the garden's history is read again, and not while the screen is hidden.
-    function focus() {
-      setToday(dayKey());
-      if (shown.current) setFocusVersion((v) => v + 1);
-    }
+    // The day may have changed while the window was away. The history is read again by its query.
+    const focus = () => setToday(dayKey());
     tick();
     window.addEventListener('focus', focus);
     return () => {
       clearTimeout(timeout);
       window.removeEventListener('focus', focus);
     };
-  }, [enabled, shown]);
+  }, [enabled]);
   return {
     enabled,
     date,
@@ -139,6 +128,9 @@ export function useBedSuggestions(
     loading: enabled && (referenceLoad.loading || historyLoad.loading),
     referenceError: referenceLoad.error,
     historyError: historyLoad.error || normalized.failed,
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => {
+      setAttempt((n) => n + 1);
+      historyLoad.retry();
+    },
   };
 }
