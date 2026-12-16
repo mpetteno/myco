@@ -26,12 +26,20 @@ create trigger garden_records_valid_scene before insert or update of scene, bed_
 for each row execute function private.check_record_scene();
 
 -- Today in the caller's time zone, which every writer that works out "today"
--- is sent. No time zone, or an unknown one, is invalid input (22023).
+-- is sent. No time zone, an unknown one, or one further from UTC than the 14
+-- hours of any real zone is invalid input (22023): PostgreSQL also reads POSIX
+-- offsets of up to a week, which would let a write be dated days ahead.
 create function private.today_in(p_time_zone text) returns date
 language plpgsql stable set search_path = '' as $$
+declare
+  local_now timestamp;
 begin
   if p_time_zone is null then raise exception 'Send the time zone' using errcode = '22023'; end if;
-  return (now() at time zone p_time_zone)::date;
+  local_now := now() at time zone p_time_zone;
+  if abs(extract(epoch from local_now - (now() at time zone 'UTC'))) > 14 * 3600 then
+    raise exception 'Send a real time zone' using errcode = '22023';
+  end if;
+  return local_now::date;
 end;
 $$;
 

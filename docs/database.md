@@ -202,7 +202,8 @@ recording work from a draft) name the record the user saw, and
 `private.seen_record` refuses them with `40001` when the latest record up to
 today is another one or has a newer version. A garden with no record yet is
 seen at the garden's own version. "Today" is worked out by `private.today_in`
-from the browser's time zone, which each of these requests sends.
+from the browser's time zone, which each of these requests sends; a zone further
+than 14 hours from UTC, as no real one is, is refused with `22023`.
 
 Every stored time, and "today" itself, comes from `now()`, the time the
 transaction started, so all the rows one request writes carry the same time.
