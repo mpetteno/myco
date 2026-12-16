@@ -148,7 +148,10 @@ transplanted; the seeds for it are planned with the transplant. Every link is
 saved with `transplantOnly: true`, and with `sowingManagedInPlanner: true` when
 the planner also schedules the sowing; the app and the database refuse any other
 value. A seedbed crop is checked as in a plant snapshot: its name and ids stop at
-128 characters and its cultivar's name at 100. Regional sowing suggestions are calculated for the
+128 characters and its cultivar's name at 100. Removing a bed, an area or a
+crop from the draft drops the links to it, also when Undo of a planned activity
+removes them; the database refuses a draft with a link to a crop that is no
+longer in that row area. Regional sowing suggestions are calculated for the
 selected date. The Actual state balance is calculated from recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you

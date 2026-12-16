@@ -13,7 +13,7 @@ import { validateComposters } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import { validDraftSeedbed } from '@/domain/seedbed/seedbed';
+import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -42,7 +42,11 @@ export type GardenSummary = {
 export type SavedGarden = GardenSummary & GardenDocument;
 
 export function validateGarden(document: GardenDocument, t: Translator = english): string | null {
-  if (document.seedbed !== undefined && !validDraftSeedbed(document.seedbed)) return t('workspace.invalidSeedbed');
+  if (
+    document.seedbed !== undefined &&
+    (!validDraftSeedbed(document.seedbed) || withoutStaleLinks(document) !== document)
+  )
+    return t('workspace.invalidSeedbed');
   if (!document.name.trim() || document.name.trim().length > MAX_NAME_LENGTH) return t('editor.gardenNameInvalid');
   const { widthCm, lengthCm } = document.dimensions;
   if (![widthCm, lengthCm].every((n) => isOnGridCm(n) && n >= GRID_SIZE_CM)) {

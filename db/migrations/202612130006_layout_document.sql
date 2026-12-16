@@ -543,6 +543,24 @@ begin
 end;
 $$;
 
+-- Every seedbed link of a draft points to a crop of a rows area the draft
+-- still has. The app drops a link when its bed, area or crop goes.
+create function private.seedbed_links_current(document jsonb) returns boolean
+language plpgsql immutable set search_path = '' as $$
+begin
+  return not exists (
+    select 1 from jsonb_array_elements(coalesce(document#>'{seedbed,links}', '[]')) link
+    where not exists (
+      select 1 from jsonb_array_elements(document->'beds') bed
+      cross join lateral jsonb_array_elements(coalesce(bed#>'{areaPlan,areas}', '[]')) area
+      cross join lateral jsonb_array_elements(private.pattern_entries(area)) entry
+      where bed->>'id' = link->>'bedId' and area->>'id' = link->>'areaId' and area->>'kind' = 'rows'
+        and private.seedbed_crop_key(entry->'plant') = link->>'cropKey'));
+-- A malformed document is refused by valid_scene; here it is not current either.
+exception when others then return false;
+end;
+$$;
+
 -- The seedbed lines frozen into a sowing or transplant activity, checked
 -- against the draft they come from.
 create function private.valid_seedbed_plan(entries jsonb, draft jsonb, activity_type text, scope_bed text) returns boolean

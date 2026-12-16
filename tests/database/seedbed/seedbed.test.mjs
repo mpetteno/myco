@@ -448,31 +448,27 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
   assert.ok(compact.groups.every((group) => !('positions' in group) && !('cropKey' in group)));
 });
 
-test(
-  'a draft whose seedbed link points to a bed, area or crop it no longer has is refused',
-  { todo: 'red: stale seedbed links are refused (Stage 4)' },
-  async () => {
-    await db.as(owner);
-    const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.plant.id, transplantOnly: true };
-    const save = (links, id = crypto.randomUUID()) =>
-      row('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
-        garden,
-        id,
-        crypto.randomUUID(),
-        'Stale links',
-        { ...gardenDocument, seedbed: { links, manual: [] } },
-      ]);
-    for (const stale of [{ bedId: 'bed-gone' }, { areaId: 'area-gone' }, { cropKey: 'crop-gone' }])
-      await rejectsWith(save([{ ...link, ...stale }]), '22023');
-    const saved = await save([link]);
-    await db.as();
-    await rejectsWith(
-      db.query(
-        `update public.garden_drafts set document = jsonb_set(document, '{seedbed,links,0,areaId}', '"area-gone"')
+test('a draft whose seedbed link points to a bed, area or crop it no longer has is refused', async () => {
+  await db.as(owner);
+  const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.plant.id, transplantOnly: true };
+  const save = (links, id = crypto.randomUUID()) =>
+    row('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
+      garden,
+      id,
+      crypto.randomUUID(),
+      'Stale links',
+      { ...gardenDocument, seedbed: { links, manual: [] } },
+    ]);
+  for (const stale of [{ bedId: 'bed-gone' }, { areaId: 'area-gone' }, { cropKey: 'crop-gone' }])
+    await rejectsWith(save([{ ...link, ...stale }]), '22023');
+  const saved = await save([link]);
+  await db.as();
+  await rejectsWith(
+    db.query(
+      `update public.garden_drafts set document = jsonb_set(document, '{seedbed,links,0,areaId}', '"area-gone"')
         where id = $1`,
-        [saved.id],
-      ),
-      '23514',
-    );
-  },
-);
+      [saved.id],
+    ),
+    '23514',
+  );
+});

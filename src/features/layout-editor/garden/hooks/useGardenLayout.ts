@@ -1,8 +1,9 @@
 /*
  * The garden document while it is laid out, with its Undo history. Every change to the size,
  * beds, bed plans, seedbed and composters is checked against the latest document, and only a
- * document that really changed goes to onChange, the caller's save. A refused change returns
- * its reason; a refused drag changes nothing. See docs/planting.md, "Lay out the garden".
+ * document that really changed goes to onChange, the caller's save. A change that removes a bed,
+ * an area or a crop also drops the seedbed links to it. A refused change returns its reason; a
+ * refused drag changes nothing. See docs/planting.md, "Lay out the garden".
  */
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
@@ -17,6 +18,7 @@ import { composterBounds, getComposterMovePosition, saveComposterInLayout } from
 import type { ComposterDetails } from '@/domain/layout/composter';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
+import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import {
   movedBeds,
   obstacles,
@@ -58,8 +60,9 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
   function commit(next: GardenDocument) {
     if (edits.setValue(next)) onChange(next);
   }
+  // A removed bed, area or crop takes its seedbed links with it.
   function setBeds(beds: readonly Bed[]) {
-    commit({ ...snapshot.current, beds });
+    commit(withoutStaleLinks({ ...snapshot.current, beds }));
   }
   function nextId() {
     return crypto.randomUUID();

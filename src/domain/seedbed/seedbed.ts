@@ -15,6 +15,7 @@ import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeomet
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { MAX_PREVIEW_PLANTS, plantSelectionKey, validCropIdentity } from '@/domain/layout/plantingPlan';
 import type { CropIdentity } from '@/domain/layout/plantingPlan';
+import { patternComponents } from '@/domain/layout/rowPattern';
 import type { Mutable } from '@/shared/types/mutable';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
@@ -76,6 +77,34 @@ export const MAX_CROP_KEY_LENGTH = 2 * MAX_ID_LENGTH + 1;
 
 export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLinkTarget): string =>
   JSON.stringify([bedId, areaId, cropKey]);
+
+/** The keys of every crop of every row area of the beds: the places a link may point to. */
+export function seedbedLinkTargets(beds: readonly Bed[]): Set<string> {
+  return new Set(
+    beds.flatMap((bed) =>
+      rowAreas(bed.areaPlan).flatMap((area) =>
+        patternComponents(area.pattern).map(({ plant }) =>
+          seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: plantSelectionKey(plant) }),
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * The document without the links whose crop no longer grows in that row area: its bed, its area
+ * or the crop was removed. The same document when every link is current; the database refuses
+ * a draft with a stale link.
+ */
+export function withoutStaleLinks<Document extends { readonly beds: readonly Bed[]; readonly seedbed?: DraftSeedbed }>(
+  document: Document,
+): Document {
+  const seedbed = document.seedbed;
+  if (!seedbed?.links.length) return document;
+  const targets = seedbedLinkTargets(document.beds);
+  const links = seedbed.links.filter((link) => targets.has(seedbedLinkKey(link)));
+  return links.length === seedbed.links.length ? document : { ...document, seedbed: { ...seedbed, links } };
+}
 
 export function seedbedRecommendation(
   target: number,

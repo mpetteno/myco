@@ -19,7 +19,8 @@ create table public.garden_drafts (
   last_request_actor uuid references auth.users(id) on delete set null,
   last_request_hash text not null,
   constraint garden_drafts_document_check check (private.valid_scene(document)),
-  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed') or private.valid_draft_seedbed(document->'seedbed'))
+  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed')
+    or (private.valid_draft_seedbed(document->'seedbed') and private.seedbed_links_current(document)))
 );
 create index garden_drafts_garden_idx on public.garden_drafts(garden_id, created_at, id);
 
@@ -88,7 +89,8 @@ begin
   garden := private.lock_garden(p_garden_id);
   if p_draft_id is null or p_request_id is null or p_title is null or length(btrim(p_title)) not between 1 and 120
     or not private.valid_scene(p_document)
-    or (p_document ? 'seedbed' and not private.valid_draft_seedbed(p_document->'seedbed')) then
+    or (p_document ? 'seedbed' and not (private.valid_draft_seedbed(p_document->'seedbed')
+      and private.seedbed_links_current(p_document))) then
     raise exception 'Check draft title and garden layout' using errcode = '22023';
   end if;
   request_hash := private.request_hash(jsonb_build_array(btrim(p_title), p_document));
