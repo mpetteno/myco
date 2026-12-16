@@ -67,16 +67,16 @@ export async function loadGardensWork(
   const base = await loadWork(gardenIds);
   if (!gardenIds.length) return { ...base, tasks: [] as readonly PlannedTask[] };
   const client = getSupabaseClient();
-  const { data, error } = await readAll((from, to) =>
-    client
-      .from('garden_activities')
-      .select('id,source_draft_id,source_draft_version,completed_transplant_count')
-      .in('garden_id', gardenIds)
-      .order('id')
-      .range(from, to),
+  const extraColumns = await readAll(
+    (from, to) =>
+      client
+        .from('garden_activities')
+        .select('id,source_draft_id,source_draft_version,completed_transplant_count')
+        .in('garden_id', gardenIds)
+        .order('id')
+        .range(from, to),
+    timelineTexts,
   );
-  if (error) throw timelineError(error);
-  const extraColumns = data as unknown as readonly Row[];
   const byId = new Map(extraColumns.map((row) => [String(row.id), row]));
   return {
     ...base,

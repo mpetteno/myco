@@ -36,18 +36,19 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
   // A creator the labels do not list has left the garden.
   const [labelsAnswer, read] = await Promise.all([
     client.rpc('list_garden_draft_creators', { p_garden_id: gardenId }).then((answer) => answer),
-    readAll((from, to) =>
-      client
-        .from('garden_drafts')
-        .select(draftColumns)
-        .eq('garden_id', gardenId)
-        .order('created_at')
-        .order('id')
-        .range(from, to),
+    readAll(
+      (from, to) =>
+        client
+          .from('garden_drafts')
+          .select(draftColumns)
+          .eq('garden_id', gardenId)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      timelineTexts,
     ),
   ]);
-  if (read.error) throw timelineError(read.error);
-  const rows: GardenDraftSummary[] = (read.data as unknown as readonly Row[]).map(summary);
+  const rows: GardenDraftSummary[] = read.map(summary);
   if (labelsAnswer.error) return rows.map((row) => ({ ...row, creatorLabelMissing: true }));
   const labels = new Map(
     ((labelsAnswer.data as readonly { user_id: string; display_label: string | null }[] | null) ?? []).map((row) => [

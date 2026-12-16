@@ -5,27 +5,29 @@
  * database would show it on the next load.
  */
 
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/api/catalogueRepository';
+import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
+import { wordedBy } from './failures';
 import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
 
 export const loadCatalogue: typeof Real.loadCatalogue = async () => {
   const { catalogue, catalogueLoadError } = fixture();
-  if (catalogueLoadError) throw catalogueError(offline);
+  if (catalogueLoadError) throw toDataError(offline, catalogueTexts);
   if (!catalogue) throw new Error('No catalogue in the stand-in fixture');
   return clone(catalogue);
 };
 
 export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
   const { references, catalogue, adminCheckError } = fixture();
-  if (adminCheckError) throw catalogueError(offline);
+  if (adminCheckError) throw toDataError(offline, catalogueTexts);
   return !!(references?.isAdmin ?? catalogue?.isAdmin);
 };
 
 async function save<T>(table: string, details: object, current?: { id: string; version: number }): Promise<T> {
-  await catalogueWrite({ table, details, current }, catalogueError);
+  await catalogueWrite({ table, details, current }, wordedBy(catalogueTexts));
   return { ...details, ...savedRevision(current, 'new') } as T;
 }
 

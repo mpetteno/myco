@@ -23,9 +23,7 @@ after(cleanupModules);
 const notMoved = [
   'authRepository',
   'calendarSyncRepository',
-  'cataloguePhotoRepository',
   'composterRepository',
-  'groundRepository',
   'noteRepository',
   'photoRepository',
 ];
@@ -73,7 +71,6 @@ const rows = {
     savePlant: (m) => m.savePlant({ ...family, familyId: 'family-a', borderDistanceCm: 10 }),
   },
   translationRepository: {
-    translationError: asksNothing,
     loadTranslations: (m) => m.loadTranslations('user-a'),
     saveEntryTranslations: (m) =>
       m.saveEntryTranslations({ entity: 'crop', entry_id: 'crop-a', source_version: 1 }, [
@@ -112,7 +109,6 @@ const rows = {
       m.saveSeedMixture({ name: 'Green manure', notes: '', components: [{ cropId: 'crop-a', percentage: 100 }] }),
   },
   catalogueTransferRepository: {
-    catalogueTransferError: asksNothing,
     exportCatalogue: (m) => m.exportCatalogue(),
     catalogueImportEnabled: (m) => m.catalogueImportEnabled(),
     importCatalogue: (m) => m.importCatalogue({ format: 'myco-catalogue', formatVersion: 3, tables: {} }),

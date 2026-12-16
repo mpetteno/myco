@@ -19,10 +19,10 @@ import type {
 import { validationError } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { saveRow } from '@/shared/supabase/database';
+import { dataOf, saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 
-import { catalogueError, catalogueTexts } from './catalogueErrors';
+import { catalogueTexts } from './catalogueErrors';
 
 type FamilyRow = {
   id: string;
@@ -69,36 +69,36 @@ const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'translation.errorS
 
 /** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
 export async function isCatalogueAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await getSupabaseClient()
-    .from('catalogue_administrators')
-    .select('user_id')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw catalogueError(error);
-  return !!data;
+  const query = getSupabaseClient().from('catalogue_administrators').select('user_id').eq('user_id', userId);
+  return !!(await dataOf(query.maybeSingle(), catalogueTexts));
 }
 
 export async function loadCatalogue(userId: string): Promise<Catalogue> {
   const client = getSupabaseClient();
-  const results = await Promise.all([
-    readAll((from, to) =>
-      client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
+  const [families, plants, rules, cultivars, isAdmin] = await Promise.all([
+    readAll(
+      (from, to) => client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
+      catalogueTexts,
     ),
-    readAll((from, to) => client.from('crops').select(plantColumns).order('name').order('id').range(from, to)),
-    readAll((from, to) =>
-      client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
+    readAll(
+      (from, to) => client.from('crops').select(plantColumns).order('name').order('id').range(from, to),
+      catalogueTexts,
     ),
-    readAll((from, to) =>
-      client.from('plant_cultivars').select(cultivarColumns).order('name').order('id').range(from, to),
+    readAll(
+      (from, to) => client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
+      catalogueTexts,
     ),
-    client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
+    readAll(
+      (from, to) => client.from('plant_cultivars').select(cultivarColumns).order('name').order('id').range(from, to),
+      catalogueTexts,
+    ),
+    isCatalogueAdmin(userId),
   ]);
-  for (const result of results) if (result.error) throw catalogueError(result.error);
   return {
-    families: (results[0].data as readonly FamilyRow[]).map(family),
-    plants: (results[1].data as readonly PlantRow[]).map(plant),
-    rules: (results[2].data as readonly RuleRow[]).map(rule),
-    cultivars: (results[3].data ?? []).map((row: Record<string, unknown>) => ({
+    families: (families as FamilyRow[]).map(family),
+    plants: (plants as PlantRow[]).map(plant),
+    rules: (rules as RuleRow[]).map(rule),
+    cultivars: cultivars.map((row) => ({
       id: row.id as string,
       name: row.name as string,
       notes: row.notes as string,
@@ -110,7 +110,7 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
       livingMulchEnabled: row.living_mulch_enabled as boolean | null,
       moonPreference: row.moon_preference as MoonPreference | null,
     })),
-    isAdmin: !!results[4].data,
+    isAdmin,
   };
 }
 

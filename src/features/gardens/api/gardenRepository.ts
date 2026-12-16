@@ -17,7 +17,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { readOne } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
-import { integer, rowOf, rowsOf, text } from '@/shared/supabase/rows';
+import { integer, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
@@ -37,11 +37,12 @@ const locationMessages: ErrorTexts = { ...nameMessages, [errorCodes.rowChanged]:
 
 export async function listGardens(): Promise<GardenSummary[]> {
   const client = getSupabaseClient();
-  const { data, error } = await readAll((from, to) =>
-    client.from('gardens').select(columns).order('updated_at', { ascending: false }).order('id').range(from, to),
+  const rows = await readAll(
+    (from, to) =>
+      client.from('gardens').select(columns).order('updated_at', { ascending: false }).order('id').range(from, to),
+    gardenTexts,
   );
-  if (error) throw gardenStorageError(error);
-  return rowsOf(data).map(summary);
+  return rows.map(summary);
 }
 
 export async function loadGarden(id: string): Promise<SavedGarden> {

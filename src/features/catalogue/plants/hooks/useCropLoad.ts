@@ -7,12 +7,12 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import type { LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
 import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The entry to load: a crop, or one of its cultivars. */
@@ -39,7 +39,7 @@ export function useCropLoad(target: CropTarget): CropLoad {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
   const [missing, setMissing] = useState(false);
-  const failed = useEffectEvent((problem: unknown) => setError(catalogueErrorMessage(problem, t)));
+  const failed = useEffectEvent((problem: unknown) => setError(errorText(problem, t)));
   const { userId, cropId, cultivarId } = target;
   useEffect(() => {
     let alive = true;

@@ -5,10 +5,12 @@
  */
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/reference/api/referenceRepository';
+import { toDataError } from '@/shared/errors/dataError';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
+import { wordedBy } from './failures';
 import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
 
 const noReferences = {
@@ -28,13 +30,13 @@ const noReferences = {
 
 export const loadReferenceData: typeof Real.loadReferenceData = async () => {
   const data = fixture();
-  if (data.referenceLoadError) throw catalogueError(offline);
+  if (data.referenceLoadError) throw toDataError(offline, catalogueTexts);
   if (data.referenceLoad) return (await data.referenceLoad()) as ReferenceData;
   return clone(data.references ?? noReferences);
 };
 
 export const saveReference: typeof Real.saveReference = async (table, details, current) => {
-  await catalogueWrite({ table, details, current }, catalogueError);
+  await catalogueWrite({ table, details, current }, wordedBy(catalogueTexts));
   return { ...details, ...savedRevision(current, 'new-reference') };
 };
 

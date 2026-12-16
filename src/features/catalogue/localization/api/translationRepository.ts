@@ -12,13 +12,13 @@ import type {
   TranslationData,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
-import { toDataError } from '@/shared/errors/dataError';
-import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { call, dataOf } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
 
-const translationMessages: ErrorTexts = {
+const translationTexts: ErrorTexts = {
   [errorCodes.rowChanged]: 'translation.conflict',
   [errorCodes.notFound]: 'translation.errorRemoved',
   [errorCodes.notAllowed]: 'translation.permission',
@@ -29,47 +29,65 @@ const translationMessages: ErrorTexts = {
   offline: 'translation.connection',
 };
 
-export function translationError(problem: unknown): DataError {
-  return toDataError(problem, translationMessages);
-}
-
 export async function loadTranslations(userId: string): Promise<TranslationData> {
   const client = getSupabaseClient();
-  async function pages<T>(table: string, columns: string, { byLocale = false } = {}): Promise<T[]> {
-    const { data, error } = await readAll((from, to) => {
-      const query = client.from(table).select(columns).order('entity').order('entry_id');
-      return (byLocale ? query.order('locale') : query).range(from, to);
-    });
-    if (error) throw translationError(error);
-    return data as T[];
-  }
   const [entries, translations, admin] = await Promise.all([
-    pages<TranslationEntry>('catalogue_translation_entries', 'entity,entry_id,source_version,source,label,context'),
-    pages<CatalogueTranslation>(
-      'catalogue_translations',
-      'entity,entry_id,locale,source_version,version,fields,source_fields',
-      { byLocale: true },
+    readAll(
+      (from, to) =>
+        client
+          .from('catalogue_translation_entries')
+          .select('entity,entry_id,source_version,source,label,context')
+          .order('entity')
+          .order('entry_id')
+          .range(from, to),
+      translationTexts,
     ),
-    client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
+    readAll(
+      (from, to) =>
+        client
+          .from('catalogue_translations')
+          .select('entity,entry_id,locale,source_version,version,fields,source_fields')
+          .order('entity')
+          .order('entry_id')
+          .order('locale')
+          .range(from, to),
+      translationTexts,
+    ),
+    dataOf(
+      client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
+      translationTexts,
+    ),
   ]);
-  if (admin.error) throw translationError(admin.error);
-  return { entries, translations, isAdmin: !!admin.data };
+  // The rows are the domain types: each names the columns of its table.
+  return {
+    entries: entries as TranslationEntry[],
+    translations: translationsOf(translations),
+    isAdmin: !!admin,
+  };
 }
 
 export async function saveEntryTranslations(
   entry: TranslationEntry,
   changes: readonly { locale: ContentLanguage; current?: CatalogueTranslation; fields: TranslatedFields }[],
 ): Promise<CatalogueTranslation[]> {
-  const { data, error } = await getSupabaseClient().rpc('save_catalogue_translations', {
-    p_entity: entry.entity,
-    p_entry_id: entry.entry_id,
-    p_expected_source_version: Number(entry.source_version),
-    p_translations: changes.map((change) => ({
-      locale: change.locale,
-      expected_version: change.current?.version ?? 0,
-      fields: change.fields,
-    })),
-  });
-  if (error) throw translationError(error);
-  return data as CatalogueTranslation[];
+  const saved = await call(
+    'save_catalogue_translations',
+    {
+      p_entity: entry.entity,
+      p_entry_id: entry.entry_id,
+      p_expected_source_version: Number(entry.source_version),
+      p_translations: changes.map((change) => ({
+        locale: change.locale,
+        expected_version: change.current?.version ?? 0,
+        fields: change.fields,
+      })),
+    },
+    { texts: translationTexts },
+  );
+  return translationsOf(saved);
+}
+
+// The rows are the domain type: it names the columns of the table and of the function's answer.
+function translationsOf(rows: unknown): CatalogueTranslation[] {
+  return rows as CatalogueTranslation[];
 }

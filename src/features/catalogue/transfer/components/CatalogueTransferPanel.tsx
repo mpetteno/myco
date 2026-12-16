@@ -8,11 +8,7 @@ import {
 } from '@/domain/catalogue/catalogueTransfer';
 import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import {
-  catalogueTransferError,
-  exportCatalogue,
-  importCatalogue,
-} from '@/features/catalogue/transfer/api/catalogueTransferRepository';
+import { exportCatalogue, importCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 import { useCatalogueImport } from '@/features/catalogue/transfer/hooks/useCatalogueImport';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -40,7 +36,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
   const fileInput = useRef<HTMLInputElement>(null);
   const exportHeading = useId();
   const importHeading = useId();
-  const message = (problem: unknown) => errorText(catalogueTransferError(problem), t);
+  const message = (problem: unknown) => errorText(problem, t);
   async function download() {
     setExporting(true);
     setError('');

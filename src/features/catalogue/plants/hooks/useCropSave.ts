@@ -7,10 +7,10 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/referenceModel';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveCropEditor } from '@/features/catalogue/plants/api/cropEditorRepository';
 import type { CropEditorScope } from '@/features/catalogue/plants/types/cropEditorScope';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { photoError } from '@/shared/photos/photoStorage';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
@@ -82,7 +82,7 @@ export function useCropSave({ scope, photo, dirty, refresh }: CropSaveSource): C
       return await refreshSaved();
     } catch (problem) {
       const imageError = photoError(problem);
-      setError(imageError ? t(imageError) : catalogueErrorMessage(problem, t));
+      setError(imageError ? t(imageError) : errorText(problem, t));
     } finally {
       busy.current = false;
       setPending(false);

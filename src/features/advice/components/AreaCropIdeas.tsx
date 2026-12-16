@@ -6,11 +6,10 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -72,7 +71,7 @@ export function AreaCropIdeas({
       setState({
         catalogue: catalogue.status === 'fulfilled' ? catalogue.value : null,
         mixtures: mixtures.status === 'fulfilled' ? mixtures.value : [],
-        error: failure ? catalogueError(failure.reason) : null,
+        error: failure ? toDataError(failure.reason) : null,
       });
     });
     return () => {

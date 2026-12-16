@@ -18,25 +18,22 @@ import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalR
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { dataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { saveRow } from '@/shared/supabase/database';
+import { dataOf, saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
+import { checked, integer, oneOf, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 
-import { mulchCatalogueError, mulchTexts } from './mulchCatalogueErrors';
+import { mulchTexts } from './mulchCatalogueErrors';
 
 const columns = 'id,name,notes,version,category_id,estimate_mode,default_depth_cm,role';
 
 const categoryColumns = 'id,code,name,notes,version';
 
-type MulchRow = {
-  id: string;
-  name: string;
-  notes: string;
-  version: number;
-  category_id: string;
-  estimate_mode?: MulchEstimateMode | null;
-  default_depth_cm?: number | null;
-  role?: MulchRole | null;
-};
+const isCategoryCode = oneOf<MulchCategory['code']>(['organic', 'synthetic', 'living']);
+
+const isEstimateMode = oneOf<MulchEstimateMode | null | undefined>(['bulk', 'sheet', null, undefined]);
+
+const isRole = oneOf<MulchRole | null | undefined>(['green_manure_cuttings', 'compost', null, undefined]);
 
 export async function removeMulchType(current: MulchType): Promise<void> {
   if (isLivingMulch(current)) throw dataError('mulch.livingFromPlants');
@@ -45,23 +42,24 @@ export async function removeMulchType(current: MulchType): Promise<void> {
 
 export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue> {
   const client = getSupabaseClient();
-  const [types, admin, categoryResult] = await Promise.all([
-    readAll((from, to) => client.from('mulch_types').select(columns).order('name').order('id').range(from, to)),
-    client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
-    readAll((from, to) =>
-      client.from('mulch_categories').select(categoryColumns).order('name').order('id').range(from, to),
+  const [types, admin, categoryRows] = await Promise.all([
+    readAll(
+      (from, to) => client.from('mulch_types').select(columns).order('name').order('id').range(from, to),
+      mulchTexts,
+    ),
+    dataOf(client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(), mulchTexts),
+    readAll(
+      (from, to) => client.from('mulch_categories').select(categoryColumns).order('name').order('id').range(from, to),
+      mulchTexts,
     ),
   ]);
-  if (types.error) throw mulchCatalogueError(types.error);
-  if (admin.error) throw mulchCatalogueError(admin.error);
-  if (categoryResult.error) throw mulchCatalogueError(categoryResult.error);
   const plants = await loadCatalogue(userId);
-  const categories = (categoryResult.data ?? []) as readonly MulchCategory[];
-  const stored = (types.data as readonly MulchRow[]).map(fromRow).map((type) => ({
+  const categories = categoryRows.map(categoryFromRow);
+  const stored = types.map(fromRow).map((type) => ({
     ...type,
     categoryCode: categories.find((item) => item.id === type.categoryId)?.code,
   }));
-  return { types: [...stored, ...livingMulchTypes(plants, categories)], categories, plants, isAdmin: !!admin.data };
+  return { types: [...stored, ...livingMulchTypes(plants, categories)], categories, plants, isAdmin: !!admin };
 }
 
 export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
@@ -84,16 +82,30 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
     { values: payload, loaded: current },
     { ...mulchTexts, conflict: 'mulch.errorStaleOrAccess' },
   );
-  return fromRow(row as MulchRow);
+  return fromRow(row);
 }
 
-const fromRow = (row: MulchRow): MulchType => ({
-  id: row.id,
-  name: row.name,
-  notes: row.notes,
-  version: row.version,
-  categoryId: row.category_id,
-  ...(row.estimate_mode != null && { estimateMode: row.estimate_mode }),
-  ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
-  ...(row.role != null && { role: row.role }),
-});
+function fromRow(row: Row): MulchType {
+  const estimateMode = checked(row, 'estimate_mode', isEstimateMode);
+  const role = checked(row, 'role', isRole);
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    notes: text(row, 'notes'),
+    version: integer(row, 'version'),
+    categoryId: text(row, 'category_id'),
+    ...(estimateMode != null && { estimateMode }),
+    ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
+    ...(role != null && { role }),
+  };
+}
+
+function categoryFromRow(row: Row): MulchCategory {
+  return {
+    id: text(row, 'id'),
+    code: checked(row, 'code', isCategoryCode),
+    name: text(row, 'name'),
+    notes: text(row, 'notes'),
+    version: integer(row, 'version'),
+  };
+}

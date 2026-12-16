@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue, saveFamily } from '@/features/catalogue/api/catalogueRepository';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -38,7 +38,7 @@ export function PlantDetailContent({
     heading?.focus({ preventScroll: true });
   }, []);
   // The language at the time of failure words the message; a language change does not reload.
-  const failed = useEffectEvent((problem: unknown) => setError(catalogueErrorMessage(problem, t)));
+  const failed = useEffectEvent((problem: unknown) => setError(errorText(problem, t)));
   useEffect(() => {
     if (target.kind !== 'family' || catalogue) return;
     let alive = true;

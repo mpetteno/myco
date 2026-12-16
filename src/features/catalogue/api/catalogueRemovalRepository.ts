@@ -5,9 +5,9 @@
  * See docs/catalogues.md, "Remove catalogue entries".
  */
 
-import { getSupabaseClient } from '@/shared/supabase/client';
+import { call } from '@/shared/supabase/database';
 
-import { catalogueRemovalError } from './catalogueErrors';
+import { removalTexts } from './catalogueErrors';
 import type { CatalogueRemovalKind } from './catalogueErrors';
 
 const deleteFunctions = {
@@ -24,9 +24,9 @@ export async function removeCatalogueEntry(
   kind: CatalogueRemovalKind,
   current: { id: string; version: number },
 ): Promise<void> {
-  const { error } = await getSupabaseClient().rpc(deleteFunctions[kind], {
-    p_entry_id: current.id,
-    p_expected_version: current.version,
-  });
-  if (error) throw catalogueRemovalError(kind, error);
+  await call(
+    deleteFunctions[kind],
+    { p_entry_id: current.id, p_expected_version: current.version },
+    { texts: removalTexts(kind) },
+  );
 }

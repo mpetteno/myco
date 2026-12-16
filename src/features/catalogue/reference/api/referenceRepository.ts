@@ -6,8 +6,9 @@
 
 import { referenceTables } from '@/domain/catalogue/referenceModel';
 import type { ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
-import { catalogueError, catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
+import { isCatalogueAdmin } from '@/features/catalogue/api/catalogueRepository';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { photoTexts } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -20,19 +21,17 @@ export async function loadReferenceData(userId: string): Promise<ReferenceData> 
   const tables = [...referenceTables, 'crops', 'plant_families', 'calendar_windows'] as const;
   const client = getSupabaseClient();
   const results = await Promise.all(
-    tables.map(async (table) => {
-      const { data, error } = await readAll((from, to) =>
-        client.from(table).select('*').order('created_at').order('id').range(from, to),
-      );
-      if (error) throw catalogueError(error);
-      return data as ReferenceRow[];
-    }),
+    tables.map((table) =>
+      readAll(
+        (from, to) => client.from(table).select('*').order('created_at').order('id').range(from, to),
+        catalogueTexts,
+      ),
+    ),
   );
-  const admin = await client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle();
-  if (admin.error) throw catalogueError(admin.error);
+  const admin = await isCatalogueAdmin(userId);
   return {
     ...Object.fromEntries(tables.map((table, index) => [table, results[index]])),
-    isAdmin: !!admin.data,
+    isAdmin: admin,
   } as ReferenceData;
 }
 

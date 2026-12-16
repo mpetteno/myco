@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 
 import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueText, CatalogueTranslation, TranslationData } from '@/domain/catalogue/catalogueTranslation';
-import { loadTranslations, translationError } from '@/features/catalogue/localization/api/translationRepository';
+import { loadTranslations } from '@/features/catalogue/localization/api/translationRepository';
+import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -65,7 +66,7 @@ export function CatalogueTranslationsProvider({
       const next = await loadTranslations(userId);
       if (generation === request.current) setData(next);
     } catch (problem) {
-      if (generation === request.current) setError(translationError(problem));
+      if (generation === request.current) setError(toDataError(problem));
     } finally {
       if (generation === request.current) setLoading(false);
     }

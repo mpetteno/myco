@@ -5,7 +5,7 @@
 
 import { useRef, useState } from 'react';
 
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type EntrySave = {
@@ -38,7 +38,7 @@ export function useEntrySave(): EntrySave {
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {
-      setError(catalogueErrorMessage(problem, t));
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setPending(false);

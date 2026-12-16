@@ -8,8 +8,8 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
+import { errorText } from '@/shared/errors/dataError';
 import { useReloadWhenShown } from '@/shared/hooks/useReloadWhenShown';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -36,7 +36,7 @@ export function usePlantCatalogue(userId: string, onReset: () => void): PlantCat
   }
   // The language at the time of failure words the message; a language change does not reload.
   const failed = useEffectEvent((problem: unknown) =>
-    setStatus((current) => ({ ...current, error: catalogueErrorMessage(problem, t) })),
+    setStatus((current) => ({ ...current, error: errorText(problem, t) })),
   );
   useEffect(() => {
     let alive = true;

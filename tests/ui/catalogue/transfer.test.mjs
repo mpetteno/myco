@@ -233,14 +233,7 @@ test('reports skipped columns and missing tables from older exports', async () =
   );
 });
 
-test('error codes map to transfer messages', () => {
-  const key = (code) => m.catalogueTransferError({ code }).messageKey;
-  assert.equal(key('42501'), 'catalogueTransfer.errorAccess');
-  assert.equal(key('55000'), 'catalogueTransfer.errorDisabled');
-  assert.equal(key('22023'), 'catalogueTransfer.invalidFile');
-  assert.equal(key('23503'), 'catalogueTransfer.errorData');
-  assert.equal(key('57014'), 'catalogueTransfer.errorTimeout');
-  assert.equal(key(undefined), 'catalogueTransfer.errorConnection');
+test('an export file is named after the catalogue even when its date cannot be read', () => {
   assert.equal(m.catalogueFileName('not a date').startsWith('myco-catalogue-'), true);
 });
 

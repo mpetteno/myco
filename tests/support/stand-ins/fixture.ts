@@ -188,7 +188,7 @@ export function logTo<K extends keyof StandInFixture>(
  */
 export async function catalogueWrite(write: FixtureWrite, mapError: (problem: unknown) => unknown): Promise<void> {
   const data = fixture();
-  await data.saveWait?.();
+  await passGate(data.saveWait, mapError);
   if (data.saveError) throw mapError(refusal(data.saveError));
   if (!data.writes) throw new Error(`No catalogue write is expected by this fixture: ${write.table}`);
   data.writes.push(write);

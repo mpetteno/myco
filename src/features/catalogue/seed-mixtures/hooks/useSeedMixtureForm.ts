@@ -10,7 +10,6 @@ import type { FormEvent, RefObject } from 'react';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { DataError, errorText } from '@/shared/errors/dataError';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -107,7 +106,7 @@ export function useSeedMixtureForm({
         setError(reloadFailure(problem, t));
       }
     } catch (failure) {
-      setError(catalogueErrorMessage(failure, t));
+      setError(errorText(failure, t));
     } finally {
       setPending(false);
     }

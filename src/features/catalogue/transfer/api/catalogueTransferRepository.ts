@@ -19,18 +19,6 @@ const transferTexts: ErrorTexts = {
   offline: 'catalogueTransfer.errorConnection',
 };
 
-/**
- * The app's error for a failed export or import. Any refusal of a table constraint that the
- * table above has no words for says the file's data is wrong.
- */
-export function catalogueTransferError(problem: unknown): DataError {
-  // What the call helper threw carries the database's own answer as its cause.
-  const refusal = problem instanceof DataError && problem.cause ? problem.cause : problem;
-  if (refusal instanceof DataError) return refusal;
-  const constraint = !messageForCode(refusal, transferTexts) && errorCodeOf(refusal)?.startsWith(CONSTRAINT_CLASS);
-  return constraint ? dataError('catalogueTransfer.errorData') : toDataError(refusal, transferTexts);
-}
-
 export const exportCatalogue = (): Promise<CatalogueExport> => run<CatalogueExport>(call('export_catalogue'));
 
 export const catalogueImportEnabled = (): Promise<boolean> => run<boolean>(call('catalogue_import_enabled'));
@@ -43,6 +31,15 @@ async function run<T>(request: Promise<unknown>): Promise<T> {
   try {
     return (await request) as T;
   } catch (problem) {
-    throw catalogueTransferError(problem);
+    throw transferFailure(problem);
   }
+}
+
+// What the call helper threw carries the database's own answer as its cause. A refusal of a
+// table constraint that the table above has no words for says the file's data is wrong.
+function transferFailure(problem: unknown): DataError {
+  const refusal = problem instanceof DataError && problem.cause ? problem.cause : problem;
+  if (refusal instanceof DataError) return refusal;
+  const constraint = !messageForCode(refusal, transferTexts) && errorCodeOf(refusal)?.startsWith(CONSTRAINT_CLASS);
+  return constraint ? dataError('catalogueTransfer.errorData') : toDataError(refusal, transferTexts);
 }

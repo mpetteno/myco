@@ -4,8 +4,9 @@
  * `removalWait`, and otherwise takes the entry out of the fixture's catalogue.
  */
 
-import { catalogueRemovalError } from '@/features/catalogue/api/catalogueErrors';
+import { removalTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/api/catalogueRemovalRepository';
+import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { fixture, logTo, refusal, standsInFor } from './fixture';
@@ -19,7 +20,7 @@ const without = <T extends { readonly id: string }>(list: readonly T[], id: stri
 export const removeCatalogueEntry: typeof Real.removeCatalogueEntry = async (kind, current) => {
   const data = fixture();
   logTo('removals', { kind, current });
-  if (data.removalError) throw catalogueRemovalError(kind, refusal(data.removalError));
+  if (data.removalError) throw toDataError(refusal(data.removalError), removalTexts(kind));
   await data.removalWait?.();
   const catalogue = data.catalogue && writable(data.catalogue);
   const references = data.references && writable(data.references);

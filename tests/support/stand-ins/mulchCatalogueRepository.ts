@@ -6,23 +6,24 @@
 
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
-import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
+import { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import type * as Real from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import { dataError } from '@/shared/errors/dataError';
+import { dataError, toDataError } from '@/shared/errors/dataError';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
+import { wordedBy } from './failures';
 import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
 
 const noMulch = { types: [], categories: [], plants: undefined, isAdmin: false } as unknown as MulchCatalogue;
 
 export const loadMulchCatalogue: typeof Real.loadMulchCatalogue = async () => {
   const data = fixture();
-  if (data.mulchLoadError) throw mulchCatalogueError(offline);
+  if (data.mulchLoadError) throw toDataError(offline, mulchTexts);
   return clone(data.mulchCatalogue ?? noMulch);
 };
 
 export const saveMulchType: typeof Real.saveMulchType = async (details, current) => {
-  await catalogueWrite({ table: 'mulch', details, current }, mulchCatalogueError);
+  await catalogueWrite({ table: 'mulch', details, current }, wordedBy(mulchTexts));
   return {
     ...details,
     ...savedRevision(current, 'new-mulch'),

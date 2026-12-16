@@ -6,10 +6,8 @@
  * the same errors. See docs/database.md, "Error codes".
  */
 
-import { errorText, toDataError } from '@/shared/errors/dataError';
-import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
-import { english } from '@/shared/i18n/i18n';
+import type { ErrorTexts } from '@/shared/errors/dataError';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of the catalogue for each refusal, and for a lost connection. */
@@ -24,7 +22,6 @@ export const catalogueTexts: ErrorTexts = {
   offline: 'translation.errorConnection',
 };
 
-/** The kinds of catalogue entry that can be removed, each by its own database function. */
 export type CatalogueRemovalKind =
   | 'mulch_type'
   | 'cultivar'
@@ -42,22 +39,12 @@ const inUseMessages: Partial<Record<CatalogueRemovalKind, TranslationKey>> = {
   mulch_category: 'catalogue.categoryInUse',
 };
 
-/** The failure to show when the database refuses to remove an entry of `kind`. */
-export function catalogueRemovalError(kind: CatalogueRemovalKind, problem: unknown): DataError {
-  const messages: ErrorTexts = {
+/** The words for a refused removal of an entry of `kind`. */
+export function removalTexts(kind: CatalogueRemovalKind): ErrorTexts {
+  return {
     [errorCodes.notAllowed]: 'catalogue.removalAdminOnly',
     [errorCodes.rowChanged]: 'catalogue.removalStale',
     [errorCodes.brokenReference]: inUseMessages[kind] ?? 'catalogue.removalInUse',
     offline: 'catalogue.removalFailed',
   };
-  return toDataError(problem, messages);
-}
-
-export function catalogueError(problem: unknown): DataError {
-  return toDataError(problem, catalogueTexts);
-}
-
-export function catalogueErrorMessage(problem: unknown, t: Translator = english): string {
-  const error = catalogueError(problem);
-  return errorText(error, t);
 }

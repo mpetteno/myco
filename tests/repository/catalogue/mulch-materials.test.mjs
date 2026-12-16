@@ -41,12 +41,13 @@ test('saves only trimmed details and checks the loaded revision on edits', async
 });
 
 test('catalogue settings round-trip and changing to sheet clears a previously saved depth', async () => {
-  const { requests } = fakeSupabase(({ method, body }) => ({
-    data:
-      method === 'PATCH'
-        ? [{ ...row, estimate_mode: body.estimate_mode, default_depth_cm: body.default_depth_cm }]
-        : [{ ...row, estimate_mode: 'bulk', default_depth_cm: 2.5 }],
-  }));
+  const { requests } = fakeSupabase(({ method, body, url }) => {
+    if (method === 'PATCH')
+      return { data: [{ ...row, estimate_mode: body.estimate_mode, default_depth_cm: body.default_depth_cm }] };
+    return {
+      data: url.pathname.endsWith('mulch_types') ? [{ ...row, estimate_mode: 'bulk', default_depth_cm: 2.5 }] : [],
+    };
+  });
   const {
     types: [bulk],
   } = await repository.loadMulchCatalogue('admin');
@@ -146,7 +147,7 @@ test('repository refresh builds eligible living choices from the plants', async 
     data: url.pathname.endsWith('mulch_types')
       ? []
       : url.pathname.endsWith('mulch_categories')
-        ? [{ id: 'living', code: 'living', name: 'Living', version: 1 }]
+        ? [{ id: 'living', code: 'living', name: 'Living', notes: '', version: 1 }]
         : url.pathname.endsWith('crops')
           ? [{ id: 'crop', name: 'Basil', notes: '', version: 1, family_id: 'family', living_mulch_enabled: enabled }]
           : [],

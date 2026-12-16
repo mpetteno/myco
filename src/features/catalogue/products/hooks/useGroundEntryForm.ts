@@ -10,12 +10,14 @@ import type { FormEvent, RefObject } from 'react';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { Product, ProductUnit } from '@/domain/catalogue/productCatalogue';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
-import { groundSaveError } from '@/features/catalogue/products/api/groundErrors';
+import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
 import { saveGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
 import { isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { photoError } from '@/shared/photos/photoStorage';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
@@ -124,7 +126,9 @@ export function useGroundEntryForm({
     setMessage('');
     try {
       const values = { name: name.trim(), rate_amount: rate, rate_unit: rate === null ? null : unit };
-      const photoPath = section === 'products' && !changeArchive ? await photo.resolve(stageCataloguePhoto) : undefined;
+      // A photo that cannot be staged is worded as a failed save of the product.
+      const stage = (id: string, file: File) => stageCataloguePhoto(id, file, productSaveTexts);
+      const photoPath = section === 'products' && !changeArchive ? await photo.resolve(stage) : undefined;
       const product = { category_id: category, notes: notes.trim(), photoPath };
       const entry = await writeEntry({ section, current, existingProduct, changeArchive, values, product });
       if (!changeArchive) {
@@ -141,7 +145,8 @@ export function useGroundEntryForm({
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {
-      setError(t(groundSaveError(problem)));
+      const imageError = photoError(problem);
+      setError(imageError ? t(imageError) : errorText(problem, t));
       return false;
     } finally {
       busy.current = false;

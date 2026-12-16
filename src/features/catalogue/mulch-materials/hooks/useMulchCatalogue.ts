@@ -9,7 +9,6 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
-import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { errorText } from '@/shared/errors/dataError';
 import { useReloadWhenShown } from '@/shared/hooks/useReloadWhenShown';
@@ -38,7 +37,7 @@ export function useMulchCatalogue(userId: string, onReset: () => void): MulchCat
   }
   // The language at the time of failure words the message; a language change does not reload.
   const failed = useEffectEvent((problem: unknown) =>
-    setStatus((current) => ({ ...current, error: errorText(mulchCatalogueError(problem), t) })),
+    setStatus((current) => ({ ...current, error: errorText(problem, t) })),
   );
   useEffect(() => {
     let alive = true;

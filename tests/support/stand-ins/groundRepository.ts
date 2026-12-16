@@ -4,8 +4,10 @@
  * would keep it.
  */
 
+import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
 import type * as Real from '@/features/catalogue/products/api/groundRepository';
 
+import { wordedBy } from './failures';
 import { catalogueWrite, clone, fixture, savedRevision, standsInFor } from './fixture';
 
 export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => {
@@ -22,8 +24,7 @@ export const useGroundCatalogue: typeof Real.useGroundCatalogue = () => ({
 });
 
 export const saveGroundCatalogue: typeof Real.saveGroundCatalogue = async (table, details, current) => {
-  // The real repository throws the database's refusal as it is; the screen picks the message.
-  await catalogueWrite({ table, details, current }, (problem) => problem);
+  await catalogueWrite({ table, details, current }, wordedBy(productSaveTexts));
   const data = fixture();
   const saved = { ...current, ...details, ...savedRevision(current, 'new-product') };
   if (table === 'products' && data.groundCatalogue)

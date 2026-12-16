@@ -8,11 +8,10 @@ import { useEffect, useState } from 'react';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
-import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
+import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 
 /** The catalogues as loaded so far, whether a load is running, and why the last one failed. */
@@ -83,6 +82,6 @@ function loadFailure(
   mulch: PromiseSettledResult<unknown>,
 ): DataError | null {
   const plants = plantParts.find((result) => result.status === 'rejected');
-  if (plants) return catalogueError(plants.reason);
-  return mulch.status === 'rejected' ? mulchCatalogueError(mulch.reason) : null;
+  if (plants) return toDataError(plants.reason);
+  return mulch.status === 'rejected' ? toDataError(mulch.reason) : null;
 }

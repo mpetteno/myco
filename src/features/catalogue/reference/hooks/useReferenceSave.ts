@@ -7,12 +7,12 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';
 import type { ReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { referencePayload } from '@/features/catalogue/reference/utils/referenceFormValues';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { photoError } from '@/shared/photos/photoStorage';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
@@ -71,7 +71,7 @@ export function useReferenceSave({
       return true;
     } catch (e) {
       const imageError = photoError(e);
-      setError(imageError ? t(imageError) : catalogueErrorMessage(e, t));
+      setError(imageError ? t(imageError) : errorText(e, t));
     } finally {
       setPending(false);
     }

@@ -18,19 +18,15 @@ const READ_PAGE_SIZE = 200;
 
 /**
  * Reads a whole list: `page` asks for the rows from `from` to `to`, both included, in an order
- * that ends in the id. Stops at the first page that is not full, or at the first error, which it
- * returns with the rows read so far.
+ * that ends in the id. Stops at the first page that is not full. A failure is thrown as the
+ * app's error, in the caller's `texts`.
  */
-export async function readAll<Row, Failure>(
-  page: (from: number, to: number) => PromiseLike<{ data: readonly Row[] | null; error: Failure | null }>,
-): Promise<{ data: Row[]; error: Failure | null }> {
-  const data: Row[] = [];
+export async function readAll(page: (from: number, to: number) => Answer, texts: ErrorTexts = {}): Promise<Row[]> {
+  const all: Row[] = [];
   for (let from = 0; ; from += READ_PAGE_SIZE) {
-    const answer = await page(from, from + READ_PAGE_SIZE - 1);
-    if (answer.error) return { data, error: answer.error };
-    const rows = answer.data ?? [];
-    data.push(...rows);
-    if (rows.length < READ_PAGE_SIZE) return { data, error: null };
+    const rows = rowsOf(await dataOf(page(from, from + READ_PAGE_SIZE - 1), texts));
+    all.push(...rows);
+    if (rows.length < READ_PAGE_SIZE) return all;
   }
 }
 

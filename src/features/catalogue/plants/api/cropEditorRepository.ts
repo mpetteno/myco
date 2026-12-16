@@ -4,11 +4,11 @@
  * See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import { cropChanges, cropDetailsPayload } from '@/features/catalogue/plants/utils/cropEditor';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
-import { photoError } from '@/shared/photos/photoStorage';
-import { getSupabaseClient } from '@/shared/supabase/client';
+import { photoTexts } from '@/shared/photos/photoStorage';
+import { call } from '@/shared/supabase/database';
 
 /** The entry being saved, with the versions it was loaded at. */
 export type CropEntry = {
@@ -27,14 +27,18 @@ export async function saveCropEditor(
   photoPath?: string | null,
 ): Promise<void> {
   // An undefined photo path leaves the cultivar's photo as it is; null removes it.
-  const { error } = await getSupabaseClient().rpc('save_crop', {
-    p_crop_id: cropId,
-    p_cultivar_id: cultivarId ?? null,
-    p_expected_version: version,
-    p_expected_crop_version: cropVersion,
-    p_details: cropDetailsPayload(draft),
-    p_changes: cropChanges(draft, initial, cropId, cultivarId),
-    ...(photoPath === undefined ? {} : { p_photo_path: photoPath, p_set_photo: true }),
-  });
-  if (error) throw photoError(error) ? error : catalogueError(error);
+  await call(
+    'save_crop',
+    {
+      p_crop_id: cropId,
+      p_cultivar_id: cultivarId ?? null,
+      p_expected_version: version,
+      p_expected_crop_version: cropVersion,
+      p_details: cropDetailsPayload(draft),
+      p_changes: cropChanges(draft, initial, cropId, cultivarId),
+      ...(photoPath === undefined ? {} : { p_photo_path: photoPath, p_set_photo: true }),
+    },
+    // A photo the database no longer accepts keeps its own words.
+    { texts: { ...catalogueTexts, ...photoTexts } },
+  );
 }

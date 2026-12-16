@@ -4,11 +4,12 @@
  * reference row, and `afterCropSave` lets a test change the fixture as the database would.
  */
 
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/plants/api/cropEditorRepository';
 import { cropChanges, cropDetailsPayload } from '@/features/catalogue/plants/utils/cropEditor';
 import type { Mutable } from '@/shared/types/mutable';
 
+import { wordedBy } from './failures';
 import { catalogueWrite, fixture, standsInFor } from './fixture';
 
 export const saveCropEditor: typeof Real.saveCropEditor = async (entry, { draft, initial }, photoPath) => {
@@ -25,7 +26,7 @@ export const saveCropEditor: typeof Real.saveCropEditor = async (entry, { draft,
       changes: cropChanges(draft, initial, cropId, cultivarId),
       ...(photoPath === undefined ? {} : { photoPath }),
     },
-    catalogueError,
+    wordedBy(catalogueTexts),
   );
   const data = fixture();
   const cultivar = data.references?.plant_cultivars.find((row) => row.id === cultivarId);

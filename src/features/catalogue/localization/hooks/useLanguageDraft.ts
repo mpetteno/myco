@@ -14,9 +14,9 @@ import type {
   TranslatedFields,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
-import { saveEntryTranslations, translationError } from '@/features/catalogue/localization/api/translationRepository';
+import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -102,7 +102,7 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
       setBaseline(structuredClone(fields));
       return true;
     } catch (problem) {
-      const failure = translationError(problem);
+      const failure = toDataError(problem);
       setError(errorText(failure, t));
       setConflict(failure.kind === 'conflict');
       return false;

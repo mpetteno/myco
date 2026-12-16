@@ -62,7 +62,24 @@ test("the app's client and the tests' client switch the library's own read retri
 
 // The repositories that still read the client's `error` themselves, or throw an error that is
 // not the app's. The list only gets shorter (Stage 5, step 17).
-const ownFailureHandling = [];
+const ownFailureHandling = [
+  'src/features/account/api/authRepository.ts',
+  'src/features/calendar/api/calendarSyncRepository.ts',
+  // Its hook keeps a failed load as `error`; the hook goes when the catalogue is read as a query.
+  'src/features/catalogue/products/api/groundRepository.ts',
+  'src/features/composters/api/composterRepository.ts',
+  'src/features/gardens/api/gardenRepository.ts',
+  'src/features/gardens/api/sharingRepository.ts',
+  'src/features/notes/api/noteRepository.ts',
+  'src/features/records/api/activityRepository.ts',
+  'src/features/records/api/draftRepository.ts',
+  'src/features/records/api/recordCorrectionRepository.ts',
+  'src/features/records/api/recordRepository.ts',
+  'src/features/records/api/recordingRepository.ts',
+  'src/features/records/api/taskRepository.ts',
+  'src/features/seedbed/api/recordedSeedbedRepository.ts',
+  'src/shared/photos/photoRepository.ts',
+];
 
 // The code of a file without its comments and import statements.
 const codeOf = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replace(/^import\b[^;]*;/gm, '');
@@ -80,13 +97,9 @@ export function ownFailures(
   return files.filter((path) => path.endsWith('Repository.ts')).filter((path) => handled.test(codeOf(read(path))));
 }
 
-test(
-  "a repository asks through the shared helpers, which throw the app's error",
-  { todo: 'red: every repository throws only DataError (Stage 5)' },
-  () => {
-    assert.deepEqual(ownFailures(), ownFailureHandling, 'Ask through dataOf, readOne, readAll, saveRow or call.');
-  },
-);
+test("a repository asks through the shared helpers, which throw the app's error", () => {
+  assert.deepEqual(ownFailures(), ownFailureHandling, 'Ask through dataOf, readOne, readAll, saveRow or call.');
+});
 
 test('the check catches an error read off an answer, a plain Error and a bare object', () => {
   const files = {
