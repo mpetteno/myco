@@ -372,6 +372,25 @@ test('completing an activity after its area changed under it is refused and leav
   assert.equal((await one('select status from public.garden_activities where id=$1', [unmulch.id])).status, 'planned');
 });
 
+test(
+  'an activity scoped to an area keeps the area’s number',
+  { todo: 'red: an area id without its number is stored (Stage 4)' },
+  async () => {
+    const garden = await createGarden(layout([cropArea]));
+    const draft = await save(garden, layout([{ ...cropArea, mulch: [] }]));
+    const [unmulch] = await schedule(draft, await review(draft), [work('mulch', mulchDate, areaScope)]);
+    await db.as();
+    try {
+      await rejectsWith(
+        db.query('update public.garden_activities set area_number = null where id=$1', [unmulch.id]),
+        '23514',
+      );
+    } finally {
+      await user(owner);
+    }
+  },
+);
+
 // A garden whose prepared area is drafted with a crop to transplant from outside.
 const transplantDraft = async () => {
   const { pattern, ...bounds } = cropArea;

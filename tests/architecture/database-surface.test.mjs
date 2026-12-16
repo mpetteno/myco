@@ -432,6 +432,23 @@ test('every foreign key that deletes or clears garden rows has an index, except 
   );
 });
 
+test(
+  'every versioned table refuses a version below 1',
+  { todo: 'red: 17 tables lack the check (Stage 4)' },
+  async () => {
+    assert.deepEqual(
+      await column(`select c.relname as name from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attname = 'version' and not a.attisdropped
+      where n.nspname = 'public' and c.relkind = 'r'
+        and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'c'
+          and pg_get_constraintdef(k.oid) = 'CHECK ((version > 0))')
+      order by 1`),
+      [],
+    );
+  },
+);
+
 test("every public table has row level security and every view runs with the reader's rights", async () => {
   assert.deepEqual(
     await column(`select c.relname as name from pg_class c
