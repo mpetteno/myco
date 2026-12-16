@@ -235,7 +235,8 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   await db.query('select public.finish_photo_cleanup($1)', [[path, nextPath]]);
   await db.as(null);
   assert.equal(
-    (await row("select count(*) from public.photo_uploads where state='retired' and garden_id=$1", [gardenId])).count,
+    (await row("select count(*) from public.photo_uploads where state='retired' and path=any($1)", [[path, nextPath]]))
+      .count,
     2,
   );
   await db.query('delete from storage.objects where bucket_id=$1 and name=any($2)', [notesBucket, [path, nextPath]]);
@@ -243,8 +244,8 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   await db.query('select public.finish_photo_cleanup($1)', [[path, nextPath]]);
   await db.as(null);
   assert.equal(
-    (await row("select count(*) from public.photo_uploads where state='cleaned' and garden_id=$1", [gardenId])).count,
-    2,
+    (await row('select count(*) from public.photo_uploads where path=any($1)', [[path, nextPath]])).count,
+    0,
   );
 });
 
@@ -270,32 +271,28 @@ test('a note photo cannot be uploaded after its staging window closes', async ()
   await rejectsWith(upload(path), '42501');
 });
 
-test(
-  'only an attached photo can be retired, and cleanup deletes a photo’s row once its file is gone',
-  { todo: 'red: photo rows follow their files (Stage 4)' },
-  async () => {
-    await db.as(owner);
-    const gardenId = await garden();
-    const image = crypto.randomUUID();
-    const path = `${gardenId}/${image}`;
-    await stage(gardenId, image);
-    await db.as(null);
-    const current = () => row('select state, collect_after from public.photo_uploads where path=$1', [path]);
-    const staged = await current();
-    // A staged photo expires on its own.
-    await db.query('select private.retire_photo($1)', [path]);
-    assert.deepEqual(await current(), staged);
-    // A photo waits for cleanup exactly when it is not attached.
-    await rejectsWith(db.query("update public.photo_uploads set state='attached' where path=$1", [path]), '23514');
-    await db.query("update public.photo_uploads set collect_after=now() - interval '1 second' where path=$1", [path]);
-    await db.as(null, 'service_role');
-    const claimed = (await db.query('select public.claim_expired_photos() as path')).rows.map((item) => item.path);
-    assert.ok(claimed.includes(path));
-    await db.query('select public.finish_photo_cleanup($1)', [[path]]);
-    await db.as(null);
-    assert.equal(await current(), undefined);
-  },
-);
+test('only an attached photo can be retired, and cleanup deletes a photo’s row once its file is gone', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  const image = crypto.randomUUID();
+  const path = `${gardenId}/${image}`;
+  await stage(gardenId, image);
+  await db.as(null);
+  const current = () => row('select state, collect_after from public.photo_uploads where path=$1', [path]);
+  const staged = await current();
+  // A staged photo expires on its own.
+  await db.query('select private.retire_photo($1)', [path]);
+  assert.deepEqual(await current(), staged);
+  // A photo waits for cleanup exactly when it is not attached.
+  await rejectsWith(db.query("update public.photo_uploads set state='attached' where path=$1", [path]), '23514');
+  await db.query("update public.photo_uploads set collect_after=now() - interval '1 second' where path=$1", [path]);
+  await db.as(null, 'service_role');
+  const claimed = (await db.query('select public.claim_expired_photos() as path')).rows.map((item) => item.path);
+  assert.ok(claimed.includes(path));
+  await db.query('select public.finish_photo_cleanup($1)', [[path]]);
+  await db.as(null);
+  assert.equal(await current(), undefined);
+});
 
 test('seedbed notes use the current garden crop balance and survive after a group is depleted', async () => {
   await db.as(owner);
@@ -454,7 +451,7 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   await db.as(null, 'service_role');
   await db.query('select public.finish_photo_cleanup($1)', [claimed]);
   await db.as(null);
-  assert.equal((await row('select state from public.photo_uploads where path=$1', [productPath])).state, 'cleaned');
+  assert.equal(await row('select state from public.photo_uploads where path=$1', [productPath]), undefined);
   assert.equal((await row('select state from public.photo_uploads where path=$1', [firstPath])).state, 'retired');
 });
 

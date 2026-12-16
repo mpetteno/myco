@@ -141,7 +141,9 @@ administrators; see [catalogue transfer](deployment.md#catalogue-transfer).
 `photo_uploads` tracks every uploaded photo, for notes and for the catalogue. A
 photo is staged before upload, attached when the note or entry is saved, and
 retired when it is replaced or its owner is deleted. The `cleanup-photos` Edge
-Function removes staged photos that were never attached and retired ones.
+Function removes staged photos that were never attached and retired ones, and
+the row goes with the file. A photo waits for cleanup exactly when it is not
+attached.
 
 ## Functions the app calls
 

@@ -2,7 +2,8 @@
 --
 -- A photo is staged before its upload, attached when a note or catalogue entry
 -- starts to use it and retired when nothing uses it any more. The cleanup-photos
--- Edge Function removes staged files that were never attached and retired files.
+-- Edge Function removes staged files that were never attached and retired files,
+-- and the row goes with its file.
 --
 --   garden-note-images   <garden id>/<photo id>   readable while a note uses it
 --   catalogue-images     catalogue/<photo id>     readable while an entry uses it
@@ -13,13 +14,13 @@ create table public.photo_uploads (
   -- garden until its file has been removed.
   garden_id uuid,
   uploader_id uuid not null,
-  state text not null default 'staged' check (state in ('staged', 'attached', 'retired', 'cleaned')),
-  -- When cleanup may remove the file; null while the photo is in use or gone.
+  state text not null default 'staged' check (state in ('staged', 'attached', 'retired')),
+  -- When cleanup may remove the file; null exactly while the photo is in use.
   collect_after timestamptz default (now() + interval '1 day'),
-  constraint photo_uploads_scope check ((garden_id is null) = (path like 'catalogue/%'))
+  constraint photo_uploads_scope check ((garden_id is null) = (path like 'catalogue/%')),
+  constraint photo_uploads_collection check ((state = 'attached') = (collect_after is null))
 );
 create index photo_uploads_cleanup_idx on public.photo_uploads(collect_after) where collect_after is not null;
-create index photo_uploads_garden_idx on public.photo_uploads(garden_id);
 alter table public.photo_uploads enable row level security;
 
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types) values
@@ -68,9 +69,11 @@ begin
 end;
 $$;
 
+-- A staged photo is left alone: it expires on its own.
 create function private.retire_photo(p_path text) returns void
 language sql set search_path = '' as $$
-  update public.photo_uploads set state = 'retired', collect_after = now() where path = p_path;
+  update public.photo_uploads set state = 'retired', collect_after = now()
+  where path = p_path and state = 'attached';
 $$;
 
 -- Cleanup, called by the Edge Function with the service role. A claimed batch
@@ -85,9 +88,10 @@ language sql security definer set search_path = '' as $$
   from batch where u.path = batch.path returning u.path;
 $$;
 
+-- Forgets the claimed photos whose files are gone from Storage.
 create function public.finish_photo_cleanup(p_paths text[]) returns void
 language sql security definer set search_path = '' as $$
-  update public.photo_uploads u set state = 'cleaned', collect_after = null
+  delete from public.photo_uploads u
   where u.path = any(p_paths) and u.state = 'retired' and not exists (
     select 1 from storage.objects o
     where o.bucket_id = private.photo_bucket(u.path) and o.name = u.path);
