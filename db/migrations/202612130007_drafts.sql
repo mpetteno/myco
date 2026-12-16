@@ -178,15 +178,13 @@ begin
   return draft;
 end; $$;
 
--- Names of the people who created drafts in a garden, for members of that garden.
+-- The account email of each current member, owner included, who created a
+-- draft in a garden, for members of that garden. Not a profile name: each user
+-- writes their own, so one could take another member's. A creator who left is
+-- not listed, and the app names them "Former member".
 create function public.list_garden_draft_creators(p_garden_id uuid) returns table(user_id uuid, display_label text)
 language sql stable security definer set search_path = '' as $$
-  select u.id, coalesce(
-    nullif(btrim(u.raw_user_meta_data->>'display_name'), ''),
-    nullif(btrim(u.raw_user_meta_data->>'full_name'), ''),
-    nullif(btrim(u.raw_user_meta_data->>'name'), ''),
-    u.email::text
-  )
+  select u.id, u.email::text
   from auth.users u
   join public.gardens g on g.id = p_garden_id
   where (select auth.uid()) is not null

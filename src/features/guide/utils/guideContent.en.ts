@@ -55,7 +55,7 @@ export const englishGuide = {
       summary:
         'A named draft is an editable garden arrangement. Use drafts to try different layouts and planting plans while Actual state shows what you have recorded.',
       details: [
-        'Choose Drafts, select a draft, then choose Go to draft. Created by starts with your drafts. Choose another author or Everyone to find shared drafts.',
+        'Choose Drafts, select a draft, then choose Go to draft. Created by starts with your drafts. Choose another author or Everyone to find shared drafts. Authors show by their account email; someone who left the garden shows as Former member.',
         'New draft starts from today’s recorded layout or an empty garden. Use New draft from this version when inspecting a specific arrangement, or Duplicate draft to copy the active draft.',
         'Select the active draft name to reopen the picker. From there you can rename or delete a draft, inspect its scheduled activities, or record the draft without scheduling.',
         'After recording work and finishing any pending activities, choose Close draft. Use Reopen draft under Closed drafts to work on it again.',

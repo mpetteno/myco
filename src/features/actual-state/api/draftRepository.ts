@@ -27,6 +27,7 @@ const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_b
 export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]> {
   const client = getSupabaseClient();
   // The labels go out beside the pages; a failure there leaves the list without names, marked.
+  // A creator the labels do not list has left the garden.
   const [labelsAnswer, read] = await Promise.all([
     client.rpc('list_garden_draft_creators', { p_garden_id: gardenId }).then((answer) => answer),
     readAll((from, to) =>
@@ -48,7 +49,11 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
       row.display_label ?? undefined,
     ]),
   );
-  return rows.map((row) => ({ ...row, creatorLabel: row.createdBy ? labels.get(row.createdBy) : undefined }));
+  return rows.map((row) => {
+    if (!row.createdBy) return row;
+    if (!labels.has(row.createdBy)) return { ...row, creatorLeft: true };
+    return { ...row, creatorLabel: labels.get(row.createdBy) };
+  });
 }
 
 export async function loadDraft(id: string): Promise<GardenDraft> {

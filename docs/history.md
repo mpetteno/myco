@@ -59,11 +59,13 @@ Switch to **Drafts**, select a named draft, then choose **Go to draft**. The
 Created by filter starts with your drafts and preselects the most recently
 created one. The picker lists drafts newest first and shows each draft’s creator
 and creation date. You can
-filter by another creator or show everyone. Creator labels come from
-`list_garden_draft_creators`, which answers only for members of the garden.
-Authorship is the creator ID stored on the draft, so the picker still groups a
-creator's drafts by that ID when their label is unavailable; when the labels
-request fails, the picker says the names could not be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
+filter by another creator or show everyone. Each creator shows by their account
+email, from `list_garden_draft_creators`, which answers only for members of the
+garden and lists only its current members: a draft by someone who has left shows
+**Former member**. Authorship is the creator ID stored on the draft, so the
+picker still groups a creator's drafts by that ID when their label is
+unavailable; when the labels request fails, the picker says the names could not
+be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
 recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 

@@ -127,24 +127,20 @@ test('the plants of a transplant not grown in the seedbed are bought', () => {
   assert.deepEqual(transplantSourceCounts(batch, 3, 3), { home: 3, purchased: 0 });
 });
 
-test(
-  'a draft loaded or saved alone keeps what the draft list knew of its creator',
-  { todo: 'red: former member (Stage 4)' },
-  () => {
-    const saved = { id: 'a', gardenId: 'g', title: 'Spring', version: 3, createdBy: 'editor-b' };
-    const listed = { ...saved, version: 2 };
-    assert.deepEqual(withListedCreator(saved, { ...listed, creatorLabel: 'b@example.test' }), {
-      ...saved,
-      creatorLabel: 'b@example.test',
-    });
-    assert.deepEqual(withListedCreator(saved, { ...listed, creatorLabelMissing: true }), {
-      ...saved,
-      creatorLabelMissing: true,
-    });
-    assert.deepEqual(withListedCreator(saved, { ...listed, creatorLeft: true }), { ...saved, creatorLeft: true });
-    assert.deepEqual(withListedCreator(saved, undefined), saved);
-  },
-);
+test('a draft loaded or saved alone keeps what the draft list knew of its creator', () => {
+  const saved = { id: 'a', gardenId: 'g', title: 'Spring', version: 3, createdBy: 'editor-b' };
+  const listed = { ...saved, version: 2 };
+  assert.deepEqual(withListedCreator(saved, { ...listed, creatorLabel: 'b@example.test' }), {
+    ...saved,
+    creatorLabel: 'b@example.test',
+  });
+  assert.deepEqual(withListedCreator(saved, { ...listed, creatorLabelMissing: true }), {
+    ...saved,
+    creatorLabelMissing: true,
+  });
+  assert.deepEqual(withListedCreator(saved, { ...listed, creatorLeft: true }), { ...saved, creatorLeft: true });
+  assert.deepEqual(withListedCreator(saved, undefined), saved);
+});
 
 test('a garden with no composters is the same as one with an empty list of them', () => {
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] };

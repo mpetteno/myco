@@ -57,7 +57,7 @@ export const italianGuide = {
       summary:
         'Una bozza con nome è una disposizione modificabile dell’orto. Usala per provare diversi impianti. Stato attuale mostra ciò che hai registrato.',
       details: [
-        'Apri Bozze, scegli una bozza e seleziona Vai alla bozza. Il filtro Autore mostra inizialmente le tue bozze. Seleziona un altro autore o Tutti per trovare quelle condivise.',
+        'Apri Bozze, scegli una bozza e seleziona Vai alla bozza. Il filtro Autore mostra inizialmente le tue bozze. Seleziona un altro autore o Tutti per trovare quelle condivise. Gli autori compaiono con l’email del loro account; chi ha lasciato l’orto compare come Ex membro.',
         'Nuova bozza parte dallo stato registrato di oggi o da un orto vuoto. Scegli Nuova bozza da questa versione mentre esamini una disposizione specifica, oppure Duplica bozza per copiare quella attiva.',
         'Seleziona il nome della bozza attiva per tornare all’elenco. Puoi rinominarla o eliminarla, vedere le attività collegate o registrarla senza pianificazione.',
         'Dopo aver registrato almeno un lavoro e concluso le attività in sospeso, scegli Chiudi bozza. Usa Riapri bozza in Bozze chiuse per riprendere il lavoro.',

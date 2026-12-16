@@ -4,7 +4,7 @@
  * plan asked for before a draft was chosen opens once one is.
  */
 
-import { documentOf, latestRecorded } from '@/domain/activities/gardenTimeline';
+import { documentOf, latestRecorded, withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { dayKey } from '@/domain/records/gardenHistory';
@@ -89,9 +89,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
     guarded(async () => {
       const value = await loadDraft(id);
       if (value.closedAt) {
-        setDrafts((previous) =>
-          previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
-        );
+        setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
         throw storageError('workspace.draftReopenRequired');
       }
       if (
@@ -121,7 +119,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
         setBedToOpen(undefined);
       }
       setDrafts((previous) =>
-        previous.map((item) => (item.id === updated.id ? { ...updated, creatorLabel: item.creatorLabel } : item)),
+        previous.map((item) => (item.id === updated.id ? withListedCreator(updated, item) : item)),
       );
       void refresh({ updateInspection: false });
     });

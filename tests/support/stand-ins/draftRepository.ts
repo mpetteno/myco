@@ -48,6 +48,7 @@ export const saveDraft: typeof Real.saveDraft = async (
     title,
     createdBy: previous ? previous.createdBy : 'owner-a',
     creatorLabel: previous?.creatorLabel,
+    creatorLeft: previous?.creatorLeft,
     createdAt: previous?.createdAt ?? '2026-11-24T12:00:00Z',
     document: clone(document),
     version: (version ?? 0) + 1,

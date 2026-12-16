@@ -4,7 +4,7 @@
  * same dialog again is recognised as the same request.
  */
 
-import { documentOf } from '@/domain/activities/gardenTimeline';
+import { documentOf, withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -67,9 +67,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
     );
     ws.setSelectedDraft(value);
     setDraft((previous) => previous && { ...previous, title: value.title });
-    setDrafts((previous) =>
-      previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
-    );
+    setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
     ws.editor.current?.adopt?.({ ...current, version: value.version });
   }
 

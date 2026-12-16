@@ -238,36 +238,32 @@ test('the creator labels are asked for beside the draft pages, and a failed labe
   assert.equal(drafts[0].creatorLeft, undefined, 'with no labels, nobody is known to have left');
 });
 
-test(
-  'a draft whose creator is not among the listed creators is marked as by someone who left',
-  { todo: 'red: former member (Stage 4)' },
-  async () => {
-    const draftRow = {
-      garden_id: 'garden-a',
-      title: 'Spring',
-      version: 1,
-      created_at: '2026-03-01',
-      updated_at: '2026-03-01',
-      closed_at: null,
-    };
-    fakeSupabase(({ url }) =>
-      url.pathname.endsWith('list_garden_draft_creators')
-        ? {
-            data: [
-              functionRow('list_garden_draft_creators', { user_id: 'owner-a', display_label: 'owner@example.test' }),
-            ],
-          }
-        : {
-            data: [
-              { ...draftRow, id: 'draft-a', created_by: 'owner-a' },
-              { ...draftRow, id: 'draft-b', created_by: 'editor-b' },
-            ],
-          },
-    );
-    const [own, left] = await repository.listDrafts('garden-a');
-    assert.equal(own.creatorLabel, 'owner@example.test');
-    assert.equal(own.creatorLeft, undefined);
-    assert.equal(left.creatorLabel, undefined);
-    assert.equal(left.creatorLeft, true);
-  },
-);
+test('a draft whose creator is not among the listed creators is marked as by someone who left', async () => {
+  const draftRow = {
+    garden_id: 'garden-a',
+    title: 'Spring',
+    version: 1,
+    created_at: '2026-03-01',
+    updated_at: '2026-03-01',
+    closed_at: null,
+  };
+  fakeSupabase(({ url }) =>
+    url.pathname.endsWith('list_garden_draft_creators')
+      ? {
+          data: [
+            functionRow('list_garden_draft_creators', { user_id: 'owner-a', display_label: 'owner@example.test' }),
+          ],
+        }
+      : {
+          data: [
+            { ...draftRow, id: 'draft-a', created_by: 'owner-a' },
+            { ...draftRow, id: 'draft-b', created_by: 'editor-b' },
+          ],
+        },
+  );
+  const [own, left] = await repository.listDrafts('garden-a');
+  assert.equal(own.creatorLabel, 'owner@example.test');
+  assert.equal(own.creatorLeft, undefined);
+  assert.equal(left.creatorLabel, undefined);
+  assert.equal(left.creatorLeft, true);
+});

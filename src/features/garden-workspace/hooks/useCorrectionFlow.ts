@@ -4,6 +4,7 @@
  * or the open draft again. Signing out asks first too.
  */
 
+import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import { loadDraft } from '@/features/actual-state/api/draftRepository';
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
@@ -99,7 +100,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
         ws.setBedToOpen(undefined);
         ws.setChooserOpen(true);
         ws.setDrafts((previous) =>
-          previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
+          previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)),
         );
         ws.setError(t('workspace.draftReopenRequired'));
       });

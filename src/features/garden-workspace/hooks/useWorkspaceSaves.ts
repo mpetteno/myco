@@ -4,7 +4,7 @@
  * record saved while its day is still inspected is shown at once.
  */
 
-import { documentOf } from '@/domain/activities/gardenTimeline';
+import { documentOf, withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
@@ -139,9 +139,7 @@ export function useWorkspaceSaves(
     );
     forgetToken(key);
     ws.setSelectedDraft(value);
-    ws.setDrafts((previous) =>
-      previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
-    );
+    ws.setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
     return { ...current, ...value.document, version: value.version };
   };
 

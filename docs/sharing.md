@@ -19,11 +19,15 @@ membership, deletes the garden and manages
 [calendar sync](activities.md#calendar-sync); an editor's Garden settings do not
 offer Rename garden or Garden location.
 
+Members see each other's account emails: the draft picker names each draft's
+creator by email, never by a name set in their profile, which anyone could make
+look like someone else's.
+
 An editor leaves a shared garden with **Garden settings → Leave garden**, after
 a confirmation. The open draft is saved first, then the garden leaves their list
-and the garden list opens. The drafts they made stay in the garden, and the owner
-can share it with them again. The owner has no Leave garden: they delete the
-garden instead.
+and the garden list opens. The drafts they made stay in the garden, listed under
+**Former member**, and the owner can share it with them again. The owner has no
+Leave garden: they delete the garden instead.
 
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
 The picker refreshes on opening and has a **Refresh gardens** action. The initial
