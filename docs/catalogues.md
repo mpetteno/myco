@@ -250,8 +250,6 @@ erDiagram
   plant_cultivars o|--o{ plant_calendar_entries : overrides
   plant_calendar_entries ||--o{ calendar_windows : contains
   mulch_categories ||--o{ mulch_types : groups
-  crops o|--o{ mulch_types : living_crop
-  plant_cultivars o|--o{ mulch_types : living_cultivar
 ```
 
 The tables in the diagram have UUID identities, revisions and timestamps, column
@@ -362,7 +360,7 @@ activity does not apply; it is not converted to missing guidance.
 
 ## Remove catalogue entries
 
-Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving an entry someone removed says so, apart from one that changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_crop`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
+Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving through the crop editor, a seed mixture or the translations says when someone removed the entry, apart from one that changed; a save written straight to its table, such as a family or a mulch material, reports a removed entry as changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_crop`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
 
 Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 
