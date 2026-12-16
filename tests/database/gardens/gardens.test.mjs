@@ -42,6 +42,19 @@ const saveDraft = (gardenId, beds, dimensions = { widthCm: 500, lengthCm: 300 })
     { name: 'Kitchen garden', dimensions, beds },
   ]);
 
+test(
+  'a garden created without naming its owner belongs to the person who created it',
+  { todo: 'red: functions return what callers need (Stage 4)' },
+  async () => {
+    await db.as(owner);
+    const created = await db.query(
+      'insert into public.gardens(name,width_cm,length_cm,location) values ($1,500,300,$2) returning owner_id',
+      ['Mine', location],
+    );
+    assert.equal(created.rows[0].owner_id, owner);
+  },
+);
+
 test('supports multiple independent named gardens per owner', async () => {
   await db.as(owner);
   const first = (await insert(owner)).rows[0];
