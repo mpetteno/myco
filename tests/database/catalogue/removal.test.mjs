@@ -488,3 +488,66 @@ test('unexpected crop dependencies roll back guidance cleanup', async () => {
     await db.close();
   }
 });
+
+test(
+  'an entry removed already: removing it again succeeds quietly, and saving it says it was removed',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  async () => {
+    const { db, crop, cultivar, material, entry } = await setup();
+    try {
+      const calendar = (await db.query('select version from public.plant_calendar_entries where id=$1', [entry]))
+        .rows[0];
+      const components = JSON.stringify([{ plant_type_id: crop.id, cultivar_id: null, weight_percent: 100 }]);
+      const details = '{"name":"Spring","notes":""}';
+      await db.as(admin);
+      const mixtureId = (
+        await db.query('select public.save_seed_mixture(null,null,$1,$2) as id', [details, components])
+      ).rows[0].id;
+      const mixture = (await db.query('select * from public.seed_mixtures where id=$1', [mixtureId])).rows[0];
+      for (const [name, row] of [
+        ['delete_mulch_type', material],
+        ['delete_cultivar', cultivar],
+        ['delete_seed_mixture', mixture],
+      ]) {
+        await db.query(`select public.${name}($1,$2)`, [row.id, row.version]);
+        await db.query(`select public.${name}($1,$2)`, [row.id, row.version]);
+      }
+      const plantType = (await db.query('select version from public.plant_types where id=$1', [crop.id])).rows[0];
+      await rejectsWith(
+        db.query("select public.save_crop($1,$2,$3,$4,'{}','[]')", [
+          crop.id,
+          cultivar.id,
+          cultivar.version,
+          plantType.version,
+        ]),
+        'P0002',
+      );
+      await rejectsWith(
+        db.query("select public.save_crop($1,null,$2,$2,'{}','[]')", [crypto.randomUUID(), plantType.version]),
+        'P0002',
+      );
+      await rejectsWith(
+        db.query('select public.save_seed_mixture($1,$2,$3,$4)', [mixture.id, mixture.version, details, components]),
+        'P0002',
+      );
+      await rejectsWith(
+        db.query(`select public.save_catalogue_translations('mulch_types',$1,$2,'[{"locale":"it"}]')`, [
+          material.id,
+          material.version,
+        ]),
+        'P0002',
+      );
+      await db.as(null);
+      await rejectsWith(
+        db.query(`select private.save_calendar_entry($1,$2,$3,'[]')`, [
+          entry,
+          calendar.version,
+          { plant_type_id: crop.id, cultivar_id: null, activity: 'harvest', planting_method: 'plant', notes: '' },
+        ]),
+        'P0002',
+      );
+    } finally {
+      await db.close();
+    }
+  },
+);

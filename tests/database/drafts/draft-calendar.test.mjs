@@ -388,6 +388,16 @@ const setClosed = async (draft, closed) =>
     closed,
   ]);
 
+test(
+  'a draft or an activity that is gone answers P0002',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  async () => {
+    const missing = { id: crypto.randomUUID(), version: 1 };
+    await rejectsWith(review(missing), 'P0002');
+    await rejectsWith(revise(missing), 'P0002');
+  },
+);
+
 test('an activity’s copy of the draft is checked when it is stored, not when the activity is revised or cancelled', async () => {
   const draft = await save(crypto.randomUUID()),
     task = await plan(draft);

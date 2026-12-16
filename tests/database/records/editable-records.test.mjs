@@ -413,6 +413,18 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   await rejectsWith(remove(first, 1, request, garden), '42501');
 });
 
+test(
+  'deleting a record that is gone or already deleted succeeds quietly',
+  { todo: 'red: each error code means one thing (Stage 4)' },
+  async () => {
+    await remove(firstId, 1);
+    await remove(firstId, 2);
+    await remove(firstId, 1);
+    await remove(crypto.randomUUID(), 1);
+    assert.ok((await record(firstId)).deleted_at);
+  },
+);
+
 // Two days ahead, so it is after today in every time zone.
 const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 
