@@ -136,6 +136,30 @@ test('independent drafts have optimistic versions, payload-aware retries, valida
   assert.equal((await row('select version from public.gardens where id=$1', [garden])).version, 1);
 });
 
+test(
+  'draft creators are listed by account email even with a profile name, and a member who left is not listed',
+  { todo: 'red: creators listed by email (Stage 4)' },
+  async () => {
+    await db.as();
+    await db.query(`update auth.users set raw_user_meta_data='{"display_name":"owner@example.test"}' where id=$1`, [
+      editor,
+    ]);
+    await user(owner);
+    await save(crypto.randomUUID());
+    await user(editor);
+    await save(crypto.randomUUID());
+    const creators = async () =>
+      (await db.query('select * from public.list_garden_draft_creators($1) order by display_label', [garden])).rows;
+    assert.deepEqual(await creators(), [
+      { user_id: editor, display_label: 'editor@example.test' },
+      { user_id: owner, display_label: 'owner@example.test' },
+    ]);
+    await db.query('select public.leave_garden($1)', [garden]);
+    await user(owner);
+    assert.deepEqual(await creators(), [{ user_id: owner, display_label: 'owner@example.test' }]);
+  },
+);
+
 test('scheduling freezes the draft; later changes and deletion of the draft cannot change completion', async () => {
   const draft = await save(crypto.randomUUID()),
     request = crypto.randomUUID(),

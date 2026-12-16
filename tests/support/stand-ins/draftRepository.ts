@@ -1,9 +1,11 @@
 /*
  * The stand-in for draftRepository in the UI tests: drafts live in the fixture's `drafts`. A save
  * made against an older version, or closing a draft whose activities are not all done, is refused
- * as the database refuses it, through the app's own timeline error.
+ * as the database refuses it, through the app's own timeline error. As in the database, what is
+ * known of a draft's creator comes only with the list: a draft loaded or saved alone has none of it.
  */
 
+import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type * as Real from '@/features/actual-state/api/draftRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
@@ -14,13 +16,20 @@ export const listDrafts: typeof Real.listDrafts = async () => {
   await passGate(fixture().draftListLoad, timelineError);
   const drafts = clone(fixture().drafts ?? []);
   if (!fixture().draftLabelsMissing) return drafts;
-  return drafts.map((draft) => ({ ...draft, creatorLabel: undefined, creatorLabelMissing: true }));
+  return drafts.map((draft) => ({ ...alone(draft), creatorLabelMissing: true }));
 };
+
+// A draft without the creator fields only the list carries.
+function alone<T extends GardenDraftSummary>(draft: T): T {
+  const copy: Record<string, unknown> = clone(draft);
+  for (const key of ['creatorLabel', 'creatorLabelMissing', 'creatorLeft']) delete copy[key];
+  return copy as T;
+}
 
 export const loadDraft: typeof Real.loadDraft = async (id) => {
   const draft = fixture().drafts?.find((value) => value.id === id);
   if (!draft) throw timelineError(refusal(errorCodes.notAllowed));
-  return clone(draft);
+  return alone(draft);
 };
 
 export const saveDraft: typeof Real.saveDraft = async (
@@ -45,7 +54,7 @@ export const saveDraft: typeof Real.saveDraft = async (
     updatedAt: '2026-11-24',
   };
   data.drafts = [...(data.drafts ?? []).filter((value) => value.id !== id), saved];
-  return clone(saved);
+  return alone(saved);
 };
 
 export const removeDraft: typeof Real.removeDraft = async (current) => {
@@ -65,7 +74,7 @@ export const setDraftClosed: typeof Real.setDraftClosed = async (current, closed
   )
     throw timelineError(refusal(errorCodes.draftHasOpenActivities));
   draft.closedAt = closed ? new Date().toISOString() : undefined;
-  return clone(draft);
+  return alone(draft);
 };
 
 standsInFor<typeof Real>({ listDrafts, loadDraft, saveDraft, removeDraft, setDraftClosed });
