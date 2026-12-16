@@ -163,9 +163,7 @@ async function fill(id) {
     'A note',
     'observation',
   ]);
-  await db.query("select public.manage_garden_calendar_subscription($1,'save',null,array['planned'],array['care'])", [
-    id,
-  ]);
+  await db.query("select public.save_garden_calendar_subscription($1,null,array['planned'],array['care'])", [id]);
 }
 
 // Two filled gardens of the owner, one to delete and one to keep; each test gets its own copy.

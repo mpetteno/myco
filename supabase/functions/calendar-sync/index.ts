@@ -5,7 +5,7 @@
  * the signature and reads the feed as service role. See docs/deployment.md, "Calendar sync".
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { serializeCalendar } from './ical.ts';
 import { importCalendarSigningKey, signCalendarToken, verifyCalendarToken } from './token.ts';
@@ -46,6 +46,42 @@ const supabaseAdmin = supabaseUrl && serviceKey ? createClient(supabaseUrl, serv
 const unavailable = () => new Response(null, { status: 503, headers: responseHeaders });
 const notFound = () => new Response(null, { status: 404, headers: responseHeaders });
 
+type ManageBody = {
+  gardenId: string;
+  action: string;
+  expectedFeedId?: string;
+  statuses?: string[];
+  activityTypes?: string[];
+};
+
+// The database function for each action the app sends; undefined for an action it does not know.
+function subscriptionCall(supabase: SupabaseClient, body: ManageBody) {
+  const expected = body.expectedFeedId ?? null;
+  switch (body.action) {
+    case 'load':
+      return supabase.rpc('load_garden_calendar_subscription', { p_garden_id: body.gardenId });
+    case 'save':
+      return supabase.rpc('save_garden_calendar_subscription', {
+        p_garden_id: body.gardenId,
+        p_expected_feed_id: expected,
+        p_statuses: body.statuses ?? null,
+        p_activity_types: body.activityTypes ?? null,
+      });
+    case 'reset':
+      return supabase.rpc('reset_garden_calendar_subscription', {
+        p_garden_id: body.gardenId,
+        p_expected_feed_id: expected,
+      });
+    case 'disable':
+      return supabase.rpc('delete_garden_calendar_subscription', {
+        p_garden_id: body.gardenId,
+        p_expected_feed_id: expected,
+      });
+    default:
+      return undefined;
+  }
+}
+
 async function manage(request: Request) {
   if (!signingKey || !supabaseUrl || !publishableKey) return unavailable();
   const authorization = request.headers.get('Authorization');
@@ -57,27 +93,16 @@ async function manage(request: Request) {
   });
 
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.gardenId !== 'string' || typeof body.action !== 'string') {
-    return new Response(null, { status: 400, headers: responseHeaders });
-  }
-  const {
-    data: subscription,
-    error,
-    status: rpcStatus,
-  } = await supabase.rpc('manage_garden_calendar_subscription', {
-    p_garden_id: body.gardenId,
-    p_action: body.action,
-    p_expected_id: body.expectedId ?? null,
-    p_statuses: body.statuses ?? null,
-    p_activity_types: body.activityTypes ?? null,
-  });
+  const call = body && typeof body.gardenId === 'string' ? subscriptionCall(supabase, body) : undefined;
+  if (!call) return new Response(null, { status: 400, headers: responseHeaders });
+  const { data: subscription, error, status: rpcStatus } = await call;
   if (error) {
     const statuses: Record<string, number> = { '22023': 400, '22P02': 400, '42501': 403, '40001': 409 };
     const status = rpcStatus === 401 || rpcStatus === 403 ? rpcStatus : statuses[error.code];
     return status ? new Response(null, { status, headers: responseHeaders }) : unavailable();
   }
   if (!subscription) return Response.json(null, { headers: responseHeaders });
-  const token = await signCalendarToken(await signingKey, subscription.id);
+  const token = await signCalendarToken(await signingKey, subscription.feedId);
   return Response.json({ ...subscription, token }, { headers: responseHeaders });
 }
 
@@ -87,10 +112,10 @@ async function feed(request: Request) {
   const path = new URL(request.url).pathname;
   const match = /\/calendar-sync\/([^/]+)\.ics$/.exec(path);
   if (!match) return notFound();
-  const id = await verifyCalendarToken(await signingKey, match[1]);
-  if (!id) return notFound();
+  const feedId = await verifyCalendarToken(await signingKey, match[1]);
+  if (!feedId) return notFound();
 
-  const { data, error } = await supabaseAdmin.rpc('read_garden_calendar_subscription', { p_subscription_id: id });
+  const { data, error } = await supabaseAdmin.rpc('read_garden_calendar_feed', { p_feed_id: feedId });
   if (error) return unavailable();
   if (!data) return notFound();
 

@@ -65,7 +65,7 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
       const result = await subscriptionRequest(
         gardenId,
         action,
-        subscription?.id,
+        subscription?.feedId,
         action === 'save' ? { statuses: filters.statuses, activityTypes: filters.activityTypes } : undefined,
       );
       setSubscription(result);

@@ -301,18 +301,17 @@ test('completing work that changes a bed records it once, for members only, with
 });
 
 test('calendar subscriptions are owner-managed and follow activity and record changes', async () => {
-  const manage = async (action, expectedId = null, statuses = null, types = null) =>
-    (
-      await db.query('select public.manage_garden_calendar_subscription($1,$2,$3,$4,$5) as data', [
-        garden,
-        action,
-        expectedId,
-        statuses,
-        types,
-      ])
-    ).rows[0].data;
-  const read = async (id) =>
-    (await db.query('select public.read_garden_calendar_subscription($1) as data', [id])).rows[0].data;
+  const manage = async (action, expectedFeedId = null, statuses = null, types = null) => {
+    const [call, values] = {
+      load: ['load_garden_calendar_subscription($1)', [garden]],
+      save: ['save_garden_calendar_subscription($1,$2,$3,$4)', [garden, expectedFeedId, statuses, types]],
+      reset: ['reset_garden_calendar_subscription($1,$2)', [garden, expectedFeedId]],
+      disable: ['delete_garden_calendar_subscription($1,$2)', [garden, expectedFeedId]],
+    }[action];
+    return (await db.query(`select public.${call} as data`, values)).rows[0].data;
+  };
+  const read = async (feedId) =>
+    (await db.query('select public.read_garden_calendar_feed($1) as data', [feedId])).rows[0].data;
   async function feed(id) {
     await db.as(null, 'service_role');
     try {
@@ -335,9 +334,9 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   await rejectsWith(manage('save', null, ['planned'], ['moon']), '22023');
   const subscription = await manage('save', null, ['planned'], ['planting']);
   assert.deepEqual(await manage('load'), subscription);
-  await rejectsWith(read(subscription.id), '42501');
+  await rejectsWith(read(subscription.feedId), '42501');
   await rejectsWith(db.query('select * from public.garden_calendar_subscriptions'), '42501');
-  assert.deepEqual(await feed(subscription.id), { name: 'Garden', events: [] });
+  assert.deepEqual(await feed(subscription.feedId), { name: 'Garden', events: [] });
 
   await user(outsider);
   await schedule({ type: 'planting', title: 'Another garden', date: '2026-11-25' }, otherDraft);
@@ -351,24 +350,24 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   await revise(await schedule({ ...planting, title: 'Cancelled planting' }, replanted), { cancel: true });
   const task = await schedule(planting, replanted);
   const uid = 'task-' + task.id;
-  const event = (await feed(subscription.id)).events[0];
+  const event = (await feed(subscription.feedId)).events[0];
   assert.deepEqual(Object.keys(event).sort(), ['day', 'id', 'title', 'updated_at']);
   assert.deepEqual([event.id, event.day, event.title], [uid, '2026-11-24', 'Plant herbs']);
 
   const rescheduled = await revise(task, { date: '2026-11-26', title: 'Plant new herbs' });
   await rejectsWith(schedule(planting, replanted), 'P4513');
   assert.deepEqual(
-    (await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
+    (await feed(subscription.feedId)).events.map(({ id, day, title }) => [id, day, title]),
     [[uid, '2026-11-26', 'Plant new herbs']],
   );
 
   const completed = await complete(rescheduled, { date: '2026-11-27' });
   assert.ok(completed.completion_record_id);
-  assert.deepEqual((await feed(subscription.id)).events, []);
-  const updated = await manage('save', subscription.id, ['planned', 'completed'], ['planting']);
-  assert.equal(updated.id, subscription.id);
+  assert.deepEqual((await feed(subscription.feedId)).events, []);
+  const updated = await manage('save', subscription.feedId, ['planned', 'completed'], ['planting']);
+  assert.equal(updated.feedId, subscription.feedId);
   assert.deepEqual(
-    (await feed(subscription.id)).events.map(({ id, day }) => [id, day]),
+    (await feed(subscription.feedId)).events.map(({ id, day }) => [id, day]),
     [[uid, '2026-11-27']],
   );
 
@@ -387,7 +386,7 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
     'bed-a',
   ]);
   assert.deepEqual(
-    (await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
+    (await feed(subscription.feedId)).events.map(({ id, day, title }) => [id, day, title]),
     [[uid, '2026-11-28', 'Corrected planting']],
   );
   assert.deepEqual(await row('select * from public.garden_activities where id=$1', [completed.id]), completed);
@@ -397,15 +396,15 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
     corrected.version,
     crypto.randomUUID(),
   ]);
-  assert.deepEqual((await feed(subscription.id)).events, []);
+  assert.deepEqual((await feed(subscription.feedId)).events, []);
 
-  const reset = await manage('reset', subscription.id);
-  assert.notEqual(reset.id, subscription.id);
+  const reset = await manage('reset', subscription.feedId);
+  assert.notEqual(reset.feedId, subscription.feedId);
   assert.deepEqual(reset.activityTypes, ['planting']);
-  assert.equal(await feed(subscription.id), null);
-  await rejectsWith(manage('disable', subscription.id), '40001');
-  await manage('disable', reset.id);
-  assert.equal(await feed(reset.id), null);
+  assert.equal(await feed(subscription.feedId), null);
+  await rejectsWith(manage('disable', subscription.feedId), '40001');
+  await manage('disable', reset.feedId);
+  assert.equal(await feed(reset.feedId), null);
 });
 
 test('revoked editors lose access and garden deletion removes activities and the calendar subscription', async () => {
@@ -421,18 +420,14 @@ test('revoked editors lose access and garden deletion removes activities and the
   assert.equal(await count('garden_activities'), 0);
   assert.equal(await count('garden_record_summaries'), 0);
   await user(owner);
-  const { id: subscriptionId } = (
-    await db.query(
-      "select public.manage_garden_calendar_subscription($1,'save',null,array['planned'],array['care']) as data",
-      [garden],
-    )
+  const { feedId } = (
+    await db.query("select public.save_garden_calendar_subscription($1,null,array['planned'],array['care']) as data", [
+      garden,
+    ])
   ).rows[0].data;
   await db.query('select public.delete_garden($1,1)', [garden]);
   await db.as(null, 'service_role');
-  assert.equal(
-    (await db.query('select public.read_garden_calendar_subscription($1) as data', [subscriptionId])).rows[0].data,
-    null,
-  );
+  assert.equal((await db.query('select public.read_garden_calendar_feed($1) as data', [feedId])).rows[0].data, null);
   await db.as(null);
   for (const table of [
     'garden_activities',

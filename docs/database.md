@@ -157,7 +157,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
 | Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
-| Calendar feed | `manage_garden_calendar_subscription`, `read_garden_calendar_subscription` (service role) |
+| Calendar feed | `load_garden_calendar_subscription`, `save_garden_calendar_subscription`, `reset_garden_calendar_subscription`, `delete_garden_calendar_subscription`, `read_garden_calendar_feed` (service role) |
 | Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `delete_cultivar`, `delete_plant_type`, `delete_plant_family`, `delete_seed_mixture`, `delete_mulch_type`, `delete_mulch_category`, `delete_product_category`, `stage_catalogue_photo` |
 | Catalogue transfer | `export_catalogue`, `import_catalogue`, `catalogue_import_enabled` |
 | Photo cleanup | `claim_expired_photos`, `finish_photo_cleanup` (service role) |

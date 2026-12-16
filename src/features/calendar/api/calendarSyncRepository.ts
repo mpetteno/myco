@@ -1,7 +1,7 @@
 /*
  * The owner's calendar subscription for a garden, read and changed through the calendar-sync
- * Edge Function, and the address of the feed that calendar apps fetch. A change passes the id of
- * the subscription on screen, and is refused once another has replaced it. A refusal is thrown
+ * Edge Function, and the address of the feed that calendar apps fetch. A change passes the feed id
+ * on screen, and is refused once another has replaced it. A refusal is thrown
  * as the function returns it. See docs/activities.md, "Calendar sync".
  */
 
@@ -9,18 +9,18 @@ import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 export type Filters = { statuses: readonly CalendarStatus[]; activityTypes: readonly ActivityType[] };
-export type Subscription = Filters & { id: string; token: string };
+export type Subscription = Filters & { feedId: string; token: string };
 export type Action = 'load' | 'save' | 'reset' | 'disable';
 
 /** The calendar-sync Edge Function manages the owner's subscription for a garden. */
 export async function subscriptionRequest(
   gardenId: string,
   action: Action,
-  expectedId?: string,
+  expectedFeedId?: string,
   filters?: Filters,
 ): Promise<Subscription | null> {
   const { data, error } = await getSupabaseClient().functions.invoke<Subscription>('calendar-sync', {
-    body: { gardenId, action, expectedId, ...filters },
+    body: { gardenId, action, expectedFeedId, ...filters },
   });
   if (error) throw error;
   return data;

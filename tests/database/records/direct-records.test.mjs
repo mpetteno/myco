@@ -162,12 +162,12 @@ test('composter moves stay in layout history and out of subscribed activities', 
   assert.equal(edited.notes, notes);
   assert.equal(edited.scene.composters[0].xCm, 300);
   const { subscription } = await one(
-    "select public.manage_garden_calendar_subscription($1,'save',null,array['completed'],array['other']) as subscription",
+    "select public.save_garden_calendar_subscription($1,null,array['completed'],array['other']) as subscription",
     [garden],
   );
   await asService();
   try {
-    const { feed } = await one('select public.read_garden_calendar_subscription($1) as feed', [subscription.id]);
+    const { feed } = await one('select public.read_garden_calendar_feed($1) as feed', [subscription.feedId]);
     assert.ok(feed.events.some((event) => event.id === 'event-' + added.id));
     assert.ok(feed.events.some((event) => event.id === 'event-' + edited.id));
     assert.ok(feed.events.every((event) => event.id !== 'event-' + moved.id));

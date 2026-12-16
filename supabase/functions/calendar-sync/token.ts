@@ -1,6 +1,6 @@
 /*
- * The secret part of a feed address: the subscription id, a dot, and the HMAC-SHA-256 of
- * 'myco-calendar-v1:' + id in hex, made with the project's signing key. A token that does not
+ * The secret part of a feed address: the feed id, a dot, and the HMAC-SHA-256 of
+ * 'myco-calendar-v1:' + feed id in hex, made with the project's signing key. A token that does not
  * verify yields null. A new key makes every link already given out invalid.
  * See docs/deployment.md, "Calendar sync".
  */

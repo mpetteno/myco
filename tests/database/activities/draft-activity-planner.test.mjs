@@ -394,12 +394,12 @@ test('one draft produces independent area activities and each completion applies
   assert.equal(logged.status, 'completed');
   assert.equal(logged.completion_record_id, null);
   const { subscription } = await one(
-    "select public.manage_garden_calendar_subscription($1,'save',null,array['completed'],array['care','other']) as subscription",
+    "select public.save_garden_calendar_subscription($1,null,array['completed'],array['care','other']) as subscription",
     [garden],
   );
   await asService();
   try {
-    const { feed } = await one('select public.read_garden_calendar_subscription($1) as feed', [subscription.id]);
+    const { feed } = await one('select public.read_garden_calendar_feed($1) as feed', [subscription.feedId]);
     assert.ok(feed.events.some((event) => event.id.startsWith('event-') && event.title === 'Recorded'));
     assert.ok(feed.events.some((event) => event.id === 'task-' + logged.id && event.day === plantingDate));
   } finally {
