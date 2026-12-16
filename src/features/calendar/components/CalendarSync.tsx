@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 import { Sheet } from '@/shared/ui/Sheet';
+import { StatusText } from '@/shared/ui/StatusText';
 
 export function CalendarSync({
   gardenId,
@@ -82,7 +83,7 @@ export function CalendarSync({
               </Button>
             </div>
           )}
-          {subscription === undefined && pending && <p role="status">{t('calendar.loading')}</p>}
+          {subscription === undefined && pending && <StatusText>{t('calendar.loading')}</StatusText>}
           {subscription !== undefined && (
             <>
               <p>{t('calendarSync.summary', { garden: gardenName })}</p>
@@ -95,7 +96,7 @@ export function CalendarSync({
                 // The sheet's own line says that a save failed.
                 onSave={() => void change('save').catch(() => undefined)}
               />
-              {notice && <p role="status">{t(notice)}</p>}
+              {notice && <StatusText>{t(notice)}</StatusText>}
               {subscription && (
                 <CalendarSyncLink
                   link={link}

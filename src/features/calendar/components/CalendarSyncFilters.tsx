@@ -2,6 +2,7 @@ import { activityTypes, activityTypeLabels, workStatusLabels, calendarStatuses }
 import type { Filters } from '@/features/calendar/api/calendarSyncRepository';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
   filters: Filters;
@@ -26,16 +27,12 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
       <fieldset disabled={locked} className="space-y-1">
         <legend className="font-semibold">{t('calendar.status')}</legend>
         {calendarStatuses.map((status) => (
-          <label key={status} className="flex min-h-9 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={filters.statuses.includes(status)}
-              onChange={() =>
-                onFiltersChange((current) => ({ ...current, statuses: toggle(current.statuses, status) }))
-              }
-            />
-            {t(workStatusLabels[status])}
-          </label>
+          <CheckboxField
+            key={status}
+            label={t(workStatusLabels[status])}
+            checked={filters.statuses.includes(status)}
+            onChange={() => onFiltersChange((current) => ({ ...current, statuses: toggle(current.statuses, status) }))}
+          />
         ))}
       </fieldset>
       <fieldset disabled={locked} className="grid grid-cols-2 gap-x-3">
@@ -53,16 +50,14 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
           {t(allTypes ? 'calendarSync.clearTypes' : 'calendarSync.selectTypes')}
         </button>
         {activityTypes.map((type) => (
-          <label key={type} className="flex min-h-9 items-center gap-2 break-words">
-            <input
-              type="checkbox"
-              checked={filters.activityTypes.includes(type)}
-              onChange={() =>
-                onFiltersChange((current) => ({ ...current, activityTypes: toggle(current.activityTypes, type) }))
-              }
-            />
-            {t(activityTypeLabels[type])}
-          </label>
+          <CheckboxField
+            key={type}
+            label={t(activityTypeLabels[type])}
+            checked={filters.activityTypes.includes(type)}
+            onChange={() =>
+              onFiltersChange((current) => ({ ...current, activityTypes: toggle(current.activityTypes, type) }))
+            }
+          />
         ))}
       </fieldset>
       <div data-phone-form-actions>
