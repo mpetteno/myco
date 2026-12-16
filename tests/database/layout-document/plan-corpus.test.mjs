@@ -44,24 +44,20 @@ async function databaseAccepts(plan, bed) {
   }
 }
 
-test(
-  'the client and the database judge the plans of the corpus alike, but for the recorded differences',
-  { todo: 'red: the database refuses the plan data the client refuses (Stage 4)' },
-  async () => {
-    const differences = {};
-    for (const { name, plan, bed } of planCorpus()) {
-      // Both sides judge the plan as it travels: JSON drops undefined fields and turns NaN into null.
-      const sent = JSON.parse(JSON.stringify(plan));
-      const [client, database] = [clientAccepts(sent, bed), await databaseAccepts(sent, bed)];
-      if (client !== database)
-        differences[name] = client
-          ? 'the client accepts, the database refuses'
-          : 'the client refuses, the database accepts';
-    }
-    if (recording) {
-      writeRecords('database', differences);
-      return;
-    }
-    assert.deepEqual(differences, readRecords('database'));
-  },
-);
+test('the client and the database judge the plans of the corpus alike, but for the recorded differences', async () => {
+  const differences = {};
+  for (const { name, plan, bed } of planCorpus()) {
+    // Both sides judge the plan as it travels: JSON drops undefined fields and turns NaN into null.
+    const sent = JSON.parse(JSON.stringify(plan));
+    const [client, database] = [clientAccepts(sent, bed), await databaseAccepts(sent, bed)];
+    if (client !== database)
+      differences[name] = client
+        ? 'the client accepts, the database refuses'
+        : 'the client refuses, the database accepts';
+  }
+  if (recording) {
+    writeRecords('database', differences);
+    return;
+  }
+  assert.deepEqual(differences, readRecords('database'));
+});

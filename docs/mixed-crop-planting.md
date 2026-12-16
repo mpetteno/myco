@@ -317,7 +317,9 @@ Never flatten mixed entries into persisted overlapping areas or change their
 stable identity.
 
 The database validates snapshots, entry uniqueness, pattern sizes, lengths,
-geometry and limits in both draft and record writes. The limit is
+geometry, planted positions and limits in both draft and record writes. A
+planted position names its row, its crop in the pattern and its column, each
+counted from 0; the crop must be one of the pattern's. The limit is
 12 areas and 20,000 candidate points per bed; pattern entries do not consume
 extra area slots. Malformed or oversized configurations are rejected without
 partial saves. Owners and shared editors have the same access and revision

@@ -102,6 +102,12 @@ begin
     value := (layer->>'depthCm')::numeric;
     if value <= 0 or value > 9007199254740991 then return false; end if;
   end if;
+  -- kg/m³ for bulk, kg/m² for sheet. A NaN arrives as null and is refused.
+  if layer ? 'weightPerUnit' then
+    if living or jsonb_typeof(layer->'weightPerUnit') is distinct from 'number' then return false; end if;
+    value := (layer->>'weightPerUnit')::numeric;
+    if value <= 0 or value > 9007199254740991 then return false; end if;
+  end if;
   return true;
 end;
 $$;
@@ -304,6 +310,16 @@ begin
       if area ? 'clearancesCm' and area->>'kind' <> 'rows' then return false; end if;
       if area->>'kind' = 'rows' then
         if area->>'purpose' <> 'crop' then return false; end if;
+        -- Planted positions: unique row:crop:column names, the crop one of the pattern's.
+        if area ? 'occupiedPlantPositions' then
+          if jsonb_typeof(area->'occupiedPlantPositions') is distinct from 'array'
+            or jsonb_array_length(area->'occupiedPlantPositions') > 20000
+            or exists (select 1 from jsonb_array_elements(area->'occupiedPlantPositions') p
+              where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,5}:[0-7]:[0-9]{1,5}$'
+                or split_part(p #>> '{}', ':', 2)::integer >= jsonb_array_length(private.pattern_entries(area)))
+            or (select count(distinct p) from jsonb_array_elements(area->'occupiedPlantPositions') p)
+              <> jsonb_array_length(area->'occupiedPlantPositions') then return false; end if;
+        end if;
         amount := private.pattern_row_candidates(area);
         if amount < 0 then return false; end if;
         candidates := candidates + amount; row_areas := row_areas + 1;

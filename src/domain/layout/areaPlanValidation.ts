@@ -21,7 +21,7 @@ import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
 import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, validPlantSnapshot } from './plantingPlan';
-import { validPlantPositionId, validateRowPattern } from './rowPattern';
+import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 // The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
 // What a plan check has accepted so far; it grows as each area passes.
@@ -50,11 +50,13 @@ function validateRow(area: PatternRowArea, t: Translator): string | null {
   const invalid = validateRowPattern(area.pattern, t);
   if (invalid) return invalid;
   const occupied = area.occupiedPlantPositions;
+  // A planted position's middle number names a crop of the pattern, counted from 0.
+  const crops = patternComponents(area.pattern).length;
   if (
     occupied !== undefined &&
     (!Array.isArray(occupied) ||
       occupied.length > MAX_PREVIEW_PLANTS ||
-      !occupied.every(validPlantPositionId) ||
+      !occupied.every((position) => validPlantPositionId(position) && Number(position.split(':')[1]) < crops) ||
       new Set(occupied).size !== occupied.length)
   )
     return t('planting.validation.invalidArea');

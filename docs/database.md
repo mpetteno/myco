@@ -185,7 +185,10 @@ describe the fields.
 
 The database accepts only `areaPlan` version 6. `private.valid_scene` and
 `private.valid_area_plans` check a document; table CHECK constraints call them,
-so no write can store an invalid one.
+so no write can store an invalid one. They refuse every plan the app refuses:
+`plan-corpus.test.mjs` runs a corpus of plans through both and records no
+disagreement. That includes a mulch layer's weight, and a rows area's planted
+positions, each a unique `row:crop:column` whose crop is one of its pattern's.
 
 A draft becomes history through **changes**. `private.scene_changes` compares
 two scenes and returns a list of changes, each with a facet (`garden`, `bed`,
