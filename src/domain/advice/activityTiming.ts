@@ -5,10 +5,9 @@
  * first range. See docs/suggestions.md, "Choosing an activity date".
  */
 
-import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import { effectiveCrop } from '@/domain/catalogue/catalogue';
-import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
-import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
+import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
+import type { CalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -55,7 +54,7 @@ export type TimingRequest = {
 };
 
 type RegionalTiming = {
-  readonly status: 'known' | 'unknown' | 'unavailable';
+  readonly status: CalendarStatus;
   readonly windows: readonly DateRange[];
 };
 
@@ -71,8 +70,6 @@ export type ActivityTiming = {
 
 type MonthSegment = { month: number; range: DateRange };
 
-type ActivityMonths = { readonly status: RegionalTiming['status']; readonly contains: (month: number) => boolean };
-
 export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
 
@@ -85,7 +82,7 @@ export function regionalGrowingWindow(
   activity: PlantingActivity,
   from: string,
 ): RegionalTiming {
-  const months = activityMonths(references, regionalCalendar(references, location)?.id, plant, activity);
+  const months = cropCalendar({ references, profileId: regionalCalendar(references, location)?.id }, plant, [activity]);
   return { status: months.status, windows: monthRanges(monthlySegments(from), months) };
 }
 
@@ -108,7 +105,7 @@ export function recommendActivityTiming(
   ];
   const segments = monthlySegments(from);
   const profile = regionalCalendar(references, location);
-  const months = unique.map((plant) => activityMonths(references, profile?.id, plant, activity));
+  const months = unique.map((plant) => cropCalendar({ references, profileId: profile?.id }, plant, [activity]));
   const crops = unique.map((crop, index) => ({
     crop,
     windows: monthRanges(segments, months[index]),
@@ -168,7 +165,7 @@ function monthlySegments(from: string) {
 }
 
 // The months the calendar allows, joined into ranges of days.
-function monthRanges(segments: readonly MonthSegment[], months: ActivityMonths): DateRange[] {
+function monthRanges(segments: readonly MonthSegment[], months: CropCalendar): DateRange[] {
   const windows: DateRange[] = [];
   for (const { month, range } of segments) if (months.contains(month)) appendRange(windows, range);
   return windows;
@@ -220,32 +217,6 @@ function appendRange(ranges: Mutable<DateRange>[], range: DateRange) {
   const last = ranges.at(-1);
   if (last && Date.parse(range.start) - Date.parse(last.end) === MILLIS_PER_DAY) last.end = range.end;
   else ranges.push({ ...range });
-}
-
-function activityMonths(
-  references: ReferenceData | null,
-  profileId: string | undefined,
-  plant: TimingPlant,
-  activity: PlantingActivity,
-): ActivityMonths {
-  const entries =
-    references && profileId
-      ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter(
-          (entry) => entry.activity === activity,
-        )
-      : [];
-  const windows =
-    references?.calendar_windows.filter((window) => entries.some((entry) => entry.id === window.calendar_entry_id)) ??
-    [];
-  return {
-    status: windowStatus(windows.length, entries.length),
-    contains: (month: number) => windows.some((window) => monthInWindow(month, window.start_month, window.end_month)),
-  };
-}
-
-function windowStatus(windows: number, entries: number): RegionalTiming['status'] {
-  if (windows) return 'known';
-  return entries ? 'unavailable' : 'unknown';
 }
 
 function rangeDays(range: DateRange) {

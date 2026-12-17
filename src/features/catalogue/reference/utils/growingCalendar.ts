@@ -7,7 +7,7 @@
 import { areaPlants } from '@/domain/advice/groundHistory';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
+import { cropCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarWindow, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -62,15 +62,21 @@ export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
       (owner) =>
         owner.name.toLocaleLowerCase(locale).includes(search) && (!filters.gardenOnly || planted.has(owner.cropId)),
     )
-    .map((owner) => ({
-      ...owner,
-      entries: effectiveCalendar(data, owner.cropId, profileId, owner.cultivarId).filter(
-        (entry) =>
-          activities.includes(entry.activity) &&
-          (!filters.activity || entry.activity === filters.activity) &&
-          (filters.annual || activeInMonth(data, entry, filters.month)),
-      ),
-    }))
+    .map((owner) => {
+      const calendar = cropCalendar(
+        { references: data, profileId },
+        { id: owner.cropId, cultivarId: owner.cultivarId },
+        activities,
+      );
+      return {
+        ...owner,
+        entries: calendar.entries.filter(
+          (entry) =>
+            (!filters.activity || entry.activity === filters.activity) &&
+            (filters.annual || calendar.contains(filters.month, entry)),
+        ),
+      };
+    })
     .filter((owner) => owner.entries.length)
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 }

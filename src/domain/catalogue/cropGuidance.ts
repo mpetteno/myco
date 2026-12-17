@@ -8,7 +8,7 @@ import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { seedbedGrowingDayKeys, seedbedSurvivalKey } from './referenceModel';
-import type { CareValues, PlantCalendarEntry, ReferenceData } from './referenceModel';
+import type { CareValues, PlantCalendarEntry, PlantDepth, ReferenceData } from './referenceModel';
 
 /** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
@@ -55,6 +55,18 @@ export function validSeedbedGrowingDays(values: Record<string, string>): boolean
 export function seedbedGrowingDays(data: ReferenceData, cropId: string, cultivarId?: string): GrowingDays | undefined {
   const guidance = effectiveGuidance(data, cropId, cultivarId);
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
+}
+
+/** A crop's planting depths: a variety's own depth replaces its crop's for the same planting method. */
+export function effectiveDepths(data: ReferenceData, cropId: string, cultivarId?: string): PlantDepth[] {
+  const depths = data.plant_depths.filter(
+    (depth) => depth.crop_id === cropId && (!depth.cultivar_id || depth.cultivar_id === cultivarId),
+  );
+  return depths.filter(
+    (depth) =>
+      depth.cultivar_id ||
+      !depths.some((other) => other.cultivar_id && other.planting_method === depth.planting_method),
+  );
 }
 
 /** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
