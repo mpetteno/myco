@@ -7,6 +7,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { SheetPanelScope } from './SheetMenuScope';
 import { useWorkspaceMenuActions } from './useWorkspaceMenuActions';
 import type { WorkspaceMenuOptions } from './useWorkspaceMenuActions';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
@@ -31,8 +32,11 @@ export function WorkspaceNav({
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const { navigation, help, goTo, openCalendar, openHelp } = useWorkspaceMenuActions({ ...options, phoneMenu }, menu);
-  const { onOpenCalendar, currentPanel } = options;
+  const { navigation, help, currentPanel, goTo, openCalendar, openHelp } = useWorkspaceMenuActions(
+    { ...options, phoneMenu },
+    menu,
+  );
+  const { onOpenCalendar } = options;
   // Account is offered to whoever is signed in and past the forced password change. To anyone
   // else, outside the workspace, the menu is there only for Help on a phone.
   const session = useSession();
@@ -114,13 +118,11 @@ export function WorkspaceNav({
         </Sheet>
       )}
       {accountOpen && accountOffered && AccountPanel && (
-        <Sheet
-          title={t('language.account')}
-          onClose={() => setAccountOpen(false)}
-          phone={{ full: true, currentPanel: 'account' }}
-        >
-          <AccountPanel beforeSignOut={navigation?.beforeSignOut} />
-        </Sheet>
+        <SheetPanelScope value="account">
+          <Sheet full title={t('language.account')} onClose={() => setAccountOpen(false)}>
+            <AccountPanel beforeSignOut={navigation?.beforeSignOut} />
+          </Sheet>
+        </SheetPanelScope>
       )}
     </>
   );

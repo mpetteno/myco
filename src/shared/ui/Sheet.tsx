@@ -1,9 +1,8 @@
 import { useContext, useEffect, useEffectEvent, useId, useRef } from 'react';
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useSheetDialog } from '@/shared/hooks/useSheetDialog';
-import type { SheetFocus } from '@/shared/hooks/useSheetDialog';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
@@ -11,7 +10,6 @@ import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { SheetMenuScope } from '@/shared/navigation/SheetMenuScope';
-import type { SheetPanel } from '@/shared/navigation/SheetMenuScope';
 import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
@@ -20,25 +18,6 @@ import { PageHeader } from './PageHeader';
 import { PageTitle } from './PageTitle';
 import { SheetHeader } from './SheetHeader';
 import { UndoToast } from './UndoToast';
-
-/** How a sheet shows on a phone. */
-export type SheetPhone = {
-  /** The sheet fills the screen and gets a page header with a back arrow. */
-  full?: boolean;
-  /** The label of that back arrow. Close unless given. */
-  backLabel?: string;
-  /** Called in place of `onClose` when a full sheet is left for another screen. */
-  onNavigateAway?: () => void;
-  /** Which entry of the menu this sheet is, so that the menu marks it as the current one. */
-  currentPanel?: SheetPanel;
-};
-
-/** The part of a sheet that scrolls. */
-export type SheetBody = {
-  ref?: Ref<HTMLDivElement>;
-  /** Controls shown above the content. */
-  tools?: ReactNode;
-};
 
 type Props = {
   title: string;
@@ -49,44 +28,56 @@ type Props = {
    * this is false. With a form with changes inside, they ask to save, discard or stay first.
    */
   dismissible?: boolean;
-  focus?: SheetFocus;
-  phone?: SheetPhone;
-  body?: SheetBody;
+  /** On a phone the sheet fills the screen as a page, with a back arrow and the workspace menu. */
+  full?: boolean;
+  /** The label of that back arrow. Close unless given. */
+  backLabel?: string;
   /**
-   * The id of the text that says what the sheet asks. With it the sheet is an alert dialog
-   * described by that text: see ConfirmSheet.
+   * The page shown, for a sheet with several. When it changes, the sheet scrolls to its top and
+   * the focus moves to its title.
    */
-  question?: string;
-};
+  page?: string;
+  /** The id of the element that gets the focus when the sheet closes. Without it, the element that had it before. */
+  returnFocusId?: string;
+} & DialogAttributes;
 
+// The dialog's own attributes that a caller may set. A question sets both: see ConfirmSheet.
+type DialogAttributes = Pick<ComponentProps<'dialog'>, 'role' | 'aria-describedby'>;
+
+/**
+ * A dialog over the screen: a panel, or on a phone a page when `full`. Controls above its content
+ * go in a `SheetTools` placed first inside it.
+ */
 export function Sheet({
   title,
   onClose,
   children,
   dismissible = true,
-  focus,
-  phone: phoneOptions = {},
-  body = {},
-  question,
+  full: fullOnPhone = false,
+  backLabel,
+  page,
+  returnFocusId,
+  role,
+  'aria-describedby': describedBy,
 }: Props) {
   const { t } = useI18n();
   const titleId = useId();
   const viewport = useVisualViewport();
   const phone = usePhoneLayout();
-  const full = phone && !!phoneOptions.full;
+  const full = phone && fullOnPhone;
   const parentScreen = useContext(ScreenNavigationScope);
   const renderMenu = useContext(SheetMenuScope);
   const scope = full
     ? {
         canLeave: dismissible && parentScreen?.canLeave !== false,
         leave: () => {
-          (phoneOptions.onNavigateAway ?? onClose)();
+          onClose();
           parentScreen?.leave();
         },
       }
     : parentScreen;
   const { back, register } = usePageBackRegistry();
-  const { dialog, heading, content } = useSheetDialog(body.ref, focus);
+  const { dialog, heading, content } = useSheetDialog(page, returnFocusId);
   // Every way of closing the sheet but a button of its own content goes through `close`.
   const { close, guarded } = useGuardedClose(dialog, onClose);
   // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
@@ -101,7 +92,7 @@ export function Sheet({
   }, [screenShown]);
   // A sheet shown as a page closes with Back, unless a detail inside it has taken Back over.
   const pageBack = back ?? {
-    label: phoneOptions.backLabel ?? t('editor.close'),
+    label: backLabel ?? t('editor.close'),
     onClick: close,
     disabled: !dismissible,
   };
@@ -114,9 +105,9 @@ export function Sheet({
     <ScreenNavigationScope value={scope}>
       <dialog
         ref={dialog}
-        role={question ? 'alertdialog' : undefined}
+        role={role}
         aria-labelledby={titleId}
-        aria-describedby={question}
+        aria-describedby={describedBy}
         style={viewportStyle}
         data-phone-overlay={overlayKind(phone, full)}
         onCancel={(event) => {
@@ -153,7 +144,7 @@ export function Sheet({
                 actions={
                   <>
                     <ThemeToggle />
-                    {renderMenu?.({ currentPanel: phoneOptions.currentPanel, disabled: !scope?.canLeave })}
+                    {renderMenu?.({ disabled: !scope?.canLeave })}
                   </>
                 }
               >
@@ -180,10 +171,7 @@ export function Sheet({
               }`}
             >
               <PageBackScope register={register}>
-                <div className={full ? 'phone-content' : 'contents'}>
-                  {body.tools && <div className="mb-4 flex flex-wrap items-center gap-2">{body.tools}</div>}
-                  {children}
-                </div>
+                <div className={full ? 'phone-content' : 'contents'}>{children}</div>
               </PageBackScope>
             </div>
           </section>

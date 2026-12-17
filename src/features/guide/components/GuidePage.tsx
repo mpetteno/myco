@@ -5,11 +5,13 @@ import { englishGuide } from '@/features/guide/utils/guideContent.en';
 import { italianGuide } from '@/features/guide/utils/guideContent.it';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SheetPanelScope } from '@/shared/navigation/SheetMenuScope';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
+import { scrollPanelTop } from '@/shared/ui/scrollPanelTop';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { GuideIndex } from './GuideIndex';
@@ -22,13 +24,10 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   const guide = locale === 'it' ? italianGuide : englishGuide;
   const title = useRef<HTMLHeadingElement>(null);
   const readingPane = useRef<HTMLDivElement>(null);
-  // On a phone the reading pane grows with its text and the sheet body around it scrolls; the search starts
-  // from the pane's parent, because the pane carries the same mark itself.
+  // On a phone the reading pane grows with its text and the sheet around it scrolls.
   function showTop() {
-    const pane = phone
-      ? readingPane.current?.parentElement?.closest('[data-phone-overlay] [data-page-scroll]')
-      : readingPane.current;
-    if (pane) pane.scrollTop = 0;
+    if (phone) scrollPanelTop(readingPane.current);
+    else if (readingPane.current) readingPane.current.scrollTop = 0;
   }
   const search = useGuideSearch(guide.topics, phone, showTop);
 
@@ -55,13 +54,11 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   );
   if (phone)
     return (
-      <Sheet
-        title={t('language.helpTitle')}
-        onClose={onBack}
-        phone={{ full: true, currentPanel: 'help', backLabel: t('guide.back') }}
-      >
-        {content}
-      </Sheet>
+      <SheetPanelScope value="help">
+        <Sheet full title={t('language.helpTitle')} backLabel={t('guide.back')} onClose={onBack}>
+          {content}
+        </Sheet>
+      </SheetPanelScope>
     );
 
   return (

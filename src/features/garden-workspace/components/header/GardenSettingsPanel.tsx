@@ -19,7 +19,6 @@ import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
-import type { SheetBody } from '@/shared/ui/Sheet';
 
 import { GardenSettingsMenu } from './GardenSettingsMenu';
 import { GardenSettingsSection } from './GardenSettingsSection';
@@ -54,7 +53,6 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
   const sheet = !!phone || phoneLayout;
   const navigation = useWorkspaceNavigation();
   const forms = useRef<HTMLDivElement>(null);
-  const body: SheetBody = { ref: forms };
 
   function close() {
     if (!pending) onClose();
@@ -113,14 +111,14 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
         title={t(sectionTitles[page])}
         onClose={close}
         dismissible={!pending}
-        phone={{
-          full: page !== 'name',
-          backLabel: t(settingsBackLabel({ phone: !!phone, resizable: !!size })),
-        }}
-        focus={{ key: page }}
-        body={body}
+        full={page !== 'name'}
+        backLabel={t(settingsBackLabel({ phone: !!phone, resizable: !!size }))}
+        page={page}
       >
-        {content}
+        {/* The forms that Back to the menu asks about. */}
+        <div ref={forms} className="contents">
+          {content}
+        </div>
       </Sheet>
     );
   return (

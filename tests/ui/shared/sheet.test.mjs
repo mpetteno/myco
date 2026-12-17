@@ -23,8 +23,6 @@ afterEach(async () => {
   window.matchMedia = nativeMatchMedia;
 });
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
 // A window as wide as a computer's, or as narrow as a phone's.
 function showOn(screen) {
   const matches = (query) => (screen === 'phone') === query.includes('max-width: 639px');
@@ -46,11 +44,7 @@ const press = (button) => act(async () => button.click());
 test('a new page of a sheet starts at its top, with the focus on its title', async () => {
   showOn('phone');
   const page = (name) =>
-    h(
-      m.Sheet,
-      { title: name, onClose() {}, phone: { full: true }, focus: { key: name } },
-      h('button', { id: 'inside' }, 'Save'),
-    );
+    h(m.Sheet, { title: name, onClose() {}, full: true, page: name }, h('button', { id: 'inside' }, 'Save'));
   await render(page('Menu'));
   const scroller = dialog().querySelector('[data-page-scroll]');
   scroller.scrollTop = 120;
@@ -78,14 +72,14 @@ test('a closed sheet gives the focus to the element it names, or back to the one
   await render(page());
   assert.equal(document.activeElement.id, 'opener');
 
-  await render(page(h(m.Sheet, { title: 'Filter', onClose() {}, focus: { returnId: 'named' } }, 'text')));
+  await render(page(h(m.Sheet, { title: 'Filter', onClose() {}, returnFocusId: 'named' }, 'text')));
   await render(page());
   assert.equal(document.activeElement.id, 'named');
 });
 
 test('a sheet that fills a phone closes with a Back that carries its label, and a panel with Close', async () => {
   let closed = 0;
-  const sheet = (phone) => h(m.Sheet, { title: 'Settings', onClose: () => closed++, phone }, 'text');
+  const sheet = (options) => h(m.Sheet, { title: 'Settings', onClose: () => closed++, ...options }, 'text');
 
   showOn('phone');
   await render(sheet({ full: true, backLabel: 'Back to garden' }));
@@ -115,7 +109,7 @@ test('a sheet that fills a phone closes with a Back that carries its label, and 
   assert.equal(closed, 4);
 });
 
-test("tools sit above a sheet's content, in a row of their own", red('no tools part'), async () => {
+test("tools sit above a sheet's content, in a row of their own", async () => {
   showOn('wide');
   await render(
     h(
@@ -131,7 +125,7 @@ test("tools sit above a sheet's content, in a row of their own", red('no tools p
   assert.equal(tool.parentElement.children.length, 1);
 });
 
-test('the menu of a sheet that fills a phone marks the entry its scope names', red('no scope'), async () => {
+test('the menu of a sheet that fills a phone marks the entry its scope names', async () => {
   showOn('phone');
   const panels = { Account: () => h('p', null, 'Your account'), Help: () => null };
   const store = signedIn(account('gardener'));
@@ -167,7 +161,7 @@ test('the menu of a sheet that fills a phone marks the entry its scope names', r
   assert.equal(labelled('Account').getAttribute('aria-current'), 'page', 'the Account sheet names itself');
 });
 
-test('scrollPanelTop shows the top of the page or the panel around an element', red('no helper'), async () => {
+test('scrollPanelTop shows the top of the page or the panel around an element', async () => {
   const inner = () => document.getElementById('inner');
   // Marked as a page that scrolls, as the guide's reading pane is on a wide screen.
   const content = h('div', { id: 'inner', 'data-page-scroll': true }, 'text');

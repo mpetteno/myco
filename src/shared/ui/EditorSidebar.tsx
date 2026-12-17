@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -7,7 +7,7 @@ import { Button } from './Button';
 import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
-import type { SheetBody } from './Sheet';
+import { SheetTools } from './SheetTools';
 
 /** Text and controls in the header of the panel. */
 export type SidebarHeader = {
@@ -42,8 +42,6 @@ type Props = {
   header?: SidebarHeader;
   close: SidebarClose;
   display?: SidebarDisplay;
-  /** The part of the panel that scrolls. */
-  bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 };
 
@@ -54,14 +52,12 @@ export function EditorSidebar({
   header: { subtitle, actions } = {},
   close: { onClose, focusTarget, disabled: closeDisabled },
   display: { desktopDefault, phoneFull, phoneBackLabel } = {},
-  bodyRef,
   children,
 }: Props) {
   const { t } = useI18n();
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
   const phone = usePhoneLayout();
-  const body: SheetBody = { ref: bodyRef, tools: actions };
   function closePanel() {
     onClose();
     document.getElementById(returnFocusId)?.focus();
@@ -69,13 +65,14 @@ export function EditorSidebar({
   if (phone && phoneFull)
     return open ? (
       <Sheet
+        full
         title={title}
-        body={body}
         dismissible={!closeDisabled}
         onClose={onClose}
-        phone={{ full: true, backLabel: phoneBackLabel ?? t('editor.hideControls') }}
-        focus={{ returnId: returnFocusId }}
+        backLabel={phoneBackLabel ?? t('editor.hideControls')}
+        returnFocusId={returnFocusId}
       >
+        {actions && <SheetTools>{actions}</SheetTools>}
         <aside id={panelId} aria-label={title} className="space-y-4 break-words">
           {subtitle && <p className={`text-sm ${subduedText}`}>{subtitle}</p>}
           {children}
@@ -101,7 +98,7 @@ export function EditorSidebar({
         </Button>
       </header>
       <div
-        ref={bodyRef}
+        data-panel-scroll
         tabIndex={0}
         role="region"
         aria-label={title}

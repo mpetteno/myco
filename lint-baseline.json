@@ -1,7 +1,7 @@
 {
   "react-budgets(max-function-lines)": 9,
   "react-budgets(max-props)": 23,
-  "react-budgets(no-object-literal-props)": 198,
-  "typescript(no-non-null-assertion)": 51,
+  "react-budgets(no-object-literal-props)": 184,
+  "typescript(no-non-null-assertion)": 49,
   "typescript(no-unsafe-type-assertion)": 74
 }

@@ -19,6 +19,7 @@ import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { scrollPanelTop } from '@/shared/ui/scrollPanelTop';
 import { formatDay, monthOf } from '@/shared/units/days';
 
 import { CalendarAgenda } from './CalendarAgenda';
@@ -45,7 +46,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const filters = useCalendarFilters();
   const { inspection, entries, events, garden, userId, bedId } = source;
   const { visible, busy, refreshing, historyReady } = status;
-  const scroll = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const hasForm = !!form;
   const today = useToday();
   const day = inspection.date;
@@ -76,7 +77,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
     [events, bedId],
   );
   useEffect(() => {
-    if (hasForm) scroll.current?.scrollTo?.(0, 0);
+    if (hasForm) scrollPanelTop(content.current);
   }, [hasForm]);
   const bedChoices = new Map(
     entries.flatMap((entry) => (entry.bedId && entry.bedName ? [[entry.bedId, entry.bedName] as const] : [])),
@@ -104,7 +105,6 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
       open
       id={calendarPanelId}
       title={t('timeline.calendar')}
-      bodyRef={scroll}
       display={{ phoneFull: true }}
       close={{ focusTarget: calendarButtonId, onClose: panel.onClose }}
       header={{
@@ -117,44 +117,47 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
         ),
       }}
     >
-      {form ?? (
-        <>
-          <CalendarVersionCard
-            inspection={inspection}
-            title={selectionTitle}
-            history={{ first: firstActivity, start: historyStart }}
-            status={status}
-            navigation={navigation}
-          />
-          <CalendarDaySection
-            day={day}
-            entries={filtered}
-            marker={historyStart}
-            adjacent={{ previous, next }}
-            status={status}
-            navigation={navigation}
-          />
-          <CalendarAgenda
-            day={day}
-            entries={daily}
-            selection={{ entry: selectedEntry, outcomeShown: !!record?.plantOutcome }}
-            filters={filters}
-            beds={{ choices: bedChoices, bedId }}
-            busy={busy}
-            onEntry={navigation.onEntry}
-          />
-          <HarvestAgenda harvest={harvest} />
-          {showActions && (
-            <section
-              aria-label={t('workspace.manageVersion')}
-              className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800"
-            >
-              <h3 className="text-sm font-semibold">{t('workspace.manageVersion')}</h3>
-              {selectionActions}
-            </section>
-          )}
-        </>
-      )}
+      {/* Held so that a form put in place of the calendar starts at the top of the panel. */}
+      <div ref={content} className="space-y-4">
+        {form ?? (
+          <>
+            <CalendarVersionCard
+              inspection={inspection}
+              title={selectionTitle}
+              history={{ first: firstActivity, start: historyStart }}
+              status={status}
+              navigation={navigation}
+            />
+            <CalendarDaySection
+              day={day}
+              entries={filtered}
+              marker={historyStart}
+              adjacent={{ previous, next }}
+              status={status}
+              navigation={navigation}
+            />
+            <CalendarAgenda
+              day={day}
+              entries={daily}
+              selection={{ entry: selectedEntry, outcomeShown: !!record?.plantOutcome }}
+              filters={filters}
+              beds={{ choices: bedChoices, bedId }}
+              busy={busy}
+              onEntry={navigation.onEntry}
+            />
+            <HarvestAgenda harvest={harvest} />
+            {showActions && (
+              <section
+                aria-label={t('workspace.manageVersion')}
+                className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800"
+              >
+                <h3 className="text-sm font-semibold">{t('workspace.manageVersion')}</h3>
+                {selectionActions}
+              </section>
+            )}
+          </>
+        )}
+      </div>
     </EditorSidebar>
   );
 }

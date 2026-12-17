@@ -48,7 +48,7 @@ export function ConfirmSheet({
   const question = useId();
   const { run, pending, failure } = useSave<void, unknown>({ save: () => onConfirm() });
   return (
-    <Sheet title={title} question={question} dismissible={!pending} onClose={onCancel}>
+    <Sheet title={title} role="alertdialog" aria-describedby={question} dismissible={!pending} onClose={onCancel}>
       <div className="space-y-4">
         <div id={question} className="space-y-4">
           {children}
