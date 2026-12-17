@@ -1,24 +1,14 @@
 /*
  * What a browser tab remembers between reloads, in session storage and per signed-in account:
- * the destination, the open garden, and for each garden the page, view and draft last shown.
+ * the open garden, and for each garden the page, view and draft last shown.
  * A value that does not parse is ignored, and the workspace works without storage.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
 import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
-import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
 
 /** Where the workspace of a garden was left in this tab. */
 export type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
-
-export function readDestination(userId: string): Destination {
-  const value = read(`myco:workspace:${userId}:destination`);
-  return value === 'catalogue' || value === 'calendar' ? value : 'gardens';
-}
-
-export function writeDestination(userId: string, destination: Destination): void {
-  write(`myco:workspace:${userId}:destination`, destination);
-}
 
 export function readActiveGarden(userId: string): string | null {
   return read(`myco:workspace:${userId}:garden`);

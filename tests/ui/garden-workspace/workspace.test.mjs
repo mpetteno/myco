@@ -14,6 +14,7 @@ import {
   change,
   chooser,
   click,
+  clickBack,
   closeCalendar,
   closeDialog,
   closeHistory,
@@ -384,7 +385,7 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   await click('Calendar');
   await mountWorkspace();
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(selectedPage(), 'drafts');
   assert.ok(!canvasProps('garden').mode.readOnly);
   await click('App menu');
@@ -430,7 +431,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
   assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
   await click('Back to work calendar');
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(selectedPage(), 'drafts');
   assert.ok(historyPanel());
   await closeHistory();
@@ -439,7 +440,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   await click('App menu');
   await click('Calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-  await click('Back to bed');
+  await clickBack('Back to bed');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   assert.equal(f().draftWrites, undefined);
 });
@@ -752,13 +753,13 @@ test('Back from the calendar names Actual state after a bed was edited in a draf
   await click('App menu');
   await click('Calendar');
   assert.equal(button('Back to bed'), undefined);
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(selectedPage(), 'inspect');
   await switchPage('drafts');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   await click('App menu');
   await click('Calendar');
-  await click('Back to bed');
+  await clickBack('Back to bed');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
 });
 
@@ -828,7 +829,7 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
   await change(document.getElementById('catalogue-entry-name'), 'Renamed family');
   await click('Save entry');
   await click('Back to catalogue');
-  await click('Back to bed');
+  await clickBack('Back to bed');
   assert.deepEqual(
     [...document.getElementById('planting-family').options].map((option) => option.textContent),
     ['All families', 'Renamed family'],

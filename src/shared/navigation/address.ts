@@ -34,6 +34,11 @@ export type AppPlace =
 /** What an address names: a place of the app, the path of the password link, or nothing the app knows. */
 export type Place = AppPlace | { readonly screen: 'password' } | { readonly screen: 'unknown' };
 
+/** A garden's first page: its Actual state, on the layout. */
+export function firstPage(gardenId: string): GardenPlace {
+  return { screen: 'garden', gardenId, page: 'inspect', view: 'layout' };
+}
+
 /** The place the path of an address names. */
 export function parseAddress(path: string): Place {
   const parts = pathParts(path);

@@ -139,7 +139,7 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, exposed to the app as `AppUser.language`; theme is per device. |
 | Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
 | Editor presentation | Camera, selection, clipboard, invalid form text and Undo/Redo of the last 20 values are editor state, held in memory. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
-| Where the workspace was left | `features/gardens/utils/workspaceSession.ts` keeps the open screen, the open garden and, for each garden, the page, view and draft last shown. It uses the tab's session storage, one set for each account. Nothing goes to the server. |
+| Where the workspace was left | `features/gardens/utils/workspaceSession.ts` keeps the open garden and, for each garden, the page, view and draft last shown. It uses the tab's session storage, one set for each account. Nothing goes to the server. |
 
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
@@ -165,7 +165,8 @@ and `addressOf` writes one.
 history and location. It gives the place of the current address to React
 through `useSyncExternalStore`, goes to a place by adding a history entry or
 by taking the current entry's place, and numbers the entries so it can tell
-which way a Back went. `app/shell/WorkspaceShell.tsx` mounts it with
+which way a Back went. An entry it added also carries the path it was reached
+from, so a screen can name where Back leads. `app/shell/WorkspaceShell.tsx` mounts it with
 `shared/navigation/AddressProvider.tsx`; a screen reads it with
 `useAddress()`. The open bed, the selection, every dialog and sheet, the day
 shown in Actual state and the catalogue's section are not in the address.
@@ -182,9 +183,17 @@ the address back to `/` when the person signs out, and leaves it alone while
 nobody is signed in, so a link opened signed out is still there after signing
 in.
 
-The catalogue, the calendar, the page and the draft do not follow the address
-yet: the tab's session storage restores them (the last row of the table
-above).
+The screen follows the address too (`app/shell/useWorkspaceDestination.ts`):
+the gardens, the catalogue or the open garden's calendar. Going to one adds a
+history entry, so Back on the screen and the browser's Back return through the
+same entries, and Back on the screen names the one before. When the app was
+opened on the catalogue or a calendar, no entry of the app is behind it: Back
+on the screen then puts the garden in its place. A calendar's address shows
+the gardens while its garden is not open. The garden list has no address; when
+the person leaves it for another screen, Back shows it again.
+
+The page and the draft do not follow the address yet: the tab's session
+storage restores them (the last row of the table above).
 
 ## Loaded data
 

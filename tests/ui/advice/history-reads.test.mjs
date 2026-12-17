@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { act, adviceReferences, click, editDraft, f, garden, open } from '../../support/ui/workspace.mjs';
+import { act, adviceReferences, click, clickBack, editDraft, f, garden, open } from '../../support/ui/workspace.mjs';
 
 const MINUTE_MS = 60_000;
 
@@ -53,7 +53,7 @@ test('with the catalogue open over the garden a focus reads nothing, and Back re
   laterThanFresh(t);
   await focusWindow();
   assert.equal(f().suggestionReads, reads, 'the hidden bed reads nothing');
-  await click('Back to bed');
+  await clickBack('Back to bed');
   assert.equal(f().suggestionReads, reads + 1, 'shown again, it catches up');
   await focusWindow();
   assert.equal(f().suggestionReads, reads + 1, 'and is fresh again');

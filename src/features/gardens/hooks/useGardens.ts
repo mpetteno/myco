@@ -19,7 +19,8 @@ import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import type { AppPlace, Place } from '@/shared/navigation/address';
+import { firstPage } from '@/shared/navigation/address';
+import type { Place } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 
 // Which garden a load opens: the one the address names, none for an address the app does not
@@ -93,7 +94,7 @@ export function useGardens(ownerId: string): GardenList {
           const opened = garden && !deleted.current.has(garden.id) ? garden : null;
           setActive(opened);
           // The plain address becomes the address of the garden it opened.
-          if (opened && latestPlace.current.screen === 'start') navigate(gardenPlace(opened.id), 'replace');
+          if (opened && latestPlace.current.screen === 'start') navigate(firstPage(opened.id), 'replace');
         }
       } catch (problem) {
         if (alive) setFailure(toDataError(problem));
@@ -114,7 +115,7 @@ export function useGardens(ownerId: string): GardenList {
   function open(garden: SavedGarden) {
     remember(garden);
     setActive(garden);
-    if (addressedGarden(place) !== garden.id) navigate(gardenPlace(garden.id), 'replace');
+    if (addressedGarden(place) !== garden.id) navigate(firstPage(garden.id), 'replace');
   }
   async function choose(id: string) {
     open(await loadGarden(id));
@@ -166,11 +167,6 @@ function wantedGarden(place: Place): Wanted {
 // The garden an address names, if it names one.
 function addressedGarden(place: Place): string | undefined {
   return place.screen === 'garden' || place.screen === 'calendar' ? place.gardenId : undefined;
-}
-
-// A garden's first page. The page and the draft join the address in their own step.
-function gardenPlace(gardenId: string): AppPlace {
-  return { screen: 'garden', gardenId, page: 'inspect', view: 'layout' };
 }
 
 function missingPlace(place: Place, open: SavedGarden | null): GardenList['missing'] {

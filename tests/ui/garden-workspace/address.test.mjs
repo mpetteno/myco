@@ -105,79 +105,63 @@ test('deleting the open garden returns the address to the start', async () => {
   assert.equal(path(), '/');
 });
 
-test(
-  'the catalogue, then the calendar, then Back twice returns through both, each with its address',
-  { todo: 'red: the screen comes from the address (Stage 5)' },
-  async () => {
-    await open();
-    await goTo('Catalogue');
-    assert.equal(screen(), 'catalogue');
-    assert.equal(path(), '/catalogue');
-    await goTo('Calendar');
-    assert.equal(screen(), 'calendar');
-    assert.equal(path(), '/g/garden-a/calendar');
+test('the catalogue, then the calendar, then Back twice returns through both, each with its address', async () => {
+  await open();
+  await goTo('Catalogue');
+  assert.equal(screen(), 'catalogue');
+  assert.equal(path(), '/catalogue');
+  await goTo('Calendar');
+  assert.equal(screen(), 'calendar');
+  assert.equal(path(), '/g/garden-a/calendar');
 
-    await travel(() => button('Back to catalogue').click());
-    assert.equal(screen(), 'catalogue');
-    assert.equal(path(), '/catalogue');
-    await travel(() => button('Back to garden').click());
-    assert.equal(screen(), 'gardens');
-    assert.equal(path(), '/g/garden-a');
-  },
-);
+  await travel(() => button('Back to catalogue').click());
+  assert.equal(screen(), 'catalogue');
+  assert.equal(path(), '/catalogue');
+  await travel(() => button('Back to garden').click());
+  assert.equal(screen(), 'gardens');
+  assert.equal(path(), '/g/garden-a');
+});
 
-test(
-  "the browser's Back and Forward go through the same screens",
-  { todo: 'red: the screen comes from the address (Stage 5)' },
-  async () => {
-    await open();
-    await goTo('Catalogue');
-    await goTo('Calendar');
-    assert.equal(path(), '/g/garden-a/calendar');
-    await travel(() => window.history.back());
-    assert.equal(screen(), 'catalogue');
-    assert.ok(button('Back to garden'), 'Back on the screen names the garden it now leads to');
-    await travel(() => window.history.back());
-    assert.equal(screen(), 'gardens');
-    assert.equal(path(), '/g/garden-a');
-    await travel(() => window.history.forward());
-    assert.equal(screen(), 'catalogue');
-    await travel(() => window.history.forward());
-    assert.equal(screen(), 'calendar');
-    assert.ok(button('Back to catalogue'));
-  },
-);
+test("the browser's Back and Forward go through the same screens", async () => {
+  await open();
+  await goTo('Catalogue');
+  await goTo('Calendar');
+  assert.equal(path(), '/g/garden-a/calendar');
+  await travel(() => window.history.back());
+  assert.equal(screen(), 'catalogue');
+  assert.ok(button('Back to garden'), 'Back on the screen names the garden it now leads to');
+  await travel(() => window.history.back());
+  assert.equal(screen(), 'gardens');
+  assert.equal(path(), '/g/garden-a');
+  await travel(() => window.history.forward());
+  assert.equal(screen(), 'catalogue');
+  await travel(() => window.history.forward());
+  assert.equal(screen(), 'calendar');
+  assert.ok(button('Back to catalogue'));
+});
 
-test(
-  "the catalogue's address opens the catalogue, and Back there puts the garden in its place",
-  { todo: 'red: the screen comes from the address (Stage 5)' },
-  async () => {
-    startAt('/catalogue');
-    await open({ gardens: [garden, orchard] });
-    assert.equal(screen(), 'catalogue');
-    assert.equal(path(), '/catalogue');
-    const entries = window.history.length;
-    await click('Back to garden');
-    assert.equal(screen(), 'gardens');
-    assert.equal(path(), '/g/garden-a');
-    assert.equal(window.history.length, entries, 'no entry of the app is behind a link: none is added');
-  },
-);
+test("the catalogue's address opens the catalogue, and Back there puts the garden in its place", async () => {
+  startAt('/catalogue');
+  await open({ gardens: [garden, orchard] });
+  assert.equal(screen(), 'catalogue');
+  assert.equal(path(), '/catalogue');
+  const entries = window.history.length;
+  await click('Back to garden');
+  assert.equal(screen(), 'gardens');
+  assert.equal(path(), '/g/garden-a');
+  assert.equal(window.history.length, entries, 'no entry of the app is behind a link: none is added');
+});
 
-test(
-  "a garden's calendar address opens that garden's calendar",
-  { todo: 'red: the screen comes from the address (Stage 5)' },
-  async () => {
-    startAt('/g/garden-b/calendar');
-    await open({ gardens: [garden, orchard] });
-    assert.equal(screen(), 'calendar');
-    assert.equal(path(), '/g/garden-b/calendar');
-    await click('Back to garden');
-    assert.equal(screen(), 'gardens');
-    assert.match(title(), /Orchard/);
-    assert.equal(path(), '/g/garden-b');
-  },
-);
+test("a garden's calendar address opens that garden's calendar", async () => {
+  startAt('/g/garden-b/calendar');
+  await open({ gardens: [garden, orchard] });
+  assert.equal(screen(), 'calendar');
+  assert.equal(path(), '/g/garden-b/calendar');
+  await click('Back to garden');
+  assert.equal(screen(), 'gardens');
+  assert.match(title(), /Orchard/);
+  assert.equal(path(), '/g/garden-b');
+});
 
 test('the calendar address of a garden the person cannot open shows the message, not a calendar', async () => {
   startAt('/g/someone-elses/calendar');
@@ -187,40 +171,32 @@ test('the calendar address of a garden the person cannot open shows the message,
   assert.equal(path(), '/g/someone-elses/calendar');
 });
 
-test(
-  'the screen comes from the address, and the tab keeps no note of it',
-  { todo: 'red: the screen comes from the address (Stage 5)' },
-  async () => {
-    const note = 'myco:workspace:owner-a:destination';
-    window.sessionStorage.setItem(note, 'catalogue');
-    await open();
-    assert.equal(screen(), 'gardens', 'a note left by an earlier version is not followed');
-    window.sessionStorage.removeItem(note);
-    await goTo('Catalogue');
-    assert.equal(window.sessionStorage.getItem(note), null);
-  },
-);
+test('the screen comes from the address, and the tab keeps no note of it', async () => {
+  const note = 'myco:workspace:owner-a:destination';
+  window.sessionStorage.setItem(note, 'catalogue');
+  await open();
+  assert.equal(screen(), 'gardens', 'a note left by an earlier version is not followed');
+  window.sessionStorage.removeItem(note);
+  await goTo('Catalogue');
+  assert.equal(window.sessionStorage.getItem(note), null);
+});
 
-test(
-  'on a phone, Back from the catalogue returns to the garden list it was opened from',
-  { todo: 'red: the screen comes from the address (Stage 5)' },
-  async () => {
-    const restore = emulatePhone();
-    try {
-      await open({ gardens: [garden, orchard] });
-      await click('Back to gardens');
-      await click('Create another garden');
-      assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Create garden');
-      await click('More');
-      await click('Catalogue');
-      assert.equal(screen(), 'catalogue');
-      assert.equal(path(), '/catalogue');
-      assert.equal(document.querySelector('dialog[open]'), null);
-      await travel(() => button('Back to gardens').click());
-      assert.equal(screen(), 'gardens');
-      assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Create garden');
-    } finally {
-      restore();
-    }
-  },
-);
+test('on a phone, Back from the catalogue returns to the garden list it was opened from', async () => {
+  const restore = emulatePhone();
+  try {
+    await open({ gardens: [garden, orchard] });
+    await click('Back to gardens');
+    await click('Create another garden');
+    assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Create garden');
+    await click('More');
+    await click('Catalogue');
+    assert.equal(screen(), 'catalogue');
+    assert.equal(path(), '/catalogue');
+    assert.equal(document.querySelector('dialog[open]'), null);
+    await travel(() => button('Back to gardens').click());
+    assert.equal(screen(), 'gardens');
+    assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Create garden');
+  } finally {
+    restore();
+  }
+});

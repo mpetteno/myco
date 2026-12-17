@@ -18,8 +18,8 @@ import { FieldScope } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { NoGardenStatus } from './NoGardenStatus';
-import type { TrailStep } from './useWorkspaceDestination';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
+import type { BackTarget } from './useWorkspaceDestination';
 
 const editorBackKeys: Record<EditorContext, TranslationKey> = {
   garden: 'workspace.backGarden',
@@ -32,14 +32,15 @@ export function GardensWorkspace() {
   const store = useGardens(userId);
   const phone = usePhoneLayout();
   const settled = !store.loading && !store.error;
-  const { destination, previous, catalogueVisited, picking, setPicking, navigate, back, restart } =
-    useWorkspaceDestination(userId, { hasActive: !!store.active, settled });
+  const { destination, behind, catalogueVisited, picking, setPicking, navigate, back } = useWorkspaceDestination(
+    store.active?.id,
+  );
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [changing, setChanging] = useState(false);
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
-  const backLabel = t(backLabelKey(previous, !!store.active, editorContext));
+  const backLabel = t(backLabelKey(behind, !!store.active, editorContext));
 
   function openPicker() {
     setCreatingGarden(false);
@@ -52,7 +53,7 @@ export function GardensWorkspace() {
   // After the open garden is deleted or left: the list if other gardens remain, else the empty start.
   async function closeActiveGarden(garden: SavedGarden, close: (garden: SavedGarden) => Promise<void>) {
     await close(garden);
-    restart(store.gardens.some((item) => item.id !== garden.id));
+    setPicking(store.gardens.some((item) => item.id !== garden.id));
     setCreatingGarden(false);
   }
   return (
@@ -142,13 +143,9 @@ export function GardensWorkspace() {
 }
 
 // Back names the screen it returns to: the calendar, the catalogue, the open garden's editor or the gardens.
-function backLabelKey(
-  previous: TrailStep | undefined,
-  hasActive: boolean,
-  editorContext: EditorContext,
-): TranslationKey {
-  if (previous?.destination === 'calendar') return 'calendar.back';
-  if (previous?.destination === 'catalogue') return 'catalogue.cancel';
-  if (hasActive && !previous?.picking) return editorBackKeys[editorContext];
+function backLabelKey(behind: BackTarget, hasActive: boolean, editorContext: EditorContext): TranslationKey {
+  if (behind === 'calendar') return 'calendar.back';
+  if (behind === 'catalogue') return 'catalogue.cancel';
+  if (hasActive && behind !== 'list') return editorBackKeys[editorContext];
   return 'catalogue.backToGardens';
 }

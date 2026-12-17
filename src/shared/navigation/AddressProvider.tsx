@@ -6,7 +6,11 @@ import { createAddressStore } from './addressStore';
 import type { AddressStore } from './addressStore';
 
 /** Where the person is, and the ways to go elsewhere. */
-export type Address = Pick<AddressStore, 'navigate' | 'back'> & { readonly place: Place };
+export type Address = Pick<AddressStore, 'navigate' | 'back'> & {
+  readonly place: Place;
+  /** The place Back returns to, when the app added the entry now shown. */
+  readonly previous: Place | undefined;
+};
 
 const AddressContext = createContext<AddressStore | null>(null);
 
@@ -21,5 +25,6 @@ export function useAddress(): Address {
   const store = useContext(AddressContext);
   if (!store) throw new Error('The address is read under an AddressProvider');
   const place = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  return { place, navigate: store.navigate, back: store.back };
+  const previous = useSyncExternalStore(store.subscribe, store.getPrevious);
+  return { place, previous, navigate: store.navigate, back: store.back };
 }

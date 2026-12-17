@@ -7,6 +7,7 @@ import {
   CataloguePage,
   change,
   click,
+  clickBack,
   createElement,
   fixture,
   GardensWorkspace,
@@ -62,7 +63,7 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
   assert.equal(editor.dataset.paused, 'true');
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
   await showCatalogueSection('materials');
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.querySelector('[data-testid="garden"]'), editor);
   assert.equal(editor.closest('[hidden]'), null);
@@ -79,7 +80,7 @@ test('catalogue is available before creating a garden', async () => {
   assert.ok(button('App menu'));
   await openFromMenu('Catalogue');
   assert.ok(document.querySelector('[aria-label="Catalogue groups"]'));
-  await click('Back to gardens');
+  await clickBack('Back to gardens');
   assert.ok(button('Create a garden'));
   assert.equal(document.querySelector('dialog'), null);
 });
@@ -97,23 +98,24 @@ test('reload reopens Catalogue and Back returns to the garden', async () => {
   await act(async () => root.unmount());
   await open(GardensWorkspace, {}, withStore(active));
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
-  await click('Back to garden');
+  assert.equal(window.location.pathname, '/catalogue');
+  await clickBack('Back to garden');
   assert.equal(document.querySelector('[data-testid="garden"]').closest('[hidden]'), null);
 });
 
-test('a remembered Calendar gives way to the gardens once they have loaded without an open garden', async () => {
-  const remembered = () => window.sessionStorage.getItem('myco:workspace:admin:destination');
-  window.sessionStorage.setItem('myco:workspace:admin:destination', 'calendar');
+test("a calendar's address shows the gardens once they have loaded without an open garden", async () => {
+  window.history.replaceState(null, '', '/g/garden/calendar');
   const data = withStore(null);
   data.store.loading = true;
   await open(GardensWorkspace, {}, data);
-  assert.equal(remembered(), 'calendar');
+  assert.equal(button('Create a garden'), undefined);
 
   data.store = { ...data.store, loading: false };
   await act(async () => root.render(createElement(GardensWorkspace)));
 
   assert.ok(button('Create a garden'));
-  assert.equal(remembered(), 'gardens');
+  assert.equal(document.querySelector('[data-workspace-screen="calendar"]'), null);
+  assert.equal(window.location.pathname, '/g/garden/calendar', 'the address is left as the person wrote it');
 });
 
 test('Help is available without a garden and its search and index find and focus topics', async () => {

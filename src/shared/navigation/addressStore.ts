@@ -3,7 +3,8 @@
  * useSyncExternalStore, and the ways to go elsewhere. Going to a place adds a history entry,
  * which Back returns from, or takes the current entry's place. Each entry carries a number in
  * its state, one more than the entry before it, so the store can tell which way a Back or
- * Forward went. An entry the store did not make (the sign-in library empties the part after
+ * Forward went, and an entry the store added carries the path it was reached from, so a
+ * screen can say where Back leads. An entry the store did not make (the sign-in library empties the part after
  * `#` of an email link, which adds one) gets the next number when it shows, and changes
  * nothing while the path stays the same. The store never changes an address on its own.
  * This is the one file that touches the browser's history and location.
@@ -19,6 +20,12 @@ export type AddressStore = {
   /** The place the address names: the same object until the path changes. */
   readonly getSnapshot: () => Place;
   /**
+   * The place the current entry was reached from, which Back returns to: the same object
+   * until it changes. Undefined for an entry the store did not add, as the one the app was
+   * opened on: Back from it may leave the app.
+   */
+  readonly getPrevious: () => Place | undefined;
+  /**
    * Goes to `place`. `push`, the default, adds an entry that Back returns from. `replace`
    * puts the place where the current entry is and keeps what follows the path (`?…`, `#…`).
    */
@@ -30,6 +37,7 @@ export type AddressStore = {
 export function createAddressStore(): AddressStore {
   const listeners = new Set<() => void>();
   let shown: { path: string; place: Place } | undefined;
+  let before: { path: string; place: Place } | undefined;
   // The number of the entry the person was on before the last move.
   let lastIndex = 0;
   const tell = () => listeners.forEach((listener) => listener());
@@ -60,11 +68,18 @@ export function createAddressStore(): AddressStore {
       if (shown?.path !== path) shown = { path, place: parseAddress(path) };
       return shown.place;
     },
+    getPrevious() {
+      const path = entryOrigin(window.history.state);
+      if (path === undefined) return undefined;
+      if (before?.path !== path) before = { path, place: parseAddress(path) };
+      return before.place;
+    },
     navigate(place, how = 'push') {
       const path = addressOf(place);
-      if (path === window.location.pathname) return;
+      const from = window.location.pathname;
+      if (path === from) return;
       const index = entryIndex(window.history.state) ?? lastIndex;
-      if (how === 'push') window.history.pushState({ mycoIndex: index + 1 }, '', path);
+      if (how === 'push') window.history.pushState({ mycoIndex: index + 1, mycoFrom: from }, '', path);
       else window.history.replaceState(numbered(index), '', path + window.location.search + window.location.hash);
       lastIndex = how === 'push' ? index + 1 : index;
       tell();
@@ -87,7 +102,13 @@ function entryIndex(state: unknown): number | undefined {
   return typeof state.mycoIndex === 'number' ? state.mycoIndex : undefined;
 }
 
-// The state of the current entry with its number, keeping what others stored there.
+// The path an entry was reached from, read from the entry's state.
+function entryOrigin(state: unknown): string | undefined {
+  if (typeof state !== 'object' || state === null || !('mycoFrom' in state)) return undefined;
+  return typeof state.mycoFrom === 'string' ? state.mycoFrom : undefined;
+}
+
+// The state of the current entry with its number, keeping what else is stored there.
 function numbered(index: number): object {
   const state: unknown = window.history.state;
   return { ...(typeof state === 'object' ? state : null), mycoIndex: index };

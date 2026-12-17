@@ -1,64 +1,88 @@
 /*
- * Which workspace screen is showing (gardens, catalogue or calendar) and the trail Back follows.
- * The chosen screen is saved per user, and the calendar falls back to the gardens without an open garden.
+ * Which workspace screen is showing (gardens, catalogue or calendar), as the address says, and
+ * the way back from it. Going to a screen adds a history entry, so Back on the screen and the
+ * browser's Back return through the same entries. A calendar's address shows the gardens
+ * while no garden is open. The garden list is not in the address: when the person leaves it
+ * for another screen, Back shows it again.
+ * See docs/architecture.md, "Addresses".
  */
 
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { readDestination, writeDestination } from '@/features/gardens/utils/workspaceSession';
+import { useChanged } from '@/shared/hooks/useChanged';
+import { firstPage } from '@/shared/navigation/address';
+import type { AppPlace, Place } from '@/shared/navigation/address';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
 
-/** A screen the user left, so Back can return to it with the garden picker as it was. */
-export type TrailStep = { destination: Destination; picking: boolean };
-
-type GardensState = { hasActive: boolean; settled: boolean };
+/** What Back shows: a screen, or the garden list the person left open. */
+export type BackTarget = Destination | 'list';
 
 export type WorkspaceDestination = {
   destination: Destination;
-  /** The screen Back returns to, if any. */
-  previous: TrailStep | undefined;
+  /** What Back returns to. The gardens, when the entry before is not one the app added. */
+  behind: BackTarget;
   /** Whether the catalogue has been opened, so that it stays mounted once it has. */
   catalogueVisited: boolean;
   picking: boolean;
   setPicking: (picking: boolean) => void;
   navigate: (next: Destination) => void;
   back: () => void;
-  restart: (pickNext: boolean) => void;
 };
 
-/** Which workspace screen is showing, the way back from it, and whether the garden picker is open. */
-export function useWorkspaceDestination(userId: string, { hasActive, settled }: GardensState): WorkspaceDestination {
+/**
+ * Which workspace screen is showing, the way back from it, and whether the garden list is
+ * open. `gardenId` is the open garden, the one whose calendar and pages the screens show.
+ */
+export function useWorkspaceDestination(gardenId: string | undefined): WorkspaceDestination {
+  const address = useAddress();
   const [picking, setPicking] = useState(false);
-  const [requestedDestination, setDestination] = useState<Destination>(() => readDestination(userId));
-  const calendarUnavailable = requestedDestination === 'calendar' && !hasActive;
-  const destination = calendarUnavailable ? 'gardens' : requestedDestination;
+  // The screen the garden list was open on when the person left it for another screen.
+  const [listLeftOn, setListLeftOn] = useState<Destination>();
+  const hasGarden = gardenId !== undefined;
+  const destination = destinationOf(address.place, hasGarden);
   const [catalogueVisited, setCatalogueVisited] = useState(destination === 'catalogue');
-  const [trail, setTrail] = useState<readonly TrailStep[]>([]);
-  const previous = trail.at(-1);
+  const screenBehind = address.previous ? destinationOf(address.previous, hasGarden) : 'gardens';
 
-  // The calendar needs an open garden. Once the gardens have loaded without one, the request is dropped.
-  if (calendarUnavailable && settled) setDestination('gardens');
-  useLayoutEffect(() => {
-    if (!calendarUnavailable) writeDestination(userId, destination);
-  }, [userId, destination, calendarUnavailable]);
+  if (destination === 'catalogue' && !catalogueVisited) setCatalogueVisited(true);
+  // Back or Forward reached the screen the list was left on: the list shows again.
+  if (useChanged([destination]) && destination === listLeftOn) {
+    setPicking(true);
+    setListLeftOn(undefined);
+  }
 
   function navigate(next: Destination) {
-    if (next === destination) return;
-    setTrail([...trail, { destination, picking }]);
+    if (next === destination || (next === 'calendar' && !hasGarden)) return;
+    if (picking) setListLeftOn(destination);
+    else if (next === listLeftOn) setListLeftOn(undefined);
     setPicking(false);
-    if (next === 'catalogue') setCatalogueVisited(true);
-    setDestination(next);
+    address.navigate(placeOf(next, gardenId));
   }
+  // Back to the entry before. Without one of the app's, as after a link to the catalogue, the gardens take this entry's place.
   function back() {
-    setTrail(trail.slice(0, -1));
-    setDestination(previous?.destination ?? 'gardens');
-    setPicking(previous?.picking ?? false);
+    if (address.previous) address.back();
+    else address.navigate(placeOf('gardens', gardenId), 'replace');
   }
-  // Back to the gardens screen with no way back, as after the open garden is deleted.
-  function restart(pickNext: boolean) {
-    setTrail([]);
-    setDestination('gardens');
-    setPicking(pickNext);
-  }
-  return { destination, previous, catalogueVisited, picking, setPicking, navigate, back, restart };
+  return {
+    destination,
+    behind: listLeftOn !== undefined && listLeftOn === screenBehind ? 'list' : screenBehind,
+    catalogueVisited,
+    picking,
+    setPicking,
+    navigate,
+    back,
+  };
+}
+
+// The screen an address shows. A calendar needs its garden open: until then the gardens show.
+function destinationOf(place: Place, hasGarden: boolean): Destination {
+  if (place.screen === 'catalogue') return 'catalogue';
+  return place.screen === 'calendar' && hasGarden ? 'calendar' : 'gardens';
+}
+
+// The place of a screen: the open garden's first page or calendar, or the start without a garden.
+function placeOf(destination: Destination, gardenId: string | undefined): AppPlace {
+  if (destination === 'catalogue') return { screen: 'catalogue' };
+  if (gardenId === undefined) return { screen: 'start' };
+  return destination === 'calendar' ? { screen: 'calendar', gardenId } : firstPage(gardenId);
 }
