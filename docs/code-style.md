@@ -473,8 +473,8 @@ Beside these:
   own "am I visible" prop.
 - The width of the window is asked with `usePhoneLayout()` or
   `useWideLayout()`. Both read `useMediaQuery` (`shared/hooks`), which keeps
-  no state of its own: every reader asks the browser for the answer, so all
-  of them change in the same render. [`media-query.test.mjs`]
+  no answer of its own and one listener for each query, however many parts
+  ask it, so all of them change in the same render. [`media-query.test.mjs`]
 
 ## Values
 
