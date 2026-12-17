@@ -124,7 +124,7 @@ export function Sheet({
           if (!dismissible || guarded()) element.showModal();
           if (dismissible) close();
         }}
-        className="fixed top-[var(--sheet-top)] left-0 m-0 h-[var(--sheet-height)] max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/50 dark:text-stone-100"
+        className="fixed top-(--sheet-top) left-0 m-0 h-(--sheet-height) max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/50 dark:text-stone-100"
       >
         <div
           className={`flex h-full items-end justify-center ${phone ? '' : 'sm:items-center sm:p-4'}`}

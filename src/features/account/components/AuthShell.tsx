@@ -33,7 +33,7 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
   const screen = (
     <main
       style={viewportStyle}
-      className="fixed top-[var(--auth-top)] left-0 flex h-[var(--auth-height)] w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
+      className="fixed top-(--auth-top) left-0 flex h-(--auth-height) w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >
       <PageHeader
         back={phone && <BackButton {...phoneBack} />}
