@@ -8,6 +8,7 @@
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { everyValue } from '@/shared/types/everyValue';
 import { isOneOf } from '@/shared/types/isOneOf';
 
 import { GRID_SIZE_CM } from './garden';
@@ -32,8 +33,8 @@ export type RowPattern =
   | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
   | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
 
-/** The kinds of pattern, in the order a person chooses among them. */
-export const rowPatternKinds = ['single', 'alternating', 'in-row'] as const satisfies readonly RowPattern['kind'][];
+/** The kinds of pattern, in the order a person chooses among them: every kind, and only those. */
+export const rowPatternKinds = everyValue<RowPattern['kind']>()(['single', 'alternating', 'in-row']);
 
 /** A pattern that mixes crops, in turn along the row or row by row. */
 export type MixedPattern = Exclude<RowPattern, { readonly kind: 'single' }>;
