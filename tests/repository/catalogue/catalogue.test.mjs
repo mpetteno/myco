@@ -114,3 +114,64 @@ test('the catalogue reads every row of a list past the 1,000 rows of one answer'
   assert.equal(data.rules.length, 1001);
   assert.equal(data.cultivars.length, 1001);
 });
+
+// Every column the plant catalogue reads, as the database sends it.
+const fullTables = () => ({
+  plant_families: [familyRow],
+  crops: [{ ...plantRow, scientific_name: '', living_mulch_enabled: false, moon_preference: 'any' }],
+  companion_rules: [{ ...ruleRow, cultivar_a_id: null, cultivar_b_id: null }],
+  plant_cultivars: [
+    {
+      id: 'cultivar-a',
+      name: 'Cultivar A',
+      notes: '',
+      version: 1,
+      crop_id: plantRow.id,
+      plant_spacing_cm: null,
+      row_spacing_cm: null,
+      border_distance_cm: null,
+      living_mulch_enabled: null,
+      moon_preference: null,
+      photo_path: 'catalogue/cultivar-a.jpg',
+    },
+  ],
+});
+
+test(
+  'a plant catalogue row in a wrong shape fails with its column’s name',
+  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
+  async () => {
+    for (const [table, column, value] of [
+      ['plant_families', 'notes', undefined],
+      ['crops', 'border_distance_cm', '25'],
+      ['crops', 'moon_preference', 'full'],
+      ['companion_rules', 'relationship', 'friends'],
+      ['companion_rules', 'family_a_id', null],
+      ['plant_cultivars', 'living_mulch_enabled', 'yes'],
+    ]) {
+      const tables = fullTables();
+      if (value === undefined) delete tables[table][0][column];
+      else tables[table][0][column] = value;
+      fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
+      // A rule whose first side names nothing is refused by the crop column, the last it reads.
+      const named = column === 'family_a_id' ? 'crop_a_id' : column;
+      await assert.rejects(
+        repository.loadCatalogue(),
+        (error) => error.name === 'DataError' && error.message.includes(named),
+        `${table}.${column}`,
+      );
+    }
+  },
+);
+
+test(
+  'a variety carries its photo',
+  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
+  async () => {
+    const tables = fullTables();
+    fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
+    const data = await repository.loadCatalogue();
+    assert.equal(data.cultivars[0].photoPath, 'catalogue/cultivar-a.jpg');
+    assert.equal(data.cultivars[0].moonPreference, null);
+  },
+);

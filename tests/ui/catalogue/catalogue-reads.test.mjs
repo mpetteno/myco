@@ -14,11 +14,8 @@ import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { fixture } from '../../support/ui/catalogue.mjs';
 
-const { administratorQuery, catalogueSaved, plantsQuery, reloadCatalogue, translationsQuery } = await loadModule(
-  'src/features/catalogue/api/queries.ts',
-  'catalogue-queries',
-  { plugins: [standInPlugin()] },
-);
+const { administratorQuery, catalogueSaved, plantsQuery, referenceQuery, reloadCatalogue, translationsQuery } =
+  await loadModule('src/features/catalogue/api/queries.ts', 'catalogue-queries', { plugins: [standInPlugin()] });
 
 const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'query-client');
 
@@ -58,3 +55,17 @@ test('a catalogue save asks for the administrator flag once', async () => {
   await catalogueSaved(client);
   assert.equal(flagReads(), 1);
 });
+
+test(
+  'the reference read takes the plant catalogue from its query, which is read once',
+  { todo: 'red: crops, families and varieties are read once (Stage 6)' },
+  async () => {
+    globalThis.__fixture = catalogueFixture(fixture());
+    client = createQueryClient({ retries: false });
+    // The crop editor's two reads.
+    for (const query of [referenceQuery, plantsQuery]) stops.push(new QueryObserver(client, query).subscribe(() => {}));
+    await settle();
+    assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
+    assert.equal(client.getQueryData(referenceQuery.queryKey).plants, client.getQueryData(plantsQuery.queryKey));
+  },
+);

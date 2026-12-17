@@ -100,3 +100,37 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
     /Only catalogue administrators/,
   );
 });
+
+test(
+  'the reference read asks for no crops, families or varieties: the plant catalogue reads those',
+  { todo: 'red: crops, families and varieties are read once (Stage 6)' },
+  async () => {
+    const { requests } = fakeSupabase(() => ({ data: [] }));
+    await repo.loadReferenceData();
+    const tables = new Set(requests.map((request) => request.url.pathname.split('/').at(-1)));
+    for (const table of ['crops', 'plant_families', 'plant_cultivars']) assert.equal(tables.has(table), false, table);
+    assert.ok(tables.has('plant_guidance') && tables.has('calendar_windows'));
+  },
+);
+
+test(
+  'a reference row in a wrong shape fails with its column’s name',
+  { todo: 'red: the reference catalogue reads its rows through the checked readers (Stage 6)' },
+  async () => {
+    const rows = {
+      calendar_windows: [{ id: 'w', version: 1, calendar_entry_id: 'e', start_month: 'March', end_month: 4 }],
+      plant_guidance: [{ id: 'g', version: 1, crop_id: 'crop', cultivar_id: null, organic_feed_level: 'lots' }],
+    };
+    for (const [table, column] of [
+      ['calendar_windows', 'start_month'],
+      ['plant_guidance', 'organic_feed_level'],
+    ]) {
+      fakeSupabase(({ url }) => ({ data: url.pathname.endsWith(table) ? rows[table] : [] }));
+      await assert.rejects(
+        repo.loadReferenceData(),
+        (error) => error.name === 'DataError' && error.message.includes(column),
+        table,
+      );
+    }
+  },
+);
