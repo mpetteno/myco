@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { broadcast, rows, unplanted } from '../../support/fixtures/areas.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/catalogue.ts', 'catalogue-model');
+
+const { catalogueText, emptyTranslations } = await loadModule(
+  'src/domain/catalogue/catalogueTranslation.ts',
+  'catalogue-translation',
+);
+
 after(cleanupModules);
 
 const families = [
@@ -60,3 +67,18 @@ test('cultivar companion overrides are symmetric and isolated to that cultivar',
   assert.equal(model.companionAdvice({ ...a, cultivarId: 'other' }, b, rules).relationship, 'caution');
   assert.equal(model.companionAdvice(a, b, rules).relationship, 'caution');
 });
+
+test(
+  'an unplanted area with a name is called by its name',
+  { todo: 'red: an unplanted area is always called Unplanted (Stage 6)' },
+  () => {
+    const display = catalogueText(emptyTranslations, 'en');
+    assert.equal(display.area(unplanted({ name: 'Path to the shed' })), 'Path to the shed');
+    assert.equal(display.area(unplanted()), 'Unplanted');
+    // What grows in an area names it, whatever name the area was saved with.
+    assert.equal(display.area(rows({ name: 'Old custom name' })), 'Type A');
+    assert.equal(display.area(broadcast({ name: 'Old custom name' })), 'Green manure mix');
+    // Rows whose plants were all removed are not an unplanted area: they keep the word.
+    assert.equal(display.area(rows({ name: 'Old custom name', occupiedPlantPositions: [] })), 'Unplanted');
+  },
+);

@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { noteTargets } = await loadModule('src/domain/notes/noteModel.ts', 'note-targets');
+const { noteTargets, ...model } = await loadModule('src/domain/notes/noteModel.ts', 'note-targets');
 
 after(cleanupModules);
 
@@ -40,3 +40,20 @@ test('a note can be about a crop only while it has seedlings in the seedbed that
     false,
   );
 });
+
+test(
+  "an area target keeps the area's name apart from its label",
+  { todo: 'red: the name of an area is only inside the label (Stage 6)' },
+  () => {
+    const bed = { id: 'bed-a', name: 'Herbs › Kitchen' };
+    assert.deepEqual(model.areaNoteTarget(bed, { id: 'area-a' }, 'Basil'), {
+      kind: 'area',
+      id: 'area-a',
+      bedId: 'bed-a',
+      label: 'Herbs › Kitchen › Basil',
+      name: 'Basil',
+    });
+    // The targets of a garden are made the same way.
+    assert.deepEqual(targets([])[3], model.areaNoteTarget(garden.beds[0], { id: 'area-a' }, 'Area 1'));
+  },
+);
