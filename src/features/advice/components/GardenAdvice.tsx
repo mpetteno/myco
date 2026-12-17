@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenAdviceProps } from '@/features/advice/types/gardenAdvice';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { DateField } from '@/shared/ui/DateField';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SelectField } from '@/shared/ui/SelectField';
+import { dayKey } from '@/shared/units/days';
 
 import { AdviceTabs } from './AdviceTabs';
 import { BedCropIdeas } from './BedCropIdeas';

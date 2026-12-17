@@ -1,0 +1,144 @@
+/*
+ * Calendar days as the app keeps them: 'YYYY-MM-DD' text, which sorts in date
+ * order. A month is 'YYYY-MM'. Every helper that reads, makes or moves a day is
+ * here, so the domain, the screens and the shared clock read one module.
+ */
+
+const YEAR_TEXT_LENGTH = 4;
+const MONTH_TEXT_LENGTH = 7;
+const DAY_TEXT_LENGTH = 10;
+const MONTH_NUMBER_START = 5;
+const SUNDAY = 0;
+const SATURDAY = 6;
+
+/** The first day there is: no day the app keeps is before it. */
+export const FIRST_DAY = '0001-01-01';
+
+/** The last year a day can name. */
+export const MAX_YEAR = 9999;
+
+/** The last day there is; it stands for "no end". */
+export const LAST_DAY = '9999-12-31';
+
+/** The last month there is. */
+export const LAST_MONTH = '9999-12';
+export const MONTHS_PER_YEAR = 12;
+export const DAYS_PER_WEEK = 7;
+export const MILLIS_PER_DAY = 86_400_000;
+
+// One formatter for each language and style: making one is slow, and lists write many days.
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** How a day is written for a person: with a short month ("5 Mar 2026") or the whole one ("5 March 2026"). */
+export type DayStyle = 'medium' | 'long';
+
+/** The UTC day of a date. */
+export const isoDay = (date: Date): string => date.toISOString().slice(0, DAY_TEXT_LENGTH);
+
+/** The UTC month of a date. */
+export const isoMonth = (date: Date): string => date.toISOString().slice(0, MONTH_TEXT_LENGTH);
+
+/** The day part of a timestamp such as '2026-05-01T08:00'. */
+export const dayOf = (timestamp: string): string => timestamp.slice(0, DAY_TEXT_LENGTH);
+
+/** The month a day falls in, as 'YYYY-MM'. */
+export const monthOf = (day: string): string => day.slice(0, MONTH_TEXT_LENGTH);
+
+/** The month of a day as a number from 1 to 12. */
+export const monthNumberOf = (day: string): number => Number(day.slice(MONTH_NUMBER_START, MONTH_TEXT_LENGTH));
+
+/** A year written with four digits. */
+export const yearText = (year: number): string => String(year).padStart(YEAR_TEXT_LENGTH, '0');
+
+/**
+ * The same day and month a number of years later (earlier when negative). 29 February in a year
+ * without one is 1 March: the day after 28 February, as the days sort.
+ */
+export function shiftYears(day: string, years: number): string {
+  const year = Number(day.slice(0, YEAR_TEXT_LENGTH)) + years;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return `${yearText(year)}${!leap && day.endsWith('-02-29') ? '-03-01' : day.slice(YEAR_TEXT_LENGTH)}`;
+}
+
+/** Today, or the given moment, as a day in the device's time zone. */
+export function dayKey(date = new Date()): string {
+  return `${yearText(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/** Midnight UTC of a real 'YYYY-MM-DD' day from year 1 on; null for anything else. */
+export function parseDay(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < FIRST_DAY) return null;
+  const [year, month, day] = value.split('-').map(Number),
+    date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(0, 0, 0, 0);
+  return isoDay(date) === value ? date : null;
+}
+
+/**
+ * The day `days` after `day` (before it when negative). Null when `day` is not a day, or when
+ * the result would be before the first day or after the last.
+ */
+export function addDays(day: string, days: number): string | null {
+  const date = parseDay(day);
+  if (!date) return null;
+  date.setUTCDate(date.getUTCDate() + days);
+  // Further than a date can hold, there is no day to write.
+  if (!Number.isFinite(date.getTime())) return null;
+  const value = isoDay(date);
+  return parseDay(value) ? value : null;
+}
+
+/** The same day number in another month, or that month's last day when it is shorter. */
+export function dayInMonth(day: string, month: string): string | null {
+  const first = parseDay(`${month}-01`),
+    previous = parseDay(day);
+  if (!first || !previous) return null;
+  const last = new Date(first);
+  last.setUTCMonth(last.getUTCMonth() + 1);
+  last.setUTCDate(0);
+  const date = Math.min(previous.getUTCDate(), last.getUTCDate());
+  first.setUTCDate(date);
+  return isoDay(first);
+}
+
+/** The first instant after `day` in the browser's time zone, as ISO text. */
+export function endOfInspectionDay(day: string): string {
+  const parsed = parseDay(day);
+  if (!parsed) throw new RangeError('Invalid inspection date.');
+  const next = new Date(0);
+  next.setFullYear(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate() + 1);
+  next.setHours(0, 0, 0, 0);
+  return next.toISOString();
+}
+
+/** A day as a person reads it in their language. Text that is not a day is returned as it is. */
+export function formatDay(day: string, locale: string, style: DayStyle = 'medium'): string {
+  const date = parseDay(day);
+  return date ? dayFormat(locale, style).format(date) : day;
+}
+
+/**
+ * Two days as one range in the medium style, with what they share written once
+ * ("5 – 9 Mar 2026"). When either is not a day, each is written as `formatDay` writes it.
+ */
+export function formatDayRange(start: string, end: string, locale: string): string {
+  const from = parseDay(start),
+    to = parseDay(end);
+  if (!from || !to) return `${formatDay(start, locale)} – ${formatDay(end, locale)}`;
+  return dayFormat(locale, 'medium').formatRange(from, to);
+}
+
+/** Whether a date falls on a Saturday or a Sunday, in UTC. */
+export const isWeekend = (date: Date): boolean => date.getUTCDay() === SUNDAY || date.getUTCDay() === SATURDAY;
+
+function dayFormat(locale: string, style: DayStyle): Intl.DateTimeFormat {
+  const key = `${locale} ${style}`;
+  let format = dayFormats.get(key);
+  if (!format) {
+    const month = style === 'long' ? 'long' : 'short';
+    format = new Intl.DateTimeFormat(locale, { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' });
+    dayFormats.set(key, format);
+  }
+  return format;
+}

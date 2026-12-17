@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
-import { isoDay } from '@/domain/calendar/days';
 import type {
   DayGrid,
   MonthGridDays,
@@ -12,6 +11,7 @@ import type {
 import { gridFocusDay } from '@/features/calendar/utils/monthDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
+import { isoDay } from '@/shared/units/days';
 
 import { MonthDay } from './MonthDay';
 import { MonthHeader } from './MonthHeader';

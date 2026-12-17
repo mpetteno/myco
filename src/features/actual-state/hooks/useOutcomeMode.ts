@@ -7,10 +7,10 @@
 import { useState } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 import type { OutcomeFields } from '@/features/actual-state/components/PlantOutcomeForm';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { dayKey } from '@/shared/units/days';
 
 import type { PlantPicking } from './usePlantPicking';
 import { usePlantPicking } from './usePlantPicking';

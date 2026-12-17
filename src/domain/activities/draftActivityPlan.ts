@@ -7,6 +7,7 @@
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
+import type { AreaScope } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
@@ -16,8 +17,6 @@ import type { Translator } from '@/shared/i18n/i18n';
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 import type { TransplantBatch } from './transplantPositions';
 import type { ActivityType, TaskDetails } from './workModel';
-
-export type Scope = { readonly bedId?: string; readonly areaId?: string };
 
 /** What a change touches: the facets `private.scene_changes` and scheduling produce. */
 export type ChangeFacet =
@@ -40,7 +39,7 @@ export type ActivityChange = {
   readonly transplantBatch?: TransplantBatch;
 };
 
-export type Suggestion = Scope & {
+export type Suggestion = AreaScope & {
   readonly type: ActivityType;
   readonly changes?: readonly ActivityChange[];
   readonly seedbedPlan?: readonly SeedbedPlanLine[];
@@ -68,7 +67,7 @@ export type ActivityReview = {
   readonly proposals: readonly Suggestion[];
   readonly related: readonly RelatedActivity[];
   readonly recorded?: boolean;
-  readonly transplantReservations: readonly (Scope & {
+  readonly transplantReservations: readonly (AreaScope & {
     readonly id: string;
     readonly changes?: readonly ActivityChange[];
   })[];
@@ -151,7 +150,7 @@ export function scopeAreas(bed: Bed): string[] {
 export function scopeLabel(
   garden: GardenDocument,
   base: GardenDocument,
-  { bedId, areaId }: Scope,
+  { bedId, areaId }: AreaScope,
   t: Translator,
 ): string {
   const bed = garden.beds.find((bed) => bed.id === bedId) ?? base.beds.find((bed) => bed.id === bedId);
@@ -163,7 +162,7 @@ export function scopeLabel(
 export function activityAreaLabel(
   garden: GardenDocument,
   base: GardenDocument,
-  { bedId, areaId }: Scope,
+  { bedId, areaId }: AreaScope,
   t: Translator,
 ): string | undefined {
   if (!areaId) return;
@@ -174,7 +173,7 @@ export function activityAreaLabel(
   }
 }
 
-export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, scope: Scope): SeedbedPlanLine[] {
+export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, scope: AreaScope): SeedbedPlanLine[] {
   const lines = seedbedPlanLines(garden, type, scope.bedId);
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }
@@ -204,7 +203,11 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
   return !!crop(proposal.seedbedPlan) && crop(proposal.seedbedPlan) === crop(scheduled.seedbedPlan);
 }
 
-export function positionReservations(review: ActivityReview, scope: Scope, exceptId?: string): PositionReservations {
+export function positionReservations(
+  review: ActivityReview,
+  scope: AreaScope,
+  exceptId?: string,
+): PositionReservations {
   const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []

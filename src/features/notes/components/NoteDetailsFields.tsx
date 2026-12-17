@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
+import { FIRST_DAY } from '@/shared/units/days';
 
 import { NoteLocationField } from './NoteLocationField';
 
@@ -45,7 +46,7 @@ export function NoteDetailsFields({ draft, garden, pending }: Props) {
         label={t('notes.date')}
         type="date"
         required
-        min="0001-01-01"
+        min={FIRST_DAY}
         max={today}
         value={values.date}
         disabled={pending}

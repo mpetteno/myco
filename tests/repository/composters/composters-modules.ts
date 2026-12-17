@@ -1,2 +1,2 @@
 export * from '@/features/composters/api/composterRepository';
-export { endOfInspectionDay } from '@/features/composters/utils/inspectionDay';
+export { endOfInspectionDay } from '@/shared/units/days';

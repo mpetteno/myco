@@ -5,10 +5,10 @@
 
 import { formatDraftDate } from '@/domain/activities/gardenTimeline';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { WorkspacePage } from '@/features/garden-workspace/hooks/workspacePageContext';
 import type { EditorHeaderContext } from '@/features/garden-workspace/types/workspaceHeader';
 import type { Translator } from '@/shared/i18n/i18n';
+import { dayKey } from '@/shared/units/days';
 
 /** Where the drafts page stands: choosing a draft, or working in one. */
 export type DraftsScreen = { readonly choosingDraft: boolean };

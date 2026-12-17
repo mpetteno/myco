@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
+import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { formatDay, monthOf } from '@/shared/units/days';
 
 export type SowingDate = {
   id: string;
@@ -79,7 +79,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
           decorate: (date) => ({
             tone: sowingDayTone(date, timing),
             label: [
-              formatPlanningDay(locale, date),
+              formatDay(date, locale),
               date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
               date !== suggestedDay && timing && isRecommendedDay(timing, date) && t('planning.possibleDays'),
               ...(byDay.get(date) ?? []).map(
@@ -129,7 +129,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
               onClick={() => onSelect(entry.id)}
               className="min-h-11 rounded-lg border px-3 text-left text-sm aria-pressed:border-green-700 aria-pressed:bg-green-50 dark:aria-pressed:bg-green-950"
             >
-              {entry.date ? formatPlanningDay(locale, entry.date) : t('timeline.calendarUndated')} ·{' '}
+              {entry.date ? formatDay(entry.date, locale) : t('timeline.calendarUndated')} ·{' '}
               {entry.actual === undefined
                 ? t('seedbed.plannedSeeds', { count: entry.count })
                 : t('seedbed.sownCount', { count: entry.actual })}
@@ -150,7 +150,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
               setNavigation({ batch: active.id, month: monthOf(suggestedDay), day: suggestedDay });
             }}
           >
-            {t('planning.useSuggestedDate', { date: formatPlanningDay(locale, suggestedDay) })}
+            {t('planning.useSuggestedDate', { date: formatDay(suggestedDay, locale) })}
           </Button>
         )}
         <Button

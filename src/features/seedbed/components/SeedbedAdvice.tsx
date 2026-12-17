@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useSeedbedReferences } from '@/features/seedbed/hooks/useSeedbedReferences';
 import type { SeedbedReferences } from '@/features/seedbed/hooks/useSeedbedReferences';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
+import { dayKey } from '@/shared/units/days';
 
 import { SeedbedSeason } from './SeedbedSeason';
 

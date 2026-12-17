@@ -3,11 +3,11 @@ import type { WorkEntry } from '@/domain/activities/workModel';
 import type { Bed } from '@/domain/layout/bed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import { completedDraftWork } from '@/features/drafts/hooks/draftHistory';
-import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
 import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
+import { formatDay } from '@/shared/units/days';
 
 import { HistoryLoad } from './HistoryLoad';
 import { RecentRecords } from './RecentRecords';
@@ -23,8 +23,7 @@ type Props = {
 };
 
 export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props) {
-  const { t } = useI18n();
-  const date = useHistoryDate();
+  const { t, locale } = useI18n();
   const entries = work.items;
   return (
     <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
@@ -45,7 +44,7 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
             <li key={entry.id}>
               <p className="font-medium">{entry.title}</p>
               <Hint>
-                {date(entry.date)} ·{' '}
+                {formatDay(entry.date, locale)} ·{' '}
                 {t(activityTypeLabels[entry.event?.kind === 'layout' && !entry.task ? 'layout' : entry.activityType])}
                 {' · '}
                 {bedLabel(entry, { names, bed, t })}

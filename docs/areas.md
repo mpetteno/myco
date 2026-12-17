@@ -220,8 +220,10 @@ chosen. Broadcast densities are always in g/m².
 
 Every area carries a `name` string, which the format requires. Labels for
 planted areas do not use it: editor titles, area lists, canvas labels, recaps
-and derived mulch labels use the selected planting reference. In Actual state,
-an unplanted area shows its saved name when it has one.
+and derived mulch labels use the selected planting reference. An unplanted
+area is called by its saved name when it has one, on every screen, and
+"Unplanted" otherwise. The app saves an empty name, so only an area from
+older or imported data has one.
 
 Each row area uses only its own row spacing, plant spacing and minimum border
 clearances. Adjacent areas never remove one another's plants. The plan's

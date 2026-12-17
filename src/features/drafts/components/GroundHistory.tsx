@@ -1,10 +1,10 @@
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { describeGround } from '@/features/drafts/hooks/draftHistory';
 import type { RecordedGround } from '@/features/drafts/hooks/draftHistory';
-import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
 import type { BedHistoryScope } from '@/features/drafts/types/historyPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
+import { formatDay } from '@/shared/units/days';
 
 import { BedGroundHistory } from './BedGroundHistory';
 import { GroundDetails } from './GroundDetails';
@@ -12,13 +12,12 @@ import { GroundDetails } from './GroundDetails';
 type Props = { ground: RecordedGround; bedScope?: BedHistoryScope };
 
 export function GroundHistory({ ground, bedScope }: Props) {
-  const { t } = useI18n();
-  const date = useHistoryDate();
+  const { t, locale } = useI18n();
   const { latest } = ground;
   if (!latest) return <p>{t('draftHistory.noState')}</p>;
   return (
     <>
-      <p className={subduedText}>{t('draftHistory.lastRecorded', { date: date(latest.date) })}</p>
+      <p className={subduedText}>{t('draftHistory.lastRecorded', { date: formatDay(latest.date, locale) })}</p>
       {bedScope ? (
         <BedGroundHistory ground={ground} scope={bedScope} />
       ) : (

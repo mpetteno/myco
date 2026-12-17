@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { formatPlanningDay } from '@/domain/advice/activityTiming';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import type {
   TransplantCalendar,
@@ -11,6 +10,7 @@ import type {
 } from '@/features/planning/types/transplantDays';
 import { daysByDate } from '@/features/planning/utils/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
 
 import { TransplantBatchForm } from './TransplantBatchForm';
 import { TransplantDayCalendar } from './TransplantDayCalendar';
@@ -47,8 +47,8 @@ export function TransplantDateCard({
       <TransplantDayCalendar calendar={calendar} disabled={disabled} />
       {!day && <p className="text-sm">{t('timeline.chooseTransplantDay')}</p>}
       {day && (
-        <section aria-label={formatPlanningDay(locale, day)} className="space-y-3">
-          <h5 className="font-semibold">{formatPlanningDay(locale, day)}</h5>
+        <section aria-label={formatDay(day, locale)} className="space-y-3">
+          <h5 className="font-semibold">{formatDay(day, locale)}</h5>
           {occurrences.map((entry) => (
             <TransplantOccurrence
               key={entry.id}

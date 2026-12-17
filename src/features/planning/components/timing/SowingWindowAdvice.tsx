@@ -1,11 +1,11 @@
 import { sowingWindowIssueMessages } from '@/domain/activities/transplantReadiness';
 import type { SowingWindow } from '@/domain/activities/transplantReadiness';
-import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { warningText } from '@/shared/ui/classNames';
+import { formatDay, formatDayRange } from '@/shared/units/days';
 
 type Shortcut = { id: string; kind: 'add' | 'open'; suggestedDay?: string; onUse: () => void };
 
@@ -36,12 +36,14 @@ export function SowingWindowAdvice({
         <div key={JSON.stringify([plantSelectionKey(plant), transplantDate])} className="space-y-1">
           <p className="font-medium">{display.plant(plant)}</p>
           {showTransplantDate && transplantDate && (
-            <p>{t('planning.linkedTransplantDate', { date: formatPlanningDay(locale, transplantDate) })}</p>
+            <p>{t('planning.linkedTransplantDate', { date: formatDay(transplantDate, locale) })}</p>
           )}
-          {window && <p>{t('planning.estimatedSowingWindow', { range: formatPlanningRange(locale, window) })}</p>}
+          {window && (
+            <p>{t('planning.estimatedSowingWindow', { range: formatDayRange(window.start, window.end, locale) })}</p>
+          )}
           {suggestedDay && (
             <p className="font-medium">
-              {t('planning.suggestedSowingDate', { date: formatPlanningDay(locale, suggestedDay) })}
+              {t('planning.suggestedSowingDate', { date: formatDay(suggestedDay, locale) })}
             </p>
           )}
           {!!actions?.length && (
@@ -58,7 +60,7 @@ export function SowingWindowAdvice({
                 >
                   {action.suggestedDay
                     ? t(action.kind === 'add' ? 'planning.addSowingActivity' : 'planning.openSowingActivityOn', {
-                        date: formatPlanningDay(locale, action.suggestedDay),
+                        date: formatDay(action.suggestedDay, locale),
                       })
                     : t(action.kind === 'add' ? 'planning.addSowingActivityUndated' : 'planning.openSowingActivity')}
                 </Button>

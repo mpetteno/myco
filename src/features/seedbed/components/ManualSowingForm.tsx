@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { plantSelectionKey, snapshotPlant } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey, snapshotFromPickerKey } from '@/domain/layout/plantingPlan';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
@@ -32,13 +32,8 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
   const form = useFormLeave({ dirty, submit, discard: onCancel });
 
   function choose(key: string) {
-    if (!catalogue) return;
-    const cultivar = key.startsWith('cultivar:')
-      ? catalogue.cultivars?.find((item) => item.id === key.slice(9))
-      : undefined;
-    const crop = catalogue.plants.find((item) => item.id === (cultivar?.cropId ?? key));
-    if (!crop) return;
-    const next = snapshotPlant(crop, catalogue, cultivar);
+    const next = snapshotFromPickerKey(key, catalogue);
+    if (!next) return;
     const matching = groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(next));
     setPlant(next);
     setCount(matching ? String(matching.seeds) : '');

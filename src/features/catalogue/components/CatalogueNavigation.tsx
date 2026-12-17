@@ -34,17 +34,17 @@ export function CatalogueNavigation({ shown, group, section, admin, onChoose }: 
         {group.sections
           .filter((item) => !('admin' in item) || admin)
           .map((item) => (
-            <button
+            <Button
               key={item.id}
+              variant="link"
               type="button"
               aria-current={item.id === section ? 'page' : undefined}
-              className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm focus-visible:outline-2 focus-visible:outline-green-600 ${item.id === section ? 'bg-stone-200 font-semibold dark:bg-stone-800' : 'underline underline-offset-4'}`}
               onClick={() => onChoose(item.id)}
             >
               {'admin' in item
                 ? t('translation.configure', { name: t(item.label).toLocaleLowerCase() })
                 : t(item.label)}
-            </button>
+            </Button>
           ))}
       </nav>
     </>

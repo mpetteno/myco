@@ -2,6 +2,7 @@
 
 import type { PlantingSuggestion, SuggestionReason } from '@/domain/advice/suggestionEngine';
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
+import { parsePickerKey } from '@/domain/layout/plantingPlan';
 import {
   useCatalogueText,
   useCatalogueTranslations,
@@ -30,10 +31,12 @@ export function useAdviceText(): AdviceText {
   const display = useCatalogueText();
   const translations = useCatalogueTranslations();
   return {
-    name: (candidate: PlantingSuggestion) =>
-      candidate.category === 'green_manure' && candidate.id.startsWith('mixture:')
-        ? display.field('seed_mixtures', { id: candidate.id.slice(8) }, 'name', candidate.label)
-        : candidate.plants.map(display.plant).join(', ') || candidate.label,
+    name: (candidate: PlantingSuggestion) => {
+      const pick = parsePickerKey(candidate.id);
+      return candidate.category === 'green_manure' && pick.kind === 'mixture'
+        ? display.field('seed_mixtures', { id: pick.id }, 'name', candidate.label)
+        : candidate.plants.map(display.plant).join(', ') || candidate.label;
+    },
     reason: (reason: SuggestionReason) => {
       const values = { ...reason.values };
       if (reason.crop) values.plant = display.plant(reason.crop);

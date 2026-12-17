@@ -18,6 +18,8 @@ import {
   DEFAULT_AREA_ROWS,
   FALLBACK_ROW_SPACING_CM,
   defaultRowDirection,
+  parsePickerKey,
+  snapshotFromPickerKey,
   snapshotPlant,
 } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
@@ -48,20 +50,12 @@ type AreaShape = Pick<PlanArea, 'id' | 'name' | 'xCm' | 'yCm' | 'widthCm' | 'len
 
 type SuggestionAction = NonNullable<PlantingSuggestion['action']>;
 
-/** The crop or cultivar a picker key names, as a snapshot; undefined when the catalogue lacks it. */
-export function plantSnapshot(catalogue: Catalogue | null, key: string): PlantSnapshot | undefined {
-  const cultivar = key.startsWith('cultivar:')
-    ? catalogue?.cultivars?.find((item) => item.id === key.slice(9))
-    : undefined;
-  const crop = catalogue?.plants.find((item) => item.id === (cultivar?.cropId ?? key));
-  return crop && catalogue ? snapshotPlant(crop, catalogue, cultivar) : undefined;
-}
-
 /** The values a picked crop or mixture gives the selected area, or nothing when it does not fit. */
 export function plantChoice(selected: PlanArea, key: string, sources: AreaSources): AreaEdit {
-  if (key.startsWith('mixture:')) return mixtureChoice(selected, key, sources);
+  const pick = parsePickerKey(key);
+  if (pick.kind === 'mixture') return mixtureChoice(selected, pick.id, sources);
   if (selected.purpose === 'green_manure') return null;
-  const plant = plantSnapshot(sources.catalogue, key);
+  const plant = snapshotFromPickerKey(key, sources.catalogue);
   if (!plant) return null;
   if (selected.kind === 'broadcast')
     return {
@@ -101,7 +95,7 @@ export function kindChange(
 export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources: AreaSources): AreaEdit {
   if (purpose !== 'green_manure') {
     if (selected.kind !== 'broadcast' || selected.sowing.kind !== 'mixture') return { values: { purpose } };
-    const plant = plantSnapshot(sources.catalogue, sources.catalogue?.plants[0]?.id ?? '');
+    const plant = firstCrop(sources.catalogue);
     if (!plant) return { error: sources.t('editor.addCropForHarvest') };
     return { values: { purpose, sowing: { kind: 'crop', crop: plant }, density: 0, densityUnit: 'g_m2' } };
   }
@@ -136,7 +130,7 @@ export function newArea(areas: readonly PlanArea[], sources: AreaSources, loadin
   const position = freeArea(bed, areas);
   if (!position) return { error: t('editor.noAreaSpace') };
   const base = { ...position, id: crypto.randomUUID(), name: '', purpose: 'crop' as const, mulch: [] };
-  const plant = plantSnapshot(catalogue, catalogue?.plants[0]?.id ?? '');
+  const plant = firstCrop(catalogue);
   if (plant) return { area: singleRowArea(base, plant, bed) };
   if (!mixtures[0] || !catalogue)
     return { error: loading ? t('editor.loadingReferences') : t('editor.addReferenceForArea') };
@@ -181,14 +175,14 @@ export function suggestionChange(
     mulch: target.mulch,
   };
   if (action.purpose === 'green_manure') return manureArea(base, action.selectionKey, sources);
-  const plant = plantSnapshot(sources.catalogue, action.selectionKey);
+  const plant = snapshotFromPickerKey(action.selectionKey, sources.catalogue);
   return plant ? { area: cropArea(base, target, plant, sources.bed) } : null;
 }
 
 // A picked mixture fits only a broadcast green manure.
-function mixtureChoice(selected: PlanArea, key: string, { catalogue, mixtures, t }: AreaSources): AreaEdit {
+function mixtureChoice(selected: PlanArea, id: string, { catalogue, mixtures, t }: AreaSources): AreaEdit {
   if (selected.kind !== 'broadcast' || selected.purpose !== 'green_manure') return null;
-  const mixture = mixtures.find((item) => item.id === key.slice(8));
+  const mixture = mixtures.find((item) => item.id === id);
   if (!mixture || !catalogue) return null;
   try {
     return {
@@ -203,6 +197,12 @@ function mixtureChoice(selected: PlanArea, key: string, { catalogue, mixtures, t
   }
 }
 
+// The catalogue's first crop: what a new area, or one that turns to a harvest crop, starts with.
+function firstCrop(catalogue: Catalogue | null): PlantSnapshot | undefined {
+  const crop = catalogue?.plants[0];
+  return crop && catalogue ? snapshotPlant(crop, catalogue) : undefined;
+}
+
 // The crop an area keeps when its kind changes: the retained or first crop of its rows, its
 // broadcast crop, or else the first crop of the catalogue.
 function keptPlant(selected: PlanArea, retainedId: string | undefined, catalogue: Catalogue | null) {
@@ -211,7 +211,7 @@ function keptPlant(selected: PlanArea, retainedId: string | undefined, catalogue
     return (components.find((entry) => entry.id === retainedId) ?? components[0]).crop;
   }
   if (selected.kind === 'broadcast' && selected.sowing.kind === 'crop') return selected.sowing.crop;
-  return plantSnapshot(catalogue, catalogue?.plants[0]?.id ?? '');
+  return firstCrop(catalogue);
 }
 
 // Rows of one crop at its own spacing, across the bed's default direction.
@@ -248,7 +248,7 @@ function patternSwap(
     action.planKey !== JSON.stringify(plan)
   )
     return stale;
-  const plant = plantSnapshot(catalogue, action.selectionKey);
+  const plant = snapshotFromPickerKey(action.selectionKey, catalogue);
   if (!plant) return stale;
   const replacement = replacePatternCrop(plan, bed, {
     areaId: target.id,
@@ -261,7 +261,8 @@ function patternSwap(
 
 function manureArea(base: AreaShape, selectionKey: SuggestionAction['selectionKey'], sources: AreaSources): AreaEdit {
   const { mixtures, catalogue, t } = sources;
-  const mixture = mixtures.find((m) => `mixture:${m.id}` === selectionKey);
+  const pick = parsePickerKey(selectionKey);
+  const mixture = pick.kind === 'mixture' ? mixtures.find((item) => item.id === pick.id) : undefined;
   if (!mixture || !catalogue) return null;
   try {
     return {

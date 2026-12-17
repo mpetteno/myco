@@ -6,7 +6,6 @@
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
@@ -14,6 +13,7 @@ import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/typ
 import { areaActivityBed, readDate, viewForInspection } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
+import { parseDay } from '@/shared/units/days';
 
 export type InspectionMoves = {
   /** Reads an inspection and shows it, with `onSelection` run once it is shown. */

@@ -45,11 +45,7 @@ export function RecordedAreaDetails({
   return (
     <div className="space-y-3 text-sm">
       <div>
-        {showName && (
-          <h3 className="font-semibold break-words">
-            {area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}
-          </h3>
-        )}
+        {showName && <h3 className="font-semibold break-words">{display.area(area, t)}</h3>}
         <Hint>
           {area.widthCm} × {area.lengthCm} cm · {formatArea(area.widthCm * area.lengthCm, locale)}
         </Hint>

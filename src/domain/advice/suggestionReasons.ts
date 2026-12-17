@@ -4,7 +4,6 @@
  * weighs every candidate with these reasons. See docs/suggestions.md, "Choosing plants and green manure".
  */
 
-import { shiftYears } from '@/domain/calendar/days';
 import { companionAdvice, DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { plantingWindow } from '@/domain/catalogue/plantingCalendar';
@@ -21,6 +20,7 @@ import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
 import type { suggestionMessages } from '@/shared/i18n/messages/suggestionMessages';
+import { shiftYears } from '@/shared/units/days';
 
 import type { GroundObservation } from './groundHistory';
 import { intersection } from './groundHistory';

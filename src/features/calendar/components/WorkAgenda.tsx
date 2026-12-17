@@ -1,10 +1,10 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { CalendarRange } from '@/features/calendar/hooks/useCalendarRange';
 import type { HarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
+import { formatDay, parseDay } from '@/shared/units/days';
 
 import { HarvestAgenda } from './HarvestAgenda';
 import { WorkEntryCard } from './WorkEntryCard';
@@ -70,13 +70,7 @@ export function WorkAgenda({ range, entries, status, harvest, showGarden, garden
 
 // The day, else all dates, else the month the agenda covers.
 function rangeLabel({ day, allDates, month }: CalendarRange, { t, locale }: { t: Translator; locale: string }) {
-  if (day)
-    return parseDay(day)!.toLocaleDateString(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
+  if (day) return formatDay(day, locale);
   if (allDates) return t('calendar.allDates');
   return parseDay(`${month}-01`)!.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

@@ -18,6 +18,7 @@ import {
 } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
+import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
@@ -77,15 +78,13 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
         : { ...row, suggestion: proposal, seedbedPlan: proposal.seedbedPlan };
     }
     const newTransplantScopes = new Set(
-      [...seedbedChanges].flatMap(([key, { link }]) =>
-        savedSeedbedLinks.has(key) ? [] : [JSON.stringify([link.bedId, link.areaId])],
-      ),
+      [...seedbedChanges].flatMap(([key, { link }]) => (savedSeedbedLinks.has(key) ? [] : [areaKey(link)])),
     );
     const mergedTransplants = new Set<string>();
     const suggestions = nextContext.proposals.map((proposal) => {
       const previousDefault = previousDefaults.get(reviewKey(proposal));
       const manualTransplant =
-        proposal.type === 'transplant' && newTransplantScopes.has(JSON.stringify([proposal.bedId, proposal.areaId]))
+        proposal.type === 'transplant' && newTransplantScopes.has(areaKey(proposal))
           ? editedRows.find(
               (row) =>
                 !row.suggestion &&

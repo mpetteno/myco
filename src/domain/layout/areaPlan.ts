@@ -73,9 +73,19 @@ export type BedAreaPlan = {
 
 export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;
 
+/** A place work is about: a bed, one area of a bed, or neither for the whole garden. */
+export type AreaScope = { readonly bedId?: string; readonly areaId?: string };
+
+/** One text for a bed and an area of it, to group and to look up by: the same for the same place. */
+export const areaKey = ({ bedId, areaId }: AreaScope): string => JSON.stringify([bedId, areaId]);
+
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 
-/** Display names always follow the most specific saved planting selection. */
+/**
+ * Display names always follow the most specific saved planting selection; an area with nothing
+ * planned is called by its own name, when it has one. The English twin of the catalogue text's
+ * `area`, which also translates the names.
+ */
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
@@ -91,7 +101,7 @@ export function areaLabel(area: PlanArea, t: Translator = english): string {
     return area.sowing.kind === 'crop'
       ? area.sowing.crop.cultivarName || area.sowing.crop.name
       : area.sowing.mixture.name || t('editor.chooseMixture');
-  return t('editor.unplanted');
+  return area.name || t('editor.unplanted');
 }
 
 export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>

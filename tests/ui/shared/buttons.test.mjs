@@ -1,6 +1,7 @@
 /*
  * The kit's buttons and its status line: a button that is busy, an icon button and its name,
- * and a line that is a polite status or an alert.
+ * a button that looks like a link, a row of a list, and a line that is a polite status or an
+ * alert.
  */
 
 import assert from 'node:assert/strict';
@@ -64,6 +65,42 @@ test('an icon button is named by its label, which is its tooltip too', async () 
   await render(h(IconButton, { label: 'Back to gardens', showLabel: true }, h('svg', { 'aria-hidden': true })));
   assert.equal(button().textContent, 'Back to gardens');
   assert.equal(button().getAttribute('aria-label'), 'Back to gardens');
+});
+
+// What a link looks like is checked in a browser: tests/browser/smoke.spec.mjs.
+test('a button of any look says which page is current', async () => {
+  for (const variant of ['link', 'primary']) {
+    await render(h(Button, { variant }, 'Crops'));
+    assert.equal(button().hasAttribute('aria-current'), false);
+
+    await render(h(Button, { variant, 'aria-current': 'page' }, 'Crops'));
+    assert.equal(button().getAttribute('aria-current'), 'page');
+    assert.equal(button().disabled, false, 'the open page can still be pressed');
+  }
+});
+
+test('a list row is one button named by its title and detail, and says it is pressed', async () => {
+  const ListRow = await kitPart('ListRow');
+  let presses = 0;
+  await render(h(ListRow, { title: 'Kitchen garden', detail: '400 × 300 cm · Your garden', onClick: () => presses++ }));
+  assert.equal(document.querySelectorAll('button').length, 1);
+  assert.equal(button().type, 'button');
+  assert.deepEqual(
+    [...button().children].map((part) => part.textContent),
+    ['Kitchen garden', '400 × 300 cm · Your garden'],
+  );
+  assert.equal(button().hasAttribute('aria-pressed'), false);
+  button().click();
+  assert.equal(presses, 1);
+
+  await render(h(ListRow, { title: 'Kitchen garden', 'aria-pressed': true, disabled: true, onClick: () => presses++ }));
+  assert.equal(button().getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(
+    [...button().children].map((part) => part.textContent),
+    ['Kitchen garden'],
+  );
+  button().click();
+  assert.equal(presses, 1, 'a disabled row cannot be pressed');
 });
 
 test('a status line is a polite status, and an alert by one prop', async () => {

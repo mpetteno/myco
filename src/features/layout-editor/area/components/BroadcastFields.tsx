@@ -1,6 +1,6 @@
 import { MAX_SOWING_DENSITY, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { pickerKey, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
@@ -40,7 +40,7 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
           id="seed-mixture"
           label={t('editor.seedMixture')}
           value={savedMixture.id}
-          onChange={(event) => draft.choosePlant(`mixture:${event.target.value}`)}
+          onChange={(event) => draft.choosePlant(pickerKey('mixture', event.target.value))}
         >
           {!savedMixture.id && (
             <option value="" disabled>

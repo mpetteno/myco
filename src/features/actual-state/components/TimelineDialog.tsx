@@ -7,9 +7,7 @@ import { generateTaskWork } from '@/domain/activities/taskWork';
 import type { WorkLanguage } from '@/domain/activities/taskWork';
 import { layoutActivityTypes } from '@/domain/activities/workModel';
 import type { TaskDetails } from '@/domain/activities/workModel';
-import { LAST_DAY } from '@/domain/calendar/days';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { useDialogSave } from '@/features/actual-state/hooks/useDialogSave';
 import { useSeedbedQuantities } from '@/features/actual-state/hooks/useSeedbedQuantities';
@@ -28,6 +26,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
+import { dayKey, LAST_DAY } from '@/shared/units/days';
 
 import { DialogButtons } from './DialogButtons';
 import { DoneConfirmation } from './DoneConfirmation';

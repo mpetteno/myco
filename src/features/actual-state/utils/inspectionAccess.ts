@@ -5,10 +5,10 @@
  */
 
 import type { OpenItemNotes } from '@/domain/notes/noteModel';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
 import type { InspectionComposters } from '@/features/actual-state/types/inspectionPage';
+import { dayKey } from '@/shared/units/days';
 
 import type { GardenInspection } from './gardenInspection';
 

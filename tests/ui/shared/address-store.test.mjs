@@ -18,8 +18,11 @@ const catalogue = { screen: 'catalogue' };
 // Loaded by the first test that needs it.
 let loaded;
 
-// A store someone listens to, with the number of times it said the address changed.
+// A store someone listens to, with the number of times it said the address changed. The tests
+// share one window and run in any order: the store starts on a new last entry with the current
+// address, so the entries an earlier test left ahead of it (after a Back) are gone.
 async function listening() {
+  window.history.pushState(null, '', window.location.href);
   loaded ??= loadModule('src/shared/navigation/addressStore.ts', 'address-store');
   const { createAddressStore } = await loaded;
   const store = createAddressStore();
@@ -36,6 +39,7 @@ async function moved(move) {
 }
 
 test('going to a place adds an entry and tells the listeners, and Back returns', async (t) => {
+  window.history.replaceState(null, '', '/');
   const { store, heard, stop } = await listening();
   t.after(stop);
   assert.deepEqual(store.getSnapshot(), { screen: 'start' });

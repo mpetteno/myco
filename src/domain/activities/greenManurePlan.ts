@@ -5,13 +5,12 @@
  */
 
 import type { DateRange } from '@/domain/advice/activityTiming';
-import { isoDay, LAST_DAY, MAX_YEAR, yearText } from '@/domain/calendar/days';
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { addDays, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/days';
 
 import type { Suggestion } from './draftActivityPlan';
 import type { TaskWork } from './taskWork';
@@ -65,7 +64,7 @@ const SPRING_CUT_EARLIEST_DAYS = 42;
 const SPRING_CUT_LATEST_DAYS = 63;
 
 export function isGreenManureProfile(value: unknown): value is GreenManureProfile {
-  return value === 'autumn' || value === 'spring';
+  return greenManureProfiles.some((profile) => profile === value);
 }
 
 export function greenManureCutWork(profile: GreenManureProfile, t: Translator): TaskWork {
@@ -107,11 +106,6 @@ export function greenManureCutWindow(profile: GreenManureProfile, sowingDay: str
     const label = yearText(springYear);
     return { start: `${label}-04-01`, end: `${label}-05-31` };
   }
-  const after = (days: number) => {
-    const day = new Date(sowing);
-    day.setUTCDate(day.getUTCDate() + days);
-    return day.getUTCFullYear() <= MAX_YEAR ? isoDay(day) : undefined;
-  };
-  const start = after(SPRING_CUT_EARLIEST_DAYS);
-  if (start) return { start, end: after(SPRING_CUT_LATEST_DAYS) ?? LAST_DAY };
+  const start = addDays(sowingDay, SPRING_CUT_EARLIEST_DAYS);
+  if (start) return { start, end: addDays(sowingDay, SPRING_CUT_LATEST_DAYS) ?? LAST_DAY };
 }

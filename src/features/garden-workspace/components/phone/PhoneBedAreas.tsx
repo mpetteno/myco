@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { areaNoteTarget } from '@/domain/notes/noteModel';
 import { RecordedAreaDetails } from '@/features/actual-state/components/RecordedAreaDetails';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -39,7 +40,7 @@ export function PhoneBedAreas({
       ) : (
         <ul className="space-y-2">
           {areas.map((area, index) => {
-            const name = area.kind === 'unplanted' && area.name ? area.name : display.area(area, t);
+            const name = display.area(area, t);
             const number = t('editor.areaNumber', { number: index + 1 });
             return (
               <li key={`${area.kind}:${area.id}`}>
@@ -69,7 +70,7 @@ export function PhoneBedAreas({
                       context={number}
                       secondaryAdd
                       onOpen={onNotes}
-                      target={{ kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}` }}
+                      target={areaNoteTarget(bed, area, name)}
                     />
                     <RecordedAreaDetails
                       area={area}

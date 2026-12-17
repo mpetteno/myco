@@ -95,8 +95,10 @@ or field IDs.
    planting, mulch, composters), `catalogue`, `records`,
    `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
 4. `shared`: the UI kit, hooks, navigation, the session, messages, theme,
-   keyboard shortcuts, photos, units, shared types such as `AppUser`, the
-   error type and the backend client. It imports no feature and no domain file.
+   keyboard shortcuts, photos, units (areas, masses, volumes and days: the
+   day helpers are here because the clock, `useToday`, is shared and reads
+   them, as the domain does), shared types such as `AppUser`, the error type
+   and the backend client. It imports no feature and no domain file.
 
 View helpers stay with their feature, in its `utils` folder, even when they
 are plain TypeScript: viewport and camera maths, keyboard handling, palette

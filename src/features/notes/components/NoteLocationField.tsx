@@ -93,7 +93,7 @@ export function NoteLocationField({
               (child) =>
                 'label' in child && (
                   <option key={targetKey(child)} value={targetKey(child)}>
-                    {bed && 'label' in bed ? child.label.slice(bed.label.length + ' › '.length) : child.label}
+                    {('name' in child && child.name) || child.label}
                   </option>
                 ),
             )}

@@ -7,17 +7,18 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';
 import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggestionEngine';
 import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { referenceQuery } from '@/features/catalogue/api/queries';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useToday } from '@/shared/hooks/useToday';
+import { parseDay } from '@/shared/units/days';
 
 export type SuggestionContext = {
   gardenId: string;
@@ -48,8 +49,8 @@ export function useBedSuggestions(
     catalogue: SuggestionInput['catalogue'] | null;
   },
 ): BedSuggestionState {
-  const [today, setToday] = useState(dayKey),
-    [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
+  const today = useToday();
+  const [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const live = enabled && gardenId;
@@ -89,34 +90,13 @@ export function useBedSuggestions(
     [enabled, bed, plan, catalogue, mixtures, date, location, references, history],
   );
   const result = useMemo(() => forArea(selectedId, componentId), [forArea, selectedId, componentId]);
-  useEffect(() => {
-    if (!enabled) return;
-    let timeout: ReturnType<typeof setTimeout>;
-    function tick() {
-      setToday(dayKey());
-      const next = new Date();
-      next.setHours(24, 0, 0, 0);
-      timeout = setTimeout(tick, Math.max(1, next.getTime() - Date.now()));
-    }
-    // The day may have changed while the window was away. The history is read again by its query.
-    const focus = () => setToday(dayKey());
-    tick();
-    window.addEventListener('focus', focus);
-    return () => {
-      clearTimeout(timeout);
-      window.removeEventListener('focus', focus);
-    };
-  }, [enabled]);
   return {
     enabled,
     date,
     setDate: (value: string) => {
       if (parseDay(value)) setOverride(value);
     },
-    today: () => {
-      setToday(dayKey());
-      setOverride(null);
-    },
+    today: () => setOverride(null),
     result,
     forArea,
     references,

@@ -1,15 +1,13 @@
 import { useState } from 'react';
 
-import { dayInMonth } from '@/domain/activities/gardenTimeline';
 import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
-import { formatPlanningDay } from '@/domain/advice/activityTiming';
-import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
 import { keyedByText } from '@/shared/ui/listKeys';
+import { dayInMonth, formatDay, monthOf } from '@/shared/units/days';
 
 import { focusDraftActivity } from './DraftActivityGroups';
 
@@ -170,7 +168,7 @@ export function DraftCalendar({
             const activities = byDay.get(date) ?? [];
             const count = activities.length;
             const countLabel = t(count === 1 ? 'timeline.calendarCountOne' : 'timeline.calendarCountMany', {
-              date: formatPlanningDay(locale, date),
+              date: formatDay(date, locale),
               count: count.toLocaleString(locale),
             });
             return {
@@ -192,7 +190,7 @@ export function DraftCalendar({
         className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-950"
       >
         <h3 aria-live="polite" className="font-semibold">
-          {formatPlanningDay(locale, day)}
+          {formatDay(day, locale)}
         </h3>
         {agenda.length ? agendaList(agenda) : <p className={`text-sm ${subduedText}`}>{t('timeline.empty')}</p>}
       </section>

@@ -2,10 +2,10 @@ import { activityTypeLabels } from '@/domain/activities/workModel';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
 import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventDetails';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
 
 import { HistoryLoad } from './HistoryLoad';
 import { RecentRecords } from './RecentRecords';
@@ -15,7 +15,6 @@ type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: His
 export function SeedbedHistory({ seedbed, today, refresh }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const date = useHistoryDate();
   const { items: seedbedEvents, error: seedbedError } = seedbed;
   const { refreshing, onRefresh } = refresh;
   if (seedbedError || !seedbedEvents)
@@ -59,7 +58,7 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
             <li key={event.id}>
               <SeedbedEventDetails
                 event={event}
-                heading={`${t(activityTypeLabels[event.kind])} · ${date(event.date)}`}
+                heading={`${t(activityTypeLabels[event.kind])} · ${formatDay(event.date, locale)}`}
               />
             </li>
           )}

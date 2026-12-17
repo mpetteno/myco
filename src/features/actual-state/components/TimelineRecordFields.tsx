@@ -5,6 +5,7 @@ import type { DialogAction } from '@/features/actual-state/types/timelineAction'
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
+import { FIRST_DAY } from '@/shared/units/days';
 
 type Props = {
   action: DialogAction;
@@ -52,7 +53,7 @@ export function TimelineRecordFields({
             <input
               type="date"
               required
-              min="0001-01-01"
+              min={FIRST_DAY}
               max={latestDay}
               className={plainInput}
               value={details.plannedDate}

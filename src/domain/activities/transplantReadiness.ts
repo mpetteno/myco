@@ -6,13 +6,12 @@
  */
 
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
-import { isoDay, LAST_DAY, MAX_YEAR } from '@/domain/calendar/days';
 import { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
 import type { GrowingDays, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { addDays, FIRST_DAY, LAST_DAY, parseDay } from '@/shared/units/days';
 
 type Destination = SeedbedPlanLine['sources'][number];
 
@@ -88,9 +87,9 @@ export function sowingWindowsForTransplant(
     const sowing = { crop, transplantDate };
     const growingTime = references && seedbedGrowingDays(references, crop.id, crop.cultivarId);
     if (!growingTime) return { ...sowing, issue: 'missingRange' };
-    const end = offsetDate(transplantDate, -growingTime.minDays);
+    const end = addDays(transplantDate, -growingTime.minDays);
     if (!end) return { ...sowing, issue: 'outsideCalendar' };
-    return { ...sowing, window: { start: offsetDate(transplantDate, -growingTime.maxDays) ?? '0001-01-01', end } };
+    return { ...sowing, window: { start: addDays(transplantDate, -growingTime.maxDays) ?? FIRST_DAY, end } };
   });
 }
 
@@ -106,15 +105,6 @@ export function transplantReadiness(batches: readonly TransplantSupply[]): Readi
 }
 
 const sameDestination = (a: Destination, b: Destination) => a.bedId === b.bedId && a.areaId === b.areaId;
-
-function offsetDate(day: string, days: number) {
-  const date = parseDay(day);
-  if (!date) return undefined;
-  date.setUTCDate(date.getUTCDate() + days);
-  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > MAX_YEAR)
-    return undefined;
-  return isoDay(date);
-}
 
 function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, destination: Destination | undefined) {
   const linked: SowingOption[] = [];
@@ -169,9 +159,9 @@ function withWindow(
 ): TransplantSupply {
   const { selected } = batch;
   if (!selected || !parseDay(selected.date) || !referencesLoaded || !growingTime) return batch;
-  const start = offsetDate(selected.date, growingTime.minDays);
+  const start = addDays(selected.date, growingTime.minDays);
   if (!start) return batch;
-  return { ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } };
+  return { ...batch, window: { start, end: addDays(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }
 
 const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>

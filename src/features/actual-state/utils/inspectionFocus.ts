@@ -4,8 +4,8 @@
  */
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import { dayKey } from '@/shared/units/days';
 
 import { inspectionKey } from './gardenInspection';
 import type { BedFocus, GardenInspection } from './gardenInspection';

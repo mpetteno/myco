@@ -3,13 +3,14 @@ import { useMemo, useState } from 'react';
 import { combineWork, filterWork } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { useCalendarRange } from '@/features/calendar/hooks/useCalendarRange';
-import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import { useOpenEntry } from '@/features/calendar/hooks/useOpenEntry';
 import { useWorkFilters } from '@/features/calendar/hooks/useWorkFilters';
 import { useWorkLoad } from '@/features/calendar/hooks/useWorkLoad';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -36,7 +37,7 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenSync,
   const range = useCalendarRange(timeline.initialDay);
   const filters = useWorkFilters(garden.id, (status) => range.statusChanged(status));
   const { scope, selected, bed, status, activity } = filters.current;
-  const today = useCalendarToday(visible);
+  const today = useToday();
   const work = useWorkLoad({
     garden,
     visible,

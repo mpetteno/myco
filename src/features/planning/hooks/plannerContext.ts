@@ -21,6 +21,7 @@ import type { PlannedSowing, SowingWindow } from '@/domain/activities/transplant
 import type { ActivityType } from '@/domain/activities/workModel';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { AreaScope } from '@/domain/layout/areaPlan';
 import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { PlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
@@ -31,8 +32,6 @@ import type { AmendmentHistoryState } from './useAmendmentHistory';
 
 /** A transplant already on the calendar whose positions are being changed, before it is saved. */
 export type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
-
-type Scope = Pick<Suggestion, 'areaId' | 'bedId'>;
 
 export type Planner = {
   // What is being planned, and what is known around it.
@@ -104,7 +103,7 @@ export type Planner = {
   clearTransplantDay: (row: PlannerRow) => void;
   changeScope: (row: PlannerRow, type: ActivityType, bedId: string, areaId?: string) => void;
   chooseEstablishment: (scope: Suggestion, method: 'direct' | 'transplant') => void;
-  chooseManualTransplant: (row: PlannerRow, scope: Scope | Suggestion, line?: SeedbedPlanLine) => void;
+  chooseManualTransplant: (row: PlannerRow, scope: AreaScope | Suggestion, line?: SeedbedPlanLine) => void;
   stageRemoval: (row: PlannerRow, options?: { positionsOnly?: boolean }) => void;
   planCutAgain: (row: RelatedActivity, cut: GreenManureCutInput & { readonly sowingId: string }) => void;
   /** Shows the activity, adding its row when it was hidden, and fills in `date` when the row has none. */

@@ -9,12 +9,13 @@ import type { TaskDetails } from '@/domain/activities/workModel';
 import { validateTask } from '@/domain/activities/workModel';
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
-import { dayKey, validateEventDetails } from '@/domain/records/gardenHistory';
+import { validateEventDetails } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { DialogAction } from '@/features/actual-state/types/timelineAction';
 import type { ActualFields } from '@/features/seedbed/components/SeedbedCompletionFields';
 import type { Translator } from '@/shared/i18n/i18n';
+import { dayKey } from '@/shared/units/days';
 
 /** A transplant being recorded: the positions planted and where the plants came from. */
 export type TransplantCheck = {

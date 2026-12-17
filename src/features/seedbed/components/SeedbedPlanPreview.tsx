@@ -1,3 +1,4 @@
+import { areaKey } from '@/domain/layout/areaPlan';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { seedbedLineKey } from '@/features/seedbed/utils/seedbedLineKey';
@@ -23,7 +24,7 @@ export function SeedbedPlanPreview({ lines, type }: { lines: readonly SeedbedPla
             {line.sources.length > 0 && (
               <ul className="pl-3">
                 {line.sources.map((source) => (
-                  <li key={JSON.stringify([source.bedId, source.areaId])}>
+                  <li key={areaKey(source)}>
                     {t(type === 'seedbed_sowing' ? 'seedbed.sowingSourceArea' : 'seedbed.sourceArea', {
                       bed: source.bedName,
                       area: source.areaNumber,

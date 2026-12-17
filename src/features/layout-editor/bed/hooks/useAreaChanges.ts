@@ -10,6 +10,7 @@ import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layo
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { snapshotFromPickerKey } from '@/domain/layout/plantingPlan';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { changeRowPattern, splitPlanArea } from '@/domain/layout/rowPatternEdits';
@@ -18,7 +19,6 @@ import {
   kindChange,
   newArea,
   plantChoice,
-  plantSnapshot,
   purposeChange,
   suggestionChange,
 } from '@/features/layout-editor/bed/utils/areaChanges';
@@ -118,7 +118,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     choosePlant: (key: string) => {
       if (selected) apply(selected.id, plantChoice(selected, key, sources), { keepError: true });
     },
-    plantFor: (key: string) => plantSnapshot(sources.catalogue, key),
+    plantFor: (key: string) => snapshotFromPickerKey(key, sources.catalogue),
     changePattern: (kind: RowPattern['kind'], retainedId?: string) => {
       if (selected) setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
     },

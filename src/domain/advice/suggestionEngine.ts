@@ -5,7 +5,6 @@
  * See docs/suggestions.md, "Choosing plants and green manure".
  */
 
-import { monthNumberOf } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
@@ -17,9 +16,10 @@ import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import type { PatternPreview } from '@/domain/layout/patternGeometry';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
-import { plantLabel } from '@/domain/layout/plantingPlan';
+import { plantLabel, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
+import { monthNumberOf } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { GroundObservation } from './groundHistory';
@@ -205,7 +205,7 @@ function careReferences(
   { profileId, month }: SuggestionScope,
   plants: readonly PlantSnapshot[],
 ): CareReference[] {
-  const unique = [...new Map(plants.map((plant) => [`${plant.id}:${plant.cultivarId ?? ''}`, plant])).values()];
+  const unique = [...new Map(plants.map((plant) => [plantSelectionKey(plant), plant])).values()];
   return unique.map((crop) => {
     const entries = profileId ? effectiveCalendar(references, crop.id, profileId, crop.cultivarId) : [];
     const reasons: SuggestionReason[] = [];

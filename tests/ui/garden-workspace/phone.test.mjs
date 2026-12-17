@@ -21,7 +21,7 @@ import {
   plantSelectionPanel,
   record,
   root,
-  shiftDay,
+  addDays,
   stateSelector,
   submit,
   visible,
@@ -45,7 +45,7 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     plannedSnapshot: documentOf(garden),
   };
   try {
-    await open({ tasks: [task, { ...task, id: 'overdue', plannedDate: shiftDay(day(), -1), title: 'Clear weeds' }] });
+    await open({ tasks: [task, { ...task, id: 'overdue', plannedDate: addDays(day(), -1), title: 'Clear weeds' }] });
     assert.equal(visible('h1')[0].textContent, garden.name);
     assert.ok(button('Add note'));
     assert.equal(stateSelector(), undefined);
@@ -374,6 +374,7 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
       bedId: garden.beds[0].id,
       id: broadcast.id,
       label: `Herbs › ${areaLabel}`,
+      name: areaLabel,
     });
     assert.equal(sowing.open, true);
     assert.equal(document.activeElement, addAreaNote);
@@ -563,7 +564,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
   try {
     const area = patternArea('alternating', { lengthCm: 100, occupiedPlantPositions: ['0:0:0', '0:0:1', '1:1:0'] });
     const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-    await open({ historyEvents: [record('plants', shiftDay(day(), -2), recorded)] });
+    await open({ historyEvents: [record('plants', addDays(day(), -2), recorded)] });
     await click('Herbs');
     const areaSummary = visible('summary').find((summary) => summary.textContent.includes('Area 1'));
     assert.ok(areaSummary);
@@ -623,7 +624,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await click('Record picking');
     await change(field('Crop a'), '475');
     await change(field('Crop b'), '325');
-    await change(field('Date of harvest or loss'), shiftDay(day(), -1));
+    await change(field('Date of harvest or loss'), addDays(day(), -1));
     await change(field('Comment'), 'Picked before the rain.');
     await submit();
     const picked = f().historyEvents.at(-1);
@@ -631,7 +632,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
       picked.plantOutcome.groups.map((group) => group.weightGrams),
       [475, 325],
     );
-    assert.equal(picked.plantOutcome.occurredOn, shiftDay(day(), -1));
+    assert.equal(picked.plantOutcome.occurredOn, addDays(day(), -1));
     assert.equal(picked.date, day());
     assert.equal(picked.notes, 'Picked before the rain.');
     assert.deepEqual(picked.document.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:0', '0:0:1', '1:1:0']);

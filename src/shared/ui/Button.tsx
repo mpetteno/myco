@@ -1,9 +1,16 @@
 import type { ComponentProps } from 'react';
 
+type Variant = 'primary' | 'secondary' | 'danger' | 'quiet' | 'link';
+
 type ButtonProps = ComponentProps<'button'> & {
-  /** `quiet` has no outline and no fill: for an action beside a title or in a row of tools. */
-  variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
-  /** `full` fills the row it is in; `auto` is as wide as its text. */
+  /**
+   * `quiet` has no outline and no fill: for an action beside a title or in a row of tools.
+   * `link` is underlined text in the colour of the text around it: for a way to another page
+   * or section, and for a small action inside a form. With `aria-current="page"` it is the
+   * open page: filled and bold, not underlined.
+   */
+  variant?: Variant;
+  /** `full` fills the row it is in; `auto` is as wide as its text. A link is `auto` unless it says `full`. */
   width?: 'full' | 'auto';
   /** The button's action is running: it cannot be pressed again, and shows `busyLabel` when it has one. */
   busy?: boolean;
@@ -11,9 +18,23 @@ type ButtonProps = ComponentProps<'button'> & {
   busyLabel?: string;
 };
 
+// The box of a button: its size, its weight, where its focus outline sits and how it shows that it is pressed.
+const box =
+  'min-h-12 rounded-lg px-3 py-2 font-semibold focus-visible:outline-offset-2 aria-pressed:border-green-700 aria-pressed:bg-green-50 aria-pressed:text-green-950 dark:aria-pressed:border-green-400 dark:aria-pressed:bg-green-950 dark:aria-pressed:text-green-300';
+
+// Everything one look has and another may not: a look is added here, not in the component.
+const looks: Record<Variant, string> = {
+  primary: `${box} bg-green-800 text-white hover:bg-green-900 dark:bg-green-500 dark:text-green-950 dark:hover:bg-green-400`,
+  secondary: `${box} border border-stone-300 bg-white text-stone-900 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800`,
+  danger: `${box} bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500`,
+  quiet: `${box} text-stone-900 hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-stone-800`,
+  // The focus outline sits inside: links stand in lists that scroll, which would cut one drawn outside.
+  link: 'min-h-11 rounded-lg px-2 text-start underline underline-offset-4 focus-visible:-outline-offset-2 aria-[current=page]:bg-stone-200 aria-[current=page]:font-semibold aria-[current=page]:no-underline dark:aria-[current=page]:bg-stone-800',
+};
+
 export function Button({
   variant = 'primary',
-  width = 'full',
+  width,
   busy = false,
   busyLabel,
   className = '',
@@ -21,13 +42,7 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
-  const colors = {
-    primary: 'bg-green-800 text-white hover:bg-green-900 dark:bg-green-500 dark:text-green-950 dark:hover:bg-green-400',
-    secondary:
-      'border border-stone-300 bg-white text-stone-900 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800',
-    danger: 'bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500',
-    quiet: 'text-stone-900 hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-stone-800',
-  };
+  const full = width ? width === 'full' : variant !== 'link';
   return (
     <>
       {/*
@@ -43,7 +58,7 @@ export function Button({
         {...props}
         disabled={disabled || busy}
         aria-busy={busy || undefined}
-        className={`min-h-12 ${width === 'full' ? 'w-full' : 'w-auto min-w-11 shrink-0'} cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-green-700 aria-pressed:bg-green-50 aria-pressed:text-green-950 dark:aria-pressed:border-green-400 dark:aria-pressed:bg-green-950 dark:aria-pressed:text-green-300 ${colors[variant]} ${className}`}
+        className={`${full ? 'w-full' : 'w-auto min-w-11 shrink-0'} cursor-pointer text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50 ${looks[variant]} ${className}`}
       >
         {busy && busyLabel ? busyLabel : children}
       </button>

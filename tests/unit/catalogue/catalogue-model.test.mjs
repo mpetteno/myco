@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { broadcast, rows, unplanted } from '../../support/fixtures/areas.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/catalogue.ts', 'catalogue-model');
+
+const { catalogueText, emptyTranslations } = await loadModule(
+  'src/domain/catalogue/catalogueTranslation.ts',
+  'catalogue-translation',
+);
+
 after(cleanupModules);
 
 const families = [
@@ -59,4 +66,41 @@ test('cultivar companion overrides are symmetric and isolated to that cultivar',
   assert.equal(model.companionAdvice(b, { ...a, cultivarId: 'variety' }, rules).relationship, 'companion');
   assert.equal(model.companionAdvice({ ...a, cultivarId: 'other' }, b, rules).relationship, 'caution');
   assert.equal(model.companionAdvice(a, b, rules).relationship, 'caution');
+});
+
+test('an unplanted area with a name is called by its name', () => {
+  const display = catalogueText(emptyTranslations, 'en');
+  assert.equal(display.area(unplanted({ name: 'Path to the shed' })), 'Path to the shed');
+  assert.equal(display.area(unplanted()), 'Unplanted');
+  // What grows in an area names it, whatever name the area was saved with.
+  assert.equal(display.area(rows({ name: 'Old custom name' })), 'Type A');
+  assert.equal(display.area(broadcast({ name: 'Old custom name' })), 'Green manure mix');
+  // Rows whose plants were all removed are not an unplanted area: they keep the word.
+  assert.equal(display.area(rows({ name: 'Old custom name', occupiedPlantPositions: [] })), 'Unplanted');
+});
+
+test('parseTargetKey reads back what targetKey writes, and refuses an unknown kind', () => {
+  for (const kind of ['family', 'plant', 'cultivar']) {
+    const target = { kind, id: 'some-id' };
+    assert.deepEqual(model.parseTargetKey(model.targetKey(target)), target);
+  }
+  assert.equal(model.parseTargetKey('weed:leek'), null);
+  assert.equal(model.parseTargetKey('plant'), null);
+  assert.equal(model.parseTargetKey('plant:'), null);
+  assert.equal(model.parseTargetKey(':leek'), null);
+  assert.equal(model.parseTargetKey(''), null);
+});
+
+test('a crop is keyed as the database keys it, so the sides of a rule are sent in its order', () => {
+  // companion_rules.first_key and second_key are written with these words, and the table
+  // refuses a pair whose first key sorts after its second. Another word for a crop, such as
+  // `crop`, would sort before `family` and turn every family and crop pair around.
+  assert.equal(model.targetKey({ kind: 'plant', id: 'leek' }), 'plant:leek');
+  assert.equal(model.targetKey({ kind: 'family', id: 'alliums' }), 'family:alliums');
+  assert.equal(model.targetKey({ kind: 'cultivar', id: 'early' }), 'cultivar:early');
+  assert.deepEqual(model.orderedTargets(plant('leek'), family('alliums')), [family('alliums'), plant('leek')]);
+  assert.deepEqual(model.orderedTargets(plant('leek'), { kind: 'cultivar', id: 'early' }), [
+    { kind: 'cultivar', id: 'early' },
+    plant('leek'),
+  ]);
 });

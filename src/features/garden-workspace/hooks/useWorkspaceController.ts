@@ -65,7 +65,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const userId = useSignedInUser().id;
   const view = useWorkspaceView(props.garden.id);
   const actual = useActualState(props.garden);
-  const work = useWorkspaceWork(props.active !== false);
+  const work = useWorkspaceWork();
   const requests = useWorkspaceRequests(props.garden.id);
   const dialogs = useWorkspaceDialogs();
   const state: WorkspaceState = {

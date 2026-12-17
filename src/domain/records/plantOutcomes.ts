@@ -6,7 +6,7 @@
  */
 
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
-import { rowAreas } from '@/domain/layout/areaPlan';
+import { areaKey, rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantPoint, PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -133,7 +133,7 @@ export function lifecycleStatistics(
   return {
     ...summarize(tally.garden),
     forScope: (bedId: string, areaId?: string) =>
-      summarize(areaId ? tally.areas.get(areaKey(bedId, areaId)) : tally.beds.get(bedId)),
+      summarize(areaId ? tally.areas.get(areaKey({ bedId, areaId })) : tally.beds.get(bedId)),
   };
 }
 
@@ -205,7 +205,7 @@ function atScope({ garden, beds, areas }: Tally, bedId?: string, areaId?: string
   const bed = beds.get(bedId) ?? bucket();
   beds.set(bedId, bed);
   if (!areaId) return [garden, bed];
-  const key = areaKey(bedId, areaId);
+  const key = areaKey({ bedId, areaId });
   const area = areas.get(key) ?? bucket();
   areas.set(key, area);
   return [garden, bed, area];
@@ -237,5 +237,3 @@ const emptyTotals = (): LifecycleTotals => ({
 });
 
 const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
-
-const areaKey = (bedId: string, areaId: string) => JSON.stringify([bedId, areaId]);

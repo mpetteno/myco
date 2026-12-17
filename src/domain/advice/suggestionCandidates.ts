@@ -8,7 +8,7 @@ import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { AreaPurpose, PlanArea } from '@/domain/layout/areaPlan';
-import { plantLabel, snapshotPlant } from '@/domain/layout/plantingPlan';
+import { pickerKey, plantLabel, snapshotPlant } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import { replacePatternCrop } from './patternReplacement';
@@ -39,7 +39,7 @@ export function cropCandidates(scope: SuggestionScope, selected: PlanArea): Plan
         scope,
         selected,
         snapshotPlant(crop, catalogue, cultivar),
-        cultivar ? `cultivar:${cultivar.id}` : crop.id,
+        cultivar ? pickerKey('cultivar', cultivar.id) : pickerKey('crop', crop.id),
       ),
     ),
   );
@@ -59,7 +59,7 @@ export function mixtureCandidates(
       return [];
     }
     const evaluated = evaluatePlants(scope, plants, { mixture: true }),
-      id = `mixture:${mixture.id}`;
+      id = pickerKey('mixture', mixture.id);
     return [
       {
         id,

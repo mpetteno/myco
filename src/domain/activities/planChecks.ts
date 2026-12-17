@@ -4,9 +4,9 @@
  * that are not saved. A reason is a translation key; the planner shows it on the row.
  */
 
-import { parseDay } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType, validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { parseDay } from '@/shared/units/days';
 
 import type { RelatedActivity, ScheduleRow } from './draftActivityPlan';
 import type { PlannedTask } from './gardenTimeline';

@@ -1,5 +1,6 @@
 import type { GuideSearch } from '@/features/guide/types/guideSearch';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
 
 export function GuideTopicList({ search }: { search: GuideSearch }) {
   const { t } = useI18n();
@@ -9,13 +10,15 @@ export function GuideTopicList({ search }: { search: GuideSearch }) {
       <ul className="grid gap-x-2 md:grid-cols-1">
         {search.topics.map(([id, topic]) => (
           <li key={id} className="min-w-0">
-            <button
+            <Button
+              variant="link"
+              width="full"
               type="button"
-              className="min-h-11 w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm leading-snug text-green-800 underline-offset-2 hover:bg-green-50 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 dark:text-green-400 dark:hover:bg-green-950"
+              className="py-1.5 leading-snug"
               onClick={() => search.jumpToTopic(id)}
             >
               {topic.title}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

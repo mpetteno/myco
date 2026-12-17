@@ -5,8 +5,7 @@
 
 import { useState } from 'react';
 
-import { monthOf } from '@/domain/calendar/days';
-import { dayKey } from '@/domain/records/gardenHistory';
+import { dayKey, monthOf } from '@/shared/units/days';
 
 /** The month shown and the agenda's range, with the moves between them. */
 export type CalendarRange = {

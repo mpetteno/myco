@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { dayKey } from '@/domain/records/gardenHistory';
 import { GardenCalendar } from '@/features/actual-state/components/GardenCalendar';
 import { TimelineSelectionActions } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
+import { dayKey } from '@/shared/units/days';
 
 type Props = { screen: WorkspaceScreen; form: ReactNode };
 

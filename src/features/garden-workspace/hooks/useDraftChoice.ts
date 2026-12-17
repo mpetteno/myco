@@ -7,7 +7,6 @@
 import { documentOf, latestRecorded, withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
@@ -16,6 +15,7 @@ import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepositor
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dayKey } from '@/shared/units/days';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 

@@ -6,12 +6,12 @@
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { TimelineSubmission, TimelineSubmit } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import { dayKey } from '@/shared/units/days';
 
 import type { CorrectionFlow } from './useCorrectionFlow';
 import type { DraftChoice } from './useDraftChoice';

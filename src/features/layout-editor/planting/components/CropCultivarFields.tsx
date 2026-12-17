@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { pickerKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -61,7 +62,7 @@ export function CropCultivarFields({
         id={`${idPrefix}-crop`}
         label={t('catalogue.label.crop')}
         value={outsideFilter ? '' : cropId}
-        onChange={(event) => onPlant(event.target.value)}
+        onChange={(event) => onPlant(pickerKey('crop', event.target.value))}
       >
         {(!plant || outsideFilter) && (
           <option value="" disabled>
@@ -94,7 +95,9 @@ export function CropCultivarFields({
           id={`${idPrefix}-cultivar`}
           label={t('catalogue.cultivarOptional')}
           value={plant?.cultivarId ?? ''}
-          onChange={(event) => onPlant(event.target.value ? `cultivar:${event.target.value}` : cropId)}
+          onChange={(event) =>
+            onPlant(event.target.value ? pickerKey('cultivar', event.target.value) : pickerKey('crop', cropId))
+          }
         >
           <option value="">{t('catalogue.unspecifiedCultivar')}</option>
           {plant?.cultivarId && !cultivars.some((cultivar) => cultivar.id === plant.cultivarId) && (

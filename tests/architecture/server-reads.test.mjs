@@ -2,9 +2,8 @@
  * Data the database owns is read through a query hook of its feature, so a component file
  * imports no repository, and nothing reloads data by listening for the window's focus: the
  * query set-up (src/app/queryClient.ts) owns that policy and is the one file that listens for
- * it. Both lists hold what breaks the rule today and may only shrink. The files that listen
- * for focus only to learn that the day changed are named, until one shared "today" replaces
- * them.
+ * it. The list of component files holds what breaks the rule today and may only shrink. One
+ * more file listens for focus, to learn that the day changed: the app's one clock, `useToday`.
  * See docs/code-style.md, "State", and docs/follow-ups.md, "Stage 6. Rebuild".
  */
 
@@ -66,12 +65,8 @@ const componentsThatImportData = [
 // Where the reload policy is set: it tells the query library that the window has its focus back.
 const querySetUp = 'src/app/queryClient.ts';
 
-// Hooks that listen for focus only to move the clock. Stage 6 makes one shared "today".
-const clockListeners = [
-  'src/features/advice/hooks/useBedSuggestions.ts',
-  'src/features/calendar/hooks/useHarvestCalendar.ts',
-  'src/features/planning/hooks/useToday.ts',
-];
+// The app's one clock: it listens for focus to learn that the day changed while the window was away.
+const clock = 'src/shared/hooks/useToday.ts';
 
 test('no component file imports from a data module', () => {
   assert.deepEqual(
@@ -81,11 +76,11 @@ test('no component file imports from a data module', () => {
   );
 });
 
-test('nothing listens for the window focus outside the named files', () => {
+test('only the query set-up and the one clock listen for the window focus', () => {
   assert.deepEqual(
     focusListeners(),
-    [querySetUp, ...clockListeners].sort(),
-    'The query set-up reloads on focus. A file that no longer listens is deleted from the list.',
+    [querySetUp, clock],
+    'The query set-up reloads on focus, and a part that needs today reads useToday. Nothing else listens.',
   );
 });
 

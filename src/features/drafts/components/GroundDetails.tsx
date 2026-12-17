@@ -1,10 +1,9 @@
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { GroundSummary } from '@/features/drafts/hooks/draftHistory';
-import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
-import { useRecordedCropNames } from '@/features/drafts/hooks/useRecordedCropNames';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
+import { formatDay } from '@/shared/units/days';
 
 export function GroundDetails({
   details,
@@ -15,16 +14,15 @@ export function GroundDetails({
   bedScoped?: boolean;
   hideCurrent?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const date = useHistoryDate();
-  const cropNames = useRecordedCropNames();
+  const cropNames = details.current.map(({ crop }) => display.plant(crop)).join(', ');
   return (
     <dl className="space-y-3">
       {!hideCurrent && (
         <div>
           <dt className="font-medium">{t('draftHistory.crops')}</dt>
-          <dd>{cropNames(details) || t(details.recorded ? 'draftHistory.noCrops' : 'draftHistory.noGround')}</dd>
+          <dd>{cropNames || t(details.recorded ? 'draftHistory.noCrops' : 'draftHistory.noGround')}</dd>
         </div>
       )}
       {bedScoped && (
@@ -42,7 +40,7 @@ export function GroundDetails({
                       )}
                     </div>
                     <div className={`text-xs ${mutedText}`}>
-                      {t('draftHistory.lastRecorded', { date: date(lastDate) })}
+                      {t('draftHistory.lastRecorded', { date: formatDay(lastDate, locale) })}
                     </div>
                   </li>
                 ))}

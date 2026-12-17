@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { pickerKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -29,14 +30,15 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPlant }: Props) 
   if (query) {
     const cropNames = new Map(crops.map((crop) => [crop.id, crop.name]));
     for (const crop of crops) {
-      if (normalize(crop.name).includes(query)) results.push({ key: crop.id, name: crop.name, label: crop.name });
+      if (normalize(crop.name).includes(query))
+        results.push({ key: pickerKey('crop', crop.id), name: crop.name, label: crop.name });
     }
     for (const cultivar of catalogue.cultivars ?? []) {
       const cropName = cropNames.get(cultivar.cropId);
       if (cropName === undefined) continue;
       const name = display.name('plant_cultivars', cultivar);
       if (normalize(name).includes(query) || normalize(`${cropName} ${name}`).includes(query)) {
-        results.push({ key: `cultivar:${cultivar.id}`, name, label: `${name} · ${cropName}` });
+        results.push({ key: pickerKey('cultivar', cultivar.id), name, label: `${name} · ${cropName}` });
       }
     }
     results.sort((a, b) => a.name.localeCompare(b.name, locale) || a.label.localeCompare(b.label, locale));

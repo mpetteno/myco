@@ -1,6 +1,5 @@
 import type { OpenItemNotes } from '@/domain/notes/noteModel';
 import { wholeGarden } from '@/domain/notes/noteModel';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { useInspectionPage } from '@/features/actual-state/hooks/useInspectionPage';
 import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
 import type {
@@ -17,6 +16,7 @@ import { CanvasControl } from '@/features/layout-editor/camera/components/Canvas
 import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { dayKey } from '@/shared/units/days';
 
 import { ComposterEditor } from './ComposterEditor';
 import { ComposterInspection } from './ComposterInspection';

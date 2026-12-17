@@ -10,8 +10,8 @@ import { isGreenManureProfile } from '@/domain/activities/greenManurePlan';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import { isTransplantBatch } from '@/domain/activities/transplantPositions';
 import { activityTypes } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { parseDay } from '@/shared/units/days';
 
 export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow[] {
   try {

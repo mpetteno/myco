@@ -37,7 +37,7 @@ function BedGround({ ground, scope: { bed, parts, selected } }: Props) {
       {parts.areas.map(({ area, bounds }, index) => (
         <GroundDisclosure
           key={area.id}
-          title={`${t('editor.areaNumber', { number: index + 1 })} · ${area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}`}
+          title={`${t('editor.areaNumber', { number: index + 1 })} · ${display.area(area, t)}`}
           details={describeGround(ground, [bounds], { includePrevious: true })}
         />
       ))}

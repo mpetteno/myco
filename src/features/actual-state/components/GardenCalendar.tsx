@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { monthOf } from '@/domain/calendar/days';
-import { compareEvents, parseDay } from '@/domain/records/gardenHistory';
+import { compareEvents } from '@/domain/records/gardenHistory';
 import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
 import type {
@@ -15,10 +14,12 @@ import type {
 } from '@/features/actual-state/types/gardenCalendar';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
-import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { formatDay, monthOf } from '@/shared/units/days';
 
 import { CalendarAgenda } from './CalendarAgenda';
 import { CalendarDaySection } from './CalendarDaySection';
@@ -46,7 +47,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const { visible, busy, refreshing, historyReady } = status;
   const scroll = useRef<HTMLDivElement>(null);
   const hasForm = !!form;
-  const today = useCalendarToday(visible);
+  const today = useToday();
   const day = inspection.date;
   const gardens = useMemo(() => [garden], [garden]);
   const harvestBedId = bedId ?? filters.filters.bed;
@@ -160,8 +161,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
 
 // The mark on the day of the first recorded activity.
 function historyMarker(date: string, t: Translator, locale: string): HistoryStart {
-  const shown = parseDay(date)?.toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' }) ?? date;
-  return { date, label: t('workspace.activityHistoryStart', { date: shown }), symbol: '⚑' };
+  return { date, label: t('workspace.activityHistoryStart', { date: formatDay(date, locale) }), symbol: '⚑' };
 }
 
 // A bed filter does nothing when the calendar is already limited to one bed.

@@ -1,4 +1,5 @@
 export * from '@/domain/records/gardenHistory';
+export { dayKey, parseDay } from '@/shared/units/days';
 export * from '@/features/records/api/historyErrors';
 export * from '@/features/records/api/recordRepository';
 

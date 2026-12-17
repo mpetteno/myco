@@ -3,7 +3,6 @@ import type { ReactNode, RefObject } from 'react';
 import { wholeGarden } from '@/domain/notes/noteModel';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { PhonePlace, PhoneStatus, PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
-import { phoneDate } from '@/features/garden-workspace/utils/phoneDate';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -11,6 +10,7 @@ import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { Button } from '@/shared/ui/Button';
+import { formatDay } from '@/shared/units/days';
 
 import { PhoneRecapPlaces } from './PhoneRecapPlaces';
 import { PhoneRetry } from './PhoneRetry';
@@ -53,7 +53,7 @@ export function PhoneRecapTab({ shown, scrollRef, place, status, plantStatistics
         )}
         {recordedDate ? (
           <>
-            <p className="text-sm font-medium">{t('workspace.effective', { date: phoneDate(recordedDate, locale) })}</p>
+            <p className="text-sm font-medium">{t('workspace.effective', { date: formatDay(recordedDate, locale) })}</p>
             <GardenRecap
               garden={garden}
               phone

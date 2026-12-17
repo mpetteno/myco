@@ -325,10 +325,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   is required, and is the name a screen reader says and the tooltip. A
   button whose action takes time gets `busy` while it runs and a
   `busyLabel` ("Saving…"): the kit's `Button` then cannot be pressed again,
-  shows the label and announces it. A line that says what is happening or
-  what was done is `StatusText`; with `alert` it says what went wrong. It
-  stays in the page while it is empty, so its text is announced when it
-  arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
+  shows the label and announces it. A way to another page or section, and a
+  small action inside a form, is the `Button` with `variant="link"`:
+  underlined text in the colour of the text around it, as wide as its text;
+  with `aria-current="page"` it is the open page, filled and bold. Each look
+  of `Button` is one row of the table at the top of its file. A row of a
+  list that is pressed as a whole is `ListRow`: a `title` and a line of
+  `detail`, with `aria-pressed` on the chosen one. A line that says what is
+  happening or what was done is `StatusText`; with `alert` it says what went
+  wrong. It stays in the page while it is empty, so its text is announced
+  when it arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
 - A question asked before something that cannot be taken back is the kit's
   `ConfirmSheet`: an alert dialog whose title is the question and whose
   content says what the action does. The action comes first and the way
@@ -353,7 +359,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   field whose class list sets 14 px text, and no save guard written by hand,
   which is a `finally`, or a promise's `.finally()`, that sets a pending
   flag back: that is `useSave`. The files that still have one are on five
-  lists that may only get shorter. [`kit.test.mjs`]
+  lists that may only get shorter. Two files keep a button of their own for
+  good, each named in the check with its reason: the menu button
+  (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).
@@ -382,6 +390,18 @@ lists what breaks them.
    other file listens for window focus to reload. See
    [Loaded data](architecture.md#loaded-data).
    [`server-reads.test.mjs`, `queries.test.mjs`]
+   - Today is not server data, and has one owner too: a part that shows
+     today reads `useToday()` (`shared/hooks/useToday.ts`), the app's one
+     clock. It moves at midnight, on window focus and when the page is shown
+     again, and it looks once a minute, which catches a computer that slept
+     through midnight and woke without telling the page. It is the one other
+     file that listens for focus.
+     [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
+     `dayKey()` while it renders: the React Compiler may keep the answer, so
+     the day would stay on yesterday. No check holds this yet: the
+     workspace and Actual state still do, until their rebuilds, and are
+     listed in the follow-ups. A request, or the handler of a press, works
+     out the day when it runs.
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of
@@ -453,6 +473,10 @@ Beside these:
   made while rendering.
 - A screen that is hidden is hidden in one place; nothing below it needs its
   own "am I visible" prop.
+- The width of the window is asked with `usePhoneLayout()` or
+  `useWideLayout()`. Both read `useMediaQuery` (`shared/hooks`), which keeps
+  no answer of its own and one listener for each query, however many parts
+  ask it, so all of them change in the same render. [`media-query.test.mjs`]
 
 ## Values
 
@@ -476,6 +500,23 @@ Beside these:
   layout number used once in a component may stay inline. Limits the database
   also enforces are listed in [Limits](database.md#limits).
   [lint in `src/domain`: `no-magic-numbers`; `constants.test.mjs`]
+- **Days.** A day is the text `YYYY-MM-DD`, and everything that reads, moves
+  or writes one is in `shared/units/days.ts`. A day is shown with
+  `formatDay(day, locale)` and a span with `formatDayRange`; no component
+  builds an `Intl.DateTimeFormat` for a day. A day is moved with `addDays`,
+  which answers `null` outside the years the app accepts, so the caller says
+  what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
+  [`days.test.mjs`]
+- **Keys.** A key that names a thing by text is built by one function, and
+  read back by its partner when it is read at all: `plantSelectionKey` (a
+  crop and its variety), `pickerKey` and `parsePickerKey` (a choice of a crop
+  picker), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
+  the catalogue, in the database's words), `areaKey` (an area of a bed).
+  Code that looks a thing up by such a key, compares two or reads one back
+  uses these, and does not write the key with a template or cut it with
+  `slice` or `split`. No check holds this, and some drawn lists still write
+  their React `key` by hand (see the follow-ups).
+  [the functions: `identity-keys.test.mjs`, `catalogue-model.test.mjs`]
 - **Error codes.** A database code is named once, in
   `shared/supabase/errorCodes.ts`, and a repository maps the names to messages
   in one table. The names of tables and database functions stay literal in the

@@ -7,13 +7,13 @@ import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOut
 import { TimelinePreview } from '@/features/actual-state/components/TimelinePreview';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
-import { phoneDate } from '@/features/garden-workspace/utils/phoneDate';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
 import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
+import { formatDay } from '@/shared/units/days';
 
 type LoadState = 'removed' | 'reading' | 'failed' | 'ready';
 
@@ -78,7 +78,7 @@ export function PhoneActivityDetail({
           {task && task.title !== entry.task?.title ? task.title : entry.title}
         </h2>
         <p className="text-sm break-words text-stone-700 dark:text-stone-300">
-          {phoneDate(inspection?.date ?? entry.date, locale)} ·{' '}
+          {formatDay(inspection?.date ?? entry.date, locale)} ·{' '}
           {work?.bedName ?? entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
           {work?.areaNumber && ` · ${t('editor.areaNumber', { number: work.areaNumber })}`}
         </p>

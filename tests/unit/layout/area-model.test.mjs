@@ -184,6 +184,12 @@ test('Harvest crop rejects seed mixtures', () => {
   assert.equal(model.validateAreaPlan(areaPlan(broadcast()), bed), null);
 });
 
+test('an unplanted area with a name is labelled with it', () => {
+  assert.equal(model.areaLabel(unplanted({ name: 'Path to the shed' })), 'Path to the shed');
+  assert.equal(model.areaLabel(unplanted()), 'Unplanted');
+  assert.equal(model.areaLabel(rows({ name: 'Old custom name', occupiedPlantPositions: [] })), 'Unplanted');
+});
+
 test('area labels derive from crop, cultivar or mixture rather than old custom names', () => {
   const named = { name: 'Old custom name' };
   assert.equal(model.areaLabel(rows(named)), 'Type A');
