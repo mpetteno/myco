@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+
+import { useLatest } from '@/shared/hooks/useLatest';
 
 import type { Place } from './address';
 import { createAddressStore } from './addressStore';
@@ -27,4 +29,14 @@ export function useAddress(): Address {
   const place = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const previous = useSyncExternalStore(store.subscribe, store.getPrevious);
   return { place, previous, navigate: store.navigate, back: store.back };
+}
+
+/**
+ * Asks `mayLeave` before a Back or Forward of the browser leaves the entry shown: see
+ * `guardLeave` in addressStore.ts. Without an AddressProvider nothing is asked.
+ */
+export function useLeaveCheck(mayLeave: (go: () => void) => boolean): void {
+  const store = useContext(AddressContext);
+  const latest = useLatest(mayLeave);
+  useEffect(() => store?.guardLeave((go) => latest.current(go)), [store, latest]);
 }

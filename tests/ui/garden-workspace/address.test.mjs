@@ -284,57 +284,49 @@ test('the menu returns from the catalogue to the address of the open draft', asy
   assert.equal(path(), '/g/garden-a/drafts/draft-a');
 });
 
-test(
-  "the browser's Back asks before it leaves a form with changes, and Stay keeps the address and the text",
-  { todo: 'red: Back asks before it leaves a form with changes (Stage 5)' },
-  async (t) => {
-    t.after(emulatePhone());
-    await open();
-    await click('More');
-    await click('Catalogue');
-    await click('More');
-    await click('Gardens');
-    assert.equal(path(), '/g/garden-a');
-    await click('Garden actions');
-    await click('Garden settings');
-    await click('Rename garden');
-    const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
-    await change(name(), 'Orchard');
+test("the browser's Back asks before it leaves a form with changes, and Stay keeps the address and the text", async (t) => {
+  t.after(emulatePhone());
+  await open();
+  await click('More');
+  await click('Catalogue');
+  await click('More');
+  await click('Gardens');
+  assert.equal(path(), '/g/garden-a');
+  await click('Garden actions');
+  await click('Garden settings');
+  await click('Rename garden');
+  const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
+  await change(name(), 'Orchard');
 
-    await travel(() => window.history.back());
-    await travel();
-    assert.deepEqual(openDialogs(), ['Rename garden', 'Unsaved changes']);
-    assert.equal(path(), '/g/garden-a');
-    assert.equal(screen(), 'gardens');
-    await click('Stay');
-    assert.deepEqual(openDialogs(), ['Rename garden']);
-    assert.equal(name().value, 'Orchard');
-    assert.equal(path(), '/g/garden-a');
+  await travel(() => window.history.back());
+  await travel();
+  assert.deepEqual(openDialogs(), ['Rename garden', 'Unsaved changes']);
+  assert.equal(path(), '/g/garden-a');
+  assert.equal(screen(), 'gardens');
+  await click('Stay');
+  assert.deepEqual(openDialogs(), ['Rename garden']);
+  assert.equal(name().value, 'Orchard');
+  assert.equal(path(), '/g/garden-a');
 
-    await travel(() => window.history.back());
-    await travel();
-    await travel(() => button('Discard and leave').click());
-    assert.equal(path(), '/catalogue');
-    assert.equal(screen(), 'catalogue');
-  },
-);
+  await travel(() => window.history.back());
+  await travel();
+  await travel(() => button('Discard and leave').click());
+  assert.equal(path(), '/catalogue');
+  assert.equal(screen(), 'catalogue');
+});
 
-test(
-  'Back to an entry of another garden keeps the open garden, and the entry takes its address',
-  { todo: 'red: Back asks before it leaves a form with changes (Stage 5)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await goTo('Catalogue');
-    await goTo('Gardens');
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    assert.equal(path(), '/g/garden-b');
-    await travel(() => window.history.back());
-    assert.equal(path(), '/catalogue');
-    await travel(() => window.history.back());
-    assert.equal(screen(), 'gardens');
-    assert.match(title(), /Orchard/);
-    assert.equal(path(), '/g/garden-b');
-    assert.deepEqual(alert(), []);
-  },
-);
+test('Back to an entry of another garden keeps the open garden, and the entry takes its address', async () => {
+  await open({ gardens: [garden, orchard] });
+  await goTo('Catalogue');
+  await goTo('Gardens');
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  assert.equal(path(), '/g/garden-b');
+  await travel(() => window.history.back());
+  assert.equal(path(), '/catalogue');
+  await travel(() => window.history.back());
+  assert.equal(screen(), 'gardens');
+  assert.match(title(), /Orchard/);
+  assert.equal(path(), '/g/garden-b');
+  assert.deepEqual(alert(), []);
+});

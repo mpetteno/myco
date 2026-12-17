@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 import { StatusText } from '@/shared/ui/StatusText';
 
+import { useLeaveCheck } from './AddressProvider';
 import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
 import { type Destination, WorkspaceNavigationContext } from './workspaceNavigationContext';
@@ -64,6 +65,12 @@ export function WorkspaceNavigation({
     },
     [guards],
   );
+  // The browser's Back or Forward with a form changed: the move waits for the leave prompt.
+  useLeaveCheck((go) => {
+    if (!guards.active()) return true;
+    request(go);
+    return false;
+  });
   useLayoutEffect(() => {
     if (previous.current === destination) return;
     previous.current = destination;

@@ -6,7 +6,10 @@
  * Forward went, and an entry the store added carries the path it was reached from, so a
  * screen can say where Back leads. An entry the store did not make (the sign-in library empties the part after
  * `#` of an email link, which adds one) gets the next number when it shows, and changes
- * nothing while the path stays the same. The store never changes an address on its own.
+ * nothing while the path stays the same. Before a Back or Forward leaves the entry shown the
+ * store asks the leave check, if one is set: a check that holds the move gets the function
+ * that makes it later, and the store returns to the entry the person was on without telling
+ * anyone. The store never changes an address on its own.
  * This is the one file that touches the browser's history and location.
  * See docs/code-style.md, "State".
  */
@@ -30,61 +33,64 @@ export type AddressStore = {
    * puts the place where the current entry is and keeps what follows the path (`?…`, `#…`).
    */
   readonly navigate: (place: AppPlace, how?: 'push' | 'replace') => void;
-  /** What the browser's Back button does. */
+  /** What the browser's Back button does, for a caller that has already asked: the leave check is not. */
   readonly back: () => void;
+  /**
+   * Sets what is asked before a Back or Forward of the browser leaves the entry shown.
+   * `mayLeave` returns true to let the move happen. To hold it, it returns false and keeps
+   * `go`, which makes the move when called later; it must not call `go` before it returns.
+   * Returns the function that removes the check.
+   */
+  readonly guardLeave: (mayLeave: (go: () => void) => boolean) => () => void;
 };
 
 export function createAddressStore(): AddressStore {
   const listeners = new Set<() => void>();
   let shown: { path: string; place: Place } | undefined;
   let before: { path: string; place: Place } | undefined;
-  // The number of the entry the person was on before the last move.
-  let lastIndex = 0;
+  // What `getPrevious` answered last, for the time a held move is being undone.
+  let previousShown: Place | undefined;
   const tell = () => listeners.forEach((listener) => listener());
-
-  // The entry now shown is numbered, if it is not yet, as the one after the entry before it.
-  function follow() {
-    const index = entryIndex(window.history.state) ?? lastIndex + 1;
-    if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(index), '');
-    lastIndex = index;
-    tell();
-  }
+  const leave = createLeaveCheck();
+  const moves = createMoves(tell, leave.allows);
 
   return {
     subscribe(listener) {
       if (listeners.size === 0) {
-        window.addEventListener('popstate', follow);
-        lastIndex = entryIndex(window.history.state) ?? 0;
-        if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(lastIndex), '');
+        window.addEventListener('popstate', moves.follow);
+        moves.start();
       }
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
-        if (listeners.size === 0) window.removeEventListener('popstate', follow);
+        if (listeners.size === 0) window.removeEventListener('popstate', moves.follow);
       };
     },
     getSnapshot() {
+      if (moves.returning() && shown) return shown.place;
       const path = window.location.pathname;
       if (shown?.path !== path) shown = { path, place: parseAddress(path) };
       return shown.place;
     },
     getPrevious() {
+      if (moves.returning()) return previousShown;
       const path = entryOrigin(window.history.state);
-      if (path === undefined) return undefined;
-      if (before?.path !== path) before = { path, place: parseAddress(path) };
-      return before.place;
+      if (path !== undefined && before?.path !== path) before = { path, place: parseAddress(path) };
+      previousShown = path === undefined ? undefined : before?.place;
+      return previousShown;
     },
     navigate(place, how = 'push') {
       const path = addressOf(place);
       const from = window.location.pathname;
       if (path === from) return;
-      const index = entryIndex(window.history.state) ?? lastIndex;
+      const index = moves.index();
       if (how === 'push') window.history.pushState({ mycoIndex: index + 1, mycoFrom: from }, '', path);
       else window.history.replaceState(numbered(index), '', path + window.location.search + window.location.hash);
-      lastIndex = how === 'push' ? index + 1 : index;
+      moves.wentTo(how === 'push' ? index + 1 : index);
       tell();
     },
-    back: () => window.history.back(),
+    back: () => moves.go(-1),
+    guardLeave: (check) => leave.set(check),
   };
 }
 
@@ -94,6 +100,77 @@ export function createAddressStore(): AddressStore {
  */
 export function appStart(): string {
   return new URL('/', window.location.origin).href;
+}
+
+// The Back and Forward moves of the browser. Each entry reached is numbered, if it is not yet,
+// as the one after the entry before it. A move to another path that the leave check holds is
+// undone instead of followed: `mayLeave` asks it. `arrived` is called for a move that is followed. `go` makes a
+// move without asking the check, `index` is the number of the entry shown, `start` numbers the
+// entry the store starts on, and `wentTo` records an entry the store went to by itself.
+function createMoves(arrived: () => void, mayLeave: (go: () => void) => boolean) {
+  // The number and the path of the entry the person was on before the last move.
+  let lastIndex = 0;
+  let lastPath = window.location.pathname;
+  // On the way back to the entry a held move left: the address is not the place shown.
+  let returning = false;
+  // The next move was asked about already, or needs no asking.
+  let passing = false;
+
+  function go(steps: number) {
+    passing = true;
+    window.history.go(steps);
+  }
+  function follow() {
+    if (returning) {
+      returning = false;
+      return;
+    }
+    const index = entryIndex(window.history.state) ?? lastIndex + 1;
+    if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(index), '');
+    const steps = index - lastIndex;
+    const asked = passing;
+    passing = false;
+    const leaves = steps !== 0 && window.location.pathname !== lastPath;
+    if (leaves && !asked && !mayLeave(() => go(steps))) {
+      returning = true;
+      window.history.go(-steps);
+      return;
+    }
+    lastIndex = index;
+    lastPath = window.location.pathname;
+    arrived();
+  }
+  return {
+    follow,
+    go,
+    returning: () => returning,
+    index: () => entryIndex(window.history.state) ?? lastIndex,
+    start() {
+      lastPath = window.location.pathname;
+      lastIndex = entryIndex(window.history.state) ?? 0;
+      if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(lastIndex), '');
+    },
+    wentTo(index: number) {
+      lastIndex = index;
+      lastPath = window.location.pathname;
+      passing = false;
+    },
+  };
+}
+
+// The leave check of the store: `set` puts one in place and returns the function that removes
+// it, and `allows` asks it, and lets every move happen while there is none.
+function createLeaveCheck() {
+  let mayLeave: ((go: () => void) => boolean) | undefined;
+  return {
+    allows: (go: () => void) => mayLeave?.(go) ?? true,
+    set(check: (go: () => void) => boolean) {
+      mayLeave = check;
+      return () => {
+        if (mayLeave === check) mayLeave = undefined;
+      };
+    },
+  };
 }
 
 // The number the store gave an entry, read from the entry's state.

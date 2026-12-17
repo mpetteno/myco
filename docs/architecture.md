@@ -181,7 +181,19 @@ other garden in its place: the gardens screen says so and offers the list
 address gets the same screen with "This page does not exist." `App.tsx` puts
 the address back to `/` when the person signs out, and leaves it alone while
 nobody is signed in, so a link opened signed out is still there after signing
-in.
+in. Back and Forward never change the open garden: leaving a garden needs the
+checks its list runs first (queued saves, a correction in progress), so an
+older entry that names another garden takes the open garden's address.
+
+Before the browser's Back or Forward leaves the entry shown, the store asks
+its leave check (`guardLeave`). `shared/navigation/WorkspaceNavigation.tsx`
+sets it: while a form has changes it holds the move and opens the leave
+prompt. The store then returns to the entry the person was on and tells
+nobody, so the screen and the typed text stay; Save or Discard makes the move,
+Stay needs nothing more. A Back on the screen asks through the same prompt
+first and then calls the store's `back()`, which is not asked again. A move
+that leaves the app or reloads the page is the browser's own warning
+(`beforeunload`).
 
 The screen follows the address too (`app/shell/useWorkspaceDestination.ts`):
 the gardens, the catalogue or the open garden's calendar. Going to one adds a
