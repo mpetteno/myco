@@ -102,20 +102,19 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
 
   return (
     <EditorSidebar
-      open
       id={calendarPanelId}
       title={t('timeline.calendar')}
-      display={{ phoneFull: true }}
-      close={{ focusTarget: calendarButtonId, onClose: panel.onClose }}
-      header={{
-        actions: !form && (
+      focusTarget={calendarButtonId}
+      onClose={panel.onClose}
+      header={
+        !form && (
           <CalendarPanelActions
             refreshing={refreshing}
             onRefresh={panel.onRefresh}
             onFullCalendar={panel.onFullCalendar}
           />
-        ),
-      }}
+        )
+      }
     >
       {/* Held so that a form put in place of the calendar starts at the top of the panel. */}
       <div ref={content} className="space-y-4">

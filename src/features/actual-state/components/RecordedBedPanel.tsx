@@ -23,7 +23,6 @@ export function RecordedBedPanel({ hidden, open, showingArea, onClose, onNotes, 
       <BedInspectorPanel
         title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')}
         open={hidden ? false : open}
-        phoneFull
         onClose={onClose}
         focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}
       >

@@ -123,10 +123,11 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
     );
   return (
     <EditorSidebar
-      open
       title={t('workspace.settings')}
       id={gardenSettingsPanelId}
-      close={{ focusTarget: gardenSettingsButtonId, onClose: close, disabled: pending }}
+      focusTarget={gardenSettingsButtonId}
+      onClose={close}
+      closeDisabled={pending}
     >
       {content}
     </EditorSidebar>

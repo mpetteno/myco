@@ -181,7 +181,7 @@ test('scrollPanelTop shows the top of the page or the panel around an element', 
   await render(
     h(
       m.EditorSidebar,
-      { id: 'panel', title: 'Calendar', open: true, close: { onClose() {}, focusTarget: 'button' } },
+      { id: 'panel', title: 'Calendar', onClose() {}, focusTarget: 'button' },
       h('p', { id: 'inner' }, 'text'),
     ),
   );
