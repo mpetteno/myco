@@ -2,7 +2,7 @@ import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { DataError, errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
+import { interfaceLanguages } from '@/shared/i18n/userLanguage';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -42,7 +42,8 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
             label={t('language.setting')}
             value={language.preference}
             disabled={pending || language.pending}
-            onChange={(event) => void language.change(event.target.value as InterfaceLanguage)}
+            values={interfaceLanguages}
+            onChoose={(value) => void language.change(value)}
           >
             <option value="system">{t('language.system')}</option>
             <option value="en">English</option>

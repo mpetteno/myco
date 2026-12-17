@@ -9,7 +9,7 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { useLeaveCheck } from './AddressProvider';
 import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
-import { type Destination, WorkspaceNavigationContext } from './workspaceNavigationContext';
+import { type Destination, type Navigation, WorkspaceNavigationContext } from './workspaceNavigationContext';
 
 const noneAnswered: ReadonlySet<string> = new Set();
 
@@ -111,24 +111,23 @@ export function WorkspaceNavigation({
       setSaving(false);
     }
   }
+  const navigation: Navigation = {
+    destination,
+    calendarAvailable,
+    navigate: (next, leaveScreen) =>
+      request(() => {
+        leaveScreen?.();
+        onNavigate(next);
+      }),
+    request,
+    changedWithin: (within) => !!within && askedGuards(guards.list(), within).length > 0,
+    register: guards.register,
+    suspended: !!intent,
+    registerBeforeSignOut,
+    beforeSignOut,
+  };
   return (
-    <WorkspaceNavigationContext
-      value={{
-        destination,
-        calendarAvailable,
-        navigate: (next, leaveScreen) =>
-          request(() => {
-            leaveScreen?.();
-            onNavigate(next);
-          }),
-        request,
-        changedWithin: (within) => !!within && askedGuards(guards.list(), within).length > 0,
-        register: guards.register,
-        suspended: !!intent,
-        registerBeforeSignOut,
-        beforeSignOut,
-      }}
-    >
+    <WorkspaceNavigationContext value={navigation}>
       <WorkspaceHelp>{children}</WorkspaceHelp>
       {intent && (
         <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>

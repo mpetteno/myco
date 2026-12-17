@@ -11,10 +11,12 @@ import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 import { CalendarSync } from './CalendarSync';
 import { WorkCalendar } from './WorkCalendar';
@@ -48,6 +50,8 @@ export function CalendarPage({
     setView(next);
   }
   const covered = !!timeline.overlay;
+  // A detail of the seasonal view takes over Back while it is open.
+  const back = (view === 'seasonal' && detailBack) || { label: backLabel, onClick: onBack };
   const views = (
     <nav aria-label={t('calendar.views')} className="grid w-full grid-cols-2 gap-2">
       <Button
@@ -75,24 +79,23 @@ export function CalendarPage({
           toolbar={null}
           header={
             <PageHeader
-              title={t('editor.calendar')}
-              subtitle={
-                view === 'work'
-                  ? `${garden.name} · ${t('calendar.work')}`
-                  : `${garden.name} · ${garden.location?.displayName ?? t('calendar.setLocation')}`
-              }
-              back={
-                view === 'seasonal'
-                  ? (detailBack ?? { label: backLabel, onClick: onBack })
-                  : { label: backLabel, onClick: onBack }
-              }
+              back={<BackButton {...back} />}
               actions={
                 <>
                   <ThemeToggle />
                   <WorkspaceNav />
                 </>
               }
-            />
+            >
+              <PageTitle
+                title={t('editor.calendar')}
+                subtitle={
+                  view === 'work'
+                    ? `${garden.name} · ${t('calendar.work')}`
+                    : `${garden.name} · ${garden.location?.displayName ?? t('calendar.setLocation')}`
+                }
+              />
+            </PageHeader>
           }
         >
           <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

@@ -62,7 +62,7 @@ export function CalendarSync({
         title={t('calendarSync.title')}
         onClose={onClose}
         dismissible={!pending || subscription === undefined}
-        phone={{ full: true }}
+        full
       >
         <div className="space-y-4 pb-4 text-sm">
           {sync.error && (

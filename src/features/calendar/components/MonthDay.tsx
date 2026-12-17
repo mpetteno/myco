@@ -23,12 +23,12 @@ const statusDots = [
 export function MonthDay({ date, index, items, grid }: Props) {
   const { t } = useI18n();
   const today = useToday();
-  const { month, day, days } = grid;
+  const { month, day, minDay, decorate, renderContent } = grid;
   const key = isoDay(date);
   const valid = !!parseDay(key);
-  const decoration = valid ? days.decorate?.(key) : undefined;
-  const marker = days.marker?.date === key ? days.marker : undefined;
-  const harvestCount = days.harvestCounts?.get(key) ?? 0;
+  const decoration = valid ? decorate?.(key) : undefined;
+  const marker = grid.marker?.date === key ? grid.marker : undefined;
+  const harvestCount = grid.harvestCounts?.get(key) ?? 0;
   const activityLabel = decoration?.label ?? t('timeline.activities', { date: key, count: items.length });
   const harvestLabel = harvestCount
     ? t(harvestCount === 1 ? 'harvest.countOne' : 'harvest.countMany', { count: harvestCount })
@@ -37,7 +37,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
   return (
     <button
       type="button"
-      disabled={grid.disabled || !valid || (!!days.minDay && key < days.minDay)}
+      disabled={grid.disabled || !valid || (!!minDay && key < minDay)}
       aria-label={label}
       aria-pressed={key === day}
       aria-current={key === today ? 'date' : undefined}
@@ -65,8 +65,8 @@ export function MonthDay({ date, index, items, grid }: Props) {
         </span>
       )}
       {date.getUTCDate()}
-      {days.renderContent && valid && (
-        <span className="block min-w-0 space-y-0.5 px-0.5 pb-2 text-start">{days.renderContent(key)}</span>
+      {renderContent && valid && (
+        <span className="block min-w-0 space-y-0.5 px-0.5 pb-2 text-start">{renderContent(key)}</span>
       )}
       <span className="absolute inset-x-0 bottom-0.5 flex justify-center gap-0.5 text-[10px]" aria-hidden="true">
         {decoration?.badge && <span>{decoration.badge}</span>}

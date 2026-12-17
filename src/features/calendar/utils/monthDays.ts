@@ -6,7 +6,7 @@
 import type { KeyboardEvent } from 'react';
 
 import type { DayDecoration } from '@/features/calendar/types/monthGrid';
-import { DAYS_PER_WEEK } from '@/shared/units/days';
+import { DAYS_PER_WEEK, isoMonth, parseDay } from '@/shared/units/days';
 
 /** The background of a day: suggested, recommended, or a possible day. */
 export function dayFill(decoration: DayDecoration | undefined): string {
@@ -32,6 +32,15 @@ export function gridFocusDay(
 ): string {
   const preferred = preferredDay(focus, month, day);
   return minDay && minDay.startsWith(month) && preferred < minDay ? minDay : preferred;
+}
+
+/** The month `delta` months after `month`, or nothing when the calendar has no such month. */
+export function monthAfter(month: string, delta: number): string | undefined {
+  const first = parseDay(`${month}-01`);
+  if (!first) return undefined;
+  first.setUTCMonth(first.getUTCMonth() + delta);
+  const value = isoMonth(first);
+  return /^\d{4}-\d{2}$/.test(value) && value >= '0001-01' ? value : undefined;
 }
 
 /** Moves focus to the neighbouring enabled day for an arrow, Home or End key. */

@@ -1,14 +1,29 @@
 import type { ComponentProps } from 'react';
 
+import { choiceHandler } from './choice';
+import type { Choice } from './choice';
 import { selectBox } from './classNames';
 import { Field } from './Field';
 import { describedBy } from './fieldNotes';
 import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
 
-type SelectFieldProps = ComponentProps<'select'> & FieldNotes & { id: string; label: string };
+type SelectFieldProps<T extends string> = ComponentProps<'select'> &
+  FieldNotes &
+  Choice<T> & { id: string; label: string };
 
-export function SelectField({ id, label, hint, error, children, className = '', ...props }: SelectFieldProps) {
+export function SelectField<const T extends string = string>({
+  id,
+  label,
+  hint,
+  error,
+  children,
+  className = '',
+  values,
+  onChoose,
+  onChange,
+  ...props
+}: SelectFieldProps<T>) {
   id = useScopedId(id);
   return (
     <Field id={id} label={label} hint={hint} error={error}>
@@ -16,6 +31,7 @@ export function SelectField({ id, label, hint, error, children, className = '', 
         {...props}
         {...describedBy(id, { hint, error }, props)}
         id={id}
+        onChange={choiceHandler({ values, onChoose }, onChange)}
         className={`block min-h-12 w-full ${selectBox} ${className}`.trimEnd()}
       >
         {children}

@@ -6,6 +6,7 @@ import { BedForm } from '@/features/layout-editor/bed/components/inspector/BedFo
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { SidebarPanel } from '@/shared/ui/SidebarPanel';
 
 import { gardenCanvasId } from './GardenCanvas';
 import { GardenSummaryPanel } from './GardenSummaryPanel';
@@ -17,6 +18,8 @@ export function GardenEditorSidebars({ editor }: Props) {
   const { t } = useI18n();
   const { layout, view, flags, session, garden, scopeBed, selectedComposter } = editor;
   const close = () => view.setPanel(null);
+  // Someone who may not edit composters reads one in a panel, on a phone too.
+  const ComposterPanel = flags.canEditComposters ? EditorSidebar : SidebarPanel;
   const advice = session.advice;
   return (
     <>
@@ -53,11 +56,10 @@ export function GardenEditorSidebars({ editor }: Props) {
       )}
       {flags.addOpen && (
         <EditorSidebar
-          open
           id="garden-add-bed"
           title={t('editor.addBed')}
-          display={{ phoneFull: true }}
-          close={{ focusTarget: 'garden-add-bed-button', onClose: close }}
+          focusTarget="garden-add-bed-button"
+          onClose={close}
         >
           <fieldset disabled={editor.locked} className="contents">
             <BedForm
@@ -76,11 +78,10 @@ export function GardenEditorSidebars({ editor }: Props) {
       )}
       {flags.addComposterOpen && (
         <EditorSidebar
-          open
           id="garden-add-composter"
           title={t('composter.add')}
-          display={{ phoneFull: true }}
-          close={{ focusTarget: 'garden-add-composter-button', onClose: close }}
+          focusTarget="garden-add-composter-button"
+          onClose={close}
         >
           <ComposterForm
             beds={layout.beds}
@@ -94,12 +95,11 @@ export function GardenEditorSidebars({ editor }: Props) {
         </EditorSidebar>
       )}
       {view.panel === 'composter' && selectedComposter && (
-        <EditorSidebar
-          open
+        <ComposterPanel
           id="garden-composter"
           title={flags.canEditComposters ? t('composter.edit') : selectedComposter.name}
-          display={{ phoneFull: flags.canEditComposters }}
-          close={{ focusTarget: gardenCanvasId, onClose: close }}
+          focusTarget={gardenCanvasId}
+          onClose={close}
         >
           {flags.canEditComposters ? (
             <ComposterForm
@@ -115,7 +115,7 @@ export function GardenEditorSidebars({ editor }: Props) {
           ) : (
             <ComposterDetails bin={selectedComposter} beds={layout.beds} />
           )}
-        </EditorSidebar>
+        </ComposterPanel>
       )}
       {view.historyOpen && session.draftHistory?.render(editor.historyScope, () => view.setHistoryOpen(false))}
     </>

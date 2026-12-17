@@ -87,7 +87,7 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
         <Sheet
           title={editing.group ? display.plant(editing.group.crop) : t('seedbed.addManual')}
           onClose={() => setEditing(undefined)}
-          phone={{ full: true }}
+          full
         >
           <ManualSowingForm
             group={editing.group}

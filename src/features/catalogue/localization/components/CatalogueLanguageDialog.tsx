@@ -41,12 +41,7 @@ export function CatalogueLanguageDialog({
   // An entry saved a moment ago shows once the translations, read again after its save, name it.
   const view = dialogView({ saved: !!current, failed: !!state.error, reading: state.loading, found: !!entry });
   return (
-    <Sheet
-      title={t('language.dialog')}
-      dismissible={!pending}
-      onClose={onClose}
-      phone={{ full: true, onNavigateAway: onClose }}
-    >
+    <Sheet title={t('language.dialog')} dismissible={!pending} onClose={onClose} full>
       {view === 'saveFirst' && <p>{t('language.saveFirst')}</p>}
       {view === 'failed' && state.error && (
         <div className="space-y-3">

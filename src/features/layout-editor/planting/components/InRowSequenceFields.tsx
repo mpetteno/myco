@@ -1,6 +1,6 @@
 import { ceilToGridCm } from '@/domain/layout/garden';
-import { inRowComponentIndex } from '@/domain/layout/rowPattern';
-import type { InRowSequence, RowPattern } from '@/domain/layout/rowPattern';
+import { IN_ROW_SEQUENCES, inRowComponentIndex } from '@/domain/layout/rowPattern';
+import type { RowPattern } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -25,7 +25,8 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
         id="in-row-sequence"
         label={t('editor.arrangement')}
         value={pattern.sequence}
-        onChange={(event) => onChange({ ...pattern, sequence: event.target.value as InRowSequence })}
+        values={IN_ROW_SEQUENCES}
+        onChoose={(sequence) => onChange({ ...pattern, sequence })}
       >
         <option value="repeat">{t('editor.repeat')}</option>
         <option value="shifted">{t('editor.shifted')}</option>

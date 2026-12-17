@@ -6,8 +6,10 @@ import type { WorkspaceAction } from '@/features/garden-workspace/types/workspac
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 type Props = {
   screen: WorkspaceScreen;
@@ -20,7 +22,7 @@ type Props = {
 /** The plan of the open draft, filling the workspace. */
 export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedback }: Props) {
   const { t } = useI18n();
-  const { phone } = screen;
+  const { phone, plannerHeading } = screen;
   return (
     <div
       data-workspace-screen="draft-planner"
@@ -32,22 +34,27 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
         feedback={phone ? feedback : undefined}
         header={
           <PageHeader
-            title={t('timeline.plan')}
-            subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
-              .filter(Boolean)
-              .join(' · ')}
-            back={{
-              label: t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft'),
-              onClick: () => screen.request(() => screen.setAction(undefined)),
-            }}
+            back={
+              <BackButton
+                label={t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft')}
+                onClick={() => screen.request(() => screen.setAction(undefined))}
+              />
+            }
             actions={
               <>
                 <ThemeToggle />
                 <WorkspaceNav onOpenCalendar={screen.openCalendarFromMenu} calendarDisabled={screen.busy} />
               </>
             }
-            heading={{ ref: screen.plannerHeading }}
-          />
+          >
+            <PageTitle
+              ref={plannerHeading}
+              title={t('timeline.plan')}
+              subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
+                .filter(Boolean)
+                .join(' · ')}
+            />
+          </PageHeader>
         }
       >
         <div

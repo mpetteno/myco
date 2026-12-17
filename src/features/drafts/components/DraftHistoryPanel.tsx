@@ -6,6 +6,7 @@ import type { BedHistoryScope, HistoryRefresh, LoadedRecords } from '@/features/
 import { BedAreaScopeField } from '@/features/layout-editor/bed/components/inspector/BedAreaScopeField';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { SidebarSubtitle } from '@/shared/ui/SidebarSubtitle';
 
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
 import { GroundHistory } from './GroundHistory';
@@ -35,12 +36,11 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
   const names = new Map(ground?.latest?.document.beds.map((item) => [item.id, item.name]));
   return (
     <EditorSidebar
-      open
       id={draftHistoryPanelId}
       title={t('draftHistory.title')}
-      display={{ phoneFull: true }}
-      header={{ subtitle: title }}
-      close={{ focusTarget: draftHistoryButtonId, onClose }}
+      header={<SidebarSubtitle>{title}</SidebarSubtitle>}
+      focusTarget={draftHistoryButtonId}
+      onClose={onClose}
     >
       <div className="space-y-4 text-sm">
         {onSelectArea && parts && (

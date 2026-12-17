@@ -11,7 +11,9 @@ import {
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 import { WorkspaceHeader } from './WorkspaceHeader';
 
@@ -57,20 +59,25 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
     return (
       <>
         <PageHeader
-          title={context.title ?? (gardenView === 'seedbed' ? t('seedbed.title') : metadata.name)}
-          subtitle={context.title ? metadata.name : undefined}
-          back={{
-            label: t(returnToRecap ? 'phone.backToRecap' : 'editor.backGarden'),
-            disabled: busy || context.disabled,
-            onClick: returnToRecap ? closePhoneInspection : context.back!,
-          }}
+          back={
+            <BackButton
+              label={t(returnToRecap ? 'phone.backToRecap' : 'editor.backGarden')}
+              disabled={busy || context.disabled}
+              onClick={returnToRecap ? closePhoneInspection : context.back!}
+            />
+          }
           actions={
             <>
               <ThemeToggle />
               <WorkspaceNav phoneMenu onChooseGardens={chooseGardens} onOpenCalendar={openCalendarFromMenu} />
             </>
           }
-        />
+        >
+          <PageTitle
+            title={context.title ?? (gardenView === 'seedbed' ? t('seedbed.title') : metadata.name)}
+            subtitle={context.title ? metadata.name : undefined}
+          />
+        </PageHeader>
         {feedback}
       </>
     );

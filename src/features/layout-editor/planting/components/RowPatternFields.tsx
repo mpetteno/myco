@@ -4,7 +4,7 @@ import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { patternComponentColors } from '@/domain/layout/cropColors';
 import type { PatternWarning } from '@/domain/layout/patternGeometry';
-import { patternComponents } from '@/domain/layout/rowPattern';
+import { patternComponents, rowPatternKinds } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -58,8 +58,8 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
         id="row-pattern"
         label={t('editor.pattern')}
         value={pattern.kind}
-        onChange={(event) => {
-          const kind = event.target.value as RowPattern['kind'];
+        values={rowPatternKinds}
+        onChoose={(kind) => {
           if (kind === 'single' && pattern.kind !== 'single') {
             setRetained(components[0].id);
             setConfirmSingle(true);

@@ -13,7 +13,9 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 import { PhoneBedDetail } from './PhoneBedDetail';
 import { PhoneEntryDetail } from './PhoneEntryDetail';
@@ -41,12 +43,13 @@ export function PhoneDetailScreen({ nav, place, status, work, actions, savedNoti
       className={`${nav.noteView ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]`}
     >
       <PageHeader
-        title={bed?.name ?? entry?.title ?? t('phone.activities')}
-        back={{
-          label: t(nav.tab === 'activities' ? 'phone.backToActivities' : 'phone.backToRecap'),
-          onClick: nav.closeDetail,
-          disabled: recordPending,
-        }}
+        back={
+          <BackButton
+            label={t(nav.tab === 'activities' ? 'phone.backToActivities' : 'phone.backToRecap')}
+            onClick={nav.closeDetail}
+            disabled={recordPending}
+          />
+        }
         actions={
           <>
             <ThemeToggle />
@@ -58,8 +61,9 @@ export function PhoneDetailScreen({ nav, place, status, work, actions, savedNoti
             />
           </>
         }
-        heading={{ ref: nav.refs.detailHeading }}
-      />
+      >
+        <PageTitle ref={nav.refs.detailHeading} title={bed?.name ?? entry?.title ?? t('phone.activities')} />
+      </PageHeader>
       <div ref={nav.refs.detailScroll} className={`${phoneScrollClass} pb-[max(1rem,env(safe-area-inset-bottom))]`}>
         <div className="phone-content space-y-6">
           {savedNotice}

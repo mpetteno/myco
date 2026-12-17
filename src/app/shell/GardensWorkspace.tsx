@@ -109,7 +109,7 @@ export function GardensWorkspace() {
                 }
                 dismissible={!changing}
                 onClose={() => setPicking(false)}
-                phone={{ full: creatingGarden || !store.gardens.length }}
+                full={creatingGarden || !store.gardens.length}
               >
                 <GardensPicker
                   gardens={store.gardens}

@@ -52,7 +52,7 @@ export function AdjustmentForm({
   }
   const form = useFormLeave({ dirty: dirty || saving, pending: saving, submit, discard: onClose });
   return (
-    <Sheet title={t('seedbed.recordAdjustment')} onClose={onClose} dismissible={!saving} phone={{ full: true }}>
+    <Sheet title={t('seedbed.recordAdjustment')} onClose={onClose} dismissible={!saving} full>
       <form ref={form} onSubmit={submit} className="space-y-3">
         <fieldset disabled={saving} className="space-y-3">
           <TextField

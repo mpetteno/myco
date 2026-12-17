@@ -1,5 +1,4 @@
 import { noteCategories, noteCategoryLabels } from '@/domain/notes/noteModel';
-import type { NoteCategory } from '@/domain/notes/noteModel';
 import type { NoteFormDraft } from '@/features/notes/hooks/useNoteForm';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -10,6 +9,9 @@ import { TextField } from '@/shared/ui/TextField';
 import { FIRST_DAY } from '@/shared/units/days';
 
 import { NoteLocationField } from './NoteLocationField';
+
+// What the category select offers: no category, then each one.
+const categoryChoices = ['', ...noteCategories] as const;
 
 type Props = {
   draft: NoteFormDraft;
@@ -57,7 +59,8 @@ export function NoteDetailsFields({ draft, garden, pending }: Props) {
         label={t('notes.category')}
         value={values.category}
         disabled={pending}
-        onChange={(event) => edit.category(event.target.value as NoteCategory | '')}
+        values={categoryChoices}
+        onChoose={edit.category}
       >
         <option value="">{t('notes.uncategorized')}</option>
         {noteCategories.map((value) => (

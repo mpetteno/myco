@@ -11,7 +11,9 @@ import type {
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 import { DesktopWorkspaceHeader } from './DesktopWorkspaceHeader';
 import { PhoneWorkspaceHeader } from './PhoneWorkspaceHeader';
@@ -115,11 +117,11 @@ export function WorkspaceHeader({ heading, mode, navigation, tools, menu, busy =
   if (bed)
     return (
       <PageHeader
-        title={heading.title}
-        subtitle={heading.subtitle}
-        status={heading.status}
-        titleControl={stateBesideTitle ? parts.stateSelector : undefined}
-        back={{ label: heading.backLabel ?? t('editor.backGarden'), onClick: navigation.onBack, disabled: busy }}
+        stackActions={onChooseDraft ? 'xl' : 'sm'}
+        tone={correction ? 'draft' : 'default'}
+        back={
+          <BackButton label={heading.backLabel ?? t('editor.backGarden')} onClick={navigation.onBack} disabled={busy} />
+        }
         actions={
           correction ? (
             <>
@@ -136,9 +138,15 @@ export function WorkspaceHeader({ heading, mode, navigation, tools, menu, busy =
             </>
           )
         }
-        display={{ stackActions: onChooseDraft ? 'xl' : 'sm', tone: correction ? 'draft' : 'default' }}
-        heading={{ ref: headingRef }}
-      />
+      >
+        <PageTitle
+          ref={headingRef}
+          title={heading.title}
+          subtitle={heading.subtitle}
+          status={heading.status}
+          control={stateBesideTitle ? parts.stateSelector : undefined}
+        />
+      </PageHeader>
     );
 
   return (

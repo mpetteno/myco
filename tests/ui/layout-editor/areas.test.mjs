@@ -144,7 +144,11 @@ test('inline area focus keeps the bed page, editable panels and autosave history
   assert.equal(canvasProps().camera.command.action, 'zoom-out');
   await click('Focus area');
   assert.equal(canvasProps().camera.command.action, 'focus');
-  assert.equal(document.getElementById('bed-inspector').hidden, false, 'focus keeps the inline controls open');
+  assert.equal(
+    document.getElementById('bed-inspector').closest('[hidden]'),
+    null,
+    'focus keeps the inline controls open',
+  );
   await selectArea();
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), canvas);
   assert.equal(globalThis.__fixture.saves.length, writes, 'view commands never save geometry');

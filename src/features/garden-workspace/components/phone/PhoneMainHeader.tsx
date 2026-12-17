@@ -5,7 +5,9 @@ import { phoneTabLabels } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 type Props = {
   tab: PhoneTab;
@@ -22,18 +24,20 @@ export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, o
   const recap = tab === 'recap';
   return (
     <PageHeader
-      title={recap ? gardenName : t(phoneTabLabels[tab])}
-      back={{
-        label: t(recap ? 'catalogue.backToGardens' : 'phone.backToRecap'),
-        onClick: recap ? onChooseGarden : onRecap,
-      }}
+      back={
+        <BackButton
+          label={t(recap ? 'catalogue.backToGardens' : 'phone.backToRecap')}
+          onClick={recap ? onChooseGarden : onRecap}
+        />
+      }
       actions={
         <>
           <ThemeToggle />
           <WorkspaceNav phoneMenu onChooseGardens={onChooseGarden} onOpenCalendar={onCalendar} />
         </>
       }
-      heading={{ ref: headingRef }}
-    />
+    >
+      <PageTitle ref={headingRef} title={recap ? gardenName : t(phoneTabLabels[tab])} />
+    </PageHeader>
   );
 }

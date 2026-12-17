@@ -117,7 +117,9 @@ The workspace menu is the example: every screen header draws it, so it lives in
 `shared/navigation`, and `WorkspaceShell` supplies the Account and Help
 screens it opens through `WorkspacePanelsScope`. It also hands a full phone
 sheet the menu through `SheetMenuScope`, because the menu opens sheets itself
-and `shared/ui/Sheet.tsx` must not import it. A screen mounted outside the
+and `shared/ui/Sheet.tsx` must not import it. The sheet does not know the
+menu's entries either: the screen that opens Help or Account as a sheet names
+its entry in `SheetPanelScope` around the sheet, and the menu reads it there. A screen mounted outside the
 shell has a menu without those two entries, so UI tests mount through
 `tests/support/shell.mjs`.
 

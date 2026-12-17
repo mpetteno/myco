@@ -3,18 +3,10 @@
  * to the element that asked for it or to the one that had it before.
  */
 
-import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import type { Ref, RefObject } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 import { useLatest } from './useLatest';
-
-/** Where the focus of a sheet goes. */
-export type SheetFocus = {
-  /** When it changes, the sheet scrolls to its top and the focus moves to its title: a new page of the same sheet. */
-  key?: string;
-  /** The id of the element that gets the focus when the sheet closes. Without it, the element that had it before. */
-  returnId?: string;
-};
 
 /** The dialog, its title and the part of it that scrolls. */
 export type SheetDialog = {
@@ -23,16 +15,20 @@ export type SheetDialog = {
   readonly content: RefObject<HTMLDivElement | null>;
 };
 
-export function useSheetDialog(bodyRef: Ref<HTMLDivElement> | undefined, focus: SheetFocus = {}): SheetDialog {
+/**
+ * `page` names the page shown, for a sheet with several: when it changes, the sheet scrolls to its
+ * top and the focus moves to its title. `returnFocusId` is the id of the element that gets the
+ * focus when the sheet closes; without it, the element that had it before.
+ */
+export function useSheetDialog(page: string | undefined, returnFocusId: string | undefined): SheetDialog {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const returnTarget = useLatest(focus.returnId);
-  const focusKey = focus.key;
-  useImperativeHandle(bodyRef, () => content.current!, []);
+  const returnTarget = useLatest(returnFocusId);
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const element = dialog.current!;
+    const element = dialog.current;
+    if (!element) return;
     // Read when the sheet closes, so the focus goes where the last render asked.
     const returnId = () => returnTarget.current;
     element.showModal();
@@ -46,9 +42,9 @@ export function useSheetDialog(bodyRef: Ref<HTMLDivElement> | undefined, focus: 
     };
   }, [returnTarget]);
   useLayoutEffect(() => {
-    if (focusKey === undefined) return;
+    if (page === undefined) return;
     if (content.current) content.current.scrollTop = 0;
     heading.current?.focus({ preventScroll: true });
-  }, [focusKey]);
+  }, [page]);
   return { dialog, heading, content };
 }
