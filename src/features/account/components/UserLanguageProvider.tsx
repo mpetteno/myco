@@ -51,8 +51,9 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
     if (outcome.status === 'failed')
       setFailure(outcome.failure.kind === 'conflict' ? 'auth.accountChanged' : 'language.failed');
   }
+  const language: LanguagePreference = { preference, pending, failure, change };
   return (
-    <Context value={{ preference, pending, failure, change }}>
+    <Context value={language}>
       <I18nProvider locale={preference === 'system' ? browserLanguage : preference}>{children}</I18nProvider>
     </Context>
   );

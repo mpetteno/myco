@@ -41,8 +41,9 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
   }
 
   if (!HelpPage) return children;
+  const help: HelpControls = { open, openFrom };
   return (
-    <Context value={{ open, openFrom }}>
+    <Context value={help}>
       {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
       <div ref={workspace} inert={open} className={open ? 'invisible contents' : 'contents'}>
         {children}
