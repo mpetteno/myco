@@ -1,15 +1,21 @@
-import type { GuideIntro, GuideSearch } from '@/features/guide/types/guideSearch';
+import type { Ref } from 'react';
+
+import type { GuideEntry, GuideIntro } from '@/features/guide/types/guideSearch';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-type Props = { intro: GuideIntro; search: GuideSearch; phone: boolean };
+type Props = {
+  intro: GuideIntro;
+  /** The topics to read: all of them, or the ones the search found. */
+  topics: readonly GuideEntry[];
+  phone: boolean;
+  paneRef: Ref<HTMLDivElement>;
+};
 
-export function GuideReading({ intro, search, phone }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
+export function GuideReading({ intro, topics, phone, paneRef }: Props) {
   const { t } = useI18n();
   return (
     <div
-      ref={search.readingPane}
+      ref={paneRef}
       data-page-scroll
       className={
         phone
@@ -29,7 +35,7 @@ export function GuideReading({ intro, search, phone }: Props) {
         </ol>
       </section>
       <div className="divide-y divide-stone-200 dark:divide-stone-800">
-        {search.topics.map(([id, topic]) => (
+        {topics.map(([id, topic]) => (
           <section key={id} aria-labelledby={`guide-topic-${id}`} className="space-y-3 py-6">
             <h2
               id={`guide-topic-${id}`}

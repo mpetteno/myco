@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import type { GuideSearch } from '@/features/guide/types/guideSearch';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -10,9 +12,8 @@ import { GuideTopicList } from './GuideTopicList';
 type Props = { search: GuideSearch; phone: boolean };
 
 export function GuideIndex({ search, phone }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
+  const searchField = useRef<HTMLInputElement>(null);
   const { query, indexOpen, updateSearch } = search;
   return (
     <aside
@@ -24,7 +25,7 @@ export function GuideIndex({ search, phone }: Props) {
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
             <TextField
-              ref={search.searchField}
+              ref={searchField}
               id="guide-search"
               type="search"
               label={t('guide.search')}
@@ -35,7 +36,7 @@ export function GuideIndex({ search, phone }: Props) {
           {!phone && <GuideIndexToggle search={search} />}
         </div>
         {phone && (
-          <Button variant="secondary" width="auto" aria-haspopup="dialog" onClick={() => search.setIndexOpen(true)}>
+          <Button variant="secondary" width="auto" aria-haspopup="dialog" onClick={search.openIndex}>
             {t('guide.index')}
           </Button>
         )}
@@ -44,7 +45,7 @@ export function GuideIndex({ search, phone }: Props) {
             variant="secondary"
             onClick={() => {
               updateSearch('');
-              search.searchField.current?.focus();
+              searchField.current?.focus();
             }}
           >
             {t('guide.clear')}
@@ -65,7 +66,7 @@ export function GuideIndex({ search, phone }: Props) {
 }
 
 // The button that shows or hides the topic list on a narrow screen that is not a phone.
-function GuideIndexToggle({ search: { indexOpen, setIndexOpen } }: { search: GuideSearch }) {
+function GuideIndexToggle({ search: { indexOpen, toggleIndex } }: { search: GuideSearch }) {
   const { t } = useI18n();
   return (
     <Button
@@ -74,7 +75,7 @@ function GuideIndexToggle({ search: { indexOpen, setIndexOpen } }: { search: Gui
       aria-expanded={indexOpen}
       aria-controls="guide-topic-list"
       className="flex max-w-[48%] items-center gap-1 text-left md:hidden"
-      onClick={() => setIndexOpen(!indexOpen)}
+      onClick={toggleIndex}
     >
       {t('guide.index')}
       <svg

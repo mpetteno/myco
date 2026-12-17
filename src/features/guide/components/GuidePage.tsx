@@ -18,8 +18,17 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   const { locale, t } = useI18n();
   const phone = usePhoneLayout();
   const guide = locale === 'it' ? italianGuide : englishGuide;
-  const search = useGuideSearch(guide.topics, phone);
   const title = useRef<HTMLHeadingElement>(null);
+  const readingPane = useRef<HTMLDivElement>(null);
+  // On a phone the reading pane grows with its text and the sheet body around it scrolls; the search starts
+  // from the pane's parent, because the pane carries the same mark itself.
+  function showTop() {
+    const pane = phone
+      ? readingPane.current?.parentElement?.closest('[data-phone-overlay] [data-page-scroll]')
+      : readingPane.current;
+    if (pane) pane.scrollTop = 0;
+  }
+  const search = useGuideSearch(guide.topics, phone, showTop);
 
   useLayoutEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -35,11 +44,11 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
     >
       <GuideIndex search={search} phone={phone} />
       {phone && search.indexOpen && (
-        <Sheet title={t('guide.index')} onClose={() => search.setIndexOpen(false)}>
+        <Sheet title={t('guide.index')} onClose={search.closeIndex}>
           <GuideTopicList search={search} />
         </Sheet>
       )}
-      <GuideReading intro={guide.intro} search={search} phone={phone} />
+      <GuideReading intro={guide.intro} topics={search.topics} phone={phone} paneRef={readingPane} />
     </div>
   );
   if (phone)

@@ -180,7 +180,6 @@ const hooksWithSetters = [
   'src/features/garden-workspace/hooks/useWorkspaceState.ts usePhoneWorkspace: setPhoneInspection, setPhoneBedEdit, setBedDraftError',
   'src/features/garden-workspace/hooks/useWorkspaceState.ts useActualState: setMetadata, setActualGarden, setActualRecord, setActualReadError, setActualAttempt',
   'src/features/garden-workspace/hooks/useWorkspaceState.ts useWorkspaceWork: setTasks, setEvents, setSeedbedEvents, setSeedbedError, setWorkLoaded, setWorkFailure',
-  'src/features/guide/hooks/useGuideSearch.ts useGuideSearch: setIndexOpen',
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts useAreaCanvasScene: setTransient',
   'src/features/layout-editor/bed/hooks/useAreaSelection.ts useAreaSelection: setSelectedId, setResizingId',
   'src/features/layout-editor/bed/hooks/useBedEditor.ts useBedEditor: setError',

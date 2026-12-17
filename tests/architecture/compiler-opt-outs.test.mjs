@@ -42,8 +42,6 @@ const leftOut = [
   'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
   'src/features/garden-workspace/hooks/useWorkspaceSaves.ts',
   'src/features/gardens/hooks/useGardens.ts',
-  'src/features/guide/components/GuideIndex.tsx',
-  'src/features/guide/components/GuideReading.tsx',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
   'src/features/notes/components/GardenNotes.tsx',
   'src/features/notes/components/NoteForm.tsx',
