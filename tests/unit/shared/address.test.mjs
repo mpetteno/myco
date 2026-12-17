@@ -29,7 +29,6 @@ const places = [
   ['/g/garden-a/seedbed', garden('inspect', 'seedbed')],
   ['/g/garden-a/drafts', garden('drafts', 'layout')],
   ['/g/garden-a/drafts/draft-a', garden('drafts', 'layout', 'draft-a')],
-  ['/g/garden-a/drafts/draft-a/seedbed', garden('drafts', 'seedbed', 'draft-a')],
   ['/g/garden-a/calendar', { screen: 'calendar', gardenId: 'garden-a' }],
 ];
 
@@ -77,8 +76,18 @@ test('an id is written so that it stays one part of the path, and is read back a
   assert.deepEqual(parseAddress(path), place);
 });
 
-test('a place without a draft drops what only a draft has, and Actual state drops the draft', async () => {
+test('Actual state is written without a draft, and the list of drafts without a view', async () => {
   const { addressOf } = await address();
   assert.equal(addressOf(garden('drafts', 'seedbed')), '/g/garden-a/drafts');
   assert.equal(addressOf(garden('inspect', 'seedbed', 'draft-a')), '/g/garden-a/seedbed');
 });
+
+test(
+  'the seedbed is a view of Actual state: the address of a draft has none',
+  { todo: 'red: the page and the draft come from the address (Stage 5)' },
+  async () => {
+    const { parseAddress, addressOf } = await address();
+    assert.deepEqual(parseAddress('/g/garden-a/drafts/draft-a/seedbed'), { screen: 'unknown' });
+    assert.equal(addressOf(garden('drafts', 'seedbed', 'draft-a')), '/g/garden-a/drafts/draft-a');
+  },
+);
