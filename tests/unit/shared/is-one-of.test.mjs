@@ -10,9 +10,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 after(cleanupModules);
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
-test('a value of the list is told from any other', red('shared has no isOneOf'), async () => {
+test('a value of the list is told from any other', async () => {
   const { isOneOf } = await loadModule('src/shared/types/isOneOf.ts', 'is-one-of');
   const units = ['g', 'kg'];
   assert.equal(isOneOf(units, 'kg'), true);

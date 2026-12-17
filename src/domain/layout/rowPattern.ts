@@ -8,6 +8,7 @@
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import { GRID_SIZE_CM } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
@@ -30,6 +31,9 @@ export type RowPattern =
   | { readonly kind: 'single'; readonly crop: PlantSnapshot; readonly plantSpacingCm: number }
   | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
   | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
+
+/** The kinds of pattern, in the order a person chooses among them. */
+export const rowPatternKinds = ['single', 'alternating', 'in-row'] as const satisfies readonly RowPattern['kind'][];
 
 /** A pattern that mixes crops, in turn along the row or row by row. */
 export type MixedPattern = Exclude<RowPattern, { readonly kind: 'single' }>;
@@ -71,7 +75,7 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
     // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
     return distance(value.plantSpacingCm) ? null : t('planting.validation.plantingFields');
   }
-  if (value.kind === 'in-row' && !IN_ROW_SEQUENCES.includes(value.sequence as InRowSequence))
+  if (value.kind === 'in-row' && !isOneOf(IN_ROW_SEQUENCES, value.sequence))
     return t('planting.validation.chooseArrangement');
   if (
     Object.keys(value).some(

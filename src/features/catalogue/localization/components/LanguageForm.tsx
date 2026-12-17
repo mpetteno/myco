@@ -58,7 +58,8 @@ export function LanguageForm({
             label={t('translation.language')}
             value={language}
             disabled={pending}
-            onChange={(event) => setLanguage(event.target.value as ContentLanguage)}
+            values={contentLanguages}
+            onChoose={setLanguage}
           >
             {contentLanguages.map((value) => (
               <option key={value} value={value}>

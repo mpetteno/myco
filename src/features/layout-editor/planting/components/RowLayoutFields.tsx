@@ -1,6 +1,5 @@
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
-import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM } from '@/domain/layout/plantingPlan';
-import type { RowDirection } from '@/domain/layout/plantingPlan';
+import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -24,7 +23,8 @@ export function RowLayoutFields({
         id="planting-area-direction"
         label={t('editor.rowsRun')}
         value={area.rowDirection}
-        onChange={(event) => onChange({ rowDirection: event.target.value as RowDirection })}
+        values={rowDirections}
+        onChoose={(rowDirection) => onChange({ rowDirection })}
       >
         <option value="length">{t('editor.alongLength')}</option>
         <option value="width">{t('editor.alongWidth')}</option>

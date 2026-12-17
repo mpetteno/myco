@@ -1,7 +1,7 @@
 import { use, useState, useRef } from 'react';
 
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
-import { catalogueGroups, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
+import { catalogueGroups, catalogueSectionIds, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -86,7 +86,8 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
               className="w-full"
               aria-label={t('translation.sections')}
               value={section}
-              onChange={(event) => choose(event.target.value as CatalogueSectionId)}
+              values={catalogueSectionIds}
+              onChoose={choose}
             >
               {shown.map((item) => (
                 <optgroup key={item.label} label={t(item.label)}>

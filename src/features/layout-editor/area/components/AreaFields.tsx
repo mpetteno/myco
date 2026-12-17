@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { AreaKind, AreaPurpose } from '@/domain/layout/areaPlan';
+import { areaKinds, areaPurposes } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { patternComponents } from '@/domain/layout/rowPattern';
@@ -34,8 +34,8 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: BedEditor }) {
         id="area-purpose"
         label={t('editor.purpose')}
         value={area.purpose}
-        onChange={(event) => {
-          const purpose = event.target.value as AreaPurpose;
+        values={areaPurposes}
+        onChoose={(purpose) => {
           if (mixed && purpose === 'green_manure') requestConversion('green_manure');
           else draft.changePurpose(purpose);
         }}
@@ -48,8 +48,8 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: BedEditor }) {
           id="area-kind"
           label={t('editor.plantingMethod')}
           value={area.kind === 'unplanted' ? '' : area.kind}
-          onChange={(event) => {
-            const kind = event.target.value as AreaKind;
+          values={areaKinds}
+          onChoose={(kind) => {
             if (mixed && kind === 'broadcast') requestConversion('broadcast');
             else draft.changeKind(kind);
           }}

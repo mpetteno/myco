@@ -15,8 +15,6 @@ const fields = await loadModule('tests/ui/shared/fields-modules.ts', 'choice', {
 
 after(cleanupModules);
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
 const units = ['g', 'kg'];
 
 // What a person chooses in the select: the browser sets the value and tells the page.
@@ -53,7 +51,7 @@ async function drawn(kind, props = {}) {
 }
 
 for (const kind of ['SelectField', 'Select']) {
-  test(`${kind} hands its handler a value of its list`, red('a select has no list of values'), async () => {
+  test(`${kind} hands its handler a value of its list`, async () => {
     const { select, chosen } = await drawn(kind);
     await choose(select, 'kg');
     assert.deepEqual(chosen, ['kg']);

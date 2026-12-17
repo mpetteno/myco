@@ -115,7 +115,6 @@ const testSeams = [
   'src/domain/layout/composter.ts findComposterPosition',
   'src/domain/layout/mulchEstimate.ts formatMulchQuantity',
   'src/domain/layout/resizeAreas.ts resizeAreas',
-  'src/domain/layout/rowPattern.ts IN_ROW_SEQUENCES',
   'src/domain/seedbed/seedbed.ts MAX_CROP_KEY_LENGTH',
   'src/features/account/api/authRepository.ts toAppUser',
   'src/features/layout-editor/mulch/utils/mulchRendering.ts mulchColor',

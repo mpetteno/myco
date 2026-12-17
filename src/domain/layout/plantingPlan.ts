@@ -26,7 +26,10 @@ export const MAX_PREVIEW_PLANTS = 20000;
 /** An area never has more rows than a plan has plants. */
 export const MAX_AREA_ROWS = MAX_PREVIEW_PLANTS;
 
-export type RowDirection = 'width' | 'length';
+/** The side of the area its rows run along. */
+export const rowDirections = ['width', 'length'] as const;
+
+export type RowDirection = (typeof rowDirections)[number];
 
 /** What a crop picker offers: a crop, one of its cultivars, or a seed mixture. */
 export type PickKind = 'crop' | 'cultivar' | 'mixture';

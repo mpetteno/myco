@@ -1,5 +1,5 @@
 import { noteCategories, noteCategoryLabels, noteTargetKindLabels, noteTargetKinds } from '@/domain/notes/noteModel';
-import type { NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { CategoryFilter } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -7,6 +7,10 @@ import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { NoteLocationField } from './NoteLocationField';
+
+// What the two filter selects offer: every value first, then each one.
+const targetKindFilters = ['', ...noteTargetKinds] as const;
+const categoryFilters = ['', 'uncategorized', ...noteCategories] as const satisfies readonly CategoryFilter[];
 
 type Props = {
   filters: NoteFilterState;
@@ -43,7 +47,8 @@ export function NoteFilterFields({ filters, targets, fixedTarget, phone, onRefre
             id="notes-target-filter"
             label={t('notes.targetType')}
             value={fields.kind}
-            onChange={(event) => update({ location: undefined, kind: event.target.value as NoteTargetKind | '' })}
+            values={targetKindFilters}
+            onChoose={(kind) => update({ location: undefined, kind })}
           >
             <option value="">{t('notes.allTargetTypes')}</option>
             {noteTargetKinds.map((value) => (
@@ -58,7 +63,8 @@ export function NoteFilterFields({ filters, targets, fixedTarget, phone, onRefre
         id="notes-category-filter"
         label={t('notes.category')}
         value={fields.category}
-        onChange={(event) => update({ category: event.target.value as CategoryFilter })}
+        values={categoryFilters}
+        onChoose={(category) => update({ category })}
       >
         <option value="">{t('notes.allCategories')}</option>
         <option value="uncategorized">{t('notes.uncategorized')}</option>

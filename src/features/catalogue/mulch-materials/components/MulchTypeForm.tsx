@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
+import { mulchEstimateModes } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue, MulchDetails, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
@@ -92,7 +93,8 @@ export function MulchTypeForm({
         label={t('mulch.estimateType')}
         value={estimateMode}
         disabled={pending || readOnly}
-        onChange={(event) => change({ estimateMode: event.target.value as MulchEstimateMode })}
+        values={mulchEstimateModes}
+        onChoose={(estimateMode) => change({ estimateMode })}
       >
         <option value="bulk">{t('mulch.bulk')}</option>
         <option value="sheet">{t('mulch.sheet')}</option>

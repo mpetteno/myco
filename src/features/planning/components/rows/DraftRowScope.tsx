@@ -1,7 +1,6 @@
 import { scopeAreas, scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
-import type { ActivityType } from '@/domain/activities/workModel';
 import { activityTypeLabels, plannedActivityTypes } from '@/domain/activities/workModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
@@ -10,6 +9,9 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
+
+// The types a planned row can have: the seedbed's loss and discard are recorded, not planned.
+const scopeTypes = ['layout', ...plannedActivityTypes] as const;
 
 /** What an activity added by hand is about: its type, its bed and area and, for a transplant, its crop. */
 export function DraftRowScope({ row }: { row: PlannerRow }) {
@@ -29,9 +31,10 @@ export function DraftRowScope({ row }: { row: PlannerRow }) {
         <Select
           className="mt-1 w-full"
           value={row.activityType}
-          onChange={(event) => changeScope(row, event.target.value as ActivityType, row.bedId, row.areaId)}
+          values={scopeTypes}
+          onChoose={(type) => changeScope(row, type, row.bedId, row.areaId)}
         >
-          {(['layout', ...plannedActivityTypes] as const).map((type) => (
+          {scopeTypes.map((type) => (
             <option key={type} value={type}>
               {t(activityTypeLabels[type])}
             </option>
