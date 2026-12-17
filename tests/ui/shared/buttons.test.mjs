@@ -1,6 +1,7 @@
 /*
  * The kit's buttons and its status line: a button that is busy, an icon button and its name,
- * and a line that is a polite status or an alert.
+ * a button that looks like a link, a row of a list, and a line that is a polite status or an
+ * alert.
  */
 
 import assert from 'node:assert/strict';
@@ -65,6 +66,59 @@ test('an icon button is named by its label, which is its tooltip too', async () 
   assert.equal(button().textContent, 'Back to gardens');
   assert.equal(button().getAttribute('aria-label'), 'Back to gardens');
 });
+
+test('a link button says which page is current', { todo: 'red: the button has no link look (Stage 6)' }, async () => {
+  await render(h(Button, { variant: 'link' }, 'Crops'));
+  const classes = () => [...button().classList];
+  assert.ok(!classes().includes('undefined'), 'the look is one the button knows');
+  assert.ok(classes().includes('underline'), 'a link is underlined');
+  assert.ok(classes().includes('w-auto'), 'a link is as wide as its text unless the caller says otherwise');
+  assert.ok(!classes().includes('font-semibold'), 'a link is not bold');
+  assert.equal(button().hasAttribute('aria-current'), false);
+
+  await render(h(Button, { variant: 'link', width: 'full', 'aria-current': 'page' }, 'Crops'));
+  assert.equal(button().getAttribute('aria-current'), 'page');
+  assert.ok(classes().includes('w-full'));
+  // The open page is filled and bold in place of underlined: the look reads the attribute.
+  for (const look of ['aria-[current=page]:no-underline', 'aria-[current=page]:font-semibold'])
+    assert.ok(classes().includes(look), `the open page has ${look}`);
+  assert.ok(
+    classes().some((name) => name.startsWith('aria-[current=page]:bg-')),
+    'the open page is filled',
+  );
+});
+
+test(
+  'a list row is one button named by its title and detail, and says it is pressed',
+  { todo: 'red: the kit has no list row (Stage 6)' },
+  async () => {
+    const ListRow = await kitPart('ListRow');
+    let presses = 0;
+    await render(
+      h(ListRow, { title: 'Kitchen garden', detail: '400 × 300 cm · Your garden', onClick: () => presses++ }),
+    );
+    assert.equal(document.querySelectorAll('button').length, 1);
+    assert.equal(button().type, 'button');
+    assert.deepEqual(
+      [...button().children].map((part) => part.textContent),
+      ['Kitchen garden', '400 × 300 cm · Your garden'],
+    );
+    assert.equal(button().hasAttribute('aria-pressed'), false);
+    button().click();
+    assert.equal(presses, 1);
+
+    await render(
+      h(ListRow, { title: 'Kitchen garden', 'aria-pressed': true, disabled: true, onClick: () => presses++ }),
+    );
+    assert.equal(button().getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(
+      [...button().children].map((part) => part.textContent),
+      ['Kitchen garden'],
+    );
+    button().click();
+    assert.equal(presses, 1, 'a disabled row cannot be pressed');
+  },
+);
 
 test('a status line is a polite status, and an alert by one prop', async () => {
   const StatusText = await kitPart('StatusText');

@@ -56,6 +56,23 @@ const rawButtons = [
   'src/shared/theme/ThemeToggle.tsx',
 ];
 
+// The files that keep a `<button>` of their own for good, each with its reason. The check of
+// the buttons leaves them alone.
+const ownButtons = {
+  'src/shared/navigation/WorkspaceNav.tsx':
+    'The menu button: dots or a word by the width, tied to the menu it opens, with a ref the menu returns focus to.',
+  'src/shared/theme/ThemeToggle.tsx':
+    'The theme chip: a round chip with its own border and fill, drawn before a garden is open.',
+};
+
+// The four screens that move onto the kit's link look and its list row.
+const movingOntoTheKit = [
+  'src/features/calendar/components/CalendarSyncFilters.tsx',
+  'src/features/catalogue/components/CatalogueNavigation.tsx',
+  'src/features/gardens/components/GardensPicker.tsx',
+  'src/features/guide/components/GuideTopicList.tsx',
+];
+
 // The files that draw a `<details>` of their own.
 const rawDisclosures = [
   'src/features/actual-state/components/PlantStatistics.tsx',
@@ -347,3 +364,43 @@ test('the checks find a status or alert on any element, and a guard set back in 
   assert.deepEqual(lines, ['src/features/notes/components/NoteFeedback.tsx']);
   assert.deepEqual(guards, ['src/features/notes/hooks/useNoteDelete.ts']);
 });
+
+test(
+  'only the listed files and the named exceptions draw a button of their own',
+  { todo: 'red: four screens wait for the link look and the list row, and the check knows no exception (Stage 6)' },
+  () => {
+    const left = rawButtons.filter((path) => !movingOntoTheKit.includes(path) && !(path in ownButtons));
+    assert.equal(left.length, 33);
+    assert.deepEqual(handMade(sourceFiles(), readSource, ownButtons).rawButtons, left);
+  },
+);
+
+test(
+  'a named exception keeps its own button, and a file that is not named is still caught',
+  { todo: 'red: the check knows no exception (Stage 6)' },
+  () => {
+    const files = {
+      'src/shared/navigation/WorkspaceNav.tsx': 'export function WorkspaceNav() {\n  return <button />;\n}',
+      'src/shared/navigation/WorkspaceMenu.tsx': 'export function WorkspaceMenu() {\n  return <button />;\n}',
+    };
+    const exceptions = { 'src/shared/navigation/WorkspaceNav.tsx': 'The menu button.' };
+    const { rawButtons: buttons } = handMade(Object.keys(files), (path) => files[path], exceptions);
+    assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceMenu.tsx']);
+  },
+);
+
+test(
+  'every named exception says why, and still draws a button of its own',
+  { todo: 'red: the check knows no exception (Stage 6)' },
+  () => {
+    for (const [path, reason] of Object.entries(ownButtons)) {
+      assert.ok(reason.length > 20, `${path} says why it keeps its own button`);
+      assert.ok(found.rawButtons.includes(path) === false, `${path} is off the list of files to move`);
+      assert.deepEqual(
+        handMade([path]).rawButtons,
+        [path],
+        `${path} no longer draws a button: take it off the exceptions`,
+      );
+    }
+  },
+);
