@@ -495,7 +495,6 @@ test('families offer confirmed removal beside Edit and preserve entries on depen
 test('crops explain guidance cleanup and keep their Remove action after a failed request', async () => {
   const data = fixture();
   data.catalogue.cultivars = [];
-  data.references.plant_cultivars = [];
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');
   await click('Remove Watermelon');

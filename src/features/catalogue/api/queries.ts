@@ -1,8 +1,8 @@
 /*
  * The catalogue's queries: what each read is kept under in the store of loaded data, and the
  * call that makes it. The administrator flag is one query; every read that carries the flag takes
- * it from there, and the mulch materials take the plant catalogue from its query, so neither is
- * asked for twice. See docs/architecture.md, "Loaded data".
+ * it from there, and the mulch materials and the reference catalogue take the plant catalogue
+ * from its query, so neither is asked for twice. See docs/architecture.md, "Loaded data".
  */
 
 import type { QueryClient } from '@tanstack/react-query';
@@ -30,7 +30,7 @@ const administratorKey = ['catalogue', 'administrator'] as const;
 
 const mulchKey = ['catalogue', 'mulch'] as const;
 
-export const plantsKey = ['catalogue', 'plants'] as const;
+const plantsKey = ['catalogue', 'plants'] as const;
 
 export const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
@@ -62,10 +62,16 @@ export const mulchQuery: Query<MulchCatalogue> = {
   },
 };
 
-/** Cultivars, care guidance, depths, rotation rules, planting calendars and mulch categories. */
+/**
+ * Care guidance, depths, rotation rules, planting calendars and mulch categories, with the plant
+ * catalogue they describe, taken from its query so that its tables are read once.
+ */
 export const referenceQuery: Query<ReferenceData> = {
   queryKey: referenceKey,
-  queryFn: withAdministrator(loadReferenceData),
+  queryFn: async ({ client }) => {
+    const [tables, plants] = await Promise.all([loadReferenceData(), client.fetchQuery(plantsQuery)]);
+    return { ...tables, plants, isAdmin: plants.isAdmin };
+  },
 };
 
 /** Products, their categories and preparation rates. */

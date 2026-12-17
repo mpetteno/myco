@@ -137,8 +137,6 @@ test('a region location allows an optional trimmed city and nothing else', () =>
 
 test('linked lists deduplicate inherited targets using the most specific relationship', () => {
   const data = {
-    crops: [{ id: 'crop', family_id: 'family', name: 'Crop' }],
-    plant_cultivars: [{ id: 'variety', crop_id: 'crop', name: 'Variety' }],
     plant_guidance: [],
     plant_depths: [],
     calendar_profiles: [],
@@ -162,6 +160,9 @@ test('linked lists deduplicate inherited targets using the most specific relatio
     ],
   };
   const catalogue = {
+    families: [],
+    plants: [{ id: 'crop', familyId: 'family', name: 'Crop', notes: '', version: 1 }],
+    cultivars: [{ id: 'variety', cropId: 'crop', name: 'Variety', notes: '', version: 1 }],
     rules: [
       {
         id: 'broad',

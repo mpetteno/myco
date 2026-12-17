@@ -56,16 +56,12 @@ test('a catalogue save asks for the administrator flag once', async () => {
   assert.equal(flagReads(), 1);
 });
 
-test(
-  'the reference read takes the plant catalogue from its query, which is read once',
-  { todo: 'red: crops, families and varieties are read once (Stage 6)' },
-  async () => {
-    globalThis.__fixture = catalogueFixture(fixture());
-    client = createQueryClient({ retries: false });
-    // The crop editor's two reads.
-    for (const query of [referenceQuery, plantsQuery]) stops.push(new QueryObserver(client, query).subscribe(() => {}));
-    await settle();
-    assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
-    assert.equal(client.getQueryData(referenceQuery.queryKey).plants, client.getQueryData(plantsQuery.queryKey));
-  },
-);
+test('the reference read takes the plant catalogue from its query, which is read once', async () => {
+  globalThis.__fixture = catalogueFixture(fixture());
+  client = createQueryClient({ retries: false });
+  // The crop editor's two reads.
+  for (const query of [referenceQuery, plantsQuery]) stops.push(new QueryObserver(client, query).subscribe(() => {}));
+  await settle();
+  assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
+  assert.equal(client.getQueryData(referenceQuery.queryKey).plants, client.getQueryData(plantsQuery.queryKey));
+});

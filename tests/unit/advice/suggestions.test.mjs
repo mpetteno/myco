@@ -11,6 +11,7 @@ import {
   entry,
   window,
   references,
+  plantCatalogue,
   input,
   codes,
   rotation,
@@ -419,8 +420,10 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
   const { location } = input();
   const value = { ...plant(), cultivarId: 'cultivar' };
   const data = references({
-    crops: [{ id: 'crop', moon_preference: 'waxing' }],
-    plant_cultivars: [{ id: 'cultivar', crop_id: 'crop', moon_preference: null }],
+    plants: plantCatalogue({
+      plants: [{ id: 'crop', moonPreference: 'waxing' }],
+      cultivars: [{ id: 'cultivar', cropId: 'crop', moonPreference: null }],
+    }),
     calendar_windows: [window({ start_month: 6, end_month: 6 })],
   });
   const result = recommendActivityTiming(
@@ -432,13 +435,13 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
   assert.deepEqual(result.recommended, [{ start: '2026-06-17', end: '2026-06-29' }]);
   assert.equal(result.suggestedDay, '2026-06-21');
 
-  data.plant_cultivars[0].moon_preference = 'waning';
+  data.plants.cultivars[0].moonPreference = 'waning';
   const override = recommendActivityTiming(
     { references: data, location },
     { plants: [value], activity: 'direct_sowing', from: '2026-06-17' },
   );
   assert.equal(override.suggestedDay, '2026-06-30', 'choose the midpoint when the stretch has no weekend');
-  data.plant_cultivars[0].moon_preference = 'any';
+  data.plants.cultivars[0].moonPreference = 'any';
   assert.equal(
     recommendActivityTiming(
       { references: data, location },
@@ -451,10 +454,12 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
 test('mixed activities show evidence gaps and fall back to regional days for phase conflicts', () => {
   const { location } = input();
   const data = references({
-    crops: [
-      { id: 'crop', moon_preference: 'waxing' },
-      { id: 'other', moon_preference: 'waning' },
-    ],
+    plants: plantCatalogue({
+      plants: [
+        { id: 'crop', moonPreference: 'waxing' },
+        { id: 'other', moonPreference: 'waning' },
+      ],
+    }),
     plant_calendar_entries: [entry(), entry({ id: 'other', crop_id: 'other' })],
     calendar_windows: [
       window({ start_month: 6, end_month: 6 }),
@@ -535,7 +540,7 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
 test('transplant recommendations intersect all seedbed windows with regional dates before using moon phases', () => {
   const { location } = input();
   const data = references({
-    crops: [{ id: 'crop', moon_preference: 'waxing' }, { id: 'other' }],
+    plants: plantCatalogue({ plants: [{ id: 'crop', moonPreference: 'waxing' }, { id: 'other' }] }),
     plant_calendar_entries: [
       entry({ activity: 'transplant' }),
       entry({ id: 'other', crop_id: 'other', activity: 'transplant' }),
@@ -575,7 +580,7 @@ test('seedbed sowing backdates crop and cultivar ranges before applying the regi
   const { location } = input();
   const variety = { ...plant(), cultivarId: 'runner' };
   const data = references({
-    crops: [{ id: 'crop', moon_preference: 'waxing' }],
+    plants: plantCatalogue({ plants: [{ id: 'crop', moonPreference: 'waxing' }] }),
     plant_calendar_entries: [entry({ activity: 'seedbed_sowing' })],
     calendar_windows: [window({ start_month: 6, end_month: 6 })],
     plant_guidance: [

@@ -11,6 +11,7 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { moonPreferences } from './catalogue';
+import type { Catalogue } from './catalogue';
 import {
   calendarActivities,
   type CalendarActivity,
@@ -95,8 +96,13 @@ export type RotationRule = ReferenceRow & {
   readonly notes: string;
 };
 
+/**
+ * The reference catalogue: its tables, and the plant catalogue whose crops and varieties they
+ * describe, read once by its own query (queries.ts). Crops, families and varieties are read there
+ * only.
+ */
 export type ReferenceData = {
-  readonly plant_cultivars: readonly ReferenceRow[];
+  readonly plants: Catalogue;
   readonly plant_guidance: readonly CareGuidance[];
   readonly plant_depths: readonly PlantDepth[];
   readonly calendar_profiles: readonly CalendarProfile[];
@@ -104,8 +110,6 @@ export type ReferenceData = {
   readonly plant_calendar_entries: readonly PlantCalendarEntry[];
   readonly rotation_rules: readonly RotationRule[];
   readonly mulch_categories: readonly ReferenceRow[];
-  readonly crops: readonly ReferenceRow[];
-  readonly plant_families: readonly ReferenceRow[];
   readonly calendar_windows: readonly CalendarWindow[];
   readonly isAdmin: boolean;
 };

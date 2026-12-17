@@ -1,9 +1,11 @@
 /*
  * Reads the entry being edited from the loaded catalogue and the current draft: the crop, the
- * cultivar, the family and the care guidance a cultivar inherits.
+ * cultivar and the family under their column names, as the form's fields name them, and the care
+ * guidance a cultivar inherits.
  */
 
 import type { CropEditorScope, LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
+import { cropColumns, cultivarColumns, familyColumns } from '@/features/catalogue/utils/catalogueColumns';
 
 import type { CropDraft } from './cropEditor';
 
@@ -15,19 +17,21 @@ export function editorScope(
 ): CropEditorScope | undefined {
   if (!loaded || !draft) return undefined;
   const { data, catalogue } = loaded;
-  const crop = data.crops.find((row) => row.id === cropId);
-  const owner = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId) : crop;
+  const cropEntry = catalogue.plants.find((item) => item.id === cropId);
+  const cultivar = cultivarId ? catalogue.cultivars?.find((item) => item.id === cultivarId) : undefined;
   const care = draft.rows.find((row) => row.table === 'plant_guidance');
-  if (!crop || !owner || !care) return undefined;
-  const family = data.plant_families.find((row) => row.id === (cultivarId ? crop.family_id : draft.details.family_id));
+  if (!cropEntry || (cultivarId && !cultivar) || !care) return undefined;
+  const familyId = cultivarId ? cropEntry.familyId : draft.details.family_id;
+  const family = catalogue.families.find((item) => item.id === familyId);
+  const crop = cropColumns(cropEntry);
   return {
     ...loaded,
     draft,
     cropId,
     cultivarId,
     crop,
-    owner,
-    family,
+    owner: cultivar ? cultivarColumns(cultivar) : crop,
+    family: family && familyColumns(family),
     baseCare: data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id),
     care,
     admin: data.isAdmin && catalogue.isAdmin,

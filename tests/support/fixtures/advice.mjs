@@ -79,12 +79,20 @@ export const window = (values = {}) => ({
   ...values,
 });
 
+/** The plant catalogue the reference data carries: crops and varieties with the app's names. */
+export const plantCatalogue = (values = {}) => ({
+  families: [],
+  plants: [],
+  cultivars: [],
+  rules: [],
+  isAdmin: false,
+  ...values,
+});
+
 export const references = (values = {}) => ({
-  plant_cultivars: [],
+  plants: plantCatalogue(),
   plant_guidance: [],
   plant_depths: [],
-  crops: [],
-  plant_families: [],
   rotation_rules: [],
   mulch_categories: [],
   isAdmin: false,

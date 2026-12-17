@@ -258,8 +258,10 @@ function rangeDays(range: DateRange) {
 
 // A variety's own preference, "any" included, replaces its crop's. Undefined means any moon.
 function effectiveMoonPreference(references: ReferenceData | null, plant: TimingPlant): MoonDirection | undefined {
-  const crop = references?.crops.find((row) => row.id === plant.id);
-  const cultivar = references?.plant_cultivars.find((row) => row.id === plant.cultivarId && row.crop_id === plant.id);
-  const phase = cultivar?.moon_preference ?? crop?.moon_preference;
+  const crop = references?.plants.plants.find((item) => item.id === plant.id);
+  const cultivar = references?.plants.cultivars?.find(
+    (item) => item.id === plant.cultivarId && item.cropId === plant.id,
+  );
+  const phase = cultivar?.moonPreference ?? crop?.moonPreference;
   return phase === 'waxing' || phase === 'waning' ? phase : undefined;
 }

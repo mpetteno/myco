@@ -6,6 +6,7 @@ import {
   canvasProps,
   act,
   disclosureNote,
+  adviceCatalogue,
   adviceReferences,
   button,
   change,
@@ -40,6 +41,7 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
     garden: doc,
     drafts: [draft('draft-a', 'Spring', doc)],
     references: adviceReferences(),
+    catalogue: adviceCatalogue(),
     activityProposals: [
       proposal,
       {

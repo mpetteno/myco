@@ -44,7 +44,6 @@ async function change(id, value) {
 const empty = () =>
   Object.fromEntries(
     [
-      'plant_cultivars',
       'plant_guidance',
       'plant_depths',
       'calendar_profiles',
@@ -52,47 +51,38 @@ const empty = () =>
       'plant_calendar_entries',
       'rotation_rules',
       'mulch_categories',
-      'crops',
-      'plant_families',
       'calendar_windows',
     ].map((key) => [key, []]),
   );
 
-// The catalogue as loadCatalogue reads it from the reference rows, so both stay in step.
-const catalogueOf = (data) => ({
-  isAdmin: data.isAdmin,
-  rules: [],
-  families: data.plant_families.map((row) => ({
-    ...row,
-    plantSpacingCm: row.plant_spacing_cm ?? null,
-    rowSpacingCm: row.row_spacing_cm ?? null,
-  })),
-  plants: data.crops.map((row) => ({
-    ...row,
-    familyId: row.family_id,
-    plantSpacingCm: row.plant_spacing_cm ?? null,
-    rowSpacingCm: row.row_spacing_cm ?? null,
-  })),
-  cultivars: data.plant_cultivars.map((row) => ({
-    ...row,
-    cropId: row.crop_id,
-    plantSpacingCm: row.plant_spacing_cm ?? null,
-    rowSpacingCm: row.row_spacing_cm ?? null,
-    borderDistanceCm: row.border_distance_cm ?? null,
-    livingMulchEnabled: row.living_mulch_enabled ?? null,
-  })),
-});
-
-// The stand-ins' fixture for the reference rows `data`.
-const referenceFixture = (data) =>
-  catalogueFixture({
-    references: data,
-    get catalogue() {
-      return catalogueOf(this.references);
-    },
-    writes: [],
-    removals: [],
-  });
+// The stand-ins' fixture for the rows `data`: its crops, families and varieties, written as columns,
+// become the plant catalogue as loadCatalogue reads them; the rest are the reference tables.
+function referenceFixture({ crops = [], plant_families = [], plant_cultivars = [], ...references }) {
+  const catalogue = {
+    isAdmin: references.isAdmin,
+    rules: [],
+    families: plant_families.map((row) => ({
+      ...row,
+      plantSpacingCm: row.plant_spacing_cm ?? null,
+      rowSpacingCm: row.row_spacing_cm ?? null,
+    })),
+    plants: crops.map((row) => ({
+      ...row,
+      familyId: row.family_id,
+      plantSpacingCm: row.plant_spacing_cm ?? null,
+      rowSpacingCm: row.row_spacing_cm ?? null,
+    })),
+    cultivars: plant_cultivars.map((row) => ({
+      ...row,
+      cropId: row.crop_id,
+      plantSpacingCm: row.plant_spacing_cm ?? null,
+      rowSpacingCm: row.row_spacing_cm ?? null,
+      borderDistanceCm: row.border_distance_cm ?? null,
+      livingMulchEnabled: row.living_mulch_enabled ?? null,
+    })),
+  };
+  return catalogueFixture({ references, catalogue, writes: [], removals: [] });
+}
 
 async function open(Component, props, data) {
   globalThis.__fixture = referenceFixture(data);
@@ -406,7 +396,9 @@ test('changing the session language updates cultivar details, inherited guidance
   await render('en', GrowingCalendar, 'seasonal');
   assert.match(document.body.textContent, /Start in a heated seedbed\./);
 
-  data.isAdmin = true;
+  // The person becomes an administrator: both catalogues the fixture holds say so.
+  const { references, catalogue } = globalThis.__fixture;
+  references.isAdmin = catalogue.isAdmin = true;
   await readAgain();
   await render('it', ReferenceCataloguePanel, 'admin-preview');
   await act(async () => document.querySelector('[data-detail-entry="okra-variety"]').click());

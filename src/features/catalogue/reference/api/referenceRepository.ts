@@ -1,7 +1,7 @@
 /*
- * Reads the reference catalogue whole: cultivars, care guidance, depths, rotation rules, planting
- * calendars and mulch categories, with the crops and families they name. Saves one row of a table
- * the shared reference editor edits. See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ * Reads the reference catalogue whole: care guidance, depths, rotation rules, planting calendars
+ * and mulch categories. Saves one row of a table the shared reference editor edits, a variety
+ * among them. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
 import { referenceTables } from '@/domain/catalogue/referenceModel';
@@ -16,9 +16,12 @@ import { readAll } from '@/shared/supabase/paging';
 
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
 
-/** The reference tables; the administrator flag is read apart (queries.ts). */
-export async function loadReferenceData(): Promise<Omit<ReferenceData, 'isAdmin'>> {
-  const tables = [...referenceTables, 'crops', 'plant_families', 'calendar_windows'] as const;
+/**
+ * The reference tables. The plant catalogue they describe and the administrator flag are read
+ * apart (queries.ts), so no table is read twice.
+ */
+export async function loadReferenceData(): Promise<Omit<ReferenceData, 'isAdmin' | 'plants'>> {
+  const tables = [...referenceTables.filter((table) => table !== 'plant_cultivars'), 'calendar_windows'] as const;
   const client = getSupabaseClient();
   const results = await Promise.all(
     tables.map((table) =>
@@ -31,7 +34,7 @@ export async function loadReferenceData(): Promise<Omit<ReferenceData, 'isAdmin'
   // The rows are the domain types: each table name is a key of the reference data.
   return Object.fromEntries(tables.map((table, index) => [table, results[index]])) as unknown as Omit<
     ReferenceData,
-    'isAdmin'
+    'isAdmin' | 'plants'
   >;
 }
 

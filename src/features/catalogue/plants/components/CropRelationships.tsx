@@ -15,19 +15,19 @@ type Props = {
 export function CropRelationships({ table, editor, edits }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { draft, initial, data, catalogue, cropId, family, admin, locked } = editor;
+  const { draft, initial, catalogue, cropId, family, admin, locked } = editor;
   const targets = [
     ...catalogue.plants.map((row) => ({
       value: targetKey({ kind: 'plant', id: row.id }),
       label: display.name('crops', row),
       familyId: row.id === cropId ? family?.id : row.familyId,
     })),
-    ...data.plant_cultivars.map((row) => {
-      const parent = data.crops.find((item) => item.id === row.crop_id);
+    ...(catalogue.cultivars ?? []).map((row) => {
+      const parent = catalogue.plants.find((item) => item.id === row.cropId);
       return {
         value: targetKey({ kind: 'cultivar', id: row.id }),
-        label: `${parent ? display.field('crops', { id: parent.id }, 'name', String(parent.name)) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', String(row.name))}`,
-        familyId: row.crop_id === cropId ? family?.id : (parent?.family_id as string | undefined),
+        label: `${parent ? display.field('crops', { id: parent.id }, 'name', parent.name) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', row.name)}`,
+        familyId: row.cropId === cropId ? family?.id : parent?.familyId,
       };
     }),
     ...catalogue.families.map((row) => ({

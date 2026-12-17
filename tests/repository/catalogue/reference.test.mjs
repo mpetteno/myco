@@ -10,7 +10,7 @@ test('the reference read answers its rows and leaves the administrator flag to i
   const { requests } = fakeSupabase(() => ({ data: [] }));
   const data = await repo.loadReferenceData();
   assert.equal('isAdmin' in data, false);
-  assert.deepEqual(data.plant_cultivars, []);
+  assert.deepEqual(data.plant_guidance, []);
   assert.ok(!requests.some((r) => r.url.pathname.endsWith('catalogue_administrators')));
 });
 
@@ -101,17 +101,13 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   );
 });
 
-test(
-  'the reference read asks for no crops, families or varieties: the plant catalogue reads those',
-  { todo: 'red: crops, families and varieties are read once (Stage 6)' },
-  async () => {
-    const { requests } = fakeSupabase(() => ({ data: [] }));
-    await repo.loadReferenceData();
-    const tables = new Set(requests.map((request) => request.url.pathname.split('/').at(-1)));
-    for (const table of ['crops', 'plant_families', 'plant_cultivars']) assert.equal(tables.has(table), false, table);
-    assert.ok(tables.has('plant_guidance') && tables.has('calendar_windows'));
-  },
-);
+test('the reference read asks for no crops, families or varieties: the plant catalogue reads those', async () => {
+  const { requests } = fakeSupabase(() => ({ data: [] }));
+  await repo.loadReferenceData();
+  const tables = new Set(requests.map((request) => request.url.pathname.split('/').at(-1)));
+  for (const table of ['crops', 'plant_families', 'plant_cultivars']) assert.equal(tables.has(table), false, table);
+  assert.ok(tables.has('plant_guidance') && tables.has('calendar_windows'));
+});
 
 test(
   'a reference row in a wrong shape fails with its column’s name',

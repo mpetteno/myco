@@ -84,20 +84,20 @@ function areaCropIds(area: PlanArea): string[] {
 
 // Every crop, then its cultivars that have calendar entries of their own.
 function ownersOf({ data, display }: CalendarQuery): Omit<CalendarOwner, 'entries'>[] {
-  return data.crops.flatMap((crop) => {
-    const cropName = display.field('crops', { id: crop.id }, 'name', String(crop.name));
+  return data.plants.plants.flatMap((crop) => {
+    const cropName = display.field('crops', { id: crop.id }, 'name', crop.name);
     return [
       { cropId: crop.id, cultivarId: undefined, name: cropName },
-      ...data.plant_cultivars
+      ...(data.plants.cultivars ?? [])
         .filter(
           (cultivar) =>
-            cultivar.crop_id === crop.id &&
+            cultivar.cropId === crop.id &&
             data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id),
         )
         .map((cultivar) => ({
           cropId: crop.id,
           cultivarId: cultivar.id,
-          name: `${cropName} · ${display.field('plant_cultivars', { id: cultivar.id }, 'name', String(cultivar.name))}`,
+          name: `${cropName} · ${display.field('plant_cultivars', { id: cultivar.id }, 'name', cultivar.name)}`,
         })),
     ];
   });

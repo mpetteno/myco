@@ -4,12 +4,13 @@
  * See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
-import type { Catalogue, CompanionRule, CompanionTarget } from '@/domain/catalogue/catalogue';
+import type { Catalogue, CompanionRule, CompanionTarget, PlantType } from '@/domain/catalogue/catalogue';
 import { targetKey } from '@/domain/catalogue/catalogue';
 import { effectiveCalendar, referenceSections } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceModel';
 import { plantingMethods } from '@/domain/catalogue/referenceOptions';
 import type { RuleSide } from '@/domain/catalogue/rotationRules';
+import { cropColumns, cultivarColumns } from '@/features/catalogue/utils/catalogueColumns';
 
 import { editorOwner, formText } from './cropEditor';
 import type { CropDraft, EditorRow, EditorTable } from './cropEditor';
@@ -35,7 +36,7 @@ type DraftScope = {
   readonly data: ReferenceData;
   readonly cropId: string;
   readonly cultivarId?: string;
-  readonly crop: ReferenceRow;
+  readonly crop: PlantType;
   readonly ownerKey: string;
 };
 
@@ -58,9 +59,11 @@ export function createCropDraft(
   cropId: string,
   cultivarId?: string,
 ): CropDraft | undefined {
-  const crop = data.crops.find((row) => row.id === cropId);
-  const current = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId) : crop;
-  if (!crop || !current) return undefined;
+  const crop = catalogue.plants.find((item) => item.id === cropId);
+  const cultivar = cultivarId ? catalogue.cultivars?.find((item) => item.id === cultivarId) : undefined;
+  if (!crop || (cultivarId && !cultivar)) return undefined;
+  // The details as the form names them: by their columns.
+  const current = cultivar ? cultivarColumns(cultivar) : cropColumns(crop);
   const scope: DraftScope = { data, cropId, cultivarId, crop, ownerKey: targetKey(editorOwner(cropId, cultivarId)) };
   const rows: EditorRow[] = [
     careRow(scope),
@@ -102,7 +105,7 @@ function owns({ cropId, cultivarId }: DraftScope, row: ReferenceRow): boolean {
 function matches({ cropId, cultivarId, crop }: DraftScope, target: CompanionTarget): boolean {
   if (target.kind === 'cultivar') return target.id === cultivarId;
   if (target.kind === 'plant') return target.id === cropId;
-  return target.id === crop.family_id;
+  return target.id === crop.familyId;
 }
 
 function careRow(scope: DraftScope): EditorRow {
