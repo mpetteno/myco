@@ -282,8 +282,10 @@ the app explains with a specific message.
 
 The app names each code once, in `src/shared/supabase/errorCodes.ts`, and gives
 each name its kind there. A failure without a code takes its kind from the
-answer's HTTP status; with no answer at all it is offline. A code without a
-name is unknown. A repository builds the failure with `toDataError` from
+HTTP status its error carries, which the account, the files and the Edge
+Functions give; with none it is offline. A database answer's error carries no
+status, so one without a code (a gateway's 502 or 503) reads as offline too.
+A code without a name is unknown. A repository builds the failure with `toDataError` from
 `src/shared/errors/dataError.ts`, which words it from the operation's table
 (`ErrorTexts`), by code, else by kind.
 

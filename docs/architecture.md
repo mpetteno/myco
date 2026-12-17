@@ -34,7 +34,7 @@ The table names the hooks of the other screens.
 | Work planning (old shape) | `features/planning/components/DraftActivityPlanner.tsx` reads the review of a draft. It shows the plan with `ReviewSchedule.tsx`, or `RecordedPlan.tsx` once the draft is recorded. `features/planning/hooks/usePlanDraftController.ts` puts together the hooks that hold the plan's state (`usePlanRows.ts`, `usePlanState.ts`), derive from it (`usePlanView.ts`), move the focus (`usePlannerFocus.ts`) and act on it (`useRowEdits.ts`, `useScopeEdits.ts`, `useDraftSave.ts`, `useDraftRefresh.ts`, `useCalendarRows.ts`, `useScheduling.ts`, `useRecording.ts`, `useUnplan.ts`, `useScheduledEdits.ts`). Their shared types are in `features/planning/types/planDraftTypes.ts`. The cards in `components/cards/` (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`) and the rows in `components/rows/` (`DraftRow.tsx`) read the plan through `hooks/plannerContext.ts`. `utils/draftPlanStorage.ts` keeps the unscheduled rows in the browser. | `domain/activities`: `draftActivityPlan.ts` builds the unscheduled rows from the review; `plannerRows.ts`, `planCards.ts`, `planPositions.ts` and `planTransplants.ts` derive what the cards show; `preparationAmendments.ts` derives preparation suggestions. | `features/records/api/activityRepository.ts`, `draftRepository.ts` |
 | Seedbed | `features/seedbed/components/SeedbedPage.tsx`, `RecordedSeedbed.tsx` | `domain/seedbed` links destinations and records quantities. | `features/seedbed/api/recordedSeedbedRepository.ts` |
 | Calendar | `features/calendar/components/CalendarPage.tsx`, opened by the workspace's `WorkspaceFullCalendar.tsx`, switches between `WorkCalendar.tsx` and the seasonal `GrowingCalendar.tsx` of the catalogue. `WorkCalendar.tsx` draws the month and the agenda: `features/calendar/hooks/useWorkLoad.ts` loads the work, `useWorkFilters.ts` and `useCalendarRange.ts` hold what is shown, and `useHarvestCalendar.ts` finds the crops in season for `HarvestAgenda.tsx`. `CalendarSync.tsx` edits the feed through `useCalendarSubscription.ts`. | `domain/calendar` | `features/calendar/api/calendarSyncRepository.ts`; the feed is `supabase/functions/calendar-sync`. The work itself comes from `features/records/api/taskRepository.ts`. |
-| Advice | `features/advice/components/BedSuggestions.tsx` and `GardenAdvice.tsx` draw what `features/advice/hooks/useBedSuggestions.ts` loads. | `domain/advice` computes advice in the browser from the catalogue, the location, the date and recorded history. | The repositories of the catalogue and of Actual state. |
+| Advice | `features/advice/components/BedSuggestions.tsx` and `GardenAdvice.tsx` draw what `features/advice/hooks/useBedSuggestions.ts` loads. | `domain/advice` computes advice in the browser from the catalogue, the location, the date and recorded history. | The queries of the catalogue; the garden's history through `features/records/hooks/useGardenRecords.ts`, and its work through `features/records/api/activityRepository.ts`. |
 | Notes and composters | `features/notes/components/GardenNotes.tsx`, `features/composters/components/ComposterDetails.tsx` | `domain/notes`, `domain/layout/composter.ts` | `features/notes/api/noteRepository.ts`, `features/composters/api/composterRepository.ts`. `shared/photos` prepares, uploads and shows photos. |
 | Catalogue | `features/catalogue/components/CatalogueContent.tsx`, with one folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products`, `transfer`, `localization` and `photos`. | `domain/catalogue` | A repository in the `api` folder of each part. `features/catalogue/api/` reads and saves the plant catalogue and removes entries. |
 | Help | `features/guide/components/GuidePage.tsx` and its content, one file for each language: `features/guide/utils/guideContent.en.ts` and `guideContent.it.ts`. | | |
@@ -237,7 +237,7 @@ has its own:
 | Trusted without asking again for | one minute | one hour; after that it is read again, behind what is shown, when a screen needs it |
 | Read again when the window gets its focus back, or the connection returns | when older than that | never |
 | Kept after its last screen closed | five minutes | the session |
-| A read that failed | tried once more after a second, and only when no answer came | the same |
+| A read that failed | tried once more after a second, and only when it reads as a lost connection: no answer came, or a database answer came with no code | the same |
 | A save that failed | never sent again | never sent again |
 | Without a connection | the read or the save fails at once | the same |
 
@@ -530,7 +530,7 @@ What the tests share lives in `tests/support/`:
   the garden's page without the shell, for the one test that watches what the
   page reports to it. A helper does what its name says and nothing more, and
   fails naming the step that is missing: `click(label)` only clicks, and a
-  test that needs more says so (`deselectBed()`, `openGardenSettings()`,
+  test that needs more says so (`deselectBed()`,
   `openFromMenu('Catalogue')`, `showCatalogueSection('plants')`). A helper
   only one test file uses stays in that file.
 - `database.mjs` builds a database from the Supabase stand-in
