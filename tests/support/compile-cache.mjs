@@ -23,7 +23,7 @@ export function compilerVersions() {
   const versions = compilerPackages.map(
     (name) => `${name} ${JSON.parse(readFileSync(`node_modules/${name}/package.json`, 'utf8')).version}`,
   );
-  return [...versions, readFileSync('vite.react.ts', 'utf8')].join('\n');
+  return [...versions, readFileSync('config/vite/react.ts', 'utf8')].join('\n');
 }
 
 /**

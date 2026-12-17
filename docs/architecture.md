@@ -124,7 +124,7 @@ shell has a menu without those two entries, so UI tests mount through
 An import inside a folder is relative (`./bed`). An import that leaves its
 folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 `../` in `src`, so moving a folder changes a path prefix and nothing else. The
-`@/` alias is declared in `tsconfig.app.json`, `vite.config.ts` and
+`@/` alias is declared in `config/typescript/tsconfig.app.json`, `vite.config.ts` and
 `tests/support/loader.mjs`; keep the three in step.
 
 ## Persistence and state ownership
@@ -433,7 +433,7 @@ this is the work, in the order it would be done:
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same.
 `npm run typecheck` also checks the TypeScript files under `tests/` (the `*-modules.ts` entries and the
-stand-ins) through `tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
+stand-ins) through `config/typescript/tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
 `npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
 makes the data it reads, so it passes alone and in any order. Repeat an order with
 `--test-random-seed=<seed>` placed before the file pattern.
@@ -474,10 +474,10 @@ What the tests share lives in `tests/support/`:
 - `loader.mjs` builds a piece of the app with Vite and imports it; every test
   that needs app code goes through it. It runs the React plugins of
   `vite.config.ts`, the React Compiler among them: both take the one list in
-  `vite.react.ts`, so a test runs the code the app ships, and a component the
+  `config/vite/react.ts`, so a test runs the code the app ships, and a component the
   compiler cannot compile fails the tests as it fails the build.
   `compile-cache.mjs` keeps each compiled file in `node_modules/.cache`, under
-  a key made of its text, its path, the package versions and `vite.react.ts`;
+  a key made of its text, its path, the package versions and `config/vite/react.ts`;
   a clean install empties it, and the first run after one takes a few seconds
   longer. Built code never gets the real Supabase
   client: the loader swaps in a stand-in, found by the file an import leads to,

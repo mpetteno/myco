@@ -276,7 +276,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   or after an effect calls one, so review checks those effects.
   [lint: `react/exhaustive-deps`]
 - The React Compiler memoizes every component and hook, in the app and in the
-  tests alike (`vite.react.ts`). So no `useMemo` or `useCallback` by default.
+  tests alike (`config/vite/react.ts`). So no `useMemo` or `useCallback` by default.
   Add one for a cost that was measured, or for a value that must stay the
   same between renders. One that stays lists exactly what it reads.
   [lint: `react/preserve-manual-memoization`]

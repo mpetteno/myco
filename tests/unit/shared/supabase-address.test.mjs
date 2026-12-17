@@ -13,7 +13,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 // Loaded by the first test that needs it.
 let loaded;
 const address = () => (loaded ??= loadModule('src/shared/supabase/address.ts', 'supabase-address'));
-const proxy = async () => (await import('../../../vite.supabase.ts')).supabaseProxy;
+const proxy = async () => (await import('../../../config/vite/supabase.ts')).supabaseProxy;
 after(cleanupModules);
 
 const local = 'http://127.0.0.1:54321';
