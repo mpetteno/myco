@@ -7,6 +7,7 @@
 
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
+import { targetKey } from './catalogue';
 import type { RotationRule } from './referenceModel';
 import type { RotationRelationship } from './referenceOptions';
 
@@ -28,7 +29,7 @@ export type RotationAdvice = {
 };
 
 export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
-  familyId?.trim() ? `family:${familyId}` : undefined;
+  familyId?.trim() ? targetKey({ kind: 'family', id: familyId }) : undefined;
 
 /**
  * Explicit rules always take precedence over the calculated family fallback.
