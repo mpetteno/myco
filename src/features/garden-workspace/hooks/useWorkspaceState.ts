@@ -25,8 +25,9 @@ import type {
   WorkspaceWork,
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { readGardenView } from '@/features/gardens/utils/workspaceSession';
-import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { GardenView } from '@/features/gardens/utils/workspaceSession';
 import { useLatest } from '@/shared/hooks/useLatest';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** The notes panel, and the focus it gives back when it closes. */
 export function useWorkspaceNotes(): WorkspaceNotes {

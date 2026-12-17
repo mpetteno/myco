@@ -13,7 +13,7 @@ import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
 export type WorkspacePage = {
   phone: boolean;

@@ -15,9 +15,10 @@ import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
-import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { GardenView } from '@/features/gardens/utils/workspaceSession';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
 export type WorkspaceProps = GardenEditorActions & {
   garden: SavedGarden;

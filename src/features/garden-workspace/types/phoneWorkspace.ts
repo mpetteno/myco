@@ -11,9 +11,9 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** The tabs at the foot of the phone workspace. */
 export type PhoneTab = 'recap' | 'activities' | 'notes';

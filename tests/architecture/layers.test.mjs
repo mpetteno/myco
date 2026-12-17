@@ -29,7 +29,6 @@ const areaImports = {
     'catalogue',
     'composters',
     'garden-workspace',
-    'gardens',
     'layout-editor',
     'notes',
     'planning',

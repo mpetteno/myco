@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
 export type EditorHeaderContext = {
   title?: string;

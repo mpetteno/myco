@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react';
 
-import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
+import type { EditorContext } from '@/shared/navigation/address';
 
 /** Reports the screen Back returns to, and returns the setter the editors report through. */
 export function useEditorReturn(

@@ -9,8 +9,8 @@ import type {
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { PageHeader } from '@/shared/ui/PageHeader';

@@ -11,9 +11,9 @@ import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** What a calendar entry shows: its task as it is now, else the event it records. */
 export async function readEntry(entry: WorkEntry): Promise<GardenInspection> {

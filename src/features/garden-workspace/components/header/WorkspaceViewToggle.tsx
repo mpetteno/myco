@@ -1,5 +1,5 @@
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 type Props = {
   view: GardenWorkspaceView;

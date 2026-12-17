@@ -6,11 +6,11 @@ import { CatalogueContent } from '@/features/catalogue/components/CatalogueConte
 import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
-import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { EditorContext } from '@/shared/navigation/address';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';

@@ -29,7 +29,7 @@ export function addressUses(files = sourceFiles(), read = readSource) {
 }
 
 // The module that owns the address.
-const navigationModule = [];
+const navigationModule = ['src/shared/navigation/addressStore.ts'];
 
 // Files that still read or write the address themselves. The navigation module takes both over.
 const outsideTheModule = [

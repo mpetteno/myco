@@ -7,7 +7,7 @@
 import { dayKey } from '@/domain/records/gardenHistory';
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import type { GardenWorkspacePage } from '@/features/gardens/utils/workspaceSession';
+import type { GardenWorkspacePage } from '@/shared/navigation/address';
 
 import type { CorrectionFlow } from './useCorrectionFlow';
 import type { DraftChoice } from './useDraftChoice';

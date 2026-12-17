@@ -4,8 +4,9 @@
  * loads React into that page; a harness or test file then adds only what its
  * screen needs. It also holds the test's store of loaded data, which `render`
  * and the shell root (tests/support/shell.mjs) put above what they draw. After
- * each test the page's React root is unmounted, the store emptied and the
- * browser storage cleared; after the file the page is closed.
+ * each test the page's React root is unmounted, the store emptied, the browser
+ * storage cleared and the address put back to `/`; after the file the page is
+ * closed.
  */
 
 import assert from 'node:assert/strict';
@@ -190,6 +191,8 @@ afterEach(async () => {
   await unmount();
   window.localStorage.clear();
   window.sessionStorage.clear();
+  // The next test starts at the app's plain address. The entries behind stay: jsdom cannot drop them.
+  window.history.replaceState(null, '', '/');
   // A screen that reached Supabase without a stand-in would otherwise show a lost connection.
   const unstubbed = globalThis.__mycoUnstubbedCalls ?? [];
   globalThis.__mycoUnstubbedCalls = [];

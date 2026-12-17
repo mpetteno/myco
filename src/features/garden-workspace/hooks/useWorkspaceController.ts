@@ -6,10 +6,10 @@
 
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
-import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import type { EditorContext } from '@/shared/navigation/address';
 
 import { useActionSubmit } from './useActionSubmit';
 import type { ActionSubmit } from './useActionSubmit';

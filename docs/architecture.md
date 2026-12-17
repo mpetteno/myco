@@ -144,6 +144,36 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
 
+### Addresses
+
+The browser's address says where the person is. `shared/navigation/address.ts`
+holds the addresses and the place each one names; `parseAddress` reads a path
+and `addressOf` writes one.
+
+| Address | Place |
+| --- | --- |
+| `/` | The start: the garden this tab had open last, else the first of the list. |
+| `/g/<garden>` | The garden's Actual state. `/seedbed` after it shows its seedbed. |
+| `/g/<garden>/drafts` | The garden's list of drafts. |
+| `/g/<garden>/drafts/<draft>` | That draft in the editor. `/seedbed` after it shows its seedbed. |
+| `/g/<garden>/calendar` | The garden's calendar. |
+| `/catalogue` | The catalogue. |
+| `/password` | Kept for the link of a password email. Nothing is shown there yet, and the app never writes it. |
+| Anything else | Unknown: a place for the screen that says the page does not exist. |
+
+`shared/navigation/addressStore.ts` is the one file that touches the browser's
+history and location. It gives the place of the current address to React
+through `useSyncExternalStore`, goes to a place by adding a history entry or
+by taking the current entry's place, and numbers the entries so it can tell
+which way a Back went. `app/shell/WorkspaceShell.tsx` mounts it with
+`shared/navigation/AddressProvider.tsx`; a screen reads it with
+`useAddress()`. The open bed, the selection, every dialog and sheet, the day
+shown in Actual state and the catalogue's section are not in the address.
+
+No screen follows the address yet: the gardens, the catalogue, the calendar,
+the page and the draft move onto it one after the other, and until then the
+tab's session storage restores them (the last row of the table above).
+
 ## Loaded data
 
 What the app reads from the server it keeps in one store, a TanStack Query

@@ -5,14 +5,8 @@
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
-
-export type GardenWorkspacePage = 'inspect' | 'drafts';
-
-export type GardenWorkspaceView = 'layout' | 'seedbed';
-
-/** What the layout editor is showing: the whole garden or one bed. */
-export type EditorContext = 'garden' | 'bed';
 
 /** Where the workspace of a garden was left in this tab. */
 export type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };

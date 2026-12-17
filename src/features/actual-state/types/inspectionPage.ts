@@ -15,9 +15,9 @@ import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/g
 import type { ComposterChange } from '@/features/composters/utils/composterActivity';
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** The screen the page sits in. */
 export type InspectionScreen = {

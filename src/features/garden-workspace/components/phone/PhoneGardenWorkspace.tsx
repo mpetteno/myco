@@ -11,8 +11,8 @@ import type {
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneNotesScope, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 import { PhoneAgendaTab } from './PhoneAgendaTab';
 import { PhoneDetailScreen } from './PhoneDetailScreen';

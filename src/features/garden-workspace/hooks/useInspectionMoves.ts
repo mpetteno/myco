@@ -12,8 +12,8 @@ import { inspectionDocument } from '@/features/actual-state/utils/gardenInspecti
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { areaActivityBed, readDate, viewForInspection } from '@/features/garden-workspace/utils/workspaceReads';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { loadRecord } from '@/features/records/api/recordRepository';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 export type InspectionMoves = {
   /** Reads an inspection and shows it, with `onSelection` run once it is shown. */
