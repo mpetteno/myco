@@ -67,39 +67,27 @@ test('an answer that is not a row, or not a list of rows, is refused', async () 
   );
 });
 
-test(
-  'a number is any finite number, not text',
-  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
-  async () => {
-    const { number } = await readers();
-    assert.equal(number({ depth_cm: 2.5 }, 'depth_cm'), 2.5);
-    assert.throws(() => number({ depth_cm: '2.5' }, 'depth_cm'), unreadable('depth_cm'));
-    assert.throws(() => number({ depth_cm: Number.NaN }, 'depth_cm'), unreadable('depth_cm'));
-    assert.throws(() => number({}, 'depth_cm'), unreadable('depth_cm'));
-  },
-);
+test('a number is any finite number, not text', async () => {
+  const { number } = await readers();
+  assert.equal(number({ depth_cm: 2.5 }, 'depth_cm'), 2.5);
+  assert.throws(() => number({ depth_cm: '2.5' }, 'depth_cm'), unreadable('depth_cm'));
+  assert.throws(() => number({ depth_cm: Number.NaN }, 'depth_cm'), unreadable('depth_cm'));
+  assert.throws(() => number({}, 'depth_cm'), unreadable('depth_cm'));
+});
 
-test(
-  'a yes or no is a boolean, not text',
-  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
-  async () => {
-    const { boolean } = await readers();
-    assert.equal(boolean({ monthly_feed: false }, 'monthly_feed'), false);
-    assert.throws(() => boolean({ monthly_feed: 'false' }, 'monthly_feed'), unreadable('monthly_feed'));
-    assert.throws(() => boolean({ monthly_feed: null }, 'monthly_feed'), unreadable('monthly_feed'));
-  },
-);
+test('a yes or no is a boolean, not text', async () => {
+  const { boolean } = await readers();
+  assert.equal(boolean({ monthly_feed: false }, 'monthly_feed'), false);
+  assert.throws(() => boolean({ monthly_feed: 'false' }, 'monthly_feed'), unreadable('monthly_feed'));
+  assert.throws(() => boolean({ monthly_feed: null }, 'monthly_feed'), unreadable('monthly_feed'));
+});
 
-test(
-  'a nullable column is null when the database sends null, and is read otherwise',
-  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
-  async () => {
-    const { nullable, number, text } = await readers();
-    assert.equal(nullable({ cultivar_id: null }, 'cultivar_id', text), null);
-    assert.equal(nullable({ cultivar_id: 'cultivar-a' }, 'cultivar_id', text), 'cultivar-a');
-    assert.equal(nullable({ row_spacing_cm: 30 }, 'row_spacing_cm', number), 30);
-    assert.throws(() => nullable({ row_spacing_cm: '30' }, 'row_spacing_cm', number), unreadable('row_spacing_cm'));
-    // A column the select list forgot is not null: it fails.
-    assert.throws(() => nullable({}, 'cultivar_id', text), unreadable('cultivar_id'));
-  },
-);
+test('a nullable column is null when the database sends null, and is read otherwise', async () => {
+  const { nullable, number, text } = await readers();
+  assert.equal(nullable({ cultivar_id: null }, 'cultivar_id', text), null);
+  assert.equal(nullable({ cultivar_id: 'cultivar-a' }, 'cultivar_id', text), 'cultivar-a');
+  assert.equal(nullable({ row_spacing_cm: 30 }, 'row_spacing_cm', number), 30);
+  assert.throws(() => nullable({ row_spacing_cm: '30' }, 'row_spacing_cm', number), unreadable('row_spacing_cm'));
+  // A column the select list forgot is not null: it fails.
+  assert.throws(() => nullable({}, 'cultivar_id', text), unreadable('cultivar_id'));
+});

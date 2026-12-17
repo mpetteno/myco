@@ -15,6 +15,9 @@ const plantRow = {
   family_id: familyRow.id,
   plant_spacing_cm: null,
   border_distance_cm: 25,
+  scientific_name: '',
+  living_mulch_enabled: false,
+  moon_preference: 'any',
 };
 
 const ruleRow = {
@@ -23,9 +26,25 @@ const ruleRow = {
   crop_a_id: null,
   family_b_id: null,
   crop_b_id: plantRow.id,
+  cultivar_a_id: null,
+  cultivar_b_id: null,
   relationship: 'companion',
   notes: '',
   version: 1,
+};
+
+const cultivarRow = {
+  id: 'cultivar-a',
+  name: 'Cultivar A',
+  notes: '',
+  version: 1,
+  crop_id: plantRow.id,
+  plant_spacing_cm: null,
+  row_spacing_cm: null,
+  border_distance_cm: null,
+  living_mulch_enabled: null,
+  moon_preference: null,
+  photo_path: 'catalogue/cultivar-a.jpg',
 };
 
 const details = { name: ' Family A ', notes: '', plantSpacingCm: 30, rowSpacingCm: 40, borderDistanceCm: 25 };
@@ -101,13 +120,7 @@ test('the catalogue reads every row of a list past the 1,000 rows of one answer'
       plant_families: [familyRow],
       crops: [plantRow],
       companion_rules: many(1001, (index) => ({ ...ruleRow, id: `rule-${index}` })),
-      plant_cultivars: many(1001, (index) => ({
-        id: `cultivar-${index}`,
-        name: `C${index}`,
-        notes: '',
-        version: 1,
-        crop_id: plantRow.id,
-      })),
+      plant_cultivars: many(1001, (index) => ({ ...cultivarRow, id: `cultivar-${index}`, name: `C${index}` })),
     }),
   );
   const data = await repository.loadCatalogue();
@@ -116,62 +129,41 @@ test('the catalogue reads every row of a list past the 1,000 rows of one answer'
 });
 
 // Every column the plant catalogue reads, as the database sends it.
-const fullTables = () => ({
-  plant_families: [familyRow],
-  crops: [{ ...plantRow, scientific_name: '', living_mulch_enabled: false, moon_preference: 'any' }],
-  companion_rules: [{ ...ruleRow, cultivar_a_id: null, cultivar_b_id: null }],
-  plant_cultivars: [
-    {
-      id: 'cultivar-a',
-      name: 'Cultivar A',
-      notes: '',
-      version: 1,
-      crop_id: plantRow.id,
-      plant_spacing_cm: null,
-      row_spacing_cm: null,
-      border_distance_cm: null,
-      living_mulch_enabled: null,
-      moon_preference: null,
-      photo_path: 'catalogue/cultivar-a.jpg',
-    },
-  ],
+const fullTables = () =>
+  structuredClone({
+    plant_families: [familyRow],
+    crops: [plantRow],
+    companion_rules: [ruleRow],
+    plant_cultivars: [cultivarRow],
+  });
+
+test('a plant catalogue row in a wrong shape fails with its column’s name', async () => {
+  for (const [table, column, value] of [
+    ['plant_families', 'notes', undefined],
+    ['crops', 'border_distance_cm', '25'],
+    ['crops', 'moon_preference', 'full'],
+    ['companion_rules', 'relationship', 'friends'],
+    ['companion_rules', 'family_a_id', null],
+    ['plant_cultivars', 'living_mulch_enabled', 'yes'],
+  ]) {
+    const tables = fullTables();
+    if (value === undefined) delete tables[table][0][column];
+    else tables[table][0][column] = value;
+    fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
+    // A rule whose first side names nothing is refused by the crop column, the last it reads.
+    const named = column === 'family_a_id' ? 'crop_a_id' : column;
+    await assert.rejects(
+      repository.loadCatalogue(),
+      (error) => error.name === 'DataError' && error.message.includes(named),
+      `${table}.${column}`,
+    );
+  }
 });
 
-test(
-  'a plant catalogue row in a wrong shape fails with its column’s name',
-  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
-  async () => {
-    for (const [table, column, value] of [
-      ['plant_families', 'notes', undefined],
-      ['crops', 'border_distance_cm', '25'],
-      ['crops', 'moon_preference', 'full'],
-      ['companion_rules', 'relationship', 'friends'],
-      ['companion_rules', 'family_a_id', null],
-      ['plant_cultivars', 'living_mulch_enabled', 'yes'],
-    ]) {
-      const tables = fullTables();
-      if (value === undefined) delete tables[table][0][column];
-      else tables[table][0][column] = value;
-      fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
-      // A rule whose first side names nothing is refused by the crop column, the last it reads.
-      const named = column === 'family_a_id' ? 'crop_a_id' : column;
-      await assert.rejects(
-        repository.loadCatalogue(),
-        (error) => error.name === 'DataError' && error.message.includes(named),
-        `${table}.${column}`,
-      );
-    }
-  },
-);
-
-test(
-  'a variety carries its photo',
-  { todo: 'red: the catalogue reads its rows through the checked readers (Stage 6)' },
-  async () => {
-    const tables = fullTables();
-    fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
-    const data = await repository.loadCatalogue();
-    assert.equal(data.cultivars[0].photoPath, 'catalogue/cultivar-a.jpg');
-    assert.equal(data.cultivars[0].moonPreference, null);
-  },
-);
+test('a variety carries its photo', async () => {
+  const tables = fullTables();
+  fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
+  const data = await repository.loadCatalogue();
+  assert.equal(data.cultivars[0].photoPath, 'catalogue/cultivar-a.jpg');
+  assert.equal(data.cultivars[0].moonPreference, null);
+});

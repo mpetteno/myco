@@ -86,6 +86,8 @@ export type PlantCultivar = CatalogueRecord &
     readonly borderDistanceCm: number | null;
     readonly livingMulchEnabled: boolean | null;
     readonly moonPreference?: MoonPreference | null;
+    /** The variety's photo in storage, when it has one. */
+    readonly photoPath?: string | null;
   };
 
 // A crop as a companion rule sees it: its own id, its family and, when chosen, its variety.
