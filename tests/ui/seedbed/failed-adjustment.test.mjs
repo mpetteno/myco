@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import {
+  act,
   calendar,
   change,
   click,
@@ -73,3 +74,26 @@ test('a loss form opened on a later day and left untouched has nothing to lose',
   window.dispatchEvent(leaving);
   assert.equal(leaving.defaultPrevented, false);
 });
+
+test(
+  'a loss form left open through midnight accepts the new day',
+  { todo: "red: the adjustment form's latest day is read once, when its sheet opens (Stage 6)" },
+  async (t) => {
+    const evening = new Date(2026, 2, 10, 23, 30);
+    t.mock.timers.enable({ apis: ['Date'], now: evening });
+    await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+    await switchPage('inspect');
+    await switchView('seedbed');
+    await click('Record loss or discard');
+    await change(field('Crop'), plant.id);
+    await change(field('Lost'), '2');
+    assert.equal(field('Date').max, '2026-03-10');
+
+    t.mock.timers.setTime(evening.getTime() + 60 * 60 * 1000);
+    await act(async () => window.dispatchEvent(new window.Event('focus')));
+    assert.equal(field('Date').max, '2026-03-11');
+    assert.equal(field('Lost').value, '2', 'the form keeps what was filled in');
+    await change(field('Date'), '2026-03-11');
+    assert.equal(field('Date').validity.rangeOverflow, false);
+  },
+);
