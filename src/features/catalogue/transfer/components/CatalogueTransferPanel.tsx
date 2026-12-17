@@ -1,14 +1,8 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
-import {
-  catalogueFileName,
-  importedRows,
-  parseCatalogueFile,
-  summarizeCatalogue,
-} from '@/domain/catalogue/catalogueTransfer';
-import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
-import { exportCatalogue, importCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
-import { useCatalogueImport } from '@/features/catalogue/transfer/hooks/useCatalogueImport';
+import { catalogueFileName } from '@/domain/catalogue/catalogueTransfer';
+import { exportCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
+import { useCatalogueFileImport } from '@/features/catalogue/transfer/hooks/useCatalogueFileImport';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -16,21 +10,17 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { StatusText } from '@/shared/ui/StatusText';
 
-import { CatalogueImportDialog } from './CatalogueImportDialog';
-
-type Pending = { data: CatalogueExport; summary: CatalogueFileSummary };
+import { CatalogueImportControls } from './CatalogueImportControls';
 
 /** Administrator tools to copy the catalogue from production into local or dev. */
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
-  const { t, locale } = useI18n();
-  const [importState, imported] = useCatalogueImport();
+  const { t } = useI18n();
   const [exporting, setExporting] = useState(false);
-  const [pending, setPending] = useState<Pending>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const fileInput = useRef<HTMLInputElement>(null);
+  const fileImport = useCatalogueFileImport({ onStatus: setStatus, onError: setError, onImported });
   const exportHeading = useId();
   const importHeading = useId();
   const message = (problem: unknown) => errorText(problem, t);
@@ -54,48 +44,6 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
     }
   }
 
-  async function choose(file: File | undefined) {
-    if (!file) return;
-    setError('');
-    setStatus('');
-    try {
-      const data = parseCatalogueFile(await file.text());
-      setPending({ data, summary: summarizeCatalogue(data) });
-    } catch (problem) {
-      setError(message(problem));
-    } finally {
-      if (fileInput.current) fileInput.current.value = '';
-    }
-  }
-
-  // Rejects when the import failed: the dialog that asked shows why and stays open.
-  async function replace(chosen: CatalogueExport) {
-    const result = await importCatalogue(chosen);
-    const notes = [
-      Object.keys(result.ignoredColumns).length > 0 &&
-        t('catalogueTransfer.skippedColumns', {
-          columns: Object.entries(result.ignoredColumns)
-            .map(([table, columns]) => `${table} (${columns.join(', ')})`)
-            .join('; '),
-        }),
-      result.missingTables.length > 0 &&
-        t('catalogueTransfer.missingTables', { tables: result.missingTables.join(', ') }),
-    ].filter(Boolean);
-    // A successful import turns import off in the database, and the catalogue is read again
-    // while the dialog is still busy. A read that fails is said after what was imported.
-    const unread = await imported().then(
-      () => '',
-      (problem: unknown) => message(problem),
-    );
-    setPending(undefined);
-    setStatus(
-      [t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }), ...notes, unread]
-        .filter(Boolean)
-        .join(' '),
-    );
-    onImported();
-  }
-
   return (
     <div className="space-y-6">
       <section aria-labelledby={exportHeading} className="space-y-3">
@@ -117,34 +65,10 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         <h3 id={importHeading} className="font-semibold">
           {t('catalogueTransfer.importTitle')}
         </h3>
-        {importState === 'off' && <Hint size="sm">{t('catalogueTransfer.importOff')}</Hint>}
-        {importState === 'used' && <Hint size="sm">{t('catalogueTransfer.importUsed')}</Hint>}
-        {importState === 'on' && (
-          <>
-            <Hint size="sm">{t('catalogueTransfer.importHelp')}</Hint>
-            <input
-              ref={fileInput}
-              hidden
-              type="file"
-              accept="application/json,.json"
-              aria-label={t('catalogueTransfer.choose')}
-              onChange={(event) => void choose(event.target.files?.[0])}
-            />
-            <Button type="button" variant="secondary" width="auto" onClick={() => fileInput.current?.click()}>
-              {t('catalogueTransfer.choose')}
-            </Button>
-          </>
-        )}
+        <CatalogueImportControls fileImport={fileImport} help={t('catalogueTransfer.importHelp')} />
       </section>
       <StatusText>{status}</StatusText>
       <ErrorText role="alert">{error}</ErrorText>
-      {pending && (
-        <CatalogueImportDialog
-          summary={pending.summary}
-          onConfirm={() => replace(pending.data)}
-          onCancel={() => setPending(undefined)}
-        />
-      )}
     </div>
   );
 }

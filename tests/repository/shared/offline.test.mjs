@@ -114,6 +114,7 @@ const rows = {
   gardenRepository: {
     listGardens: (m) => m.listGardens(),
     loadGarden: (m) => m.loadGarden('garden-a'),
+    loadCoveredRegions: (m) => m.loadCoveredRegions(),
     createGarden: (m) => m.createGarden('owner-a', document, 'garden-a'),
     saveGardenLocation: (m) => m.saveGardenLocation(garden, location),
     deleteGarden: (m) => m.deleteGarden(garden),

@@ -13,6 +13,15 @@ export const gardenTexts: ErrorTexts = {
   denied: 'error.accessRemoved',
 };
 
+/**
+ * Creating a garden. The app checks the name and the size as the database does, so a refused
+ * check is the region: one the planting calendar does not cover.
+ */
+export const gardenCreateTexts: ErrorTexts = {
+  ...gardenTexts,
+  [errorCodes.checkFailed]: 'location.notCovered',
+};
+
 /** Deleting a garden: only its owner may. */
 export const gardenDeleteTexts: ErrorTexts = {
   ...gardenTexts,
@@ -24,6 +33,12 @@ export const gardenSettingsTexts: ErrorTexts = {
   ...gardenTexts,
   [errorCodes.notAllowed]: 'editor.settingsOwner',
   [errorCodes.notFound]: 'editor.gardenGone',
+};
+
+/** Moving a garden to another region: as creating one, a refused check is the region. */
+export const gardenLocationTexts: ErrorTexts = {
+  ...gardenSettingsTexts,
+  [errorCodes.checkFailed]: 'location.notCovered',
 };
 
 /** Listing, adding and removing the editors of a garden. */

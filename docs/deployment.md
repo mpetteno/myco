@@ -69,6 +69,15 @@ npm run dev
 npm run db:stop       # when done; data is kept
 ```
 
+To try the app on a phone, open `http://<your computer's address>:5173` on the
+same network. The dev server passes Auth, PostgREST, Storage and Functions on
+to `VITE_SUPABASE_URL`
+([`config/vite/supabase.ts`](../config/vite/supabase.ts)), and the app under the dev server
+asks its own host for them, so `VITE_SUPABASE_URL` stays
+`http://127.0.0.1:54321`. A built app asks `VITE_SUPABASE_URL` directly. The
+calendar feed link keeps `VITE_SUPABASE_URL` too, because calendar apps fetch it
+without the page.
+
 To change the schema:
 
 1. `npm run db:new <name>` creates `db/migrations/<date><counter>_<name>.sql`.

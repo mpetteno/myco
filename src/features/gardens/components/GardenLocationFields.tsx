@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { createRegionLocation, supportedRegions, regionLabels } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
@@ -22,7 +23,12 @@ export function GardenLocationFields({
   error?: string;
 }) {
   const { t } = useI18n();
+  const covered = useCoveredRegions();
   const [region, setRegion] = useState(value?.regionCode ?? '');
+  // The garden's own region stays on offer, also when the calendar no longer covers it.
+  const offered = supportedRegions.filter(
+    (code) => !covered.regions || covered.regions.includes(code) || code === value?.regionCode,
+  );
   const [city, setCity] = useState(value?.city ?? '');
   return (
     <fieldset className="space-y-3" disabled={disabled} aria-label={!showTitle ? t('location.title') : undefined}>
@@ -39,7 +45,7 @@ export function GardenLocationFields({
         }}
       >
         <option value="">{t('location.chooseRegion')}</option>
-        {supportedRegions.map((code) => (
+        {offered.map((code) => (
           <option key={code} value={code}>
             {t(regionLabels[code])}
           </option>

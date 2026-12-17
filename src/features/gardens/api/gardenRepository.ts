@@ -9,8 +9,8 @@
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { validGardenLocation } from '@/domain/gardens/gardenLocation';
-import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { supportedRegions, validGardenLocation } from '@/domain/gardens/gardenLocation';
+import type { GardenLocation, RegionCode } from '@/domain/gardens/gardenLocation';
 import { dataError, toDataError, validationError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
@@ -18,7 +18,13 @@ import { readAll } from '@/shared/supabase/paging';
 import { integer, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
-import { gardenDeleteTexts, gardenSettingsTexts, gardenTexts } from './gardenErrors';
+import {
+  gardenCreateTexts,
+  gardenDeleteTexts,
+  gardenLocationTexts,
+  gardenSettingsTexts,
+  gardenTexts,
+} from './gardenErrors';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 
@@ -30,6 +36,20 @@ export async function listGardens(): Promise<GardenSummary[]> {
     gardenTexts,
   );
   return rows.map(summary);
+}
+
+/**
+ * The regions the planting calendar covers, in the order of `supportedRegions`. Only there can a
+ * garden be created or moved; the catalogue import fills the coverage.
+ */
+export async function loadCoveredRegions(): Promise<RegionCode[]> {
+  const client = getSupabaseClient();
+  const rows = await readAll(
+    (from, to) => client.from('calendar_coverage').select('id,region_code').order('id').range(from, to),
+    gardenTexts,
+  );
+  const covered = new Set(rows.map((row) => text(row, 'region_code')));
+  return supportedRegions.filter((region) => covered.has(region));
 }
 
 export async function loadGarden(id: string): Promise<SavedGarden> {
@@ -53,7 +73,7 @@ export async function createGarden(ownerId: string, document: GardenDocument, id
     .select(columns)
     .single();
   try {
-    return saved(rowOf(await dataOf(insert, gardenTexts)));
+    return saved(rowOf(await dataOf(insert, gardenCreateTexts)));
   } catch (problem) {
     if (toDataError(problem).refusal === 'duplicate') return loadGarden(id);
     throw problem;
@@ -65,7 +85,7 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
   const row = await call(
     'save_garden_location',
     { p_garden_id: current.id, p_expected_version: current.version, p_location: location },
-    { texts: gardenSettingsTexts },
+    { texts: gardenLocationTexts },
   );
   return saved(rowOf(row));
 }

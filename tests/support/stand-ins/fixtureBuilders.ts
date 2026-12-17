@@ -18,6 +18,7 @@ const gardenKeys = [
   'deniedGardenId',
   'gardenDeletions',
   'gardenDelete',
+  'uncoveredRegions',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 const catalogueKeys = [

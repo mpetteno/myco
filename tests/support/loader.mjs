@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 import { build } from 'vite';
 
-import { reactPlugins } from '../../vite.react.ts';
+import { reactPlugins } from '../../config/vite/react.ts';
 import { cachedCompile } from './compile-cache.mjs';
 
 // Inside node_modules, so a built module finds the packages it leaves out of its bundle.
