@@ -78,7 +78,7 @@ const rawDisclosures = [
   'src/features/planning/components/work/TaskWorkPreview.tsx',
 ];
 
-// The files outside the kit with a status or alert role on a `<p>`.
+// The files outside the kit with a status or alert role on an element of their own (`<p>`, `<div>`, `<span>`…).
 const rawStatusLines = [
   'src/features/actual-state/components/ComposterEditor.tsx',
   'src/features/actual-state/components/MissingInspection.tsx',
@@ -87,7 +87,9 @@ const rawStatusLines = [
   'src/features/actual-state/components/ReadOnlyBed.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
   'src/features/advice/components/AreaCropIdeas.tsx',
+  'src/features/advice/components/BedSuggestions.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
+  'src/features/calendar/components/CalendarSync.tsx',
   'src/features/calendar/components/WorkCalendar.tsx',
   'src/features/catalogue/localization/components/CatalogueLanguageDialog.tsx',
   'src/features/catalogue/localization/components/LanguageForm.tsx',
@@ -99,18 +101,22 @@ const rawStatusLines = [
   'src/features/catalogue/plants/components/PlantDetailContent.tsx',
   'src/features/catalogue/plants/components/PlantEntryForm.tsx',
   'src/features/catalogue/products/components/GroundCatalogueForm.tsx',
+  'src/features/catalogue/products/components/GroundCataloguePanel.tsx',
   'src/features/catalogue/reference/components/GrowingCalendar.tsx',
   'src/features/catalogue/reference/components/ReferenceForm.tsx',
   'src/features/catalogue/reference/components/ReferenceLoadState.tsx',
   'src/features/catalogue/seed-mixtures/components/MixtureComponentFields.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
+  'src/features/garden-workspace/components/TimelineFeedback.tsx',
   'src/features/garden-workspace/components/phone/PhoneActivityDetail.tsx',
   'src/features/garden-workspace/components/phone/PhoneAgendaTab.tsx',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/components/phone/PhoneNoteSaved.tsx',
   'src/features/garden-workspace/components/phone/PhoneRecapTab.tsx',
   'src/features/garden-workspace/components/phone/PhoneRetry.tsx',
+  'src/features/gardens/components/GardenSaveFeedback.tsx',
+  'src/features/layout-editor/bed/components/BedEditorHeader.tsx',
   'src/features/layout-editor/bed/components/BedPageNotices.tsx',
   'src/features/layout-editor/bed/components/BedTouchActions.tsx',
   'src/features/layout-editor/bed/components/inspector/BedEditorInspector.tsx',
@@ -128,6 +134,7 @@ const rawStatusLines = [
   'src/features/planning/components/rows/PreparationAmendments.tsx',
   'src/features/planning/components/timing/ActivityDateAdvice.tsx',
   'src/features/planning/components/work/GreenManureCutAdvice.tsx',
+  'src/features/planning/components/work/TransplantPositionPicker.tsx',
 ];
 
 // The files with an input, select or textarea whose class list sets 14 px text.
@@ -136,7 +143,7 @@ const smallFields = [
   'src/features/planning/components/work/TaskWorkFields.tsx',
 ];
 
-// The files with a save guard written by hand: a `finally` that sets a pending flag back.
+// The files with a save guard written by hand: a `finally`, or a promise's `.finally()`, that sets a pending flag back.
 const handGuards = [
   'src/features/actual-state/components/PlantOutcomeForm.tsx',
   'src/features/actual-state/hooks/useDialogSave.ts',
@@ -154,9 +161,12 @@ const handGuards = [
   'src/features/composters/hooks/useFillReadings.ts',
   'src/features/garden-workspace/hooks/useInspectionMoves.ts',
   'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
+  'src/features/gardens/components/GardensPicker.tsx',
+  'src/features/gardens/hooks/useGardenMembers.ts',
   'src/features/gardens/hooks/useGardens.ts',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
   'src/features/notes/hooks/useNoteForm.ts',
+  'src/features/planning/components/PlanDraftStatus.tsx',
   'src/features/planning/hooks/useDraftSave.ts',
   'src/features/planning/hooks/useRecording.ts',
   'src/features/planning/hooks/useScheduledEdits.ts',
@@ -166,7 +176,8 @@ const handGuards = [
   'src/shared/navigation/WorkspaceNavigation.tsx',
 ];
 
-// What a `finally` of a save guard does: it calls a state setter, clears a ref or reports the pending flag.
+// What a `finally` of a save guard does, as a statement or a promise's `.finally()`: it calls a
+// state setter, clears a ref or reports the pending flag.
 const setsFlagBack = /\bset[A-Z]\w*\(|\.current = |[pP]ending\w*\(/;
 
 const fieldElements = new Set(['input', 'select', 'textarea']);
@@ -183,6 +194,9 @@ export function handMade(paths = sourceFiles(), read = readSource) {
       if (node.type === 'TryStatement' && node.finalizer) {
         if (setsFlagBack.test(text.slice(node.finalizer.start, node.finalizer.end))) note('handGuards', path);
       }
+      const finallyCall = node.type === 'CallExpression' && node.callee.property?.name === 'finally';
+      if (finallyCall && node.arguments.some((item) => setsFlagBack.test(text.slice(item.start, item.end))))
+        note('handGuards', path);
       if (node.type !== 'JSXOpeningElement' || node.name.type !== 'JSXIdentifier') return;
       const name = node.name.name;
       // The text of an attribute's value, as written.
@@ -194,7 +208,8 @@ export function handMade(paths = sourceFiles(), read = readSource) {
       };
       if (name === 'button' && !path.startsWith(kit)) note('rawButtons', path);
       if (name === 'details' && path !== `${kit}Disclosure.tsx`) note('rawDisclosures', path);
-      if (name === 'p' && !path.startsWith(kit) && /\b(?:status|alert)\b/.test(written('role')))
+      const intrinsic = /^[a-z]/.test(name);
+      if (intrinsic && !path.startsWith(kit) && /\b(?:status|alert)\b/.test(written('role')))
         note('rawStatusLines', path);
       if (fieldElements.has(name) && /\btext-sm\b/.test(written('className'))) note('smallFields', path);
     });
@@ -222,7 +237,7 @@ test('only the listed files draw a disclosure of their own', () => {
   );
 });
 
-test('only the listed files put a status or alert role on a paragraph of their own', () => {
+test('only the listed files put a status or alert role on an element of their own', () => {
   assert.deepEqual(
     found.rawStatusLines,
     rawStatusLines,
@@ -308,31 +323,27 @@ test('the checks find each thing done by hand, and leave the kit and its users a
   );
 });
 
-test(
-  'the checks find a status or alert on any element, and a guard set back in a promise',
-  { todo: 'red: only a paragraph and a try statement are seen (Stage 5)' },
-  () => {
-    const files = {
-      'src/features/notes/components/NoteFeedback.tsx': [
-        'export function NoteFeedback() {',
-        '  return (',
-        '    <>',
-        '      <div role="alert">{error}</div>',
-        '      <span role="status">{message}</span>',
-        '    </>',
-        '  );',
-        '}',
-      ].join('\n'),
-      'src/features/notes/hooks/useNoteDelete.ts': [
-        'export function remove(): Promise<void> {',
-        '  setPending(true);',
-        '  return send().finally(() => setPending(false));',
-        '}',
-      ].join('\n'),
-      'src/features/notes/hooks/useNoteRead.ts': 'export const read = () => load().finally(() => image.close());',
-    };
-    const { rawStatusLines: lines, handGuards: guards } = handMade(Object.keys(files), (path) => files[path]);
-    assert.deepEqual(lines, ['src/features/notes/components/NoteFeedback.tsx']);
-    assert.deepEqual(guards, ['src/features/notes/hooks/useNoteDelete.ts']);
-  },
-);
+test('the checks find a status or alert on any element, and a guard set back in a promise', () => {
+  const files = {
+    'src/features/notes/components/NoteFeedback.tsx': [
+      'export function NoteFeedback() {',
+      '  return (',
+      '    <>',
+      '      <div role="alert">{error}</div>',
+      '      <span role="status">{message}</span>',
+      '    </>',
+      '  );',
+      '}',
+    ].join('\n'),
+    'src/features/notes/hooks/useNoteDelete.ts': [
+      'export function remove(): Promise<void> {',
+      '  setPending(true);',
+      '  return send().finally(() => setPending(false));',
+      '}',
+    ].join('\n'),
+    'src/features/notes/hooks/useNoteRead.ts': 'export const read = () => load().finally(() => image.close());',
+  };
+  const { rawStatusLines: lines, handGuards: guards } = handMade(Object.keys(files), (path) => files[path]);
+  assert.deepEqual(lines, ['src/features/notes/components/NoteFeedback.tsx']);
+  assert.deepEqual(guards, ['src/features/notes/hooks/useNoteDelete.ts']);
+});

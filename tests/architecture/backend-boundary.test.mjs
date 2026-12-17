@@ -1,7 +1,8 @@
 /*
  * Keeps Supabase confined: only repository modules (*Repository.ts) and
- * src/shared/supabase/ may import the provider SDK or the client. Everything
- * else uses Myco's own types, so a provider change rewrites those files only.
+ * src/shared/supabase/ may import the provider SDK, the client, or the helpers that reach the
+ * database with it (database.ts, paging.ts). Everything else uses Myco's own types, so a
+ * provider change rewrites those files only.
  * See docs/architecture.md, "Backend boundary".
  */
 
@@ -11,7 +12,10 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
-const backendImport = /(?:from\s+|import\s*\(\s*)['"]([^'"]*(?:@supabase\/[^'"]*|\/supabase\/client))['"]/g;
+
+const backendImport =
+  /(?:from\s+|import\s*\(\s*)['"]([^'"]*(?:@supabase\/[^'"]*|\/supabase\/(?:client|database|paging)))['"]/g;
+
 const allowed = (path) => path.endsWith('Repository.ts') || path.startsWith('src/shared/supabase/');
 
 function sources(directory) {
@@ -35,25 +39,21 @@ test('only repositories and src/shared/supabase import Supabase', () => {
   assert.deepEqual(violations(), [], 'Move these calls into a *Repository.ts file and use Myco types elsewhere.');
 });
 
-test(
-  'the check catches the database helpers outside the boundary, and leaves the error codes alone',
-  { todo: 'red: the boundary lets the database helpers through (Stage 5)' },
-  () => {
-    const files = {
-      'src/features/x/hooks/useName.ts': "import { call } from '@/shared/supabase/database';",
-      'src/features/x/utils/list.ts': "import { readAll } from '@/shared/supabase/paging';",
-      'src/features/x/api/xRepository.ts': "import { call, saveRow } from '@/shared/supabase/database';",
-      'src/features/x/api/xErrors.ts': "import { errorCodes } from '@/shared/supabase/errorCodes';",
-    };
-    assert.deepEqual(
-      violations(Object.keys(files), (path) => files[path]),
-      [
-        'src/features/x/hooks/useName.ts imports @/shared/supabase/database',
-        'src/features/x/utils/list.ts imports @/shared/supabase/paging',
-      ],
-    );
-  },
-);
+test('the check catches the database helpers outside the boundary, and leaves the error codes alone', () => {
+  const files = {
+    'src/features/x/hooks/useName.ts': "import { call } from '@/shared/supabase/database';",
+    'src/features/x/utils/list.ts': "import { readAll } from '@/shared/supabase/paging';",
+    'src/features/x/api/xRepository.ts': "import { call, saveRow } from '@/shared/supabase/database';",
+    'src/features/x/api/xErrors.ts': "import { errorCodes } from '@/shared/supabase/errorCodes';",
+  };
+  assert.deepEqual(
+    violations(Object.keys(files), (path) => files[path]),
+    [
+      'src/features/x/hooks/useName.ts imports @/shared/supabase/database',
+      'src/features/x/utils/list.ts imports @/shared/supabase/paging',
+    ],
+  );
+});
 
 test('the check catches static, type-only and dynamic imports outside the boundary', () => {
   const files = {
