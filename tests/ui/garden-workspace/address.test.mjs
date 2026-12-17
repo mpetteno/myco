@@ -317,6 +317,99 @@ test("the browser's Back asks before it leaves a form with changes, and Stay kee
   assert.equal(screen(), 'catalogue');
 });
 
+test(
+  "the browser's Back with the menu open closes the menu with the screen it leaves",
+  { todo: 'red: the menu stays open as a modal inside the hidden screen (Stage 5)' },
+  async () => {
+    await open();
+    await goTo('Catalogue');
+    await click('App menu');
+    assert.equal(openDialogs().length, 1);
+    await travel(() => window.history.back());
+    assert.equal(screen(), 'gardens');
+    assert.deepEqual(openDialogs(), []);
+  },
+);
+
+test(
+  "Discard and leave on the browser's Back closes the sheet of the form it left",
+  { todo: 'red: the sheet stays open inside the hidden screen (Stage 5)' },
+  async (t) => {
+    t.after(emulatePhone());
+    await open();
+    await click('More');
+    await click('Catalogue');
+    await click('More');
+    await click('Gardens');
+    await click('Garden actions');
+    await click('Garden settings');
+    await click('Rename garden');
+    await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
+    await travel(() => window.history.back());
+    await travel();
+    await travel(() => button('Discard and leave').click());
+    assert.equal(screen(), 'catalogue');
+    assert.deepEqual(openDialogs(), []);
+  },
+);
+
+test(
+  'the Undo message of a removed bed goes when the editor is left for another screen or page',
+  { todo: 'red: the Undo message stays over other screens (Stage 5)' },
+  async () => {
+    const undoToast = () => document.querySelector('[data-undo-toast]');
+    const removeBed = async () => {
+      await act(async () => canvasProps('garden').selection.onSelect('bed-a', {}));
+      await act(async () =>
+        window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+      );
+      assert.ok(undoToast(), 'the message shows');
+    };
+    await open();
+    await editDraft();
+    await removeBed();
+    await goTo('Catalogue');
+    assert.equal(undoToast(), null);
+    await goTo('Gardens');
+    await click('Undo');
+    await removeBed();
+    await switchPage('inspect');
+    assert.equal(undoToast(), null);
+  },
+);
+
+test(
+  "on a phone, Back to recap from the seedbed puts the garden's address back",
+  { todo: 'red: the seedbed address stays after Back to recap (Stage 5)' },
+  async (t) => {
+    t.after(emulatePhone());
+    await open();
+    await click('Seedbed');
+    assert.equal(path(), '/g/garden-a/seedbed');
+    await click('Back to recap');
+    assert.equal(path(), '/g/garden-a');
+  },
+);
+
+test(
+  'planning from a calendar opened from the catalogue goes on in the list of drafts',
+  { todo: 'red: planning ends on the catalogue (Stage 5)' },
+  async () => {
+    await open();
+    await goTo('Catalogue');
+    await goTo('Calendar');
+    assert.equal(path(), '/g/garden-a/calendar');
+    await click('Plan activity');
+    // A Back of the browser would arrive a task later.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    assert.equal(screen(), 'gardens');
+    assert.equal(selectedPage(), 'drafts');
+    assert.equal(path(), '/g/garden-a/drafts');
+    await travel(() => window.history.back());
+    assert.equal(screen(), 'catalogue');
+  },
+);
+
 test('Back to an entry of another garden keeps the open garden, and the entry takes its address', async () => {
   await open({ gardens: [garden, orchard] });
   await goTo('Catalogue');
