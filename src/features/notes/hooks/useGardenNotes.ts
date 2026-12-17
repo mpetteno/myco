@@ -11,10 +11,10 @@ import type { RefObject } from 'react';
 import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import { deleteNote } from '@/features/notes/api/noteRepository';
-import { useNoteBrowserBack } from '@/features/notes/hooks/useNoteBrowserBack';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
+import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
 /** What the notes screen is opened with. */
@@ -89,7 +89,8 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   const screenOpen = !!screen && screen.kind !== 'delete';
   const direct = screen?.kind === 'new' && !!screen.direct;
 
-  useNoteBrowserBack(!!phone && active && screenOpen, goBack);
+  // On a phone a note screen covers the page: the browser's Back closes it.
+  useOverlayEntry(!!phone && active && screenOpen, goBack);
   const guardedClose = useGuardedBack(closeScreen);
   // On a computer a form takes the place of the list, so each starts at its top.
   useLayoutEffect(() => {

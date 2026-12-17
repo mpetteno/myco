@@ -195,6 +195,13 @@ first and then calls the store's `back()`, which is not asked again. A move
 that leaves the app or reloads the page is the browser's own warning
 (`beforeunload`).
 
+Something shown over the page can add an entry without an address of its own
+(`addOverlay`, through the hook `useOverlayEntry`), so that the browser's Back
+closes it and the page under it stays. A note on a phone does
+(`features/notes/hooks/useGardenNotes.ts`): Back closes the note, or opens the
+leave prompt when it is half written. A close on the screen takes the entry
+away.
+
 The screen follows the address too (`app/shell/useWorkspaceDestination.ts`):
 the gardens, the catalogue or the open garden's calendar. Going to one adds a
 history entry, so Back on the screen and the browser's Back return through the

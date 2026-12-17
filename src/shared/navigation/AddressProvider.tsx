@@ -40,3 +40,25 @@ export function useLeaveCheck(mayLeave: (go: () => void) => boolean): void {
   const latest = useLatest(mayLeave);
   useEffect(() => store?.guardLeave((go) => latest.current(go)), [store, latest]);
 }
+
+/**
+ * While `open`, the browser's Back closes what is shown over the page instead of leaving it:
+ * `onBack` answers true when it closed, false to stay. See `addOverlay` in addressStore.ts.
+ * Without an AddressProvider Back is left alone.
+ */
+export function useOverlayEntry(open: boolean, onBack: () => boolean): void {
+  const store = useContext(AddressContext);
+  const latest = useLatest(onBack);
+  useEffect(() => {
+    if (!open || !store) return;
+    let remove: (() => void) | undefined;
+    // The entry is added once React has finished mounting, the second run of StrictMode included.
+    const timer = window.setTimeout(() => {
+      remove = store.addOverlay(() => latest.current());
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      remove?.();
+    };
+  }, [open, store, latest]);
+}

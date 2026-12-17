@@ -1,7 +1,6 @@
 /*
  * Where the person is lives in the address, and one module reads and writes it: only the
- * navigation module touches the browser's history and location. The second list holds the
- * files that still do so themselves and may only shrink.
+ * navigation module touches the browser's history and location.
  *
  * "location" and "history" are also words of this app (a garden's place, the history of a
  * bed), so the check matches the browser's objects only: `window.history`, `window.location`,
@@ -31,15 +30,8 @@ export function addressUses(files = sourceFiles(), read = readSource) {
 // The module that owns the address.
 const navigationModule = ['src/shared/navigation/addressStore.ts'];
 
-// Files that still read or write the address themselves. The navigation module takes both over.
-const outsideTheModule = ['src/features/notes/hooks/useNoteBrowserBack.ts'];
-
 test('only the navigation module touches the browser history and location', () => {
-  assert.deepEqual(
-    addressUses(),
-    [...navigationModule, ...outsideTheModule].sort(),
-    'Go through the navigation module. A file that no longer touches the address is deleted from the list.',
-  );
+  assert.deepEqual(addressUses(), navigationModule, 'Go through the navigation module (useAddress and its hooks).');
 });
 
 test('the check catches the browser history and location, and leaves the app own words alone', () => {

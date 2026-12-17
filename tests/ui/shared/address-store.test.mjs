@@ -149,67 +149,59 @@ test("a check that lets the move happen holds nothing, and the store's own Back 
   assert.equal(asked, 1);
 });
 
-test(
-  'an entry without an address: Back asks its owner and closes it, and the address stays',
-  { todo: 'red: the phone notes use the navigation module (Stage 5)' },
-  async (t) => {
-    const { store, heard, stop } = await listening();
-    t.after(stop);
-    store.navigate(garden);
-    const entries = window.history.length;
-    let stay = true;
-    let asked = 0;
-    store.addOverlay(() => {
-      asked++;
-      return !stay;
-    });
-    assert.equal(window.history.length, entries + 1);
-    assert.equal(window.location.pathname, '/g/garden-a');
-    assert.deepEqual(store.getPrevious(), { screen: 'start' }, 'Back on the screen leads where it led');
+test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
+  const { store, heard, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  const entries = window.history.length;
+  let stay = true;
+  let asked = 0;
+  store.addOverlay(() => {
+    asked++;
+    return !stay;
+  });
+  assert.equal(window.history.length, entries + 1);
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.deepEqual(store.getPrevious(), { screen: 'start' }, 'Back on the screen leads where it led');
 
-    // The owner stays (a form with changes): the store returns to the overlay's entry.
-    await moved(() => window.history.back());
-    await moved(() => {});
-    assert.equal(asked, 1);
-    assert.equal(window.history.state.mycoIndex, 2);
+  // The owner stays (a form with changes): the store returns to the overlay's entry.
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(asked, 1);
+  assert.equal(window.history.state.mycoIndex, 2);
 
-    stay = false;
-    await moved(() => window.history.back());
-    assert.equal(asked, 2);
-    assert.equal(window.history.state.mycoIndex, 1);
-    assert.equal(window.location.pathname, '/g/garden-a');
+  stay = false;
+  await moved(() => window.history.back());
+  assert.equal(asked, 2);
+  assert.equal(window.history.state.mycoIndex, 1);
+  assert.equal(window.location.pathname, '/g/garden-a');
 
-    // Closed: the next Back is an ordinary one.
-    await moved(() => window.history.back());
-    assert.equal(asked, 2);
-    assert.equal(window.location.pathname, '/');
-    assert.ok(heard.count >= 2);
-  },
-);
+  // Closed: the next Back is an ordinary one.
+  await moved(() => window.history.back());
+  assert.equal(asked, 2);
+  assert.equal(window.location.pathname, '/');
+  assert.ok(heard.count >= 2);
+});
 
-test(
-  'an entry without an address closed on the screen is taken away, unless the person has left it',
-  { todo: 'red: the phone notes use the navigation module (Stage 5)' },
-  async (t) => {
-    const { store, stop } = await listening();
-    t.after(stop);
-    store.navigate(garden);
-    let asked = 0;
-    const close = store.addOverlay(() => {
-      asked++;
-      return true;
-    });
-    assert.equal(window.history.state.mycoIndex, 2);
-    await moved(close);
-    assert.equal(window.history.state.mycoIndex, 1, 'the entry under it shows again');
-    assert.equal(asked, 0, 'a close on the screen asks nobody');
+test('an entry without an address closed on the screen is taken away, unless the person has left it', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  let asked = 0;
+  const close = store.addOverlay(() => {
+    asked++;
+    return true;
+  });
+  assert.equal(window.history.state.mycoIndex, 2);
+  await moved(close);
+  assert.equal(window.history.state.mycoIndex, 1, 'the entry under it shows again');
+  assert.equal(asked, 0, 'a close on the screen asks nobody');
 
-    const closeNext = store.addOverlay(() => true);
-    store.navigate(catalogue);
-    await moved(closeNext);
-    assert.equal(window.location.pathname, '/catalogue', 'the person went on: nothing is undone');
-  },
-);
+  const closeNext = store.addOverlay(() => true);
+  store.navigate(catalogue);
+  await moved(closeNext);
+  assert.equal(window.location.pathname, '/catalogue', 'the person went on: nothing is undone');
+});
 
 test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
   window.history.replaceState(null, '', '/g/garden-a#access_token=abc');
