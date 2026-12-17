@@ -1,11 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { AuthScreen } from '@/features/account/components/AuthScreen';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { PasswordChangeScreen } from '@/features/account/components/PasswordChangeScreen';
 import { UserLanguageProvider } from '@/features/account/components/UserLanguageProvider';
 import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
+import type { Session } from '@/shared/account/sessionStore';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -19,6 +22,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   const { t } = useI18n();
   const session = useSession();
   const retry = useRetrySession();
+  useStartAfterSignOut(session);
   if (session === 'loading')
     return (
       <AuthShell title={t('auth.welcome')}>
@@ -51,4 +55,19 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
       </UserLanguageProvider>
     </AccountQueries>
   );
+}
+
+// Signing out puts the address back to the start, so the next person to sign in on this tab
+// does not land where this one was. A person who opens a link while signed out keeps it:
+// only a sign-out moves the address.
+function useStartAfterSignOut(session: Session) {
+  const { navigate } = useAddress();
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (typeof session === 'object') wasSignedIn.current = true;
+    else if (session === 'signed-out' && wasSignedIn.current) {
+      wasSignedIn.current = false;
+      navigate({ screen: 'start' }, 'replace');
+    }
+  }, [session, navigate]);
 }

@@ -637,36 +637,32 @@ test('the harvest form with a comment asks before the page is left and before it
   assert.equal(comment().value, 'Picked early');
 });
 
-test(
-  'after a save refused for good, discarding changes says the garden is gone and offers those still available',
-  { todo: 'red: the garden does not come from the address yet (Stage 5)' },
-  async () => {
-    const other = { ...garden, id: 'garden-b', name: 'Orchard' };
-    await open({ gardens: [garden, other] });
-    await editDraft();
-    f().failing('saveDraft', { code: '42501' });
-    await move(75);
-    assert.ok(visible('[role="alert"]').some((item) => item.textContent.includes('not saved')));
-    f().gardens = [other];
-    f().drafts = [];
-    f().deniedGardenId = garden.id;
-    await click('Discard changes and reload gardens');
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    // The address still names the garden that was lost: no other opens in its place.
-    assert.deepEqual(
-      visible('[role="alert"]').map((item) => item.textContent),
-      ['This garden is no longer available, or your access was removed.'],
-    );
-    await click('Choose a garden');
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
-    assert.ok(row, 'Choose a garden must open the list');
-    await act(async () => row.click());
-    for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
-    assert.equal(visible('[role="alert"]').length, 0);
-    assert.ok(button('Choose garden. Current garden: Orchard.'));
-  },
-);
+test('after a save refused for good, discarding changes says the garden is gone and offers those still available', async () => {
+  const other = { ...garden, id: 'garden-b', name: 'Orchard' };
+  await open({ gardens: [garden, other] });
+  await editDraft();
+  f().failing('saveDraft', { code: '42501' });
+  await move(75);
+  assert.ok(visible('[role="alert"]').some((item) => item.textContent.includes('not saved')));
+  f().gardens = [other];
+  f().drafts = [];
+  f().deniedGardenId = garden.id;
+  await click('Discard changes and reload gardens');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  // The address still names the garden that was lost: no other opens in its place.
+  assert.deepEqual(
+    visible('[role="alert"]').map((item) => item.textContent),
+    ['This garden is no longer available, or your access was removed.'],
+  );
+  await click('Choose a garden');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
+  assert.ok(row, 'Choose a garden must open the list');
+  await act(async () => row.click());
+  for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+  assert.equal(visible('[role="alert"]').length, 0);
+  assert.ok(button('Choose garden. Current garden: Orchard.'));
+});
 
 test('choosing a draft after a failed work load keeps the work error and its Refresh', async () => {
   await open({

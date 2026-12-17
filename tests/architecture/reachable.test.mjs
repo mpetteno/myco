@@ -128,7 +128,6 @@ const testSeams = [
 const builtAhead = [
   'src/features/records/api/draftRepository.ts loadDraftActivities',
   'src/features/records/api/draftRepository.ts saveDraftActivities',
-  'src/shared/navigation/AddressProvider.tsx useAddress',
 ];
 
 test('every file under src is reachable from src/main.tsx', () => {

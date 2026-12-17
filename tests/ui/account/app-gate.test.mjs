@@ -158,17 +158,13 @@ test('a link opened while signed out is still in the address after signing in', 
   assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a');
 });
 
-test(
-  'signing out puts the address back to the start, for the next person to sign in on this tab',
-  { todo: 'red: the garden does not come from the address yet (Stage 5)' },
-  async () => {
-    window.history.replaceState(null, '', '/g/garden-a');
-    const fake = service();
-    await render(fake);
-    await signIn(fake);
-    assert.equal(window.location.pathname, '/g/garden-a');
-    await act(async () => fake.observers[0].onSession(null));
-    assert.ok(document.getElementById('auth-email'));
-    assert.equal(window.location.pathname, '/');
-  },
-);
+test('signing out puts the address back to the start, for the next person to sign in on this tab', async () => {
+  window.history.replaceState(null, '', '/g/garden-a');
+  const fake = service();
+  await render(fake);
+  await signIn(fake);
+  assert.equal(window.location.pathname, '/g/garden-a');
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+  assert.equal(window.location.pathname, '/');
+});

@@ -14,29 +14,16 @@ import type { EditorContext } from '@/shared/navigation/address';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
-import { Button } from '@/shared/ui/Button';
-import { ErrorText } from '@/shared/ui/ErrorText';
 import { FieldScope } from '@/shared/ui/FieldScope';
-import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
-import { StatusText } from '@/shared/ui/StatusText';
 
+import { NoGardenStatus } from './NoGardenStatus';
 import type { TrailStep } from './useWorkspaceDestination';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
 
 const editorBackKeys: Record<EditorContext, TranslationKey> = {
   garden: 'workspace.backGarden',
   bed: 'workspace.backBed',
-};
-
-type NoGardenStatusProps = {
-  loading: boolean;
-  error: string;
-  /** Whether the person still has gardens, as after deleting the open one. */
-  hasGardens: boolean;
-  onRetry: () => void;
-  onChoose: () => void;
-  onCreate: () => void;
 };
 
 export function GardensWorkspace() {
@@ -108,6 +95,7 @@ export function GardensWorkspace() {
                   loading={store.loading}
                   error={store.error}
                   hasGardens={store.gardens.length > 0}
+                  missing={store.missing}
                   onRetry={store.retry}
                   onChoose={openPicker}
                   onCreate={openCreateForm}
@@ -163,35 +151,4 @@ function backLabelKey(
   if (previous?.destination === 'catalogue') return 'catalogue.cancel';
   if (hasActive && !previous?.picking) return editorBackKeys[editorContext];
   return 'catalogue.backToGardens';
-}
-
-function NoGardenStatus({ loading, error, hasGardens, onRetry, onChoose, onCreate }: NoGardenStatusProps) {
-  const { t } = useI18n();
-  if (loading) return <StatusText>{t('workspace.loading')}</StatusText>;
-  if (error)
-    return (
-      <>
-        <ErrorText role="alert">{error}</ErrorText>
-        <Button onClick={onRetry}>{t('translation.retry')}</Button>
-      </>
-    );
-  if (hasGardens)
-    return (
-      <>
-        <Hint size="sm">{t('workspace.chooseGardenHint')}</Hint>
-        <Button onClick={onChoose}>{t('workspace.chooseAGarden')}</Button>
-        <Button variant="secondary" onClick={onCreate}>
-          {t('workspace.createFirstGarden')}
-        </Button>
-      </>
-    );
-  return (
-    <>
-      <Hint size="sm">{t('workspace.firstGarden')}</Hint>
-      <Button onClick={onCreate}>{t('workspace.createFirstGarden')}</Button>
-      <Button variant="secondary" onClick={onRetry}>
-        {t('workspace.refreshGardens')}
-      </Button>
-    </>
-  );
 }

@@ -135,70 +135,66 @@ test('two refreshes answering out of order keep the list of the later one', asyn
   await unmount();
 });
 
-test(
-  'a reload opens the garden of the address, the plain address the garden that person had open last, and a garden lost says so',
-  { todo: 'red: the garden does not come from the address yet (Stage 5)' },
-  async () => {
-    window.sessionStorage.clear();
-    const first = { id: 'first', name: 'Garden', beds: [] };
-    const second = { id: 'second', name: 'Other garden', beds: [] };
-    globalThis.__fixture = gardensFixture({ gardens: [first, second] });
-    let store;
-    function Probe({ owner }) {
-      store = useGardens(owner);
-      return null;
-    }
-    async function mount(owner) {
-      await unmount();
-      const root = setRoot(createRoot(document.getElementById('root')));
-      await act(async () => root.render(underAddress(createElement(Probe, { owner }))));
-    }
+test('a reload opens the garden of the address, the plain address the garden that person had open last, and a garden lost says so', async () => {
+  window.sessionStorage.clear();
+  const first = { id: 'first', name: 'Garden', beds: [] };
+  const second = { id: 'second', name: 'Other garden', beds: [] };
+  globalThis.__fixture = gardensFixture({ gardens: [first, second] });
+  let store;
+  function Probe({ owner }) {
+    store = useGardens(owner);
+    return null;
+  }
+  async function mount(owner) {
+    await unmount();
+    const root = setRoot(createRoot(document.getElementById('root')));
+    await act(async () => root.render(underAddress(createElement(Probe, { owner }))));
+  }
 
-    // Each mount is a reload. At the plain address the first garden opens and gives it its address.
-    await mount('owner');
-    assert.equal(store.active.id, first.id);
-    assert.equal(window.location.pathname, '/g/first');
-    await act(async () => store.choose(second.id));
-    assert.equal(window.location.pathname, '/g/second');
-    await mount('owner');
-    assert.equal(store.active.id, second.id);
+  // Each mount is a reload. At the plain address the first garden opens and gives it its address.
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+  assert.equal(window.location.pathname, '/g/first');
+  await act(async () => store.choose(second.id));
+  assert.equal(window.location.pathname, '/g/second');
+  await mount('owner');
+  assert.equal(store.active.id, second.id);
 
-    // Signing out puts the address back to the start: each person then gets the garden they had open last.
-    const startAgain = () => window.history.replaceState(null, '', '/');
-    startAgain();
-    await mount('someone-else');
-    assert.equal(store.active.id, first.id);
-    startAgain();
-    await mount('owner');
-    assert.equal(store.active.id, second.id);
-    assert.equal(window.location.pathname, '/g/second');
+  // Signing out puts the address back to the start: each person then gets the garden they had open last.
+  const startAgain = () => window.history.replaceState(null, '', '/');
+  startAgain();
+  await mount('someone-else');
+  assert.equal(store.active.id, first.id);
+  startAgain();
+  await mount('owner');
+  assert.equal(store.active.id, second.id);
+  assert.equal(window.location.pathname, '/g/second');
 
-    // The garden this person had open last is no longer shared. From the plain address it is
-    // passed over for the next one, without a word.
-    globalThis.__fixture.gardens = [second, first];
-    globalThis.__fixture.deniedGardenId = second.id;
-    startAgain();
-    await mount('owner');
-    assert.equal(store.active.id, first.id);
-    assert.equal(store.missing, undefined);
-    assert.deepEqual(
-      store.gardens.map((garden) => garden.id),
-      [first.id],
-    );
+  // The garden this person had open last is no longer shared. From the plain address it is
+  // passed over for the next one, without a word.
+  globalThis.__fixture.gardens = [second, first];
+  globalThis.__fixture.deniedGardenId = second.id;
+  startAgain();
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+  assert.equal(store.missing, undefined);
+  assert.deepEqual(
+    store.gardens.map((garden) => garden.id),
+    [first.id],
+  );
 
-    // Its own address opens no other garden in its place, and the hook says so.
-    window.history.replaceState(null, '', '/g/second');
-    await mount('owner');
-    assert.equal(store.active, null);
-    assert.equal(store.missing, 'garden');
-    assert.equal(window.location.pathname, '/g/second');
+  // Its own address opens no other garden in its place, and the hook says so.
+  window.history.replaceState(null, '', '/g/second');
+  await mount('owner');
+  assert.equal(store.active, null);
+  assert.equal(store.missing, 'garden');
+  assert.equal(window.location.pathname, '/g/second');
 
-    // A garden that left the list is missing in the same way.
-    globalThis.__fixture.deniedGardenId = undefined;
-    await act(async () => store.choose(second.id));
-    globalThis.__fixture.gardens = [first];
-    await mount('owner');
-    assert.equal(store.active, null);
-    assert.equal(store.missing, 'garden');
-  },
-);
+  // A garden that left the list is missing in the same way.
+  globalThis.__fixture.deniedGardenId = undefined;
+  await act(async () => store.choose(second.id));
+  globalThis.__fixture.gardens = [first];
+  await mount('owner');
+  assert.equal(store.active, null);
+  assert.equal(store.missing, 'garden');
+});

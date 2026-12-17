@@ -170,9 +170,21 @@ which way a Back went. `app/shell/WorkspaceShell.tsx` mounts it with
 `useAddress()`. The open bed, the selection, every dialog and sheet, the day
 shown in Actual state and the catalogue's section are not in the address.
 
-No screen follows the address yet: the gardens, the catalogue, the calendar,
-the page and the draft move onto it one after the other, and until then the
-tab's session storage restores them (the last row of the table above).
+The open garden follows the address (`features/gardens/hooks/useGardens.ts`).
+The plain address opens the garden the tab had open last, else the first of
+the list, and is replaced by that garden's address. Choosing or creating a
+garden replaces the address too, and deleting or leaving the open one returns
+it to `/`. An address that names a garden the person cannot open opens no
+other garden in its place: the gardens screen says so and offers the list
+(`app/shell/NoGardenStatus.tsx`), on a link and on a reload alike. An unknown
+address gets the same screen with "This page does not exist." `App.tsx` puts
+the address back to `/` when the person signs out, and leaves it alone while
+nobody is signed in, so a link opened signed out is still there after signing
+in.
+
+The catalogue, the calendar, the page and the draft do not follow the address
+yet: the tab's session storage restores them (the last row of the table
+above).
 
 ## Loaded data
 
