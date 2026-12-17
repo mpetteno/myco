@@ -276,7 +276,8 @@ without the person knowing.
   flag; every screen reads those copies through a hook, so a second bed, or
   Crops opened after Families, asks the server nothing. A read that carries
   the flag takes it from the flag's query, and the mulch materials take
-  their living choices from the plants query, so neither is asked for twice.
+  their living choices, and the reference data its crops, families and
+  varieties, from the plants query, so none is asked for twice.
   The flag's read names nobody: the table's row rule shows a person only
   their own row. Every catalogue save, removal and import marks the whole
   catalogue out of date and waits, with its form still busy, until the parts

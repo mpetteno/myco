@@ -63,6 +63,17 @@ administrators call. Every table has Row Level Security: signed-in users read,
 and only the users listed in `catalogue_administrators` write. Each entry
 carries a version that the database increments on every change.
 
+The app reads each table with its own list of columns and checks each column
+as it reads it (`shared/supabase/rows.ts`): a row in a wrong shape fails the
+read with its column's name. Crops, families and varieties are read once, by
+the plant catalogue, under the app's names
+(`features/catalogue/api/catalogueRepository.ts`). The reference tables keep
+their column names (`features/catalogue/reference/api/referenceRepository.ts`),
+and the reference data carries the plant catalogue it describes. The crop
+editor and the shared reference editor, whose forms are keyed by column, take
+crops, families and varieties under their column names from
+`features/catalogue/utils/catalogueColumns.ts`.
+
 Administrator membership is managed through a trusted database connection or
 the Supabase SQL Editor (Studio's SQL editor at http://127.0.0.1:54323 locally).
 Locally, `npm run db:reset` and `npm run db:admin` create one confirmed
@@ -192,10 +203,13 @@ create or edit records. Garden owners/editors receive no catalogue privileges.
 The database enforces this on every catalogue table and function, not just the UI.
 Role provisioning remains outside the app.
 
-Cultivars inherit individual spacing, border distance and living-mulch eligibility
-fields from their crop. Crop spacing still inherits family defaults. Care records
+Cultivars inherit individual spacing, border distance, living-mulch eligibility
+and moon preference fields from their crop; a cultivar's own moon preference,
+**Any phase** included, replaces its crop's. Crop spacing still inherits family
+defaults (`effectiveCrop` in `domain/catalogue/catalogue.ts`). Care records
 inherit each non-null field; explicit `false` overrides `true`. Planting depths
-inherit by planting method. Rotation and companion rules inherit from the crop and family, with optional
+inherit by planting method (`effectiveGuidance` and `effectiveDepths` in
+`domain/catalogue/cropGuidance.ts`). Rotation and companion rules inherit from the crop and family, with optional
 cultivar-specific relationships. Guidance changes advance the owning crop/cultivar revision. Saved planting
 references include optional cultivar ID, name and revision alongside the crop
 identity and resolved spacing. Recaps distinguish cultivars.
@@ -214,7 +228,9 @@ Calendar profiles own administrative-region coverage and crop/cultivar activity
 entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
-apply. Missing entries mean unknown. Calendar entries are saved only through
+apply. Missing entries mean unknown. Every reader finds a crop's entries and
+their months through one lookup, `cropCalendar` in
+`domain/catalogue/plantingCalendar.ts`. Calendar entries are saved only through
 the crop editor's `save_crop` RPC, which checks each entry's revision and
 replaces its windows in the same transaction. Direct window writes are denied
 even to catalogue administrators.
