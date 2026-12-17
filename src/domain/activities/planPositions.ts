@@ -6,10 +6,12 @@
  */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { areaKey } from '@/domain/layout/areaPlan';
+import type { AreaScope } from '@/domain/layout/areaPlan';
 
 import { positionReservations } from './draftActivityPlan';
-import type { ActivityReview, PositionReservations, RelatedActivity, Scope } from './draftActivityPlan';
-import { positionCropKey, positionCropScopeKey, positionScopeKey } from './plannerRows';
+import type { ActivityReview, PositionReservations, RelatedActivity } from './draftActivityPlan';
+import { positionCropKey, positionCropScopeKey } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
 import type { TransplantArea, TransplantBatch } from './transplantPositions';
@@ -36,7 +38,7 @@ export type CardPositions = {
 };
 
 type CardUse = {
-  readonly scope: Scope;
+  readonly scope: AreaScope;
   /** The scheduled transplant being edited: its own reservation does not stand in its way. */
   readonly editedTaskId?: string;
   /** The positions of each draft day of the card, by row id. */
@@ -63,7 +65,7 @@ export function transplantPositionPlans(
   }
   return new Map(
     positionRows.flatMap((row) => {
-      const model = models.get(positionScopeKey(row));
+      const model = models.get(areaKey(row));
       if (!model) return [];
       const cropKey = positionCropKey(row)!;
       const choices = choicesByCrop.get(positionCropScopeKey(row)) ?? [];
@@ -116,7 +118,7 @@ export function transplantCardPositions(
 
 /** True when the area has a transplant on the calendar or done, or a draft row that has taken positions in it. */
 export function areaHasTransplantWork(
-  scope: Scope,
+  scope: AreaScope,
   activities: readonly RelatedActivity[],
   rows: readonly PlannerRow[],
 ): boolean {
@@ -145,7 +147,7 @@ function areaPositions(
   garden: GardenDocument,
   review: ActivityReview,
 ): Map<string, AreaPositions> {
-  const areas = new Map(rows.map((row) => [positionScopeKey(row), row]));
+  const areas = new Map(rows.map((row) => [areaKey(row), row]));
   return new Map(
     [...areas].flatMap(([key, row]) => {
       const layout = transplantArea(garden, row);

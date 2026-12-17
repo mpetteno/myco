@@ -20,7 +20,7 @@ import { MAX_MULCH_LAYERS, validateMulchPlan } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
-import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, validPlantSnapshot } from './plantingPlan';
+import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 // The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
@@ -150,7 +150,7 @@ function validateMixture(mixture: SeedMixtureSnapshot, t: Translator): string | 
       component.percentage > FULL_PERCENT
     )
       return t('planting.validation.invalidComponent');
-    const crop = `${component.crop.id}:${component.crop.cultivarId ?? ''}`;
+    const crop = plantSelectionKey(component.crop);
     if (crops.has(crop)) return t('planting.validation.uniqueComponents');
     crops.add(crop);
   }

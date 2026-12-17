@@ -15,6 +15,7 @@ import type { CropColorMap } from './cropColors';
 import type { GardenDimensions } from './garden';
 import { previewAreaPlan } from './patternGeometry';
 import type { PatternPreview } from './patternGeometry';
+import { cropColorKey } from './plantingPlan';
 import type { PlantSnapshot, PlantPoint } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
@@ -57,9 +58,8 @@ export function previewPlanting(
   const rows = rowAreas(plan);
   const patterns = previewRows(rows, bed, t);
   const indices = new Map(rows.map((area, index) => [area.id, index]));
-  const color = (plant: PlantSnapshot) => JSON.stringify([plant.id, plant.cultivarId ?? null]);
   const colors = new Map(
-    patterns.points.map((point) => [JSON.stringify([point.areaId, point.componentId]), color(point.crop)]),
+    patterns.points.map((point) => [JSON.stringify([point.areaId, point.componentId]), cropColorKey(point.crop)]),
   );
   const scopeColors = plantingPlanColors(plan, scope);
   const componentColors = new Map(rows.map((area) => [area.id, patternComponentColors(area.pattern, scopeColors)]));
@@ -82,7 +82,7 @@ export function previewPlanting(
     points: patterns.points.map((point) => ({
       ...point,
       areaIndex: indices.get(point.areaId)!,
-      colorKey: color(point.crop),
+      colorKey: cropColorKey(point.crop),
       cropColorIndex: componentColors.get(point.areaId)?.get(point.componentId),
     })),
     rowGuides: patterns.rowGuides.map((guide) => ({

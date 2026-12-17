@@ -7,7 +7,7 @@
 
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { snapshotPlant } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey, snapshotPlant } from '@/domain/layout/plantingPlan';
 import { dataError } from '@/shared/errors/dataError';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -51,7 +51,7 @@ export function validateSeedMixture(details: SeedMixtureDetails, t: Translator =
     return t('catalogue.mixtureComponentLimit');
   const keys = new Set<string>();
   for (const item of details.components) {
-    const key = `${item.cropId}:${item.cultivarId ?? ''}`;
+    const key = plantSelectionKey({ id: item.cropId, cultivarId: item.cultivarId ?? undefined });
     if (
       !item.cropId ||
       !Number.isFinite(item.percentage) ||

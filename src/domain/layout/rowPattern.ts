@@ -11,7 +11,7 @@ import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { GRID_SIZE_CM } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
-import { validPlantSnapshot } from './plantingPlan';
+import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
 export type RowComponent = { readonly id: string; readonly crop: PlantSnapshot; readonly plantSpacingCm: number };
 
@@ -97,7 +97,7 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
     )
       return t('planting.validation.invalidRowComponent');
     ids.add(entry.id);
-    crops.add(JSON.stringify([entry.crop.id, entry.crop.cultivarId ?? null]));
+    crops.add(plantSelectionKey(entry.crop));
   }
   return crops.size < 2 ? t('planting.validation.differentCrops') : null;
 }

@@ -64,7 +64,7 @@ const SPRING_CUT_EARLIEST_DAYS = 42;
 const SPRING_CUT_LATEST_DAYS = 63;
 
 export function isGreenManureProfile(value: unknown): value is GreenManureProfile {
-  return value === 'autumn' || value === 'spring';
+  return greenManureProfiles.some((profile) => profile === value);
 }
 
 export function greenManureCutWork(profile: GreenManureProfile, t: Translator): TaskWork {

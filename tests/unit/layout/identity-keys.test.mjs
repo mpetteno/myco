@@ -13,8 +13,6 @@ const areas = await loadModule('src/domain/layout/areaPlan.ts', 'identity-areas'
 
 after(cleanupModules);
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
 const family = { id: 'family-a', name: 'Family A', version: 3, plantSpacingCm: 30, rowSpacingCm: 40 };
 const crop = { id: 'crop-a', name: 'Leek', familyId: 'family-a', version: 2, plantSpacingCm: null, rowSpacingCm: null };
 
@@ -29,7 +27,7 @@ const early = {
 
 const catalogue = { families: [family], plants: [crop], cultivars: [early], rules: [] };
 
-test('a picker key is read back as the choice it was built from', red('picker keys are written by hand'), () => {
+test('a picker key is read back as the choice it was built from', () => {
   for (const kind of ['crop', 'cultivar', 'mixture'])
     assert.deepEqual(planting.parsePickerKey(planting.pickerKey(kind, 'some-id')), { kind, id: 'some-id' });
   // The spellings the pickers and the suggestions have always used.
@@ -38,22 +36,18 @@ test('a picker key is read back as the choice it was built from', red('picker ke
   assert.equal(planting.pickerKey('mixture', 'mix-a'), 'mixture:mix-a');
 });
 
-test(
-  'a picker key gives the crop or the cultivar it names, as the catalogue has it',
-  red('each reader cuts the key itself'),
-  () => {
-    const plain = planting.snapshotFromPickerKey(planting.pickerKey('crop', 'crop-a'), catalogue);
-    assert.deepEqual(plain, planting.snapshotPlant(crop, catalogue));
-    assert.equal(plain.cultivarId, undefined);
+test('a picker key gives the crop or the cultivar it names, as the catalogue has it', () => {
+  const plain = planting.snapshotFromPickerKey(planting.pickerKey('crop', 'crop-a'), catalogue);
+  assert.deepEqual(plain, planting.snapshotPlant(crop, catalogue));
+  assert.equal(plain.cultivarId, undefined);
 
-    const cultivar = planting.snapshotFromPickerKey(planting.pickerKey('cultivar', 'cultivar-a'), catalogue);
-    assert.deepEqual(cultivar, planting.snapshotPlant(crop, catalogue, early));
-    assert.equal(cultivar.cultivarName, 'Early');
-    assert.equal(cultivar.plantSpacingCm, 20);
-  },
-);
+  const cultivar = planting.snapshotFromPickerKey(planting.pickerKey('cultivar', 'cultivar-a'), catalogue);
+  assert.deepEqual(cultivar, planting.snapshotPlant(crop, catalogue, early));
+  assert.equal(cultivar.cultivarName, 'Early');
+  assert.equal(cultivar.plantSpacingCm, 20);
+});
 
-test('a picker key the catalogue cannot answer gives no crop', red('each reader cuts the key itself'), () => {
+test('a picker key the catalogue cannot answer gives no crop', () => {
   assert.equal(planting.snapshotFromPickerKey('crop-b', catalogue), undefined);
   assert.equal(planting.snapshotFromPickerKey('cultivar:cultivar-b', catalogue), undefined);
   // A mixture is not a crop, and no catalogue means no crop.
@@ -61,12 +55,12 @@ test('a picker key the catalogue cannot answer gives no crop', red('each reader 
   assert.equal(planting.snapshotFromPickerKey('crop-a', null), undefined);
 });
 
-test("a crop's colour key keeps its text, so no crop changes colour", red('the colour key has no name'), () => {
+test("a crop's colour key keeps its text, so no crop changes colour", () => {
   assert.equal(planting.cropColorKey({ id: 'crop-a' }), '["crop-a",null]');
   assert.equal(planting.cropColorKey({ id: 'crop-a', cultivarId: 'cultivar-a' }), '["crop-a","cultivar-a"]');
 });
 
-test('the key of an area names its bed and the area', red('eight places write the key themselves'), () => {
+test('the key of an area names its bed and the area', () => {
   assert.equal(areas.areaKey({ bedId: 'bed-a', areaId: 'area-a' }), '["bed-a","area-a"]');
   assert.notEqual(
     areas.areaKey({ bedId: 'bed-a', areaId: 'area-a' }),

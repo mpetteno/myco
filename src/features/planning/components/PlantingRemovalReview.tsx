@@ -1,4 +1,5 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -49,7 +50,7 @@ export function PlantingRemovalReview({
     const key = plantSelectionKey(plant);
     const crop = crops.get(key) ?? { crop: plant, buffer: 0, sources: new Map() };
     crop.buffer = Math.max(crop.buffer, buffer);
-    for (const source of sources) crop.sources.set(JSON.stringify([source.bedId, source.areaId]), source);
+    for (const source of sources) crop.sources.set(areaKey(source), source);
     crops.set(key, crop);
   }
 

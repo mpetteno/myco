@@ -213,10 +213,10 @@ function strings(values: Record<string, unknown>): Record<string, string> {
 // A rotation rule's side as `kind:id`, by the most specific id it names.
 function endpoint(rule: RotationRule, side: RuleSide): string {
   const cultivar = rule[`${side}_cultivar_id`];
-  if (cultivar) return `cultivar:${cultivar}`;
-  const plant = rule[`${side}_crop_id`];
-  if (plant) return `plant:${plant}`;
-  return `family:${String(rule[`${side}_family_id`])}`;
+  if (cultivar) return targetKey({ kind: 'cultivar', id: cultivar });
+  const crop = rule[`${side}_crop_id`];
+  if (crop) return targetKey({ kind: 'plant', id: crop });
+  return targetKey({ kind: 'family', id: String(rule[`${side}_family_id`]) });
 }
 
 // One row per other crop: the saved row first, then the most specific rule, then the warning.

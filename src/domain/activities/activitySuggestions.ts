@@ -5,6 +5,7 @@
  */
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
@@ -104,15 +105,13 @@ function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Suggest
   const completedGreenManure = new Set(
     review.related
       .filter((row) => row.greenManureCut && row.status === 'completed' && row.sourceVersion === garden.version)
-      .map((row) => JSON.stringify([row.bedId, row.areaId])),
+      .map(areaKey),
   );
   return (row) => {
     const seedbedPlan = row.seedbedPlan;
     return (
       !changesPending(row, pendingWork) &&
-      !(
-        ['planting', 'mulch'].includes(row.type) && completedGreenManure.has(JSON.stringify([row.bedId, row.areaId]))
-      ) &&
+      !(['planting', 'mulch'].includes(row.type) && completedGreenManure.has(areaKey(row))) &&
       !(seedbedPlan && review.related.some((task) => coversSeedbedPlan(task, { ...row, seedbedPlan }, garden.version)))
     );
   };

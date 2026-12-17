@@ -7,7 +7,7 @@
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
-import type { PatternRowArea } from '@/domain/layout/areaPlan';
+import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -25,7 +25,6 @@ export type TransplantBatch = {
   readonly sowingBatchId?: string;
 };
 
-export type TransplantScope = { readonly bedId?: string; readonly areaId?: string };
 export type TransplantArea = { readonly area: PatternRowArea; readonly points: readonly PatternPoint[] };
 
 export function isTransplantBatch(value: unknown): value is TransplantBatch {
@@ -55,7 +54,7 @@ export function transplantSourceCounts(
 }
 
 /** A row area with every position of its pattern, planted or not. Undefined when its plan cannot be laid out. */
-export function transplantArea(garden: GardenDocument, { bedId, areaId }: TransplantScope): TransplantArea | undefined {
+export function transplantArea(garden: GardenDocument, { bedId, areaId }: AreaScope): TransplantArea | undefined {
   const bed = garden.beds.find((bed) => bed.id === bedId);
   if (!bed || !areaId) return;
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);

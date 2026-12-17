@@ -5,7 +5,7 @@
  */
 
 import type { CompanionTarget } from '@/domain/catalogue/catalogue';
-import { orderedTargets } from '@/domain/catalogue/catalogue';
+import { orderedTargets, parseTargetKey, targetKinds } from '@/domain/catalogue/catalogue';
 import { referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
 import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
 
@@ -183,15 +183,15 @@ function fieldValue(type: Field['type'], value: string): unknown {
 
 // A relationship row as its table stores it: one id column set per side, the others null.
 function relationshipDetails(row: EditorRow, owner: CompanionTarget): Record<string, unknown> {
-  const [kind, id] = row.values.target.split(':');
-  const other = { kind, id } as CompanionTarget;
+  const other = parseTargetKey(row.values.target);
   const companion = row.table === 'companion_rules';
-  const targets = companion ? orderedTargets(owner, other) : [owner, other];
+  // A row is made from a listed target, so its other side reads; one that did not would name no entry.
+  const sides = other && companion ? orderedTargets(owner, other) : [owner, other];
   const details: Record<string, unknown> = { relationship: row.values.relationship, notes: row.values.notes };
-  targets.forEach((target, index) => {
+  sides.forEach((target, index) => {
     const keys = companion ? companionColumns(index) : rotationColumns(index);
-    ['family', 'plant', 'cultivar'].forEach((type, i) => {
-      details[keys[i]] = target.kind === type ? target.id : null;
+    targetKinds.forEach((kind, i) => {
+      details[keys[i]] = target?.kind === kind ? target.id : null;
     });
   });
   return details;

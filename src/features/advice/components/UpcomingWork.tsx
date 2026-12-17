@@ -2,10 +2,11 @@ import { useEffect, useEffectEvent, useState } from 'react';
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { ActivityReview, Scope, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
 import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
+import type { AreaScope } from '@/domain/layout/areaPlan';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -33,7 +34,7 @@ export function UpcomingWork({
   saveFailed?: boolean;
   saveConflict?: boolean;
   session: GardenAdviceSession;
-  scope?: Scope;
+  scope?: AreaScope;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
@@ -142,9 +143,9 @@ export function UpcomingWork({
   );
 }
 
-function scopedActivity(row: Suggestion, scope?: Scope): Suggestion | undefined {
+function scopedActivity(row: Suggestion, scope?: AreaScope): Suggestion | undefined {
   if (!scope?.bedId) return row;
-  const matches = (item: Scope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
+  const matches = (item: AreaScope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
   if (row.type === 'seedbed_sowing') {
     const seedbedPlan = (row.seedbedPlan ?? []).flatMap((line) => {
       const sources = line.sources.filter(matches);

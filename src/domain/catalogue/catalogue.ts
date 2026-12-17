@@ -45,7 +45,13 @@ export const DEFAULT_BORDER_DISTANCE_CM = 15;
 
 export const MAX_SCIENTIFIC_NAME_LENGTH = 200;
 
-export type CompanionTarget = { readonly kind: 'family' | 'plant' | 'cultivar'; readonly id: string };
+/**
+ * What a companion or rotation rule can be about, from the widest to the narrowest. A crop is
+ * called `plant` here because the database is: see `targetKey`.
+ */
+export const targetKinds = ['family', 'plant', 'cultivar'] as const;
+
+export type CompanionTarget = { readonly kind: (typeof targetKinds)[number]; readonly id: string };
 
 export type CompanionRule = {
   readonly id: string;
@@ -85,7 +91,20 @@ export type PlantCultivar = CatalogueRecord &
 // A crop as a companion rule sees it: its own id, its family and, when chosen, its variety.
 type CompanionPlant = Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string };
 
+/**
+ * A target as one text, `kind:id`: the value of an option, and how the two sides of a companion
+ * rule are ordered. The database writes the same text in `companion_rules.first_key` and
+ * `second_key` and refuses a pair out of order, so the words of the kinds are its words.
+ */
 export const targetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
+
+/** The target a `targetKey` names; null when the kind is not one of the three or the id is missing. */
+export function parseTargetKey(key: string): CompanionTarget | null {
+  const at = key.indexOf(':');
+  const kind = targetKinds.find((item) => item === key.slice(0, at));
+  const id = key.slice(at + 1);
+  return kind && at > 0 && id ? { kind, id } : null;
+}
 
 export function orderedTargets(first: CompanionTarget, second: CompanionTarget): [CompanionTarget, CompanionTarget] {
   return targetKey(first) <= targetKey(second) ? [first, second] : [second, first];

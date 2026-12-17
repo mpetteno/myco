@@ -6,6 +6,7 @@
  * See docs/activities.md, "Schedule a draft".
  */
 
+import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
@@ -70,10 +71,6 @@ export function isPositionSuggestion(row: Suggestion): boolean {
   return !!row.changes?.some((change) => change.facet === 'transplant-positions');
 }
 
-export function positionScopeKey(row: Pick<PlannerRow, 'bedId' | 'areaId'>): string {
-  return JSON.stringify([row.bedId, row.areaId]);
-}
-
 export function positionCropKey(row: PlannerRow): string | undefined {
   return (
     row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].crop) : undefined)
@@ -81,7 +78,7 @@ export function positionCropKey(row: PlannerRow): string | undefined {
 }
 
 export function positionCropScopeKey(row: PlannerRow): string {
-  return JSON.stringify([positionScopeKey(row), positionCropKey(row)]);
+  return JSON.stringify([areaKey(row), positionCropKey(row)]);
 }
 
 export function reservationForTask(task: PlannedTask): ActivityReview['transplantReservations'][number] {
