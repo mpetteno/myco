@@ -324,8 +324,11 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A select that offers a list of the app's values takes the list as `values`
   and its handler as `onChoose`, both or neither: the handler gets a value of
   the list, typed, and is not called for anything else, so no screen casts
-  `event.target.value`. Four selects written before the rule still compare
-  the text themselves ([follow-ups](follow-ups.md), part 6b). Where a text
+  `event.target.value`. The calendar's work filters still compare the text
+  themselves; they go with "Values of a fixed set are typed as plain text"
+  ([follow-ups](follow-ups.md)). A list of choices written by hand for a
+  type's values is `everyValue<T>()([…])` (`shared/types/everyValue.ts`): the
+  type checker refuses it with a value left out or one too many. Where a text
   must be one of a list anywhere else, `isOneOf(list, value)`
   (`shared/types/isOneOf.ts`) narrows it. A style
   object sets a CSS variable (`'--sheet-height'`) without a cast: React's

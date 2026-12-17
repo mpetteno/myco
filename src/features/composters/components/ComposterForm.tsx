@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed } from '@/domain/layout/bed';
-import { validComposterShape } from '@/domain/layout/composter';
+import { composterShapes, validComposterShape } from '@/domain/layout/composter';
 import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -109,7 +109,8 @@ export function ComposterForm({
           id="composter-shape"
           label={t('composter.shape')}
           value={fields.shape}
-          onChange={(event) => setFields({ ...fields, shape: event.target.value === 'cylinder' ? 'cylinder' : 'cube' })}
+          values={composterShapes}
+          onChoose={(shape) => setFields({ ...fields, shape })}
         >
           <option value="cube">{t('composter.cube')}</option>
           <option value="cylinder">{t('composter.cylinder')}</option>

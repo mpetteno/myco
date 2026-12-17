@@ -9,6 +9,7 @@ import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { everyValue } from '@/shared/types/everyValue';
 import { CM3_PER_LITRE } from '@/shared/units/volume';
 
 import { bedsOverlap, findFreePosition } from './bed';
@@ -20,6 +21,9 @@ import type { GardenDimensions } from './garden';
 export type ComposterShape =
   | { readonly shape: 'cube'; readonly sideCm: number }
   | { readonly shape: 'cylinder'; readonly radiusCm: number; readonly heightCm: number };
+
+/** The shapes, in the order a person chooses among them: every shape, and only those. */
+export const composterShapes = everyValue<ComposterShape['shape']>()(['cube', 'cylinder']);
 
 /** The message that names each shape. */
 export const composterShapeLabels = {
