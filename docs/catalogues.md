@@ -71,8 +71,9 @@ checked yet: their rows are cast to their types. Crops, families and varieties
 are read only by the plant catalogue, under the app's names
 (`features/catalogue/api/catalogueRepository.ts`). The reference tables keep
 their column names (`features/catalogue/reference/api/referenceRepository.ts`),
-and the reference data carries the plant catalogue it describes: the copy the
-plants query held when the reference data was read. The crop
+and the reference data is read with the plant catalogue it describes, the copy
+the plants query holds, so the editors and the Crops list show the same crops
+(`features/catalogue/hooks/useWithPlants.ts`). The crop
 editor and the shared reference editor, whose forms are keyed by column, take
 crops, families and varieties under their column names from
 `features/catalogue/utils/catalogueColumns.ts`.

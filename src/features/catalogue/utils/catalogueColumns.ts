@@ -2,8 +2,8 @@
  * The plant catalogue's entries under their column names, for the two editors whose forms are
  * keyed by column: the crop editor and the shared reference editor. The plant catalogue reads
  * them once, with the app's names (catalogueRepository.ts); these are the same values, and an
- * empty one is null, as the database sends it. See docs/catalogues.md, "Crops, cultivars and
- * reference guidance".
+ * empty one is null, as the database sends it. See docs/catalogues.md, "Database and
+ * administrators".
  */
 
 import type { PlantCultivar, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';

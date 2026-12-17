@@ -3,11 +3,15 @@
  * See docs/catalogues.md.
  */
 
+import { useQuery } from '@tanstack/react-query';
+
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { plantsQuery } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
 
 /** The plant catalogue; `onReset` runs before each reload the section asks for. */
-export const usePlantCatalogue = (onReset: () => void): CatalogueSectionLoad<Catalogue> =>
-  useCatalogueSection(plantsQuery, onReset);
+export function usePlantCatalogue(onReset: () => void): CatalogueSectionLoad<Catalogue> {
+  const read = useQuery(plantsQuery);
+  return useCatalogueSection(read, onReset);
+}

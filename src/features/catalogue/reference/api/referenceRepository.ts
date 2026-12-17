@@ -13,8 +13,8 @@ import type {
   MulchCategoryRow,
   PlantCalendarEntry,
   PlantDepth,
-  ReferenceData,
   ReferenceRow,
+  ReferenceTables,
   RotationRule,
 } from '@/domain/catalogue/referenceModel';
 import {
@@ -72,7 +72,7 @@ export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCa
  * The reference tables, each column checked as it is read. The plant catalogue they describe
  * and the administrator flag are read apart (queries.ts), so no table is read twice.
  */
-export async function loadReferenceData(): Promise<Omit<ReferenceData, 'isAdmin' | 'plants'>> {
+export async function loadReferenceData(): Promise<ReferenceTables> {
   const [guidance, depths, profiles, coverage, entries, rotation, mulch, windows] = await readTables();
   return {
     plant_guidance: guidance.map(careGuidance),

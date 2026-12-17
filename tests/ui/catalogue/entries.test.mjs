@@ -575,28 +575,24 @@ test('living mulch opens the matching crop and cultivar with read-only access an
   assert.equal(data.writes.length, 0);
 });
 
-test(
-  'the mulch materials offer a living crop the list shows after it read the plants again',
-  { todo: 'red: the mulch materials keep the plants they found in the store (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
-    const data = livingLinkFixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('plants');
-    // Half an hour on, the mulch materials are read, while the plants are still trusted.
-    t.mock.timers.tick(30 * 60_000);
-    await showCatalogueSection('materials');
-    // Another administrator adds a crop that allows living mulch; over an hour after their read,
-    // the seed mixtures read the plants again.
-    data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'clover', name: 'Clover' });
-    t.mock.timers.tick(31 * 60_000);
-    await showCatalogueSection('seed_mixtures');
-    await showCatalogueSection('plants');
-    assert.ok(button('Edit Clover'));
-    await showCatalogueSection('materials');
-    assert.ok(button('Open crop Clover'));
-  },
-);
+test('the mulch materials offer a living crop the list shows after it read the plants again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+  const data = livingLinkFixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  // Half an hour on, the mulch materials are read, while the plants are still trusted.
+  t.mock.timers.tick(30 * 60_000);
+  await showCatalogueSection('materials');
+  // Another administrator adds a crop that allows living mulch; over an hour after their read,
+  // the seed mixtures read the plants again.
+  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'clover', name: 'Clover' });
+  t.mock.timers.tick(31 * 60_000);
+  await showCatalogueSection('seed_mixtures');
+  await showCatalogueSection('plants');
+  assert.ok(button('Edit Clover'));
+  await showCatalogueSection('materials');
+  assert.ok(button('Open crop Clover'));
+});
 
 test('living plant navigation guards edits and refreshes the mulch list after disabling eligibility', async () => {
   const data = livingLinkFixture();
@@ -883,51 +879,43 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   assert.ok(button('Back to catalogue'));
 });
 
-test(
-  'a crop the list shows after it read the plants again opens in the editor',
-  { todo: 'red: the reference data keeps the plants it found in the store (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('plants');
-    // Half an hour on, the editor reads the reference data, while the plants are still trusted.
-    t.mock.timers.tick(30 * 60_000);
-    await click('Edit');
-    await click('Back to catalogue');
-    // Another administrator adds a crop; over an hour after their read, the seed mixtures read
-    // the plants again.
-    data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'melon', name: 'Melon' });
-    t.mock.timers.tick(31 * 60_000);
-    await showCatalogueSection('seed_mixtures');
-    await showCatalogueSection('plants');
-    await click('Edit Melon');
-    assert.doesNotMatch(document.body.textContent, /This entry is no longer available/);
-    assert.equal(document.getElementById('details-name').value, 'Melon');
-  },
-);
+test('a crop the list shows after it read the plants again opens in the editor', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  // Half an hour on, the editor reads the reference data, while the plants are still trusted.
+  t.mock.timers.tick(30 * 60_000);
+  await click('Edit');
+  await click('Back to catalogue');
+  // Another administrator adds a crop; over an hour after their read, the seed mixtures read
+  // the plants again.
+  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'melon', name: 'Melon' });
+  t.mock.timers.tick(31 * 60_000);
+  await showCatalogueSection('seed_mixtures');
+  await showCatalogueSection('plants');
+  await click('Edit Melon');
+  assert.doesNotMatch(document.body.textContent, /This entry is no longer available/);
+  assert.equal(document.getElementById('details-name').value, 'Melon');
+});
 
-test(
-  "the crop editor's companion list keeps a crop's varieties together",
-  { todo: 'red: the varieties are listed by their own name (Stage 6)' },
-  async () => {
-    const data = navigationFixture();
-    // The database reads the varieties by name.
-    data.catalogue.cultivars.splice(1, 0, {
-      ...data.catalogue.cultivars[0],
-      id: 'moneymaker',
-      cropId: 'tomato',
-      name: 'Moneymaker',
-    });
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('plants');
-    await click('Edit Melon');
-    const choices = [...document.getElementById('companion_rules-companion-add').options]
-      .filter((option) => option.value.startsWith('cultivar'))
-      .map((option) => option.textContent);
-    assert.deepEqual(choices, ['Tomato · Moneymaker', 'Watermelon · Crimson Sweet', 'Watermelon · Sugar Baby']);
-  },
-);
+test("the crop editor's companion list keeps a crop's varieties together", async () => {
+  const data = navigationFixture();
+  // The database reads the varieties by name.
+  data.catalogue.cultivars.splice(1, 0, {
+    ...data.catalogue.cultivars[0],
+    id: 'moneymaker',
+    cropId: 'tomato',
+    name: 'Moneymaker',
+  });
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  await click('Edit Melon');
+  const choices = [...document.getElementById('companion_rules-companion-add').options]
+    .filter((option) => option.value.startsWith('cultivar'))
+    .map((option) => option.textContent);
+  assert.deepEqual(choices, ['Tomato · Moneymaker', 'Watermelon · Crimson Sweet', 'Watermelon · Sugar Baby']);
+});
 
 test('a crop removed while its save reloads it leaves on Back without a prompt', async () => {
   const data = fixture();

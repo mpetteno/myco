@@ -22,14 +22,17 @@ export function CropRelationships({ table, editor, edits }: Props) {
       label: display.name('crops', row),
       familyId: row.id === cropId ? family?.id : row.familyId,
     })),
-    ...(catalogue.cultivars ?? []).map((row) => {
-      const parent = catalogue.plants.find((item) => item.id === row.cropId);
-      return {
-        value: targetKey({ kind: 'cultivar', id: row.id }),
-        label: `${parent ? display.field('crops', { id: parent.id }, 'name', parent.name) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', row.name)}`,
-        familyId: row.cropId === cropId ? family?.id : parent?.familyId,
-      };
-    }),
+    // A crop's varieties together: by the label, which starts with the crop's name.
+    ...(catalogue.cultivars ?? [])
+      .map((row) => {
+        const parent = catalogue.plants.find((item) => item.id === row.cropId);
+        return {
+          value: targetKey({ kind: 'cultivar', id: row.id }),
+          label: `${parent ? display.field('crops', { id: parent.id }, 'name', parent.name) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', row.name)}`,
+          familyId: row.cropId === cropId ? family?.id : parent?.familyId,
+        };
+      })
+      .sort((a, b) => a.label.localeCompare(b.label)),
     ...catalogue.families.map((row) => ({
       value: targetKey({ kind: 'family', id: row.id }),
       label: `${display.name('plant_families', row)} · ${t('catalogue.label.family')}`,

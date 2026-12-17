@@ -1,18 +1,17 @@
 /*
- * What a catalogue section reads of one of the catalogue's queries: the data every screen
+ * What a catalogue section shows of one of the catalogue's reads: the data every screen
  * shares, the state of the read and a reload. A read that is made again keeps what is shown.
  * The section's own Refresh or Retry reads the whole catalogue again, the administrator flag
  * with it, and keeps whether that read runs and why it failed, for the Refresh to show.
  * See docs/architecture.md, "Loaded data".
  */
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { reloadCatalogue } from '@/features/catalogue/api/queries';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import type { Query } from '@/shared/types/query';
 
 export type CatalogueSectionLoad<Data> = {
   /** The data as last read; undefined until a read succeeds. */
@@ -27,6 +26,13 @@ export type CatalogueSectionLoad<Data> = {
   readonly refresh: CatalogueRefreshState;
 };
 
+/** What a section needs of a read: a query's, or one made with the plants (`useWithPlants`). */
+export type SectionRead<Data> = {
+  readonly data: Data | undefined;
+  readonly error: Error | null;
+  readonly isFetching: boolean;
+};
+
 /** A read of the whole catalogue that a section asked for. */
 export type CatalogueRefreshState = {
   /** Reads the whole catalogue again; what is shown stays while it reads. */
@@ -37,10 +43,12 @@ export type CatalogueRefreshState = {
   readonly error: string;
 };
 
-/** The data of `query` for a section; `onReset` runs before each reload the section asks for. */
-export function useCatalogueSection<Data>(query: Query<Data>, onReset: () => void): CatalogueSectionLoad<Data> {
+/** The data of `read` for a section; `onReset` runs before each reload the section asks for. */
+export function useCatalogueSection<Data>(
+  { data, error, isFetching }: SectionRead<Data>,
+  onReset: () => void,
+): CatalogueSectionLoad<Data> {
   const { t } = useI18n();
-  const { data, error, isFetching } = useQuery(query);
   const refresh = useCatalogueRefresh(onReset);
   return {
     data,

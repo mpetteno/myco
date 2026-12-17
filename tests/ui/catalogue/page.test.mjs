@@ -360,28 +360,24 @@ test('calendar load failures allow retry; seedbed sowing shows only outside a ga
   assert.match(document.body.textContent, /not specific to your garden/);
 });
 
-test(
-  "the growing calendar's Refresh reads the crops and varieties again",
-  { todo: 'red: the reference data keeps the plants it found in the store (Stage 6)' },
-  async () => {
-    const data = fixture();
-    await open(GrowingCalendar, {}, data);
-    await click('Annual view');
-    // Another administrator adds a variety with a sowing entry of its own.
-    data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
-    const [entry] = data.references.plant_calendar_entries;
-    data.references.plant_calendar_entries.push({ ...entry, id: 'sugar-baby-entry', cultivar_id: 'sugar-baby' });
-    data.references.calendar_windows.push({
-      id: 'sugar-baby-window',
-      calendar_entry_id: 'sugar-baby-entry',
-      start_month: 5,
-      end_month: 7,
-      version: 1,
-    });
-    await click('Refresh calendar');
-    assert.ok(button('Watermelon · Sugar Baby'));
-  },
-);
+test("the growing calendar's Refresh reads the crops and varieties again", async () => {
+  const data = fixture();
+  await open(GrowingCalendar, {}, data);
+  await click('Annual view');
+  // Another administrator adds a variety with a sowing entry of its own.
+  data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
+  const [entry] = data.references.plant_calendar_entries;
+  data.references.plant_calendar_entries.push({ ...entry, id: 'sugar-baby-entry', cultivar_id: 'sugar-baby' });
+  data.references.calendar_windows.push({
+    id: 'sugar-baby-window',
+    calendar_entry_id: 'sugar-baby-entry',
+    start_month: 5,
+    end_month: 7,
+    version: 1,
+  });
+  await click('Refresh calendar');
+  assert.ok(button('Watermelon · Sugar Baby'));
+});
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
   await open(CataloguePage, { onBack: () => {} });

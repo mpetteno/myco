@@ -114,7 +114,7 @@ export type MulchCategoryRow = Revision & {
 
 /**
  * The reference catalogue: its tables, and the plant catalogue whose crops and varieties they
- * describe, read once by its own query (queries.ts). Crops, families and varieties are read there
+ * describe, as its own query holds it (queries.ts). Crops, families and varieties are read there
  * only.
  */
 export type ReferenceData = {
@@ -129,6 +129,9 @@ export type ReferenceData = {
   readonly calendar_windows: readonly CalendarWindow[];
   readonly isAdmin: boolean;
 };
+
+/** The reference tables as read, without the plant catalogue they describe. */
+export type ReferenceTables = Omit<ReferenceData, 'isAdmin' | 'plants'>;
 
 export type Field = {
   readonly key: string;

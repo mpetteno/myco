@@ -1,17 +1,18 @@
 /*
- * Reads the reference data for the crop editor, with the plant catalogue it carries, through the
- * shared query, and builds its draft from the first answer. What the editor works on is that
+ * Reads the reference data for the crop editor, with the plant catalogue the Crops list shows,
+ * and builds its draft from the first answer. What the editor works on is that
  * answer, until a save reads it again: a change elsewhere does not move the draft. A failed read keeps
  * its message until the person tries again; an entry no longer in the data, on the first read or
  * after a save, is reported as missing, which no retry changes.
  */
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { catalogueSaved, referenceKey, referenceQuery } from '@/features/catalogue/api/queries';
+import { catalogueSaved, fetchWithPlants, referenceRead } from '@/features/catalogue/api/queries';
+import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 import type { LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
 import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
@@ -38,7 +39,7 @@ export type CropLoad = {
 export function useCropLoad({ cropId, cultivarId }: CropTarget): CropLoad {
   const { t } = useI18n();
   const client = useQueryClient();
-  const reference = useQuery(referenceQuery);
+  const reference = useWithPlants(referenceRead);
   const [loaded, setLoaded] = useState<LoadedCrop>();
   const [draft, setDraft] = useState<CropDraft>();
   const [missing, setMissing] = useState(false);
@@ -60,8 +61,7 @@ export function useCropLoad({ cropId, cultivarId }: CropTarget): CropLoad {
     retry: () => void reference.refetch(),
     refresh: async () => {
       await catalogueSaved(client);
-      const data = client.getQueryData<ReferenceData>(referenceKey);
-      if (data) adopt(data);
+      adopt(await fetchWithPlants(client, referenceRead));
     },
   };
 }
