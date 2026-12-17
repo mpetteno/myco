@@ -433,8 +433,10 @@ Products, their categories and preparation rates are stored in `products`,
 `product_categories` and `preparation_rates`. A category can carry a
 preparation role (`preparation_kind`): fertilizer, manure, compost or soil
 amendment. Bed preparation uses the category with that role for that kind of
-amendment. The role comes with the catalogue import and is not editable in the
-app. A category's rate and a crop's preparation rates are amounts per square
+amendment; a category without one is never suggested, whatever its name, and a
+mulch counts as organic cover by its role (`compost` or
+`green_manure_cuttings`), not by its name. The role comes with the catalogue
+import and is not editable in the app. A category's rate and a crop's preparation rates are amounts per square
 metre. A product's or category's rate has both an amount and a unit, or
 neither; the database refuses one without the other. Preparation and
 maintenance use catalogue references when proposing activities. See

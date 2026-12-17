@@ -7,6 +7,7 @@
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '@/domain/advice/groundHistory';
+import type { MulchRole } from '@/domain/catalogue/mulchCatalogue';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { AmendmentKind, GroundCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
@@ -27,13 +28,6 @@ import type { Suggestion } from './draftActivityPlan';
 import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './taskWork';
 import type { TaskWork, WorkItem } from './taskWork';
 
-const amendmentKinds: Record<string, AmendmentKind> = {
-  fertilizer: 'fertilizer',
-  manure: 'manure',
-  compost: 'compost',
-  'soil amendment': 'soil_amendment',
-};
-
 /** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
   fertilizer: 100,
@@ -41,6 +35,9 @@ export const amendmentStarterRates: Record<AmendmentKind, number> = {
   compost: 1200,
   soil_amendment: 450,
 };
+
+// The materials that leave organic matter on the ground, known by their role, whatever their names.
+const organicCoverRoles: readonly MulchRole[] = ['compost', 'green_manure_cuttings'];
 
 const advicePrefix = 'bed-amendment-advice:';
 
@@ -77,11 +74,9 @@ type AmendmentHistory = {
 // An estimate is shown to this precision, which hides the noise of the arithmetic.
 const AMOUNT_SIGNIFICANT_DIGITS = 8;
 
-/** A category without a kind is recognised by its English name. */
-export function amendmentKind(category: ProductCategory): AmendmentKind | undefined {
-  const name = category.name.trim().toLowerCase();
-  return category.preparation_kind ?? (Object.hasOwn(amendmentKinds, name) ? amendmentKinds[name] : undefined);
-}
+/** The kind a category is marked with; a category without one is no amendment, whatever its name. */
+export const amendmentKind = (category: ProductCategory): AmendmentKind | undefined =>
+  category.preparation_kind ?? undefined;
 
 export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items.some(isAdvice);
 
@@ -130,13 +125,7 @@ export function amendmentHistory(events: readonly GardenEventSnapshot[], through
   const latest = recorded.at(-1);
   const organicCover = (latest?.document.beds ?? []).flatMap((bed) =>
     (savedMulchPlan(bed)?.areas ?? [])
-      .filter((area) =>
-        area.layers.some(
-          ({ material }) =>
-            material.role === 'green_manure_cuttings' ||
-            ['compost', 'green manure cuttings'].includes(material.name.trim().toLowerCase()),
-        ),
-      )
+      .filter((area) => area.layers.some(({ material }) => material.role && organicCoverRoles.includes(material.role)))
       .map((area) => absoluteFootprint(bed, area)),
   );
   return { crops: groundHistory(recorded, through), organicCover };
