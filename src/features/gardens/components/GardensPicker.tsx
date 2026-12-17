@@ -9,8 +9,8 @@ import { usePageBackAction } from '@/shared/navigation/pageBackContext';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
-import { mutedText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { ListRow } from '@/shared/ui/ListRow';
 import { StatusText } from '@/shared/ui/StatusText';
 
 import { GardenCreateForm } from './GardenCreateForm';
@@ -96,19 +96,13 @@ export function GardensPicker({
       <ul className="space-y-2">
         {gardens.map((garden) => (
           <li key={garden.id}>
-            <button
-              type="button"
+            <ListRow
+              title={garden.name}
+              detail={`${garden.dimensions.widthCm} × ${garden.dimensions.lengthCm} cm · ${t(garden.ownerId === userId ? 'workspace.ownGarden' : 'workspace.sharedGarden')}`}
               disabled={pending}
               aria-pressed={currentId === garden.id}
               onClick={() => void choose(garden.id)}
-              className="min-h-14 w-full cursor-pointer rounded-lg border border-stone-300 p-3 text-left focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 aria-pressed:border-green-600 dark:border-stone-700"
-            >
-              <span className="block font-medium break-words">{garden.name}</span>
-              <span className={`block text-xs ${mutedText}`}>
-                {garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm ·{' '}
-                {garden.ownerId === userId ? t('workspace.ownGarden') : t('workspace.sharedGarden')}
-              </span>
-            </button>
+            />
           </li>
         ))}
       </ul>

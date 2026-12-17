@@ -13,17 +13,15 @@ import { parseSource, readSource, sourceFiles, walk } from '../support/source-tr
 
 const kit = 'src/shared/ui/';
 
-// The files outside the kit that draw a `<button>` of their own.
+// The files outside the kit that draw a `<button>` of their own, and are not named exceptions.
 const rawButtons = [
   'src/features/actual-state/components/AgendaEntry.tsx',
   'src/features/actual-state/components/CalendarAgenda.tsx',
   'src/features/actual-state/components/CalendarPanelActions.tsx',
   'src/features/actual-state/components/RecordedAreaAside.tsx',
-  'src/features/calendar/components/CalendarSyncFilters.tsx',
   'src/features/calendar/components/MonthDay.tsx',
   'src/features/calendar/components/MonthHeader.tsx',
   'src/features/calendar/components/WorkAgenda.tsx',
-  'src/features/catalogue/components/CatalogueNavigation.tsx',
   'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx',
   'src/features/catalogue/plants/components/CalendarEntryEditor.tsx',
   'src/features/catalogue/plants/components/CropCalendarSection.tsx',
@@ -41,8 +39,6 @@ const rawButtons = [
   'src/features/garden-workspace/components/header/WorkspaceViewToggle.tsx',
   'src/features/garden-workspace/components/phone/PhoneActivityList.tsx',
   'src/features/garden-workspace/components/phone/PhoneTabBar.tsx',
-  'src/features/gardens/components/GardensPicker.tsx',
-  'src/features/guide/components/GuideTopicList.tsx',
   'src/features/layout-editor/bed/components/BedPageNotices.tsx',
   'src/features/layout-editor/camera/components/CanvasControl.tsx',
   'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
@@ -52,26 +48,16 @@ const rawButtons = [
   'src/features/planning/components/timing/DateChoice.tsx',
   'src/features/planning/components/work/PositionPoint.tsx',
   'src/features/planning/components/work/TaskWorkFields.tsx',
-  'src/shared/navigation/WorkspaceNav.tsx',
-  'src/shared/theme/ThemeToggle.tsx',
 ];
 
 // The files that keep a `<button>` of their own for good, each with its reason. The check of
-// the buttons leaves them alone.
+// the buttons leaves them alone, and tells one that draws no button any more to leave.
 const ownButtons = {
   'src/shared/navigation/WorkspaceNav.tsx':
     'The menu button: dots or a word by the width, tied to the menu it opens, with a ref the menu returns focus to.',
   'src/shared/theme/ThemeToggle.tsx':
     'The theme chip: a round chip with its own border and fill, drawn before a garden is open.',
 };
-
-// The four screens that move onto the kit's link look and its list row.
-const movingOntoTheKit = [
-  'src/features/calendar/components/CalendarSyncFilters.tsx',
-  'src/features/catalogue/components/CatalogueNavigation.tsx',
-  'src/features/gardens/components/GardensPicker.tsx',
-  'src/features/guide/components/GuideTopicList.tsx',
-];
 
 // The files that draw a `<details>` of their own.
 const rawDisclosures = [
@@ -199,8 +185,11 @@ const setsFlagBack = /\bset[A-Z]\w*\(|\.current = |[pP]ending\w*\(/;
 
 const fieldElements = new Set(['input', 'select', 'textarea']);
 
-/** The files that do by hand what the kit and useSave do, by kind, each file once and in order. */
-export function handMade(paths = sourceFiles(), read = readSource) {
+/**
+ * The files that do by hand what the kit and useSave do, by kind, each file once and in order.
+ * A file named in `exceptions` may draw a button of its own.
+ */
+export function handMade(paths = sourceFiles(), read = readSource, exceptions = ownButtons) {
   const found = { rawButtons: [], rawDisclosures: [], rawStatusLines: [], smallFields: [], handGuards: [] };
   const note = (kind, path) => {
     if (!found[kind].includes(path)) found[kind].push(path);
@@ -223,7 +212,7 @@ export function handMade(paths = sourceFiles(), read = readSource) {
         )?.value;
         return value ? text.slice(value.start, value.end) : '';
       };
-      if (name === 'button' && !path.startsWith(kit)) note('rawButtons', path);
+      if (name === 'button' && !path.startsWith(kit) && !(path in exceptions)) note('rawButtons', path);
       if (name === 'details' && path !== `${kit}Disclosure.tsx`) note('rawDisclosures', path);
       const intrinsic = /^[a-z]/.test(name);
       if (intrinsic && !path.startsWith(kit) && /\b(?:status|alert)\b/.test(written('role')))
@@ -238,11 +227,11 @@ const found = handMade();
 
 const shorter = 'A file that no longer does is deleted from the list.';
 
-test('only the listed files draw a button of their own', () => {
+test('only the listed files and the named exceptions draw a button of their own', () => {
   assert.deepEqual(
     found.rawButtons,
     rawButtons,
-    `A button is the kit's Button or IconButton, which carry the size, the focus ring and the name. ${shorter}`,
+    `A button is the kit's Button (a link is its link look), IconButton or ListRow, which carry the size, the focus ring and the name. ${shorter}`,
   );
 });
 
@@ -365,42 +354,23 @@ test('the checks find a status or alert on any element, and a guard set back in 
   assert.deepEqual(guards, ['src/features/notes/hooks/useNoteDelete.ts']);
 });
 
-test(
-  'only the listed files and the named exceptions draw a button of their own',
-  { todo: 'red: four screens wait for the link look and the list row, and the check knows no exception (Stage 6)' },
-  () => {
-    const left = rawButtons.filter((path) => !movingOntoTheKit.includes(path) && !(path in ownButtons));
-    assert.equal(left.length, 33);
-    assert.deepEqual(handMade(sourceFiles(), readSource, ownButtons).rawButtons, left);
-  },
-);
+test('a named exception keeps its own button, and a file that is not named is still caught', () => {
+  const files = {
+    'src/shared/navigation/WorkspaceNav.tsx': 'export function WorkspaceNav() {\n  return <button />;\n}',
+    'src/shared/navigation/WorkspaceMenu.tsx': 'export function WorkspaceMenu() {\n  return <button />;\n}',
+  };
+  const exceptions = { 'src/shared/navigation/WorkspaceNav.tsx': 'The menu button.' };
+  const { rawButtons: buttons } = handMade(Object.keys(files), (path) => files[path], exceptions);
+  assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceMenu.tsx']);
+});
 
-test(
-  'a named exception keeps its own button, and a file that is not named is still caught',
-  { todo: 'red: the check knows no exception (Stage 6)' },
-  () => {
-    const files = {
-      'src/shared/navigation/WorkspaceNav.tsx': 'export function WorkspaceNav() {\n  return <button />;\n}',
-      'src/shared/navigation/WorkspaceMenu.tsx': 'export function WorkspaceMenu() {\n  return <button />;\n}',
-    };
-    const exceptions = { 'src/shared/navigation/WorkspaceNav.tsx': 'The menu button.' };
-    const { rawButtons: buttons } = handMade(Object.keys(files), (path) => files[path], exceptions);
-    assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceMenu.tsx']);
-  },
-);
-
-test(
-  'every named exception says why, and still draws a button of its own',
-  { todo: 'red: the check knows no exception (Stage 6)' },
-  () => {
-    for (const [path, reason] of Object.entries(ownButtons)) {
-      assert.ok(reason.length > 20, `${path} says why it keeps its own button`);
-      assert.ok(found.rawButtons.includes(path) === false, `${path} is off the list of files to move`);
-      assert.deepEqual(
-        handMade([path]).rawButtons,
-        [path],
-        `${path} no longer draws a button: take it off the exceptions`,
-      );
-    }
-  },
-);
+test('every named exception says why, and still draws a button of its own', () => {
+  for (const [path, reason] of Object.entries(ownButtons)) {
+    assert.ok(reason.length > 20, `${path} says why it keeps its own button`);
+    assert.deepEqual(
+      handMade([path], readSource, {}).rawButtons,
+      [path],
+      `${path} draws no button of its own any more: take it off the exceptions`,
+    );
+  }
+});

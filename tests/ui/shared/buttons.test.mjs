@@ -67,7 +67,7 @@ test('an icon button is named by its label, which is its tooltip too', async () 
   assert.equal(button().getAttribute('aria-label'), 'Back to gardens');
 });
 
-test('a link button says which page is current', { todo: 'red: the button has no link look (Stage 6)' }, async () => {
+test('a link button says which page is current', async () => {
   await render(h(Button, { variant: 'link' }, 'Crops'));
   const classes = () => [...button().classList];
   assert.ok(!classes().includes('undefined'), 'the look is one the button knows');
@@ -88,37 +88,29 @@ test('a link button says which page is current', { todo: 'red: the button has no
   );
 });
 
-test(
-  'a list row is one button named by its title and detail, and says it is pressed',
-  { todo: 'red: the kit has no list row (Stage 6)' },
-  async () => {
-    const ListRow = await kitPart('ListRow');
-    let presses = 0;
-    await render(
-      h(ListRow, { title: 'Kitchen garden', detail: '400 × 300 cm · Your garden', onClick: () => presses++ }),
-    );
-    assert.equal(document.querySelectorAll('button').length, 1);
-    assert.equal(button().type, 'button');
-    assert.deepEqual(
-      [...button().children].map((part) => part.textContent),
-      ['Kitchen garden', '400 × 300 cm · Your garden'],
-    );
-    assert.equal(button().hasAttribute('aria-pressed'), false);
-    button().click();
-    assert.equal(presses, 1);
+test('a list row is one button named by its title and detail, and says it is pressed', async () => {
+  const ListRow = await kitPart('ListRow');
+  let presses = 0;
+  await render(h(ListRow, { title: 'Kitchen garden', detail: '400 × 300 cm · Your garden', onClick: () => presses++ }));
+  assert.equal(document.querySelectorAll('button').length, 1);
+  assert.equal(button().type, 'button');
+  assert.deepEqual(
+    [...button().children].map((part) => part.textContent),
+    ['Kitchen garden', '400 × 300 cm · Your garden'],
+  );
+  assert.equal(button().hasAttribute('aria-pressed'), false);
+  button().click();
+  assert.equal(presses, 1);
 
-    await render(
-      h(ListRow, { title: 'Kitchen garden', 'aria-pressed': true, disabled: true, onClick: () => presses++ }),
-    );
-    assert.equal(button().getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(
-      [...button().children].map((part) => part.textContent),
-      ['Kitchen garden'],
-    );
-    button().click();
-    assert.equal(presses, 1, 'a disabled row cannot be pressed');
-  },
-);
+  await render(h(ListRow, { title: 'Kitchen garden', 'aria-pressed': true, disabled: true, onClick: () => presses++ }));
+  assert.equal(button().getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(
+    [...button().children].map((part) => part.textContent),
+    ['Kitchen garden'],
+  );
+  button().click();
+  assert.equal(presses, 1, 'a disabled row cannot be pressed');
+});
 
 test('a status line is a polite status, and an alert by one prop', async () => {
   const StatusText = await kitPart('StatusText');

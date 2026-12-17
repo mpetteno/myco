@@ -37,9 +37,10 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
       </fieldset>
       <fieldset disabled={locked} className="grid grid-cols-2 gap-x-3">
         <legend className="font-semibold">{t('timeline.type')}</legend>
-        <button
+        <Button
+          variant="link"
           type="button"
-          className="col-span-2 min-h-9 w-fit cursor-pointer underline"
+          className="col-span-2 justify-self-start"
           onClick={() =>
             onFiltersChange((current) => ({
               ...current,
@@ -48,7 +49,7 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
           }
         >
           {t(allTypes ? 'calendarSync.clearTypes' : 'calendarSync.selectTypes')}
-        </button>
+        </Button>
         {activityTypes.map((type) => (
           <CheckboxField
             key={type}

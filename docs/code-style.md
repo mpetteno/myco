@@ -325,10 +325,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   is required, and is the name a screen reader says and the tooltip. A
   button whose action takes time gets `busy` while it runs and a
   `busyLabel` ("Saving…"): the kit's `Button` then cannot be pressed again,
-  shows the label and announces it. A line that says what is happening or
-  what was done is `StatusText`; with `alert` it says what went wrong. It
-  stays in the page while it is empty, so its text is announced when it
-  arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
+  shows the label and announces it. A way to another page or section, and a
+  small action inside a form, is the `Button` with `variant="link"`:
+  underlined text in the colour of the text around it, as wide as its text;
+  with `aria-current="page"` it is the open page, filled and bold. Each look
+  of `Button` is one row of the table at the top of its file. A row of a
+  list that is pressed as a whole is `ListRow`: a `title` and a line of
+  `detail`, with `aria-pressed` on the chosen one. A line that says what is
+  happening or what was done is `StatusText`; with `alert` it says what went
+  wrong. It stays in the page while it is empty, so its text is announced
+  when it arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
 - A question asked before something that cannot be taken back is the kit's
   `ConfirmSheet`: an alert dialog whose title is the question and whose
   content says what the action does. The action comes first and the way
@@ -353,7 +359,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   field whose class list sets 14 px text, and no save guard written by hand,
   which is a `finally`, or a promise's `.finally()`, that sets a pending
   flag back: that is `useSave`. The files that still have one are on five
-  lists that may only get shorter. [`kit.test.mjs`]
+  lists that may only get shorter. Two files keep a button of their own for
+  good, each named in the check with its reason: the menu button
+  (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).
