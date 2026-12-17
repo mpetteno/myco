@@ -114,6 +114,24 @@ test('with no status chosen the feed cannot be saved', async () => {
   assert.equal(button('Save sync settings').disabled, true);
 });
 
+test('Clear activity types unticks every type, and Select all activity types ticks them again', async () => {
+  const data = await open({ calendarSubscription: feed() });
+  const types = () =>
+    [...button('Save sync settings').form.querySelectorAll('fieldset')[1].querySelectorAll('input')].map(
+      (item) => item.checked,
+    );
+  assert.equal(types().length, everyType.length);
+  assert.ok(types().every(Boolean));
+  await click(button('Clear activity types'));
+  assert.ok(!types().some(Boolean));
+  // With no type the feed cannot be saved, and the press itself sent nothing.
+  assert.equal(button('Save sync settings').disabled, true);
+  await click(button('Select all activity types'));
+  assert.ok(types().every(Boolean));
+  assert.equal(button('Clear activity types').type, 'button');
+  assert.deepEqual(changes(data), []);
+});
+
 test('Reset link sends nothing until it is confirmed', async () => {
   const data = await open({ calendarSubscription: feed() });
   await click(button('Reset link'));
