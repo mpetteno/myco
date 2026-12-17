@@ -4,8 +4,10 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 // The title of each form. A delete is asked in a dialog over the list.
 const formTitles = {
@@ -26,19 +28,19 @@ type Props = {
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
 export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChooseGardens }: Props) {
   const { t } = useI18n();
-  const { direct, pending, screenOpen, goBack } = notes;
+  const { direct, pending, screenOpen, goBack, heading } = notes;
   const kind = notes.screen?.kind;
   const form = kind === 'delete' ? undefined : kind;
 
   return (
     <PageHeader
-      title={t(form ? formTitles[form] : 'notes.title')}
-      subtitle={subtitle}
-      back={{
-        label: form && !direct ? t('notes.backToNotes') : (backLabel ?? t('editor.backGarden')),
-        onClick: form ? goBack : onClose,
-        disabled: pending,
-      }}
+      back={
+        <BackButton
+          label={form && !direct ? t('notes.backToNotes') : (backLabel ?? t('editor.backGarden'))}
+          onClick={form ? goBack : onClose}
+          disabled={pending}
+        />
+      }
       actions={
         phone ? (
           <>
@@ -58,7 +60,8 @@ export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChoo
           )
         )
       }
-      heading={{ ref: notes.heading }}
-    />
+    >
+      <PageTitle ref={heading} title={t(form ? formTitles[form] : 'notes.title')} subtitle={subtitle} />
+    </PageHeader>
   );
 }

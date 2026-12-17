@@ -17,15 +17,13 @@ afterEach(() => {
   window.matchMedia = nativeMatchMedia;
 });
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
 // A window as wide as a computer's, or as narrow as a phone's.
 function showOn(screen) {
   const matches = (query) => (screen === 'phone') === query.includes('max-width: 639px');
   window.matchMedia = (query) => ({ matches: matches(query), addEventListener() {}, removeEventListener() {} });
 }
 
-// The parts, each built from its own file: the title part does not exist before this stage.
+// The parts, each built from its own file.
 async function parts() {
   const external = ['react', 'react-dom', 'react/jsx-runtime'];
   const [{ PageHeader }, { PageTitle }, { BackButton }] = await Promise.all([
@@ -38,7 +36,7 @@ async function parts() {
 
 const header = () => document.querySelector('[data-page-header]');
 
-test('a page title is the heading, with its line under it on a wide screen only', red('no title part'), async () => {
+test('a page title is the heading, with its line under it on a wide screen only', async () => {
   const { PageHeader, PageTitle } = await parts();
   const title = h(PageTitle, { title: 'Calendar', subtitle: 'Kitchen garden', status: 'Saved' });
 
@@ -54,7 +52,7 @@ test('a page title is the heading, with its line under it on a wide screen only'
   assert.equal(header().textContent, 'Calendar', 'a phone shows the title alone');
 });
 
-test('a page title can be a second heading with an id, for a page inside a dialog', red('no title part'), async () => {
+test('a page title can be a second heading with an id, for a page inside a dialog', async () => {
   const { PageHeader, PageTitle } = await parts();
   showOn('phone');
   await render(h(PageHeader, null, h(PageTitle, { title: 'Account', as: 'h2', id: 'sheet-title' })));
@@ -63,7 +61,7 @@ test('a page title can be a second heading with an id, for a page inside a dialo
   assert.equal(header().querySelector('h2').tabIndex, -1, 'the title can take the focus');
 });
 
-test('a header draws the Back it is given, and keeps its place without one', red('no title part'), async () => {
+test('a header draws the Back it is given, and keeps its place without one', async () => {
   const { PageHeader, PageTitle, BackButton } = await parts();
   const pressed = [];
   const title = h(PageTitle, { title: 'Notes' });
@@ -85,7 +83,7 @@ test('a header draws the Back it is given, and keeps its place without one', red
   assert.deepEqual(pressed, ['wide', 'phone']);
 });
 
-test('a control sits right after the title, and the actions after both', red('no title part'), async () => {
+test('a control sits right after the title, and the actions after both', async () => {
   const { PageHeader, PageTitle } = await parts();
   for (const screen of ['wide', 'phone']) {
     showOn(screen);

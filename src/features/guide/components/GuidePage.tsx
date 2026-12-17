@@ -6,8 +6,10 @@ import { italianGuide } from '@/features/guide/utils/guideContent.it';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { GuideIndex } from './GuideIndex';
@@ -67,12 +69,9 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
       <EditorScreen
         toolbar={null}
         header={
-          <PageHeader
-            title={t('language.helpTitle')}
-            back={{ label: t('guide.back'), onClick: onBack }}
-            actions={<ThemeToggle />}
-            heading={{ ref: title }}
-          />
+          <PageHeader back={<BackButton label={t('guide.back')} onClick={onBack} />} actions={<ThemeToggle />}>
+            <PageTitle ref={title} title={t('language.helpTitle')} />
+          </PageHeader>
         }
       >
         {content}

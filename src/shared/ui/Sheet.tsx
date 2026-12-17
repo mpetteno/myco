@@ -15,7 +15,9 @@ import type { SheetPanel } from '@/shared/navigation/SheetMenuScope';
 import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
+import { BackButton } from './BackButton';
 import { PageHeader } from './PageHeader';
+import { PageTitle } from './PageTitle';
 import { SheetHeader } from './SheetHeader';
 import { UndoToast } from './UndoToast';
 
@@ -97,6 +99,12 @@ export function Sheet({
   useEffect(() => {
     if (!screenShown) closeWithScreen();
   }, [screenShown]);
+  // A sheet shown as a page closes with Back, unless a detail inside it has taken Back over.
+  const pageBack = back ?? {
+    label: phoneOptions.backLabel ?? t('editor.close'),
+    onClick: close,
+    disabled: !dismissible,
+  };
   const viewportStyle: CSSProperties = {
     '--sheet-height': `${viewport.heightPx}px`,
     '--sheet-top': `${viewport.topPx}px`,
@@ -141,22 +149,16 @@ export function Sheet({
           >
             {full ? (
               <PageHeader
-                title={title}
-                heading={{ as: 'h2', id: titleId, ref: heading }}
-                back={
-                  back ?? {
-                    label: phoneOptions.backLabel ?? t('editor.close'),
-                    onClick: close,
-                    disabled: !dismissible,
-                  }
-                }
+                back={<BackButton {...pageBack} />}
                 actions={
                   <>
                     <ThemeToggle />
                     {renderMenu?.({ currentPanel: phoneOptions.currentPanel, disabled: !scope?.canLeave })}
                   </>
                 }
-              />
+              >
+                <PageTitle as="h2" id={titleId} ref={heading} title={title} />
+              </PageHeader>
             ) : (
               <SheetHeader
                 title={title}
