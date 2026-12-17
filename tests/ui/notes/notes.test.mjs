@@ -22,6 +22,7 @@ import {
   submit,
   switchView,
   visible,
+  travel,
 } from '../../support/ui/workspace.mjs';
 
 test('garden Notes uses one form for garden, bed, area and compost-bin entries', async () => {
@@ -356,10 +357,29 @@ test('Back to notes from a half-written note asks with the leave prompt, and Sta
   assert.equal(f().noteWrites?.length ?? 0, 0);
 });
 
+test(
+  "on a phone, the browser's Back from a half-written note asks first, and Stay keeps the note",
+  { todo: 'red: the phone notes use the navigation module (Stage 5)' },
+  async (t) => {
+    t.after(emulatePhone());
+    await open();
+    await click('Add note');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
+    const address = window.location.pathname;
+    await travel(() => window.history.back());
+    await travel();
+    assert.ok(button('Discard and leave'), 'the leave prompt shows');
+    await click('Stay');
+    assert.equal(currentForm().querySelector('textarea').value, 'Aphids on the beans');
+    assert.equal(window.location.pathname, address);
+  },
+);
+
 test('on a phone, a note history entry left over from before a reload does not keep a new note open', async (t) => {
   t.after(emulatePhone());
-  // What a reload with a phone note open leaves: the current entry still carries the note's mark.
-  window.history.pushState({ mycoNote: 1 }, '');
+  // What a reload with a phone note open leaves: the note's entry, with no note open on it.
+  window.history.pushState({ mycoIndex: 1 }, '');
   await open();
   await click('Add note');
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
