@@ -4,12 +4,11 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** Who hears the panel: the garden it saves to, how it closes, and who follows its pending flag. */
@@ -23,17 +22,21 @@ export type SettingsSaveScope = {
 export type SettingsSave = {
   readonly pending: boolean;
   readonly error: string;
-  readonly setError: Dispatch<SetStateAction<string>>;
+  readonly clearError: () => void;
+  /** For Delete garden and Leave garden, which run in their own dialog and say here when they start and end. */
   readonly changePending: (value: boolean) => void;
-  readonly save: (action: () => Promise<SavedGarden>) => Promise<void>;
+  /** Saves, then closes the panel. Answers whether it saved, as a form's leave prompt asks. */
+  readonly save: (action: () => Promise<SavedGarden>) => Promise<boolean>;
   /** Closes the panel unless it has already gone, as after a garden is deleted. */
   readonly closeIfOpen: () => void;
 };
 
 export function useSettingsSave({ settings, onClose, onPendingChange }: SettingsSaveScope): SettingsSave {
   const { t } = useI18n();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const [answering, setAnswering] = useState(false);
+  const saving = useSave<() => Promise<SavedGarden>, void>({
+    save: async (action) => settings?.onSaved(await action()),
+  });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -43,28 +46,31 @@ export function useSettingsSave({ settings, onClose, onPendingChange }: Settings
   }, []);
 
   function changePending(value: boolean) {
-    setPending(value);
+    setAnswering(value);
     onPendingChange?.(value);
-  }
-
-  async function save(action: () => Promise<SavedGarden>) {
-    if (pending) return;
-    changePending(true);
-    setError('');
-    try {
-      settings?.onSaved(await action());
-      if (mounted.current) onClose();
-    } catch (problem) {
-      const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
-    } finally {
-      changePending(false);
-    }
   }
 
   function closeIfOpen() {
     if (mounted.current) onClose();
   }
 
-  return { pending, error, setError, changePending, save, closeIfOpen };
+  async function save(action: () => Promise<SavedGarden>): Promise<boolean> {
+    onPendingChange?.(true);
+    const outcome = await saving.run(action);
+    // The save that is running says when it ends.
+    if (outcome.status === 'busy') return false;
+    onPendingChange?.(false);
+    if (outcome.status === 'failed') return false;
+    closeIfOpen();
+    return true;
+  }
+
+  return {
+    pending: saving.pending || answering,
+    error: saving.failure ? errorText(saving.failure, t) : '',
+    clearError: saving.clear,
+    changePending,
+    save,
+    closeIfOpen,
+  };
 }

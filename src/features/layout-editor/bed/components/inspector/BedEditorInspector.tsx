@@ -4,7 +4,7 @@ import { AdviceTabs } from '@/features/advice/components/AdviceTabs';
 import { BedSuggestions } from '@/features/advice/components/BedSuggestions';
 import { UpcomingWork } from '@/features/advice/components/UpcomingWork';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedAdvicePlanning } from '@/features/layout-editor/bed/types/bedPage';
@@ -19,7 +19,6 @@ import { BedAreaScopeField } from './BedAreaScopeField';
 import type { BedEditorTool } from './BedEditorToolbar';
 import { BedForm } from './BedForm';
 import { BedInspectorPanel } from './BedInspectorPanel';
-import { BedPlantingSettings } from './BedPlantingSettings';
 import { BedRecap } from './BedRecap';
 
 type BedEditorInspectorProps = {
@@ -101,7 +100,6 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
             {planning && adviceView === 'upcoming' ? (
               <UpcomingWork
                 {...planning}
-                userId={editor.userId}
                 revision={historyRevision ?? ''}
                 scope={{ bedId: bed.id, areaId: selected?.id }}
               />
@@ -122,7 +120,6 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
                 onSave={onPosition}
               />
             )}
-            <BedPlantingSettings editor={editor} />
             <Hint>{historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</Hint>
             {!historyDraft && (
               <>

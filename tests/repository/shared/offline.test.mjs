@@ -1,0 +1,261 @@
+/*
+ * Every repository throws only the app's error. One row per function a repository exports: the
+ * function is called while no answer comes from the backend, and it must fail with a DataError
+ * of kind `offline`, after asking once. A function that asks nothing says so in its row. A new
+ * repository, or a new exported function without a row, fails the first two tests.
+ * See docs/architecture.md, "Backend boundary".
+ */
+
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { after, test } from 'node:test';
+
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase, fixtureUser } from '../../support/supabase-client.mjs';
+
+const root = new URL('../../../', import.meta.url).pathname;
+const repositories = await loadModule('tests/repository/shared/repositories-modules.ts', 'offline');
+after(cleanupModules);
+
+// A function that asks the backend nothing itself: it reads a row, builds a value, or is a hook.
+const asksNothing = 'asks nothing';
+
+const location = { displayName: 'Milano, Lombardia, Italia', city: 'Milano', countryCode: 'IT', regionCode: 'IT-25' };
+const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [], location };
+const garden = { id: 'garden-a', version: 1 };
+const details = { date: '2026-05-02', title: 'Work', notes: '' };
+const task = { id: 'task-a', gardenId: 'garden-a', version: 1, activityType: 'care' };
+const taskDetails = { plannedDate: '2026-05-02', title: 'Water', notes: '' };
+const source = { garden: { id: 'garden-a' }, draftId: 'draft-a', version: 1 };
+const reviewed = { source, review: { baseId: 'record-a', baseVersion: 1 } };
+const draft = { id: 'draft-a', gardenId: 'garden-a', version: 1 };
+const layout = { id: 'record-a', gardenId: 'garden-a', eventVersion: 1 };
+const entry = { id: 'entry-a', version: 1 };
+const family = { name: 'Alliums', notes: '', plantSpacingCm: 10, rowSpacingCm: 20 };
+const note = { id: 'note-a', version: 1, target: { kind: 'garden' }, date: '2026-05-02', body: 'Seen', category: null };
+const photo = () => new File(['photo'], 'photo.jpg', { type: 'image/jpeg' });
+
+const rows = {
+  authRepository: {
+    'supabaseAuth.signIn': (m) => m.supabaseAuth.signIn('gardener@example.test', 'Fixture-password!'),
+    'supabaseAuth.signUp': (m) => m.supabaseAuth.signUp('gardener@example.test', 'Fixture-password!', 'http://x/'),
+    'supabaseAuth.signOut': { signedIn: true, call: (m) => m.supabaseAuth.signOut() },
+    // Reports through its callback: tests/repository/account/auth-session.test.mjs.
+    'supabaseAuth.observeSession': asksNothing,
+    'supabaseAuth.updateLanguage': { signedIn: true, call: (m) => m.supabaseAuth.updateLanguage(fixtureUser.id, 'it') },
+    'supabaseAuth.changePassword': { signedIn: true, call: (m) => m.supabaseAuth.changePassword('Fixture-password!') },
+    toAppUser: asksNothing,
+  },
+  calendarSyncRepository: {
+    subscriptionRequest: (m) => m.subscriptionRequest('garden-a', 'load'),
+    calendarFeedUrl: asksNothing,
+  },
+  catalogueRemovalRepository: {
+    removeCatalogueEntry: (m) => m.removeCatalogueEntry('crop', entry),
+  },
+  catalogueRepository: {
+    isCatalogueAdmin: (m) => m.isCatalogueAdmin(),
+    loadCatalogue: (m) => m.loadCatalogue(),
+    saveFamily: (m) => m.saveFamily(family),
+    savePlant: (m) => m.savePlant({ ...family, familyId: 'family-a', borderDistanceCm: 10 }),
+  },
+  translationRepository: {
+    loadTranslations: (m) => m.loadTranslations(),
+    saveEntryTranslations: (m) =>
+      m.saveEntryTranslations({ entity: 'crop', entry_id: 'crop-a', source_version: 1 }, [
+        { locale: 'it', fields: { name: 'Porro' } },
+      ]),
+  },
+  mulchCatalogueRepository: {
+    removeMulchType: (m) => m.removeMulchType({ ...entry, name: 'Straw', notes: '', categoryId: 'category-a' }),
+    loadMulchCatalogue: (m) => m.loadMulchCatalogue(),
+    saveMulchType: (m) => m.saveMulchType({ name: 'Straw', notes: '', categoryId: 'category-a' }),
+  },
+  cataloguePhotoRepository: {
+    stageCataloguePhoto: (m) => m.stageCataloguePhoto('photo-a', photo()),
+  },
+  cropEditorRepository: {
+    saveCropEditor: (m) =>
+      m.saveCropEditor(
+        { cropId: 'crop-a', version: 1, cropVersion: 1 },
+        { draft: { details: {}, rows: [] }, initial: { details: {}, rows: [] } },
+      ),
+  },
+  groundRepository: {
+    loadGroundCatalogue: (m) => m.loadGroundCatalogue(),
+    saveGroundCatalogue: (m) => m.saveGroundCatalogue('products', { name: 'Pine biochar' }, entry),
+  },
+  referenceRepository: {
+    removeCultivar: (m) => m.removeCultivar(entry),
+    loadReferenceData: (m) => m.loadReferenceData(),
+    saveReference: (m) => m.saveReference('plant_cultivars', { name: 'Musselburgh' }, entry),
+  },
+  seedMixtureRepository: {
+    loadSeedMixtures: (m) => m.loadSeedMixtures(),
+    saveSeedMixture: (m) =>
+      m.saveSeedMixture({ name: 'Green manure', notes: '', components: [{ cropId: 'crop-a', percentage: 100 }] }),
+  },
+  catalogueTransferRepository: {
+    exportCatalogue: (m) => m.exportCatalogue(),
+    catalogueImportEnabled: (m) => m.catalogueImportEnabled(),
+    importCatalogue: (m) => m.importCatalogue({ format: 'myco-catalogue', formatVersion: 3, tables: {} }),
+  },
+  composterRepository: {
+    saveActualComposters: (m) =>
+      m.saveActualComposters({ gardenId: 'garden-a', gardenVersion: 1, layout: null }, 'record-b', details, []),
+    loadFillReadings: (m) => m.loadFillReadings('garden-a', 'bin-a', '2026-05-01'),
+    recordFillReading: (m) =>
+      m.recordFillReading(
+        { gardenId: 'garden-a', binId: 'bin-a', layout: { id: 'record-a', version: 1 } },
+        { expected: null, requestId: 'request-a', percent: 40, day: '2026-05-01' },
+      ),
+  },
+  gardenRepository: {
+    listGardens: (m) => m.listGardens(),
+    loadGarden: (m) => m.loadGarden('garden-a'),
+    createGarden: (m) => m.createGarden('owner-a', document, 'garden-a'),
+    saveGardenLocation: (m) => m.saveGardenLocation(garden, location),
+    deleteGarden: (m) => m.deleteGarden(garden),
+    saveGardenName: (m) => m.saveGardenName(garden, 'Plot'),
+  },
+  sharingRepository: {
+    listGardenMembers: (m) => m.listGardenMembers('garden-a'),
+    shareGarden: (m) => m.shareGarden('garden-a', 'friend@example.test'),
+    unshareGarden: (m) => m.unshareGarden('garden-a', 'user-b'),
+    leaveGarden: (m) => m.leaveGarden('garden-a'),
+  },
+  noteRepository: {
+    downloadNoteImage: (m) => m.downloadNoteImage('garden-a/photo-a'),
+    listNotes: (m) => m.listNotes('garden-a', {}),
+    stageNoteImage: (m) => m.stageNoteImage('garden-a', 'photo-a', photo()),
+    saveNote: (m) => m.saveNote('garden-a', note, null, 'request-a'),
+    deleteNote: (m) => m.deleteNote('garden-a', note),
+  },
+  activityRepository: {
+    loadActivity: (m) => m.loadActivity('task-a'),
+    loadGardensWork: (m) => m.loadGardensWork(['garden-a']),
+    reviseActivity: (m) => m.reviseActivity(task, taskDetails, 'request-a'),
+    cancelActivity: (m) => m.cancelActivity(task, taskDetails, 'request-a'),
+    reviseTransplantBatch: (m) => m.reviseTransplantBatch(task, { positions: [] }, '2026-05-02', 'request-a'),
+    completeActivity: (m) => m.completeActivity(task, details, 'request-a'),
+    reviewDraftActivities: (m) => m.reviewDraftActivities(source),
+    scheduleDraftActivities: (m) => m.scheduleDraftActivities(reviewed, [], 'request-a'),
+    recordDraftActivity: (m) => m.recordDraftActivity(reviewed, { row: {}, details }, 'request-a'),
+    unplanDraftActivity: (m) => m.unplanDraftActivity(source, task),
+  },
+  draftRepository: {
+    listDrafts: (m) => m.listDrafts('garden-a'),
+    loadDraft: (m) => m.loadDraft('draft-a'),
+    saveDraft: (m) => m.saveDraft('garden-a', { id: 'draft-a', title: 'Plan', document }, 'request-a'),
+    removeDraft: (m) => m.removeDraft(draft),
+    setDraftClosed: (m) => m.setDraftClosed(draft, true),
+    loadDraftActivities: (m) => m.loadDraftActivities('draft-a'),
+    saveDraftActivities: (m) => m.saveDraftActivities(draft, undefined, [], 'request-a'),
+  },
+  recordCorrectionRepository: {
+    saveRecord: (m) =>
+      m.saveRecord('garden-a', { kind: 'layout' }, { eventId: 'record-b', document, details }, 'request-a'),
+    deleteRecord: (m) => m.deleteRecord('garden-a', 'record-a', 1, 'request-a'),
+  },
+  recordRepository: {
+    recordFromRow: asksNothing,
+    recordWithSceneFromRow: asksNothing,
+    loadRecord: (m) => m.loadRecord('garden-a', 'record-a'),
+    loadRecords: (m) => m.loadRecords('garden-a'),
+  },
+  recordingRepository: {
+    recordPlantOutcome: (m) =>
+      m.recordPlantOutcome(
+        layout,
+        {
+          bedId: 'bed-a',
+          title: 'Picked',
+          outcome: { areaId: 'area-a', kind: 'picked', occurredOn: '2026-05-02', groups: [], notes: '' },
+        },
+        'request-a',
+      ),
+    recordDraft: (m) => m.recordDraft(source, details, { bedId: '', recordId: 'record-b', requestId: 'request-a' }),
+  },
+  taskRepository: {
+    activityFromRow: asksNothing,
+    loadWork: (m) => m.loadWork(['garden-a']),
+  },
+  recordedSeedbedRepository: {
+    loadRecordedSeedbed: (m) => m.loadRecordedSeedbed('garden-a'),
+    recordSeedbedAdjustment: (m) =>
+      m.recordSeedbedAdjustment('garden-a', 'request-a', {
+        kind: 'seedbed_loss',
+        date: '2026-05-02',
+        cropKey: 'leek',
+        count: 1,
+        title: 'Loss',
+        notes: '',
+      }),
+  },
+  photoRepository: {
+    uploadStagedPhoto: (m) => m.uploadStagedPhoto('garden-a/photo-a', photo(), async () => false),
+    downloadPhoto: (m) => m.downloadPhoto('garden-a/photo-a'),
+  },
+};
+
+// The functions a repository exports; those of an object such as supabaseAuth are named with it.
+function exportedFunctions(module) {
+  return Object.entries(module).flatMap(([name, value]) => {
+    if (typeof value === 'function') return [name];
+    if (!value || typeof value !== 'object') return [];
+    return Object.keys(value)
+      .filter((key) => typeof value[key] === 'function')
+      .map((key) => `${name}.${key}`);
+  });
+}
+
+function repositoryFiles(directory = join(root, 'src')) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((item) => {
+    if (item.isDirectory()) return repositoryFiles(join(directory, item.name));
+    return item.name.endsWith('Repository.ts') ? [basename(item.name, '.ts')] : [];
+  });
+}
+
+test('every repository of src is in this table', () => {
+  assert.deepEqual(Object.keys(repositories).sort(), repositoryFiles().sort(), 'repositories-modules.ts');
+  assert.deepEqual(Object.keys(rows).sort(), repositoryFiles().sort(), 'the rows of this file');
+});
+
+test('every function a repository exports has a row', () => {
+  for (const [name, module] of Object.entries(repositories))
+    assert.deepEqual(Object.keys(rows[name] ?? {}).sort(), exportedFunctions(module).sort(), name);
+});
+
+// Calls one function while no answer comes, and returns what is wrong with how it failed.
+async function problemOf(module, row) {
+  const { call, signedIn = false } = typeof row === 'function' ? { call: row } : row;
+  const { requests } = fakeSupabase(
+    () => {
+      throw new TypeError('Failed to fetch');
+    },
+    { signedIn },
+  );
+  let failure;
+  try {
+    await call(module);
+    return 'it did not fail';
+  } catch (error) {
+    failure = error;
+  }
+  if (failure?.name !== 'DataError') return `it threw ${failure?.name ?? typeof failure}: ${failure?.message}`;
+  if (failure.kind !== 'offline') return `its error is ${failure.kind}: ${failure.message}`;
+  return requests.length ? null : 'it asked nothing';
+}
+
+for (const [name, functions] of Object.entries(rows)) {
+  test(`${name}: a request that gets no answer fails as offline`, async () => {
+    const problems = [];
+    for (const [title, row] of Object.entries(functions)) {
+      if (row === asksNothing) continue;
+      const problem = await problemOf(repositories[name], row);
+      if (problem) problems.push(`${title}: ${problem}`);
+    }
+    assert.deepEqual(problems, []);
+  });
+}

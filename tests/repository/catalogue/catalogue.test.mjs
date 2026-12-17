@@ -30,7 +30,7 @@ const ruleRow = {
 
 const details = { name: ' Family A ', notes: '', plantSpacingCm: 30, rowSpacingCm: 40, borderDistanceCm: 25 };
 
-test('loads the app-wide catalogue and checks only the current user’s administrator membership', async () => {
+test('loads the app-wide catalogue; the administrator read asks for the rows the database shows the caller', async () => {
   const tables = {
     plant_families: [familyRow],
     crops: [plantRow],
@@ -38,18 +38,19 @@ test('loads the app-wide catalogue and checks only the current user’s administ
     catalogue_administrators: [{ user_id: 'admin-a' }],
   };
   const { requests } = fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
-  const data = await repository.loadCatalogue('admin-a');
-  assert.equal(data.isAdmin, true);
+  const data = await repository.loadCatalogue();
+  assert.equal('isAdmin' in data, false, 'the flag is its own read');
+  assert.ok(!requests.some((item) => item.url.pathname.endsWith('catalogue_administrators')));
   assert.equal(data.plants[0].familyId, familyRow.id);
   assert.equal(data.plants[0].plantSpacingCm, null);
   assert.equal(data.plants[0].borderDistanceCm, 25);
   assert.deepEqual(data.rules[0].first, { kind: 'family', id: familyRow.id });
-  assert.equal(
-    requests.find((item) => item.url.pathname.endsWith('catalogue_administrators')).url.searchParams.get('user_id'),
-    'eq.admin-a',
-  );
+  // The table's row rule shows a person only their own row, so the read names nobody.
+  assert.equal(await repository.isCatalogueAdmin(), true);
+  const asked = requests.find((item) => item.url.pathname.endsWith('catalogue_administrators'));
+  assert.equal(asked.url.searchParams.get('user_id'), null);
   tables.catalogue_administrators = [];
-  assert.equal((await repository.loadCatalogue('reader-a')).isAdmin, false);
+  assert.equal(await repository.isCatalogueAdmin(), false);
 });
 
 test('writes trimmed family and plant details and protects updates with the loaded version', async () => {
@@ -89,7 +90,7 @@ test('validates before writes and reports permission, duplicate and stale-entry 
   fakeSupabase(() => ({ data: [] }));
   await assert.rejects(
     repository.saveFamily(details, { id: familyRow.id, version: 1 }),
-    /changed or your administrator access/,
+    /This entry changed or you can no longer edit it/,
   );
 });
 
@@ -109,7 +110,7 @@ test('the catalogue reads every row of a list past the 1,000 rows of one answer'
       })),
     }),
   );
-  const data = await repository.loadCatalogue('reader-a');
+  const data = await repository.loadCatalogue();
   assert.equal(data.rules.length, 1001);
   assert.equal(data.cultivars.length, 1001);
 });

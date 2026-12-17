@@ -7,7 +7,7 @@ import { rowActivity } from '@/domain/activities/plannerRows';
 import { transplantReadiness } from '@/domain/activities/transplantReadiness';
 import { formatPlanningRange, isRecommendedDay } from '@/domain/advice/activityTiming';
 import { parseDay } from '@/domain/records/gardenHistory';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { ActivityDateAdvice } from '@/features/planning/components/timing/ActivityDateAdvice';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';

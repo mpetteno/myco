@@ -15,7 +15,7 @@ import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/actual-state/planner-rows-modules.ts', 'planner-rows', {
-  plugins: [standInPlugin(['draftRepository', 'timelineRepository'])],
+  plugins: [standInPlugin(['draftRepository', 'recordingRepository'])],
 });
 
 after(cleanupModules);
@@ -48,15 +48,18 @@ const row = {
 const source = { draftId: 'draft', version: 2, title: 'Spring', garden };
 const details = { date: '2026-11-24', title: 'Spring', notes: '' };
 
-const refusedWith = (key) => (error) => error.translationKey === key;
+const refusedWith = (key) => (error) => error.messageKey === key;
 
 test('a planner save for a draft that is gone, closed, changed or recorded is refused as the database refuses it', async () => {
   globalThis.__fixture = workspaceFixture({ drafts: [{ ...draft }], draftActivities: {} });
   await assert.rejects(
     m.saveDraftActivities({ ...draft, id: 'gone' }, undefined, [row]),
-    refusedWith('timeline.denied'),
+    refusedWith('error.accessRemoved'),
   );
-  await assert.rejects(m.saveDraftActivities({ ...draft, version: 1 }, undefined, [row]), (error) => error.conflict);
+  await assert.rejects(
+    m.saveDraftActivities({ ...draft, version: 1 }, undefined, [row]),
+    (error) => error.kind === 'conflict',
+  );
   globalThis.__fixture.drafts[0].closedAt = '2026-11-24T12:00:00Z';
   await assert.rejects(m.saveDraftActivities(draft, undefined, [row]), refusedWith('workspace.draftReopenRequired'));
   globalThis.__fixture.drafts[0].closedAt = undefined;

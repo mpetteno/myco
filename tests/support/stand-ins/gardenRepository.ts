@@ -5,17 +5,12 @@
  */
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { gardenDeleteTexts, gardenTexts } from '@/features/gardens/api/gardenErrors';
 import type * as Real from '@/features/gardens/api/gardenRepository';
-import { gardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import { errorCodes } from '@/shared/supabase/errorCodes';
+import { dataError, toDataError } from '@/shared/errors/dataError';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
-
-// The refusals of a delete the real repository names, as it names them.
-const deleteRefusals = {
-  [errorCodes.rowChanged]: 'editor.deleteConflict',
-  [errorCodes.notAllowed]: 'editor.deleteOwner',
-} as const;
 
 export const listGardens: typeof Real.listGardens = async () => {
   const data = fixture();
@@ -25,7 +20,7 @@ export const listGardens: typeof Real.listGardens = async () => {
 
 export const loadGarden: typeof Real.loadGarden = async (id) => {
   const data = fixture();
-  if (id === data.deniedGardenId) throw gardenStorageError(refusal('42501'));
+  if (id === data.deniedGardenId) throw toDataError(refusal('42501'), gardenTexts);
   if (data.currentGarden) return clone(data.currentGarden);
   if (data.historyDocument)
     return clone({
@@ -36,7 +31,7 @@ export const loadGarden: typeof Real.loadGarden = async (id) => {
       updatedAt: '2026-11-16T12:00:00Z',
     });
   const found = data.gardens?.find((garden) => garden.id === id);
-  if (!found) throw storageError('editor.gardenGone');
+  if (!found) throw dataError('editor.gardenGone', { kind: 'gone' });
   return clone(found as SavedGarden);
 };
 
@@ -47,7 +42,7 @@ export const createGarden: typeof Real.createGarden = async () => {
 export const deleteGarden: typeof Real.deleteGarden = async (garden) => {
   const data = fixture();
   logTo('gardenDeletions', garden);
-  await passGate(data.gardenDelete, (problem) => storageErrorForCode(problem, deleteRefusals) ?? problem);
+  await passGate(data.gardenDelete, wordedBy(gardenDeleteTexts));
   data.gardens = data.gardens?.filter((item) => item.id !== garden.id);
 };
 

@@ -2,7 +2,8 @@ import { useId, useRef, useState } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { subduedText, paleErrorText } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { PhotoCamera } from './PhotoCamera';
 import { PhotoPreview } from './PhotoPreview';
@@ -96,13 +97,15 @@ export function PhotoField({
       ) : (
         <>
           <PhotoPreview path={savedPath} file={file} download={download} />
-          <p
-            id={help}
-            role={invalid ? 'alert' : undefined}
-            className={invalid ? paleErrorText : `text-sm ${subduedText}`}
-          >
-            {t('notes.imageHelp')}
-          </p>
+          {invalid ? (
+            <StatusText alert id={help}>
+              {t('notes.imageHelp')}
+            </StatusText>
+          ) : (
+            <Hint size="sm" id={help}>
+              {t('notes.imageHelp')}
+            </Hint>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
               type="button"

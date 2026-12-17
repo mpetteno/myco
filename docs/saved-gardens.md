@@ -6,9 +6,14 @@ After signing in, create a garden with a name, width and length in centimetres.
 Choose a supported region for regional guidance. An optional city gives the
 location a display label. The new garden starts without beds. Use the garden picker to create or open
 another garden, and **Garden settings** to manage the current garden's name,
-location, sharing or deletion. Duplicate names are allowed. The current tab
-remembers the last opened garden and view. When no accessible garden is
-remembered, the app opens the most recently updated accessible garden.
+location, sharing or deletion. Duplicate names are allowed. The open garden is
+in the browser's address (`/g/<garden>`), so a reload or a link opens it. The
+plain address opens the garden the current tab had open last; when none is
+remembered or it is no longer accessible, the most recently updated accessible
+garden. An address naming a garden that was deleted or is not shared with the
+person says so and offers their gardens. The address also names the page and
+the open draft (`/g/<garden>/drafts/<draft>`); a draft that is closed or gone
+opens the list of drafts with a line saying which.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
 location. It stores no layout. The create form makes the garden's id and sends
@@ -31,8 +36,8 @@ gesture ends. Writes are serialized and pending snapshots can coalesce to the
 newest layout. Expected versions protect against another session overwriting
 a newer save. The editor keeps local changes after failures. A failed save
 offers **Retry save**, or **Discard changes and reload gardens**, which drops
-the waiting changes and reloads the gardens still available, for a save refused
-for good. A save that met a newer version offers one reload of the saved
+the waiting changes and reloads the gardens, for a save refused for good; if
+the garden itself is gone, the screen says so and offers those still available. A save that met a newer version offers one reload of the saved
 garden; until then the editor accepts no change (fields, area and bed actions,
 the drawing, Undo and Redo), while the camera still moves and beds still open
 to read. Nor does it while a correction's review or reload runs. Resolve invalid fields and failed or pending saves before switching

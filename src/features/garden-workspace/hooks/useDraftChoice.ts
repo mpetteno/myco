@@ -8,13 +8,13 @@ import { documentOf, latestRecorded, withListedCreator } from '@/domain/activiti
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { dayKey } from '@/domain/records/gardenHistory';
-import { loadDraft, setDraftClosed } from '@/features/actual-state/api/draftRepository';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
+import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
@@ -45,6 +45,8 @@ export type DraftChoice = {
 
 /** Chooses and starts drafts. */
 export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): DraftChoice {
+  // The React Compiler cannot compile this: it refers to a function above its declaration.
+  'use no memo';
   const { t } = useI18n();
   const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, setPickerBed } = ws;
   const { setAction, setChooserOpen, setBedDraftError, setBedToOpen, setDrafts, setRequestedPlan } = ws;
@@ -90,7 +92,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const value = await loadDraft(id);
       if (value.closedAt) {
         setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
-        throw storageError('workspace.draftReopenRequired');
+        throw dataError('workspace.draftReopenRequired');
       }
       if (
         phoneBedEdit &&
@@ -128,7 +130,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   async function initialDocument(): Promise<GardenDocument> {
     const current = latestRecorded(ws.events);
     return current
-      ? (await loadGardenEvent(metadata.id, current.id)).document
+      ? (await loadRecord(metadata.id, current.id)).document
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };
   }
 
@@ -138,7 +140,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   ) {
     guarded(async () => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
-      if (!document) throw storageError('workspace.noState');
+      if (!document) throw dataError('workspace.noState');
       if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id)) {
         setBedDraftError(t('phone.recordedMissingBed', { name: phoneBedEdit.name }));
         return;

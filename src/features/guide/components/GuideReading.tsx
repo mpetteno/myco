@@ -4,6 +4,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 type Props = { intro: GuideIntro; search: GuideSearch; phone: boolean };
 
 export function GuideReading({ intro, search, phone }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   return (
     <div

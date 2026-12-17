@@ -3,7 +3,7 @@
  * `tasks`, and its records are `historyEvents`, none of them deleted.
  */
 
-import type * as Real from '@/features/calendar/api/taskRepository';
+import type * as Real from '@/features/records/api/taskRepository';
 
 import { clone, fixture, standsInFor } from './fixture';
 
@@ -15,8 +15,8 @@ export const loadWork: typeof Real.loadWork = async () => {
   };
 };
 
-export const taskFromRow: typeof Real.taskFromRow = () => {
+export const activityFromRow: typeof Real.activityFromRow = () => {
   throw new Error('The stand-in reads no database rows');
 };
 
-standsInFor<typeof Real>({ loadWork, taskFromRow });
+standsInFor<typeof Real>({ loadWork, activityFromRow });

@@ -1,9 +1,5 @@
-import { useRef, useState } from 'react';
-
-import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
-import { ErrorText } from '@/shared/ui/ErrorText';
+import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 
 /** Asks an editor to confirm leaving a garden shared with them. A failed leave says so and can be tried again. */
 export function LeaveGardenDialog({
@@ -18,36 +14,20 @@ export function LeaveGardenDialog({
   onPending?: (pending: boolean) => void;
 }) {
   const { t } = useI18n();
-  const busy = useRef(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
   async function leave() {
-    if (busy.current) return;
-    busy.current = true;
-    setPending(true);
     onPending?.(true);
-    setError('');
-    try {
-      await onLeave();
-    } catch (problem) {
-      setError(storageErrorText(gardenStorageError(problem), t));
-    } finally {
-      busy.current = false;
-      setPending(false);
-      onPending?.(false);
-    }
+    await onLeave().finally(() => onPending?.(false));
   }
   return (
-    <div className="space-y-4">
-      <h3 className="font-semibold">{t('editor.leaveNamed', { name })}</h3>
-      <p className="text-sm">{t('editor.leaveGardenHelp')}</p>
-      {error && <ErrorText role="alert">{error}</ErrorText>}
-      <Button variant="danger" disabled={pending} onClick={() => void leave()}>
-        {pending ? t('editor.leaving') : t('editor.leaveGarden')}
-      </Button>
-      <Button variant="secondary" disabled={pending} onClick={onCancel}>
-        {t('editor.keepGarden')}
-      </Button>
-    </div>
+    <ConfirmSheet
+      title={t('editor.leaveNamed', { name })}
+      actionLabel={t('editor.leaveGarden')}
+      busyLabel={t('editor.leaving')}
+      cancelLabel={t('editor.keepGarden')}
+      onConfirm={leave}
+      onCancel={onCancel}
+    >
+      <p>{t('editor.leaveGardenHelp')}</p>
+    </ConfirmSheet>
   );
 }

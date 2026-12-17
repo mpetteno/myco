@@ -7,10 +7,10 @@
 import type { Bed } from '@/domain/layout/bed';
 import type { Composter } from '@/domain/layout/composter';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
+import type { GardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
 import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
 import type { GardenEditorFlags } from '@/features/layout-editor/garden/types/gardenEditor';
-import type { GardenPersistence } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
 /** The beds and composter in play this render, and the flags that follow from them. */

@@ -7,11 +7,11 @@ import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-const screenTitles = {
+// The title of each form. A delete is asked in a dialog over the list.
+const formTitles = {
   new: 'notes.add',
   edit: 'notes.edit',
-  delete: 'notes.delete',
-} as const satisfies Record<Screen['kind'], TranslationKey>;
+} as const satisfies Record<Exclude<Screen['kind'], 'delete'>, TranslationKey>;
 
 type Props = {
   notes: NotesScreenState;
@@ -26,15 +26,17 @@ type Props = {
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
 export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChooseGardens }: Props) {
   const { t } = useI18n();
-  const { screen, direct, pending, screenOpen, goBack } = notes;
+  const { direct, pending, screenOpen, goBack } = notes;
+  const kind = notes.screen?.kind;
+  const form = kind === 'delete' ? undefined : kind;
 
   return (
     <PageHeader
-      title={t(screen ? screenTitles[screen.kind] : 'notes.title')}
+      title={t(form ? formTitles[form] : 'notes.title')}
       subtitle={subtitle}
       back={{
-        label: screen && !direct ? t('notes.backToNotes') : (backLabel ?? t('editor.backGarden')),
-        onClick: screen ? goBack : onClose,
+        label: form && !direct ? t('notes.backToNotes') : (backLabel ?? t('editor.backGarden')),
+        onClick: form ? goBack : onClose,
         disabled: pending,
       }}
       actions={
@@ -49,7 +51,7 @@ export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChoo
             />
           </>
         ) : (
-          !screen && (
+          !form && (
             <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>

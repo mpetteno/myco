@@ -7,7 +7,7 @@ import type { PatternWarning } from '@/domain/layout/patternGeometry';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';

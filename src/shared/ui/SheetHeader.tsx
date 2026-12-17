@@ -4,6 +4,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { PageBackAction } from '@/shared/navigation/pageBackContext';
 
 import { BackButton } from './BackButton';
+import { IconButton } from './IconButton';
 
 type Props = {
   title: string;
@@ -35,27 +36,22 @@ export function SheetHeader({ title, titleId, headingRef, back, dismissible, onC
       >
         {title}
       </h2>
-      <button
-        type="button"
-        aria-label={t('editor.close')}
-        title={t('editor.close')}
-        disabled={!dismissible}
-        onClick={onClose}
-        className="col-start-3 row-start-1 flex h-11 w-full cursor-pointer items-center justify-center rounded-lg text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 in-data-phone-top-row:h-[44px] dark:hover:bg-stone-800"
-      >
-        <svg
-          aria-hidden="true"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        >
-          <path d="m6 6 12 12M6 18 18 6" />
-        </svg>
-      </button>
+      <div className="col-start-3 row-start-1 shrink-0">
+        <IconButton label={t('editor.close')} disabled={!dismissible} onClick={onClose}>
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="m6 6 12 12M6 18 18 6" />
+          </svg>
+        </IconButton>
+      </div>
     </header>
   );
 }

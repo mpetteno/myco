@@ -52,7 +52,12 @@ async function open(values = {}) {
 }
 
 const text = () => document.body.textContent;
-const button = (label) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label);
+
+// A button of the dialog on top: a question asked over the sheet covers the sheet's own buttons.
+const button = (label) =>
+  [...[...document.querySelectorAll('dialog[open]')].at(-1).querySelectorAll('button')].find(
+    (item) => item.textContent.trim() === label,
+  );
 
 const box = (label) =>
   [...document.querySelectorAll('label')].find((item) => item.textContent.trim() === label).querySelector('input');

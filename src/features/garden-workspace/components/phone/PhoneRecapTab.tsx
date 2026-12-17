@@ -5,11 +5,11 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { PhonePlace, PhoneStatus, PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { phoneDate } from '@/features/garden-workspace/utils/phoneDate';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { Button } from '@/shared/ui/Button';
 
 import { PhoneRecapPlaces } from './PhoneRecapPlaces';

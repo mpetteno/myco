@@ -8,24 +8,19 @@ const repository = await loadModule('tests/support/modules/mulch.ts', 'mulch-rep
 after(cleanupModules);
 const row = { id: 'mulch-a', name: 'Straw', notes: 'Dry material', version: 1, category_id: 'organic' };
 
-test('loads global mulch types and only the current account administrator membership', async () => {
-  const { requests } = fakeSupabase(({ url }) => ({
-    data: url.pathname.endsWith('mulch_types')
-      ? [row]
-      : url.pathname.endsWith('catalogue_administrators')
-        ? [{ user_id: 'admin-a' }]
-        : [],
-  }));
-  const loaded = await repository.loadMulchCatalogue('admin-a');
-  assert.equal(loaded.isAdmin, true);
+test('the mulch read asks for the mulch tables only: the saved materials and their categories', async () => {
+  const { requests } = fakeSupabase(({ url }) => ({ data: url.pathname.endsWith('mulch_types') ? [row] : [] }));
+  const loaded = await repository.loadMulchCatalogue();
+  assert.deepEqual(Object.keys(loaded).sort(), ['categories', 'types']);
+  assert.deepEqual([...new Set(requests.map((item) => item.url.pathname.split('/').at(-1)))].sort(), [
+    'mulch_categories',
+    'mulch_types',
+  ]);
   const { category_id: categoryId, ...fields } = row;
   assert.deepEqual(loaded.types, [{ ...fields, categoryId, categoryCode: undefined }]);
   assert.deepEqual(loaded.categories, []);
   const request = (table) => requests.find((item) => item.url.pathname.endsWith(table));
   assert.equal(request('mulch_types').url.searchParams.get('order'), 'name.asc,id.asc');
-  assert.equal(request('catalogue_administrators').url.searchParams.get('user_id'), 'eq.admin-a');
-  fakeSupabase(({ url }) => ({ data: url.pathname.endsWith('mulch_types') ? [row] : [] }));
-  assert.equal((await repository.loadMulchCatalogue('reader-a')).isAdmin, false);
 });
 
 test('saves only trimmed details and checks the loaded revision on edits', async () => {
@@ -41,15 +36,16 @@ test('saves only trimmed details and checks the loaded revision on edits', async
 });
 
 test('catalogue settings round-trip and changing to sheet clears a previously saved depth', async () => {
-  const { requests } = fakeSupabase(({ method, body }) => ({
-    data:
-      method === 'PATCH'
-        ? [{ ...row, estimate_mode: body.estimate_mode, default_depth_cm: body.default_depth_cm }]
-        : [{ ...row, estimate_mode: 'bulk', default_depth_cm: 2.5 }],
-  }));
+  const { requests } = fakeSupabase(({ method, body, url }) => {
+    if (method === 'PATCH')
+      return { data: [{ ...row, estimate_mode: body.estimate_mode, default_depth_cm: body.default_depth_cm }] };
+    return {
+      data: url.pathname.endsWith('mulch_types') ? [{ ...row, estimate_mode: 'bulk', default_depth_cm: 2.5 }] : [],
+    };
+  });
   const {
     types: [bulk],
-  } = await repository.loadMulchCatalogue('admin');
+  } = await repository.loadMulchCatalogue();
   assert.equal(bulk.defaultDepthCm, 2.5);
   assert.match(requests[0].url.searchParams.get('select'), /estimate_mode,default_depth_cm/);
   const sheet = await repository.saveMulchType({ name: row.name, notes: row.notes, estimateMode: 'sheet' }, bulk);
@@ -77,7 +73,7 @@ test('validates before writing and reports duplicates, revoked access and confli
   fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.saveMulchType(row, row), /entry changed/);
   fakeSupabase(() => ({ data: { code: 'PGRST205' }, status: 404 }));
-  await assert.rejects(repository.loadMulchCatalogue('admin-a'), /Could not reach the mulch catalogue/);
+  await assert.rejects(repository.loadMulchCatalogue(), /Something went wrong\. Try again\./);
 });
 
 test('removes mulch through the admin RPC with the loaded revision and reports failures', async () => {
@@ -87,8 +83,8 @@ test('removes mulch through the admin RPC with the loaded revision and reports f
   assert.deepEqual(requests[0].body, { p_entry_id: row.id, p_expected_version: row.version });
   for (const [code, message] of [
     ['42501', /Only catalogue administrators/],
-    ['40001', /changed or was already removed/],
-    ['unknown', /Could not remove/],
+    ['40001', /Someone changed this\. Reload and try again\./],
+    ['unknown', /Something went wrong\. Try again\./],
   ]) {
     fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repository.removeMulchType(row), message);
@@ -140,37 +136,23 @@ test('living choices derive automatically from flags, inherit cultivar eligibili
   assert.ok(repository.livingMulchTypes(plants, categories)[0].name.length <= 100);
 });
 
-test('repository refresh builds eligible living choices from the plants', async () => {
-  let enabled = true;
-  const { requests } = fakeSupabase(({ url }) => ({
-    data: url.pathname.endsWith('mulch_types')
-      ? []
-      : url.pathname.endsWith('mulch_categories')
-        ? [{ id: 'living', code: 'living', name: 'Living', version: 1 }]
-        : url.pathname.endsWith('crops')
-          ? [{ id: 'crop', name: 'Basil', notes: '', version: 1, family_id: 'family', living_mulch_enabled: enabled }]
-          : [],
-  }));
-  let data = await repository.loadMulchCatalogue('reader');
-  assert.deepEqual(
-    data.types.map((item) => item.name),
-    ['Basil'],
-  );
-  const [living] = data.types;
-  const count = requests.length;
+test('a living choice is managed from the plant catalogue: saving or removing one asks the database nothing', async () => {
+  const { requests } = fakeSupabase(() => ({ data: [] }));
+  const categories = [{ id: 'living', code: 'living', name: 'Living', notes: '', version: 1 }];
+  const crop = { id: 'crop', name: 'Basil', notes: '', version: 1, familyId: 'family', livingMulchEnabled: true };
+  const plants = { families: [], plants: [crop], cultivars: [], rules: [], isAdmin: false };
+  const [living] = repository.livingMulchTypes(plants, categories);
+  assert.equal(living.name, 'Basil');
   await assert.rejects(
     repository.saveMulchType({ name: 'Changed', notes: '' }, living),
     /managed from the plant catalogue/,
   );
   await assert.rejects(repository.removeMulchType(living), /managed from the plant catalogue/);
-  assert.equal(requests.length, count);
-  enabled = false;
-  data = await repository.loadMulchCatalogue('reader');
-  assert.equal(data.types.length, 0);
+  assert.equal(requests.length, 0);
 });
 
 test('the mulch catalogue reads every material past the 1,000 rows of one answer', async () => {
   const types = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `mulch-${index}`, name: `M${index}` }));
   fakeSupabase(cappedTables({ mulch_types: types }));
-  assert.equal((await repository.loadMulchCatalogue('reader-a')).types.length, 1001);
+  assert.equal((await repository.loadMulchCatalogue()).types.length, 1001);
 });

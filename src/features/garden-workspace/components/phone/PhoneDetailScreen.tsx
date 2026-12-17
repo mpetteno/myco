@@ -9,9 +9,8 @@ import type {
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
-import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -21,7 +20,6 @@ import { PhoneEntryDetail } from './PhoneEntryDetail';
 
 type Props = {
   nav: PhoneNavigation;
-  user: AppUser;
   place: PhonePlace;
   status: PhoneStatus;
   work: PhoneWork;
@@ -30,7 +28,9 @@ type Props = {
   onMap: (view: GardenWorkspaceView, bedId?: string) => void;
 };
 
-export function PhoneDetailScreen({ nav, user, place, status, work, actions, savedNotice, onMap }: Props) {
+export function PhoneDetailScreen({ nav, place, status, work, actions, savedNotice, onMap }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const { bed, entry } = detailSubject(nav.detail, place.garden, work.entries);
   const { recordPending } = status;
@@ -51,7 +51,6 @@ export function PhoneDetailScreen({ nav, user, place, status, work, actions, sav
           <>
             <ThemeToggle />
             <WorkspaceNav
-              user={user}
               phoneMenu
               onChooseGardens={actions.onChooseGarden}
               onOpenCalendar={actions.onCalendar}

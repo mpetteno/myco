@@ -10,8 +10,7 @@ import type { FormEvent, RefObject } from 'react';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
-import { GardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { DataError, errorText } from '@/shared/errors/dataError';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -49,6 +48,8 @@ export function useSeedMixtureForm({
   onSave,
   onCancel,
 }: SeedMixtureFormOptions): SeedMixtureForm {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [draft, setDraft] = useState<SeedMixtureDetails>(() => ({
     name: current?.name ?? '',
@@ -105,7 +106,7 @@ export function useSeedMixtureForm({
         setError(reloadFailure(problem, t));
       }
     } catch (failure) {
-      setError(catalogueErrorMessage(failure, t));
+      setError(errorText(failure, t));
     } finally {
       setPending(false);
     }
@@ -134,7 +135,7 @@ function fieldsKey({ name, notes, components }: SeedMixtureDetails): string {
 
 // Why the saved mixture could not be shown again: gone since the save, or the reload failed.
 function reloadFailure(problem: unknown, t: Translator): string {
-  return problem instanceof GardenStorageError && problem.translationKey === 'catalogue.mixtureUnavailable'
-    ? storageErrorText(problem, t)
+  return problem instanceof DataError && problem.messageKey === 'catalogue.mixtureUnavailable'
+    ? errorText(problem, t)
     : t('translation.savedRefreshFailed');
 }

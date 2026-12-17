@@ -31,6 +31,9 @@ export type RowPattern =
   | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
   | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
 
+/** A pattern that mixes crops, in turn along the row or row by row. */
+export type MixedPattern = Exclude<RowPattern, { readonly kind: 'single' }>;
+
 export const MAX_ROW_COMPONENTS = 8;
 
 export const patternComponents = (pattern: RowPattern): readonly RowComponent[] =>

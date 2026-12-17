@@ -1,20 +1,30 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+
 import { AuthScreen } from '@/features/account/components/AuthScreen';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { PasswordChangeScreen } from '@/features/account/components/PasswordChangeScreen';
 import { UserLanguageProvider } from '@/features/account/components/UserLanguageProvider';
-import { useAuthSession } from '@/features/account/hooks/useAuthSession';
-import { CatalogueTranslationsProvider } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
+import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
+import type { Session } from '@/shared/account/sessionStore';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 
+import { AccountQueries } from './AccountQueries';
+import { createQueryClient } from './queryClient';
 import { GardensWorkspace } from './shell/GardensWorkspace';
 
-export function App() {
+/** `createClient` makes the store of loaded data of each signed-in person; a test passes its own. */
+export function App({ createClient = createQueryClient }: { createClient?: () => QueryClient }) {
   const { t } = useI18n();
-  const auth = useAuthSession();
-  if (auth.loading)
+  const session = useSession();
+  const retry = useRetrySession();
+  useStartAfterSignOut(session);
+  if (session === 'loading')
     return (
       <AuthShell title={t('auth.welcome')}>
         <Hint size="sm" role="status">
@@ -22,22 +32,44 @@ export function App() {
         </Hint>
       </AuthShell>
     );
-  if (auth.error)
+  if (session === 'failed')
     return (
       <AuthShell title={t('auth.sessionFailed')}>
         <ErrorText role="alert">{t('auth.sessionUnavailable')}</ErrorText>
-        <Button type="button" onClick={auth.retry}>
+        <Button type="button" onClick={retry}>
           {t('translation.retry')}
         </Button>
       </AuthShell>
     );
-  if (!auth.session) return <AuthScreen />;
-  if (auth.session.user.mustChangePassword) return <PasswordChangeScreen email={auth.session.user.email} />;
+  // Before the workspace nothing is loaded: the store is there for the saves of these two screens.
+  if (session === 'signed-out' || session.user.mustChangePassword)
+    return (
+      <AccountQueries key="nobody" createClient={createClient}>
+        {session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />}
+      </AccountQueries>
+    );
+  const { user } = session;
   return (
-    <UserLanguageProvider key={auth.session.user.id} user={auth.session.user}>
-      <CatalogueTranslationsProvider userId={auth.session.user.id}>
-        <GardensWorkspace user={auth.session.user} />
-      </CatalogueTranslationsProvider>
-    </UserLanguageProvider>
+    <AccountQueries key={user.id} createClient={createClient}>
+      <UserLanguageProvider key={user.id}>
+        <GardensWorkspace />
+      </UserLanguageProvider>
+    </AccountQueries>
   );
+}
+
+// Signing out puts the address back to the start and forgets the garden the tab had open, so
+// the next person to sign in on this tab does not land where this one was. A person who opens
+// a link while signed out keeps it: only a sign-out moves the address.
+function useStartAfterSignOut(session: Session) {
+  const { navigate } = useAddress();
+  const signedIn = useRef<string>(undefined);
+  useEffect(() => {
+    if (typeof session === 'object') signedIn.current = session.user.id;
+    else if (session === 'signed-out' && signedIn.current !== undefined) {
+      writeActiveGarden(signedIn.current, null);
+      signedIn.current = undefined;
+      navigate({ screen: 'start' }, 'replace');
+    }
+  }, [session, navigate]);
 }

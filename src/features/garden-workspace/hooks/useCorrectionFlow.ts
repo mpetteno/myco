@@ -5,11 +5,11 @@
  */
 
 import { withListedCreator } from '@/domain/activities/gardenTimeline';
-import { loadDraft } from '@/features/actual-state/api/draftRepository';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { loadDraft } from '@/features/records/api/draftRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
+import { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -63,7 +63,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
       () =>
         void run(async () => {
           const problem = await corrector.current?.beforeLeaving();
-          if (problem) throw new GardenStorageError(problem);
+          if (problem) throw new DataError('refused', { text: problem });
           const event = correctionRef.current?.event;
           const current = corrector.current?.getCurrent();
           if (event && current)
@@ -83,7 +83,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
       leaveCorrection(() => {
         const old = correctionRef.current!;
         void run(async () => {
-          const event = await loadGardenEvent(metadata.id, old.event.id);
+          const event = await loadRecord(metadata.id, old.event.id);
           restartCorrection();
           setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
         });

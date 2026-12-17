@@ -71,7 +71,7 @@ export type ActivityTiming = {
 
 type MonthSegment = { month: number; range: DateRange };
 
-type ActivityMonths = ReturnType<typeof activityMonths>;
+type ActivityMonths = { readonly status: RegionalTiming['status']; readonly contains: (month: number) => boolean };
 
 export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
@@ -87,17 +87,6 @@ export function regionalGrowingWindow(
 ): RegionalTiming {
   const months = activityMonths(references, regionalCalendar(references, location)?.id, plant, activity);
   return { status: months.status, windows: monthRanges(monthlySegments(from), months) };
-}
-
-/** A variety's own preference, "any" included, replaces its crop's. Undefined means any moon. */
-export function effectiveMoonPreference(
-  references: ReferenceData | null,
-  plant: TimingPlant,
-): MoonDirection | undefined {
-  const crop = references?.crops.find((row) => row.id === plant.id);
-  const cultivar = references?.plant_cultivars.find((row) => row.id === plant.cultivarId && row.crop_id === plant.id);
-  const phase = cultivar?.moon_preference ?? crop?.moon_preference;
-  return phase === 'waxing' || phase === 'waning' ? phase : undefined;
 }
 
 export function suggestedDay(range: DateRange): string {
@@ -255,7 +244,7 @@ function activityMonths(
   profileId: string | undefined,
   plant: TimingPlant,
   activity: PlantingActivity,
-) {
+): ActivityMonths {
   const entries =
     references && profileId
       ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter(
@@ -268,7 +257,7 @@ function activityMonths(
   return {
     status: windowStatus(windows.length, entries.length),
     contains: (month: number) => windows.some((window) => monthInWindow(month, window.start_month, window.end_month)),
-  } as const;
+  };
 }
 
 function windowStatus(windows: number, entries: number): RegionalTiming['status'] {
@@ -283,4 +272,12 @@ function rangeDays(range: DateRange) {
     { length: 1 + (last - first) / MILLIS_PER_DAY },
     (_, index) => new Date(first + index * MILLIS_PER_DAY),
   );
+}
+
+// A variety's own preference, "any" included, replaces its crop's. Undefined means any moon.
+function effectiveMoonPreference(references: ReferenceData | null, plant: TimingPlant): MoonDirection | undefined {
+  const crop = references?.crops.find((row) => row.id === plant.id);
+  const cultivar = references?.plant_cultivars.find((row) => row.id === plant.cultivarId && row.crop_id === plant.id);
+  const phase = cultivar?.moon_preference ?? crop?.moon_preference;
+  return phase === 'waxing' || phase === 'waning' ? phase : undefined;
 }

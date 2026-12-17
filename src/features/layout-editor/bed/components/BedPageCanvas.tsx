@@ -32,7 +32,8 @@ export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Prop
   const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
   const { draft } = editor;
-  function moveCamera(action: CameraCommand['action'], targetId = draft.selectedId ?? undefined) {
+  function moveCamera(action: CameraCommand['action'], areaId?: string) {
+    const targetId = areaId ?? draft.selectedId ?? undefined;
     setCameraCommand((previous) => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
   }
   function focusArea(focus: AreaFocus) {

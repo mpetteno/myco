@@ -12,8 +12,8 @@ import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
 import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
-import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
+import type { EditorContext } from '@/shared/navigation/address';
 
 /** The advice session whose work the bed editor can plan, and whether a plan is being saved. */
 export type BedAdvicePlanning = AdviceDraft;
@@ -29,7 +29,6 @@ export type BedDraftHistory = {
 /** The garden around the bed: whose it is, its saved state, and the areas copied in it. */
 export type BedPageGarden = {
   gardenId: string;
-  userId: string;
   getCurrent: () => SavedGarden;
   status: GardenSaveStatus;
   areaClipboard: AreaClipboard;

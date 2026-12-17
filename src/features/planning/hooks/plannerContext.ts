@@ -23,11 +23,11 @@ import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import type { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
-import type { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import type { PlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
+import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 
-import type { useAmendmentHistory } from './useAmendmentHistory';
+import type { AmendmentHistoryState } from './useAmendmentHistory';
 
 /** A transplant already on the calendar whose positions are being changed, before it is saved. */
 export type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
@@ -42,9 +42,9 @@ export type Planner = {
   garden: SavedGarden;
   today: string;
   seedbedEvents: readonly SeedbedEvent[] | undefined;
-  reference: ReturnType<typeof usePlanningReferences>;
-  amendmentCatalogue: ReturnType<typeof useGroundCatalogue>;
-  amendmentHistory: ReturnType<typeof useAmendmentHistory>;
+  reference: PlanningReferences;
+  amendmentCatalogue: ProductCatalogueState;
+  amendmentHistory: AmendmentHistoryState;
 
   // Where the planner stands.
   /** Nothing can be changed: a request is running or the plan has to be refreshed first. */

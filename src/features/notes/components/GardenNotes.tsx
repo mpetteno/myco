@@ -22,6 +22,8 @@ type Props = {
 
 /** The notes of a garden: the list with its filters, and the screens to add, edit or delete a note. */
 export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, onClose, events = {} }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const notes = useGardenNotes({ garden, opening, display, onClose, events });
   const { screen, filters, pending } = notes;
@@ -98,10 +100,11 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8"
       >
         <div className="mx-auto w-full max-w-5xl">
-          {deletion || composer}
+          {composer}
+          {deletion}
           {/* Kept mounted behind a form, so the feed keeps the pages it has loaded. */}
           {notes.listShown && (
-            <div className="space-y-5" hidden={!!screen} inert={!!screen}>
+            <div className="space-y-5" hidden={notes.screenOpen} inert={notes.screenOpen}>
               {filterFields}
               {feed}
             </div>

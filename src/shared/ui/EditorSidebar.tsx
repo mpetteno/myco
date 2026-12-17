@@ -2,11 +2,12 @@ import type { ReactNode, Ref } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
+import { Button } from './Button';
 import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
+import type { SheetBody } from './Sheet';
 
 /** Text and controls in the header of the panel. */
 export type SidebarHeader = {
@@ -60,7 +61,7 @@ export function EditorSidebar({
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
   const phone = usePhoneLayout();
-  const navigation = useWorkspaceNavigation();
+  const body: SheetBody = { ref: bodyRef, tools: actions };
   function closePanel() {
     onClose();
     document.getElementById(returnFocusId)?.focus();
@@ -69,10 +70,9 @@ export function EditorSidebar({
     return open ? (
       <Sheet
         title={title}
-        bodyRef={bodyRef}
-        tools={actions}
+        body={body}
         dismissible={!closeDisabled}
-        onClose={() => (navigation ? navigation.request(onClose) : onClose())}
+        onClose={onClose}
         phone={{ full: true, backLabel: phoneBackLabel ?? t('editor.hideControls') }}
         focus={{ returnId: returnFocusId }}
       >
@@ -96,14 +96,9 @@ export function EditorSidebar({
           {subtitle && <p className="text-sm break-words">{subtitle}</p>}
         </div>
         {actions}
-        <button
-          type="button"
-          disabled={closeDisabled}
-          onClick={closePanel}
-          className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50"
-        >
+        <Button type="button" variant="quiet" width="auto" disabled={closeDisabled} onClick={closePanel}>
           {t('editor.hideControls')}
-        </button>
+        </Button>
       </header>
       <div
         ref={bodyRef}

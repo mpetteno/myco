@@ -7,20 +7,21 @@
  */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
+import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type * as Activities from '@/features/actual-state/api/activityRepository';
-import type { DraftActivities } from '@/features/actual-state/api/draftRepository';
 import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
-import type * as Catalogue from '@/features/catalogue/api/catalogueRepository';
-import type * as Mulch from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import type * as Ground from '@/features/catalogue/products/api/groundRepository';
-import type * as Reference from '@/features/catalogue/reference/api/referenceRepository';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { FillReading } from '@/features/composters/api/composterRepository';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
+import type * as Activities from '@/features/records/api/activityRepository';
+import type { DraftActivities } from '@/features/records/api/draftRepository';
 import type { Mutable } from '@/shared/types/mutable';
 
 /** Awaited before a stand-in answers; a gate that throws makes the request fail. */
@@ -59,21 +60,30 @@ export type StandInFixture = {
   gardenDelete?: Gate;
 
   // The catalogue (catalogueRepository, referenceRepository, groundRepository,
-  // mulchCatalogueRepository, seedMixtureRepository, catalogueRemovalRepository,
-  // cropEditorRepository, cataloguePhotoRepository).
-  catalogue?: Awaited<ReturnType<typeof Catalogue.loadCatalogue>>;
+  // mulchCatalogueRepository, seedMixtureRepository, translationRepository,
+  // catalogueRemovalRepository, cropEditorRepository, cataloguePhotoRepository). Each catalogue
+  // is written as a screen reads it, with `isAdmin`: the person administers the catalogue when
+  // every catalogue the fixture holds says so.
+  catalogue?: Catalogue;
   catalogueLoadError?: boolean;
-  references?: Awaited<ReturnType<typeof Reference.loadReferenceData>>;
+  /** Holds each read of the plant catalogue until it resolves. */
+  catalogueLoadWait?: Gate;
+  references?: ReferenceData;
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
   /** `isCatalogueAdmin` fails as with no connection. */
   adminCheckError?: boolean;
-  groundCatalogue?: Awaited<ReturnType<typeof Ground.loadGroundCatalogue>>;
-  mulchCatalogue?: Awaited<ReturnType<typeof Mulch.loadMulchCatalogue>>;
+  groundCatalogue?: GroundCatalogue;
+  /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
+  mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
   seedMixtures?: Awaited<ReturnType<typeof SeedMixtures.loadSeedMixtures>>;
   mixtureLoadError?: boolean;
+  /** The entries and their translations; none when left out. */
+  translations?: TranslationData;
+  /** The name of every catalogue read a stand-in answered, in order: `plants`, `reference`, … */
+  reads?: string[];
   /** Catalogue writes are allowed only when this list exists; each one is added to it. */
   writes?: FixtureWrite[];
   /** The database code a catalogue save is refused with. */
@@ -90,8 +100,8 @@ export type StandInFixture = {
   photos?: { id: string; type: string }[];
 
   // Drafts, activities, records and the seedbed (draftRepository, activityRepository,
-  // timelineRepository, recordedSeedbedRepository, composterRepository, taskRepository,
-  // historyRepository, historyEditingRepository).
+  // recordingRepository, recordedSeedbedRepository, composterRepository, taskRepository,
+  // recordRepository, recordCorrectionRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
   /** The creator labels are missing from the draft list, as when their request fails. */
@@ -157,9 +167,18 @@ export type StandInFixture = {
 
 /** The fixture of the running test. Fails when the test set none. */
 export function fixture(): StandInFixture {
-  const value = (globalThis as { __fixture?: StandInFixture }).__fixture;
+  const value = fixtureIfSet();
   if (!value) throw new Error('No stand-in fixture: set globalThis.__fixture before rendering');
   return value;
+}
+
+/** The fixture of the running test, or nothing: for a read every screen makes, which a test may leave unanswered. */
+export const fixtureIfSet = (): StandInFixture | undefined => (globalThis as { __fixture?: StandInFixture }).__fixture;
+
+/** Notes a catalogue read by the name of its query, when the test set a fixture. */
+export function noteRead(name: string): void {
+  const data = fixtureIfSet();
+  if (data) (data.reads ??= []).push(name);
 }
 
 /** A copy, so the screen never holds the fixture's own objects. */
@@ -188,7 +207,7 @@ export function logTo<K extends keyof StandInFixture>(
  */
 export async function catalogueWrite(write: FixtureWrite, mapError: (problem: unknown) => unknown): Promise<void> {
   const data = fixture();
-  await data.saveWait?.();
+  await passGate(data.saveWait, mapError);
   if (data.saveError) throw mapError(refusal(data.saveError));
   if (!data.writes) throw new Error(`No catalogue write is expected by this fixture: ${write.table}`);
   data.writes.push(write);

@@ -26,6 +26,8 @@ export type ScopeEdits = Pick<
 
 /** Moves rows to another kind, place or seedbed, and adds rows. */
 export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): ScopeEdits {
+  // The React Compiler cannot compile this: it refers to a function above its declaration.
+  'use no memo';
   const { t } = useI18n();
   const { garden, newRow, setRows, setSaved, setSeedbedChanges, savedSeedbedLinks, focusAfterUpdate } = plan;
 

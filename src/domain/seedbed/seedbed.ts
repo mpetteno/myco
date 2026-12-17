@@ -78,19 +78,6 @@ export const MAX_CROP_KEY_LENGTH = 2 * MAX_ID_LENGTH + 1;
 export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLinkTarget): string =>
   JSON.stringify([bedId, areaId, cropKey]);
 
-/** The keys of every crop of every row area of the beds: the places a link may point to. */
-export function seedbedLinkTargets(beds: readonly Bed[]): Set<string> {
-  return new Set(
-    beds.flatMap((bed) =>
-      rowAreas(bed.areaPlan).flatMap((area) =>
-        patternComponents(area.pattern).map(({ crop: plant }) =>
-          seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: plantSelectionKey(plant) }),
-        ),
-      ),
-    ),
-  );
-}
-
 /**
  * The document without the links whose crop no longer grows in that row area: its bed, its area
  * or the crop was removed. The same document when every link is current; the database refuses
@@ -136,30 +123,6 @@ export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seed
   const manual = seedbed.manual.filter((entry) => plantSelectionKey(entry.crop) !== key);
   if (seeds === 0 && manual.length === seedbed.manual.length) return seedbed;
   return { ...seedbed, manual: seeds > 0 ? [...manual, { crop: seedbedPlant(plant), seeds }] : manual };
-}
-
-/** The plants of one row area by crop. `index` is the area's place among the plan's row areas. */
-export function seedbedAreaCrops(
-  area: PatternRowArea | undefined,
-  preview: PlantingPreview,
-  index: number,
-): Map<
-  string,
-  {
-    crop: SeedbedPlant;
-    count: number;
-  }
-> {
-  const counts = new Map<string, { crop: SeedbedPlant; count: number }>();
-  if (!area || preview.error) return counts;
-  for (const { crop: plant, plants } of areaPlantCounts(area, preview, index)) {
-    if (!plant.id) continue;
-    const key = plantSelectionKey(plant);
-    const previous = counts.get(key);
-    if (previous) previous.count += plants;
-    else counts.set(key, { crop: plant, count: plants });
-  }
-  return counts;
 }
 
 /** The seedlings each row area needs, by crop: of the linked areas, or of every row area. */
@@ -237,4 +200,41 @@ function addBedSources(
       groups.set(key, group);
     }
   }
+}
+
+// The plants of one row area by crop. `index` is the area's place among the plan's row areas.
+function seedbedAreaCrops(
+  area: PatternRowArea | undefined,
+  preview: PlantingPreview,
+  index: number,
+): Map<
+  string,
+  {
+    crop: SeedbedPlant;
+    count: number;
+  }
+> {
+  const counts = new Map<string, { crop: SeedbedPlant; count: number }>();
+  if (!area || preview.error) return counts;
+  for (const { crop: plant, plants } of areaPlantCounts(area, preview, index)) {
+    if (!plant.id) continue;
+    const key = plantSelectionKey(plant);
+    const previous = counts.get(key);
+    if (previous) previous.count += plants;
+    else counts.set(key, { crop: plant, count: plants });
+  }
+  return counts;
+}
+
+// The keys of every crop of every row area of the beds: the places a link may point to.
+function seedbedLinkTargets(beds: readonly Bed[]): Set<string> {
+  return new Set(
+    beds.flatMap((bed) =>
+      rowAreas(bed.areaPlan).flatMap((area) =>
+        patternComponents(area.pattern).map(({ crop: plant }) =>
+          seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: plantSelectionKey(plant) }),
+        ),
+      ),
+    ),
+  );
 }

@@ -4,7 +4,7 @@ import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from 
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useMulchTypeForm } from '@/features/catalogue/mulch-materials/hooks/useMulchTypeForm';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -32,6 +32,8 @@ export function MulchTypeForm({
   readOnly = false,
   navigation,
 }: MulchTypeFormProps) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const categories = catalogue.categories?.filter((category) => category.code !== 'living') ?? [];

@@ -16,7 +16,7 @@ import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import type { Suggestion } from './draftActivityPlan';
 import type { TaskWork } from './taskWork';
 
-export const greenManureProfiles = ['autumn', 'spring'] as const;
+const greenManureProfiles = ['autumn', 'spring'] as const;
 
 export type GreenManureProfile = (typeof greenManureProfiles)[number];
 

@@ -66,7 +66,6 @@ export const composterMessages = {
   'composter.saved': 'Fill level saved.',
   'composter.loadFailed': 'Could not load fill readings. Try again.',
   'composter.saveFailed': 'Could not save the fill level. Try again.',
-  'composter.conflict': 'The fill level or recorded layout changed. Refresh before saving.',
 } as const;
 
 export const italianComposterMessages: Record<keyof typeof composterMessages, string> = {
@@ -133,5 +132,4 @@ export const italianComposterMessages: Record<keyof typeof composterMessages, st
   'composter.saved': 'Livello di riempimento salvato.',
   'composter.loadFailed': 'Impossibile caricare i livelli di riempimento. Riprova.',
   'composter.saveFailed': 'Impossibile salvare il livello di riempimento. Riprova.',
-  'composter.conflict': 'Il livello di riempimento o la disposizione registrata è cambiata. Aggiorna prima di salvare.',
 };

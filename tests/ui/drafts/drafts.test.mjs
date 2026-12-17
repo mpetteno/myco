@@ -218,7 +218,10 @@ test('the error of the workspace has a refresh that reads the garden again', asy
   await move(75);
   await switchPage('inspect');
   const alert = visible('[role="alert"]')[0];
-  assert.match(alert.textContent, /could not be loaded or saved/);
+  assert.match(
+    alert.textContent,
+    /Could not connect\. Check your connection and try again\. Your edits are still here\./,
+  );
   const drafts = f().drafts;
   let reads = 0;
   Object.defineProperty(f(), 'drafts', {
@@ -241,7 +244,7 @@ test('failed saves preserve fields and save failures remain visible when switchi
   f().failing('saveDraft');
   await move(75);
   await switchPage('inspect');
-  assert.match(visible('[role="alert"]')[0].textContent, /could not be loaded or saved/);
+  assert.match(visible('[role="alert"]')[0].textContent, /Your edits are still here/);
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 75);
   f().draftSave = async () => {};

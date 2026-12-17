@@ -39,7 +39,7 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
   await change(field('Lost'), '2');
   f().failing('saveSeedbedAdjustment');
   await submit();
-  assert.match(currentForm().textContent, /The garden version could not be loaded or saved/);
+  assert.match(currentForm().textContent, /Could not connect\. Check your connection and try again\./);
   assert.equal(field('Lost').value, '2');
   assert.equal(f().seedbedEvents.length, 1);
 });

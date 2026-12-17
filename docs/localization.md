@@ -45,8 +45,9 @@ measurements and search inputs do not have translation controls.
 
 The ordinary form edits original names, notes and growing facts. Save a new entry
 or changed original text before translating that text; the dialog explains this
-and never silently submits the original form. Before editing, it refreshes the
-source and independent translation revisions. Inherited guidance can be inspected
+and never silently submits the original form. The dialog shows the translations
+the app already holds and reads nothing when it opens; a save against text or
+a translation that changed since is refused, and **Reload** reads them again. Inherited guidance can be inspected
 without changing the parent plant's translations; save an own override first to
 translate it separately.
 
@@ -112,11 +113,13 @@ administrators. Source text without a translation displays the original.
 
 ## Frontend display and saved plans
 
-`CatalogueTranslationsProvider` loads both languages after sign-in, independently
-of the browser locale, and shares the cache across the catalogue and editors.
-Reads paginate with stable entity/entry/language order. Opening **Catalogue
-languages** refreshes source revisions after ordinary catalogue edits. Original
-text stays readable if the request fails, and the dialog offers a retry.
+The translations are one catalogue query, read with `useCatalogueTranslations()`:
+both languages are loaded once per person, independently of the browser locale,
+and shared across the catalogue and editors. Reads paginate with stable
+entity/entry/language order. Every catalogue save, a translation's included,
+reads them again with the rest of the catalogue before its form is ready, so
+the source revisions follow ordinary catalogue edits. Original text
+stays readable if the request fails, and the dialog offers a retry.
 
 `useCatalogueText()` resolves labels at render time. Lists/search, planting
 selectors, mixed-pattern labels/legends, mulch choices, summaries, seasonal
@@ -173,11 +176,17 @@ defaults for non-UI callers.
 No sentence, label or option name is written in code outside the message files
 and the guide's content. Code passes a message key and the screen translates it:
 
-- A failure is raised with `storageError(key)` from
-  `shared/errors/gardenErrors.ts` and shown with `storageErrorText(error, t)`.
-  Its `message` is the English text, for logs. A repository runs a domain check
-  through `validationError`, which returns the check's failure with the key and
-  values that worded it.
+- Every failure is a `DataError` (`shared/errors/dataError.ts`): it carries its
+  kind, the key of its message and the values that word it. The app raises its
+  own with `dataError(key)`, and `toDataError` makes one from whatever the
+  Supabase client reported. A screen shows any failure with
+  `errorText(problem, t)`, which reads what is not the app's error and has no
+  code as a lost connection. A lost connection, a change someone else made
+  and an answer the app has no words for have one text each (`error.offline`,
+  `error.conflict`, `error.unknown`); an operation adds a message only to say
+  more than those do. See [Error codes](database.md#error-codes). The error's
+  `message` is the English text, for logs. A repository runs a domain check through `validationError`, which
+  returns the check's failure with the key and values that worded it.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message

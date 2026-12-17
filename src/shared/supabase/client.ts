@@ -19,6 +19,7 @@ export function getSupabaseClient(): SupabaseClient {
       'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.development.local (see .env.example), then restart Vite.',
     );
   }
-  client = createClient(url, key);
+  // A read that got no answer is not asked again here: the app decides about a second try.
+  client = createClient(url, key, { db: { retry: false } });
   return client;
 }

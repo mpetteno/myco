@@ -5,7 +5,7 @@ import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGroundEntryForm } from '@/features/catalogue/products/hooks/useGroundEntryForm';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -38,6 +38,8 @@ export function GroundCatalogueForm({
   readOnly: boolean;
   navigation?: ReactNode;
 }) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const entry = useGroundEntryForm({ section, current, readOnly, onBack, onSaved });

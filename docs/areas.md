@@ -119,7 +119,7 @@ Switching method keeps the rectangle, purpose and mulch; its label follows the
 planting selection. Newly selected
 broadcast sowing requires an explicit density before it autosaves. Seed mixture
 proportions are edited only in the shared catalogue; the area shows its captured
-composition and calculated weights. Refreshing references does not update saved
+composition and calculated weights. A changed catalogue does not update saved
 snapshots; selecting a catalogue entry again adopts the current revision.
 
 **Focus area** or a desktop double-click enlarges an area within the bed page.
@@ -150,7 +150,7 @@ not pass through an intervening area or treat corner contact as a shared edge.
 A row area's optional overrides use `clearancesCm: { top?, right?, bottom?, left? }`
 in cm. Moving, resizing, splitting, copying and Undo preserve these values;
 resizing never scales them. Crop changes retain overrides and require correction
-if the new saved crop minimum is larger. Reference refresh keeps saved choices
+if the new saved crop minimum is larger. A changed catalogue keeps saved choices
 and clearances. Invalid edits remain drafts; the last valid plan stays saved.
 The database validates the same field: only row areas may carry it, and each
 value is a multiple of 5 cm at or above the crop minimum.

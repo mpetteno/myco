@@ -39,8 +39,8 @@ export const activityTypeLabels = {
   seedbed_discard: 'timeline.seedbed_discard',
 } as const satisfies Record<ActivityType, TranslationKey>;
 
-/** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
-export const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
+// What a planned activity can be; a calendar entry is also overdue once its date has passed.
+const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
 
 export type TaskStatus = (typeof taskStatuses)[number];
 

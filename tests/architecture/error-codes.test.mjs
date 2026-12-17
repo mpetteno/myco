@@ -7,6 +7,8 @@
  * and names what breaks that: a custom code (P4xxx) the database raises without
  * a name or a message, a name no migration raises, a function's name that src
  * does not give that code, and a code written as a literal anywhere else.
+ * Every name also has a kind (offline, denied, gone, conflict, invalid, refused
+ * or unknown) in the same file, so a failure can be told apart without its text.
  * See docs/database.md, "Error codes".
  */
 
@@ -67,6 +69,22 @@ export function codeProblems(
   ];
 }
 
+const kinds = ['offline', 'denied', 'gone', 'conflict', 'invalid', 'refused', 'unknown'];
+
+const block = (text, name) =>
+  text.match(new RegExp(`(?:export )?const ${name}\\b[^=]*= \\{\\n([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+
+/** The code names without a kind, and the kinds that are misspelt or name no code, in the text of the names file. */
+export function kindProblems(source = readFileSync(join(root, namesFile), 'utf8')) {
+  const names = [...block(source, 'errorCodes').matchAll(namedCode)].map((match) => match[1]);
+  const given = new Map([...block(source, 'errorKinds').matchAll(namedCode)].map((match) => [match[1], match[2]]));
+  return [
+    ...names.filter((name) => !given.has(name)).map((name) => `${name} has no kind`),
+    ...[...given].filter(([, kind]) => !kinds.includes(kind)).map(([name, kind]) => `${name}: ${kind} is not a kind`),
+    ...[...given.keys()].filter((name) => !names.includes(name)).map((name) => `${name} has a kind and no code`),
+  ];
+}
+
 test('every custom database code has a name and a message, and codes are written only in the names files', () => {
   assert.deepEqual(
     codeProblems(),
@@ -94,8 +112,8 @@ test('the check catches unnamed, stale, unmapped and literal codes', () => {
       '} as const;',
     ].join('\n'),
     'src/features/x/xRepository.ts': [
-      "const messages: CodeMessages = { [errorCodes.tooMany]: 'x.tooMany', [errorCodes.notAllowed]: 'x.denied' };",
-      "if (error?.code === '40001') throw storageError('x.conflict');",
+      "const messages: ErrorTexts = { [errorCodes.tooMany]: 'x.tooMany', [errorCodes.notAllowed]: 'x.denied' };",
+      "if (error?.code === '40001') throw dataError('x.conflict');",
       "const limit = '12000';",
     ].join('\n'),
     'supabase/functions/feed/errorCodes.ts': [
@@ -114,5 +132,30 @@ test('the check catches unnamed, stale, unmapped and literal codes', () => {
     "src/features/x/xRepository.ts:2 '40001'",
     "src/features/x/xRepository.ts:3 '12000'",
     "supabase/functions/feed/index.ts:1 '40001'",
+  ]);
+});
+
+test('every code name has a kind', () => {
+  assert.deepEqual(kindProblems(), [], `Give the name one of ${kinds.join(', ')} in errorKinds, in ${namesFile}.`);
+});
+
+test('the check catches a name without a kind, a misspelt kind and a kind without a code', () => {
+  const source = [
+    'export const errorCodes = {',
+    "  notAllowed: '42501',",
+    "  rowChanged: '40001',",
+    "  tooMany: 'P4701',",
+    '} as const;',
+    '',
+    'const errorKinds: Readonly<Record<ErrorCodeName, ErrorKind>> = {',
+    "  notAllowed: 'denied',",
+    "  rowChanged: 'clash',",
+    "  retired: 'refused',",
+    '};',
+  ].join('\n');
+  assert.deepEqual(kindProblems(source), [
+    'tooMany has no kind',
+    'rowChanged: clash is not a kind',
+    'retired has a kind and no code',
   ]);
 });

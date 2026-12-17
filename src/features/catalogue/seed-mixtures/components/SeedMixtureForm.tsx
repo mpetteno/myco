@@ -3,7 +3,7 @@ import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMix
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSeedMixtureForm } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,6 +27,8 @@ export function SeedMixtureForm({
   readOnly?: boolean;
   onSave: (details: SeedMixtureDetails) => Promise<() => Promise<void>>;
 }) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const mixture = useSeedMixtureForm({ catalogue, current, readOnly, onSave, onCancel });

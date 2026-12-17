@@ -1,0 +1,46 @@
+/*
+ * The catalogue's translations, read through the shared query, and the catalogue text a screen
+ * shows in the person's language. Until the read answers, names show as they are stored.
+ * See docs/localization.md.
+ */
+
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
+import type { CatalogueText, TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import { translationsQuery } from '@/features/catalogue/api/queries';
+import { toDataError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+/** The translations as a screen reads them, and the way to read them again. */
+export type CatalogueTranslations = {
+  /** The entries and their translations as last read; none until a read succeeds. */
+  readonly data: TranslationData;
+  /** A read runs. */
+  readonly loading: boolean;
+  /** Why the last read failed. */
+  readonly error?: DataError;
+  /** Reads again; resolves when the read ends, whether it failed or not. */
+  readonly refresh: () => Promise<void>;
+};
+
+export function useCatalogueTranslations(): CatalogueTranslations {
+  const { data, error, isFetching, refetch } = useQuery(translationsQuery);
+  return {
+    data: data ?? emptyTranslations,
+    loading: isFetching,
+    error: error ? toDataError(error) : undefined,
+    refresh: async () => {
+      await refetch();
+    },
+  };
+}
+
+/** The catalogue's names and texts in the person's language. */
+export function useCatalogueText(): CatalogueText {
+  const { data = emptyTranslations } = useQuery(translationsQuery);
+  const { locale } = useI18n();
+  return useMemo(() => catalogueText(data, locale), [data, locale]);
+}

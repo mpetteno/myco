@@ -11,9 +11,8 @@ import type {
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -49,6 +48,8 @@ export function PlantOutcomeForm({
   onSave: (outcome: PlantOutcomeInput) => Promise<void>;
   onReload: () => void;
 }) {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();
@@ -68,7 +69,7 @@ export function PlantOutcomeForm({
   const today = dayKey();
   // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
   const dirty = saving || !blankFields(fields, today);
-  const form = useFormLeave({ dirty, pending: saving, submit: save, discard: onClose });
+  const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });
   const label = t(outcomeActionLabels[kind]);
 
   async function save() {
@@ -91,9 +92,9 @@ export function PlantOutcomeForm({
       await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
       return true;
     } catch (problem) {
-      const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
-      setConflict(failure.conflict);
+      const failure = toDataError(problem);
+      setError(errorText(failure, t));
+      setConflict(failure.kind === 'conflict');
       return false;
     } finally {
       pending.current = false;
@@ -201,6 +202,15 @@ function outcomeGroups(
 }
 
 // Fields as a new form has them: today's date, no comment and no weight.
+// Discards the form: empties the fields, which outlive the sheet and would come back at the next
+// opening, then closes it.
+function discarding(onFields: (fields: OutcomeFields) => void, onClose: () => void): () => void {
+  return () => {
+    onFields({ date: dayKey(), notes: '', weights: {} });
+    onClose();
+  };
+}
+
 function blankFields({ date, notes, weights }: OutcomeFields, today: string): boolean {
   return date === today && !notes.trim() && Object.values(weights).every((weight) => !weight.trim());
 }

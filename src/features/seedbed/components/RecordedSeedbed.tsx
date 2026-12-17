@@ -2,11 +2,12 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { RecordedSeedbedLoad, SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbed';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { AdjustmentForm } from './AdjustmentForm';
 import { RecordedSeedbedCrops } from './RecordedSeedbedCrops';
@@ -70,12 +71,10 @@ export function RecordedSeedbed({
 // The record is still loading, or its load failed and can be tried again.
 function RecordStatus({ error, onRefresh }: Omit<RecordedSeedbedLoad, 'events'>) {
   const { t } = useI18n();
-  if (!error) return <p role="status">{t('workspace.readingVersion')}</p>;
+  if (!error) return <StatusText>{t('workspace.readingVersion')}</StatusText>;
   return (
     <div className="space-y-2">
-      <p role="alert" className="text-sm">
-        {error}
-      </p>
+      <StatusText alert>{error}</StatusText>
       <Button variant="secondary" onClick={onRefresh}>
         {t('translation.retry')}
       </Button>

@@ -1,85 +1,75 @@
 /*
- * Loads the reference data and the catalogue for the crop editor and builds its draft. A failed
- * load keeps its message until the person tries again; an entry no longer in the data, on the
- * first load or after a save, is reported as missing, which no retry changes.
+ * Reads the reference data and the plant catalogue for the crop editor, through their shared
+ * queries, and builds its draft from the first answer. What the editor works on is that answer,
+ * until a save reads both again: a change elsewhere does not move the draft. A failed read keeps
+ * its message until the person tries again; an entry no longer in the data, on the first read or
+ * after a save, is reported as missing, which no retry changes.
  */
 
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
-import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import { catalogueSaved, plantsKey, plantsQuery, referenceKey, referenceQuery } from '@/features/catalogue/api/queries';
 import type { LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
 import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-/** The entry to load: a crop, or one of its cultivars. */
-export type CropTarget = { readonly userId: string; readonly cropId: string; readonly cultivarId?: string };
+/** The entry to read: a crop, or one of its cultivars. */
+export type CropTarget = { readonly cropId: string; readonly cultivarId?: string };
 
 export type CropLoad = {
   readonly loaded?: LoadedCrop;
   readonly draft?: CropDraft;
   readonly setDraft: Dispatch<SetStateAction<CropDraft | undefined>>;
-  /** Why the first load failed, or empty. */
+  /** Why the first read failed, or empty. */
   readonly error: string;
   /** The crop or cultivar is not in the data: removed since the list was read. */
   readonly missing: boolean;
   readonly retry: () => void;
-  /** Loads again after a save; rejects when the load fails. */
+  /** Reads again after a save; rejects when the read fails. */
   readonly refresh: () => Promise<void>;
 };
 
-/** The loaded catalogue and the draft built from it, loaded once per entry and on each retry. */
-export function useCropLoad(target: CropTarget): CropLoad {
+/** The catalogue as read for one entry and the draft built from it. */
+export function useCropLoad({ cropId, cultivarId }: CropTarget): CropLoad {
   const { t } = useI18n();
+  const client = useQueryClient();
+  const reference = useQuery(referenceQuery);
+  const plants = useQuery(plantsQuery);
   const [loaded, setLoaded] = useState<LoadedCrop>();
   const [draft, setDraft] = useState<CropDraft>();
-  const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState('');
   const [missing, setMissing] = useState(false);
-  const failed = useEffectEvent((problem: unknown) => setError(catalogueErrorMessage(problem, t)));
-  const { userId, cropId, cultivarId } = target;
-  useEffect(() => {
-    let alive = true;
-    void readCrop({ userId, cropId, cultivarId })
-      .then((next) => {
-        if (!alive) return;
-        if (!next) return setMissing(true);
-        setLoaded(next);
-        setDraft(structuredClone(next.initial));
-      })
-      .catch((problem: unknown) => {
-        if (alive) failed(problem);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, cropId, cultivarId, attempt]);
-  async function refresh() {
-    const next = await readCrop(target);
-    if (!next) return setMissing(true);
-    setLoaded(next);
-    setDraft(structuredClone(next.initial));
+  function adopt(data: ReferenceData, catalogue: Catalogue) {
+    const initial = createCropDraft(data, catalogue, cropId, cultivarId);
+    if (!initial) return setMissing(true);
+    setLoaded({ data, catalogue, initial });
+    setDraft(structuredClone(initial));
   }
+  const reading = reference.isFetching || plants.isFetching;
+  // What the editor works on is the first answer of both reads that is not being read again:
+  // a copy the store holds out of date is not edited.
+  if (!loaded && !missing && !reading && reference.data && plants.data) adopt(reference.data, plants.data);
+  const problem = reference.error ?? plants.error;
   return {
     loaded,
     draft,
     setDraft,
-    error,
+    error: !loaded && problem && !reading ? errorText(problem, t) : '',
     missing,
     retry: () => {
-      setError('');
-      setAttempt(attempt + 1);
+      void reference.refetch();
+      void plants.refetch();
     },
-    refresh,
+    refresh: async () => {
+      await catalogueSaved(client);
+      const data = client.getQueryData<ReferenceData>(referenceKey);
+      const catalogue = client.getQueryData<Catalogue>(plantsKey);
+      if (data && catalogue) adopt(data, catalogue);
+    },
   };
-}
-
-// The loaded entry, or nothing when it is not in the data.
-async function readCrop({ userId, cropId, cultivarId }: CropTarget): Promise<LoadedCrop | undefined> {
-  const [data, catalogue] = await Promise.all([loadReferenceData(userId), loadCatalogue(userId)]);
-  const initial = createCropDraft(data, catalogue, cropId, cultivarId);
-  return initial && { data, catalogue, initial };
 }

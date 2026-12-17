@@ -5,7 +5,7 @@ import { rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import { RecordedAreaDetails } from '@/features/actual-state/components/RecordedAreaDetails';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';

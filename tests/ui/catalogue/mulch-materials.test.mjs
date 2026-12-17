@@ -38,15 +38,17 @@ async function type(id, value) {
 // Every saved material has a category.
 const organic = { id: 'organic', name: 'Organic mulch', code: 'organic' };
 
-async function open(data, loadError = false) {
+// The living mulch choices come from the plant catalogue: `plants` are its crops.
+async function open(data, loadError = false, plants = []) {
   globalThis.__fixture = catalogueFixture({
     mulchCatalogue: data,
+    catalogue: { families: [], plants, cultivars: [], rules: [], isAdmin: data.isAdmin },
     mulchLoadError: loadError,
     writes: [],
     removals: [],
   });
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(createElement(MulchCataloguePanel, { userId: 'user-a' })));
+  await act(async () => root.render(createElement(MulchCataloguePanel)));
 }
 
 test('readers can search names and notes without seeing editing controls', async () => {
@@ -105,7 +107,7 @@ test('load retry and refreshed administrator revocation remove editing controls'
     types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
   };
   await open(data, true);
-  assert.match(document.body.textContent, /Could not reach the mulch catalogue/);
+  assert.match(document.body.textContent, /Could not connect\. Check your connection and try again\./);
   globalThis.__fixture.mulchLoadError = false;
   await click('Try again');
   await click('Edit Straw');
@@ -139,7 +141,7 @@ test('admin removal confirms the selected material, supports cancellation, and r
   await click('Remove Straw');
   globalThis.__fixture.removalError = '40001';
   await click('Remove from catalogue');
-  assert.match(document.querySelector('dialog').textContent, /changed or was already removed/);
+  assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
   assert.ok(button('Edit Straw'));
   assert.equal(globalThis.__fixture.removals[0].current.version, 3);
   globalThis.__fixture.removalError = '42501';
@@ -175,26 +177,34 @@ test('removal prevents duplicate submission and dismissal while the request is p
   assert.equal(document.querySelector('dialog'), null);
 });
 
-test('living mulch is shown without material-management controls and cannot be created manually', async () => {
+test('a removal reads the catalogue again before its dialog closes', async () => {
   await open({
     isAdmin: true,
-    categories: [
-      { id: 'organic', name: 'Organic mulch', code: 'organic' },
-      { id: 'living', name: 'Living mulch', code: 'living' },
-    ],
-    types: [
-      { id: 'straw', name: 'paglia', notes: '', version: 1, categoryId: 'organic' },
-      {
-        id: 'living:crop:basil',
-        name: 'Basil',
-        notes: '',
-        version: 1,
-        categoryId: 'living',
-        categoryCode: 'living',
-        cropId: 'basil',
-      },
-    ],
+    categories: [organic],
+    types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
   });
+  const reads = () => globalThis.__fixture.reads.filter((name) => name === 'mulch').length;
+  assert.equal(reads(), 1);
+  await click('Remove Straw');
+  await click('Remove from catalogue');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(reads(), 2);
+  assert.equal(button('Remove Straw'), undefined);
+});
+
+test('living mulch is shown without material-management controls and cannot be created manually', async () => {
+  await open(
+    {
+      isAdmin: true,
+      categories: [
+        { id: 'organic', name: 'Organic mulch', code: 'organic' },
+        { id: 'living', name: 'Living mulch', code: 'living' },
+      ],
+      types: [{ id: 'straw', name: 'paglia', notes: '', version: 1, categoryId: 'organic' }],
+    },
+    false,
+    [{ id: 'basil', familyId: 'mint', name: 'Basil', notes: '', version: 1, livingMulchEnabled: true }],
+  );
   const section = document.querySelector('section[aria-label="Living mulch"]');
   assert.match(section.textContent, /Basil/);
   assert.ok(button('Open crop Basil'));
@@ -207,4 +217,16 @@ test('living mulch is shown without material-management controls and cannot be c
     ['organic'],
   );
   assert.equal(document.getElementById('mulch-living-plant'), null);
+});
+
+test('a material someone else changed says so in the words every screen uses', async () => {
+  await open({
+    isAdmin: true,
+    categories: [organic],
+    types: [{ id: 'straw', name: 'Straw', notes: '', version: 3, categoryId: 'organic' }],
+  });
+  await click('Remove Straw');
+  globalThis.__fixture.removalError = '40001';
+  await click('Remove from catalogue');
+  assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
 });

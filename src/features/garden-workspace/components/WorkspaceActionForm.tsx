@@ -6,14 +6,14 @@ type Props = { screen: WorkspaceScreen };
 
 /** The open dialog of the workspace: the plan of the open draft, or a dialog that records or changes the work. */
 export function WorkspaceActionForm({ screen }: Props) {
-  const { action, draft, props, seedbedEvents, standalonePlanner, bedToOpen } = screen;
+  const { action, draft, seedbedEvents, standalonePlanner, bedToOpen } = screen;
   if (action?.kind === 'plan') {
     if (!draft) return null;
     return (
       <DraftActivityPlanner
         key={`${draft.id}:${action.garden.version}`}
         source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
-        userId={props.user.id}
+        userId={screen.userId}
         activityFocus={action.activityFocus}
         seedbedEvents={seedbedEvents}
         bedId={action.bedId}

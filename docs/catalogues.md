@@ -49,7 +49,10 @@ disagree, caution takes priority and both rules remain available for explanation
 
 Each edit uses its loaded version. A stale save or revoked administrator role
 shows an error and keeps the form open. Return to the catalogue and refresh to
-load the latest entries. When **Remove** is available, the administrator must
+load the latest entries. A save, a removal or an import reads the whole
+catalogue again while its form is still busy, so every open screen shows the
+saved state and the next save starts from it; when that read fails, the form
+says the entry was saved and asks for a refresh. When **Remove** is available, the administrator must
 confirm the named entry and resolve any dependencies. Saved planting and history
 references retain their captured identities.
 
@@ -112,8 +115,9 @@ area fits its own rows and edge clearances. Follow the [planting guide](planting
 for geometry and [mixed crop patterns](mixed-crop-planting.md) for spacing
 between crops in a shared area.
 
-Bed layouts capture the references in use when saved. Refresh a draft's area
-references to adopt current catalogue values. The [mulch guide](mulch.md)
+Bed layouts capture the references in use when saved. An open editor offers
+the catalogue as it is after each catalogue save; selecting an entry again
+adopts its current values. The [mulch guide](mulch.md)
 covers how each area's layers and material references affect its plan.
 
 ## Verification
@@ -323,9 +327,9 @@ the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
 selection and controls. Contextual Back returns to the origin; changing gardens
 continues to use the existing save checks. Catalogue section searches and list
-positions are retained when browsing details or switching sections. A section
-shown again loads its entries again without leaving what is open, so an entry
-saved in another section is offered there. Failed saves
+positions are retained when browsing details or switching sections. Every
+section shows one shared copy of the catalogue, read once, so an entry
+saved in one section is offered in the others. Failed saves
 keep all form values and prevent the requested navigation.
 
 Headers use the same 72 px height, title size, alignment and chevron Back control
@@ -333,7 +337,8 @@ as the editors. Catalogue and Calendar details put Back in the header, without
 a second back row in the content. Back returns to the list before leaving the
 destination; nested Calendar forms return through configuration to the calendar.
 Visits between Catalogue and Calendar unwind in reverse order and preserve the
-mounted editor. Back keeps its destination in an accessible label and tooltip.
+mounted editor; the browser's Back follows the same order. Back keeps its
+destination in an accessible label and tooltip.
 
 Calendar opens Work first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use
 month arrows, **Today**, crop/variety search, and activity filtering; **In this garden**

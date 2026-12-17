@@ -10,6 +10,7 @@ import { after } from 'node:test';
 
 import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
+import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { workspaceFixture } from '../stand-ins/fixtureBuilders.ts';
 import {
@@ -20,9 +21,10 @@ import {
   disclosureNote,
   root,
   setRoot,
+  travel,
 } from './dom.mjs';
 
-export { act, announced, canvasProps, disclosureNote, h, root, setRoot, workspaceFixture };
+export { act, announced, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -38,9 +40,19 @@ export const {
   shiftDay,
   latestRecorded,
   WorkspaceShell,
+  AuthServiceProvider,
+  SessionProvider,
 } = await loadEditor();
 
-export const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell });
+/** Every test of the workspace is signed in as owner-a. */
+export const createRoot = shellRoot({
+  createRoot: createReactRoot,
+  createElement: h,
+  WorkspaceShell,
+  AuthServiceProvider,
+  SessionProvider,
+  session: signedIn(account('owner-a')),
+});
 
 after(cleanupEditor);
 
@@ -126,6 +138,13 @@ export async function click(label) {
   await act(async () => target.click());
 }
 
+/** Clicks a Back that returns through the browser's history, and waits until it has arrived. */
+export async function clickBack(label) {
+  const target = button(label);
+  assert.ok(target, 'Missing ' + label);
+  await travel(() => target.click());
+}
+
 export const stateSelector = () =>
   visible('header select[aria-label="Garden state"],header select[aria-label="Stato dell’orto"]')[0];
 
@@ -183,6 +202,27 @@ export async function closeHistory() {
 /** Closes the open dialog, if there is one. */
 export async function closeDialog() {
   if (document.querySelector('dialog')) await click('Close');
+}
+
+/** The titles of the open dialogs, the one opened last at the end. */
+export const openDialogs = () =>
+  [...document.querySelectorAll('dialog[open]')].map((dialog) => dialog.querySelector('h2')?.textContent);
+
+/** Presses Escape in the dialog opened last, as the browser reports it: a `cancel` the dialog may refuse. */
+export async function escape() {
+  const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+  assert.ok(dialog, 'No open dialog');
+  await act(async () => dialog.dispatchEvent(new window.Event('cancel', { cancelable: true })));
+}
+
+/** Presses and releases on the backdrop of the dialog opened last: a press outside its panel. */
+export async function pressOutside() {
+  const backdrop = [...document.querySelectorAll('dialog[open]')].at(-1)?.firstElementChild;
+  assert.ok(backdrop, 'No open dialog');
+  await act(async () => {
+    backdrop.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
 }
 
 export async function inspectAction(label) {
@@ -305,15 +345,24 @@ export const selectedPage = () => visible('[data-garden-page]')[0].dataset.garde
  * the other options fill the fixture. Fails when the garden's page never shows.
  */
 export async function open(options = {}) {
+  await openShell(options);
+  assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
+}
+
+/**
+ * As `open`, without failing when no garden opens: for an address that names a garden the
+ * person cannot open, or nothing the app knows. Set the address before calling it.
+ */
+export async function openShell(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
   globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () =>
-    root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-  );
+  await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace))));
   for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
-  assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
 }
+
+/** Puts the browser at `path`, as a link or a typed address does, before the app is opened. */
+export const startAt = (path) => window.history.replaceState(null, '', path);
 
 /**
  * Opens the garden's page without the app's shell, so a test can watch what the page reports
@@ -330,9 +379,8 @@ export async function openPageAlone(options = {}) {
         { locale: options.locale ?? 'en' },
         h(
           WorkspaceNavigation,
-          { destination: 'gardens', onNavigate: () => {}, user: { id: 'owner-a' } },
+          { destination: 'gardens', onNavigate: () => {} },
           h(GardenTimelinePage, {
-            user: { id: 'owner-a' },
             garden: shown,
             onSaved: (value) => {
               f().metadata = value;

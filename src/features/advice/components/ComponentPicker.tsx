@@ -1,5 +1,5 @@
-import type { mixedPattern } from '@/features/advice/utils/mixedPattern';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { MixedPattern } from '@/domain/layout/rowPattern';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
@@ -10,7 +10,7 @@ export function ComponentPicker({
   onChange,
 }: {
   id: string;
-  pattern: NonNullable<ReturnType<typeof mixedPattern>>;
+  pattern: MixedPattern;
   value: string;
   onChange: (id: string) => void;
 }) {

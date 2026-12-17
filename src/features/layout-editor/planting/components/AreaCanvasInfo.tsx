@@ -1,9 +1,9 @@
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, errorText } from '@/shared/ui/classNames';
+import { mutedText, dangerText } from '@/shared/ui/classNames';
 
 export function AreaCanvasInfo({
   area,
@@ -35,7 +35,7 @@ export function AreaCanvasInfo({
           </p>
         )}
       </div>
-      <p className={`h-4 truncate text-xs ${tight.length ? errorText : mutedText}`}>
+      <p className={`h-4 truncate text-xs ${tight.length ? dangerText : mutedText}`}>
         {tight.length && area ? t('editor.tightGaps') : ''}
       </p>
     </header>

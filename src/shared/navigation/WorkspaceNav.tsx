@@ -1,7 +1,7 @@
 import { useContext, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { AppUser } from '@/shared/account/appUser';
+import { useSession } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -12,7 +12,6 @@ import type { WorkspaceMenuOptions } from './useWorkspaceMenuActions';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 type Props = WorkspaceMenuOptions & {
-  user?: AppUser;
   calendarDisabled?: boolean;
   /** Screen actions that move into the menu on a narrow screen. */
   compactActions?: ReactNode;
@@ -20,7 +19,6 @@ type Props = WorkspaceMenuOptions & {
 };
 
 export function WorkspaceNav({
-  user: suppliedUser,
   calendarDisabled,
   compactActions,
   disabled,
@@ -35,8 +33,11 @@ export function WorkspaceNav({
   const [accountOpen, setAccountOpen] = useState(false);
   const { navigation, help, goTo, openCalendar, openHelp } = useWorkspaceMenuActions({ ...options, phoneMenu }, menu);
   const { onOpenCalendar, currentPanel } = options;
-  const user = suppliedUser ?? navigation?.user;
-  if (!navigation && !user && !(phone && help)) return null;
+  // Account is offered to whoever is signed in and past the forced password change. To anyone
+  // else, outside the workspace, the menu is there only for Help on a phone.
+  const session = useSession();
+  const accountOffered = typeof session !== 'string' && !session.user.mustChangePassword;
+  if (!navigation && !accountOffered && !(phone && help)) return null;
   const menuLabel = t(phone ? 'phone.more' : 'workspace.menu');
   // Every entry closes the menu first, then acts.
   const choose = (action: () => void) => () => {
@@ -98,7 +99,7 @@ export function WorkspaceNav({
                 {t('language.helpAction')}
               </Button>
             )}
-            {user && AccountPanel && (
+            {accountOffered && AccountPanel && (
               <Button
                 variant="secondary"
                 aria-current={currentPanel === 'account' ? 'page' : undefined}
@@ -112,13 +113,13 @@ export function WorkspaceNav({
           </nav>
         </Sheet>
       )}
-      {accountOpen && user && AccountPanel && (
+      {accountOpen && accountOffered && AccountPanel && (
         <Sheet
           title={t('language.account')}
           onClose={() => setAccountOpen(false)}
           phone={{ full: true, currentPanel: 'account' }}
         >
-          <AccountPanel user={user} beforeSignOut={navigation?.beforeSignOut} />
+          <AccountPanel beforeSignOut={navigation?.beforeSignOut} />
         </Sheet>
       )}
     </>

@@ -9,10 +9,9 @@ import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
-import { loadPlannedTask, scheduleDraftActivities } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { loadActivity, scheduleDraftActivities } from '@/features/records/api/activityRepository';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { Planner } from './plannerContext';
@@ -22,6 +21,8 @@ export type Scheduling = Pick<Planner, 'schedule' | 'recordRow' | 'recordSchedul
 
 /** Schedules rows, and starts recording one. */
 export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
+  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
+  'use no memo';
   const { t } = useI18n();
   const { source, review, garden, today, isSaving, setSaving, disabled, needsDraftSave, setPending, setError } = plan;
   const { rowPayload, invalidActivity, reportRowProblem } = calendar;
@@ -53,7 +54,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
       calendar.adoptTasks(ordered, scheduled, { close });
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);
@@ -97,13 +98,13 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     setPending(true);
     setError('');
     try {
-      const task = await loadPlannedTask(scheduled.id);
+      const task = await loadActivity(scheduled.id);
       if (task.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw storageError('timeline.plannedActivityChanged');
+        throw dataError('timeline.plannedActivityChanged');
       }
       plan.setRecording({ task: { ...task, title: scheduled.title } });
     } catch (problem) {
-      setError(storageErrorText(timelineError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       setSaving(false);
       setPending(false);

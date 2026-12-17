@@ -5,8 +5,7 @@
 
 import { useRef, useState } from 'react';
 
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type DialogSave = {
@@ -21,6 +20,8 @@ export type DialogSave = {
 
 /** Runs the dialog's save and holds its error. */
 export function useDialogSave(): DialogSave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -34,8 +35,8 @@ export function useDialogSave(): DialogSave {
       await save();
       return true;
     } catch (problem) {
-      const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
+      const failure = toDataError(problem);
+      setError(errorText(failure, t));
       return false;
     } finally {
       submitting.current = false;

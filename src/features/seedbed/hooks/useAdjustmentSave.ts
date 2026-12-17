@@ -10,9 +10,8 @@ import { activityTypeLabels } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The form's fields as typed; `hasCrop` is false until a remaining crop is chosen. */
@@ -34,6 +33,8 @@ export type AdjustmentSave = {
 };
 
 export function useAdjustmentSave(onSave: SaveSeedbedAdjustment, onClose: () => void): AdjustmentSave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -59,8 +60,8 @@ export function useAdjustmentSave(onSave: SaveSeedbedAdjustment, onClose: () => 
       onClose();
       return true;
     } catch (problem) {
-      const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
+      const failure = toDataError(problem);
+      setError(errorText(failure, t));
       return false;
     } finally {
       inFlight.current = false;

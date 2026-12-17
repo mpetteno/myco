@@ -7,6 +7,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot as createReactRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
 
 window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
@@ -33,7 +34,7 @@ writeFileSync(
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
-  export const PlantingMarks=()=>null;export const plantColor=()=>"#15803d";export const AreaRowDistanceGuides=()=>null;
+  export const PlantingMarks=()=>null;export const AreaRowDistanceGuides=()=>null;
   export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
 `,
 );
@@ -68,6 +69,8 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
           return stub;
       },
     },
+    // The canvas shows catalogue names in the person's language: that read is answered "no translations".
+    standInPlugin(['translationRepository', 'catalogueRepository']),
   ],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });

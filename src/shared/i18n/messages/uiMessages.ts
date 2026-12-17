@@ -6,6 +6,11 @@
  */
 
 export const uiMessages = {
+  'error.offline': 'Could not connect. Check your connection and try again.',
+  'error.offlineEditsKept': 'Could not connect. Check your connection and try again. Your edits are still here.',
+  'error.conflict': 'Someone changed this. Reload and try again.',
+  'error.accessRemoved': 'This is no longer available, or your access to the garden was removed.',
+  'error.unknown': 'Something went wrong. Try again.',
   'auth.welcome': 'Welcome to Myco',
   'auth.checkingSession': 'Checking your session…',
   'auth.sessionFailed': 'Unable to load your session',
@@ -31,8 +36,7 @@ export const uiMessages = {
   'auth.signupDisabled': 'New accounts are not available right now.',
   'auth.invalidEmail': 'Enter a valid email address.',
   'auth.unauthorizedEmail': 'Account emails cannot be sent to this address yet. Please contact the app owner.',
-  'auth.connection': 'Unable to reach the account service. Check your connection and try again.',
-  'auth.requestFailed': 'We could not complete that request. Please try again.',
+  'auth.accountChanged': 'Your account changed. Open Account again.',
   'auth.changeHeading': 'Choose a new password',
   'auth.changeHelp': 'This account was created with a default password. Choose your own before you continue.',
   'auth.newPassword': 'New password',
@@ -49,6 +53,7 @@ export const uiMessages = {
   'workspace.createFirstGarden': 'Create a garden',
   'workspace.chooseGardenHint': 'Choose one of your gardens, or create another.',
   'workspace.chooseAGarden': 'Choose a garden',
+  'workspace.pageMissing': 'This page does not exist.',
   'workspace.refreshGardens': 'Refresh gardens',
   'workspace.refreshingGardens': 'Refreshing gardens…',
   'workspace.createGarden': 'Create garden',
@@ -56,7 +61,7 @@ export const uiMessages = {
   'workspace.creatingGarden': 'Creating…',
   'workspace.ownGarden': 'Your garden',
   'workspace.sharedGarden': 'Shared · Can edit',
-  'workspace.gardenDimensionsInvalid': 'Enter a name and dimensions of at least 5 cm.',
+  'workspace.gardenDimensionInvalid': 'Enter at least 5 cm.',
   'workspace.gardenMayExist':
     'The earlier try may already have made a garden with the details sent then. Press Create garden again: it opens that garden if it was made, or makes one with these details.',
   'workspace.newGardenDimensions': 'Dimensions snap to the nearest 5 cm. The garden starts without beds.',
@@ -122,10 +127,7 @@ export const uiMessages = {
   'catalogue.searchMulch': 'Search mulch types',
   'workspace.menu': 'Menu',
   'workspace.loading': 'Loading…',
-  'calendar.conflict': 'This task or saved garden changed. Reload and review before trying again.',
   'calendar.invalid': 'Check the date, title and activity, and choose a bed that still exists.',
-  'calendar.noAccess': 'This task or garden is no longer available, or your access was removed.',
-  'calendar.connection': 'Could not reach task storage. Check your connection and try again.',
   'calendar.gardenNoAccess': 'A selected garden is no longer available. Refresh your gardens.',
   'calendar.chooseGarden': 'Choose a garden.',
   'calendar.chooseType': 'Choose an activity type.',
@@ -158,7 +160,6 @@ export const uiMessages = {
   'composter.overlapsObject': 'The composter overlaps another garden object.',
   'mulch.duplicateMaterial': 'A mulch type with this name already exists. Edit the existing entry instead.',
   'mulch.invalidMaterial': 'Check the mulch name and notes.',
-  'mulch.catalogueConnection': 'Could not reach the mulch catalogue. Check your connection and try again.',
   'catalogue.mixtureReferenceMissing': 'This mixture contains an unavailable crop or cultivar. Refresh the catalogue.',
   'history.invalidLayout': 'This history event contains an unsupported or invalid layout.',
   'history.editBedConflict':
@@ -166,6 +167,12 @@ export const uiMessages = {
 };
 
 export const italianUiMessages = {
+  'error.offline': 'Connessione non riuscita. Controlla la connessione e riprova.',
+  'error.offlineEditsKept':
+    'Connessione non riuscita. Controlla la connessione e riprova. Le modifiche sono ancora qui.',
+  'error.conflict': 'Qualcuno ha modificato questo elemento. Ricarica e riprova.',
+  'error.accessRemoved': 'Non è più disponibile oppure il tuo accesso all’orto è stato rimosso.',
+  'error.unknown': 'Qualcosa è andato storto. Riprova.',
   'auth.welcome': 'Ti diamo il benvenuto in Myco',
   'auth.checkingSession': 'Verifica della sessione…',
   'auth.sessionFailed': 'Impossibile caricare la sessione',
@@ -191,8 +198,7 @@ export const italianUiMessages = {
   'auth.signupDisabled': 'Al momento non è possibile creare nuovi account.',
   'auth.invalidEmail': 'Inserisci un indirizzo email valido.',
   'auth.unauthorizedEmail': 'Al momento non è possibile inviare email a questo indirizzo. Contatta chi gestisce l’app.',
-  'auth.connection': 'Impossibile contattare il servizio account. Controlla la connessione e riprova.',
-  'auth.requestFailed': 'Impossibile completare la richiesta. Riprova.',
+  'auth.accountChanged': 'Il tuo account è cambiato. Apri di nuovo Account.',
   'auth.changeHeading': 'Scegli una nuova password',
   'auth.changeHelp':
     'Questo account è stato creato con una password predefinita. Scegline una tua prima di continuare.',
@@ -210,6 +216,7 @@ export const italianUiMessages = {
   'workspace.createFirstGarden': 'Crea un orto',
   'workspace.chooseGardenHint': 'Scegli uno dei tuoi orti oppure creane un altro.',
   'workspace.chooseAGarden': 'Scegli un orto',
+  'workspace.pageMissing': 'Questa pagina non esiste.',
   'workspace.refreshGardens': 'Aggiorna gli orti',
   'workspace.refreshingGardens': 'Aggiornamento degli orti…',
   'workspace.createGarden': 'Crea orto',
@@ -217,7 +224,7 @@ export const italianUiMessages = {
   'workspace.creatingGarden': 'Creazione…',
   'workspace.ownGarden': 'Il tuo orto',
   'workspace.sharedGarden': 'Condiviso · Puoi modificarlo',
-  'workspace.gardenDimensionsInvalid': 'Inserisci un nome e dimensioni di almeno 5 cm.',
+  'workspace.gardenDimensionInvalid': 'Inserisci almeno 5 cm.',
   'workspace.gardenMayExist':
     'Il tentativo precedente potrebbe aver già creato un orto con i dati inviati allora. Premi di nuovo Crea orto: apre quell’orto se è stato creato, altrimenti ne crea uno con questi dati.',
   'workspace.newGardenDimensions':
@@ -286,10 +293,7 @@ export const italianUiMessages = {
   'catalogue.searchMulch': 'Cerca tipi di pacciamatura',
   'workspace.menu': 'Menu',
   'workspace.loading': 'Caricamento…',
-  'calendar.conflict': 'L’attività o l’orto salvato sono cambiati. Ricarica e controlla i dati prima di riprovare.',
   'calendar.invalid': 'Controlla data, titolo e attività e scegli una proda ancora presente.',
-  'calendar.noAccess': 'L’attività o l’orto non sono più disponibili oppure il tuo accesso è stato revocato.',
-  'calendar.connection': 'Impossibile accedere alle attività salvate. Controlla la connessione e riprova.',
   'calendar.gardenNoAccess': 'Uno degli orti selezionati non è più disponibile. Aggiorna l’elenco degli orti.',
   'calendar.chooseGarden': 'Scegli un orto.',
   'calendar.chooseType': 'Scegli un tipo di attività.',
@@ -305,14 +309,9 @@ export const italianUiMessages = {
   'validation.eventDate': 'Scegli una data valida per l’evento.',
   'validation.eventTitle': 'Inserisci un titolo da 1 a 120 caratteri.',
   'validation.eventNotes': 'Le note possono contenere al massimo 2.000 caratteri.',
-  'history.accessRemoved':
-    'L’orto o la registrazione storica non sono più disponibili oppure il tuo accesso è stato revocato.',
-  'history.conflict':
-    'L’orto, la registrazione storica o l’attività sono cambiati in un’altra sessione. Ricarica la registrazione o la disposizione attuale prima di riprovare.',
   'history.bedConflict':
     'La proda è in conflitto con lo storico. Registra la disposizione effettiva dell’orto o correggi lo storico prima di completare l’attività.',
   'history.invalid': 'Controlla data, titolo, note e disposizione storica dell’evento.',
-  'history.connection': 'Impossibile accedere allo storico della disposizione. Controlla la connessione e riprova.',
   'calendar.activityCount': '{count} attività',
   'calendar.activitiesCount': '{count} attività',
   'catalogue.option.IT-21': 'Piemonte',
@@ -347,8 +346,6 @@ export const italianUiMessages = {
   'composter.overlapsObject': 'La compostiera si sovrappone a un altro elemento dell’orto.',
   'mulch.duplicateMaterial': 'Esiste già un tipo di pacciamatura con questo nome. Modifica la voce esistente.',
   'mulch.invalidMaterial': 'Controlla il nome e le note della pacciamatura.',
-  'mulch.catalogueConnection':
-    'Impossibile raggiungere il catalogo della pacciamatura. Controlla la connessione e riprova.',
   'catalogue.mixtureReferenceMissing':
     'La miscela contiene una coltura o varietà non disponibile. Aggiorna il catalogo.',
   'history.invalidLayout': 'Questa registrazione contiene una disposizione non supportata o non valida.',
@@ -370,6 +367,8 @@ export const calendarSyncMessages = {
   'calendarSync.copied': 'Subscription link copied.',
   'calendarSync.reset': 'Reset link',
   'calendarSync.disable': 'Disable sync',
+  'calendarSync.resetting': 'Resetting…',
+  'calendarSync.disabling': 'Disabling…',
   'calendarSync.confirmReset':
     'The current link will stop working. Subscribe again with the new link. Calendar apps may keep events they already fetched.',
   'calendarSync.confirmDisable':
@@ -397,6 +396,8 @@ export const italianCalendarSyncMessages: Record<keyof typeof calendarSyncMessag
   'calendarSync.copied': 'Link di iscrizione copiato.',
   'calendarSync.reset': 'Genera nuovo link',
   'calendarSync.disable': 'Disattiva sincronizzazione',
+  'calendarSync.resetting': 'Generazione…',
+  'calendarSync.disabling': 'Disattivazione…',
   'calendarSync.confirmReset':
     'Il link attuale smetterà di funzionare. Iscriviti di nuovo con il nuovo link. Le app di calendario potrebbero conservare gli eventi già scaricati.',
   'calendarSync.confirmDisable':

@@ -183,10 +183,7 @@ export const en = {
   'catalogue.cancelRemoval': 'Cancel',
   'catalogue.removing': 'Removing…',
   'catalogue.removed': 'Catalogue entry removed.',
-  'catalogue.removalFailed': 'Could not remove this entry. Check your connection and try again.',
   'catalogue.removalAdminOnly': 'Only catalogue administrators can remove entries. Refresh to check your access.',
-  'catalogue.removalStale':
-    'This entry changed or was already removed. Cancel and refresh the catalogue before trying again.',
   'catalogue.cultivarInUse':
     'This cultivar is used by a living mulch type or seed mixture. Change or remove that reference first.',
   'catalogue.removalInUse': 'This entry is used by another catalogue item. Update that reference before removing it.',
@@ -195,11 +192,7 @@ export const en = {
   'validation.eventDate': 'Choose a valid event date.',
   'validation.eventTitle': 'Enter a title of 1 to 120 characters.',
   'validation.eventNotes': 'Keep event notes within 2000 characters.',
-  'history.accessRemoved': 'This garden or history event is no longer available, or your access was removed.',
-  'history.conflict':
-    'The garden, history record or activity changed in another session. Reload the relevant record or current layout before retrying.',
   'history.bedConflict':
     'This bed conflicts with recorded history. Record the actual garden layout or correct its history before completing the activity.',
   'history.invalid': 'Check the event date, title, notes and historical layout.',
-  'history.connection': 'Could not reach layout history. Check your connection and try again.',
 };

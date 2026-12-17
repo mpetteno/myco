@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { useDraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type {
   FullSelection,
@@ -20,7 +19,7 @@ import type {
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { readEntry, readPhoneActivity } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadGarden } from '@/features/gardens/api/gardenRepository';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -30,6 +29,8 @@ type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
 
 /** The requests of the workspace of one garden. */
 export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
@@ -60,8 +61,8 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   }
 
   function fail(problem: unknown) {
-    const failure = timelineError(problem);
-    setError(storageErrorText(failure, t));
+    const failure = toDataError(problem);
+    setError(errorText(failure, t));
   }
 
   async function run(operation: () => Promise<void>) {
@@ -110,6 +111,10 @@ export function useFullCalendar(
   const fullOpenRef = useLatest(fullOpen);
   const fullGeneration = useRef(0);
 
+  if (useChanged([fullOpen]) && !fullOpen) {
+    setAction((current) => (current?.surface === 'full' ? undefined : current));
+    setFullSelection(undefined);
+  }
   useEffect(
     () => () => {
       fullGeneration.current++;
@@ -138,10 +143,6 @@ export function useFullCalendar(
   }
 
   if (fullOpen && !fullVisit) setFullVisit(true);
-  if (useChanged([fullOpen]) && !fullOpen) {
-    setAction((current) => (current?.surface === 'full' ? undefined : current));
-    setFullSelection(undefined);
-  }
   useEffect(() => {
     // An entry still being read must not be selected in a calendar that has been closed.
     if (!fullOpen) fullGeneration.current++;

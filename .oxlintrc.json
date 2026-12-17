@@ -34,12 +34,16 @@
     "max-params": ["error", { "max": 4 }],
     "max-depth": ["error", { "max": 3 }],
     "no-nested-ternary": "error",
-    "react-budgets/max-props": ["error", { "max": 8 }],
+    // Counted, not errors yet: the props a component takes once groups, rest elements and imported
+    // types are read, and the props packed into an object written in the JSX. Stage 6 ends both.
+    "react-budgets/max-props": ["warn", { "max": 8 }],
+    "react-budgets/no-object-literal-props": "warn",
     "react-budgets/max-use-state": ["error", { "max": 6 }],
 
     // Correctness rules from the React Compiler and type-aware sets.
     "react/exhaustive-deps": "error",
     "react/set-state-in-effect": "error",
+    "react/no-deriving-state-in-effects": "error",
     "react/immutability": "error",
     "react/preserve-manual-memoization": "error",
     "import/no-cycle": "error",
@@ -68,6 +72,10 @@
         "import/no-default-export": "error",
         "oxc/no-barrel-file": "error",
         "no-console": "error",
+        // Counted, not errors yet: a cast the compiler cannot check, and a `!`. One that has to
+        // stay is switched off on its line with the reason.
+        "typescript/no-unsafe-type-assertion": "warn",
+        "typescript/no-non-null-assertion": "warn",
         "no-restricted-imports": [
           "error",
           { "patterns": [{ "group": ["../**"], "message": "Import across folders from the root: @/…" }] }
@@ -96,6 +104,12 @@
       // state and handlers move into hooks, so the two share one limit.
       "files": ["**/*.tsx", "src/**/use[A-Z]*.ts"],
       "rules": { "max-lines-per-function": ["error", { "max": 150, "skipBlankLines": true, "skipComments": true }] }
+    },
+    {
+      // The longer limit is for the component or hook itself. A function inside one, or a plain
+      // function beside one, keeps the limit of any other function. Counted, not an error yet.
+      "files": ["src/**/*.tsx", "src/**/use[A-Z]*.ts"],
+      "rules": { "react-budgets/max-function-lines": ["warn", { "max": 50 }] }
     },
     {
       // Message catalogs and guide text are long lists, not logic.

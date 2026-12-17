@@ -1,17 +1,23 @@
 import type { ComponentProps } from 'react';
 
+import { fieldBox } from './classNames';
+import { Field } from './Field';
+import { describedBy } from './fieldNotes';
+import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
 
-export function TextAreaField({ id, label, ...props }: ComponentProps<'textarea'> & { id: string; label: string }) {
+type TextAreaFieldProps = ComponentProps<'textarea'> & FieldNotes & { id: string; label: string };
+
+export function TextAreaField({ id, label, hint, error, ...props }: TextAreaFieldProps) {
   const scopedId = useScopedId(id);
   return (
-    <label htmlFor={scopedId} className="block space-y-2 text-sm font-medium">
-      <span>{label}</span>
+    <Field id={scopedId} label={label} hint={hint} error={error}>
       <textarea
         {...props}
+        {...describedBy(scopedId, { hint, error }, props)}
         id={scopedId}
-        className="min-h-24 w-full min-w-0 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus-visible:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600/30 dark:border-stone-700 dark:bg-stone-950"
+        className={`min-h-24 w-full resize-y px-3 ${fieldBox}`}
       />
-    </label>
+    </Field>
   );
 }

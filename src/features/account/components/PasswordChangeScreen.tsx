@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { authErrorMessage } from '@/features/account/api/authErrors';
+import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -20,37 +21,27 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
   const auth = useAuthService();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const submitting = useRef(false);
+  const [mismatch, setMismatch] = useState(false);
+  const change = useSave<string, unknown>({ save: (next) => auth.changePassword(next) });
+  const signOut = useSave<void, void>({ save: () => auth.signOut() });
+  const pending = change.pending || signOut.pending;
+  // The last thing that failed: a save clears the failure of the other when it starts.
+  const failure = change.failure ?? signOut.failure;
+  const error = mismatch ? t('auth.passwordMismatch') : failure && errorText(failure, t);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
-    setError('');
-    if (password !== confirmation) {
-      setError(t('auth.passwordMismatch'));
-      return;
-    }
-    submitting.current = true;
-    setPending(true);
-    try {
-      await auth.changePassword(password);
-    } catch (problem) {
-      setError(authErrorMessage(problem, t));
-    } finally {
-      submitting.current = false;
-      setPending(false);
-    }
+    if (pending) return;
+    signOut.clear();
+    const differs = password !== confirmation;
+    setMismatch(differs);
+    if (!differs) void change.run(password);
   }
 
-  async function signOut() {
-    setError('');
-    try {
-      await auth.signOut();
-    } catch (problem) {
-      setError(authErrorMessage(problem, t));
-    }
+  function leave() {
+    setMismatch(false);
+    change.clear();
+    void signOut.run();
   }
 
   return (
@@ -87,11 +78,11 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
         <ErrorText id="auth-error" role="alert">
           {error}
         </ErrorText>
-        <Button type="submit" disabled={pending}>
-          {pending ? t('auth.wait') : t('auth.savePassword')}
+        <Button type="submit" busy={change.pending} busyLabel={t('auth.wait')} disabled={pending}>
+          {t('auth.savePassword')}
         </Button>
       </form>
-      <Button type="button" variant="secondary" disabled={pending} onClick={() => void signOut()}>
+      <Button type="button" variant="secondary" disabled={pending} onClick={leave}>
         {t('language.signOut')}
       </Button>
     </AuthShell>

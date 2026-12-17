@@ -2,15 +2,21 @@
  * The jsdom page every UI test runs in. Importing it makes the page, puts the
  * browser globals the app reads on `globalThis`, fills in what jsdom lacks and
  * loads React into that page; a harness or test file then adds only what its
- * screen needs. After each test the page's React root is unmounted and the
- * browser storage cleared; after the file the page is closed.
+ * screen needs. It also holds the test's store of loaded data, which `render`
+ * and the shell root (tests/support/shell.mjs) put above what they draw. After
+ * each test the page's React root is unmounted, the store emptied, the browser
+ * storage cleared and the address put back to `/`; after the file the page is
+ * closed.
  */
 
 import assert from 'node:assert/strict';
 import { after, afterEach } from 'node:test';
 import { inspect, isDeepStrictEqual } from 'node:util';
 
+import { QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
+
+import { cleanupModules, loadModule } from '../loader.mjs';
 
 export const dom = new JSDOM(
   '<!doctype html><html lang="en"><head><meta name="theme-color"></head><body><div id="root"></div></body></html>',
@@ -87,7 +93,7 @@ for (const [name, [same, wanted]] of Object.entries(sameness)) {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 export const { act, createElement } = await import('react');
-export const { createRoot } = await import('react-dom/client');
+const { createRoot: createReactRoot } = await import('react-dom/client');
 
 /** The page's React root, or null. A test or harness makes it and stores it with `setRoot`. */
 export let root = null;
@@ -101,7 +107,70 @@ export function setRoot(value) {
 /** The element React renders into. */
 export const container = () => document.getElementById('root');
 
-/** Renders `element` into the page, making a plain React root first if there is none. */
+// The clock's own timer, taken before a test can replace the timers with its mock.
+const waitFor = globalThis.setTimeout;
+const stopWaiting = globalThis.clearTimeout;
+
+/**
+ * Runs `move`, which sends the browser Back or Forward, and waits until it has arrived: the
+ * page hears of it a task later. For the browser's own buttons call it with nothing else,
+ * `travel(() => window.history.back())`; for a Back on the screen, with the click. A move the
+ * app holds for the leave prompt is undone by a second one: wait for that with `travel()`.
+ */
+export async function travel(move = () => {}) {
+  await act(async () => {
+    const arrived = new Promise((resolve, reject) => {
+      const late = waitFor(() => reject(new Error('The browser went neither Back nor Forward')), 1000);
+      window.addEventListener(
+        'popstate',
+        () => {
+          stopWaiting(late);
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    move();
+    await arrived;
+  });
+}
+
+// The app's own factory, so a test reads under the app's policy.
+const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'dom-query-client');
+
+let queryClient = null;
+
+/**
+ * The test's store of loaded data: made as the app makes it, with retries off so a failed read
+ * shows at once, and a new one for each test.
+ */
+export const queries = () => (queryClient ??= createQueryClient({ retries: false }));
+
+/** `element` under the test's store of loaded data. */
+export const withQueries = (element) => createElement(QueryClientProvider, { client: queries() }, element);
+
+/**
+ * Puts `data` in the test's store as the catalogue's translations, already read: for a test of
+ * the real translation repository. A test on stand-ins sets the fixture's `translations`.
+ */
+export const seedTranslations = (data) => queries().setQueryData(['catalogue', 'translations'], data);
+
+/**
+ * Marks everything in the test's store out of date, as a save does: what is on screen is read
+ * again, from the fixture as the test has changed it.
+ */
+export const readAgain = () => act(async () => queries().invalidateQueries());
+
+/**
+ * A React root in `container` whose screens read under the test's store of loaded data, as
+ * every signed-in screen of the app does.
+ */
+export function createRoot(container) {
+  const root = createReactRoot(container);
+  return { render: (element) => root.render(withQueries(element)), unmount: () => root.unmount() };
+}
+
+/** Renders `element` into the page, making a React root first if there is none. */
 export async function render(element) {
   root ??= createRoot(container());
   await act(async () => root.render(element));
@@ -134,20 +203,31 @@ export function disclosureNote(title, within = document) {
   return summary.textContent.slice(title.length);
 }
 
-/** Unmounts the page's React root, as when a person leaves the app. */
+/**
+ * Unmounts the page's React root and drops the store of loaded data, as when a person leaves
+ * the app: what is mounted next reads everything again.
+ */
 export async function unmount() {
   if (root) await act(async () => root.unmount());
   root = null;
+  // Also stops the timers that would keep each query, and the test process, for minutes.
+  queryClient?.clear();
+  queryClient = null;
 }
 
 afterEach(async () => {
   await unmount();
   window.localStorage.clear();
   window.sessionStorage.clear();
+  // The next test starts at the app's plain address. The entries behind stay: jsdom cannot drop them.
+  window.history.replaceState(null, '', '/');
   // A screen that reached Supabase without a stand-in would otherwise show a lost connection.
   const unstubbed = globalThis.__mycoUnstubbedCalls ?? [];
   globalThis.__mycoUnstubbedCalls = [];
   assert.deepEqual(unstubbed, [], 'every Supabase call of the test has a stand-in');
 });
 
-after(() => dom.window.close());
+after(() => {
+  dom.window.close();
+  cleanupModules();
+});

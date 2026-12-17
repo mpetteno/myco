@@ -93,11 +93,7 @@ export const timelineMessages = {
   'timeline.deleteRecord': 'Delete history record',
   'timeline.deleteRecordHelp':
     'Delete this completed record? Later records and drafts keep their contents. The previous record remains available for recovery in the database.',
-  'timeline.conflict': 'This version changed. Reload it and review your changes before trying again.',
-  'timeline.denied': 'This garden version is unavailable, or your access was removed.',
   'timeline.invalid': 'Check the draft, date, title and planting settings.',
-  'timeline.connection':
-    'The garden version could not be loaded or saved. Your edits are still here. Check your connection and retry.',
   'timeline.planned': 'Planned · {date}',
   'timeline.recorded': 'Recorded done · {date}',
   'timeline.help': 'Edit a draft, plan its exact contents, then record it when the work is done.',
@@ -312,11 +308,7 @@ export const italianTimelineMessages: Record<keyof typeof timelineMessages, stri
   'timeline.deleteRecord': 'Elimina registrazione',
   'timeline.deleteRecordHelp':
     'Eliminare questa registrazione? Le registrazioni successive e le bozze manterranno i propri contenuti. I dati precedenti restano recuperabili nel database.',
-  'timeline.conflict': 'Questa versione è cambiata. Ricaricala e controlla le modifiche prima di riprovare.',
-  'timeline.denied': 'Questa versione non è disponibile oppure il tuo accesso è stato rimosso.',
   'timeline.invalid': 'Controlla bozza, data, titolo e impostazioni di piantagione.',
-  'timeline.connection':
-    'Impossibile caricare o memorizzare la versione. Le modifiche sono ancora qui. Controlla la connessione e riprova.',
   'timeline.planned': 'Pianificato · {date}',
   'timeline.recorded': 'Eseguito · {date}',
   'timeline.help': 'Modifica una bozza, pianifica il suo contenuto e registra il lavoro quando è eseguito.',

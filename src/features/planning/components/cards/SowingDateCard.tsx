@@ -45,7 +45,8 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
   const { t, locale } = useI18n();
   const { onSelect, onDate, onAdd } = actions;
   const [navigation, setNavigation] = useState<{ batch?: string; month: string; day?: string }>();
-  const current = navigation?.batch === active?.id ? navigation : undefined;
+  const sameBatch = navigation?.batch === active?.id;
+  const current = sameBatch ? navigation : undefined;
   const day = current?.day ?? active?.date ?? '';
   const suggestedDay = timing?.suggestedDay;
   const month = current?.month ?? monthOf(day || suggestedDay || today);

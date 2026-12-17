@@ -18,15 +18,16 @@ import type {
   ActivityReturn,
   NotesLocation,
   PhoneInspection,
+  StartingView,
   WorkspaceActual,
   WorkspaceNotes,
   WorkspacePhone,
   WorkspaceView,
   WorkspaceWork,
 } from '@/features/garden-workspace/types/workspaceTypes';
-import { readGardenView } from '@/features/gardens/utils/workspaceSession';
-import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import { useLatest } from '@/shared/hooks/useLatest';
+import type { GardenWorkspacePage, GardenWorkspaceView, Place } from '@/shared/navigation/address';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 
 /** The notes panel, and the focus it gives back when it closes. */
 export function useWorkspaceNotes(): WorkspaceNotes {
@@ -49,9 +50,14 @@ export function useWorkspaceNotes(): WorkspaceNotes {
   return { notes, setNotes, externalNoteRevision, setExternalNoteRevision, openNotes };
 }
 
-/** The page, the screen and the inspection, starting where the workspace was left in this tab. */
-export function useWorkspaceView(userId: string, gardenId: string): WorkspaceView {
-  const [initialView] = useState(() => readGardenView(userId, gardenId));
+/**
+ * The page, the screen and the inspection. They start at the page, view and draft the address
+ * names for this garden. Under an address that names none, as the catalogue's or a
+ * calendar's, they start at the page the person came from, and else at the garden's first.
+ */
+export function useWorkspaceView(gardenId: string): WorkspaceView {
+  const { place, previous } = useAddress();
+  const [initialView] = useState(() => startingView(place, gardenId) ?? (previous && startingView(previous, gardenId)));
   const [page, setPage] = useState<GardenWorkspacePage>(initialView?.page ?? 'inspect');
   const [gardenView, setGardenView] = useState<GardenWorkspaceView>(initialView?.view ?? 'layout');
   const [inspection, setInspection] = useState<GardenInspection>({ kind: 'empty', date: dayKey() });
@@ -75,11 +81,12 @@ export function useWorkspaceView(userId: string, gardenId: string): WorkspaceVie
 }
 
 /** The phone screens: the recap opened on a bed or a composter, and the bed whose draft is chosen. */
-export function usePhoneWorkspace(phone: boolean, initialView: GardenView | undefined): WorkspacePhone {
+export function usePhoneWorkspace(phone: boolean, initialView: StartingView | undefined): WorkspacePhone {
   const [phoneVisited, setPhoneVisited] = useState(phone);
   if (phone && !phoneVisited) setPhoneVisited(true);
+  // The address of the seedbed opens the seedbed's screen; any other starts on the recap.
   const [phoneInspection, setPhoneInspection] = useState<PhoneInspection | undefined>(() =>
-    phone && initialView?.phoneMap ? {} : undefined,
+    phone && initialView?.page === 'inspect' && initialView.view === 'seedbed' ? {} : undefined,
   );
   const [phoneBedEdit, setPhoneBedEdit] = useState<BedFocus>();
   const [bedDraftError, setBedDraftError] = useState<string>();
@@ -143,4 +150,10 @@ export function useWorkspaceWork(active: boolean): WorkspaceWork {
     workFailure,
     setWorkFailure,
   };
+}
+
+// What a place says of where this garden's workspace starts, when it is a page of this garden.
+function startingView(place: Place, gardenId: string): StartingView | undefined {
+  if (place.screen !== 'garden' || place.gardenId !== gardenId) return undefined;
+  return { page: place.page, view: place.view, draftId: place.draftId };
 }

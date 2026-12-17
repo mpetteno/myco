@@ -5,7 +5,7 @@
 
 import { useRef, useState } from 'react';
 
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type EntrySave = {
@@ -21,6 +21,8 @@ export type EntrySave = {
 
 /** Runs a save and reports it; run resolves to true when the save succeeded, as useFormLeave expects. */
 export function useEntrySave(): EntrySave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -36,7 +38,7 @@ export function useEntrySave(): EntrySave {
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {
-      setError(catalogueErrorMessage(problem, t));
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setPending(false);

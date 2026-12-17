@@ -6,34 +6,33 @@
 
 import { referenceTables } from '@/domain/catalogue/referenceModel';
 import type { ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
-import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
-import { storageError } from '@/shared/errors/gardenErrors';
-import { photoError } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
 
-export async function loadReferenceData(userId: string): Promise<ReferenceData> {
+/** The reference tables; the administrator flag is read apart (queries.ts). */
+export async function loadReferenceData(): Promise<Omit<ReferenceData, 'isAdmin'>> {
   const tables = [...referenceTables, 'crops', 'plant_families', 'calendar_windows'] as const;
   const client = getSupabaseClient();
   const results = await Promise.all(
-    tables.map(async (table) => {
-      const { data, error } = await readAll((from, to) =>
-        client.from(table).select('*').order('created_at').order('id').range(from, to),
-      );
-      if (error) throw catalogueError(error);
-      return data as ReferenceRow[];
-    }),
+    tables.map((table) =>
+      readAll(
+        (from, to) => client.from(table).select('*').order('created_at').order('id').range(from, to),
+        catalogueTexts,
+      ),
+    ),
   );
-  const admin = await client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle();
-  if (admin.error) throw catalogueError(admin.error);
-  return {
-    ...Object.fromEntries(tables.map((table, index) => [table, results[index]])),
-    isAdmin: !!admin.data,
-  } as ReferenceData;
+  // The rows are the domain types: each table name is a key of the reference data.
+  return Object.fromEntries(tables.map((table, index) => [table, results[index]])) as unknown as Omit<
+    ReferenceData,
+    'isAdmin'
+  >;
 }
 
 export async function saveReference(
@@ -41,11 +40,13 @@ export async function saveReference(
   payload: Record<string, unknown>,
   current?: ReferenceRow,
 ): Promise<ReferenceRow> {
-  const query = getSupabaseClient().from(table);
-  const { data, error } = current
-    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
-    : await query.insert(payload).select('*').single();
-  if (error) throw photoError(error) ? error : catalogueError(error);
-  if (!data) throw storageError('translation.errorStaleOrAccess');
-  return data as ReferenceRow;
+  // A photo the database no longer accepts keeps its own words. No row back: the entry changed
+  // elsewhere, went away, or the caller may no longer write.
+  const row = await saveRow(
+    table,
+    '*',
+    { values: payload, loaded: current },
+    { ...catalogueTexts, ...photoTexts, conflict: 'catalogue.saveConflict' },
+  );
+  return row as ReferenceRow;
 }

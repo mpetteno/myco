@@ -23,7 +23,6 @@ import { CropLoading } from './CropLoading';
 import { CropRelationships } from './CropRelationships';
 
 type Props = {
-  userId: string;
   cropId: string;
   cultivarId?: string;
   name: string;
@@ -32,9 +31,9 @@ type Props = {
   onReady?: () => void;
 };
 
-export function CropEditor({ userId, cropId, cultivarId, name, onBack, navigation, onReady }: Props) {
+export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onReady }: Props) {
   const { t } = useI18n();
-  const load = useCropLoad({ userId, cropId, cultivarId });
+  const load = useCropLoad({ cropId, cultivarId });
   const photo = usePhotoDraft();
   const { loaded, draft, setDraft } = load;
   const scope = editorScope(loaded, draft, { cropId, cultivarId });

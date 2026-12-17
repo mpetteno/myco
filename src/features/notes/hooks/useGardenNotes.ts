@@ -1,6 +1,7 @@
 /*
- * The state of a garden's notes screen: the screen shown over the list, the save or delete in
- * progress, the filters, and the focus and Back handling. Leaving a changed form asks first.
+ * The state of a garden's notes screen: the form shown over the list or the note a delete is
+ * asked about, the save in progress, the filters, and the focus and Back handling. Leaving a
+ * changed form asks first.
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
@@ -9,13 +10,11 @@ import type { RefObject } from 'react';
 
 import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
-import { noteError } from '@/features/notes/api/noteErrors';
 import { deleteNote } from '@/features/notes/api/noteRepository';
-import { useNoteBrowserBack } from '@/features/notes/hooks/useNoteBrowserBack';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
 /** What the notes screen is opened with. */
@@ -37,7 +36,7 @@ export type NotesScreenState = {
   readonly note: Note | undefined;
   /** The place a new or edited note starts on. */
   readonly initialTarget: NoteTarget;
-  /** A form fills the screen; on the phone a delete is asked in a sheet instead. */
+  /** A form fills the screen. A delete is asked in a dialog over the list instead. */
   readonly screenOpen: boolean;
   /** The new note was opened directly, so leaving it closes the notes screen. */
   readonly direct: boolean;
@@ -49,7 +48,6 @@ export type NotesScreenState = {
   readonly pending: boolean;
   /** The open form was changed. */
   readonly dirty: boolean;
-  readonly error: TranslationKey | undefined;
   /** The phone shows that a note was saved. */
   readonly saved: boolean;
   /** Changes whenever the list has to be read again. */
@@ -61,11 +59,12 @@ export type NotesScreenState = {
   /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
   readonly goBack: () => boolean;
   /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
-   * leave prompt the menu opens. Answers false while a save or delete runs. */
+   * leave prompt the menu opens. Answers false while a save runs. */
   readonly beforeMenu: () => boolean;
   /** Drops the form's changes and shows the list, when the leave prompt's Discard is chosen. */
   readonly discard: () => void;
   readonly noteSaved: () => void;
+  /** Deletes the note asked about and shows the list. Rejects when the delete failed. */
   readonly remove: () => Promise<void>;
   readonly applyFilters: () => void;
 };
@@ -82,20 +81,24 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   );
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [error, setError] = useState<TranslationKey>();
   const [refresh, setRefresh] = useState(0);
   const [saved, setSaved] = useState(false);
   const note = screen && 'note' in screen ? screen.note : undefined;
   const original = note?.target ?? filters.applied.location ?? opening.defaultTarget ?? opening.target ?? wholeGarden;
   const initialTarget = garden.targets.find((option) => targetKey(option) === targetKey(original)) ?? original;
-  const screenOpen = !!screen && (!phone || screen.kind !== 'delete');
+  const screenOpen = !!screen && screen.kind !== 'delete';
   const direct = screen?.kind === 'new' && !!screen.direct;
 
-  useNoteBrowserBack(!!phone && active && screenOpen, goBack);
+  // On a phone a note screen covers the page: the browser's Back closes it.
+  useOverlayEntry(!!phone && active && screenOpen, goBack);
   const guardedClose = useGuardedBack(closeScreen);
+  // On a computer a form takes the place of the list, so each starts at its top.
   useLayoutEffect(() => {
     if (!phone && scroll.current) scroll.current.scrollTop = 0;
-    if (!active) return;
+  }, [phone, screenOpen]);
+  useLayoutEffect(() => {
+    // The dialog that asks about a delete takes the focus itself.
+    if (!active || screen?.kind === 'delete') return;
     const origin = !screen && returnFocus.current;
     if (origin && origin.isConnected) origin.focus({ preventScroll: true });
     else heading.current?.focus({ preventScroll: true });
@@ -105,7 +108,8 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
 
   function openScreen(next: Screen) {
-    if (phone && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
+    const returns = phone || next.kind === 'delete';
+    if (returns && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
     setSaved(false);
     setScreen(next);
   }
@@ -113,7 +117,6 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   function showFeed() {
     setScreen(undefined);
     setDirty(false);
-    setError(undefined);
   }
 
   function closeScreen() {
@@ -150,19 +153,13 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   }
 
   async function remove() {
-    if (!note || pending) return;
-    setPending(true);
-    setError(undefined);
-    try {
-      await deleteNote(garden.id, note);
-      onChange?.();
-      setRefresh((value) => value + 1);
-      showFeed();
-    } catch (problem) {
-      setError(noteError(problem, 'notes.deleteFailed'));
-    } finally {
-      setPending(false);
-    }
+    if (!note) return;
+    await deleteNote(garden.id, note);
+    onChange?.();
+    setRefresh((value) => value + 1);
+    // The note's own button goes with it, so the focus returns to the title.
+    returnFocus.current = null;
+    showFeed();
   }
 
   return {
@@ -177,7 +174,6 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     direct,
     pending,
     dirty,
-    error,
     saved,
     refresh,
     setPending,

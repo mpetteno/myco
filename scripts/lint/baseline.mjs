@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const BASELINE_PATH = join(ROOT, 'lint-baseline.json');
+const CONFIG_PATH = join(ROOT, '.oxlintrc.json');
 const OUTPUT_LIMIT_BYTES = 256 * 1024 * 1024;
 const UNNAMED_RULE = '(no rule)';
 
@@ -58,6 +59,42 @@ export function nextBaseline(counts, baseline, addedRules = []) {
       .map((rule) => [rule, counts[rule]]),
   );
   return { recorded, refused };
+}
+
+/** Reads .oxlintrc.json, which is JSON with whole-line `//` comments. */
+export function readLintConfig() {
+  const text = readFileSync(CONFIG_PATH, 'utf8');
+  return JSON.parse(text.replaceAll(/^\s*\/\/.*$/gm, ''));
+}
+
+/**
+ * Lists the rules a config sets to "warn", in its rules or in an override, by the code
+ * Oxlint prints: `plugin/rule` is `plugin(rule)`, and a rule with no plugin is `eslint(rule)`.
+ */
+export function rulesSetToWarn(config) {
+  const blocks = [config.rules ?? {}, ...(config.overrides ?? []).map((override) => override.rules ?? {})];
+  const warned = blocks.flatMap((rules) =>
+    Object.entries(rules)
+      .filter(([, setting]) => [setting].flat()[0] === 'warn')
+      .map(([name]) => {
+        const [plugin, rule] = name.includes('/') ? name.split('/') : ['eslint', name];
+        return `${plugin}(${rule})`;
+      }),
+  );
+  return [...new Set(warned)].sort();
+}
+
+/**
+ * One GitHub annotation per rule whose count differs from the baseline. The baseline holds
+ * counts, not places, so the annotation names the rule and the job log lists the places.
+ */
+export function baselineAnnotations({ higher, lower }) {
+  const line = ({ rule, found, allowed }, advice) =>
+    `::error title=${rule}::${found} warnings, ${allowed} allowed by lint-baseline.json. ${advice}`;
+  return [
+    ...higher.map((difference) => line(difference, 'Fix the new ones; the job log lists every place.')),
+    ...lower.map((difference) => line(difference, 'Record the lower count with: npm run lint:baseline')),
+  ];
 }
 
 function runOxlint() {
@@ -124,6 +161,8 @@ function check(diagnostics, counts) {
       console.error(`  ${rule}: ${found} found, ${allowed} allowed${promote}`);
     }
   }
+  // On GitHub a count that differs also shows on the pull request, not only in the job log.
+  if (process.env.GITHUB_ACTIONS) for (const line of baselineAnnotations({ higher, lower })) console.log(line);
   if (higher.length > 0 || lower.length > 0) return 1;
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   console.log(`Lint passed: no errors, ${total} warnings held by the baseline in ${Object.keys(counts).length} rules.`);

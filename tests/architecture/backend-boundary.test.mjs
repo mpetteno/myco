@@ -53,3 +53,58 @@ test('the check catches static, type-only and dynamic imports outside the bounda
     ],
   );
 });
+
+// By the owner's choice a read is asked once: the app decides about a second try, not the library.
+test("the app's client and the tests' client switch the library's own read retries off", () => {
+  for (const path of ['src/shared/supabase/client.ts', 'tests/support/supabase-client.mjs'])
+    assert.match(readFileSync(join(root, path), 'utf8'), /db:\s*\{\s*retry:\s*false\s*\}/, path);
+});
+
+// The repositories that still read the client's `error` themselves, or throw an error that is
+// not the app's. None is left, and none is added.
+const ownFailureHandling = [];
+
+// The code of a file without its comments and import statements.
+const codeOf = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replace(/^import\b[^;]*;/gm, '');
+
+/**
+ * Repositories that handle a failure themselves. A repository asks through the helpers of
+ * src/shared/supabase (dataOf, readOne, readAll…, saveRow, call), which throw the app's error:
+ * it never names an answer's `error`, and never throws a plain Error or a bare object.
+ */
+export function ownFailures(
+  files = sources(join(root, 'src')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  const handled = /\berror\b|\b[a-z]\w*Error\b(?!\()|throw new \w*Error\(|throw \{/;
+  return files.filter((path) => path.endsWith('Repository.ts')).filter((path) => handled.test(codeOf(read(path))));
+}
+
+test("a repository asks through the shared helpers, which throw the app's error", () => {
+  assert.deepEqual(
+    ownFailures(),
+    ownFailureHandling,
+    'Ask through dataOf, resultOf, readOne, readAll, saveRow or call.',
+  );
+});
+
+test('the check catches an error read off an answer, a plain Error and a bare object', () => {
+  const files = {
+    'src/features/x/api/readRepository.ts': 'const { data, error } = await query;\nif (error) throw mapped(error);',
+    'src/features/x/api/sessionRepository.ts': 'const { error: sessionError } = await auth.getSession();',
+    'src/features/x/api/plainRepository.ts': "if (!data) throw new Error('No data');",
+    'src/features/x/api/objectRepository.ts': "throw { code: 'photo-upload' };",
+    'src/features/x/api/cleanRepository.ts':
+      "import { dataError } from '@/shared/errors/dataError';\n// No error is read here.\nconst row = await readOne(query, texts);\nthrow dataError('x.gone');",
+    'src/features/x/utils/other.ts': 'if (error) throw error;',
+  };
+  assert.deepEqual(
+    ownFailures(Object.keys(files), (path) => files[path]),
+    [
+      'src/features/x/api/readRepository.ts',
+      'src/features/x/api/sessionRepository.ts',
+      'src/features/x/api/plainRepository.ts',
+      'src/features/x/api/objectRepository.ts',
+    ],
+  );
+});

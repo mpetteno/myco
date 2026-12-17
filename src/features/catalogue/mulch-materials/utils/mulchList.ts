@@ -50,12 +50,3 @@ export function plantTarget(item: MulchType): PlantDetailTarget | undefined {
 export function plantTargets(items: readonly MulchType[]): PlantDetailTarget[] {
   return items.map(plantTarget).filter((entry): entry is PlantDetailTarget => !!entry);
 }
-
-/** The catalogue with `entry` saved: replaced where it was, or added, and sorted by name. */
-export function withSavedMaterial(current: MulchCatalogue | null, entry: MulchType): MulchCatalogue | null {
-  if (!current) return current;
-  const types = current.types.some((item) => item.id === entry.id)
-    ? current.types.map((item) => (item.id === entry.id ? entry : item))
-    : [...current.types, entry];
-  return { ...current, types: types.sort((a, b) => a.name.localeCompare(b.name)) };
-}

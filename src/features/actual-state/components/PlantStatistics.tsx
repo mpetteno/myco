@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { ScopedPlantStatistics } from '@/domain/records/plantOutcomes';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatGrams } from '@/shared/units/mass';
 

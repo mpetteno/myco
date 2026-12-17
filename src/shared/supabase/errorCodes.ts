@@ -1,7 +1,8 @@
 /*
  * The codes the database refuses a request with, named by what they mean to the
  * app. Standard PostgreSQL codes come first, then the app's own: P45xx for
- * activities and the seedbed, P46xx for notes and photos.
+ * activities and the seedbed, P46xx for notes and photos. Each name also has a
+ * kind, which says what the failure is to the person whatever the operation.
  * See docs/database.md, "Error codes".
  */
 
@@ -50,6 +51,65 @@ export const errorCodes = {
   photoUploadExpired: 'P4631',
 } as const;
 
+/** The app's name for a database code. */
+export type ErrorCodeName = keyof typeof errorCodes;
+
+/**
+ * What a failure is to the person, whatever was asked:
+ * - `offline`: no answer came.
+ * - `denied`: not signed in, not a member, or not allowed to do this.
+ * - `gone`: the row no longer exists.
+ * - `conflict`: the row changed since it was loaded.
+ * - `invalid`: the database does not accept what was sent.
+ * - `refused`: a rule of the app said no; the code's name says which.
+ * - `unknown`: the server answered with something the app has no name for.
+ */
+export type ErrorKind = 'offline' | 'denied' | 'gone' | 'conflict' | 'invalid' | 'refused' | 'unknown';
+
+// The kind of each named code. A duplicate, a broken reference, a switched-off import and a
+// timeout are refusals: what they mean depends on the operation.
+const errorKinds: Readonly<Record<ErrorCodeName, ErrorKind>> = {
+  notAllowed: 'denied',
+  rowChanged: 'conflict',
+  notFound: 'gone',
+  invalidInput: 'invalid',
+  checkFailed: 'invalid',
+  numberOutOfRange: 'invalid',
+  textTooLong: 'invalid',
+  malformedValue: 'invalid',
+  duplicate: 'refused',
+  brokenReference: 'refused',
+  importDisabled: 'refused',
+  timedOut: 'refused',
+
+  seedbedBalanceExceeded: 'refused',
+  seedbedQuantitiesInvalid: 'refused',
+  bedConflict: 'refused',
+  activityPrerequisite: 'refused',
+  activityGeometry: 'refused',
+  activityBackdated: 'refused',
+  activityAlreadyPlanned: 'refused',
+  draftVersionRecorded: 'refused',
+  greenManureNotSown: 'refused',
+  greenManureCutLinked: 'refused',
+  greenManureLayerLimit: 'refused',
+  greenManureCutUnavailable: 'refused',
+  greenManureCutBeforeSowing: 'refused',
+  recordDateInFuture: 'refused',
+  draftHasOpenActivities: 'refused',
+  draftClosed: 'refused',
+  transplantPositionsInvalid: 'refused',
+  transplantAlreadyScheduled: 'refused',
+  noteTargetUnavailable: 'refused',
+  photoUploadExpired: 'refused',
+};
+
+const namesByCode: ReadonlyMap<string, ErrorCodeName> = new Map(
+  Object.keys(errorCodes)
+    .filter(isCodeName)
+    .map((name) => [errorCodes[name], name]),
+);
+
 /** Every code of this class says a table constraint refused the data. */
 export const CONSTRAINT_CLASS = '23';
 
@@ -57,4 +117,19 @@ export const CONSTRAINT_CLASS = '23';
 export function errorCodeOf(problem: unknown): string | null {
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
   return typeof code === 'string' ? code : null;
+}
+
+/** The app's name for a database code, if it has one. */
+export function errorNameOfCode(code: string): ErrorCodeName | undefined {
+  return namesByCode.get(code);
+}
+
+/** The kind of a database code: `unknown` for a code the app has no name for. */
+export function errorKindOfCode(code: string): ErrorKind {
+  const name = namesByCode.get(code);
+  return name ? errorKinds[name] : 'unknown';
+}
+
+function isCodeName(name: string): name is ErrorCodeName {
+  return Object.hasOwn(errorCodes, name);
 }

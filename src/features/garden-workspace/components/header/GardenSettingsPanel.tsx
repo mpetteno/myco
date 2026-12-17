@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useSettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
 import type {
@@ -14,10 +14,12 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
+import type { SheetBody } from '@/shared/ui/Sheet';
 
 import { GardenSettingsMenu } from './GardenSettingsMenu';
 import { GardenSettingsSection } from './GardenSettingsSection';
@@ -30,15 +32,16 @@ type Props = {
   phone?: boolean;
 };
 
+// What the panel shows. Delete garden and Leave garden are asked in a dialog over the menu.
+type SettingsPage = Exclude<SettingsSection, 'delete' | 'leave'>;
+
 const sectionTitles = {
   menu: 'workspace.settings',
   size: 'editor.gardenSize',
   name: 'editor.renameGarden',
   location: 'location.title',
   share: 'editor.shareGarden',
-  delete: 'editor.deleteGarden',
-  leave: 'editor.leaveGarden',
-} as const satisfies Record<SettingsSection, TranslationKey>;
+} as const satisfies Record<SettingsPage, TranslationKey>;
 
 export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, phone }: Props) {
   const { t } = useI18n();
@@ -46,18 +49,36 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
   const [section, setSection] = useState<SettingsSection>('menu');
   const [name, setName] = useState(settings?.garden.name ?? '');
   const saving = useSettingsSave({ settings, onClose, onPendingChange });
-  const { pending, error, setError } = saving;
+  const { pending, error, clearError } = saving;
+  // On a phone the panel is a sheet, which asks before a changed form is left.
+  const sheet = !!phone || phoneLayout;
+  const navigation = useWorkspaceNavigation();
+  const forms = useRef<HTMLDivElement>(null);
+  const body: SheetBody = { ref: forms };
 
   function close() {
     if (!pending) onClose();
   }
 
+  function showMenu() {
+    clearError();
+    setSection('menu');
+  }
+
+  // Back to the menu leaves the form of a section, so in a sheet it asks as closing the sheet does.
+  function back() {
+    if (sheet && navigation) navigation.request(showMenu, forms.current);
+    else showMenu();
+  }
+
   const garden = settings?.garden;
   const isOwner = !!garden && garden.ownerId === settings.userId;
+  const asking = section === 'delete' || section === 'leave';
+  const page: SettingsPage = asking ? 'menu' : section;
   const content = (
     <>
       {error && <ErrorText role="alert">{error}</ErrorText>}
-      {section === 'menu' ? (
+      {page === 'menu' && (
         <GardenSettingsMenu
           canResize={!!size}
           garden={garden}
@@ -68,21 +89,17 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
             setSection('name');
           }}
         />
-      ) : (
+      )}
+      {section !== 'menu' && (
         <>
-          <SettingsBack
-            disabled={pending}
-            onBack={() => {
-              setError('');
-              setSection('menu');
-            }}
-          />
+          {!asking && <SettingsBack disabled={pending} onBack={back} />}
           <GardenSettingsSection
             section={section}
             settings={settings}
             size={size}
             name={{ value: name, onChange: setName }}
             saving={saving}
+            sheet={sheet}
             onMenu={() => setSection('menu')}
             onClose={onClose}
           />
@@ -90,17 +107,18 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
       )}
     </>
   );
-  if (phone || phoneLayout)
+  if (sheet)
     return (
       <Sheet
-        title={t(sectionTitles[section])}
+        title={t(sectionTitles[page])}
         onClose={close}
         dismissible={!pending}
         phone={{
-          full: section !== 'name' && section !== 'delete' && section !== 'leave',
+          full: page !== 'name',
           backLabel: t(settingsBackLabel({ phone: !!phone, resizable: !!size })),
         }}
-        focus={{ key: section }}
+        focus={{ key: page }}
+        body={body}
       >
         {content}
       </Sheet>

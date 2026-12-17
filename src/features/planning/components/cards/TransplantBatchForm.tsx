@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { CountField } from '@/features/planning/components/CountField';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
 import type {
   TransplantDay,
@@ -11,6 +10,7 @@ import type {
 } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
+import { CountField } from '@/shared/ui/CountField';
 
 import { TransplantBatchButtons } from './TransplantBatchButtons';
 

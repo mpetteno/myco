@@ -8,6 +8,7 @@ import {
   createElement as h,
   createRoot as createReactRoot,
   root,
+  seedTranslations,
   setRoot,
   unmount,
 } from '../../support/ui/dom.mjs';
@@ -128,18 +129,23 @@ function setup(admin = true) {
       fixture.calls.push({ name, args });
       if (fixture.gate) await fixture.gate;
       if (fixture.error) return { data: null, error: fixture.error };
-      return {
-        data: args.p_translations.map((change) => ({
-          entity: args.p_entity,
-          entry_id: args.p_entry_id,
-          locale: change.locale,
-          source_version: args.p_expected_source_version,
-          source_fields: entry.source,
-          version: change.expected_version + 1,
-          fields: change.fields,
-        })),
-        error: null,
-      };
+      const saved = args.p_translations.map((change) => ({
+        entity: args.p_entity,
+        entry_id: args.p_entry_id,
+        locale: change.locale,
+        source_version: args.p_expected_source_version,
+        source_fields: entry.source,
+        version: change.expected_version + 1,
+        fields: change.fields,
+      }));
+      // What the next read answers: the saved rows in place of their old versions.
+      const same = (row, other) =>
+        row.entity === other.entity && row.entry_id === other.entry_id && row.locale === other.locale;
+      const rows = fixture.translationRows ?? fixture.data.translations;
+      const kept = rows.filter((row) => !saved.some((other) => same(row, other)));
+      if (fixture.translationRows) fixture.translationRows = [...kept, ...saved];
+      else fixture.data.translations = [...kept, ...saved];
+      return { data: structuredClone(saved), error: null };
     },
   };
 }
@@ -156,6 +162,8 @@ function Probe() {
 }
 
 async function render(locale = 'it', extras = {}) {
+  // The translations are in the store before the screen first reads them, unless the test wants them read.
+  if (!root && !extras.unread) seedTranslations(structuredClone(fixture.data));
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
@@ -163,8 +171,8 @@ async function render(locale = 'it', extras = {}) {
         m.I18nProvider,
         { locale },
         h(
-          m.CatalogueTranslationsProvider,
-          { userId: 'admin', initial: fixture.data, ...extras.provider },
+          'div',
+          null,
           h(
             m.WorkspaceNavigation,
             {
@@ -285,6 +293,18 @@ test('field language dialogs save both languages atomically, preserve unrelated 
   assert.equal(fixture.calls.length, 1);
 });
 
+test('a saved translation is read again with the catalogue, before the dialog closes', async () => {
+  setup();
+  await render();
+  await openName();
+  await type('translation-name', 'Carota nuova');
+  const before = fixture.reads.length;
+  await click('Salva traduzioni');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(fixture.reads.length > before, 'the translations are read from the server again');
+  assert.equal(document.getElementById('saved-reference').textContent, 'Carota nuova');
+});
+
 test('failed and pending field-language saves retain both drafts, block duplicate requests and allow explicit conflict reload', async () => {
   setup();
   await render();
@@ -302,7 +322,10 @@ test('failed and pending field-language saves retain both drafts, block duplicat
   fixture.error = { code: '40001' };
   await act(async () => finish());
   assert.equal(element('translation-name').value, 'Carota draft');
-  assert.match(document.querySelector('dialog').textContent, /La voce o la traduzione è cambiata/);
+  assert.match(
+    document.querySelector('dialog').textContent,
+    /Qualcuno ha modificato questo elemento\. Ricarica e riprova\./,
+  );
   assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carota');
   fixture.error = null;
   fixture.gate = null;
@@ -349,12 +372,9 @@ test('readers can view field languages without write controls; a failed load lea
   await unmount();
   setup();
   fixture.loadError = { code: 'PGRST205' };
-  await render('it', { provider: { initial: undefined } });
+  await render('it', { unread: true });
   await openName();
-  assert.match(
-    document.querySelector('dialog').textContent,
-    /Impossibile caricare o salvare le traduzioni del catalogo/,
-  );
+  assert.match(document.querySelector('dialog').textContent, /Qualcosa è andato storto\. Riprova\./);
   assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carrot');
   assert.equal(fixture.calls.length, 0);
 });
@@ -392,17 +412,16 @@ test('fallback and intentional blank notes remain distinct and only translatable
   for (const entity of m.catalogueEntities) assert.ok(m.translatableCatalogueFields[entity].length, entity);
 });
 
-test('translation reads paginate both views and preserve source fields and independently scoped administrator access', async () => {
+test('translation reads paginate both views and preserve source fields', async () => {
   setup();
   fixture.entryRows = Array.from({ length: 401 }, (_, i) => ({ ...entry, entry_id: `entry-${i}` }));
   fixture.translationRows = Array.from({ length: 201 }, (_, i) => ({
     ...fixture.data.translations[0],
     entry_id: `entry-${i}`,
   }));
-  const result = await m.loadTranslations('admin');
+  const result = await m.loadTranslations();
   assert.equal(result.entries.length, 401);
   assert.equal(result.translations.length, 201);
-  assert.equal(result.isAdmin, true);
   assert.deepEqual(
     fixture.reads.filter((row) => row.table === 'catalogue_translation_entries').map((row) => row.start),
     [0, 200, 400],
@@ -427,18 +446,11 @@ test('language and translation messages have Italian text and identical interpol
   }
 });
 
-test('opening a field refreshes authoritative translation revisions before saving', async () => {
+test('opening the languages of a field reads no translations again: it shows what the app already holds', async () => {
   setup();
-  fixture.translationRows = fixture.data.translations.map((row) =>
-    row.entry_id === crop.id && row.locale === 'it'
-      ? { ...row, version: 3, fields: { ...row.fields, name: 'Nuova carota' } }
-      : row,
-  );
   await render();
+  const before = fixture.reads.length;
   await openName();
-  assert.equal(element('translation-name').value, 'Nuova carota');
-  await type('translation-name', 'Carota aggiornata');
-  await click('Salva traduzioni');
-  assert.equal(fixture.calls[0].args.p_translations[0].expected_version, 3);
-  assert.equal(fixture.calls[0].args.p_expected_source_version, crop.version);
+  assert.equal(element('translation-name').value, 'Carota');
+  assert.equal(fixture.reads.length, before);
 });

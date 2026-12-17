@@ -11,10 +11,12 @@ import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
 import { SheetMenuScope } from '@/shared/navigation/SheetMenuScope';
 import type { SheetPanel } from '@/shared/navigation/SheetMenuScope';
+import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
 import { PageHeader } from './PageHeader';
 import { SheetHeader } from './SheetHeader';
+import { UndoToast } from './UndoToast';
 
 /** How a sheet shows on a phone. */
 export type SheetPhone = {
@@ -28,18 +30,30 @@ export type SheetPhone = {
   currentPanel?: SheetPanel;
 };
 
+/** The part of a sheet that scrolls. */
+export type SheetBody = {
+  ref?: Ref<HTMLDivElement>;
+  /** Controls shown above the content. */
+  tools?: ReactNode;
+};
+
 type Props = {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** Whether Escape, a press outside and the close button close it. They do unless this is false. */
+  /**
+   * Whether Escape, a press outside, the close button and the back arrow close it. They do unless
+   * this is false. With a form with changes inside, they ask to save, discard or stay first.
+   */
   dismissible?: boolean;
   focus?: SheetFocus;
   phone?: SheetPhone;
-  /** Controls shown above the content. */
-  tools?: ReactNode;
-  /** The part of the sheet that scrolls. */
-  bodyRef?: Ref<HTMLDivElement>;
+  body?: SheetBody;
+  /**
+   * The id of the text that says what the sheet asks. With it the sheet is an alert dialog
+   * described by that text: see ConfirmSheet.
+   */
+  question?: string;
 };
 
 export function Sheet({
@@ -49,8 +63,8 @@ export function Sheet({
   dismissible = true,
   focus,
   phone: phoneOptions = {},
-  tools,
-  bodyRef,
+  body = {},
+  question,
 }: Props) {
   const { t } = useI18n();
   const titleId = useId();
@@ -69,7 +83,9 @@ export function Sheet({
       }
     : parentScreen;
   const { back, register } = usePageBackRegistry();
-  const { dialog, heading, content } = useSheetDialog(bodyRef, focus);
+  const { dialog, heading, content } = useSheetDialog(body.ref, focus);
+  // Every way of closing the sheet but a button of its own content goes through `close`.
+  const { close, guarded } = useGuardedClose(dialog, onClose);
   // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
   // sheet closes only on a press that also started there.
   const pressedBackdrop = useRef(false);
@@ -82,22 +98,24 @@ export function Sheet({
     <ScreenNavigationScope value={scope}>
       <dialog
         ref={dialog}
+        role={question ? 'alertdialog' : undefined}
         aria-labelledby={titleId}
+        aria-describedby={question}
         style={viewportStyle}
         data-phone-overlay={overlayKind(phone, full)}
         onCancel={(event) => {
           event.preventDefault();
-          if (dismissible) onClose();
+          if (dismissible) close();
         }}
         // Chromium closes the dialog on a second Escape even when the first was cancelled. A sheet
-        // that may not be dismissed opens again; any other is closed as the screen asks. The event
-        // comes a task later, so a dialog opened again meanwhile (React's development double
-        // effects close and reopen it) is left as it is.
+        // that may not be dismissed, or that must ask about a form first, opens again; any other
+        // is closed as the screen asks. The event comes a task later, so a dialog opened again
+        // meanwhile (React's development double effects close and reopen it) is left as it is.
         onClose={(event) => {
           const element = event.currentTarget;
           if (element.open) return;
-          if (!dismissible) element.showModal();
-          else onClose();
+          if (!dismissible || guarded()) element.showModal();
+          if (dismissible) close();
         }}
         className="fixed top-[var(--sheet-top)] left-0 m-0 h-[var(--sheet-height)] max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/50 dark:text-stone-100"
       >
@@ -107,7 +125,7 @@ export function Sheet({
             pressedBackdrop.current = event.target === event.currentTarget;
           }}
           onClick={(event) => {
-            if (dismissible && event.target === event.currentTarget && pressedBackdrop.current) onClose();
+            if (dismissible && event.target === event.currentTarget && pressedBackdrop.current) close();
           }}
         >
           <section
@@ -120,7 +138,7 @@ export function Sheet({
                 back={
                   back ?? {
                     label: phoneOptions.backLabel ?? t('editor.close'),
-                    onClick: onClose,
+                    onClick: close,
                     disabled: !dismissible,
                   }
                 }
@@ -138,7 +156,7 @@ export function Sheet({
                 headingRef={heading}
                 back={back}
                 dismissible={dismissible}
-                onClose={onClose}
+                onClose={close}
                 phone={phone}
               />
             )}
@@ -153,13 +171,14 @@ export function Sheet({
             >
               <PageBackScope register={register}>
                 <div className={full ? 'phone-content' : 'contents'}>
-                  {tools && <div className="mb-4 flex flex-wrap items-center gap-2">{tools}</div>}
+                  {body.tools && <div className="mb-4 flex flex-wrap items-center gap-2">{body.tools}</div>}
                   {children}
                 </div>
               </PageBackScope>
             </div>
           </section>
         </div>
+        <UndoToast />
       </dialog>
     </ScreenNavigationScope>
   );

@@ -4,11 +4,10 @@
  * - A logic file starts with a header: one plain block comment that says what the module
  *   owns and its main rule. Logic files are the `.ts` files of `src`, the Edge Functions
  *   and the scripts. A component (`.tsx`) has no header: its name and props say what it is.
- * - A comment on an export is a doc comment, which an editor shows wherever the export is
- *   used. A line comment is for everything that hover does not show.
- *   scripts/lint/file-layout.mjs checks the same in every file, and fixes it.
  * - A file that a comment names exists, and so does a heading of the docs that it quotes:
  *   `See docs/areas.md, "Row patterns".` A file that moves takes its mentions with it.
+ * - A comment that switches a lint rule off says why, after two dashes. For a cast or a `!`
+ *   that has to stay, that comment is the reason the guide asks for.
  * - Code kept only for compatibility says when it goes, `@deprecated reason. Remove
  *   when condition.`, and docs/follow-ups.md names its file.
  */
@@ -42,8 +41,6 @@ const commentedFiles = () =>
     .flatMap((directory) => sources(directory, /\.(?:tsx?|mjs|js)$/))
     .filter((path) => path !== self);
 
-// A line that instructs a tool. It is not a comment for the reader and stays as it is.
-const directive = /^\/\/ ?(?:oxlint-|eslint-|@ts-|deno-)/;
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
 /** Logic files that do not start with a plain block comment as header. A doc comment or an instruction to a tool is not one. */
@@ -53,18 +50,6 @@ export function missingHeaders(paths = logicFiles(), read = readSource) {
       .replace(/^#!.*\n/, '')
       .split('\n', 1)[0];
     return !/^\/\*(?!\*)/.test(first) || /^\/\* ?(?:oxlint-|eslint-)/.test(first);
-  });
-}
-
-/** Line comments placed on an export, where a doc comment belongs, as `path:line`. The header is not one. */
-export function lineCommentsOnExports(paths = sources('src', /\.tsx?$/), read = readSource) {
-  return paths.flatMap((path) => {
-    const lines = read(path).split('\n');
-    return lines.flatMap((line, row) => {
-      if (!line.startsWith('export ') || !lines[row - 1]?.startsWith('//') || directive.test(lines[row - 1])) return [];
-      const first = lines.findLastIndex((other, at) => at < row && !other.startsWith('//')) + 1;
-      return first === 0 ? [] : [`${path}:${first + 1}`];
-    });
   });
 }
 
@@ -131,16 +116,24 @@ export function openEndedDeprecations(
   });
 }
 
+/** Comments that switch a lint rule off without a reason after two dashes, as `path:line`. */
+export function switchOffsWithoutReason(paths = commentedFiles(), read = readSource) {
+  return paths.flatMap((path) =>
+    read(path)
+      .split('\n')
+      .flatMap((line, row) => {
+        const switchOff = /\/[/*] ?(?:oxlint|eslint)-disable/.test(line);
+        return switchOff && !/ -- \S/.test(line.replace(/\*\/\s*$/, '')) ? [`${path}:${row + 1}`] : [];
+      }),
+  );
+}
+
 test('a logic file starts with a header', () => {
   assert.deepEqual(
     missingHeaders(),
     [],
     'Start the file with a /* … */ block: what the module owns, its main rule, and `See docs/x.md` where a doc covers it.',
   );
-});
-
-test('a comment on an export is a doc comment', () => {
-  assert.deepEqual(lineCommentsOnExports(), [], 'Write `/** sentence */` above an export, so that it shows on hover.');
 });
 
 test('a file or a heading of the docs that a comment names exists', () => {
@@ -159,7 +152,31 @@ test('compatibility code says when it can be removed', () => {
   );
 });
 
-test('the checks catch a missing header, a line comment on an export, a dead reference and an open-ended deprecation', () => {
+test('a lint rule is switched off only with a reason', () => {
+  const files = {
+    'src/domain/layout/bed.ts': [
+      '// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the row was checked on read',
+      'const bed = row as Bed;',
+      '// oxlint-disable-next-line typescript/no-non-null-assertion',
+      'const first = beds[0]!;',
+      'const last = beds.at(-1)!; // oxlint-disable-line typescript/no-non-null-assertion --',
+      '/* oxlint-disable no-magic-numbers */',
+      '/* eslint-disable no-console -- a script prints its result */',
+    ].join('\n'),
+  };
+
+  assert.deepEqual(
+    switchOffsWithoutReason(Object.keys(files), (path) => files[path]),
+    ['src/domain/layout/bed.ts:3', 'src/domain/layout/bed.ts:5', 'src/domain/layout/bed.ts:6'],
+  );
+  assert.deepEqual(
+    switchOffsWithoutReason(),
+    [],
+    'Write the reason after two dashes: `// oxlint-disable-next-line rule -- reason`.',
+  );
+});
+
+test('the checks catch a missing header, a dead reference and an open-ended deprecation', () => {
   const files = {
     'src/domain/layout/bed.ts': '/* A bed: a rectangle of the garden, in cm. */\n\nexport type Bed = { id: string };\n',
     'src/domain/layout/plot.ts':
@@ -177,27 +194,6 @@ test('the checks catch a missing header, a line comment on an export, a dead ref
       'src/shared/supabase/client.ts',
       'src/shared/units/area.ts',
     ],
-  );
-
-  const commented = {
-    'src/domain/layout/bed.ts': [
-      '/* A bed: a rectangle of the garden, in cm. */',
-      'export type Bed = { id: string };',
-      '',
-      '// The smallest bed that can hold a row.',
-      '// One grid step on each side.',
-      'export const MIN_BED_CM = 10;',
-      '/** The largest bed. */',
-      'export const MAX_BED_CM = 10_000;',
-      '// oxlint-disable-next-line no-magic-numbers -- the list is the definition',
-      'export const steps = [5, 10];',
-      '// Not exported, so a line comment is fine.',
-      'const steps = 2;',
-    ].join('\n'),
-  };
-  assert.deepEqual(
-    lineCommentsOnExports(Object.keys(commented), (path) => commented[path]),
-    ['src/domain/layout/bed.ts:4'],
   );
 
   const references = {

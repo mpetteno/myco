@@ -6,21 +6,26 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
-import type { AppUser } from '@/shared/account/appUser';
 import { useLatest } from '@/shared/hooks/useLatest';
 
 import type { LeaveGuard } from './leaveGuards';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 
-type Navigation = {
+/** Where the person is among gardens, catalogue and calendar, and the guards asked before leaving. */
+export type Navigation = {
   destination: Destination;
   calendarAvailable: boolean;
   navigate: (destination: Destination, leaveScreen?: () => void) => void;
-  request: (action: () => void) => void;
+  /**
+   * Runs `action`, after the leave prompt when a form has changes. With `within`, only the
+   * forms inside that element are asked: the ones of a sheet that is being closed.
+   */
+  request: (action: () => void, within?: Element | null) => void;
+  /** Whether a form with changes is inside `within`. */
+  changedWithin: (within: Element | null) => boolean;
   register: (guard: LeaveGuard) => () => void;
   suspended: boolean;
-  user?: AppUser;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
   beforeSignOut: () => Promise<string | null>;
 };
@@ -67,6 +72,7 @@ export function useFormLeave({
     return register({
       key,
       pending,
+      element: () => form.current,
       saveUnavailable,
       help,
       discard: () => latest.current.discard(),
@@ -85,6 +91,22 @@ export function useFormLeave({
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
   return form;
+}
+
+/**
+ * For a sheet: `close` closes it, after the leave prompt when a form inside `dialog` has changes,
+ * and `guarded` says whether one has. Outside the workspace there is no prompt, and `close`
+ * closes at once.
+ */
+export function useGuardedClose(
+  dialog: RefObject<HTMLDialogElement | null>,
+  onClose: () => void,
+): { close: () => void; guarded: () => boolean } {
+  const navigation = useWorkspaceNavigation();
+  return {
+    guarded: () => !!navigation?.changedWithin(dialog.current),
+    close: () => (navigation ? navigation.request(onClose, dialog.current) : onClose()),
+  };
 }
 
 export function useGuardedBack(onBack: () => void): () => void {

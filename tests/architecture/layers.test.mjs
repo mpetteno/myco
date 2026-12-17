@@ -21,24 +21,23 @@ const forbidden = {
 };
 
 // Which feature area imports which, as measured when the areas were formed. The
-// list may only shrink. account, catalogue, gardens, guide and notes import no
-// other area.
+// list may only shrink. account, catalogue, gardens, guide, notes and records
+// import no other area.
 const areaImports = {
   'actual-state': [
     'calendar',
     'catalogue',
     'composters',
     'garden-workspace',
-    'gardens',
     'layout-editor',
     'notes',
     'planning',
     'seedbed',
   ],
-  advice: ['actual-state', 'catalogue', 'layout-editor', 'planning'],
-  calendar: ['actual-state', 'catalogue', 'gardens', 'planning'],
-  composters: ['actual-state', 'layout-editor'],
-  drafts: ['actual-state', 'catalogue', 'layout-editor', 'seedbed'],
+  advice: ['catalogue', 'layout-editor', 'planning', 'records'],
+  calendar: ['catalogue', 'gardens', 'planning', 'records'],
+  composters: ['layout-editor', 'records'],
+  drafts: ['actual-state', 'catalogue', 'layout-editor', 'records', 'seedbed'],
   'garden-workspace': [
     'actual-state',
     'calendar',
@@ -49,11 +48,12 @@ const areaImports = {
     'layout-editor',
     'notes',
     'planning',
+    'records',
     'seedbed',
   ],
-  'layout-editor': ['actual-state', 'advice', 'catalogue', 'composters', 'drafts', 'garden-workspace', 'gardens'],
-  planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'seedbed'],
-  seedbed: ['actual-state', 'calendar', 'catalogue', 'layout-editor'],
+  'layout-editor': ['advice', 'catalogue', 'composters', 'drafts', 'garden-workspace', 'gardens'],
+  planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'records', 'seedbed'],
+  seedbed: ['catalogue', 'layout-editor', 'records'],
 };
 
 // The areas that still import each other in a circle, because a screen of one
@@ -69,6 +69,10 @@ const knot = [
   'planning',
   'seedbed',
 ];
+
+// How many pairs of the list above lie on a circle: the area imported can reach the one that
+// imports it. Each move of docs/follow-ups.md, "Stage 6. Rebuild", brings the number down.
+const pairsInCircles = 29;
 
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
@@ -131,6 +135,15 @@ export function areasInCycles(edges) {
   return Object.keys(edges)
     .filter((area) => reaches(area, area))
     .sort();
+}
+
+/** The pairs whose imported area can reach the importing one through imports, as `from > to`. */
+export function pairsOnCycle(edges) {
+  const reaches = (from, to, seen = new Set()) =>
+    from === to || (edges[from] ?? []).some((next) => !seen.has(next) && reaches(next, to, seen.add(next)));
+  return Object.entries(edges).flatMap(([from, list]) =>
+    list.filter((to) => reaches(to, from)).map((to) => `${from} > ${to}`),
+  );
 }
 
 export function impurities(
@@ -218,6 +231,23 @@ test('no feature area outside the recorded knot is part of an import cycle', () 
   assert.deepEqual(areasInCycles(areaEdges()), knot, 'When an area leaves the knot, delete it from the list.');
 });
 
+test('the record repositories live in records, which imports no other area', () => {
+  const edges = areaEdges();
+  const importers = Object.keys(edges).filter((area) => edges[area].includes('records'));
+  assert.ok(importers.length > 0, 'No area imports from src/features/records.');
+  assert.equal(edges.records, undefined, 'records reads and writes the saved garden: it imports no other area.');
+  for (const area of ['advice', 'calendar', 'composters', 'layout-editor', 'seedbed'])
+    assert.ok(!edges[area].includes('actual-state'), `${area} reaches the records through the Actual state screens.`);
+});
+
+test('the pairs of areas that lie on a circle only get fewer', () => {
+  assert.equal(
+    pairsOnCycle(areaEdges()).length,
+    pairsInCircles,
+    'A new pair on a circle needs a reason. When a move removes pairs, lower the number.',
+  );
+});
+
 test('the area check reads the area from the path and finds the areas in a cycle', () => {
   const files = {
     'src/features/a/Page.tsx': "import { Panel } from '@/features/b/Panel';\nimport { Row } from './Row';",
@@ -228,4 +258,5 @@ test('the area check reads the area from the path and finds the areas in a cycle
   const edges = areaEdges(Object.keys(files), (path) => files[path]);
   assert.deepEqual(edges, { a: ['b'], b: ['c'], c: ['b'], d: ['c'] });
   assert.deepEqual(areasInCycles(edges), ['b', 'c']);
+  assert.deepEqual(pairsOnCycle(edges), ['b > c', 'c > b']);
 });

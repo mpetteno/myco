@@ -1,6 +1,6 @@
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';

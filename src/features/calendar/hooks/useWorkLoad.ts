@@ -7,11 +7,10 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
-import { taskError } from '@/features/calendar/api/taskErrors';
 import type { TimelineWorkCalendar, WorkData } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { listGardens } from '@/features/gardens/api/gardenRepository';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { usePlanRequest } from './usePlanRequest';
@@ -40,6 +39,8 @@ export type WorkLoad = {
 type LoadResult = { readonly available: readonly GardenSummary[]; readonly data: WorkData };
 
 export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, plan }: WorkLoadScope): WorkLoad {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [gardens, setGardens] = useState<readonly GardenSummary[]>([garden]);
   const [refresh, setRefresh] = useState(0),
@@ -79,7 +80,7 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
         });
       } catch (problem) {
         settle(() => {
-          setError(storageErrorText(taskError(problem), translate));
+          setError(errorText(problem, translate));
           drop();
         });
       } finally {
@@ -104,6 +105,6 @@ async function loadWork(
     selected: selectedKey.split(',').filter(Boolean),
     current: gardenId,
   });
-  if (chosen.some((id) => !available.some((item) => item.id === id))) throw storageError('calendar.selectionStale');
+  if (chosen.some((id) => !available.some((item) => item.id === id))) throw dataError('calendar.selectionStale');
   return { available, data: await timeline.load(chosen) };
 }

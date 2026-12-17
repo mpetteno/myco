@@ -8,7 +8,7 @@
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
 import { isoDay, LAST_DAY, MAX_YEAR } from '@/domain/calendar/days';
 import { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { GrowingDays, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
@@ -57,9 +57,6 @@ export type TransplantSupply = {
   readonly requiresSelection: boolean;
   readonly window?: DateRange;
 };
-
-export const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>
-  JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);
 
 /** The supplies of a transplant: per crop and destination, the sowings to choose from and the window of the chosen one. */
 export function transplantBatches(
@@ -167,7 +164,7 @@ function batchOptions(sowings: readonly PlannedSowing[], cropKey: string, batchI
 // The chosen sowing's window, when it can be worked out.
 function withWindow(
   batch: TransplantSupply,
-  growingTime: ReturnType<typeof seedbedGrowingDays> | null,
+  growingTime: GrowingDays | null | undefined,
   referencesLoaded: boolean,
 ): TransplantSupply {
   const { selected } = batch;
@@ -176,3 +173,6 @@ function withWindow(
   if (!start) return batch;
   return { ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }
+
+const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>
+  JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);

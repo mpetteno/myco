@@ -19,7 +19,7 @@ import { inspectionAccess } from '@/features/actual-state/utils/inspectionAccess
 import type { InspectionAccess } from '@/features/actual-state/utils/inspectionAccess';
 import { inspectionFocus } from '@/features/actual-state/utils/inspectionFocus';
 import type { InspectionFocus } from '@/features/actual-state/utils/inspectionFocus';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
 

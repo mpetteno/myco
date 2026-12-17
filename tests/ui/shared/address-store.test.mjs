@@ -1,0 +1,233 @@
+/*
+ * The store over the browser's address: it says which place the address names, goes to a
+ * place by adding an entry or by taking the current one's place, follows Back, numbers the
+ * entries, and leaves alone what it did not write: the part after the path, and the address
+ * of the password link.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { tick } from '../../support/async.mjs';
+import { loadModule } from '../../support/loader.mjs';
+import '../../support/ui/dom.mjs';
+
+const garden = { screen: 'garden', gardenId: 'garden-a', page: 'inspect', view: 'layout' };
+const catalogue = { screen: 'catalogue' };
+
+// Loaded by the first test that needs it.
+let loaded;
+
+// A store someone listens to, with the number of times it said the address changed.
+async function listening() {
+  loaded ??= loadModule('src/shared/navigation/addressStore.ts', 'address-store');
+  const { createAddressStore } = await loaded;
+  const store = createAddressStore();
+  const heard = { count: 0 };
+  const stop = store.subscribe(() => heard.count++);
+  return { store, heard, stop };
+}
+
+// Back and Forward tell the page a task later.
+async function moved(move) {
+  move();
+  await tick();
+  await tick();
+}
+
+test('going to a place adds an entry and tells the listeners, and Back returns', async (t) => {
+  const { store, heard, stop } = await listening();
+  t.after(stop);
+  assert.deepEqual(store.getSnapshot(), { screen: 'start' });
+  const entries = window.history.length;
+
+  store.navigate(garden);
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.deepEqual(store.getSnapshot(), garden);
+  assert.equal(store.getSnapshot(), store.getSnapshot(), 'the same place until the address changes');
+  assert.equal(window.history.length, entries + 1);
+  assert.equal(heard.count, 1);
+
+  store.navigate(garden);
+  assert.equal(window.history.length, entries + 1, 'the place it is at adds nothing');
+
+  await moved(() => store.back());
+  assert.deepEqual(store.getSnapshot(), { screen: 'start' });
+  assert.equal(heard.count, 2);
+});
+
+test('taking the place of the current entry adds none and keeps what follows the path', async (t) => {
+  window.history.replaceState(null, '', '/?code=abc#state');
+  const { store, stop } = await listening();
+  t.after(stop);
+  const entries = window.history.length;
+  store.navigate(garden, 'replace');
+  assert.equal(window.location.href, 'http://localhost/g/garden-a?code=abc#state');
+  assert.equal(window.history.length, entries);
+  store.navigate(catalogue);
+  assert.equal(window.location.href, 'http://localhost/catalogue', 'a new entry starts clean');
+});
+
+test('the entries are numbered in the order they were made', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  assert.equal(window.history.state.mycoIndex, 0);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  assert.equal(window.history.state.mycoIndex, 2);
+  store.navigate({ screen: 'calendar', gardenId: 'garden-a' }, 'replace');
+  assert.equal(window.history.state.mycoIndex, 2);
+  await moved(() => store.back());
+  assert.equal(window.history.state.mycoIndex, 1);
+});
+
+test('an entry the store added knows the place it was reached from, and keeps it when replaced', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  assert.equal(store.getPrevious(), undefined, 'the entry the app was opened on has none');
+  store.navigate(garden);
+  assert.deepEqual(store.getPrevious(), { screen: 'start' });
+  store.navigate(catalogue);
+  assert.deepEqual(store.getPrevious(), garden);
+  assert.equal(store.getPrevious(), store.getPrevious(), 'the same place until it changes');
+  store.navigate({ screen: 'calendar', gardenId: 'garden-a' }, 'replace');
+  assert.deepEqual(store.getPrevious(), garden, "taking the entry's place keeps where it was reached from");
+  await moved(() => store.back());
+  assert.deepEqual(store.getPrevious(), { screen: 'start' });
+  await moved(() => window.history.forward());
+  assert.deepEqual(store.getPrevious(), garden);
+});
+
+test('a leave check that holds a Back puts the entry back and tells nobody, and the move is made later', async (t) => {
+  const { store, heard, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let held;
+  const remove = store.guardLeave((go) => {
+    held = go;
+    return false;
+  });
+  // The move there and the store's return each reach the page a task later.
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/catalogue', 'the person is where they were');
+  assert.deepEqual(store.getSnapshot(), catalogue);
+  assert.deepEqual(store.getPrevious(), garden);
+  assert.equal(heard.count, 2, 'nobody heard of the held move');
+
+  await moved(() => held());
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.deepEqual(store.getSnapshot(), garden);
+  assert.equal(heard.count, 3);
+
+  remove();
+  await moved(() => window.history.forward());
+  assert.equal(window.location.pathname, '/catalogue', 'without the check a move is followed');
+});
+
+test("a check that lets the move happen holds nothing, and the store's own Back is not asked", async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let asked = 0;
+  let allow = true;
+  t.after(
+    store.guardLeave(() => {
+      asked++;
+      return allow;
+    }),
+  );
+  await moved(() => window.history.back());
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.equal(asked, 1);
+
+  allow = false;
+  await moved(() => store.back());
+  assert.equal(window.location.pathname, '/', 'the caller of back() has asked already');
+  assert.equal(asked, 1);
+});
+
+test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
+  const { store, heard, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  const entries = window.history.length;
+  let stay = true;
+  let asked = 0;
+  store.addOverlay(() => {
+    asked++;
+    return !stay;
+  });
+  assert.equal(window.history.length, entries + 1);
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.deepEqual(store.getPrevious(), { screen: 'start' }, 'Back on the screen leads where it led');
+
+  // The owner stays (a form with changes): the store returns to the overlay's entry.
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(asked, 1);
+  assert.equal(window.history.state.mycoIndex, 2);
+
+  stay = false;
+  await moved(() => window.history.back());
+  assert.equal(asked, 2);
+  assert.equal(window.history.state.mycoIndex, 1);
+  assert.equal(window.location.pathname, '/g/garden-a');
+
+  // Closed: the next Back is an ordinary one.
+  await moved(() => window.history.back());
+  assert.equal(asked, 2);
+  assert.equal(window.location.pathname, '/');
+  assert.ok(heard.count >= 2);
+});
+
+test('an entry without an address closed on the screen is taken away, unless the person has left it', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  let asked = 0;
+  const close = store.addOverlay(() => {
+    asked++;
+    return true;
+  });
+  assert.equal(window.history.state.mycoIndex, 2);
+  await moved(close);
+  assert.equal(window.history.state.mycoIndex, 1, 'the entry under it shows again');
+  assert.equal(asked, 0, 'a close on the screen asks nobody');
+
+  const closeNext = store.addOverlay(() => true);
+  store.navigate(catalogue);
+  await moved(closeNext);
+  assert.equal(window.location.pathname, '/catalogue', 'the person went on: nothing is undone');
+});
+
+test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
+  window.history.replaceState(null, '', '/g/garden-a#access_token=abc');
+  const { store, stop } = await listening();
+  t.after(stop);
+  const place = store.getSnapshot();
+  // The sign-in library empties the part after `#` once it has read it, which adds an entry.
+  await moved(() => {
+    window.location.hash = '';
+  });
+  assert.equal(window.history.state.mycoIndex, 1);
+  assert.equal(store.getSnapshot(), place);
+});
+
+test('the address of the password link is left as it is', async (t) => {
+  window.history.replaceState(null, '', '/password#access_token=abc&type=recovery');
+  const { store, stop } = await listening();
+  t.after(stop);
+  assert.deepEqual(store.getSnapshot(), { screen: 'password' });
+  assert.equal(window.location.href, 'http://localhost/password#access_token=abc&type=recovery');
+});
+
+test('a store nobody listens to no longer follows Back', async () => {
+  const { store, heard, stop } = await listening();
+  store.navigate(garden);
+  stop();
+  await moved(() => window.history.back());
+  assert.equal(heard.count, 1);
+});

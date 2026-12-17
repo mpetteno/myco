@@ -24,19 +24,6 @@ export type ReferenceListView = {
   readonly locale: string;
 };
 
-/** A field of a row in words: a referenced entry's name, yes or no, an option's word or the saved value. */
-export function referenceFieldValue(view: ReferenceListView, field: Field, row: ReferenceRow): string {
-  const { section, t, display } = view;
-  const value = row[field.key];
-  if (field.reference) return referencedName(view, field.reference, value);
-  if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
-  if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
-  if (field.choices) return referenceText(t, formText(value));
-  if (translatedKeys.includes(field.key) && section !== 'calendar_coverage')
-    return display.field(section, { id: row.id, version: row.version }, field.key, formText(value));
-  return formText(value);
-}
-
 /** A row's name, or its first two fields other than the notes when it has none. */
 export function referenceRowTitle(view: ReferenceListView, row: ReferenceRow): string {
   const { section, display } = view;
@@ -77,4 +64,17 @@ function referencedName(view: ReferenceListView, table: NonNullable<Field['refer
   return item
     ? view.display.field(table, { id: item.id }, 'name', String(item.name))
     : view.t('catalogue.label.unknown');
+}
+
+// A field of a row in words: a referenced entry's name, yes or no, an option's word or the saved value.
+function referenceFieldValue(view: ReferenceListView, field: Field, row: ReferenceRow): string {
+  const { section, t, display } = view;
+  const value = row[field.key];
+  if (field.reference) return referencedName(view, field.reference, value);
+  if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
+  if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
+  if (field.choices) return referenceText(t, formText(value));
+  if (translatedKeys.includes(field.key) && section !== 'calendar_coverage')
+    return display.field(section, { id: row.id, version: row.version }, field.key, formText(value));
+  return formText(value);
 }

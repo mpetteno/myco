@@ -1,7 +1,7 @@
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { formatPlanningRange } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

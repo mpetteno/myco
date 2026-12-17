@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FillLevel } from '@/domain/layout/composter';
 import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
 import type { FillPage, RecordedLayout } from '@/features/composters/api/composterRepository';
-import { changedElsewhere } from '@/shared/errors/gardenErrors';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 // A save in flight, and whether the last one succeeded; choosing another level clears "saved".
@@ -44,6 +44,8 @@ export type FillReadings = {
 };
 
 export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefresh }: FillOptions): FillReadings {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [page, setPage] = useState<FillPage>();
   const [choice, setChoice] = useState<FillLevel>();
@@ -64,8 +66,8 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
       .then((value) => {
         if (active) setPage(value);
       })
-      .catch(() => {
-        if (active) setError(t('composter.loadFailed'));
+      .catch((problem: unknown) => {
+        if (active) setError(errorText(problem, t));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -93,8 +95,8 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
         setChoice(undefined);
         setConflict(false);
       }
-    } catch {
-      setError(t('composter.loadFailed'));
+    } catch (problem) {
+      setError(errorText(problem, t));
     } finally {
       setLoading(false);
     }
@@ -117,10 +119,9 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
       setSaveStatus('saved');
       request.current = null;
     } catch (problem) {
-      const stale = changedElsewhere(problem);
       setSaveStatus('idle');
-      setConflict(stale);
-      setError(t(stale ? 'composter.conflict' : 'composter.saveFailed'));
+      setConflict(toDataError(problem).kind === 'conflict');
+      setError(errorText(problem, t));
     }
   }
 

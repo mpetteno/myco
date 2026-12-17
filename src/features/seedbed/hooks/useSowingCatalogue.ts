@@ -1,47 +1,23 @@
 /*
- * The crop catalogue for a manual seedbed sowing of a crop not yet in the seedbed. Undefined
- * while it loads, null when the load failed; a sowing of a listed crop loads nothing.
+ * The crop catalogue for a manual seedbed sowing of a crop not yet in the seedbed, read through
+ * the shared query. Undefined while it is read, null when the read failed; a sowing of a listed
+ * crop reads nothing.
  */
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { ManualSowing } from '@/domain/seedbed/seedbed';
-import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
-import { useChanged } from '@/shared/hooks/useChanged';
+import { plantsQuery } from '@/features/catalogue/api/queries';
 
-/** The loaded catalogue and a way to load it again. */
+/** The catalogue as read and a way to read it again. */
 export type SowingCatalogue = {
-  /** Undefined while loading, null after a failed load. */
+  /** Undefined while reading, null after a failed read. */
   readonly catalogue: Catalogue | null | undefined;
   readonly retry: () => void;
 };
 
-export function useSowingCatalogue(userId: string, group: ManualSowing | undefined): SowingCatalogue {
-  const [catalogue, setCatalogue] = useState<Catalogue | null>();
-  const [attempt, setAttempt] = useState(0);
-  // Another account or crop loads again: show the loading state from the first render for it.
-  if (useChanged([group, userId]) && !group) setCatalogue(undefined);
-  useEffect(() => {
-    if (group) return;
-    let active = true;
-    void loadCatalogue(userId).then(
-      (value) => {
-        if (active) setCatalogue(value);
-      },
-      () => {
-        if (active) setCatalogue(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [group, attempt, userId]);
-  return {
-    catalogue,
-    retry: () => {
-      if (!group) setCatalogue(undefined);
-      setAttempt((value) => value + 1);
-    },
-  };
+export function useSowingCatalogue(group: ManualSowing | undefined): SowingCatalogue {
+  const { data, isError, isFetching, refetch } = useQuery({ ...plantsQuery, enabled: !group });
+  return { catalogue: data ?? (isError && !isFetching ? null : undefined), retry: () => void refetch() };
 }

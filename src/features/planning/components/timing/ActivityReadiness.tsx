@@ -2,7 +2,7 @@ import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivi
 import { seedbedShortages, needsGroundPreparation, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { warningText, mutedText } from '@/shared/ui/classNames';
 

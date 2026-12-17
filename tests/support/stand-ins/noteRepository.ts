@@ -7,8 +7,11 @@
 
 import { targetKey } from '@/domain/notes/noteModel';
 import type { Note } from '@/domain/notes/noteModel';
+import { noteDeleteTexts } from '@/features/notes/api/noteErrors';
 import type * as Real from '@/features/notes/api/noteRepository';
+import { dataError, toDataError } from '@/shared/errors/dataError';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, standsInFor } from './fixture';
 
 export const listNotes: typeof Real.listNotes = async (gardenId, filters, before) => {
@@ -44,14 +47,18 @@ export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedVer
 
 export const deleteNote: typeof Real.deleteNote = async (_gardenId, note) => {
   const data = fixture();
-  await passGate(data.noteDelete, (problem) => problem);
+  await passGate(data.noteDelete, wordedBy(noteDeleteTexts));
   data.notes = data.notes?.filter((item) => item.id !== note.id);
 };
 
 export const stageNoteImage: typeof Real.stageNoteImage = async (gardenId, id, file) => {
-  await fixture().photoUpload?.(file);
+  const upload = fixture().photoUpload;
+  await passGate(upload && (() => upload(file)), uploadFailure);
   return `${gardenId}/${id}`;
 };
+
+// A failed upload, in the words the photo repository gives it.
+const uploadFailure = (problem: unknown) => dataError('notes.uploadFailed', { kind: toDataError(problem).kind });
 
 export const downloadNoteImage: typeof Real.downloadNoteImage = async () => new Blob(['photo'], { type: 'image/png' });
 

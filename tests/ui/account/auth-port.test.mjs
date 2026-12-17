@@ -10,7 +10,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
 
-// The sign-up confirmation link leads back to the page the app was opened on.
+// The sign-up confirmation link leads back to the start of the app on this host.
 dom.reconfigure({ url: 'http://localhost:5173/' });
 
 const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port', {
@@ -56,7 +56,8 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
       },
       async changePassword(password) {
         calls.push(['changePassword', password]);
-        if (changeError) throw changeError;
+        // As the real port: the service's refusal is the app's error, in the account's words.
+        if (changeError) throw m.toDataError(changeError, m.authTexts);
         current = { ...current, mustChangePassword: false };
         emit({ user: current });
         return current;
@@ -66,12 +67,11 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
 }
 
 function Probe() {
-  const auth = m.useAuthSession();
-  if (auth.loading) return h('p', null, 'loading');
-  if (auth.session?.user.mustChangePassword) return h(m.PasswordChangeScreen, { email: auth.session.user.email });
-  return auth.session
-    ? h('div', null, h('p', { id: 'who' }, auth.session.user.email), h(m.AccountPanel, { user: auth.session.user }))
-    : h(m.AuthScreen);
+  const session = m.useSession();
+  if (session === 'loading') return h('p', null, 'loading');
+  if (session === 'signed-out' || session === 'failed') return h(m.AuthScreen);
+  if (session.user.mustChangePassword) return h(m.PasswordChangeScreen, { email: session.user.email });
+  return h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel));
 }
 
 async function render(fake) {
@@ -125,6 +125,20 @@ test('sign-up passes the app address for the confirmation link', async () => {
   await submit();
   assert.deepEqual(fake.calls, [['signUp', 'gardener@example.test', 'Fixture-password!', 'http://localhost:5173/']]);
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
+});
+
+test('sign-up from the address of a draft still passes the app start, the one address the sign-in service allows', async (t) => {
+  window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
+  t.after(() => window.history.replaceState(null, '', '/'));
+  const fake = fakeAuth({ confirmation: true });
+  await render(fake);
+  await click('Create an account');
+  await type('auth-email', 'gardener@example.test');
+  await type('auth-password', 'Fixture-password!');
+  await type('auth-confirmation', 'Fixture-password!');
+  await submit();
+  assert.equal(fake.calls.at(-1)[3], 'http://localhost:5173/');
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a', 'the address is still there after signing in');
 });
 
 test('an account with a default password must choose a new one before the app opens', async () => {

@@ -17,7 +17,7 @@ const isCatalog = (path) => path.startsWith('src/shared/i18n/messages/') || path
 // An exported object of messages; the Italian ones are named italian….
 const block = /^export const (\w+)[^=]*= \{\n([\s\S]*?)\n\}/gm;
 const keyLine = /^\s{2}'([^']+)':/gm;
-const builtKey = /\b(?:t|english|storageError)\(\s*`[^`]*\$\{/;
+const builtKey = /\b(?:t|english|dataError)\(\s*`[^`]*\$\{/;
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

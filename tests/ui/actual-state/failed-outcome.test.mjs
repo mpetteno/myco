@@ -31,7 +31,7 @@ test('a plant outcome that fails to save keeps the form as filled in and says wh
   await change(field('Comment'), 'Lost to frost.');
   f().failing('saveOutcome');
   await submit();
-  assert.match(currentForm().textContent, /The garden version could not be loaded or saved/);
+  assert.match(currentForm().textContent, /Could not connect\. Check your connection and try again\./);
   assert.equal(field('Comment').value, 'Lost to frost.');
   assert.equal(f().historyEvents.length, 1);
 });

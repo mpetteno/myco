@@ -11,6 +11,8 @@ import type { PlannerFocus, PlanViewed } from '@/features/planning/types/planDra
 
 /** Opens an activity of the plan, and the activity the plan was opened for. */
 export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
+  // The React Compiler cannot compile this: it uses a function above its declaration.
+  'use no memo';
   const { sowingCardForItem, cardForItem, setActiveSowings, setTransplantDays } = plan;
   const { initialFocus, initialRows, rows, review, recording } = plan;
   const activityFocusAfterUpdate = useRef<string>(undefined);

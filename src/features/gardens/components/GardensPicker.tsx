@@ -1,14 +1,16 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 
 import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
-import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { mutedText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { GardenCreateForm } from './GardenCreateForm';
 
@@ -38,9 +40,10 @@ export function GardensPicker({
   const { t } = useI18n();
   const [creating, setCreating] = useState(!!creatingForm?.initial || gardens.length === 0);
   const onCreatingChange = creatingForm?.onChange;
+  // A garden is being opened or made: the workspace hears it too.
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const busy = useRef(false);
+  const choosing = useSave<string, void>({ save: (id) => told(onChoose(id)) });
   const [refreshing, setRefreshing] = useState(true);
   const [attempt, setAttempt] = useState(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
@@ -48,7 +51,7 @@ export function GardensPicker({
     setRefreshing(true);
     setError('');
   }
-  const failed = useEffectEvent((problem: unknown) => setError(storageErrorText(gardenStorageError(problem), t)));
+  const failed = useEffectEvent((problem: unknown) => setError(errorText(problem, t)));
   useLayoutEffect(() => {
     onCreatingChange?.(creating);
   }, [creating, onCreatingChange]);
@@ -65,39 +68,26 @@ export function GardensPicker({
       alive = false;
     };
   }, [onRefresh, attempt]);
-  async function run(action: () => Promise<void>) {
-    if (busy.current) return;
-    busy.current = true;
+  function told(work: Promise<void>): Promise<void> {
     setPending(true);
     onPendingChange(true);
     setError('');
-    try {
-      await action();
-    } finally {
-      busy.current = false;
+    return work.finally(() => {
       setPending(false);
       onPendingChange(false);
-    }
+    });
   }
   async function choose(id: string) {
-    try {
-      await run(() => onChoose(id));
-    } catch (problem) {
-      setError(storageErrorText(gardenStorageError(problem), t));
-    }
+    const outcome = await choosing.run(id);
+    if (outcome.status === 'failed') setError(errorText(outcome.failure, t));
   }
-  if (refreshing)
-    return (
-      <p role="status" className="text-sm">
-        {t('workspace.refreshingGardens')}
-      </p>
-    );
+  if (refreshing) return <StatusText>{t('workspace.refreshingGardens')}</StatusText>;
   if (creating)
     return (
       <div className="space-y-4">
         {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => setCreating(false)} />}
         <ErrorText role="alert">{error}</ErrorText>
-        <GardenCreateForm onCreate={(document, id) => run(() => onCreate(document, id))} />
+        <GardenCreateForm onCreate={(document, id) => told(onCreate(document, id))} />
       </div>
     );
   return (

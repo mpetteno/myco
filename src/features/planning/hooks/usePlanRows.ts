@@ -29,10 +29,10 @@ import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { PlanRows, ReviewContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
-import { storageError } from '@/shared/errors/gardenErrors';
+import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Opening = {
@@ -55,6 +55,8 @@ export function usePlanRows({
   initialFocus,
   ...opened
 }: Opened): PlanRows {
+  // The React Compiler cannot compile this: it uses a function above its declaration.
+  'use no memo';
   const { userId, bedId, manualTitle, manualDate } = opened;
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -135,7 +137,7 @@ export function usePlanRows({
     try {
       writeDraftPlan(userId, nextSource, [...otherRows, ...entries]);
     } catch {
-      throw storageError('timeline.draftPlanStorageFailed');
+      throw dataError('timeline.draftPlanStorageFailed');
     }
   }
 

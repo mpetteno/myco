@@ -139,7 +139,6 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   function Harness() {
     const editor = useBedEditor({
       bed: { ...bed, areaPlan: original },
-      userId: 'owner-a',
       onSavePlan: (plans) => {
         writes.push(structuredClone(plans));
         return null;

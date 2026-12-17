@@ -1,48 +1,25 @@
 /*
- * The reference catalogue for the planner and the Advice sidebar, loaded once for the signed-in
- * account. `loaded` is true after a failure too, with `error` set; retry loads again.
+ * The reference catalogue for the planner and the Advice sidebar, read through the shared
+ * query. `loaded` is true after a failure too, with `error` set; retry reads again.
  */
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
-import { useChanged } from '@/shared/hooks/useChanged';
+import { referenceQuery } from '@/features/catalogue/api/queries';
 
-type ReferenceState = { references: ReferenceData | null; error: boolean; loaded: boolean };
-
-const LOADING: ReferenceState = { references: null, error: false, loaded: false };
-
-export function usePlanningReferences(userId: string | undefined): {
+/** The reference catalogue as a screen reads it, and the way to read it again after a failure. */
+export type PlanningReferences = {
   references: ReferenceData | null;
+  /** The read failed and there is nothing to show. */
   error: boolean;
+  /** An answer came, good or not. */
   loaded: boolean;
   retry: () => void;
-} {
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<ReferenceState>(LOADING);
-  // A new account loads again: show the loading state from the first render for it.
-  if (useChanged([userId]) && userId) setState(LOADING);
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    void loadReferenceData(userId).then(
-      (references) => {
-        if (active) setState({ references, error: false, loaded: true });
-      },
-      () => {
-        if (active) setState({ references: null, error: true, loaded: true });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [userId, attempt]);
-  return {
-    ...state,
-    retry: () => {
-      if (userId) setState(LOADING);
-      setAttempt((value) => value + 1);
-    },
-  };
+};
+
+export function usePlanningReferences(): PlanningReferences {
+  const { data, isError, isFetching, refetch } = useQuery(referenceQuery);
+  const error = data === undefined && isError && !isFetching;
+  return { references: data ?? null, error, loaded: data !== undefined || error, retry: () => void refetch() };
 }

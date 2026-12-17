@@ -36,7 +36,6 @@ export const catalogueTransferMessages = {
   'catalogueTransfer.errorData':
     'The file does not fit this database. Export again from a database at the same or an older version.',
   'catalogueTransfer.errorTimeout': 'The import took too long and was cancelled. Nothing was changed.',
-  'catalogueTransfer.errorConnection': 'Could not reach the catalogue. Check your connection and try again.',
 };
 
 export const italianCatalogueTransferMessages: Record<keyof typeof catalogueTransferMessages, string> = {
@@ -77,5 +76,4 @@ export const italianCatalogueTransferMessages: Record<keyof typeof catalogueTran
     'Il file non è compatibile con questo database. Esporta di nuovo da un database alla stessa versione o a una precedente.',
   'catalogueTransfer.errorTimeout':
     'L’importazione ha richiesto troppo tempo ed è stata annullata. Non è stato modificato nulla.',
-  'catalogueTransfer.errorConnection': 'Impossibile raggiungere il catalogo. Controlla la connessione e riprova.',
 };

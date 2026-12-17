@@ -52,7 +52,6 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
       garden={{ ...metadata, ...draft.document, version: draft.version }}
       session={session}
       active={screen.editorActive}
-      user={props.user}
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.draftSaved,

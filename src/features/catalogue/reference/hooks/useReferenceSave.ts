@@ -7,14 +7,14 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
+import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';
 import type { ReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { referencePayload } from '@/features/catalogue/reference/utils/referenceFormValues';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { photoError } from '@/shared/photos/photoStorage';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
 export type ReferenceSaveOptions = {
@@ -47,7 +47,10 @@ export function useReferenceSave({
   current,
   onSaved,
 }: ReferenceSaveOptions): ReferenceSave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
+  const catalogueSaved = useCatalogueSaved();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [savedEntry, setSavedEntry] = useState(current);
@@ -64,12 +67,12 @@ export function useReferenceSave({
       photo.change();
       setSavedEntry(saved);
       draft.markSaved();
-      setMessage(t('translation.catalogueSaved'));
       onSaved(saved);
+      await catalogueSaved();
+      setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (e) {
-      const imageError = photoError(e);
-      setError(imageError ? t(imageError) : catalogueErrorMessage(e, t));
+      setError(errorText(e, t));
     } finally {
       setPending(false);
     }

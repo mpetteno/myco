@@ -14,6 +14,7 @@ import {
   change,
   chooser,
   click,
+  clickBack,
   closeCalendar,
   closeDialog,
   closeHistory,
@@ -33,6 +34,7 @@ import {
   latestRecorded,
   move,
   open,
+  openDialogs,
   openPageAlone,
   planDay,
   planRows,
@@ -375,9 +377,7 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   const mountWorkspace = async () => {
     await act(async () => root.unmount());
     setRoot(createRoot(document.getElementById('root')));
-    await act(async () =>
-      root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-    );
+    await act(async () => root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace))));
   };
   await mountWorkspace();
   await editDraft();
@@ -385,7 +385,7 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   await click('Calendar');
   await mountWorkspace();
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(selectedPage(), 'drafts');
   assert.ok(!canvasProps('garden').mode.readOnly);
   await click('App menu');
@@ -402,9 +402,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   f().gardens = [garden];
   f().currentGarden = garden;
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () =>
-    root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-  );
+  await act(async () => root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace))));
   assert.equal(selectedPage(), 'inspect');
   assert.equal(canvasProps('garden').mode.readOnly, true);
   await switchPage('drafts');
@@ -433,7 +431,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
   assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
   await click('Back to work calendar');
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(selectedPage(), 'drafts');
   assert.ok(historyPanel());
   await closeHistory();
@@ -442,7 +440,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   await click('App menu');
   await click('Calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-  await click('Back to bed');
+  await clickBack('Back to bed');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   assert.equal(f().draftWrites, undefined);
 });
@@ -618,7 +616,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   assert.equal(button('Select plants'), undefined);
 });
 
-test('values brought back by reopening the harvest form still ask before leaving', async () => {
+test('the harvest form with a comment asks before the page is left and before its sheet closes', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
   await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
@@ -630,15 +628,17 @@ test('values brought back by reopening the harvest form still ask before leaving
   await click('Mark harvested');
   const comment = () => currentForm().querySelector('textarea');
   await change(comment(), 'Picked early');
-  await click('Close');
-  await click('Mark harvested');
-  assert.equal(comment().value, 'Picked early', 'reopening brings the comment back');
   const leaving = new window.Event('beforeunload', { cancelable: true });
   window.dispatchEvent(leaving);
   assert.equal(leaving.defaultPrevented, true, 'leaving asks first');
+  // The fields outlive the sheet, so its X asks too: closing it would only hide them.
+  await click('Close');
+  assert.equal(openDialogs().at(-1), 'Unsaved changes');
+  await click('Stay');
+  assert.equal(comment().value, 'Picked early');
 });
 
-test('after a save refused for good, discarding changes leaves for the gardens still available', async () => {
+test('after a save refused for good, discarding changes says the garden is gone and offers those still available', async () => {
   const other = { ...garden, id: 'garden-b', name: 'Orchard' };
   await open({ gardens: [garden, other] });
   await editDraft();
@@ -649,13 +649,20 @@ test('after a save refused for good, discarding changes leaves for the gardens s
   f().drafts = [];
   f().deniedGardenId = garden.id;
   await click('Discard changes and reload gardens');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  // The address still names the garden that was lost: no other opens in its place.
+  assert.deepEqual(
+    visible('[role="alert"]').map((item) => item.textContent),
+    ['This garden is no longer available, or your access was removed.'],
+  );
+  await click('Choose a garden');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
+  assert.ok(row, 'Choose a garden must open the list');
+  await act(async () => row.click());
   for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
   assert.equal(visible('[role="alert"]').length, 0);
-  const selector = visible('button').find((item) => item.getAttribute('aria-label')?.startsWith('Choose garden.'));
-  assert.equal(selector?.getAttribute('aria-label'), 'Choose garden. Current garden: Orchard.');
-  await act(async () => selector.click());
-  for (let turn = 0; turn < 5; turn++) await act(async () => {});
-  assert.ok(document.querySelector('dialog[open]'), 'Choose garden must open the picker');
+  assert.ok(button('Choose garden. Current garden: Orchard.'));
 });
 
 test('choosing a draft after a failed work load keeps the work error and its Refresh', async () => {
@@ -700,6 +707,22 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
   );
 });
 
+// The same words as a note the person may no longer delete: tests/ui/notes/failed-delete.test.mjs.
+test('a draft the person may no longer save says the access was removed, and a lost connection that the edits are kept', async () => {
+  await open();
+  await editDraft();
+  const banner = () => visible('[role="alert"]').find((item) => /not saved/.test(item.textContent));
+  f().failing('saveDraft', { code: '42501' });
+  await move(75);
+  assert.match(banner().textContent, /This is no longer available, or your access to the garden was removed\./);
+  f().failing('saveDraft');
+  await click('Retry save');
+  assert.match(
+    banner().textContent,
+    /Could not connect\. Check your connection and try again\. Your edits are still here\./,
+  );
+});
+
 test('a new save failure shows its own message, not the text of an earlier failed retry', async () => {
   await open();
   await editDraft();
@@ -717,7 +740,7 @@ test('a new save failure shows its own message, not the text of an earlier faile
   await move(100);
   assert.ok(banner(), 'the refusal shows');
   assert.notEqual(banner().textContent, retried);
-  assert.match(banner().textContent, /access was removed/);
+  assert.match(banner().textContent, /access to the garden was removed/);
 });
 
 test('Back from the calendar names Actual state after a bed was edited in a draft', async () => {
@@ -730,13 +753,13 @@ test('Back from the calendar names Actual state after a bed was edited in a draf
   await click('App menu');
   await click('Calendar');
   assert.equal(button('Back to bed'), undefined);
-  await click('Back to garden');
+  await clickBack('Back to garden');
   assert.equal(selectedPage(), 'inspect');
   await switchPage('drafts');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   await click('App menu');
   await click('Calendar');
-  await click('Back to bed');
+  await clickBack('Back to bed');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
 });
 
@@ -779,40 +802,36 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
   assert.equal(screen().querySelector('[role="alert"]'), null);
 });
 
-test(
-  'a family renamed in the catalogue shows its new name in the open bed editor',
-  { todo: 'Stage 5: one catalogue copy that every save marks out of date' },
-  async () => {
-    const family = { id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
-    const crop = { id: 'type-a', familyId: family.id, name: 'Type A', notes: '', version: 1 };
-    const planted = {
-      ...garden,
-      beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single', { widthCm: 100, lengthCm: 100 })) }],
-    };
-    await open({
-      garden: planted,
-      drafts: [draft('draft-a', 'Spring', planted)],
-      catalogue: { families: [family], plants: [crop], rules: [], isAdmin: true },
-      writes: [],
-    });
-    await editDraft();
-    await click('Select fixture bed');
-    await click('Edit bed');
-    await act(async () => canvasProps().selection.onSelect('area-a'));
-    await click('App menu');
-    await act(async () =>
-      [...document.querySelectorAll('dialog[open] button')]
-        .find((item) => item.textContent.trim() === 'Catalogue')
-        .click(),
-    );
-    await click('Edit Family A');
-    await change(document.getElementById('catalogue-entry-name'), 'Renamed family');
-    await click('Save entry');
-    await click('Back to catalogue');
-    await click('Back to bed');
-    assert.deepEqual(
-      [...document.getElementById('planting-family').options].map((option) => option.textContent),
-      ['All families', 'Renamed family'],
-    );
-  },
-);
+test('a family renamed in the catalogue shows its new name in the open bed editor', async () => {
+  const family = { id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
+  const crop = { id: 'type-a', familyId: family.id, name: 'Type A', notes: '', version: 1 };
+  const planted = {
+    ...garden,
+    beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single', { widthCm: 100, lengthCm: 100 })) }],
+  };
+  await open({
+    garden: planted,
+    drafts: [draft('draft-a', 'Spring', planted)],
+    catalogue: { families: [family], plants: [crop], rules: [], isAdmin: true },
+    writes: [],
+  });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await act(async () => canvasProps().selection.onSelect('area-a'));
+  await click('App menu');
+  await act(async () =>
+    [...document.querySelectorAll('dialog[open] button')]
+      .find((item) => item.textContent.trim() === 'Catalogue')
+      .click(),
+  );
+  await click('Edit Family A');
+  await change(document.getElementById('catalogue-entry-name'), 'Renamed family');
+  await click('Save entry');
+  await click('Back to catalogue');
+  await clickBack('Back to bed');
+  assert.deepEqual(
+    [...document.getElementById('planting-family').options].map((option) => option.textContent),
+    ['All families', 'Renamed family'],
+  );
+});

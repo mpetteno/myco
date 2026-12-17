@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenAdviceProps } from '@/features/advice/types/gardenAdvice';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { DateField } from '@/shared/ui/DateField';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { AdviceDate } from './AdviceDate';
 import { AdviceTabs } from './AdviceTabs';
 import { BedCropIdeas } from './BedCropIdeas';
 import { UpcomingWork } from './UpcomingWork';
@@ -29,7 +29,7 @@ export function GardenAdvice({
   const [view, setView] = useState<AdviceView>(selection ? 'cropIdeas' : 'upcoming');
   const [date, setDate] = useState(() => selection?.date ?? dayKey());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
-  const { gardenId, userId, revision } = scope;
+  const { gardenId, revision } = scope;
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
   return (
     <EditorSidebar
@@ -43,7 +43,6 @@ export function GardenAdvice({
       {view === 'upcoming' ? (
         <UpcomingWork
           source={draft.source}
-          userId={userId}
           revision={revision}
           saving={draft.saving}
           saveFailed={draft.saveFailed}
@@ -52,11 +51,11 @@ export function GardenAdvice({
         />
       ) : (
         <>
-          <AdviceDate
-            date={date}
-            onChange={(value) => {
-              if (parseDay(value)) setDate(value);
-            }}
+          <DateField
+            id="advice-date"
+            label={t('suggestions.date')}
+            value={date}
+            onDay={setDate}
             onToday={() => setDate(dayKey())}
           />
           {garden.beds.length ? (
@@ -81,7 +80,6 @@ export function GardenAdvice({
                   areaChoice={selection?.bedId === bed.id ? selection.areaId : undefined}
                   date={date}
                   location={garden.location}
-                  userId={userId}
                   gardenId={gardenId}
                   revision={revision}
                   onOpenBed={onOpenBed}

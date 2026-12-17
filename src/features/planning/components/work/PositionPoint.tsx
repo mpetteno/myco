@@ -1,6 +1,6 @@
 import type { BedBounds } from '@/domain/layout/bed';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { positionMarks } from '@/features/planning/utils/positionMarks';
 import type { PositionState } from '@/features/planning/utils/positionMarks';
 import { useI18n } from '@/shared/i18n/I18nProvider';

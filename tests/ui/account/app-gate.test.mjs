@@ -10,7 +10,15 @@ import { after, test } from 'node:test';
 import { editorFixturePlugin } from '../../support/editor.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
-import { act, createElement as h, createRoot as createReactRoot, root, setRoot } from '../../support/ui/dom.mjs';
+import { gardensFixture } from '../../support/stand-ins/fixtureBuilders.ts';
+import {
+  act,
+  createElement as h,
+  createRoot as createReactRoot,
+  queries,
+  root,
+  setRoot,
+} from '../../support/ui/dom.mjs';
 
 // The workspace behind the gate is built with the stand-ins the workspace tests use, canvas included.
 const m = await loadModule('tests/ui/account/app-gate-modules.ts', 'app-gate', {
@@ -45,7 +53,14 @@ function service({ failAtOnce = false } = {}) {
 async function render(fake) {
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
-    root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake }, h(m.App)))),
+    root.render(
+      h(
+        m.I18nProvider,
+        { locale: 'en' },
+        // The signed-in app reads under the test's store of loaded data.
+        h(m.AuthServiceProvider, { service: fake }, h(m.App, { createClient: queries })),
+      ),
+    ),
   );
 }
 
@@ -106,4 +121,61 @@ test('an account that must change its password sees only the password screen', a
   await act(async () => fake.observers[0].onSession({ user }));
   assert.ok(document.getElementById('auth-new-password'));
   assert.equal(document.getElementById('auth-email'), null);
+});
+
+test('a signed-in session gives the menu its Account entry, with no user handed down', async () => {
+  const fake = service();
+  if (!root) setRoot(createRoot(document.getElementById('root')));
+  const menu = h(m.AuthServiceProvider, { service: fake }, h(m.WorkspaceNav));
+  await act(async () => root.render(h(m.I18nProvider, { locale: 'en' }, menu)));
+  const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
+  const menuButton = () => document.querySelector('button[aria-haspopup="dialog"]');
+  await act(async () => fake.observers[0].onSession({ user: { ...user, mustChangePassword: true } }));
+  assert.equal(menuButton(), null, 'no Account before the password is changed');
+  await act(async () => fake.observers[0].onSession({ user }));
+  await act(async () => menuButton().click());
+  const entries = [...document.querySelectorAll('nav button')].map((item) => item.textContent.trim());
+  assert.deepEqual(entries, ['Account']);
+});
+
+const gardener = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
+
+// Signs in to an account without gardens, and waits for its empty start.
+async function signIn(fake) {
+  globalThis.__fixture = gardensFixture({ gardens: [] });
+  await act(async () => fake.observers[0].onSession({ user: gardener }));
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+}
+
+test('a link opened while signed out is still in the address after signing in', async () => {
+  window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a');
+  await signIn(fake);
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a');
+});
+
+test('signing out puts the address back to the start, for the next person to sign in on this tab', async () => {
+  window.history.replaceState(null, '', '/g/garden-a');
+  const fake = service();
+  await render(fake);
+  await signIn(fake);
+  assert.equal(window.location.pathname, '/g/garden-a');
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+  assert.equal(window.location.pathname, '/');
+});
+
+test('signing out forgets the garden the tab had open', async () => {
+  const note = 'myco:workspace:gardener:garden';
+  const fake = service();
+  await render(fake);
+  await signIn(fake);
+  window.sessionStorage.setItem(note, 'garden-a');
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+  assert.equal(window.sessionStorage.getItem(note), null);
 });

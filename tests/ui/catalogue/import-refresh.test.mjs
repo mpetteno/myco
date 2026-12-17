@@ -43,7 +43,7 @@ async function importFile() {
 test('a section seen before an import shows the imported entries when opened again', async () => {
   const data = fixture();
   importingDatabase(data);
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('seed_mixtures');
   await importFile();
   await showCatalogueSection('seed_mixtures');

@@ -22,7 +22,7 @@ export function usePageBackRegistry(): { back: PageBackAction | undefined; regis
   const [actions, setActions] = useState<readonly { action: PageBackAction; priority: number; order: number }[]>([]);
   const registrations = useRef(0);
   const register = useCallback<RegisterPageBack>((action, priority = 0, place = {}) => {
-    place.order ??= ++registrations.current;
+    if (place.order === undefined) place.order = ++registrations.current;
     const entry = { action, priority, order: place.order };
     setActions((current) => [...current, entry]);
     return () => setActions((current) => current.filter((item) => item !== entry));

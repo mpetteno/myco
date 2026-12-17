@@ -11,9 +11,8 @@ import type {
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneNotesScope, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
-import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
-import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 import { PhoneAgendaTab } from './PhoneAgendaTab';
 import { PhoneDetailScreen } from './PhoneDetailScreen';
@@ -29,14 +28,13 @@ import { PhoneTabBar } from './PhoneTabBar';
 
 type Props = {
   display: PhoneDisplay;
-  user: AppUser;
   place: PhonePlace;
   status: PhoneStatus;
   work: PhoneWork;
   actions: PhoneActions;
 };
 
-export function PhoneGardenWorkspace({ display, user, place, status, work, actions }: Props) {
+export function PhoneGardenWorkspace({ display, place, status, work, actions }: Props) {
   const { t } = useI18n();
   const nav = usePhoneNavigation(display);
   const [completed, setCompleted] = useState(false);
@@ -97,7 +95,6 @@ export function PhoneGardenWorkspace({ display, user, place, status, work, actio
             tab={tab}
             gardenName={gardenName}
             headingRef={refs.heading}
-            user={user}
             onChooseGarden={actions.onChooseGarden}
             onCalendar={actions.onCalendar}
             onRecap={() => nav.chooseTab('recap')}
@@ -144,7 +141,6 @@ export function PhoneGardenWorkspace({ display, user, place, status, work, actio
       {detail && (
         <PhoneDetailScreen
           nav={nav}
-          user={user}
           place={place}
           status={status}
           work={work}

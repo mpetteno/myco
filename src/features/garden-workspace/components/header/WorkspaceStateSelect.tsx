@@ -1,5 +1,5 @@
-import type { GardenWorkspacePage } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { GardenWorkspacePage } from '@/shared/navigation/address';
 
 import { HeaderChevron } from './HeaderChevron';
 

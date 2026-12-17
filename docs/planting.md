@@ -27,6 +27,12 @@ active editor and use normal draft autosave. Each editor keeps up to 20 recent
 steps. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Text inputs keep native keyboard
 behavior. Inspection and inactive editors do not process editing shortcuts.
 
+A bed removed from the garden is gone at once, and "Bed removed · Undo" shows
+at the bottom for eight seconds, longer while it is pointed at or holds the
+focus. Its Undo is the editor's Undo: it brings the bed back, selects it and
+puts the focus on the drawing. The message goes with the next change to the
+garden, when its Undo would no longer mean the bed.
+
 ## Using the planner
 
 For alternating crops by whole row or plant by plant within each row, use the

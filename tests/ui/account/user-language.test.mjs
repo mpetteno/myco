@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { signedIn } from '../../support/session.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import {
   act,
@@ -73,24 +74,29 @@ function Editor() {
   );
 }
 
+// As App.tsx does: the language provider starts again for another account.
+function SignedIn({ menu }) {
+  const { user } = m.useSession();
+  return h(
+    m.UserLanguageProvider,
+    { key: user.id },
+    h(
+      m.WorkspaceNavigation,
+      { destination: 'gardens', onNavigate: () => {} },
+      menu ? h(m.WorkspaceNav) : h(m.AccountPanel),
+      h(Editor),
+    ),
+  );
+}
+
+// The account service is the real one over the fixture's client. The session is the test's own,
+// so that a test can report another account or a changed one with `renderUser`.
 async function render(current = fixture.user, menu = false) {
   if (!root) setRoot(createRoot(document.getElementById('root')));
-  renderUser = (account = current) => {
-    const value = m.toAppUser(account);
-    root.render(
-      h(
-        m.UserLanguageProvider,
-        { key: value.id, user: value },
-        h(
-          m.WorkspaceNavigation,
-          { destination: 'gardens', onNavigate: () => {}, user: value },
-          menu ? h(m.WorkspaceNav) : h(m.AccountPanel, { user: value }),
-          h(Editor),
-        ),
-      ),
-    );
-  };
-  await act(async () => renderUser());
+  const session = signedIn(m.toAppUser(current));
+  renderUser = (account) => session.show(m.toAppUser(account));
+  const screen = h(m.SessionProvider, { store: session }, h(SignedIn, { menu }));
+  await act(async () => root.render(h(m.AuthServiceProvider, null, screen)));
 }
 
 const button = (label) =>
@@ -179,6 +185,21 @@ test('pending language writes block duplicates and sign-out; failure retains the
   assert.doesNotMatch(document.body.textContent, /Could not save your language/);
 });
 
+// The session the browser holds belongs to another account: someone signed in in another tab.
+for (const [language, words] of [
+  ['en', /Your account changed\. Open Account again\./],
+  ['it', /Il tuo account è cambiato\. Apri di nuovo Account\./],
+])
+  test(`a language change after the account changed in another tab says so (${language})`, async () => {
+    setup(user('gardener', language));
+    await render();
+    fixture.user = user('other', language);
+    await change('account-interface-language', language === 'en' ? 'it' : 'en');
+    assert.match(document.querySelector('[role="alert"]').textContent, words);
+    assert.equal(fixture.updates.length, 0);
+    assert.equal(document.getElementById('account-interface-language').value, language);
+  });
+
 test('browser defaults and account metadata updates stay isolated by user', async () => {
   for (const value of [undefined, null, 'de', 'IT', '<script>'])
     assert.equal(m.parseInterfaceLanguage(value), 'system');
@@ -201,9 +222,9 @@ test('language persistence rejects signed-out or switched users and unsupported 
   setup();
   await assert.rejects(m.supabaseAuth.updateLanguage('other', 'it'), /account changed/);
   assert.equal(fixture.updates.length, 0);
-  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'fr'), /Unsupported/);
+  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'fr'), { kind: 'invalid' });
   assert.equal(fixture.updates.length, 0);
   fixture.sessionError = Error('Session unavailable');
-  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'it'), /Session unavailable/);
+  await assert.rejects(m.supabaseAuth.updateLanguage('gardener', 'it'), /Could not connect\. Check your connection/);
   assert.equal(fixture.updates.length, 0);
 });

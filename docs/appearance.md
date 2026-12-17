@@ -35,6 +35,7 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
 | Neighbour guides | Chanterelle brown `#7d5427` | Ochre `#e1bd76` |
 | Alignment guides | Mushroom mauve `#86536d` | Dusty rose `#d7a5bd` |
 | Warnings | Clay `#923f32` | Mushroom cap `#e7aa96` |
+| Field outlines | Driftwood `#867662` | Driftwood `#867662` |
 
 ### Writing colours in code
 
@@ -43,12 +44,15 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
   asks `canvasPalette(dark)` for it.
 - Everything else is coloured with Tailwind classes. A paragraph of secondary
   text is `<Hint>` (`size="sm"` for a paragraph of its own), a message about a
-  failure is `<ErrorText>`, a confirmation is `<SuccessText>`; all three are in
-  `src/shared/ui`.
+  failure is `<ErrorText>`, a confirmation is `<SuccessText>`, and a line that
+  says what is happening is `<StatusText>`; all four are in `src/shared/ui`.
 - Other class lists that set a colour and are needed in several places are
   named in `src/shared/ui/classNames.ts`, for example `mutedText`,
   `warningText` and `fieldGroup`, and used as `className={mutedText}` or
   inside a longer list: `` className={`block text-xs ${mutedText}`} ``.
+- The box of a field (outline, background, focus ring, invalid outline) is
+  `fieldBox`, and `selectBox` for a select; a field adds only its height and
+  padding.
 - Lists that only place things, such as `flex flex-wrap gap-2`, are written
   where they are used.
 
@@ -63,5 +67,6 @@ history remains moss green, preserving their distinction.
 Automated checks cover system preference, switching, persistence across app
 initialization, cross-tab updates, unavailable storage, pre-React startup, text
 contrast and preserving in-progress bed edits. Main text and primary/destructive
-button colour pairs pass 4.5:1 contrast. Browser pixel and native device review
+button colour pairs pass 4.5:1 contrast; the outline of a field, plain and
+invalid, passes 3:1 against the page and the panel in both modes. Browser pixel and native device review
 remain manual.

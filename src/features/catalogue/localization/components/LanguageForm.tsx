@@ -1,8 +1,9 @@
-import { useImperativeHandle, useState } from 'react';
-import type { FormEvent, Ref } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 
 import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
 import type { ContentLanguage, TranslationEntry } from '@/domain/catalogue/catalogueTranslation';
+import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useLanguageDraft } from '@/features/catalogue/localization/hooks/useLanguageDraft';
 import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,17 +12,13 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { useCatalogueTranslations } from './CatalogueTranslationsProvider';
 import { LanguageField } from './LanguageField';
-
-export type LanguageFormHandle = { close: () => void };
 
 export function LanguageForm({
   entry,
   initialField,
   readOnly,
   sourceChanged,
-  bridge,
   onClose,
   onReload,
   onPending,
@@ -30,24 +27,18 @@ export function LanguageForm({
   initialField: string;
   readOnly: boolean;
   sourceChanged: boolean;
-  bridge: Ref<LanguageFormHandle>;
   onClose: () => void;
   onReload: () => Promise<void>;
   onPending: (pending: boolean) => void;
 }) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t, locale } = useI18n(),
     state = useCatalogueTranslations();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
   const [confirm, setConfirm] = useState(false);
   const draft = useLanguageDraft({ entry, readOnly, onPending });
   const { fields, baseline, original, pending, error, dirty, submit } = draft;
-  useImperativeHandle(bridge, () => ({
-    close: () => {
-      if (draft.isBusy()) return;
-      if (dirty) setConfirm(true);
-      else onClose();
-    },
-  }));
   return (
     <>
       <div hidden={confirm} inert={confirm}>

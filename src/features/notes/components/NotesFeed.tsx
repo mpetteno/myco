@@ -3,14 +3,15 @@ import { useState, useRef, useEffect } from 'react';
 import type { Note } from '@/domain/notes/noteModel';
 import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import { parseDay } from '@/domain/records/gardenHistory';
-import { noteError } from '@/features/notes/api/noteErrors';
 import { listNotes } from '@/features/notes/api/noteRepository';
 import type { NoteListFilters, NotesGarden, Screen } from '@/features/notes/types/gardenNotes';
+import { toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { subduedText, paleErrorText } from '@/shared/ui/classNames';
+import { subduedText } from '@/shared/ui/classNames';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { NotePhoto } from './NotePhoto';
 
@@ -32,6 +33,11 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
   const [error, setError] = useState<TranslationKey>();
   const [request, setRequest] = useState<{ before?: Note } | null>({});
   const itemCount = useRef(0);
+
+  if (useChanged([revision])) {
+    setError(undefined);
+    setRequest({});
+  }
   const loading = request !== null;
   useEffect(() => {
     if (!request) return;
@@ -59,7 +65,7 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
       },
       (problem) => {
         if (!active) return;
-        setError(noteError(problem, 'notes.loadFailed'));
+        setError(toDataError(problem).messageKey ?? 'notes.loadFailed');
         setRequest(null);
       },
     );
@@ -67,10 +73,6 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
       active = false;
     };
   }, [gardenId, target, kind, category, request]);
-  if (useChanged([revision])) {
-    setError(undefined);
-    setRequest({});
-  }
 
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
@@ -108,17 +110,9 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
           </article>
         );
       })}
-      {loading && (
-        <p role="status" className="text-sm">
-          {t('notes.loading')}
-        </p>
-      )}
+      {loading && <StatusText>{t('notes.loading')}</StatusText>}
       {!loading && !error && !items.length && <p className="text-sm">{t('notes.empty')}</p>}
-      {error && (
-        <p role="alert" className={paleErrorText}>
-          {t(error)}
-        </p>
-      )}
+      {error && <StatusText alert>{t(error)}</StatusText>}
       {!loading && (hasMore || error) && (
         <Button
           type="button"

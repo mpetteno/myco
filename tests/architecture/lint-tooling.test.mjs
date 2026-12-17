@@ -66,6 +66,101 @@ test('recording the baseline accepts lower counts and refuses higher ones and un
   assert.deepEqual(added.refused, []);
 });
 
+test('the rules a config sets to warn are listed by the code Oxlint prints', async () => {
+  const { rulesSetToWarn } = await import('../../scripts/lint/baseline.mjs');
+  const config = {
+    categories: { correctness: 'error' },
+    rules: {
+      'max-depth': ['warn', { max: 3 }],
+      'react/refs': 'warn',
+      'typescript/no-explicit-any': 'error',
+      'react-budgets/max-props': ['warn', { max: 8 }],
+      'no-empty': 'off',
+    },
+    overrides: [
+      { files: ['*.ts'], rules: { 'typescript/no-unsafe-type-assertion': 'warn', 'no-console': 'error' } },
+      { files: ['*.mjs'], rules: { 'max-depth': 'off', 'react/refs': 'warn' } },
+    ],
+  };
+
+  assert.deepEqual(rulesSetToWarn(config), [
+    'eslint(max-depth)',
+    'react(refs)',
+    'react-budgets(max-props)',
+    'typescript(no-unsafe-type-assertion)',
+  ]);
+});
+
+test('the recorded baseline lists exactly the rules .oxlintrc.json sets to warn', async () => {
+  const { readLintConfig, rulesSetToWarn } = await import('../../scripts/lint/baseline.mjs');
+  const config = readLintConfig();
+  const baseline = JSON.parse(readFileSync('lint-baseline.json', 'utf8'));
+
+  assert.deepEqual(
+    Object.keys(baseline).sort(),
+    rulesSetToWarn(config),
+    'A rule set to "warn" has its count in lint-baseline.json (npm run lint:baseline -- --add-rule="<rule>"), and a rule with no count is an error.',
+  );
+  // A whole category as warnings would be counted under rules nobody chose.
+  assert.deepEqual(
+    Object.entries(config.categories).filter(([, level]) => level === 'warn'),
+    [],
+  );
+});
+
+test('a count that differs from the baseline becomes one GitHub annotation per rule', async () => {
+  const { baselineAnnotations } = await import('../../scripts/lint/baseline.mjs');
+
+  const lines = baselineAnnotations({
+    higher: [{ rule: 'eslint(max-depth)', found: 3, allowed: 2 }],
+    lower: [{ rule: 'react(refs)', found: 0, allowed: 1 }],
+  });
+
+  assert.deepEqual(lines, [
+    '::error title=eslint(max-depth)::3 warnings, 2 allowed by lint-baseline.json. Fix the new ones; the job log lists every place.',
+    '::error title=react(refs)::0 warnings, 1 allowed by lint-baseline.json. Record the lower count with: npm run lint:baseline',
+  ]);
+});
+
+test('state worked out in an effect is a lint error', async (t) => {
+  const { readLintConfig } = await import('../../scripts/lint/baseline.mjs');
+  const rule = 'react/no-deriving-state-in-effects';
+  const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  // The rule at the level the repository gives it, alone, so that the fixture needs no project.
+  writeFileSync(
+    join(directory, '.oxlintrc.json'),
+    JSON.stringify({
+      plugins: ['react'],
+      categories: { correctness: 'off' },
+      rules: { [rule]: readLintConfig().rules[rule] ?? 'off' },
+    }),
+  );
+  writeFileSync(
+    join(directory, 'FullName.tsx'),
+    `import { useEffect, useState } from 'react';
+export function FullName({ first, last }: { first: string; last: string }) {
+  const [full, setFull] = useState('');
+  useEffect(() => {
+    setFull(first + ' ' + last);
+  }, [first, last]);
+  return full;
+}
+`,
+  );
+  const require = createRequire(import.meta.url);
+  const packagePath = require.resolve('oxlint/package.json');
+  const oxlint = join(dirname(packagePath), JSON.parse(readFileSync(packagePath, 'utf8')).bin.oxlint);
+
+  const run = spawnSync(process.execPath, [oxlint, '--format', 'json', 'FullName.tsx'], {
+    cwd: directory,
+    encoding: 'utf8',
+  });
+  const found = JSON.parse(run.stdout).diagnostics.map((diagnostic) => `${diagnostic.severity} ${diagnostic.code}`);
+
+  assert.deepEqual(found, ['error react(no-deriving-state-in-effects)']);
+});
+
 test('the budget rules count props and useState calls of components and hooks', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -110,6 +205,162 @@ export function helper() { useState(1); useState(2); useState(3); }
     "'useMany' holds 3 useState calls. Maximum allowed is 2.",
     "Component 'Destructured' takes 4 props. Maximum allowed is 3.",
     "Component 'Named' takes 4 props. Maximum allowed is 3.",
+    "The props of component 'Elsewhere' cannot be counted: Imported is not a type the budget reads. Write the props as a type of the app.",
+  ]);
+});
+
+// Runs the budget rules given on `files` in a folder of their own: what they report, as `file: message`.
+function runBudgets(t, rules, files) {
+  const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const plugin = fileURLToPath(new URL('../../scripts/lint/react-budgets.mjs', import.meta.url));
+  writeFileSync(
+    join(directory, '.oxlintrc.json'),
+    JSON.stringify({ plugins: [], jsPlugins: [plugin], categories: { correctness: 'off' }, rules }),
+  );
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(directory, name)), { recursive: true });
+    writeFileSync(join(directory, name), text);
+  }
+  const require = createRequire(import.meta.url);
+  const packagePath = require.resolve('oxlint/package.json');
+  const oxlint = join(dirname(packagePath), JSON.parse(readFileSync(packagePath, 'utf8')).bin.oxlint);
+  const run = spawnSync(process.execPath, [oxlint, '--format', 'json', '.'], { cwd: directory, encoding: 'utf8' });
+  return JSON.parse(run.stdout)
+    .diagnostics.map((diagnostic) => `${diagnostic.filename}: ${diagnostic.message}`)
+    .sort();
+}
+
+test('the props budget reads a props type from another file, behind a rest element and inside an inline object', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-props': ['warn', { max: 3 }] },
+    {
+      'src/types/panel.ts': [
+        'export type WideProps = { a: string; b: string; c: string; d: string; e: string };',
+        "export type TrimmedProps = Omit<WideProps, 'd' | 'e'>;",
+        '',
+      ].join('\n'),
+      'src/components/Panel.tsx': [
+        "import type { ComponentProps } from 'react';",
+        "import type { TrimmedProps, WideProps } from '@/types/panel';",
+        "import type { WideProps as Nearby } from '../types/panel';",
+        "import { Field } from './Field';",
+        '',
+        'type Four = { a?: string; b?: string; c?: string; d?: string };',
+        '',
+        'export function Imported(props: WideProps) { return props.a; }',
+        'export function Relative(props: Nearby) { return props.a; }',
+        'export function Trimmed(props: TrimmedProps) { return props.a; }',
+        'export function Rest({ a, ...rest }: Four) { return a ?? rest.b; }',
+        'export function Grouped({ a, look }: { a: string; look: { b: string; c: string; d: string } }) { return a + look.b; }',
+        'export function Defaulted({ a }: Four = {}) { return a; }',
+        'export function Wrapped(props: ComponentProps<typeof Imported>) { return props.a; }',
+        "export function Labelled(props: Omit<ComponentProps<typeof Field>, 'label'>) { return props.id; }",
+        '',
+      ].join('\n'),
+      // A kit control passes a browser element's own attributes through: only what it adds is counted.
+      'src/components/Field.tsx': [
+        "import type { ComponentProps } from 'react';",
+        '',
+        "type FieldProps = ComponentProps<'input'> & { id: string; label: string; unit?: string };",
+        '',
+        'export function Field({ id, label, unit, ...props }: FieldProps) { return <input {...props} id={id} title={label + unit} />; }',
+        "export function Note(props: Omit<ComponentPropsWithoutRef<'p'>, 'className'>) { return <p {...props} />; }",
+        '',
+      ].join('\n'),
+      // A type the rule cannot read is refused, so that nothing passes uncounted.
+      'src/components/Unread.tsx': [
+        "import type { Outside } from 'some-package';",
+        '',
+        'export function Packaged(props: Outside) { return props; }',
+        'export function Missing(props: Nowhere) { return props; }',
+        'export function Mapped(props: Record<string, string>) { return props; }',
+        'export function Untyped(props) { return props; }',
+        '',
+      ].join('\n'),
+    },
+  );
+
+  assert.deepEqual(reported, [
+    "src/components/Panel.tsx: Component 'Defaulted' takes 4 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Grouped' takes 4 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Imported' takes 5 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Relative' takes 5 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Rest' takes 4 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Wrapped' takes 5 props. Maximum allowed is 3.",
+    "src/components/Unread.tsx: The props of component 'Mapped' cannot be counted: Record<…> is not a type the budget reads. Write the props as a type of the app.",
+    "src/components/Unread.tsx: The props of component 'Missing' cannot be counted: Nowhere is not a type the budget reads. Write the props as a type of the app.",
+    "src/components/Unread.tsx: The props of component 'Packaged' cannot be counted: Outside is not a type the budget reads. Write the props as a type of the app.",
+  ]);
+});
+
+test('a prop passed as an object built on the spot is counted', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/no-object-literal-props': 'warn' },
+    {
+      'Page.tsx': [
+        'export function Page({ handlers, theme }) {',
+        '  return (',
+        '    <Theme.Provider value={{ theme }}>',
+        '      <Panel handlers={{ open: handlers.open }} look={handlers} style={{ top: 0 }} />',
+        '      <div style={{ top: 0 }} data-look={{ a: 1 }} />',
+        '    </Theme.Provider>',
+        '  );',
+        '}',
+        '',
+      ].join('\n'),
+    },
+  );
+
+  assert.deepEqual(reported, [
+    "Page.tsx: 'handlers' of Panel is an object built on the spot. Pass each value as a prop of its own.",
+    "Page.tsx: 'value' of Theme.Provider is an object built on the spot. Pass each value as a prop of its own.",
+  ]);
+});
+
+test('only a component or a hook may be longer than a plain function', (t) => {
+  const statements = (count) => Array.from({ length: count }, (_, row) => `  const value${row} = ${row};`);
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-function-lines': ['warn', { max: 50 }] },
+    {
+      'Panel.tsx': [
+        'export function Panel({ rows }) {',
+        '  function describe(row) {',
+        ...statements(52),
+        '    return row;',
+        '  }',
+        // 60 lines as written, 44 once the blank lines and the comments are left out.
+        '  const padded = () => {',
+        ...statements(42),
+        ...Array.from({ length: 8 }, () => ['', '    // A comment on a line of its own.']).flat(),
+        '  };',
+        '  return rows.map((row) => {',
+        ...statements(52),
+        '    return describe(row) + padded();',
+        '  });',
+        '}',
+        '',
+        'function total(value) {',
+        ...statements(52),
+        '  return value;',
+        '}',
+        '',
+        'export function usePanel() {',
+        ...statements(57),
+        '  return total(1);',
+        '}',
+        '',
+      ].join('\n'),
+    },
+  );
+
+  assert.deepEqual(reported, [
+    "Panel.tsx: Function 'describe' has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.",
+    "Panel.tsx: Function 'total' has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.",
+    'Panel.tsx: This function has 55 lines. Maximum allowed is 50: only a component or a hook may be longer.',
   ]);
 });
 
@@ -277,6 +528,41 @@ test('the order rules want exports above helpers and hooks in the order state, m
     'Panel.tsx:11 Call useTheme above the effects.',
     'Panel.tsx:7 Put the exports above the private helpers.',
     'Panel.tsx:9 Call useMemo above the effects: state and refs, then memos, then effects.',
+  ]);
+});
+
+test('the hook order rule reads a hook called in a condition, a later declarator, an assignment or a return', (t) => {
+  const { reported } = runFileLayout(t, {
+    'Panel.tsx': [
+      "import { useEffect, useState } from 'react';",
+      '',
+      'export function Panel({ open }: { open: boolean }) {',
+      '  const [count, setCount] = useState(0);',
+      '  useEffect(() => {}, []);',
+      '  if (useChanged([open])) setCount(0);',
+      '  const label = String(count),',
+      '    theme = useTheme();',
+      '  let id = label;',
+      '  id = useScopedId(id);',
+      '  const text = describe(useLocale(), theme);',
+      '  const save = () => useNothing();',
+      '  return useShown(id + text) ? save : null;',
+      '}',
+      '',
+      'export function useEarly(open: boolean) {',
+      '  if (useChanged([open])) return useEffect(() => {}, []);',
+      '  return undefined;',
+      '}',
+      '',
+    ].join('\n'),
+  });
+
+  assert.deepEqual(reported, [
+    'Panel.tsx:10 Call useScopedId above the effects.',
+    'Panel.tsx:11 Call useLocale above the effects.',
+    'Panel.tsx:13 Call useShown above the effects.',
+    'Panel.tsx:6 Call useChanged above the effects.',
+    'Panel.tsx:7 Call useTheme above the effects.',
   ]);
 });
 

@@ -14,15 +14,13 @@ export { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
 export { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';
+export { dataError } from '@/shared/errors/dataError';
 export { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
-
-export {
-  CatalogueTranslationsProvider,
-  useCatalogueTranslations,
-} from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 
 export { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 export { dayInMonth, shiftDay, latestRecorded } from '@/domain/activities/gardenTimeline';
 
 export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
+export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
+export { SessionProvider } from '@/shared/account/SessionProvider';

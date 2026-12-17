@@ -11,7 +11,7 @@ import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useBedCamera } from '@/features/actual-state/hooks/useBedCamera';
 import { useOutcomeMode } from '@/features/actual-state/hooks/useOutcomeMode';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -4,19 +4,13 @@ import { test, after } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
-import { act, createElement, createRoot, root, setRoot, unmount } from '../../support/ui/dom.mjs';
+import { act, createElement, createRoot, readAgain, root, setRoot, unmount } from '../../support/ui/dom.mjs';
 
-const {
-  ReferenceCataloguePanel,
-  GrowingCalendar,
-  GardenCreateForm,
-  GardenLocationForm,
-  I18nProvider,
-  CatalogueTranslationsProvider,
-} = await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
-  plugins: [standInPlugin()],
-  external: ['react', 'react-dom', 'react/jsx-runtime'],
-});
+const { ReferenceCataloguePanel, GrowingCalendar, GardenCreateForm, GardenLocationForm, I18nProvider } =
+  await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
+    plugins: [standInPlugin()],
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+  });
 
 after(cleanupModules);
 
@@ -117,13 +111,13 @@ test('readers browse cultivar guidance without management controls; admin errors
       },
     ],
   };
-  await open(ReferenceCataloguePanel, { userId: 'reader', section: 'plant_cultivars' }, data);
+  await open(ReferenceCataloguePanel, { section: 'plant_cultivars' }, data);
   assert.match(document.body.textContent, /Crimson Sweet/);
   assert.equal(button('Add entry'), undefined);
   assert.equal(button('Edit'), undefined);
   assert.equal(button('Remove'), undefined);
   await unmount();
-  await open(ReferenceCataloguePanel, { userId: 'admin', section: 'plant_cultivars' }, { ...data, isAdmin: true });
+  await open(ReferenceCataloguePanel, { section: 'plant_cultivars' }, { ...data, isAdmin: true });
   await click('Edit');
   await change('details-plant_spacing_cm', '130');
   globalThis.__fixture.saveError = '40001';
@@ -145,7 +139,7 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
     plant_cultivars: [{ id: 'datterini', name: 'Datterini', crop_id: 'tomato', version: 4, notes: '' }],
     calendar_profiles: [{ id: 'italy', name: 'Italy', code: 'italy', notes: '' }],
   };
-  await open(ReferenceCataloguePanel, { userId: 'admin', section: 'plant_cultivars' }, data);
+  await open(ReferenceCataloguePanel, { section: 'plant_cultivars' }, data);
   await click('Remove');
   assert.match(document.querySelector('dialog').textContent, /Remove Datterini\?/);
   await click('Cancel');
@@ -163,7 +157,7 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
   assert.equal(button('Remove'), undefined);
   assert.match(document.body.textContent, /Catalogue entry removed/);
   await unmount();
-  await open(ReferenceCataloguePanel, { userId: 'admin', section: 'calendar_profiles' }, data);
+  await open(ReferenceCataloguePanel, { section: 'calendar_profiles' }, data);
   assert.ok(button('Edit'));
   assert.equal(button('Remove'), undefined);
 });
@@ -198,6 +192,33 @@ test('garden creation requires a region, retains an optional city and saves with
   await change('garden-location-region', 'IT-25');
   await click('Create garden');
   assert.deepEqual(created[2].location, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' });
+});
+
+test('Create garden shows each error under its field and focuses the first of them', async () => {
+  const created = [];
+  await open(GardenCreateForm, { onCreate: async (document) => created.push(document) }, {});
+  // A name of spaces passes the browser's own check; only the form refuses it.
+  await change('new-garden-name', '   ');
+  await change('new-garden-width', '100');
+  await change('new-garden-length', '3');
+  await click('Create garden');
+  assert.equal(created.length, 0);
+  const described = (id) =>
+    (document.getElementById(id).getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((note) => document.getElementById(note).textContent);
+  assert.deepEqual(described('new-garden-name'), ['Enter a garden name of 1 to 100 characters.']);
+  assert.deepEqual(described('new-garden-width'), []);
+  assert.deepEqual(described('new-garden-length'), ['Enter at least 5 cm.']);
+  assert.deepEqual(described('garden-location-region'), ['Choose a supported garden region.']);
+  assert.equal(document.getElementById('new-garden-width').hasAttribute('aria-invalid'), false);
+  assert.equal(document.activeElement, document.getElementById('new-garden-name'));
+  // A corrected field loses its error at the next press, and focus goes to the first still wrong.
+  await change('new-garden-name', 'Garden');
+  await click('Create garden');
+  assert.deepEqual(described('new-garden-name'), []);
+  assert.equal(document.activeElement, document.getElementById('new-garden-length'));
 });
 
 test('an existing garden keeps its location until its fields are edited', async () => {
@@ -280,19 +301,12 @@ test('changing the session language updates cultivar details, inherited guidance
     })),
   };
   globalThis.__fixture = referenceFixture(data);
+  globalThis.__fixture.translations = translations;
   setRoot(createRoot(document.getElementById('root')));
   const render = (locale, Component = ReferenceCataloguePanel, key = 'catalogue') =>
     act(async () =>
       root.render(
-        createElement(
-          I18nProvider,
-          { locale },
-          createElement(
-            CatalogueTranslationsProvider,
-            { userId: 'reader', initial: translations },
-            createElement(Component, { key, userId: 'reader', section: 'plant_cultivars' }),
-          ),
-        ),
+        createElement(I18nProvider, { locale }, createElement(Component, { key, section: 'plant_cultivars' })),
       ),
     );
   await render('it');
@@ -313,6 +327,7 @@ test('changing the session language updates cultivar details, inherited guidance
   assert.match(document.body.textContent, /Start in a heated seedbed\./);
 
   data.isAdmin = true;
+  await readAgain();
   await render('it', ReferenceCataloguePanel, 'admin-preview');
   await act(async () => document.querySelector('[data-detail-entry="okra-variety"]').click());
   assert.equal(document.getElementById('details-name').value, 'Okra variety');

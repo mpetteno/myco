@@ -33,6 +33,28 @@ test('a page of 20 notes says there are more when a 21st comes back', async () =
   assert.equal(requests[0].url.searchParams.get('limit'), '21');
 });
 
+test('a refused read of the notes is the app error, in the words of the notes', async () => {
+  fakeSupabase([{ data: { code: '42501', message: 'denied' }, status: 403 }]);
+  await assert.rejects(repository.listNotes('garden-1', {}), (error) => {
+    assert.equal(error.kind, 'denied');
+    assert.equal(error.messageKey, 'error.accessRemoved');
+    return true;
+  });
+  fakeSupabase(() => {
+    throw new TypeError('Failed to fetch');
+  });
+  await assert.rejects(repository.listNotes('garden-1', {}), (error) => {
+    assert.equal(error.kind, 'offline');
+    assert.equal(error.messageKey, 'error.offline');
+    return true;
+  });
+});
+
+test('a note about a bed without the id of that bed fails by the column name', async () => {
+  fakeSupabase([{ data: [row(1, { target_kind: 'bed', target_id: null, target_label: 'Bed 1' })] }]);
+  await assert.rejects(repository.listNotes('garden-1', {}), { kind: 'unknown', message: /target_id/ });
+});
+
 test('a page of exactly 20 notes is the last one', async () => {
   fakeSupabase([{ data: page(20) }]);
   assert.equal((await repository.listNotes('garden-1', {})).hasMore, false);

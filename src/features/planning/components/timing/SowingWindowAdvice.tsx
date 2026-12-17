@@ -2,7 +2,7 @@ import { sowingWindowIssueMessages } from '@/domain/activities/transplantReadine
 import type { SowingWindow } from '@/domain/activities/transplantReadiness';
 import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { warningText } from '@/shared/ui/classNames';

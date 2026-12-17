@@ -5,15 +5,20 @@
  * against an older state. See docs/saved-gardens.md, "Composters".
  */
 
+import { fillLevels } from '@/domain/layout/composter';
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
-import { parseDay } from '@/domain/records/gardenHistory';
-import { historyError } from '@/features/actual-state/api/historyErrors';
-import { parseHistorySnapshot } from '@/features/actual-state/api/historyRepository';
+import { endOfInspectionDay } from '@/features/composters/utils/inspectionDay';
+import { historyTexts } from '@/features/records/api/historyErrors';
+import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { call } from '@/shared/supabase/database';
+import { readPage } from '@/shared/supabase/paging';
+import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
-type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
+import { fillLoadTexts, fillSaveTexts } from './composterErrors';
 
 export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
 
@@ -35,6 +40,8 @@ export type FillWrite = { expected: string | null; requestId: string; percent: F
 
 const PAGE_SIZE = 20;
 
+const isFillLevel = oneOf(fillLevels);
+
 /** Saves the composters as today's record; the app offers this only on today's layout. */
 export async function saveActualComposters(
   { gardenId, gardenVersion, layout }: ComposterTarget,
@@ -42,8 +49,9 @@ export async function saveActualComposters(
   { title, notes }: GardenEventDetails,
   composters: readonly Composter[],
 ): Promise<GardenEventSnapshot> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('save_garden_composters', {
+  const data = await call(
+    'save_garden_composters',
+    {
       p_garden_id: gardenId,
       p_seen_record_id: layout?.id ?? null,
       p_seen_record_version: layout?.version ?? gardenVersion,
@@ -52,20 +60,10 @@ export async function saveActualComposters(
       p_title: title,
       p_composters: composters,
       p_notes: notes,
-    })
-    .single();
-  if (error) throw historyError(error);
-  return parseHistorySnapshot(data);
-}
-
-/** The first instant after `day` in the browser's time zone, as ISO text. */
-export function endOfInspectionDay(day: string): string {
-  const parsed = parseDay(day);
-  if (!parsed) throw new RangeError('Invalid inspection date.');
-  const next = new Date(0);
-  next.setFullYear(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate() + 1);
-  next.setHours(0, 0, 0, 0);
-  return next.toISOString();
+    },
+    { oneRow: true, texts: historyTexts },
+  );
+  return recordWithSceneFromRow(data);
 }
 
 /** Newest first, 20 at a time, up to the end of `day`; `before` is the order of the last reading shown. */
@@ -81,23 +79,19 @@ export async function loadFillReadings(
     .eq('garden_id', gardenId)
     .eq('composter_id', binId)
     .lt('recorded_at', endOfInspectionDay(day))
-    .order('reading_order', { ascending: false })
-    .limit(PAGE_SIZE + 1);
+    .order('reading_order', { ascending: false });
   if (before !== undefined) query = query.lt('reading_order', before);
-  const { data, error } = await query;
-  if (error) throw error;
-  return {
-    readings: (data as readonly ReadingRow[]).slice(0, PAGE_SIZE).map(readingFromRow),
-    hasMore: data.length > PAGE_SIZE,
-  };
+  const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => query.limit(limit), fillLoadTexts);
+  return { readings: rows.map(readingFromRow), hasMore };
 }
 
 export async function recordFillReading(
   { gardenId, binId, layout }: FillTarget,
   { expected, requestId, percent, day }: FillWrite,
 ): Promise<FillReading> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('record_garden_composter_reading', {
+  const data = await call(
+    'record_garden_composter_reading',
+    {
       p_garden_id: gardenId,
       p_composter_id: binId,
       p_seen_record_id: layout.id,
@@ -107,15 +101,17 @@ export async function recordFillReading(
       p_percent: percent,
       p_day: day,
       p_time_zone: browserTimeZone(),
-    })
-    .single();
-  if (error) throw error;
-  return readingFromRow(data as ReadingRow);
+    },
+    { oneRow: true, texts: fillSaveTexts },
+  );
+  return readingFromRow(rowOf(data));
 }
 
-const readingFromRow = (row: ReadingRow): FillReading => ({
-  id: row.id,
-  order: Number(row.reading_order),
-  percent: row.percent,
-  recordedAt: row.recorded_at,
-});
+function readingFromRow(row: Row): FillReading {
+  return {
+    id: text(row, 'id'),
+    order: integer(row, 'reading_order'),
+    percent: checked(row, 'percent', isFillLevel),
+    recordedAt: text(row, 'recorded_at'),
+  };
+}

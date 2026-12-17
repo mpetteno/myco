@@ -6,12 +6,16 @@
 
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import { timelineTexts } from '@/features/records/api/timelineErrors';
 import type * as Real from '@/features/seedbed/api/recordedSeedbedRepository';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
+import { wordedBy } from './failures';
 import { clone, fixture, passGate, refusal, standsInFor } from './fixture';
 import type { FixtureTask } from './fixture';
+
+// A failure as the real repository throws it.
+const timelineFailure = wordedBy(timelineTexts);
 
 /** Adds `event` to the seedbed, after the events already there. */
 export function addSeedbedEvent(event: Omit<SeedbedEvent, 'order'> & { gardenId?: string }): void {
@@ -21,17 +25,17 @@ export function addSeedbedEvent(event: Omit<SeedbedEvent, 'order'> & { gardenId?
 }
 
 export const loadRecordedSeedbed: typeof Real.loadRecordedSeedbed = async (gardenId) => {
-  await passGate(fixture().seedbedLoad, timelineError);
+  await passGate(fixture().seedbedLoad, timelineFailure);
   return clone((fixture().seedbedEvents ?? []).filter((event) => !event.gardenId || event.gardenId === gardenId));
 };
 
 export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = async (gardenId, requestId, details) => {
   const data = fixture();
-  await passGate(data.adjustmentSave, timelineError);
+  await passGate(data.adjustmentSave, timelineFailure);
   const plant = (data.seedbedEvents ?? [])
     .flatMap((event) => event.changes)
     .find((change) => plantSelectionKey(change.crop) === details.cropKey)?.crop;
-  if (!plant) throw timelineError(refusal(errorCodes.invalidInput));
+  if (!plant) throw timelineFailure(refusal(errorCodes.invalidInput));
   const task = {
     id: requestId,
     gardenId,

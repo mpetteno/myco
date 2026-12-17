@@ -1,7 +1,7 @@
 /*
  * Supabase Auth behind AuthPort, and the only place that turns a Supabase account into an
  * AppUser: the interface language and the must-change-password flag are read from the account's
- * metadata. A refusal is thrown as Supabase gives it; authErrors.ts chooses its message.
+ * metadata. A refusal, or no answer, is the app's error in the words of authTexts (authErrors.ts).
  * See docs/authentication.md, "Code".
  */
 
@@ -9,31 +9,37 @@ import type { Session, User } from '@supabase/supabase-js';
 
 import type { AppSession, AuthPort } from '@/features/account/types/authPort';
 import type { AppUser } from '@/shared/account/appUser';
+import { dataError, dataErrorOfKind } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { interfaceLanguages, parseInterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { resultOf } from '@/shared/supabase/database';
+
+import { authTexts } from './authErrors';
 
 export const supabaseAuth: AuthPort = {
   async signIn(email, password) {
-    const { error } = await getSupabaseClient().auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    await resultOf(getSupabaseClient().auth.signInWithPassword({ email, password }), authTexts);
   },
 
   async signUp(email, password, redirectTo) {
-    const { data, error } = await getSupabaseClient().auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: redirectTo },
-    });
-    if (error) throw error;
-    return { needsConfirmation: !data.session };
+    const created = await resultOf(
+      getSupabaseClient().auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } }),
+      authTexts,
+    );
+    return { needsConfirmation: !created.session };
   },
 
   async signOut() {
-    const { error } = await getSupabaseClient().auth.signOut({ scope: 'local' });
-    if (error) throw error;
+    // Signing out answers no data.
+    const answer = getSupabaseClient().auth.signOut({ scope: 'local' });
+    await resultOf(
+      answer.then((result) => ({ ...result, data: null })),
+      authTexts,
+    );
   },
 
-  observeSession(onSession, onError) {
+  observeSession(onSession, onFailed) {
     const { auth } = getSupabaseClient();
     let active = true;
     let receivedEvent = false;
@@ -46,15 +52,12 @@ export const supabaseAuth: AuthPort = {
     });
 
     // A newer auth event must win over an older session-restore response.
-    void auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!active || receivedEvent) return;
-        if (error) onError();
-        else onSession(toAppSession(data.session));
+    void resultOf(auth.getSession())
+      .then((restored) => {
+        if (active && !receivedEvent) onSession(toAppSession(restored.session));
       })
       .catch(() => {
-        if (active && !receivedEvent) onError();
+        if (active && !receivedEvent) onFailed();
       });
 
     return () => {
@@ -64,25 +67,23 @@ export const supabaseAuth: AuthPort = {
   },
 
   async updateLanguage(userId, language) {
-    if (!interfaceLanguages.includes(language)) throw new Error('Unsupported interface language.');
+    if (!interfaceLanguages.includes(language)) throw dataErrorOfKind('invalid', authTexts);
     const client = getSupabaseClient();
-    const { data: current, error: sessionError } = await client.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (current.session?.user.id !== userId) throw new Error('Your account changed. Open Account again.');
+    const current = await resultOf(client.auth.getSession(), authTexts);
+    if (current.session?.user.id !== userId) throw accountChanged();
     // Auth merges this key into the user's metadata; unrelated profile data stays intact.
-    const { data, error } = await client.auth.updateUser({ data: { ui_language: language } });
-    if (error) throw error;
-    if (data.user?.id !== userId) throw new Error('Your account changed. Open Account again.');
-    return toAppUser(data.user);
+    const updated = await resultOf(client.auth.updateUser({ data: { ui_language: language } }), authTexts);
+    if (updated.user?.id !== userId) throw accountChanged();
+    return toAppUser(updated.user);
   },
 
   async changePassword(password) {
-    const { data, error } = await getSupabaseClient().auth.updateUser({
-      password,
-      data: { must_change_password: false },
-    });
-    if (error) throw error;
-    return toAppUser(data.user);
+    const updated = await resultOf(
+      getSupabaseClient().auth.updateUser({ password, data: { must_change_password: false } }),
+      authTexts,
+    );
+    if (!updated.user) throw dataErrorOfKind('unknown', authTexts);
+    return toAppUser(updated.user);
   },
 };
 
@@ -96,3 +97,8 @@ export const toAppUser = (user: User): AppUser => ({
 
 const toAppSession = (session: Session | null): AppSession | null =>
   session ? { user: toAppUser(session.user) } : null;
+
+// The session the browser holds is another account's: someone signed in in another tab.
+function accountChanged(): DataError {
+  return dataError('auth.accountChanged', { kind: 'conflict' });
+}

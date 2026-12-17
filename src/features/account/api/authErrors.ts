@@ -1,15 +1,13 @@
 /*
- * The message shown when the account service refuses a sign-in, sign-up or password request.
- * A lost connection and an unknown code each get a general message, never the service's own text.
+ * The words for a sign-in, sign-up, password or language request the account service refused.
+ * A lost connection and a code without words each read as everywhere, never as the service's
+ * own text.
  */
 
-import { messageForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 
-// The message for each code the sign-in service refuses a request with.
-const authMessages: CodeMessages = {
+/** The message for each code the account service refuses a request with. */
+export const authTexts: ErrorTexts = {
   invalid_credentials: 'auth.credentials',
   email_not_confirmed: 'auth.unconfirmed',
   user_already_exists: 'auth.existingUser',
@@ -20,13 +18,6 @@ const authMessages: CodeMessages = {
   signup_disabled: 'auth.signupDisabled',
   email_address_invalid: 'auth.invalidEmail',
   email_address_not_authorized: 'auth.unauthorizedEmail',
+  // The account has no "someone changed this": a conflict without a code reads as unknown.
+  conflict: 'error.unknown',
 };
-
-export function authErrorMessage(error: unknown, t: Translator = english): string {
-  const key = messageForCode(error, authMessages);
-  if (key) return t(key);
-  if (error instanceof TypeError || (error instanceof Error && error.name === 'AuthRetryableFetchError')) {
-    return t('auth.connection');
-  }
-  return t('auth.requestFailed');
-}

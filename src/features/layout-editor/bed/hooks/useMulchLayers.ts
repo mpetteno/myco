@@ -21,7 +21,7 @@ export type MulchLayerActions = {
   readonly addLayer: () => void;
   readonly chooseMaterial: (id: string, materialId: string) => void;
   readonly setLayerMeasurement: (id: string, field: 'depthCm' | 'weightPerUnit', value: number | undefined) => void;
-  readonly useCatalogueLayerSettings: (id: string) => void;
+  readonly adoptCatalogueSettings: (id: string) => void;
   readonly removeLayer: (id: string) => void;
   readonly reorderLayer: (id: string, step: number) => void;
 };
@@ -59,7 +59,7 @@ export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLa
       return next;
     });
   }
-  function useCatalogueLayerSettings(id: string) {
+  function adoptCatalogueSettings(id: string) {
     updateLayer(id, (layer) => catalogueSettings(layer, available(layer.material.id)));
   }
   function removeLayer(id: string) {
@@ -75,7 +75,7 @@ export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLa
     updateArea(selected.id, { mulch: layers });
   }
 
-  return { addLayer, chooseMaterial, setLayerMeasurement, useCatalogueLayerSettings, removeLayer, reorderLayer };
+  return { addLayer, chooseMaterial, setLayerMeasurement, adoptCatalogueSettings, removeLayer, reorderLayer };
 }
 
 // The layer with the catalogue's current settings for its material, keeping the measurements

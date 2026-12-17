@@ -12,7 +12,7 @@ import {
   click,
   confirmDeleteAllAreas,
   openBed,
-  refreshAreaReferences,
+  readCatalogueAgain,
   selectArea,
   type,
   deselectBed,
@@ -172,7 +172,7 @@ test('automatic crop labels and attached mulch survive reference refresh and reo
   await type('broadcast-density', '10');
   assert.equal(document.getElementById('area-name'), null);
   await click('Add mulch layer');
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
   await click('Back to garden');
   await click('Edit bed');
@@ -211,14 +211,14 @@ test('changing planting method keeps bounds, purpose and mulch while clearing th
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
 });
 
-test('a failing mulch load names the mulch catalogue, offers Retry beside it and keeps the plan message', async () => {
+test('a failing mulch load says so, offers Retry beside it and keeps the plan message', async () => {
   await openBed(bed, { mulchLoadError: true });
   const bar = () => document.querySelector('[role="alert"]');
-  assert.match(bar().textContent, /Could not reach the mulch catalogue/);
+  assert.match(bar().textContent, /Could not connect\. Check your connection and try again\./);
   assert.ok([...bar().querySelectorAll('button')].some((item) => item.textContent === 'Retry references'));
   await click('Add area');
   await selectArea();
   await type('planting-plant-spacing', '');
-  assert.match(bar().textContent, /Could not reach the mulch catalogue/);
+  assert.match(bar().textContent, /Could not connect\. Check your connection and try again\./);
   assert.match(bar().textContent, /Check planting area dimensions and spacing/);
 });

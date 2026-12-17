@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { loadModule, cleanupModules } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
+const api = await loadModule('tests/support/modules/work-calendar.ts', 'work-repository');
+after(cleanupModules);
+
+const row = {
+  id: 'task',
+  garden_id: 'garden',
+  activity_order: 1,
+  bed_id: 'bed',
+  bed_name: 'Herbs',
+  activity_type: 'care',
+  planned_date: '2026-11-24',
+  title: 'Water',
+  notes: '',
+  status: 'planned',
+  version: 2,
+};
+
+// The columns every row of garden_record_summaries has.
+const record = {
+  garden_id: 'garden',
+  record_date: '2026-11-25',
+  notes: '',
+  recorded_at: '2026-11-25T09:00:00Z',
+  actor_id: null,
+  bed_id: null,
+  bed_name: null,
+  activity_planned_date: null,
+  version: 1,
+  updated_at: '2026-11-25T09:00:00Z',
+  deleted_at: null,
+  layout_only: false,
+  plant_outcome: null,
+};
+
+test('work reads are permission-checked and paginated independently, retaining deleted and layout-only records', async () => {
+  const { requests } = fakeSupabase(({ url }) => ({
+    data: url.pathname.endsWith('gardens')
+      ? [{ id: 'garden' }]
+      : url.pathname.endsWith('garden_activities')
+        ? url.searchParams.get('activity_order') === 'gt.0'
+          ? Array.from({ length: 200 }, (_, i) => ({ ...row, id: `task-${i}`, activity_order: i + 1 }))
+          : [{ ...row, activity_order: 201 }]
+        : [
+            { ...record, id: 'event', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
+            { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
+          ],
+  }));
+  const result = await api.loadWork(['garden']);
+  assert.equal(result.tasks.length, 201);
+  assert.equal(result.events[0].deleted, true);
+  assert.equal(result.events[1].layoutOnly, true);
+  assert.equal(result.events[1].kind, 'bed');
+  assert.equal(result.events[0].date, '2026-11-25');
+  assert.ok(requests.some((r) => r.url.searchParams.get('activity_order') === 'gt.200'));
+  assert.ok(
+    requests
+      .filter((r) => !r.url.pathname.endsWith('gardens'))
+      .every((r) => r.url.searchParams.get('garden_id') === 'in.(garden)'),
+  );
+  const records = requests.find((r) => r.url.pathname.endsWith('garden_record_summaries'));
+  assert.equal(
+    records.url.searchParams.get('deleted_at'),
+    null,
+    'deleted records stay listed so their activities can say so',
+  );
+  assert.ok(!records.url.searchParams.get('select').includes('scene'), 'the calendar never downloads whole gardens');
+});
+
+test('empty scopes make no requests and lost access fails without reading private activity or record rows', async () => {
+  const { requests } = fakeSupabase(() => ({ data: [] }));
+  assert.deepEqual(await api.loadWork([]), { tasks: [], events: [] });
+  assert.equal(requests.length, 0);
+  await assert.rejects(api.loadWork(['garden']), /no longer available/);
+  assert.equal(requests.length, 1);
+});
+
+test('task failures read as a conflict, a lost connection, removed access or an unknown answer', async () => {
+  const taskError = (problem) => api.toDataError(problem, api.taskTexts);
+  const conflict = taskError({ code: '40001' });
+  assert.equal(conflict.kind, 'conflict');
+  assert.match(conflict.message, /Reload/);
+  assert.match(taskError(new TypeError('Failed to fetch')).message, /Could not connect/);
+  assert.match(taskError({ code: '42501' }).message, /access to the garden was removed/);
+  assert.match(taskError({ code: 'XX000' }).message, /Something went wrong/);
+});
+
+test('a failed activity or record read fails the whole load', async () => {
+  fakeSupabase(({ url }) =>
+    url.pathname.endsWith('gardens') ? { data: [{ id: 'garden' }] } : { data: { code: '42501' }, status: 403 },
+  );
+  await assert.rejects(api.loadWork(['garden']), /access to the garden was removed/);
+  fakeSupabase(({ url }) =>
+    url.pathname.endsWith('gardens')
+      ? { data: [{ id: 'garden' }] }
+      : url.pathname.endsWith('garden_activities')
+        ? { data: [row] }
+        : { data: { code: 'PGRST205' }, status: 404 },
+  );
+  await assert.rejects(api.loadWork(['garden']), /Something went wrong\. Try again\./);
+});
+
+test('activity reads carry the checklist, area scope, seedbed plan and green manure links', async () => {
+  const plan = [{ crop: { id: 'tomato', name: 'Tomato' }, planned: 1, buffer: 0, sources: [] }];
+  const cut = { profile: 'spring', sowingId: 'sowing' };
+  const { requests } = fakeSupabase(({ url }) => {
+    if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+    if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+    return {
+      data: [
+        {
+          ...row,
+          area_id: 'area',
+          area_number: 1,
+          activity_changes: [],
+          work_recap: 'Recap',
+          work_items: [],
+          seedbed_plan: plan,
+          green_manure_sowing: true,
+          green_manure_cut: cut,
+          completion_record_id: 'record',
+        },
+      ],
+    };
+  });
+  const current = (await api.loadWork(['garden'])).tasks[0];
+  assert.deepEqual(current.seedbedPlan, plan);
+  assert.equal(current.greenManureSowing, true);
+  assert.deepEqual(current.greenManureCut, cut);
+  assert.equal(current.areaNumber, 1);
+  assert.equal(current.workRecap, 'Recap');
+  assert.equal(current.completionEventId, 'record');
+  assert.equal(current.recordsLayout, true, 'a cut changes the layout even without frozen area changes');
+  assert.equal(
+    requests.filter((r) => r.url.pathname.endsWith('garden_activities')).length,
+    1,
+    'one read, no fallbacks',
+  );
+});

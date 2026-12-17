@@ -1,6 +1,6 @@
 import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { Field } from '@/domain/catalogue/referenceModel';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';

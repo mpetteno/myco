@@ -1,6 +1,6 @@
 import type { CareReference } from '@/domain/advice/suggestionEngine';
 import { careGroups, hasCareValue } from '@/features/advice/utils/cropCare';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Disclosure } from '@/shared/ui/Disclosure';
 

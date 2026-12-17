@@ -5,7 +5,8 @@ import {
   defaultMulchWeightPerUnit,
   formatMulchEstimate,
 } from '@/domain/layout/mulchEstimate';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { MulchLayerEstimate } from '@/domain/layout/mulchEstimate';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -15,8 +16,6 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
-
-type MulchLayerEstimate = NonNullable<ReturnType<typeof estimateMulchLayer>>;
 
 export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
   const { t, locale } = useI18n();
@@ -112,7 +111,7 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
                 />
               )}
               {canAdoptSettings && (
-                <Button variant="secondary" onClick={() => editor.useCatalogueLayerSettings(layer.id)}>
+                <Button variant="secondary" onClick={() => editor.adoptCatalogueSettings(layer.id)}>
                   {t('mulch.useCatalogueSettings')}
                 </Button>
               )}

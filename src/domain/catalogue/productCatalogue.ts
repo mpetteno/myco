@@ -13,7 +13,7 @@ export type ProductUnit = (typeof productUnits)[number];
 
 type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
 
-export const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
+const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
 
 export type AmendmentKind = (typeof amendmentKinds)[number];
 

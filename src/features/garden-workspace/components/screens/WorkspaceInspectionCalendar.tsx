@@ -19,7 +19,7 @@ export function WorkspaceInspectionCalendar({ screen, form }: Props) {
         entries: screen.entries,
         events: screen.events,
         garden: screen.metadata,
-        userId: props.user.id,
+        userId: screen.userId,
       }}
       status={{
         visible: inspectionVisible && props.active !== false && workLoaded && !workError,

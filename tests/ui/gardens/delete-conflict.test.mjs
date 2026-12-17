@@ -1,6 +1,6 @@
 /*
- * Deleting a garden that changed in another session: the refusal offers Reload, and the
- * garden read again can then be deleted.
+ * Deleting a garden that changed in another session: the refusal offers Reload in place of
+ * Delete, and the garden read again can then be deleted.
  */
 
 import assert from 'node:assert/strict';
@@ -25,16 +25,14 @@ async function deleteChangedGarden() {
 
 test('a delete refused because the garden changed says so', async () => {
   await deleteChangedGarden();
-  assert.match(
-    document.querySelector('[role="alert"]').textContent,
-    /This garden changed in another session\. Reload it before deleting\./,
-  );
+  assert.match(document.querySelector('[role="alert"]').textContent, /Someone changed this\. Reload and try again\./);
 });
 
 test('a delete refused because the garden changed offers Reload and no second delete', async () => {
   await deleteChangedGarden();
   assert.ok(button('Reload garden'));
-  assert.equal(button('Delete garden').disabled, true);
+  assert.equal(button('Delete garden'), undefined);
+  assert.ok(button('Keep garden'));
 });
 
 test('after Reload, deleting sends the garden as read again', async () => {
@@ -50,11 +48,11 @@ test('after Reload, deleting sends the garden as read again', async () => {
   );
 });
 
-test('a Reload that fails keeps Delete disabled', async () => {
+test('a Reload that fails says so and still offers no delete', async () => {
   await deleteChangedGarden();
   f().deniedGardenId = f().gardens[0].id;
   await click('Reload garden');
-  assert.ok(document.querySelector('[role="alert"]'));
-  assert.equal(button('Delete garden').disabled, true);
+  assert.notEqual(document.querySelector('dialog[open] [role="alert"]').textContent, '');
+  assert.equal(button('Delete garden'), undefined);
   assert.ok(button('Reload garden'));
 });

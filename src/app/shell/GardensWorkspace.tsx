@@ -6,51 +6,41 @@ import { CatalogueContent } from '@/features/catalogue/components/CatalogueConte
 import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
-import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
-import type { AppUser } from '@/shared/account/appUser';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { EditorContext } from '@/shared/navigation/address';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
-import { Button } from '@/shared/ui/Button';
-import { ErrorText } from '@/shared/ui/ErrorText';
 import { FieldScope } from '@/shared/ui/FieldScope';
-import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import type { TrailStep } from './useWorkspaceDestination';
+import { NoGardenStatus } from './NoGardenStatus';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
+import type { BackTarget } from './useWorkspaceDestination';
 
 const editorBackKeys: Record<EditorContext, TranslationKey> = {
   garden: 'workspace.backGarden',
   bed: 'workspace.backBed',
 };
 
-type NoGardenStatusProps = {
-  loading: boolean;
-  error: string;
-  /** Whether the person still has gardens, as after deleting the open one. */
-  hasGardens: boolean;
-  onRetry: () => void;
-  onChoose: () => void;
-  onCreate: () => void;
-};
-
-export function GardensWorkspace({ user }: { user: AppUser }) {
+export function GardensWorkspace() {
   const { t } = useI18n();
-  const store = useGardens(user.id);
+  const userId = useSignedInUser().id;
+  const store = useGardens(userId);
   const phone = usePhoneLayout();
   const settled = !store.loading && !store.error;
-  const { destination, previous, catalogueVisited, picking, setPicking, navigate, back, restart } =
-    useWorkspaceDestination(user.id, { hasActive: !!store.active, settled });
+  const { destination, behind, catalogueVisited, picking, setPicking, navigate, back } = useWorkspaceDestination(
+    store.active?.id,
+  );
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [changing, setChanging] = useState(false);
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
-  const backLabel = t(backLabelKey(previous, !!store.active, editorContext));
+  const backLabel = t(backLabelKey(behind, !!store.active, editorContext));
 
   function openPicker() {
     setCreatingGarden(false);
@@ -63,16 +53,11 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   // After the open garden is deleted or left: the list if other gardens remain, else the empty start.
   async function closeActiveGarden(garden: SavedGarden, close: (garden: SavedGarden) => Promise<void>) {
     await close(garden);
-    restart(store.gardens.some((item) => item.id !== garden.id));
+    setPicking(store.gardens.some((item) => item.id !== garden.id));
     setCreatingGarden(false);
   }
   return (
-    <WorkspaceNavigation
-      destination={destination}
-      onNavigate={navigate}
-      user={user}
-      calendarAvailable={!!store.active && settled}
-    >
+    <WorkspaceNavigation destination={destination} onNavigate={navigate} calendarAvailable={!!store.active && settled}>
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <FieldScope prefix={catalogueOpen ? 'hidden-gardens-' : ''}>
         <div data-workspace-screen="gardens" hidden={catalogueOpen} inert={catalogueOpen}>
@@ -80,7 +65,6 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
             {store.active && settled ? (
               <GardenTimelinePage
                 key={`${store.active.id}:${store.editorVersion}`}
-                user={user}
                 garden={store.active}
                 onEditorContextChange={setEditorContext}
                 onSaved={store.remember}
@@ -112,6 +96,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                   loading={store.loading}
                   error={store.error}
                   hasGardens={store.gardens.length > 0}
+                  missing={store.missing}
                   onRetry={store.retry}
                   onChoose={openPicker}
                   onCreate={openCreateForm}
@@ -130,7 +115,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                 <GardensPicker
                   gardens={store.gardens}
                   currentId={store.active?.id}
-                  userId={user.id}
+                  userId={userId}
                   onRefresh={store.refresh}
                   onPendingChange={setChanging}
                   creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
@@ -150,7 +135,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>
         <div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
-          {catalogueVisited && <CatalogueContent userId={user.id} backLabel={backLabel} onBack={back} />}
+          {catalogueVisited && <CatalogueContent backLabel={backLabel} onBack={back} />}
         </div>
       </FieldScope>
     </WorkspaceNavigation>
@@ -158,44 +143,9 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
 }
 
 // Back names the screen it returns to: the calendar, the catalogue, the open garden's editor or the gardens.
-function backLabelKey(
-  previous: TrailStep | undefined,
-  hasActive: boolean,
-  editorContext: EditorContext,
-): TranslationKey {
-  if (previous?.destination === 'calendar') return 'calendar.back';
-  if (previous?.destination === 'catalogue') return 'catalogue.cancel';
-  if (hasActive && !previous?.picking) return editorBackKeys[editorContext];
+function backLabelKey(behind: BackTarget, hasActive: boolean, editorContext: EditorContext): TranslationKey {
+  if (behind === 'calendar') return 'calendar.back';
+  if (behind === 'catalogue') return 'catalogue.cancel';
+  if (hasActive && behind !== 'list') return editorBackKeys[editorContext];
   return 'catalogue.backToGardens';
-}
-
-function NoGardenStatus({ loading, error, hasGardens, onRetry, onChoose, onCreate }: NoGardenStatusProps) {
-  const { t } = useI18n();
-  if (loading) return <p role="status">{t('workspace.loading')}</p>;
-  if (error)
-    return (
-      <>
-        <ErrorText role="alert">{error}</ErrorText>
-        <Button onClick={onRetry}>{t('translation.retry')}</Button>
-      </>
-    );
-  if (hasGardens)
-    return (
-      <>
-        <Hint size="sm">{t('workspace.chooseGardenHint')}</Hint>
-        <Button onClick={onChoose}>{t('workspace.chooseAGarden')}</Button>
-        <Button variant="secondary" onClick={onCreate}>
-          {t('workspace.createFirstGarden')}
-        </Button>
-      </>
-    );
-  return (
-    <>
-      <Hint size="sm">{t('workspace.firstGarden')}</Hint>
-      <Button onClick={onCreate}>{t('workspace.createFirstGarden')}</Button>
-      <Button variant="secondary" onClick={onRetry}>
-        {t('workspace.refreshGardens')}
-      </Button>
-    </>
-  );
 }

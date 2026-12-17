@@ -3,13 +3,13 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import { PlantingSummary } from '@/features/layout-editor/planting/components/PlantingSummary';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, dangerText, recapBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -73,7 +73,7 @@ export function BedRecap({
       </dl>
       {!draft.plan.areas.length && <p>{t('editor.noAreas')}</p>}
       {editor.validation && (
-        <p role="alert" className={errorText}>
+        <p role="alert" className={dangerText}>
           {t('editor.invalidQuantities')}
         </p>
       )}

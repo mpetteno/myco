@@ -10,14 +10,13 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { dayKey } from '@/domain/records/gardenHistory';
-import { loadTimelineWork } from '@/features/actual-state/api/activityRepository';
-import { listDrafts, loadDraft } from '@/features/actual-state/api/draftRepository';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { readDate, readTask } from '@/features/garden-workspace/utils/workspaceReads';
+import { loadGardensWork } from '@/features/records/api/activityRepository';
+import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
 import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -36,6 +35,8 @@ export type WorkspaceRefresh = {
 
 /** Loads the workspace's data, now and on request. */
 export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
+  // The React Compiler cannot compile this: it uses a function above its declaration.
+  'use no memo';
   const { t } = useI18n();
   const { props, metadata, events, workLoaded, workError, phone, actualAttempt, isAlive, fail } = ws;
   const refreshGeneration = useRef(0);
@@ -63,13 +64,15 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
       const restored = await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
       if (!isAlive() || id !== draftListGeneration.current) return;
       ws.setDrafts(summaries);
-      if (restored && !ws.selectedDraft()) ws.adoptDraft(restored);
+      // A draft the person opened meanwhile stays. Else the asked one opens, or the list says why not.
+      if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
+      else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
       ws.setRestoreDraftId(undefined);
       ws.setLoaded(true);
     } catch (problem) {
       if (!isAlive() || id !== draftListGeneration.current) return;
-      const failure = timelineError(problem);
-      ws.setDraftListError(storageErrorText(failure, t));
+      const failure = toDataError(problem);
+      ws.setDraftListError(errorText(failure, t));
       // Only the first read restores: a later one must not open it over the person's choice.
       ws.setRestoreDraftId(undefined);
     }
@@ -85,7 +88,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     ws.setRefreshing(true);
     void refreshDraftList();
     const [work, seedbed] = await Promise.allSettled([
-      loadTimelineWork([metadata.id]),
+      loadGardensWork([metadata.id]),
       loadRecordedSeedbed(metadata.id),
     ]);
     if (!isAlive() || id !== refreshGeneration.current) return;
@@ -94,7 +97,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     ws.setSeedbedError(seedbed.status === 'rejected');
     ws.setWorkLoaded(true);
     // The failure keeps its own message: a later action clears the shared error, not this one.
-    ws.setWorkFailure(work.status === 'rejected' ? storageErrorText(timelineError(work.reason), t) : '');
+    ws.setWorkFailure(work.status === 'rejected' ? errorText(work.reason, t) : '');
     if (work.status === 'rejected') return;
     ws.setTasks(work.value.tasks);
     ws.setEvents(work.value.events);
@@ -108,7 +111,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
       selected.kind === 'recorded' &&
       work.value.events.some((value) => value.id === selected.event.id && !value.deleted)
     ) {
-      void inspect(async () => ({ ...selected, event: await loadGardenEvent(metadata.id, selected.event.id) }));
+      void inspect(async () => ({ ...selected, event: await loadRecord(metadata.id, selected.event.id) }));
     } else if (selected.kind === 'planned' || selected.kind === 'seedbed') void inspect(() => readTask(selected.task));
     else showDate(selected.date, work.value.events);
   }
@@ -125,7 +128,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     if (!workLoaded || workError) return;
     let cancelled = false;
     const { eventId, ws: workspace, fail: report } = actualContext();
-    const actual = eventId ? loadGardenEvent(metadata.id, eventId) : Promise.resolve(undefined);
+    const actual = eventId ? loadRecord(metadata.id, eventId) : Promise.resolve(undefined);
     void actual
       .then((event) => {
         if (cancelled) return;
@@ -152,16 +155,21 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   return { refresh, refreshDraftList, refreshPhone };
 }
 
-// The draft that was open when the tab was left, when it is still open and in this garden.
+// The draft the address named, or the tab remembered, when it is still open and in this
+// garden; else why it cannot be opened: it is closed, or it is gone. Nothing when no draft
+// was asked for, or when reading it failed: the list of drafts shows either way.
 async function rememberedDraft(
   summaries: readonly GardenDraftSummary[],
   { draftId, gardenId }: { draftId: string | undefined; gardenId: string },
-): Promise<GardenDraft | undefined> {
-  const remembered = summaries.find((value) => value.id === draftId && !value.closedAt);
-  if (!remembered) return undefined;
+): Promise<GardenDraft | 'closed' | 'gone' | undefined> {
+  if (draftId === undefined) return undefined;
+  const remembered = summaries.find((value) => value.id === draftId);
+  if (!remembered) return 'gone';
+  if (remembered.closedAt) return 'closed';
   try {
     const value = await loadDraft(remembered.id);
-    if (value.gardenId === gardenId && !value.closedAt) return value;
+    if (value.gardenId !== gardenId) return 'gone';
+    return value.closedAt ? 'closed' : value;
   } catch {
     // The picker remains available when the remembered draft cannot be opened.
   }

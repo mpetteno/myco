@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** What leaving waits for, where it goes, and where it reports a failure. */
@@ -27,6 +27,8 @@ export type BedLeave = {
 
 /** Goes back to the garden once beforeLeaving reports no problem, or shows the problem. */
 export function useBedLeave({ beforeLeaving, onBack, setError }: BedLeaveOptions): BedLeave {
+  // The React Compiler cannot compile this: a `try` with `finally`.
+  'use no memo';
   const { t } = useI18n();
   const [confirmLeave, setConfirmLeave] = useState(false),
     [leaving, setLeaving] = useState(false);
@@ -40,7 +42,7 @@ export function useBedLeave({ beforeLeaving, onBack, setError }: BedLeaveOptions
       if (problem) setError(problem);
       else onBack();
     } catch (problem) {
-      setError(storageErrorText(gardenStorageError(problem), t));
+      setError(errorText(problem, t));
     } finally {
       busy.current = false;
       setLeaving(false);

@@ -14,8 +14,8 @@ export type GardenAdviceSession = {
 
 export type CropIdeasSelection = { bedId: string; areaId?: string; date: string };
 
-/** Who asks and for which garden, and the history revision the advice was read at. */
-export type AdviceScope = { gardenId: string; userId: string; revision: string };
+/** The garden asked about, and the history revision the advice was read at. */
+export type AdviceScope = { gardenId: string; revision: string };
 
 /** The draft the upcoming work is planned into, and whether it is being saved. */
 export type AdviceDraft = {

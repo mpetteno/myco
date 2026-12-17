@@ -2,7 +2,6 @@ import type { RefObject } from 'react';
 
 import type { PhoneTab } from '@/features/garden-workspace/types/phoneWorkspace';
 import { phoneTabLabels } from '@/features/garden-workspace/utils/phoneTabs';
-import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
@@ -12,14 +11,13 @@ type Props = {
   tab: PhoneTab;
   gardenName: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  user: AppUser;
   onChooseGarden: () => void;
   onCalendar: () => void;
   /** Goes back to the recap from another tab. */
   onRecap: () => void;
 };
 
-export function PhoneMainHeader({ tab, gardenName, headingRef, user, onChooseGarden, onCalendar, onRecap }: Props) {
+export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, onCalendar, onRecap }: Props) {
   const { t } = useI18n();
   const recap = tab === 'recap';
   return (
@@ -32,7 +30,7 @@ export function PhoneMainHeader({ tab, gardenName, headingRef, user, onChooseGar
       actions={
         <>
           <ThemeToggle />
-          <WorkspaceNav user={user} phoneMenu onChooseGardens={onChooseGarden} onOpenCalendar={onCalendar} />
+          <WorkspaceNav phoneMenu onChooseGardens={onChooseGarden} onOpenCalendar={onCalendar} />
         </>
       }
       heading={{ ref: headingRef }}

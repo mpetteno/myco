@@ -4,6 +4,7 @@ import { useDraftPickerView } from '@/features/drafts/hooks/useDraftPickerView';
 import type { DraftList, DraftPickerActions } from '@/features/drafts/types/draftPicker';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { DraftPickerChoices } from './DraftPickerChoices';
 
@@ -28,9 +29,7 @@ export function DraftPicker({ userId, list, busy, form, selectionError, actions 
       </h2>
       {!form && list.error && (
         <div className="space-y-2">
-          <p role="alert" className="text-sm break-words text-red-700 dark:text-red-300">
-            {list.error}
-          </p>
+          <StatusText alert>{list.error}</StatusText>
           <Button width="auto" variant="secondary" disabled={busy} onClick={list.onRetry}>
             {t('translation.retry')}
           </Button>
@@ -46,7 +45,7 @@ export function DraftPicker({ userId, list, busy, form, selectionError, actions 
             actions={actions}
           />
         ) : (
-          !list.error && <p role="status">{t('workspace.loadingDrafts')}</p>
+          !list.error && <StatusText>{t('workspace.loadingDrafts')}</StatusText>
         ))}
     </section>
   );

@@ -143,6 +143,36 @@ test('main natural-palette text and button combinations retain readable contrast
   }
 });
 
+test('the outline of a field, plain and invalid, stands out from the page in both themes', () => {
+  const css = readFileSync('src/app/styles.css', 'utf8');
+  const colors = Object.fromEntries(
+    [...css.matchAll(/--color-([a-z]+(?:-\d+)?): (#[a-f\d]+)/g)].map((match) => [match[1], match[2]]),
+  );
+  const luminance = (hex) =>
+    [1, 3, 5]
+      .map((index) => parseInt(hex.slice(index, index + 2), 16) / 255)
+      .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  const box = /export const fieldBox =\s*'([^']+)'/.exec(readFileSync('src/shared/ui/classNames.ts', 'utf8'))?.[1];
+  assert.ok(box, 'classNames.ts names the box of a field');
+  const classes = box.split(' ');
+  // The colour a class with this prefix sets; a theme without its own class takes the light one.
+  const border = (prefix) => classes.find((name) => name.startsWith(`${prefix}border-`))?.slice(prefix.length + 7);
+  const outlines = {
+    light: [border(''), border('aria-invalid:')],
+    dark: [border('dark:') ?? border(''), border('dark:aria-invalid:') ?? border('aria-invalid:')],
+  };
+  // A field is white on a white or stone-50 page, and stone-950 on a stone-950 or stone-900 one.
+  const pages = { light: ['white', 'stone-50'], dark: ['stone-950', 'stone-900'] };
+  for (const theme of ['light', 'dark'])
+    for (const outline of outlines[theme])
+      for (const page of pages[theme]) {
+        assert.ok(colors[outline], `${theme}: the outline colour "${outline}" is a theme colour`);
+        const [low, high] = [luminance(colors[outline]), luminance(colors[page])].sort((a, b) => a - b);
+        assert.ok((high + 0.05) / (low + 0.05) >= 3, `${outline} on ${page}`);
+      }
+});
+
 test('saved and system palettes are applied by the page before React starts', () => {
   const html = readFileSync('index.html', 'utf8');
   for (const [saved, system, expected] of [

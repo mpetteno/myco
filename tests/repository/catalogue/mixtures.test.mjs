@@ -16,7 +16,7 @@ const details = {
 test('mixtures load crop/cultivar components in composition order and save atomically with the parent revision', async () => {
   fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('seed_mixtures')
-      ? [{ id: 'mix', name: 'Mix', notes: '', version: '4' }]
+      ? [{ id: 'mix', name: 'Mix', notes: '', version: 4 }]
       : [{ id: 'component', mixture_id: 'mix', crop_id: 'crop', cultivar_id: 'cultivar', weight_percent: '100' }],
   }));
   const mixtures = await repo.loadSeedMixtures();
@@ -62,8 +62,8 @@ test('mixtures keep every component past the 1,000 rows of one answer', async ()
   fakeSupabase(
     cappedTables({
       seed_mixtures: [
-        { id: 'first', name: 'First', notes: '', version: '1' },
-        { id: 'last', name: 'Last', notes: '', version: '1' },
+        { id: 'first', name: 'First', notes: '', version: 1 },
+        { id: 'last', name: 'Last', notes: '', version: 1 },
       ],
       seed_mixture_components: components,
     }),

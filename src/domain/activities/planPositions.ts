@@ -8,7 +8,7 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 
 import { positionReservations } from './draftActivityPlan';
-import type { ActivityReview, RelatedActivity, Scope } from './draftActivityPlan';
+import type { ActivityReview, PositionReservations, RelatedActivity, Scope } from './draftActivityPlan';
 import { positionCropKey, positionCropScopeKey, positionScopeKey } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
@@ -19,7 +19,7 @@ export type PositionPlan = { readonly batch: TransplantBatch; readonly available
 
 type AreaPositions = {
   readonly layout: TransplantArea;
-  readonly reserved: ReturnType<typeof positionReservations>;
+  readonly reserved: PositionReservations;
   readonly unavailable: ReadonlySet<string>;
 };
 

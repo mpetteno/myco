@@ -810,7 +810,7 @@ test('a scheduled transplant edit that fails to save says why and stays open', a
   await act(async () => chosen.click());
   f().failing('reviseTransplant');
   await act(async () => rowButton(card(), 'Save scheduled batch').click());
-  assert.match(document.body.textContent, /The garden version could not be loaded or saved/);
+  assert.match(document.body.textContent, /Could not connect\. Check your connection and try again\./);
   assert.ok(rowButton(card(), 'Save scheduled batch'));
   assert.equal(chosen.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(f().tasks.find((task) => task.id === scheduled.id).transplantBatch, scheduled.transplantBatch);

@@ -10,10 +10,10 @@ import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import { removeDraft, saveDraft } from '@/features/actual-state/api/draftRepository';
-import { recordDraft } from '@/features/actual-state/api/timelineRepository';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { clearDraftPlan } from '@/features/planning/utils/draftPlanStorage';
+import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
+import { recordDraft } from '@/features/records/api/recordingRepository';
 
 import type { InspectionMoves } from './useInspectionMoves';
 
@@ -38,7 +38,7 @@ export type DraftSubmits = {
 
 /** Saves the dialogs on drafts. */
 export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves): DraftSubmits {
-  const { props, metadata, token, setDraft, setDrafts } = ws;
+  const { metadata, token, setDraft, setDrafts } = ws;
 
   async function copy({ current, details, requestKey }: SubmitInput) {
     const value = await saveDraft(
@@ -84,14 +84,14 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
       recordId: token(`event:${requestKey}`),
       requestId: token(requestKey),
     });
-    if (!details.bedId) clearDraftPlan(props.user.id, source.garden.id, source.draftId);
+    if (!details.bedId) clearDraftPlan(ws.userId, source.garden.id, source.draftId);
     showResult({ kind: 'recorded', date: recorded.date, event: recorded }, action.surface);
   }
 
   async function remove({ current, selected }: SubmitInput) {
     if (!selected) return;
     await removeDraft({ ...selected, version: current.version });
-    clearDraftPlan(props.user.id, current.id, selected.id);
+    clearDraftPlan(ws.userId, current.id, selected.id);
     ws.setSelectedDraft(undefined);
     setDraft(undefined);
     setDrafts((previous) => previous.filter((value) => value.id !== selected.id));

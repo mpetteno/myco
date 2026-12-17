@@ -11,6 +11,7 @@ import { resolve, join } from 'node:path';
 import { after } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../loader.mjs';
+import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { catalogueFixture } from '../stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../stand-ins/plugin.mjs';
@@ -39,9 +40,9 @@ for (const [name, source] of Object.entries(fixtures)) {
   await writeFile(aliases[name], source);
 }
 
-import { act, createElement, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
+import { act, createElement, createRoot as createReactRoot, root, setRoot, travel, unmount } from './dom.mjs';
 
-export { act, createElement, root };
+export { act, createElement, root, travel, unmount };
 
 globalThis.requestAnimationFrame = (callback) => {
   callback();
@@ -64,7 +65,7 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-export const { GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = built;
+export const { GardensWorkspace, GrowingCalendar, I18nProvider } = built;
 
 /** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
 export const CataloguePage = (props) =>
@@ -74,7 +75,15 @@ export const CataloguePage = (props) =>
     createElement(built.CatalogueContent, props),
   );
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell: built.WorkspaceShell });
+// Every test of the catalogue is signed in as admin.
+const createRoot = shellRoot({
+  createRoot: createReactRoot,
+  createElement,
+  WorkspaceShell: built.WorkspaceShell,
+  AuthServiceProvider: built.AuthServiceProvider,
+  SessionProvider: built.SessionProvider,
+  session: signedIn(account('admin')),
+});
 
 after(cleanupModules);
 
@@ -87,6 +96,12 @@ export const button = (text) =>
 export async function click(text) {
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
+}
+
+/** Clicks a Back that returns through the browser's history, and waits until it has arrived. */
+export async function clickBack(text) {
+  assert.ok(button(text), 'Missing ' + text);
+  await travel(() => button(text).click());
 }
 
 /** Opens the app's Menu, then the destination `text` in it. */

@@ -16,11 +16,13 @@ import type {
   CompanionTarget,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
-import { storageError, validationError } from '@/shared/errors/gardenErrors';
+import { validationError } from '@/shared/errors/dataError';
+import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { dataOf, saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 
-import { catalogueError } from './catalogueErrors';
+import { catalogueTexts } from './catalogueErrors';
 
 type FamilyRow = {
   id: string;
@@ -59,36 +61,47 @@ const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_n
 const ruleColumns =
   'id,family_a_id,crop_a_id,family_b_id,crop_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
 
-/** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
-export async function isCatalogueAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await getSupabaseClient()
-    .from('catalogue_administrators')
-    .select('user_id')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw catalogueError(error);
-  return !!data;
+const cultivarColumns =
+  'id,name,notes,version,crop_id,plant_spacing_cm,row_spacing_cm,border_distance_cm,living_mulch_enabled,moon_preference';
+
+// A save that no row answers: the entry changed elsewhere, went away, or the caller may no longer write.
+const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'catalogue.saveConflict' };
+
+/**
+ * Whether the signed-in person administers the catalogue: one cheap read. The table shows a
+ * person only their own row, so the read names nobody.
+ */
+export async function isCatalogueAdmin(): Promise<boolean> {
+  const query = getSupabaseClient().from('catalogue_administrators').select('user_id');
+  return !!(await dataOf(query.maybeSingle(), catalogueTexts));
 }
 
-export async function loadCatalogue(userId: string): Promise<Catalogue> {
+/** The plant catalogue's four lists; the administrator flag is read apart (queries.ts). */
+export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
   const client = getSupabaseClient();
-  const results = await Promise.all([
-    readAll((from, to) =>
-      client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
+  const [families, plants, rules, cultivars] = await Promise.all([
+    readAll(
+      (from, to) => client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
+      catalogueTexts,
     ),
-    readAll((from, to) => client.from('crops').select(plantColumns).order('name').order('id').range(from, to)),
-    readAll((from, to) =>
-      client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
+    readAll(
+      (from, to) => client.from('crops').select(plantColumns).order('name').order('id').range(from, to),
+      catalogueTexts,
     ),
-    readAll((from, to) => client.from('plant_cultivars').select('*').order('name').order('id').range(from, to)),
-    client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
+    readAll(
+      (from, to) => client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
+      catalogueTexts,
+    ),
+    readAll(
+      (from, to) => client.from('plant_cultivars').select(cultivarColumns).order('name').order('id').range(from, to),
+      catalogueTexts,
+    ),
   ]);
-  for (const result of results) if (result.error) throw catalogueError(result.error);
   return {
-    families: (results[0].data as readonly FamilyRow[]).map(family),
-    plants: (results[1].data as readonly PlantRow[]).map(plant),
-    rules: (results[2].data as readonly RuleRow[]).map(rule),
-    cultivars: (results[3].data ?? []).map((row: Record<string, unknown>) => ({
+    families: (families as FamilyRow[]).map(family),
+    plants: (plants as PlantRow[]).map(plant),
+    rules: (rules as RuleRow[]).map(rule),
+    cultivars: cultivars.map((row) => ({
       id: row.id as string,
       name: row.name as string,
       notes: row.notes as string,
@@ -100,32 +113,26 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
       livingMulchEnabled: row.living_mulch_enabled as boolean | null,
       moonPreference: row.moon_preference as MoonPreference | null,
     })),
-    isAdmin: !!results[4].data,
   };
 }
 
 export async function saveFamily(details: FamilyDetails, current?: PlantFamily): Promise<PlantFamily> {
-  return family((await write('plant_families', familyColumns, detailsPayload(details), current)) as FamilyRow);
+  const values = detailsPayload(details);
+  return family((await saveRow('plant_families', familyColumns, { values, loaded: current }, saveTexts)) as FamilyRow);
 }
 
 export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
   const problem = validationError((t) => validatePlantDetails(details, t));
   if (problem) throw problem;
-  return plant(
-    (await write(
-      'crops',
-      plantColumns,
-      {
-        ...detailsPayload(details),
-        family_id: details.familyId,
-        border_distance_cm: details.borderDistanceCm,
-        scientific_name: details.scientificName?.trim() ?? '',
-        living_mulch_enabled: details.livingMulchEnabled ?? false,
-        ...(details.moonPreference && { moon_preference: details.moonPreference }),
-      },
-      current,
-    )) as PlantRow,
-  );
+  const values = {
+    ...detailsPayload(details),
+    family_id: details.familyId,
+    border_distance_cm: details.borderDistanceCm,
+    scientific_name: details.scientificName?.trim() ?? '',
+    living_mulch_enabled: details.livingMulchEnabled ?? false,
+    ...(details.moonPreference && { moon_preference: details.moonPreference }),
+  };
+  return plant((await saveRow('crops', plantColumns, { values, loaded: current }, saveTexts)) as PlantRow);
 }
 
 const family = (row: FamilyRow): PlantFamily => ({
@@ -154,21 +161,6 @@ const rule = (row: RuleRow): CompanionRule => ({
   first: companionTarget(row.cultivar_a_id, row.family_a_id, row.crop_a_id),
   second: companionTarget(row.cultivar_b_id, row.family_b_id, row.crop_b_id),
 });
-
-async function write(
-  table: string,
-  columns: string,
-  payload: object,
-  current?: { id: string; version: number },
-): Promise<unknown> {
-  const query = getSupabaseClient().from(table);
-  const { data, error } = current
-    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
-    : await query.insert(payload).select(columns).single();
-  if (error) throw catalogueError(error);
-  if (!data) throw storageError('translation.errorStaleOrAccess');
-  return data;
-}
 
 function detailsPayload(details: FamilyDetails) {
   const problem = validationError((t) => validateDetails(details, t));

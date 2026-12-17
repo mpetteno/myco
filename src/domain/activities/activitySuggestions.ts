@@ -17,8 +17,7 @@ import {
   type RelatedActivity,
 } from './draftActivityPlan';
 import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
-
-type TransplantLayout = NonNullable<ReturnType<typeof transplantArea>>;
+import type { TransplantArea } from './transplantPositions';
 
 export function activitySuggestions(garden: SavedGarden, review: ActivityReview): Suggestion[] {
   const transplants = scopedSeedbed(garden, 'transplant', {});
@@ -68,7 +67,7 @@ function positionTransplants(
   review: ActivityReview,
   row: Suggestion,
   seedbedPlan: readonly SeedbedPlanLine[],
-  layout: TransplantLayout,
+  layout: TransplantArea,
 ): Suggestion[] {
   const { positions } = positionReservations(review, row);
   const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);

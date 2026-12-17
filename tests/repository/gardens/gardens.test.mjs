@@ -62,7 +62,7 @@ test('a garden is created under the id the form made, and a retry whose first an
   assert.equal(requests[2].url.searchParams.get('id'), `eq.${row.id}`);
 });
 
-test('validates before sending writes and exposes storage, network and unavailable-garden errors', async () => {
+test('validates before sending writes and exposes unknown answers, lost connections and unavailable gardens', async () => {
   const { requests } = fakeSupabase([
     { data: { code: 'PGRST205' }, status: 404 },
     { data: [] },
@@ -73,9 +73,10 @@ test('validates before sending writes and exposes storage, network and unavailab
     /multiples of 5/,
   );
   assert.equal(requests.length, 0);
-  await assert.rejects(repository.listGardens(), /Check your connection/);
-  await assert.rejects(repository.loadGarden(row.id), /no longer available/);
-  await assert.rejects(repository.createGarden('owner-1', document), /Check your connection/);
+  await assert.rejects(repository.listGardens(), /Something went wrong\. Try again\./);
+  await assert.rejects(repository.loadGarden(row.id), { kind: 'gone', messageKey: 'editor.gardenGone' });
+  // An answer without a code, as a gateway that cannot reach the database gives.
+  await assert.rejects(repository.createGarden('owner-1', document), /Could not connect\. Check your connection/);
 });
 
 test('manual regions create and update location independently from the layout with revision protection', async () => {
@@ -95,7 +96,7 @@ test('manual regions create and update location independently from the layout wi
   assert.deepEqual(saved.location, city);
   assert.equal(requests[1].url.pathname, '/rest/v1/rpc/save_garden_location');
   assert.deepEqual(requests[1].body, { p_garden_id: row.id, p_expected_version: 1, p_location: city });
-  await assert.rejects(repository.saveGardenLocation(created, city), (error) => error.conflict === true);
+  await assert.rejects(repository.saveGardenLocation(created, city), (error) => error.kind === 'conflict');
   await assert.rejects(repository.saveGardenLocation(created, city), /Only the garden owner can rename/);
 });
 
@@ -116,12 +117,12 @@ test('sharing repository calls scoped RPCs and maps member emails without exposi
   assert.deepEqual(requests[2].body, { p_garden_id: row.id, p_user_id: 'editor-1' });
 });
 
-test('an editor leaves a garden through leave_garden, and a failure reads as a lost connection', async () => {
+test('an editor leaves a garden through leave_garden, and an answer without words reads as the unknown text', async () => {
   const { requests } = fakeSupabase([{ data: null }, { data: { code: 'PGRST202' }, status: 404 }]);
   await repository.leaveGarden(row.id);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/leave_garden');
   assert.deepEqual(requests[0].body, { p_garden_id: row.id });
-  await assert.rejects(repository.leaveGarden(row.id), /Check your connection/);
+  await assert.rejects(repository.leaveGarden(row.id), /Something went wrong\. Try again\./);
 });
 
 test('sharing reports missing accounts, owner-only access and storage failures', async () => {
@@ -133,7 +134,7 @@ test('sharing reports missing accounts, owner-only access and storage failures',
   ]);
   await assert.rejects(repository.shareGarden(row.id, 'missing@example.test'), /No confirmed account/);
   await assert.rejects(repository.unshareGarden(row.id, 'editor-1'), /Only the garden owner/);
-  await assert.rejects(repository.listGardenMembers(row.id), /Check your connection/);
+  await assert.rejects(repository.listGardenMembers(row.id), /Something went wrong\. Try again\./);
   await assert.rejects(repository.shareGarden(row.id, 'owner@example.test'), /owner already has access/);
 });
 
@@ -150,7 +151,7 @@ test('garden deletion uses the owner-only revision-checked RPC and reports permi
   assert.deepEqual(requests[0].body, { p_garden_id: row.id, p_expected_version: 7 });
   await assert.rejects(
     repository.deleteGarden(current),
-    (error) => error.conflict === true && /Reload/.test(error.message),
+    (error) => error.kind === 'conflict' && /Reload/.test(error.message),
   );
   await assert.rejects(repository.deleteGarden(current), /Only the garden owner/);
 });
@@ -174,7 +175,7 @@ test('renaming a garden that changed meanwhile is a conflict, and only its owner
     { data: { code: '42501' }, status: 403 },
     { data: { code: 'P0002' }, status: 404 },
   ]);
-  await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
+  await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.kind === 'conflict');
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), /Only the garden owner can rename/);
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), /no longer available/);
 });

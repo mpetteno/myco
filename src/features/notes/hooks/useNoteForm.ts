@@ -9,8 +9,8 @@ import type { FormEvent, RefObject } from 'react';
 
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { noteError } from '@/features/notes/api/noteErrors';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
+import { toDataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
@@ -69,6 +69,8 @@ export type NoteFormDraft = {
 };
 
 export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, events }: NoteFormOptions): NoteFormDraft {
+  // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
+  'use no memo';
   const today = dayKey();
   const [target, setTarget] = useState(initialTarget);
   const [date, setDate] = useState(note?.date ?? today);
@@ -115,7 +117,7 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
       events.onSaved();
       return true;
     } catch (problem) {
-      setError(noteError(problem, 'notes.saveFailed'));
+      setError(toDataError(problem).messageKey ?? 'notes.saveFailed');
       return false;
     } finally {
       saving.current = false;

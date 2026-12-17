@@ -10,15 +10,19 @@
 
 import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { storedRow } from '@/domain/activities/plannerRows';
-import type * as Real from '@/features/actual-state/api/draftRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import type * as Real from '@/features/records/api/draftRepository';
+import { draftSaveTexts, timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
+import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
-import { isDraftVersionRecorded } from './timelineRepository';
+import { isDraftVersionRecorded } from './recordingRepository';
+
+// A failure as the real repository throws it.
+const timelineFailure = wordedBy(timelineTexts);
 
 export const listDrafts: typeof Real.listDrafts = async () => {
-  await passGate(fixture().draftListLoad, timelineError);
+  await passGate(fixture().draftListLoad, timelineFailure);
   const drafts = clone(fixture().drafts ?? []);
   if (!fixture().draftLabelsMissing) return drafts;
   return drafts.map((draft) => ({ ...alone(draft), creatorLabelMissing: true }));
@@ -33,7 +37,7 @@ function alone<T extends GardenDraftSummary>(draft: T): T {
 
 export const loadDraft: typeof Real.loadDraft = async (id) => {
   const draft = fixture().drafts?.find((value) => value.id === id);
-  if (!draft) throw timelineError(refusal(errorCodes.notAllowed));
+  if (!draft) throw timelineFailure(refusal(errorCodes.notAllowed));
   return alone(draft);
 };
 
@@ -43,10 +47,10 @@ export const saveDraft: typeof Real.saveDraft = async (
   request,
 ) => {
   const data = fixture();
-  await passGate(data.draftSave, timelineError);
+  await passGate(data.draftSave, wordedBy(draftSaveTexts));
   logTo('draftWrites', clone({ gardenId, id, version, title, document, request }));
   const previous = data.drafts?.find((value) => value.id === id);
-  if (previous && previous.version !== version) throw timelineError(refusal(errorCodes.rowChanged));
+  if (previous && previous.version !== version) throw timelineFailure(refusal(errorCodes.rowChanged));
   const saved = {
     gardenId,
     id,
@@ -71,14 +75,14 @@ export const removeDraft: typeof Real.removeDraft = async (current) => {
 export const setDraftClosed: typeof Real.setDraftClosed = async (current, closed) => {
   const data = fixture();
   const draft = data.drafts?.find((value) => value.id === current.id);
-  if (!draft) throw timelineError(refusal(errorCodes.notAllowed));
+  if (!draft) throw timelineFailure(refusal(errorCodes.notAllowed));
   const activities = (data.tasks ?? []).filter((value) => value.sourceDraftId === draft.id);
   if (
     closed &&
     (!activities.some((value) => value.status === 'completed') ||
       activities.some((value) => value.status === 'planned'))
   )
-    throw timelineError(refusal(errorCodes.draftHasOpenActivities));
+    throw timelineFailure(refusal(errorCodes.draftHasOpenActivities));
   draft.closedAt = closed ? new Date().toISOString() : undefined;
   return alone(draft);
 };
@@ -89,12 +93,13 @@ export const loadDraftActivities: typeof Real.loadDraftActivities = async (draft
 export const saveDraftActivities: typeof Real.saveDraftActivities = async (draft, currentVersion, rows) => {
   const data = fixture();
   const current = data.drafts?.find((value) => value.id === draft.id && value.gardenId === draft.gardenId);
-  if (!current) throw timelineError(refusal(errorCodes.notFound));
-  if (current.closedAt) throw timelineError(refusal(errorCodes.draftClosed));
-  if (current.version !== draft.version) throw timelineError(refusal(errorCodes.rowChanged));
+  if (!current) throw timelineFailure(refusal(errorCodes.notFound));
+  if (current.closedAt) throw timelineFailure(refusal(errorCodes.draftClosed));
+  if (current.version !== draft.version) throw timelineFailure(refusal(errorCodes.rowChanged));
   if (await isDraftVersionRecorded({ garden: { id: draft.gardenId }, draftId: draft.id, version: draft.version }))
-    throw timelineError(refusal(errorCodes.draftVersionRecorded));
-  if (data.draftActivities?.[draft.id]?.version !== currentVersion) throw timelineError(refusal(errorCodes.rowChanged));
+    throw timelineFailure(refusal(errorCodes.draftVersionRecorded));
+  if (data.draftActivities?.[draft.id]?.version !== currentVersion)
+    throw timelineFailure(refusal(errorCodes.rowChanged));
   // The rows as the repository sends them, kept as JSON is, so a field left undefined is gone.
   const saved = { version: (currentVersion ?? 0) + 1, rows: JSON.parse(JSON.stringify(rows.map(storedRow))) };
   data.draftActivities = { ...data.draftActivities, [draft.id]: saved };

@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
-import { Sheet } from '@/shared/ui/Sheet';
+import { StatusText } from '@/shared/ui/StatusText';
 
 /** The parts of the notes screen, drawn by GardenNotes and placed by the phone page. */
 export type NotesParts = {
@@ -27,21 +27,19 @@ type Props = {
 
 /** The notes screen on the phone: the list with its filter sheet, and a form over it. */
 export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t } = useI18n();
-  const { screen, screenOpen, pending, filters } = notes;
+  const { screenOpen, filters } = notes;
 
   return (
     <section
       data-notes-page
-      className={`flex min-h-0 flex-1 flex-col ${!embedded || screen ? 'pt-[env(safe-area-inset-top)]' : ''} pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]`}
+      className={`flex min-h-0 flex-1 flex-col ${!embedded || screenOpen ? 'pt-[env(safe-area-inset-top)]' : ''} pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]`}
     >
       {(!embedded || screenOpen) && parts.header}
       {parts.composer}
-      {parts.deletion && (
-        <Sheet title={t('notes.delete')} dismissible={!pending} onClose={notes.goBack}>
-          {parts.deletion}
-        </Sheet>
-      )}
+      {parts.deletion}
       {notes.listShown && (
         <div
           ref={notes.scroll}
@@ -54,11 +52,7 @@ export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
             <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>
-            {notes.saved && (
-              <p role="status" className="text-sm">
-                {t('phone.noteSaved')}
-              </p>
-            )}
+            {notes.saved && <StatusText>{t('phone.noteSaved')}</StatusText>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={filters.openSheet}>
                 {filters.count ? t('phone.activeFilters', { count: filters.count }) : t('workspace.filters')}

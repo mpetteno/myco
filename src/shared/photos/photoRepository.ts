@@ -5,33 +5,35 @@
  * first, so a retry after a lost answer does not upload twice. See docs/database.md, "Photos".
  */
 
+import { dataError, dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import { PHOTO_UPLOAD_FAILED } from './photoStorage';
+import { resultOf } from '@/shared/supabase/database';
 
 const notesBucket = 'garden-note-images';
 
 const catalogueBucket = 'catalogue-images';
 
-/** `stage` records the path and says whether its file is already stored. Throws { code: PHOTO_UPLOAD_FAILED }. */
+/** `stage` records the path and says whether its file is already stored. A failed upload says so in its own words. */
 export async function uploadStagedPhoto(path: string, file: File, stage: () => Promise<boolean>): Promise<string> {
-  if (!(await stage())) {
-    const { error } = await getSupabaseClient()
-      .storage.from(bucketForPhoto(path))
-      .upload(path, file, { contentType: file.type, cacheControl: '0' });
+  if (await stage()) return path;
+  const upload = getSupabaseClient()
+    .storage.from(bucketForPhoto(path))
+    .upload(path, file, { contentType: file.type, cacheControl: '0' });
+  try {
+    await resultOf(upload);
+  } catch (problem) {
     // The upload can succeed even when the response is lost.
-    if (error && !(await stage())) throw { code: PHOTO_UPLOAD_FAILED };
+    if (!(await stage())) throw dataError('notes.uploadFailed', { kind: toDataError(problem).kind });
   }
   return path;
 }
 
 export async function downloadPhoto(path: string): Promise<Blob> {
-  const { data, error } = await getSupabaseClient()
-    .storage.from(bucketForPhoto(path))
-    .download(path, {}, { cache: 'no-store' });
-  if (error) throw error;
-  if (!data) throw new Error('Photo download returned no data');
-  return data;
+  const photo = await resultOf(
+    getSupabaseClient().storage.from(bucketForPhoto(path)).download(path, {}, { cache: 'no-store' }),
+  );
+  if (!photo) throw dataErrorOfKind('gone');
+  return photo;
 }
 
 function bucketForPhoto(path: string) {

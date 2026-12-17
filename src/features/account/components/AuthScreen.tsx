@@ -1,13 +1,16 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { authErrorMessage } from '@/features/account/api/authErrors';
 import { useCredentials } from '@/features/account/hooks/useCredentials';
+import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { appStart } from '@/shared/navigation/addressStore';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { useAuthService } from './AuthServiceProvider';
@@ -26,51 +29,43 @@ export function AuthScreen() {
   const auth = useAuthService();
   const credentials = useCredentials();
   const [mode, setMode] = useState<AuthMode>('signin');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const [mismatch, setMismatch] = useState(false);
   const [notice, setNotice] = useState('');
-  const submitting = useRef(false);
   const { email, password, confirmation } = credentials;
   const signingUp = mode === 'signup';
+  // Signs in, or signs up and answers whether the address must be confirmed first.
+  const access = useSave<AuthMode, boolean>({
+    save: async (asked) => {
+      if (asked === 'signin') {
+        await auth.signIn(email.trim(), password);
+        return false;
+      }
+      return (await auth.signUp(email.trim(), password, appStart())).needsConfirmation;
+    },
+  });
+  const { pending } = access;
+  const error = mismatch ? t('auth.passwordMismatch') : access.failure && errorText(access.failure, t);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
-    setError('');
+    if (pending) return;
     setNotice('');
-    if (signingUp && password !== confirmation) {
-      setError(t('auth.passwordMismatch'));
-      return;
-    }
-    submitting.current = true;
-    setPending(true);
-    try {
-      if (signingUp) {
-        const result = await auth.signUp(
-          email.trim(),
-          password,
-          new URL(window.location.pathname, window.location.origin).href,
-        );
-        if (result.needsConfirmation) {
-          setMode('signin');
-          credentials.clearPasswords();
-          setNotice(t('auth.confirmEmail'));
-        }
-      } else {
-        await auth.signIn(email.trim(), password);
-      }
-    } catch (problem) {
-      setError(authErrorMessage(problem, t));
-    } finally {
-      submitting.current = false;
-      setPending(false);
+    const differs = signingUp && password !== confirmation;
+    setMismatch(differs);
+    if (differs) return;
+    const outcome = await access.run(mode);
+    if (outcome.status === 'saved' && outcome.result) {
+      setMode('signin');
+      credentials.clearPasswords();
+      setNotice(t('auth.confirmEmail'));
     }
   }
 
   function switchMode() {
     setMode(signingUp ? 'signin' : 'signup');
     credentials.clearPasswords();
-    setError('');
+    setMismatch(false);
+    access.clear();
     setNotice('');
   }
 
@@ -79,9 +74,7 @@ export function AuthScreen() {
       title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}
       back={signingUp ? { label: t('auth.backToSignin'), onClick: switchMode, disabled: pending } : undefined}
     >
-      <p role="status" className="text-sm leading-relaxed text-green-800 empty:hidden dark:text-green-300">
-        {notice}
-      </p>
+      <SuccessText role="status">{notice}</SuccessText>
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
         <TextField
           id="auth-email"
@@ -129,8 +122,8 @@ export function AuthScreen() {
         <ErrorText id="auth-error" role="alert">
           {error}
         </ErrorText>
-        <Button type="submit" disabled={pending}>
-          {pending ? t('auth.wait') : t(submitLabels[mode])}
+        <Button type="submit" busy={pending} busyLabel={t('auth.wait')}>
+          {t(submitLabels[mode])}
         </Button>
       </form>
       <Button type="button" variant="secondary" disabled={pending} onClick={switchMode}>

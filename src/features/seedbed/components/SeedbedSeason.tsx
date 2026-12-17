@@ -3,13 +3,12 @@ import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { dayKey } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
-import { TextField } from '@/shared/ui/TextField';
+import { DateField } from '@/shared/ui/DateField';
 
 const seasonMessages = {
   now: 'seedbed.inSeason',
@@ -35,22 +34,13 @@ export function SeedbedSeason({ references, location, crop: plant, date, onDate 
   if (!profile) return <p>{t('suggestions.calendarMissing')}</p>;
   return (
     <>
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <TextField
-            id="seedbed-advice-date"
-            label={t('suggestions.date')}
-            type="date"
-            value={date}
-            onChange={(event) => {
-              if (parseDay(event.target.value)) onDate(event.target.value);
-            }}
-          />
-        </div>
-        <Button variant="secondary" onClick={() => onDate(dayKey())}>
-          {t('suggestions.today')}
-        </Button>
-      </div>
+      <DateField
+        id="seedbed-advice-date"
+        label={t('suggestions.date')}
+        value={date}
+        onDay={onDate}
+        onToday={() => onDate(dayKey())}
+      />
       <p>{t(seasonMessages[season])}</p>
       {active.map((entry) => {
         const notes = display.field('plant_calendar_entries', { id: entry.id }, 'notes', entry.notes);

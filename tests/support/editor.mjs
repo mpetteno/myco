@@ -34,8 +34,10 @@ writeFileSync(
 writeFileSync(
   gardenCanvas,
   `import { createElement } from 'react';
+  import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
   export const gardenCanvasId = 'garden-canvas';
   export const GardenCanvas = (props) => createElement('button', {
+    id: useScopedId(gardenCanvasId),
     ref: (node) => { if (node) node.fixtureProps = props; },
     'data-editor-drawing': '',
     disabled: !props.beds.length,

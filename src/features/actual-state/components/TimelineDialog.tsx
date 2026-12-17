@@ -19,7 +19,7 @@ import type { DialogAction, TimelineSubmit } from '@/features/actual-state/types
 import { actionHelpKey, actionLabelKey } from '@/features/actual-state/utils/timelineDialogText';
 import { checkSubmission, transplantLossesShown } from '@/features/actual-state/utils/timelineSubmission';
 import type { TransplantCheck } from '@/features/actual-state/utils/timelineSubmission';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCompletionFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';

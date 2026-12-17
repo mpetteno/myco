@@ -8,7 +8,7 @@ import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { Button } from '@/shared/ui/Button';
-import { paleErrorText } from '@/shared/ui/classNames';
+import { StatusText } from '@/shared/ui/StatusText';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 
 import { NoteDetailsFields } from './NoteDetailsFields';
@@ -26,6 +26,8 @@ type Props = {
 };
 
 export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phone }: Props) {
+  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
+  'use no memo';
   const { t, locale } = useI18n();
   const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
   const { values, edit, photo, error, submit } = draft;
@@ -54,18 +56,14 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
       onChange={edit.photo}
     />
   );
-  const message = error && (
-    <p role="alert" className={paleErrorText}>
-      {t(error)}
-    </p>
-  );
+  const message = error && <StatusText alert>{t(error)}</StatusText>;
   const actions = (
     <div className="grid grid-cols-2 gap-2">
       <Button type="button" variant="secondary" disabled={pending} onClick={events.onCancel}>
         {t('timeline.cancel')}
       </Button>
-      <Button type="submit" disabled={pending || photo.blocked}>
-        {t(pending ? 'notes.saving' : 'notes.save')}
+      <Button type="submit" disabled={photo.blocked} busy={pending} busyLabel={t('notes.saving')}>
+        {t('notes.save')}
       </Button>
     </div>
   );

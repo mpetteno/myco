@@ -234,7 +234,7 @@ const blankLines = {
   },
 };
 
-const isFunction = (node) => ['ArrowFunctionExpression', 'FunctionExpression'].includes(node?.type);
+const isFunction = (node) => /^(?:ArrowFunctionExpression|Function(?:Expression|Declaration))$/.test(node?.type);
 
 // Where a top-level statement belongs: 1 values and types, 2 exports, 3 private helpers, 0 anywhere.
 function rankOf(statement) {
@@ -302,40 +302,46 @@ const hookRanks = {
 
 const hookNames = { 1: 'state and refs', 2: 'memos', 3: 'effects' };
 
-function hookCalled(statement) {
-  const expression =
-    statement.type === 'VariableDeclaration' ? statement.declarations[0]?.init : (statement.expression ?? undefined);
-  const call = expression?.type === 'AwaitExpression' ? expression.argument : expression;
-  if (call?.type !== 'CallExpression') return undefined;
-  const callee = call.callee.type === 'MemberExpression' ? call.callee.property : call.callee;
-  return /^use[A-Z]/.test(callee.name ?? '') ? callee.name : undefined;
+// The statement of a component's or hook's body that holds `call`, when no other function lies between.
+function bodyStatementOf(call) {
+  let node = call;
+  while (node.parent && !isFunction(node.parent)) {
+    const owner = node.parent.parent;
+    const name = owner?.id?.name ?? (owner?.parent?.type === 'VariableDeclarator' ? owner.parent.id.name : '');
+    if (node.parent.type === 'BlockStatement' && isFunction(owner))
+      return /^(?:[A-Z]|use[A-Z0-9])/.test(name) ? { owner, statement: node } : undefined;
+    node = node.parent;
+  }
+  return undefined;
 }
 
 const hookOrder = {
   meta: { type: 'suggestion' },
   create(context) {
-    function check(node) {
-      const name = node.id?.name ?? (node.parent?.type === 'VariableDeclarator' ? node.parent.id.name : undefined);
-      if (!/^(?:[A-Z]|use[A-Z0-9])/.test(name ?? '') || node.body?.type !== 'BlockStatement') return;
-      let highest = 0;
-      for (const statement of node.body.body) {
-        const hook = hookCalled(statement);
-        if (!hook) continue;
+    // The highest rank met so far in each component or hook. Calls arrive in the order they are written.
+    const highestIn = new WeakMap();
+    return {
+      CallExpression(call) {
+        const callee = call.callee.type === 'MemberExpression' ? call.callee.property : call.callee;
+        const hook = /^use[A-Z]/.test(callee.name ?? '') ? callee.name : undefined;
+        const place = hook && bodyStatementOf(call);
+        if (!place) return;
+        const { owner, statement } = place;
+        const highest = highestIn.get(owner) ?? 0;
         const rank = hookRanks[hook];
         if (rank === undefined) {
           // Context and custom hooks go anywhere before the effects.
           if (highest === 3) context.report({ node: statement, message: `Call ${hook} above the effects.` });
-          continue;
+          return;
         }
         if (rank < highest)
           context.report({
             node: statement,
             message: `Call ${hook} above the ${hookNames[highest]}: state and refs, then memos, then effects.`,
           });
-        highest = Math.max(highest, rank);
-      }
-    }
-    return { FunctionDeclaration: check, FunctionExpression: check, ArrowFunctionExpression: check };
+        highestIn.set(owner, Math.max(highest, rank));
+      },
+    };
   },
 };
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Catalogue, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -35,7 +35,7 @@ export function CatalogueEntries({
   const match = (text: string) => text.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale));
   const familyName = (item: PlantFamily) => display.name('plant_families', item);
   const cropName = (item: PlantType) => display.name('crops', item);
-  const card = (entry: CatalogueSelection, title: string, open = () => onEdit(entry)) => (
+  const card = (entry: CatalogueSelection, title: string, open?: () => void) => (
     <CatalogueEntryRow
       key={entry.id}
       title={title}
@@ -45,7 +45,7 @@ export function CatalogueEntries({
             variant="secondary"
             data-detail-entry={entry.id}
             aria-label={t(data.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: title })}
-            onClick={open}
+            onClick={open ?? (() => onEdit(entry))}
           >
             {t(data.isAdmin ? 'catalogue.edit' : 'translation.view')}
           </Button>

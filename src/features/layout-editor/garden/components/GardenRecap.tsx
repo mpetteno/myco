@@ -3,17 +3,16 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { getGardenRecap } from '@/domain/layout/summarizeGarden';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { GardenRecapTotals } from '@/domain/layout/summarizeGarden';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, dangerText, recapBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import { CompostSummary } from './CompostSummary';
-
-type GardenRecapData = ReturnType<typeof getGardenRecap>;
 
 export function GardenRecap({
   garden,
@@ -126,11 +125,11 @@ export function GardenRecap({
   );
 }
 
-function PlantTotals({ recap, bedCount }: { recap: GardenRecapData; bedCount: number }) {
+function PlantTotals({ recap, bedCount }: { recap: GardenRecapTotals; bedCount: number }) {
   const { t, locale } = useI18n();
   if (recap.invalidBeds.length)
     return (
-      <p role="alert" className={errorText}>
+      <p role="alert" className={dangerText}>
         {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
       </p>
     );

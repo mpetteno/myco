@@ -8,17 +8,16 @@ import { documentOf, withListedCreator } from '@/domain/activities/gardenTimelin
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import { saveDraft } from '@/features/actual-state/api/draftRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
-import { recordPlantOutcome } from '@/features/actual-state/api/timelineRepository';
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
 import { saveActualComposters } from '@/features/composters/api/composterRepository';
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import { saveDraft } from '@/features/records/api/draftRepository';
+import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -39,6 +38,8 @@ export function useWorkspaceSaves(
   { showResult }: InspectionMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
+  // The React Compiler cannot compile this: a condition inside `try`.
+  'use no memo';
   const { t, locale } = useI18n();
   const { metadata, inspection, run, token, forgetToken, isAlive, setTasks, setEvents } = ws;
 
@@ -54,7 +55,7 @@ export function useWorkspaceSaves(
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
     // Another request is running: nothing changed elsewhere, so this is no conflict.
-    if (ws.isBusy()) throw storageError('workspace.busy');
+    if (ws.isBusy()) throw dataError('workspace.busy');
     const title = t(outcomeTitleKey(outcome.kind));
     const selection = {
       ...outcome,
@@ -120,7 +121,7 @@ export function useWorkspaceSaves(
         void refresh({ updateInspection: false });
         problem = null;
       } catch (error) {
-        problem = storageErrorText(timelineError(error), t);
+        problem = errorText(error, t);
         // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
         if (inBanner) throw error;
       }
@@ -130,7 +131,7 @@ export function useWorkspaceSaves(
 
   const draftSave: GardenSession['save'] = async (current, document) => {
     const selected = ws.selectedDraft();
-    if (!selected) throw storageError('workspace.noDrafts');
+    if (!selected) throw dataError('workspace.noDrafts');
     const snapshot = documentOf(document);
     const key = JSON.stringify(['save', selected.id, current.version, snapshot]);
     const value = await saveDraft(

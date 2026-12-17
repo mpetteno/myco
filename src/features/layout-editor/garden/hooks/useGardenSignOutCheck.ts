@@ -4,7 +4,7 @@
  */
 
 import type { Bed } from '@/domain/layout/bed';
-import type { GardenPersistence } from '@/features/layout-editor/garden/types/gardenEditorActions';
+import type { GardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';

@@ -27,7 +27,7 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { BedSuggestionState, SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { errorText } from '@/shared/errors/dataError';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import type { UndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -74,7 +74,6 @@ export type AreaPlanDraft = {
 /** Everything the bed editor shows and can do. */
 export type BedEditor = {
   bed: Bed;
-  userId: string;
   draft: AreaPlanDraft;
   resizing: boolean;
   setResizing: (active: boolean) => void;
@@ -97,7 +96,7 @@ export type BedEditor = {
   addLayer: () => void;
   chooseMaterial: (id: string, materialId: string) => void;
   setLayerMeasurement: (id: string, field: 'depthCm' | 'weightPerUnit', value: number | undefined) => void;
-  useCatalogueLayerSettings: (id: string) => void;
+  adoptCatalogueSettings: (id: string) => void;
   removeLayer: (id: string) => void;
   reorderLayer: (id: string, step: number) => void;
   canUndo: boolean;
@@ -114,7 +113,6 @@ export type BedEditor = {
 /** The bed to edit, where its plan is saved, and how the editor goes back. */
 export type BedEditorOptions = {
   bed: Bed;
-  userId: string;
   onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
   beforeLeaving: () => Promise<string | null>;
   onBack: () => void;
@@ -133,7 +131,6 @@ type ResizeStepOptions = {
 
 export function useBedEditor({
   bed,
-  userId,
   onSavePlan,
   beforeLeaving,
   onBack,
@@ -149,16 +146,18 @@ export function useBedEditor({
   const [error, setError] = useState('');
   const selection = useAreaSelection(initial, plan, initialAreaId);
   const { selectedId, setSelectedId, setResizingId } = selection;
-  const references = useEditorReferences(userId);
-  const { catalogue, mixtures, mulchCatalogue, loading, referenceError, attempt } = references;
+  const references = useEditorReferences();
+  const { catalogue, mixtures, mulchCatalogue, loading, referenceError } = references;
   const selected = plan.areas.find((area) => area.id === selectedId);
   const { suggestionComponentId, selectSuggestionComponent } = useSuggestionComponent(selected);
-  const suggestions = useBedSuggestions(
-    userId,
-    suggestionContext,
-    { bed, plan, selectedId, componentId: suggestionComponentId, catalogue, mixtures },
-    attempt,
-  );
+  const suggestions = useBedSuggestions(suggestionContext, {
+    bed,
+    plan,
+    selectedId,
+    componentId: suggestionComponentId,
+    catalogue,
+    mixtures,
+  });
   const cropColors = useGardenCropColors([
     ...(gardenBeds ?? [bed]).filter((item) => item.id !== bed.id),
     { ...bed, areaPlan: plan },
@@ -220,7 +219,6 @@ export function useBedEditor({
 
   return {
     bed,
-    userId,
     draft: {
       plan,
       setPlan,
@@ -232,7 +230,7 @@ export function useBedEditor({
       loading,
       error,
       setError,
-      referenceError: referenceError ? storageErrorText(referenceError, t) : '',
+      referenceError: referenceError ? errorText(referenceError, t) : '',
       retry: references.retry,
       ...areaChanges,
     },

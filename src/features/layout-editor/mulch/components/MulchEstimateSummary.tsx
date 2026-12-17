@@ -1,6 +1,6 @@
 import { formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
 import type { MulchArea } from '@/domain/layout/mulchPlan';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, recapBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
