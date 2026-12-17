@@ -211,96 +211,72 @@ test('on a phone, Back from the catalogue returns to the garden list it was open
   }
 });
 
-test(
-  "a draft's address opens that draft, ready to edit",
-  { todo: 'red: the page and the draft come from the address (Stage 5)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-b');
-    await open({ drafts: [draft(), draft('draft-b', 'Autumn')] });
-    assert.equal(selectedPage(), 'drafts');
-    assert.match(title(), /Autumn/);
-    assert.ok(!canvasProps('garden').mode.readOnly);
-    assert.equal(path(), '/g/garden-a/drafts/draft-b');
-  },
-);
+test("a draft's address opens that draft, ready to edit", async () => {
+  startAt('/g/garden-a/drafts/draft-b');
+  await open({ drafts: [draft(), draft('draft-b', 'Autumn')] });
+  assert.equal(selectedPage(), 'drafts');
+  assert.match(title(), /Autumn/);
+  assert.ok(!canvasProps('garden').mode.readOnly);
+  assert.equal(path(), '/g/garden-a/drafts/draft-b');
+});
 
-test(
-  'the address of the drafts opens the list of drafts, and /seedbed the seedbed of Actual state',
-  { todo: 'red: the page and the draft come from the address (Stage 5)' },
-  async () => {
-    startAt('/g/garden-a/drafts');
-    await open();
-    assert.equal(selectedPage(), 'drafts');
-    assert.ok(visible('#garden-draft-choice')[0], 'the list of drafts shows');
-    assert.equal(path(), '/g/garden-a/drafts');
+test('the address of the drafts opens the list of drafts, and /seedbed the seedbed of Actual state', async () => {
+  startAt('/g/garden-a/drafts');
+  await open();
+  assert.equal(selectedPage(), 'drafts');
+  assert.ok(visible('#garden-draft-choice')[0], 'the list of drafts shows');
+  assert.equal(path(), '/g/garden-a/drafts');
 
-    await act(async () => root.unmount());
-    startAt('/g/garden-a/seedbed');
-    await open();
-    assert.equal(selectedPage(), 'inspect');
-    assert.equal(selectedGardenView(), 'Seedbed');
-    assert.equal(path(), '/g/garden-a/seedbed');
-  },
-);
+  await act(async () => root.unmount());
+  startAt('/g/garden-a/seedbed');
+  await open();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedGardenView(), 'Seedbed');
+  assert.equal(path(), '/g/garden-a/seedbed');
+});
 
-test(
-  'the address follows the page, the draft and the seedbed view, in the same entry',
-  { todo: 'red: the page and the draft come from the address (Stage 5)' },
-  async () => {
-    await open();
-    const entries = window.history.length;
-    await switchView('seedbed');
-    assert.equal(path(), '/g/garden-a/seedbed');
-    await switchView('layout');
-    assert.equal(path(), '/g/garden-a');
-    await switchPage('drafts');
-    assert.equal(path(), '/g/garden-a/drafts');
-    await editDraft();
-    assert.equal(path(), '/g/garden-a/drafts/draft-a');
-    await click('Choose draft');
-    assert.equal(path(), '/g/garden-a/drafts', 'the list of drafts is open again');
-    await switchPage('inspect');
-    assert.equal(path(), '/g/garden-a');
-    assert.equal(window.history.length, entries);
-  },
-);
+test('the address follows the page, the draft and the seedbed view, in the same entry', async () => {
+  await open();
+  const entries = window.history.length;
+  await switchView('seedbed');
+  assert.equal(path(), '/g/garden-a/seedbed');
+  await switchView('layout');
+  assert.equal(path(), '/g/garden-a');
+  await switchPage('drafts');
+  assert.equal(path(), '/g/garden-a/drafts');
+  await editDraft();
+  assert.equal(path(), '/g/garden-a/drafts/draft-a');
+  await click('Choose draft');
+  assert.equal(path(), '/g/garden-a/drafts', 'the list of drafts is open again');
+  await switchPage('inspect');
+  assert.equal(path(), '/g/garden-a');
+  assert.equal(window.history.length, entries);
+});
 
-test(
-  'the address of a draft that is gone opens the list of drafts and says so',
-  { todo: 'red: the page and the draft come from the address (Stage 5)' },
-  async () => {
-    startAt('/g/garden-a/drafts/long-gone');
-    await open();
-    assert.equal(selectedPage(), 'drafts');
-    assert.ok(visible('#garden-draft-choice')[0]);
-    assert.match(alert().join(), /This draft is no longer available\./);
-    assert.equal(path(), '/g/garden-a/drafts', 'a reload shows the list without the line');
-  },
-);
+test('the address of a draft that is gone opens the list of drafts and says so', async () => {
+  startAt('/g/garden-a/drafts/long-gone');
+  await open();
+  assert.equal(selectedPage(), 'drafts');
+  assert.ok(visible('#garden-draft-choice')[0]);
+  assert.match(alert().join(), /This draft is no longer available\./);
+  assert.equal(path(), '/g/garden-a/drafts', 'a reload shows the list without the line');
+});
 
-test(
-  'the address of a closed draft opens the list of drafts and says where to reopen it',
-  { todo: 'red: the page and the draft come from the address (Stage 5)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-b');
-    await open({ drafts: [draft(), { ...draft('draft-b', 'Autumn'), closedAt: '2026-11-25T10:00:00Z' }] });
-    assert.equal(selectedPage(), 'drafts');
-    assert.match(alert().join(), /This draft is closed\. Reopen it from Closed drafts\./);
-    assert.equal(path(), '/g/garden-a/drafts');
-  },
-);
+test('the address of a closed draft opens the list of drafts and says where to reopen it', async () => {
+  startAt('/g/garden-a/drafts/draft-b');
+  await open({ drafts: [draft(), { ...draft('draft-b', 'Autumn'), closedAt: '2026-11-25T10:00:00Z' }] });
+  assert.equal(selectedPage(), 'drafts');
+  assert.match(alert().join(), /This draft is closed\. Reopen it from Closed drafts\./);
+  assert.equal(path(), '/g/garden-a/drafts');
+});
 
-test(
-  'the menu returns from the catalogue to the address of the open draft',
-  { todo: 'red: the page and the draft come from the address (Stage 5)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-a');
-    await open();
-    await goTo('Catalogue');
-    assert.equal(path(), '/catalogue');
-    await goTo('Gardens');
-    assert.equal(screen(), 'gardens');
-    assert.equal(selectedPage(), 'drafts');
-    assert.equal(path(), '/g/garden-a/drafts/draft-a');
-  },
-);
+test('the menu returns from the catalogue to the address of the open draft', async () => {
+  startAt('/g/garden-a/drafts/draft-a');
+  await open();
+  await goTo('Catalogue');
+  assert.equal(path(), '/catalogue');
+  await goTo('Gardens');
+  assert.equal(screen(), 'gardens');
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(path(), '/g/garden-a/drafts/draft-a');
+});

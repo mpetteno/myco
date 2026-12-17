@@ -11,7 +11,9 @@ in the browser's address (`/g/<garden>`), so a reload or a link opens it. The
 plain address opens the garden the current tab had open last; when none is
 remembered or it is no longer accessible, the most recently updated accessible
 garden. An address naming a garden that was deleted or is not shared with the
-person says so and offers their gardens. The tab also remembers the view.
+person says so and offers their gardens. The address also names the page and
+the open draft (`/g/<garden>/drafts/<draft>`); a draft that is closed or gone
+opens the list of drafts with a line saying which.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
 location. It stores no layout. The create form makes the garden's id and sends

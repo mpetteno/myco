@@ -64,7 +64,9 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
       const restored = await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
       if (!isAlive() || id !== draftListGeneration.current) return;
       ws.setDrafts(summaries);
-      if (restored && !ws.selectedDraft()) ws.adoptDraft(restored);
+      // A draft the person opened meanwhile stays. Else the asked one opens, or the list says why not.
+      if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
+      else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
       ws.setRestoreDraftId(undefined);
       ws.setLoaded(true);
     } catch (problem) {
@@ -153,16 +155,21 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   return { refresh, refreshDraftList, refreshPhone };
 }
 
-// The draft that was open when the tab was left, when it is still open and in this garden.
+// The draft the address named, or the tab remembered, when it is still open and in this
+// garden; else why it cannot be opened: it is closed, or it is gone. Nothing when no draft
+// was asked for, or when reading it failed: the list of drafts shows either way.
 async function rememberedDraft(
   summaries: readonly GardenDraftSummary[],
   { draftId, gardenId }: { draftId: string | undefined; gardenId: string },
-): Promise<GardenDraft | undefined> {
-  const remembered = summaries.find((value) => value.id === draftId && !value.closedAt);
-  if (!remembered) return undefined;
+): Promise<GardenDraft | 'closed' | 'gone' | undefined> {
+  if (draftId === undefined) return undefined;
+  const remembered = summaries.find((value) => value.id === draftId);
+  if (!remembered) return 'gone';
+  if (remembered.closedAt) return 'closed';
   try {
     const value = await loadDraft(remembered.id);
-    if (value.gardenId === gardenId && !value.closedAt) return value;
+    if (value.gardenId !== gardenId) return 'gone';
+    return value.closedAt ? 'closed' : value;
   } catch {
     // The picker remains available when the remembered draft cannot be opened.
   }

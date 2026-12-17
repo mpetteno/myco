@@ -27,7 +27,8 @@ import type {
 import { readGardenView } from '@/features/gardens/utils/workspaceSession';
 import type { GardenView } from '@/features/gardens/utils/workspaceSession';
 import { useLatest } from '@/shared/hooks/useLatest';
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
+import type { GardenWorkspacePage, GardenWorkspaceView, Place } from '@/shared/navigation/address';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 
 /** The notes panel, and the focus it gives back when it closes. */
 export function useWorkspaceNotes(): WorkspaceNotes {
@@ -50,9 +51,14 @@ export function useWorkspaceNotes(): WorkspaceNotes {
   return { notes, setNotes, externalNoteRevision, setExternalNoteRevision, openNotes };
 }
 
-/** The page, the screen and the inspection, starting where the workspace was left in this tab. */
+/**
+ * The page, the screen and the inspection. They start at the page, view and draft the address
+ * names for this garden; under an address that names none, as the catalogue's, where the
+ * workspace was left in this tab.
+ */
 export function useWorkspaceView(userId: string, gardenId: string): WorkspaceView {
-  const [initialView] = useState(() => readGardenView(userId, gardenId));
+  const { place } = useAddress();
+  const [initialView] = useState(() => startingView(place, gardenId, readGardenView(userId, gardenId)));
   const [page, setPage] = useState<GardenWorkspacePage>(initialView?.page ?? 'inspect');
   const [gardenView, setGardenView] = useState<GardenWorkspaceView>(initialView?.view ?? 'layout');
   const [inspection, setInspection] = useState<GardenInspection>({ kind: 'empty', date: dayKey() });
@@ -144,4 +150,10 @@ export function useWorkspaceWork(active: boolean): WorkspaceWork {
     workFailure,
     setWorkFailure,
   };
+}
+
+// Where the workspace starts: what the address says of this garden, else where the tab left it.
+function startingView(place: Place, gardenId: string, left: GardenView | undefined): GardenView | undefined {
+  if (place.screen !== 'garden' || place.gardenId !== gardenId) return left;
+  return { page: place.page, view: place.view, draftId: place.draftId, phoneMap: left?.phoneMap ?? false };
 }

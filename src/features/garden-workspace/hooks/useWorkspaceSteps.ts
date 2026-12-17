@@ -40,6 +40,7 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
     setError('');
     // Any draft opened replaces the one the tab remembered.
     ws.setRestoreDraftId(undefined);
+    ws.reportUnopenedDraft();
     ws.setSelectedDraft(value);
     setDraft(value);
     setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);

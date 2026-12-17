@@ -1,6 +1,6 @@
 /*
- * The addresses of the app and the place each one names: a garden with its page, view and
- * draft, a garden's calendar, the catalogue. `parseAddress` reads the path of an address and
+ * The addresses of the app and the place each one names: a garden with its page, its draft
+ * or the view of its Actual state, a garden's calendar, the catalogue. `parseAddress` reads the path of an address and
  * `addressOf` writes it, and the two agree: a place written and read again is the same place.
  * A path the app does not know is "unknown", for the screen that says so. The path of the
  * password link names a place of its own, which shows nothing yet and is never written.
@@ -19,6 +19,7 @@ export type GardenPlace = {
   readonly screen: 'garden';
   readonly gardenId: string;
   readonly page: GardenWorkspacePage;
+  /** The view of Actual state. The address of a Drafts place has none: there it reads as `layout`. */
   readonly view: GardenWorkspaceView;
   /** The open draft. Without it the Drafts page shows the list of drafts. */
   readonly draftId?: string;
@@ -55,11 +56,8 @@ export function addressOf(place: AppPlace): string {
   if (place.screen === 'catalogue') return '/catalogue';
   const garden = `/g/${encodeURIComponent(place.gardenId)}`;
   if (place.screen === 'calendar') return `${garden}/calendar`;
-  const seedbed = place.view === 'seedbed' ? '/seedbed' : '';
-  if (place.page === 'inspect') return garden + seedbed;
-  return place.draftId === undefined
-    ? `${garden}/drafts`
-    : `${garden}/drafts/${encodeURIComponent(place.draftId)}${seedbed}`;
+  if (place.page === 'inspect') return place.view === 'seedbed' ? `${garden}/seedbed` : garden;
+  return place.draftId === undefined ? `${garden}/drafts` : `${garden}/drafts/${encodeURIComponent(place.draftId)}`;
 }
 
 // The parts of a path between its slashes, each as it was before it was written into an address;
@@ -83,12 +81,11 @@ function topLevelPlace(name: string): Place {
 
 // The place under a garden's address that the parts after its id name, if they name one.
 function gardenPlace(gardenId: string, rest: readonly string[]): Place | undefined {
-  const [page, draftId, view] = rest;
-  if (page === undefined) return { screen: 'garden', gardenId, page: 'inspect', view: 'layout' };
+  const [page, draftId] = rest;
+  if (page === undefined) return firstPage(gardenId);
   if (draftId === undefined) return gardenPage(gardenId, page);
-  if (page !== 'drafts' || rest.length > 3) return undefined;
-  if (view === undefined) return { screen: 'garden', gardenId, page: 'drafts', view: 'layout', draftId };
-  return view === 'seedbed' ? { screen: 'garden', gardenId, page: 'drafts', view: 'seedbed', draftId } : undefined;
+  if (page !== 'drafts' || rest.length > 2) return undefined;
+  return { screen: 'garden', gardenId, page: 'drafts', view: 'layout', draftId };
 }
 
 function gardenPage(gardenId: string, page: string): Place | undefined {

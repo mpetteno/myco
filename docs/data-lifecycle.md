@@ -47,8 +47,8 @@ details.
 Once a database save succeeds, the saved data can be loaded on another device
 with the appropriate account access. Browser-local planner entries and theme
 preferences are specific to the browser. After a reload the address brings
-back the garden and the screen (gardens, catalogue or calendar), and the
-current tab restores the page and the saved draft.
+back the garden, the screen (gardens, catalogue or calendar), the page and the
+saved draft.
 Closing or reloading can lose pending edits, previews and Undo/Redo history
 held in memory. Autosave requires a working connection, and an open editor
 can retain pending changes after a failed save.

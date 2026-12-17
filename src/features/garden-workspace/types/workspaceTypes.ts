@@ -146,6 +146,10 @@ export type WorkspaceDraftList = {
   /** The draft that was open when the workspace was last left, opened again once the list loads. */
   restoreDraftId: string | undefined;
   setRestoreDraftId: Setter<string | undefined>;
+  /** Why the draft to open again did not open: it is closed, or it is gone. Until a draft opens. */
+  unopenedDraft: 'closed' | 'gone' | undefined;
+  /** The draft to open again did not open, for the reason given; with none, a draft has opened. */
+  reportUnopenedDraft: (reason?: 'closed' | 'gone') => void;
 };
 
 export type WorkspaceDraft = {

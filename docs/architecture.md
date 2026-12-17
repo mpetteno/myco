@@ -155,7 +155,7 @@ and `addressOf` writes one.
 | `/` | The start: the garden this tab had open last, else the first of the list. |
 | `/g/<garden>` | The garden's Actual state. `/seedbed` after it shows its seedbed. |
 | `/g/<garden>/drafts` | The garden's list of drafts. |
-| `/g/<garden>/drafts/<draft>` | That draft in the editor. `/seedbed` after it shows its seedbed. |
+| `/g/<garden>/drafts/<draft>` | That draft in the editor. |
 | `/g/<garden>/calendar` | The garden's calendar. |
 | `/catalogue` | The catalogue. |
 | `/password` | Kept for the link of a password email. Nothing is shown there yet, and the app never writes it. |
@@ -192,8 +192,16 @@ on the screen then puts the garden in its place. A calendar's address shows
 the gardens while its garden is not open. The garden list has no address; when
 the person leaves it for another screen, Back shows it again.
 
-The page and the draft do not follow the address yet: the tab's session
-storage restores them (the last row of the table above).
+Inside a garden the address names the page, the open draft and, for Actual
+state, the seedbed view. The workspace starts from them
+(`features/garden-workspace/hooks/useWorkspaceState.ts`) and opens the draft
+through the read that lists the drafts (`useWorkspaceRefresh.ts`). A draft
+that is closed or gone opens the list of drafts with a line saying which.
+From then on the workspace leads: each change of page, draft or view replaces
+the address in the same history entry (`useWorkspaceScreens.ts`), so Back
+never steps through the pages of a garden. A draft's seedbed is a panel of the
+editor and has no address. Under the catalogue's or a calendar's address the
+workspace starts where the tab left it (the last row of the table above).
 
 ## Loaded data
 

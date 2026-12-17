@@ -1,7 +1,9 @@
 /*
  * Which screen of the garden workspace shows, and what the screens derive from the work:
  * the calendar entries, the note targets, the plant statistics and the drafts that can be
- * closed. Where the workspace is left is kept in this tab (workspaceSession.ts).
+ * closed. The address follows the page, the open draft and the view of Actual state, and where the workspace
+ * is left is kept in this tab too (workspaceSession.ts).
+ * See docs/architecture.md, "Addresses".
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -20,6 +22,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { writeGardenView } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 
 export type WorkspaceScreens = {
   closableDraftIds: ReadonlySet<string>;
@@ -52,6 +55,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const { t } = useI18n();
   const display = useCatalogueText();
   const plannerHeading = useRef<HTMLHeadingElement>(null);
+  const { place, navigate } = useAddress();
   const { props, phone, page, gardenView, draft, chooserOpen, correction, phoneInspection, restoreDraftId } = ws;
   const { tasks, events, today, seedbedEvents, workLoaded, workError, inspection, action, notes, fullOpen } = ws;
   const { actualGarden, actualRecord } = ws;
@@ -104,6 +108,14 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     if (page === 'drafts' && restoreDraftId) return;
     writeGardenView(ws.userId, props.garden.id, { page, view: gardenView, draftId: openDraftId, phoneMap });
   }, [ws.userId, props.garden.id, page, gardenView, openDraftId, phoneMap, restoreDraftId]);
+  // The address of this garden follows the page, the open draft and the view of Actual state,
+  // in the same history entry. It waits while the draft the address names is still being opened.
+  const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;
+  const addressView = page === 'inspect' ? gardenView : 'layout';
+  useEffect(() => {
+    if (!onGarden || (page === 'drafts' && restoreDraftId)) return;
+    navigate({ screen: 'garden', gardenId: props.garden.id, page, view: addressView, draftId: openDraftId }, 'replace');
+  }, [onGarden, place, navigate, props.garden.id, page, addressView, openDraftId, restoreDraftId]);
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);

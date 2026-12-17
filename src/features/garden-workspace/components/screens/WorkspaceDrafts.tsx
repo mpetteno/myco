@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { GardenDraftPage } from '@/features/drafts/components/GardenDraftPage';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { FieldScope } from '@/shared/ui/FieldScope';
 
@@ -10,6 +11,12 @@ import { WorkspaceCorrectionEditor } from './WorkspaceCorrectionEditor';
 import { WorkspaceDraftEditor } from './WorkspaceDraftEditor';
 
 type Props = { screen: WorkspaceScreen; form: ReactNode; planPrompt: ReactNode };
+
+// What the list says when the draft an address named did not open.
+const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
+  closed: 'workspace.draftReopenRequired',
+  gone: 'workspace.draftGone',
+};
 
 /** Drafts: the list of drafts, and the open draft or the correction of a record in the layout editor. */
 export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
@@ -42,7 +49,7 @@ export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
               onNew: () => screen.beginCopy(),
               newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
             }}
-            selectionError={screen.bedDraftError}
+            selectionError={screen.bedDraftError ?? (screen.unopenedDraft && t(unopenedKeys[screen.unopenedDraft]))}
             editor={draft && <WorkspaceDraftEditor screen={screen} draft={draft} />}
             correctionEditor={correction && <WorkspaceCorrectionEditor screen={screen} correction={correction} />}
           />

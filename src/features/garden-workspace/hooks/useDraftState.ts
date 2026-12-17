@@ -26,6 +26,7 @@ export function useDraftList(restoredDraftId: string | undefined): WorkspaceDraf
   const [loaded, setLoaded] = useState(false);
   const [draftListError, setDraftListError] = useState('');
   const [restoreDraftId, setRestoreDraftId] = useState(restoredDraftId);
+  const [unopenedDraft, setUnopenedDraft] = useState<'closed' | 'gone'>();
   return {
     drafts,
     setDrafts,
@@ -35,6 +36,8 @@ export function useDraftList(restoredDraftId: string | undefined): WorkspaceDraf
     setDraftListError,
     restoreDraftId,
     setRestoreDraftId,
+    unopenedDraft,
+    reportUnopenedDraft: (reason) => setUnopenedDraft(reason),
   };
 }
 

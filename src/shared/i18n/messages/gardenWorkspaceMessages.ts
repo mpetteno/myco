@@ -41,6 +41,7 @@ export const gardenWorkspaceMessages = {
   'workspace.reopenDraft': 'Reopen draft',
   'workspace.draftClosePending': 'A draft needs completed work and no pending activities before it can be closed.',
   'workspace.draftReopenRequired': 'This draft is closed. Reopen it from Closed drafts.',
+  'workspace.draftGone': 'This draft is no longer available.',
   'workspace.openFullCalendar': 'Open full calendar',
   'workspace.readingVersion': 'Loading garden arrangement…',
   'workspace.preview': 'Read-only preview',
@@ -156,6 +157,7 @@ export const italianGardenWorkspaceMessages: Record<keyof typeof gardenWorkspace
   'workspace.draftClosePending':
     'Per chiudere una bozza serve almeno un’attività completata e nessuna attività in programma.',
   'workspace.draftReopenRequired': 'Questa bozza è chiusa. Riaprila da Bozze chiuse.',
+  'workspace.draftGone': 'Questa bozza non è più disponibile.',
   'workspace.openFullCalendar': 'Apri il calendario completo',
   'workspace.readingVersion': 'Caricamento della disposizione dell’orto…',
   'workspace.preview': 'Anteprima in sola lettura',
