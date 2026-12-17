@@ -226,7 +226,18 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     not an object built in the JSX (`handlers={{ … }}`): each value is a prop
     of its own. [lint: `react-budgets/no-object-literal-props`]
   - A kit control that passes a browser element's own attributes through
-    (`ComponentProps<'button'>`) is measured by the props it adds.
+    (`ComponentProps<'button'>`) is measured by the props it adds. A part
+    that passes on only some names them
+    (`Pick<ComponentProps<'dialog'>, 'role' | 'aria-describedby'>` on
+    `Sheet`).
+  - A part with more to say than eight props is a frame with parts. The
+    frame takes what belongs to the whole, and the screen places the rest
+    inside it or in a slot: `PageHeader` takes the `BackButton` and the
+    actions and has a `PageTitle` inside; `Sheet` has its `SheetTools`
+    inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
+    or for controls; `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
+    `MonthDays` and the legend inside. An option nobody uses is deleted,
+    not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
     imports, `Omit`, `Pick`, `Readonly`, `Partial`, `Required` and
     `ComponentProps<typeof X>`. It counts a component in `memo(…)` or
@@ -310,6 +321,14 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
   is an `ErrorText` beside the button. [`fields.test.mjs`,
   `date-field.test.mjs`]
+- A select that offers a list of the app's values takes the list as `values`
+  and its handler as `onChoose`: the handler gets a value of the list, typed,
+  and is not called for anything else, so no screen casts
+  `event.target.value`. Where a text must be one of a list anywhere else,
+  `isOneOf(list, value)` (`shared/types/isOneOf.ts`) narrows it. A style
+  object sets a CSS variable (`'--sheet-height'`) without a cast: React's
+  style type knows `--name` (`src/css-variables.d.ts`). [`choice.test.mjs`,
+  `fields-types.tsx`, `is-one-of.test.mjs`]
 - A form that can lose what was typed registers its changes with
   `useFormLeave` (`shared/navigation/workspaceNavigationContext.ts`) and
   puts the ref it returns on its `<form>`. Leaving the screen, by a control
@@ -344,6 +363,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   a rejection as the failure, so the caller keeps no busy flag and no error
   text: it closes the dialog when the action succeeded.
   [`confirm-sheet.test.mjs`]
+- A side panel of a screen is the kit's `EditorSidebar`: a panel beside the
+  screen on a wide window, a page on a phone. It is there while it is drawn;
+  the screen that closes it stops drawing it. A panel that must stay a panel
+  on a phone uses `SidebarPanel`. A screen that puts new content where the
+  old was calls `scrollPanelTop(element)`, which shows the top of the page,
+  sheet or panel around the element: `Sheet` and the sidebar hand out no ref
+  to the part of them that scrolls. A `Sheet` that shows several pages names
+  the one shown in `page`, and starts each at its top with the focus on its
+  title.
+  [`sheet.test.mjs`, `sidebar.test.mjs`, `page-header.test.mjs`]
 - A removal that can be taken back is not asked about: it happens at once
   and the screen shows the app's one Undo message with `useUndoMessage`
   (`shared/ui/undoMessages.ts`). `show` takes what was removed ("Bed
@@ -460,7 +489,10 @@ lists what breaks them.
     state and actions are two contexts, actions keep their identity between
     renders, no setter is in either value, and each holds what its readers
     need. The hook that reads a context throws when no provider is above it,
-    and no component adds a fallback provider.
+    and no component adds a fallback provider. A frame may also share the
+    values it is given with the parts placed inside it, through a context
+    that only those parts read (`WorkMonthGrid`, `monthGridContext.ts`): the
+    screen then says each value once.
 11. **No store library without a measured need.** A store comes only where a
     profile shows readers rendering too often after the rules above. It is
     then scoped to that screen and reached through context.
