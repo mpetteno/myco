@@ -72,6 +72,43 @@ test('a part drawn after midnight reads the new day at once', async (t) => {
   assert.equal(shown(), '2026-03-11');
 });
 
+test(
+  'after a sleep through midnight, today moves within a minute though nothing told the page',
+  { todo: 'red: the clock looks again every minute (Stage 6)' },
+  async (t) => {
+    const read = await useToday();
+    const evening = new Date(2026, 2, 10, 23, 30);
+    // Only the date is replaced, and the timers are run by hand: a sleeping computer runs none.
+    t.mock.timers.enable({ apis: ['Date'], now: evening });
+    const nativeSet = globalThis.setTimeout;
+    const waiting = [];
+    globalThis.setTimeout = (callback, delay, ...rest) => {
+      const timer = nativeSet(callback, delay, ...rest);
+      if (delay >= 1000) waiting.push({ callback, delay, timer });
+      return timer;
+    };
+    const MINUTE = 60_000;
+    // The clock's look that comes next: the last timer of a minute it set.
+    const nextLook = () => waiting.findLast((item) => item.delay === MINUTE);
+    try {
+      await render(h(Today, { read, name: 'first' }));
+      assert.equal(shown(), '2026-03-10');
+
+      // The computer wakes an hour later with the window still in front: no focus, no page shown.
+      t.mock.timers.setTime(evening.getTime() + HOUR);
+      const look = nextLook();
+      assert.ok(look, 'the clock looks again within a minute');
+      clearTimeout(look.timer);
+      await act(async () => look.callback());
+      assert.equal(shown(), '2026-03-11');
+      assert.notEqual(nextLook(), look, 'and a minute after that');
+    } finally {
+      globalThis.setTimeout = nativeSet;
+      for (const { timer } of waiting) clearTimeout(timer);
+    }
+  },
+);
+
 test('the clock runs one timer for all its readers, and none when nothing reads it', async (t) => {
   const read = await useToday();
   const now = new Date(2026, 2, 10, 18, 0);
