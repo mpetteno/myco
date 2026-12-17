@@ -54,6 +54,99 @@ test('cultivars inherit independently and snapshots retain crop identity, cultiv
   assert.equal(snapshot.cultivarName, 'Crimson Sweet');
 });
 
+test(
+  'a crop is grown with its variety’s values, else its own, else its family’s spacing',
+  { todo: 'red: one rule for what a variety inherits (Stage 6)' },
+  () => {
+    const family = {
+      id: 'cucurbits',
+      name: 'Cucurbitaceae',
+      notes: '',
+      plantSpacingCm: 90,
+      rowSpacingCm: 210,
+      version: 1,
+    };
+    const own = {
+      ...crop,
+      plantSpacingCm: 100,
+      rowSpacingCm: null,
+      livingMulchEnabled: true,
+      moonPreference: 'waxing',
+    };
+    const variety = { ...cultivar, plantSpacingCm: 120, borderDistanceCm: 30, livingMulchEnabled: false };
+    assert.deepEqual(model.effectiveCrop(own, undefined, family), {
+      plantSpacingCm: 100,
+      rowSpacingCm: 210,
+      borderDistanceCm: 15,
+      livingMulchEnabled: true,
+      moonPreference: 'waxing',
+    });
+    assert.deepEqual(model.effectiveCrop(own, variety, family), {
+      plantSpacingCm: 120,
+      rowSpacingCm: 210,
+      borderDistanceCm: 30,
+      livingMulchEnabled: false,
+      moonPreference: 'waxing',
+    });
+    // A variety's own moon, "any" included, replaces its crop's; an empty one inherits it.
+    assert.equal(model.effectiveCrop(own, { ...variety, moonPreference: 'any' }).moonPreference, 'any');
+    assert.equal(model.effectiveCrop(own, { ...variety, moonPreference: null }).moonPreference, 'waxing');
+    // Nothing set anywhere: no spacing, no living mulch, any moon.
+    const bare = { ...own, plantSpacingCm: null, livingMulchEnabled: undefined, moonPreference: undefined };
+    assert.deepEqual(model.effectiveCrop(bare), {
+      plantSpacingCm: null,
+      rowSpacingCm: null,
+      borderDistanceCm: 15,
+      livingMulchEnabled: false,
+      moonPreference: 'any',
+    });
+    assert.throws(() => model.effectiveCrop(own, { ...variety, cropId: 'wrong' }), /does not belong/);
+  },
+);
+
+test(
+  'a variety’s care inherits each empty value from its crop’s and holds only care values',
+  { todo: 'red: one rule for what a variety inherits (Stage 6)' },
+  () => {
+    const row = (values) => ({
+      id: values.cultivar_id ?? 'crop-care',
+      version: 1,
+      crop_id: 'crop',
+      cultivar_id: null,
+      sun_requirement: null,
+      tolerates_shade: null,
+      rotation_years: null,
+      organic_feed_level: null,
+      feed_in_planting_hole: null,
+      monthly_feed: null,
+      reduce_water_before_harvest: null,
+      stop_water_before_harvest: null,
+      watering_notes: null,
+      seedbed_transplant_min_days: null,
+      seedbed_transplant_max_days: null,
+      seedbed_survival_percent: null,
+      preparation_category_id: null,
+      ...values,
+    });
+    const data = {
+      plant_guidance: [
+        row({ rotation_years: 3, organic_feed_level: 'medium', monthly_feed: true }),
+        row({ cultivar_id: 'variety', organic_feed_level: 'abundant', monthly_feed: false }),
+      ],
+    };
+    const care = model.effectiveGuidance(data, 'crop', 'variety');
+    assert.equal(care.rotation_years, 3);
+    assert.equal(care.organic_feed_level, 'abundant');
+    assert.equal(care.monthly_feed, false);
+    for (const column of ['id', 'version', 'crop_id', 'cultivar_id']) assert.equal(column in care, false, column);
+    // With no row, every value is empty.
+    const none = model.effectiveGuidance({ plant_guidance: [] }, 'crop');
+    assert.equal(none.organic_feed_level, null);
+    assert.ok(Object.values(none).every((value) => value === null));
+    assert.deepEqual(Object.keys(none), Object.keys(care));
+  },
+);
+
 test('care overrides preserve explicit false and missing activity overrides inherit while empty overrides suppress', () => {
   const data = {
     plant_guidance: [
