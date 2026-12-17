@@ -399,9 +399,9 @@ lists what breaks them.
      [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
      `dayKey()` while it renders: the React Compiler may keep the answer, so
      the day would stay on yesterday. No check holds this yet: the
-     workspace, Actual state, the note form and the seedbed's adjustment
-     form still do, and are listed in the follow-ups. A request, or the
-     handler of a press, works out the day when it runs.
+     workspace and Actual state still do, until their rebuilds, and are
+     listed in the follow-ups. A request, or the handler of a press, works
+     out the day when it runs.
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of

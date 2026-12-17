@@ -8,6 +8,7 @@ import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAdjustmentSave } from '@/features/seedbed/hooks/useAdjustmentSave';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -17,7 +18,6 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
-import { dayKey } from '@/shared/units/days';
 
 export function AdjustmentForm({
   events,
@@ -32,8 +32,10 @@ export function AdjustmentForm({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
+  // The latest day a loss can be recorded on; it moves when the form is open through midnight.
+  const today = useToday();
   // A later day starts the form on today; the form is changed only when the date moves from there.
-  const [startDay] = useState(() => (initialDay <= dayKey() ? initialDay : dayKey()));
+  const [startDay] = useState(() => (initialDay <= today ? initialDay : today));
   const [date, setDate] = useState(startDay);
   const [kind, setKind] = useState<SeedbedAdjustment>('seedbed_loss');
   const [cropKey, setCropKey] = useState('');
@@ -58,7 +60,7 @@ export function AdjustmentForm({
             label={t('timeline.date')}
             type="date"
             required
-            max={dayKey()}
+            max={today}
             value={date}
             onChange={(event) => setDate(event.target.value)}
           />
