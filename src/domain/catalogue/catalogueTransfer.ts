@@ -6,8 +6,8 @@
  * See docs/catalogues.md, "Source of truth and transfer".
  */
 
-import { isoDay } from '@/domain/calendar/days';
 import { dataError } from '@/shared/errors/dataError';
+import { isoDay } from '@/shared/units/days';
 
 // The format this app and its database write and read.
 const CATALOGUE_FORMAT_VERSION = 3;

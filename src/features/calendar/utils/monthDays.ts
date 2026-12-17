@@ -5,8 +5,8 @@
 
 import type { KeyboardEvent } from 'react';
 
-import { DAYS_PER_WEEK } from '@/domain/calendar/days';
 import type { DayDecoration } from '@/features/calendar/types/monthGrid';
+import { DAYS_PER_WEEK } from '@/shared/units/days';
 
 /** The background of a day: suggested, recommended, or a possible day. */
 export function dayFill(decoration: DayDecoration | undefined): string {

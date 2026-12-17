@@ -17,8 +17,7 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { Mutable } from '@/shared/types/mutable';
-
-import { monthOf } from './days';
+import { monthOf } from '@/shared/units/days';
 
 type HarvestSource =
   | { readonly role: 'crop'; readonly crop: PlantSnapshot }

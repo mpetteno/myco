@@ -7,12 +7,12 @@
 import { useRef, useState } from 'react';
 
 import { activityTypeLabels } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { parseDay } from '@/shared/units/days';
 
 /** The form's fields as typed; `hasCrop` is false until a remaining crop is chosen. */
 export type AdjustmentFields = {

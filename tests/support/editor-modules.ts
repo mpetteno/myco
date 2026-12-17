@@ -18,7 +18,8 @@ export { dataError } from '@/shared/errors/dataError';
 export { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 
 export { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
-export { dayInMonth, shiftDay, latestRecorded } from '@/domain/activities/gardenTimeline';
+export { latestRecorded } from '@/domain/activities/gardenTimeline';
+export { dayInMonth, shiftDay } from '@/shared/units/days';
 
 export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

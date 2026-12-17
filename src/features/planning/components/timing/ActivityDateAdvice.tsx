@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { moonPhaseForDay, moonPhaseLabels } from '@/domain/advice/moonCalendar';
-import { monthOf } from '@/domain/calendar/days';
 import type { SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { monthOf } from '@/shared/units/days';
 
 import { ActivityCalendar } from './ActivityCalendar';
 import type { CalendarLimits } from './ActivityCalendar';

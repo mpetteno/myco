@@ -5,7 +5,6 @@
  * See docs/suggestions.md, "Choosing plants and green manure".
  */
 
-import { monthNumberOf } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
@@ -20,6 +19,7 @@ import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import { plantLabel } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
+import { monthNumberOf } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { GroundObservation } from './groundHistory';

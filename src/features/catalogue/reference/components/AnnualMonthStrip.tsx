@@ -1,6 +1,6 @@
-import { MONTHS_PER_YEAR } from '@/domain/calendar/days';
 import { monthName } from '@/domain/catalogue/calendarMonths';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { MONTHS_PER_YEAR } from '@/shared/units/days';
 
 // A month the entry can be done in, and one it cannot.
 const activeClass = 'bg-green-200 font-semibold text-green-950 dark:bg-green-800 dark:text-green-50';

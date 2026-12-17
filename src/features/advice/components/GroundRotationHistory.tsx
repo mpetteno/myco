@@ -1,11 +1,11 @@
 import type { SuggestionReason } from '@/domain/advice/suggestionEngine';
-import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
+import { parseDay } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './AdviceReasons';

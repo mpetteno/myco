@@ -1,7 +1,7 @@
-import { MONTHS_PER_YEAR } from '@/domain/calendar/days';
 import type { CalendarFilters } from '@/features/catalogue/reference/types/growingCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { MONTHS_PER_YEAR } from '@/shared/units/days';
 
 import { MonthField } from './MonthField';
 

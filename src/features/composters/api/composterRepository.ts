@@ -8,7 +8,6 @@
 import { fillLevels } from '@/domain/layout/composter';
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
-import { endOfInspectionDay } from '@/features/composters/utils/inspectionDay';
 import { historyTexts } from '@/features/records/api/historyErrors';
 import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -17,6 +16,7 @@ import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
+import { endOfInspectionDay } from '@/shared/units/days';
 
 import { fillLoadTexts, fillSaveTexts } from './composterErrors';
 

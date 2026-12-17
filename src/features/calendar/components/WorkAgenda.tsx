@@ -1,10 +1,10 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { CalendarRange } from '@/features/calendar/hooks/useCalendarRange';
 import type { HarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
+import { parseDay } from '@/shared/units/days';
 
 import { HarvestAgenda } from './HarvestAgenda';
 import { WorkEntryCard } from './WorkEntryCard';

@@ -11,16 +11,15 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { WorkEvent } from '@/domain/activities/workModel';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
-import { isoDay, monthNumberOf } from '@/domain/calendar/days';
 import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from '@/domain/calendar/harvestModel';
 import type { HarvestBed, HarvestMatch, SnapshotsByDay } from '@/domain/calendar/harvestModel';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { referenceQuery } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
+import { dayKey, isoDay, monthNumberOf, parseDay } from '@/shared/units/days';
 
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
 // list of records, which it keeps as its owner.

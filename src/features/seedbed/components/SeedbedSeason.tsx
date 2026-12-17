@@ -1,14 +1,13 @@
-import { monthNumberOf } from '@/domain/calendar/days';
 import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { DateField } from '@/shared/ui/DateField';
+import { dayKey, monthNumberOf } from '@/shared/units/days';
 
 const seasonMessages = {
   now: 'seedbed.inSeason',

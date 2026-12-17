@@ -1,6 +1,5 @@
 import { MAX_NOTE_LENGTH, noteTargetKindLabels } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import { downloadNoteImage } from '@/features/notes/api/noteRepository';
 import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
 import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
@@ -10,6 +9,7 @@ import { PhotoField } from '@/shared/photos/PhotoField';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
+import { parseDay } from '@/shared/units/days';
 
 import { NoteDetailsFields } from './NoteDetailsFields';
 

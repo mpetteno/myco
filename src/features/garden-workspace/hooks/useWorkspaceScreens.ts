@@ -14,13 +14,13 @@ import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { noteTargets } from '@/domain/notes/noteModel';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
+import { dayKey } from '@/shared/units/days';
 
 export type WorkspaceScreens = {
   closableDraftIds: ReadonlySet<string>;

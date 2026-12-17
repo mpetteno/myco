@@ -8,13 +8,13 @@ import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
 import { toDataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
+import { dayKey, parseDay } from '@/shared/units/days';
 
 /** What the note form tells the notes screen. */
 export type NoteFormEvents = {

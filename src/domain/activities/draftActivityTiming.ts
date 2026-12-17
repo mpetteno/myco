@@ -20,10 +20,10 @@ import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import { shiftDay } from '@/shared/units/days';
 
 import { isPreparationActivity } from './activityTitle';
 import type { ActivityReview, Suggestion } from './draftActivityPlan';
-import { shiftDay } from './gardenTimeline';
 
 // The ground is prepared ten to fifteen days before planting.
 const PREPARATION_SHORTEST_LEAD_DAYS = 10;

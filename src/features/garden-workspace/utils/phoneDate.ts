@@ -3,7 +3,7 @@
  * itself when it is not a day.
  */
 
-import { parseDay } from '@/domain/records/gardenHistory';
+import { parseDay } from '@/shared/units/days';
 
 export function phoneDate(day: string, locale: string): string {
   const date = parseDay(day);

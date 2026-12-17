@@ -1,8 +1,8 @@
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
-import { LAST_DAY, monthOf } from '@/domain/calendar/days';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { LAST_DAY, monthOf } from '@/shared/units/days';
 
 // The records just before and after the one shown, to step through the history.
 type AdjacentRecords = { previous?: WorkEvent; next?: WorkEvent };

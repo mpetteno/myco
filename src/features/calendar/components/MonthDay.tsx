@@ -1,9 +1,8 @@
 import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
-import { isoDay } from '@/domain/calendar/days';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { DayGrid } from '@/features/calendar/types/monthGrid';
 import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dayKey, isoDay, parseDay } from '@/shared/units/days';
 
 type Props = {
   date: Date;

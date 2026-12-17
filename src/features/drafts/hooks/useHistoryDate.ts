@@ -1,7 +1,7 @@
 /* Formats a day of the draft history in the reader's language. */
 
-import { parseDay } from '@/domain/records/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { parseDay } from '@/shared/units/days';
 
 export function useHistoryDate(): (value: string) => string {
   const { locale } = useI18n();

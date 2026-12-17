@@ -5,13 +5,12 @@
  */
 
 import type { DateRange } from '@/domain/advice/activityTiming';
-import { isoDay, LAST_DAY, MAX_YEAR, yearText } from '@/domain/calendar/days';
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { isoDay, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/days';
 
 import type { Suggestion } from './draftActivityPlan';
 import type { TaskWork } from './taskWork';

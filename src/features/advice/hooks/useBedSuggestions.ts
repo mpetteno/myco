@@ -14,10 +14,10 @@ import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggesti
 import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { referenceQuery } from '@/features/catalogue/api/queries';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { dayKey, parseDay } from '@/shared/units/days';
 
 export type SuggestionContext = {
   gardenId: string;

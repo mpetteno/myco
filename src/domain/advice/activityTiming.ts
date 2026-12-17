@@ -5,7 +5,6 @@
  * first range. See docs/suggestions.md, "Choosing an activity date".
  */
 
-import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
@@ -14,9 +13,9 @@ import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
+import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY, parseDay } from '@/shared/units/days';
 
 import { moonDirectionAtNoon } from './moonCalendar';
 import type { MoonDirection } from './moonCalendar';

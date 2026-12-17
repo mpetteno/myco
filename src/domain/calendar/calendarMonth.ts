@@ -3,9 +3,7 @@
  * the neighbouring months fill the ends. Each date is midnight UTC.
  */
 
-import { parseDay } from '@/domain/records/gardenHistory';
-
-import { DAYS_PER_WEEK } from './days';
+import { DAYS_PER_WEEK, parseDay } from '@/shared/units/days';
 
 // A month is drawn as whole weeks from Monday, always this many, so the grid keeps its height.
 const WEEKS_SHOWN = 6;

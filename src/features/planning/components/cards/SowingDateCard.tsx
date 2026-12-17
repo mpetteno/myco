@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 
 import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { monthOf } from '@/shared/units/days';
 
 export type SowingDate = {
   id: string;

@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react';
 
 import type { Note } from '@/domain/notes/noteModel';
 import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import { listNotes } from '@/features/notes/api/noteRepository';
 import type { NoteListFilters, NotesGarden, Screen } from '@/features/notes/types/gardenNotes';
 import { toDataError } from '@/shared/errors/dataError';
@@ -12,6 +11,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { StatusText } from '@/shared/ui/StatusText';
+import { parseDay } from '@/shared/units/days';
 
 import { NotePhoto } from './NotePhoto';
 

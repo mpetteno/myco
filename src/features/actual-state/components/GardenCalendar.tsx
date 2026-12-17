@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { monthOf } from '@/domain/calendar/days';
-import { compareEvents, parseDay } from '@/domain/records/gardenHistory';
+import { compareEvents } from '@/domain/records/gardenHistory';
 import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
 import type {
@@ -19,6 +18,7 @@ import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/hooks/
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { monthOf, parseDay } from '@/shared/units/days';
 
 import { CalendarAgenda } from './CalendarAgenda';
 import { CalendarDaySection } from './CalendarDaySection';

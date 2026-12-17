@@ -1,5 +1,4 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
 import { emptyFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import { calendarIconButton } from '@/features/actual-state/utils/calendarClasses';
@@ -7,6 +6,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { Hint } from '@/shared/ui/Hint';
+import { parseDay } from '@/shared/units/days';
 
 import { AgendaEntry } from './AgendaEntry';
 import { CalendarFilterFields } from './CalendarFilterFields';

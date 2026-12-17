@@ -9,7 +9,6 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { readDate, readTask } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadGardensWork } from '@/features/records/api/activityRepository';
@@ -18,6 +17,7 @@ import { loadRecord } from '@/features/records/api/recordRepository';
 import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dayKey } from '@/shared/units/days';
 
 import type { InspectionMoves } from './useInspectionMoves';
 

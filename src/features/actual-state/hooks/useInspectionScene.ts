@@ -11,7 +11,6 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { InspectionProps } from '@/features/actual-state/types/inspectionPage';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
@@ -22,6 +21,7 @@ import type { InspectionFocus } from '@/features/actual-state/utils/inspectionFo
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
+import { dayKey } from '@/shared/units/days';
 
 import { useBedTool } from './useBedTool';
 import type { BedTools } from './useBedTool';

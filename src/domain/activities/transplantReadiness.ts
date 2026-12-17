@@ -6,13 +6,12 @@
  */
 
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
-import { isoDay, LAST_DAY, MAX_YEAR } from '@/domain/calendar/days';
 import { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
 import type { GrowingDays, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { isoDay, LAST_DAY, MAX_YEAR, parseDay } from '@/shared/units/days';
 
 type Destination = SeedbedPlanLine['sources'][number];
 

@@ -6,8 +6,6 @@ import type { ActivityReview, Scope, Suggestion } from '@/domain/activities/draf
 import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
-import { LAST_DAY } from '@/domain/calendar/days';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -17,6 +15,7 @@ import { reviewDraftActivities } from '@/features/records/api/activityRepository
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
+import { dayKey, LAST_DAY } from '@/shared/units/days';
 
 export function UpcomingWork({
   source,

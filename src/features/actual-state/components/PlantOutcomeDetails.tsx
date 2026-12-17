@@ -1,8 +1,8 @@
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { PlantOutcome } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { parseDay } from '@/shared/units/days';
 import { formatGrams } from '@/shared/units/mass';
 
 const outcomeLabels = { harvested: 'plants.harvested', dead: 'plants.dead', picked: 'plants.picked' } as const;

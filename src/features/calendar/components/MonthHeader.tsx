@@ -1,7 +1,6 @@
-import { isoMonth, LAST_MONTH, monthOf } from '@/domain/calendar/days';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { MonthGridDisplay, MonthGridNavigation } from '@/features/calendar/types/monthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { isoMonth, LAST_MONTH, monthOf, parseDay } from '@/shared/units/days';
 
 type Props = {
   month: string;

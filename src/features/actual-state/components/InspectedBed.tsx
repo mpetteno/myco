@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
+import { dayKey } from '@/shared/units/days';
 
 import { ReadOnlyBed } from './ReadOnlyBed';
 

@@ -4,7 +4,7 @@
  * overlap, December into January too. See docs/catalogues.md, "Calendar and location".
  */
 
-import { MONTHS_PER_YEAR } from '@/domain/calendar/days';
+import { MONTHS_PER_YEAR } from '@/shared/units/days';
 
 // A month has the same name in every year, so any year serves to ask for it.
 const ANY_YEAR = 2024;

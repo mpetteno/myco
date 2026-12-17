@@ -10,7 +10,6 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { dayKey } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { useCalendarToday } from '@/features/calendar/hooks/useHarvestCalendar';
@@ -28,6 +27,7 @@ import type {
 import { useLatest } from '@/shared/hooks/useLatest';
 import type { GardenWorkspacePage, GardenWorkspaceView, Place } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
+import { dayKey } from '@/shared/units/days';
 
 /** The notes panel, and the focus it gives back when it closes. */
 export function useWorkspaceNotes(): WorkspaceNotes {

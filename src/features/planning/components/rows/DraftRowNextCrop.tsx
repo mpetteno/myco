@@ -1,8 +1,8 @@
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { LAST_DAY } from '@/domain/calendar/days';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
+import { LAST_DAY } from '@/shared/units/days';
 
 /** For a green manure cut: the day the crop after it goes in. Nothing for any other row. */
 export function DraftRowNextCrop({ row }: { row: PlannerRow }) {

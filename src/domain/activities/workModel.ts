@@ -6,12 +6,12 @@
  */
 
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { dayKey, parseDay } from '@/shared/units/days';
 
 import type { GreenManureCut } from './greenManurePlan';
 import { validateWork } from './taskWork';

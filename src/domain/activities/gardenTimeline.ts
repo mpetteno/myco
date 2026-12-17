@@ -3,10 +3,10 @@
  * record on or before it that is neither planned nor deleted. See docs/history.md.
  */
 
-import { isoDay } from '@/domain/calendar/days';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
-import { compareEvents, dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { compareEvents } from '@/domain/records/gardenHistory';
+import { dayKey } from '@/shared/units/days';
 
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
@@ -90,24 +90,3 @@ export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)
     .sort(compareEvents)
     .at(-1) ?? null;
-
-export function shiftDay(day: string, delta: number): string | null {
-  const date = parseDay(day);
-  if (!date) return null;
-  date.setUTCDate(date.getUTCDate() + delta);
-  const value = isoDay(date);
-  return parseDay(value) ? value : null;
-}
-
-/** The same day number in another month, or that month's last day when it is shorter. */
-export function dayInMonth(day: string, month: string): string | null {
-  const first = parseDay(`${month}-01`),
-    previous = parseDay(day);
-  if (!first || !previous) return null;
-  const last = new Date(first);
-  last.setUTCMonth(last.getUTCMonth() + 1);
-  last.setUTCDate(0);
-  const date = Math.min(previous.getUTCDate(), last.getUTCDate());
-  first.setUTCDate(date);
-  return isoDay(first);
-}

@@ -2,7 +2,6 @@ import { useId, useRef, useState } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { MAX_HARVEST_GRAMS } from '@/domain/records/plantOutcomes';
 import type {
   PlantOutcomeGroupInput,
@@ -20,6 +19,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
+import { dayKey, parseDay } from '@/shared/units/days';
 
 export const outcomeActionLabels = {
   picked: 'plants.recordPicking',

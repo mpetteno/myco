@@ -1,15 +1,14 @@
 import { useState } from 'react';
 
-import { dayInMonth } from '@/domain/activities/gardenTimeline';
 import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { formatPlanningDay } from '@/domain/advice/activityTiming';
-import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
 import { keyedByText } from '@/shared/ui/listKeys';
+import { dayInMonth, monthOf } from '@/shared/units/days';
 
 import { focusDraftActivity } from './DraftActivityGroups';
 

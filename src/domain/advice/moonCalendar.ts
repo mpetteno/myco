@@ -5,9 +5,8 @@
  * See docs/suggestions.md, "Choosing an activity date".
  */
 
-import { dayOf } from '@/domain/calendar/days';
-import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { dayOf, parseDay } from '@/shared/units/days';
 
 import imported from './moonPhases.json';
 

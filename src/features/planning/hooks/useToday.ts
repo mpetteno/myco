@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { dayKey } from '@/domain/records/gardenHistory';
+import { dayKey } from '@/shared/units/days';
 
 export function useToday(): string {
   const [today, setToday] = useState(dayKey);

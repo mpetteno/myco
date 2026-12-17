@@ -8,11 +8,11 @@
 import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { TaskDetails } from '@/domain/activities/workModel';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type * as Real from '@/features/records/api/activityRepository';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { dayKey } from '@/shared/units/days';
 
 import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
