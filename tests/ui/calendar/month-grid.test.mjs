@@ -146,6 +146,12 @@ test('a day shows the content, the mark and the harvest it is given, and says th
   assert.match(day.textContent, /⚑/);
   assert.match(day.textContent, /◆/);
   assert.match(day.textContent, /●/);
+  // Every day keeps room for content, also a day that has none.
+  const block = (button) => button.querySelector(':scope > span:not([aria-hidden])');
+  assert.equal(block(day).textContent, 'Sow');
+  const empty = block(document.querySelector('button[aria-label^="2026-03-13"]'));
+  assert.ok(empty, 'a day without content keeps its content block');
+  assert.equal(empty.textContent, '');
   await act(async () => day.click());
   assert.deepEqual(chosen, ['2026-03-12']);
 
@@ -153,7 +159,7 @@ test('a day shows the content, the mark and the harvest it is given, and says th
     parts({}, null, { decorate: (day) => ({ label: `Day ${day}`, badge: day === '2026-03-12' ? '✓' : undefined }) }),
   );
   assert.match(labelled('Day 2026-03-12').textContent, /✓/);
-  assert.equal(labelled('Day 2026-03-13').querySelector('i'), null);
+  assert.doesNotMatch(labelled('Day 2026-03-13').textContent, /✓/, 'the badge is on the decorated day only');
 });
 
 test('the legend under the grid is what the screen places there', async () => {
