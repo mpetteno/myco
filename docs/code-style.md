@@ -393,7 +393,9 @@ lists what breaks them.
    - Today is not server data, and has one owner too: a part that shows
      today reads `useToday()` (`shared/hooks/useToday.ts`), the app's one
      clock. It moves at midnight, on window focus and when the page is shown
-     again, and is the one other file that listens for focus.
+     again, and it looks once a minute, which catches a computer that slept
+     through midnight and woke without telling the page. It is the one other
+     file that listens for focus.
      [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
      `dayKey()` while it renders: the React Compiler may keep the answer, so
      the day would stay on yesterday. No check holds this yet: the
