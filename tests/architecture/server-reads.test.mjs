@@ -89,6 +89,14 @@ test('nothing listens for the window focus outside the named files', () => {
   );
 });
 
+test(
+  "only the query set-up and the app's one clock listen for the window focus",
+  { todo: 'red: three hooks still keep a clock of their own (Stage 6)' },
+  () => {
+    assert.deepEqual(focusListeners(), [querySetUp, 'src/shared/hooks/useToday.ts']);
+  },
+);
+
 test('the checks catch a component that imports a repository, an error table or a type, and a focus listener', () => {
   const files = {
     'src/features/notes/components/NotesFeed.tsx': "import { listNotes } from '@/features/notes/api/noteRepository';",
