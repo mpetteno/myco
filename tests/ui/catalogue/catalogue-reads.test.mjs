@@ -14,8 +14,15 @@ import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { fixture } from '../../support/ui/catalogue.mjs';
 
-const { administratorQuery, catalogueSaved, plantsQuery, referenceQuery, reloadCatalogue, translationsQuery } =
-  await loadModule('src/features/catalogue/api/queries.ts', 'catalogue-queries', { plugins: [standInPlugin()] });
+const {
+  administratorQuery,
+  catalogueSaved,
+  mulchQuery,
+  plantsQuery,
+  referenceQuery,
+  reloadCatalogue,
+  translationsQuery,
+} = await loadModule('src/features/catalogue/api/queries.ts', 'catalogue-queries', { plugins: [standInPlugin()] });
 
 const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'query-client');
 
@@ -65,3 +72,19 @@ test('the reference read takes the plant catalogue from its query, which is read
   assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
   assert.equal(client.getQueryData(referenceQuery.queryKey).plants, client.getQueryData(plantsQuery.queryKey));
 });
+
+test(
+  'a catalogue save asks for the plants once, also when the reads that use them came first',
+  { todo: 'red: the reference data and the mulch materials start a read of the plants (Stage 6)' },
+  async () => {
+    globalThis.__fixture = catalogueFixture(fixture());
+    client = createQueryClient({ retries: false });
+    // The planner's reference data and the bed editor's mulch materials, then the Crops list.
+    for (const query of [administratorQuery, referenceQuery, mulchQuery, plantsQuery])
+      stops.push(new QueryObserver(client, query).subscribe(() => {}));
+    await settle();
+    globalThis.__fixture.reads.length = 0;
+    await catalogueSaved(client);
+    assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
+  },
+);
