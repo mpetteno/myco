@@ -1,8 +1,8 @@
 /*
  * Where the browser reaches Supabase. A built app asks VITE_SUPABASE_URL. Under the dev server
- * it asks the page's own host, and the dev server passes Supabase's paths on to
- * VITE_SUPABASE_URL (vite.supabase.ts): a phone on the same network then signs in through the
- * computer that serves the page, where 127.0.0.1 would name the phone itself.
+ * it asks the page's own host, and the dev server passes Supabase's paths on to VITE_SUPABASE_URL
+ * (config/vite/supabase.ts): a phone on the same network then signs in through the computer that
+ * serves the page, where 127.0.0.1 would name the phone itself.
  * See docs/deployment.md, "Local development".
  */
 
