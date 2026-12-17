@@ -10,7 +10,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
 
-// The sign-up confirmation link leads back to the page the app was opened on.
+// The sign-up confirmation link leads back to the start of the app on this host.
 dom.reconfigure({ url: 'http://localhost:5173/' });
 
 const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port', {
@@ -126,6 +126,24 @@ test('sign-up passes the app address for the confirmation link', async () => {
   assert.deepEqual(fake.calls, [['signUp', 'gardener@example.test', 'Fixture-password!', 'http://localhost:5173/']]);
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
 });
+
+test(
+  'sign-up from the address of a draft still passes the app start, the one address the sign-in service allows',
+  { todo: 'red: sign-up sends the address it is on (Stage 5)' },
+  async (t) => {
+    window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
+    t.after(() => window.history.replaceState(null, '', '/'));
+    const fake = fakeAuth({ confirmation: true });
+    await render(fake);
+    await click('Create an account');
+    await type('auth-email', 'gardener@example.test');
+    await type('auth-password', 'Fixture-password!');
+    await type('auth-confirmation', 'Fixture-password!');
+    await submit();
+    assert.equal(fake.calls.at(-1)[3], 'http://localhost:5173/');
+    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a', 'the address is still there after signing in');
+  },
+);
 
 test('an account with a default password must choose a new one before the app opens', async () => {
   const fake = fakeAuth({ mustChangePassword: true });
