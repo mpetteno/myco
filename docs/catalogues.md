@@ -63,13 +63,16 @@ administrators call. Every table has Row Level Security: signed-in users read,
 and only the users listed in `catalogue_administrators` write. Each entry
 carries a version that the database increments on every change.
 
-The app reads each table with its own list of columns and checks each column
-as it reads it (`shared/supabase/rows.ts`): a row in a wrong shape fails the
-read with its column's name. Crops, families and varieties are read once, by
-the plant catalogue, under the app's names
+The plant catalogue, the reference data, the mulch materials and the seed
+mixtures read each table with its own list of columns and check each column as
+they read it (`shared/supabase/rows.ts`): a row in a wrong shape fails the read
+with its column's name. The products catalogue and the translations are not
+checked yet: their rows are cast to their types. Crops, families and varieties
+are read only by the plant catalogue, under the app's names
 (`features/catalogue/api/catalogueRepository.ts`). The reference tables keep
 their column names (`features/catalogue/reference/api/referenceRepository.ts`),
-and the reference data carries the plant catalogue it describes. The crop
+and the reference data carries the plant catalogue it describes: the copy the
+plants query held when the reference data was read. The crop
 editor and the shared reference editor, whose forms are keyed by column, take
 crops, families and varieties under their column names from
 `features/catalogue/utils/catalogueColumns.ts`.
@@ -228,12 +231,17 @@ Calendar profiles own administrative-region coverage and crop/cultivar activity
 entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
-apply. Missing entries mean unknown. Every reader finds a crop's entries and
-their months through one lookup, `cropCalendar` in
-`domain/catalogue/plantingCalendar.ts`. Calendar entries are saved only through
-the crop editor's `save_crop` RPC, which checks each entry's revision and
-replaces its windows in the same transaction. Direct window writes are denied
-even to catalogue administrators.
+apply. Missing entries mean unknown. The planting window, activity timing, the
+care references and the growing calendar's list of crops find a crop's entries
+and their months through one lookup, `cropCalendar` in
+`domain/catalogue/plantingCalendar.ts`. Two readers still look them up on their
+own: the crop editor's calendar rows (`calendarRows` in
+`features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
+entry item (`entryWindows` and `activeInMonth` in
+`features/catalogue/reference/utils/growingCalendar.ts`). Calendar entries are
+saved only through the crop editor's `save_crop` RPC, which checks each entry's
+revision and replaces its windows in the same transaction. Direct window writes
+are denied even to catalogue administrators.
 
 New gardens require a region from the dropdown, with an optional city name. The
 list contains those of the twelve supported central/northern Italian regions that a

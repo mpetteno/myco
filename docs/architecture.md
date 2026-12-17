@@ -277,7 +277,10 @@ without the person knowing.
   Crops opened after Families, asks the server nothing. A read that carries
   the flag takes it from the flag's query, and the mulch materials take
   their living choices, and the reference data its crops, families and
-  varieties, from the plants query, so none is asked for twice.
+  varieties, from the plants query, so a first read asks for none twice.
+  After a save with the plants on screen, a read that was first read before
+  the plants query existed asks for the plants a second time: it starts
+  their read, and the reload starts it again.
   The flag's read names nobody: the table's row rule shows a person only
   their own row. Every catalogue save, removal and import marks the whole
   catalogue out of date and waits, with its form still busy, until the parts
