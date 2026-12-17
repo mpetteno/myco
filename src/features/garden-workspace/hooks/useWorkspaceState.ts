@@ -12,7 +12,6 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { useCalendarToday } from '@/features/calendar/hooks/useHarvestCalendar';
 import type {
   ActivityReturn,
   NotesLocation,
@@ -25,6 +24,7 @@ import type {
   WorkspaceWork,
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { useLatest } from '@/shared/hooks/useLatest';
+import { useToday } from '@/shared/hooks/useToday';
 import type { GardenWorkspacePage, GardenWorkspaceView, Place } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { dayKey } from '@/shared/units/days';
@@ -123,8 +123,8 @@ export function useActualState(garden: SavedGarden): WorkspaceActual {
   };
 }
 
-/** The tasks, recorded events and seedbed events of the garden, and today's date while the workspace shows. */
-export function useWorkspaceWork(active: boolean): WorkspaceWork {
+/** The tasks, recorded events and seedbed events of the garden, and today's date. */
+export function useWorkspaceWork(): WorkspaceWork {
   const [tasks, setTasks] = useState<readonly PlannedTask[]>([]);
   const [events, setEvents] = useState<readonly WorkEvent[]>([]);
   const shownEvents = useLatest(events);
@@ -132,7 +132,7 @@ export function useWorkspaceWork(active: boolean): WorkspaceWork {
   const [seedbedError, setSeedbedError] = useState(false);
   const [workLoaded, setWorkLoaded] = useState(false);
   const [workFailure, setWorkFailure] = useState('');
-  const today = useCalendarToday(active);
+  const today = useToday();
   return {
     today,
     tasks,

@@ -33,19 +33,15 @@ test('the month grid marks today, and no other day', async (t) => {
   assert.equal(document.querySelector('button[aria-pressed="true"]').textContent, '4', 'the chosen day is another');
 });
 
-test(
-  'the month grid moves its today mark at midnight',
-  { todo: 'red: a day cell works out today once and keeps it (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2026, 2, 10, 23, 59, 30) });
-    await render(grid());
-    assert.deepEqual(marked(), ['10']);
+test('the month grid moves its today mark at midnight', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2026, 2, 10, 23, 59, 30) });
+  await render(grid());
+  assert.deepEqual(marked(), ['10']);
 
-    await act(async () => t.mock.timers.tick(30_000));
-    assert.deepEqual(marked(), ['11']);
+  await act(async () => t.mock.timers.tick(30_000));
+  assert.deepEqual(marked(), ['11']);
 
-    // Drawn again for another chosen day, the grid still marks the day it is.
-    await render(grid({ day: '2026-03-05' }));
-    assert.deepEqual(marked(), ['11']);
-  },
-);
+  // Drawn again for another chosen day, the grid still marks the day it is.
+  await render(grid({ day: '2026-03-05' }));
+  assert.deepEqual(marked(), ['11']);
+});

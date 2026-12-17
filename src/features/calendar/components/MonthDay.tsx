@@ -1,8 +1,9 @@
 import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
 import type { DayGrid } from '@/features/calendar/types/monthGrid';
 import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { dayKey, isoDay, parseDay } from '@/shared/units/days';
+import { isoDay, parseDay } from '@/shared/units/days';
 
 type Props = {
   date: Date;
@@ -21,6 +22,7 @@ const statusDots = [
 
 export function MonthDay({ date, index, items, grid }: Props) {
   const { t } = useI18n();
+  const today = useToday();
   const { month, day, days } = grid;
   const key = isoDay(date);
   const valid = !!parseDay(key);
@@ -38,7 +40,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
       disabled={grid.disabled || !valid || (!!days.minDay && key < days.minDay)}
       aria-label={label}
       aria-pressed={key === day}
-      aria-current={key === dayKey() ? 'date' : undefined}
+      aria-current={key === today ? 'date' : undefined}
       data-month-day={index}
       tabIndex={key === grid.focusDay ? 0 : -1}
       onFocus={() => grid.onFocus(key)}

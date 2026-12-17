@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import { useToday } from '@/features/planning/hooks/useToday';
 import type { PlanDraftProps } from '@/features/planning/types/planDraftTypes';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { errorText, toDataError } from '@/shared/errors/dataError';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

@@ -390,6 +390,14 @@ lists what breaks them.
    other file listens for window focus to reload. See
    [Loaded data](architecture.md#loaded-data).
    [`server-reads.test.mjs`, `queries.test.mjs`]
+   - Today is not server data, and has one owner too: a part that shows
+     today reads `useToday()` (`shared/hooks/useToday.ts`), the app's one
+     clock. It moves at midnight, on window focus and when the page is shown
+     again, and is the one other file that listens for focus. A part does
+     not call `dayKey()` while it renders: the React Compiler may keep the
+     answer, so the day would stay on yesterday. The workspace and Actual
+     state still do, until their rebuilds. A request works out the day when
+     it starts. [`today.test.mjs`, `server-reads.test.mjs`]
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of

@@ -18,8 +18,6 @@ const useToday = async () =>
 
 after(cleanupModules);
 
-const red = { todo: 'red: there is no shared clock (Stage 6)' };
-
 function Today({ read, name }) {
   return h('output', { 'data-reader': name }, read());
 }
@@ -28,7 +26,7 @@ const shown = (name = 'first') => document.querySelector(`[data-reader="${name}"
 
 const HOUR = 60 * 60 * 1000;
 
-test('today moves at midnight, and again the midnight after', red, async (t) => {
+test('today moves at midnight, and again the midnight after', async (t) => {
   const read = await useToday();
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2026, 2, 10, 23, 59, 30) });
   await render(h(Today, { read, name: 'first' }));
@@ -43,7 +41,7 @@ test('today moves at midnight, and again the midnight after', red, async (t) => 
   assert.equal(shown(), '2026-03-12', 'the clock waits for the next midnight too');
 });
 
-test('today moves when the window regains focus and when the page is shown again', red, async (t) => {
+test('today moves when the window regains focus and when the page is shown again', async (t) => {
   const read = await useToday();
   const evening = new Date(2026, 2, 10, 23, 30);
   // Only the date is replaced: a computer that slept through midnight ran no timer.
@@ -61,7 +59,7 @@ test('today moves when the window regains focus and when the page is shown again
   assert.equal(shown(), '2026-03-12');
 });
 
-test('a part drawn after midnight reads the new day at once', red, async (t) => {
+test('a part drawn after midnight reads the new day at once', async (t) => {
   const read = await useToday();
   const evening = new Date(2026, 2, 10, 23, 30);
   t.mock.timers.enable({ apis: ['Date'], now: evening });
@@ -74,7 +72,7 @@ test('a part drawn after midnight reads the new day at once', red, async (t) => 
   assert.equal(shown(), '2026-03-11');
 });
 
-test('the clock runs one timer for all its readers, and none when nothing reads it', red, async (t) => {
+test('the clock runs one timer for all its readers, and none when nothing reads it', async (t) => {
   const read = await useToday();
   const now = new Date(2026, 2, 10, 18, 0);
   t.mock.timers.enable({ apis: ['Date'], now });
@@ -103,17 +101,23 @@ test('the clock runs one timer for all its readers, and none when nothing reads 
     return unlisten.call(this, type, ...rest);
   };
   try {
+    // The page before a part reads the clock: the store of loaded data listens for focus too.
+    await render(h('div'));
+    const others = listeners;
+    assert.equal(waiting.size, 0);
+
     await render(h('div', null, h(Today, { read, name: 'first' }), h(Today, { read, name: 'second' })));
     assert.deepEqual([shown('first'), shown('second')], ['2026-03-10', '2026-03-10']);
     assert.deepEqual([...waiting.values()], [6 * HOUR], 'one timer, set to the next midnight');
-    assert.equal(listeners, 1);
+    assert.equal(listeners, others + 1);
 
     await render(h('div', null, h(Today, { read, name: 'second' })));
     assert.equal(waiting.size, 1, 'the clock runs while one part reads it');
+    assert.equal(listeners, others + 1);
 
-    await unmount();
+    await render(h('div'));
     assert.equal(waiting.size, 0, 'the timer is cleared with the last reader');
-    assert.equal(listeners, 0);
+    assert.equal(listeners, others);
   } finally {
     globalThis.setTimeout = nativeSet;
     globalThis.clearTimeout = nativeClear;

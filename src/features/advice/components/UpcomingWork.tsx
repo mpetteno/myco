@@ -12,10 +12,11 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
-import { dayKey, LAST_DAY } from '@/shared/units/days';
+import { LAST_DAY } from '@/shared/units/days';
 
 export function UpcomingWork({
   source,
@@ -39,7 +40,7 @@ export function UpcomingWork({
   const reference = usePlanningReferences();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; review?: ActivityReview }>();
-  const today = dayKey();
+  const today = useToday();
   const key =
     source &&
     JSON.stringify([

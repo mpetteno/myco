@@ -14,7 +14,8 @@ import type {
 } from '@/features/actual-state/types/gardenCalendar';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
-import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
@@ -46,7 +47,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const { visible, busy, refreshing, historyReady } = status;
   const scroll = useRef<HTMLDivElement>(null);
   const hasForm = !!form;
-  const today = useCalendarToday(visible);
+  const today = useToday();
   const day = inspection.date;
   const gardens = useMemo(() => [garden], [garden]);
   const harvestBedId = bedId ?? filters.filters.bed;
