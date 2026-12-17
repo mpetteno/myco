@@ -10,11 +10,12 @@ import type { FormEvent, RefObject } from 'react';
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
 import { toDataError } from '@/shared/errors/dataError';
+import { useToday } from '@/shared/hooks/useToday';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
-import { dayKey, parseDay } from '@/shared/units/days';
+import { parseDay } from '@/shared/units/days';
 
 /** What the note form tells the notes screen. */
 export type NoteFormEvents = {
@@ -71,7 +72,7 @@ export type NoteFormDraft = {
 export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, events }: NoteFormOptions): NoteFormDraft {
   // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
   'use no memo';
-  const today = dayKey();
+  const today = useToday();
   const [target, setTarget] = useState(initialTarget);
   const [date, setDate] = useState(note?.date ?? today);
   const [body, setBody] = useState(note?.body ?? '');

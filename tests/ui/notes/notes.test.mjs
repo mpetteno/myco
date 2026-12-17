@@ -341,6 +341,27 @@ test('on a computer, the browser warns before closing the page while a note is h
   assert.equal(warning.defaultPrevented, true);
 });
 
+test('a note left half written through midnight can be about the new day', async (t) => {
+  const evening = new Date(2026, 2, 10, 23, 30);
+  t.mock.timers.enable({ apis: ['Date'], now: evening });
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Frost on the beans');
+  assert.equal(field('Observation date').max, '2026-03-10');
+
+  t.mock.timers.setTime(evening.getTime() + 60 * 60 * 1000);
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  assert.equal(field('Observation date').max, '2026-03-11');
+  assert.equal(currentForm().querySelector('textarea').value, 'Frost on the beans');
+  await change(field('Observation date'), '2026-03-11');
+  await submit();
+  assert.deepEqual(
+    f().noteWrites.map((write) => write.note.date),
+    ['2026-03-11'],
+  );
+});
+
 test('Back to notes from a half-written note asks with the leave prompt, and Stay keeps the text', async () => {
   await open();
   await click('Notes');

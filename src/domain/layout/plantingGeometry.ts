@@ -10,12 +10,11 @@ import type { Translator } from '@/shared/i18n/i18n';
 
 import { rowAreas, AREA_PLAN_FORMAT } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
-import { patternComponentColors, plantingPlanColors } from './cropColors';
+import { cropColorKey, patternComponentColors, plantingPlanColors } from './cropColors';
 import type { CropColorMap } from './cropColors';
 import type { GardenDimensions } from './garden';
 import { previewAreaPlan } from './patternGeometry';
 import type { PatternPreview } from './patternGeometry';
-import { cropColorKey } from './plantingPlan';
 import type { PlantSnapshot, PlantPoint } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 

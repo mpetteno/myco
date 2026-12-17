@@ -75,7 +75,7 @@ test('a part reads the window it is drawn in, and stops listening when it goes',
   const first = fakeWindow(400);
   await render(h(Layout));
   assert.equal(shown(), 'phone, narrow');
-  assert.equal(first.listening, 2, 'one listener for each query');
+  assert.equal(first.listening, 2);
   await unmount();
   assert.equal(first.listening, 0);
 
@@ -87,6 +87,23 @@ test('a part reads the window it is drawn in, and stops listening when it goes',
   assert.equal(shown(), 'not a phone, wide');
   await act(async () => second.resize(300));
   assert.equal(shown(), 'phone, narrow');
+});
+
+test('the parts that ask one query share one listener', async () => {
+  const page = fakeWindow(1280);
+  await render(h('div', null, h(Layout), h(Layout), h(Layout)));
+  assert.equal(page.listening, 2, 'three parts, two queries, two listeners');
+
+  await act(async () => page.resize(500));
+  assert.deepEqual(
+    [...document.querySelectorAll('output')].map((part) => part.textContent),
+    ['phone, narrow', 'phone, narrow', 'phone, narrow'],
+  );
+
+  await render(h('div', null, h(Layout)));
+  assert.equal(page.listening, 2, 'the listeners stay while one part asks');
+  await unmount();
+  assert.equal(page.listening, 0);
 });
 
 test('where the browser has no media queries, the window is neither a phone nor wide', async () => {

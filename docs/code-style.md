@@ -393,13 +393,15 @@ lists what breaks them.
    - Today is not server data, and has one owner too: a part that shows
      today reads `useToday()` (`shared/hooks/useToday.ts`), the app's one
      clock. It moves at midnight, on window focus and when the page is shown
-     again, and is the one other file that listens for focus.
+     again, and it looks once a minute, which catches a computer that slept
+     through midnight and woke without telling the page. It is the one other
+     file that listens for focus.
      [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
      `dayKey()` while it renders: the React Compiler may keep the answer, so
      the day would stay on yesterday. No check holds this yet: the
-     workspace, Actual state, the note form and the seedbed's adjustment
-     form still do, and are listed in the follow-ups. A request, or the
-     handler of a press, works out the day when it runs.
+     workspace and Actual state still do, until their rebuilds, and are
+     listed in the follow-ups. A request, or the handler of a press, works
+     out the day when it runs.
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of
@@ -473,8 +475,8 @@ Beside these:
   own "am I visible" prop.
 - The width of the window is asked with `usePhoneLayout()` or
   `useWideLayout()`. Both read `useMediaQuery` (`shared/hooks`), which keeps
-  no state of its own: every reader asks the browser for the answer, so all
-  of them change in the same render. [`media-query.test.mjs`]
+  no answer of its own and one listener for each query, however many parts
+  ask it, so all of them change in the same render. [`media-query.test.mjs`]
 
 ## Values
 
