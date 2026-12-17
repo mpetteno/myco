@@ -239,8 +239,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     `MonthDays` and the legend inside. An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
-    imports, `Omit`, `Pick`, `Readonly`, `Partial`, `Required` and
-    `ComponentProps<typeof X>`. It counts a component in `memo(…)` or
+    imports, parts joined with `&` and alternatives written with `|` (a name
+    in two parts or two branches is one prop), `Omit`, `Pick`, `Readonly`,
+    `Partial`, `Required` and `ComponentProps<typeof X>`. It counts a component in `memo(…)` or
     `forwardRef(…)`, and one typed `FC<Props>` on its variable. A props type
     it cannot follow is reported: write the props as a type of the app.
 - No component, and no function that returns markup, is defined inside a
