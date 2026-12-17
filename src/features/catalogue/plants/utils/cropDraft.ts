@@ -109,7 +109,8 @@ function matches({ cropId, cultivarId, crop }: DraftScope, target: CompanionTarg
 }
 
 function careRow(scope: DraftScope): EditorRow {
-  const care = scope.data.plant_guidance.find((row) => owns(scope, row));
+  // The form names each field by its column.
+  const care: ReferenceRow | undefined = scope.data.plant_guidance.find((row) => owns(scope, row));
   return draftRow({
     table: 'plant_guidance',
     key: 'care',
@@ -198,7 +199,7 @@ function calendarRows(scope: DraftScope): EditorRow[] {
         table: 'plant_calendar_entries',
         key: `calendar-${entry.id}`,
         values: Object.fromEntries(
-          ['calendar_profile_id', 'activity', 'planting_method', 'notes'].map((key) => [key, entry[key]]),
+          (['calendar_profile_id', 'activity', 'planting_method', 'notes'] as const).map((key) => [key, entry[key]]),
         ),
         original: owns(scope, entry) ? entry : undefined,
         source: owns(scope, entry) ? undefined : entry,

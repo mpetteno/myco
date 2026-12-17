@@ -94,7 +94,7 @@ export function CropField({ spec, values, onChange, prefix, inherited, editor }:
     spec.key === 'watering_notes' && cultivarId && !original && care.original?.watering_notes == null
       ? baseCare
       : undefined;
-  const languageRow = inheritedWatering ?? sourceRow;
+  const languageRow: ReferenceRow | undefined = inheritedWatering ?? sourceRow;
   const editsOriginal = admin && !!ownRow && !inheritedWatering;
   const language = {
     entity: entity ?? '',

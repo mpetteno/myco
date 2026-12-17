@@ -14,12 +14,15 @@ test('the reference read answers its rows and leaves the administrator flag to i
   assert.ok(!requests.some((r) => r.url.pathname.endsWith('catalogue_administrators')));
 });
 
+// A calendar window as the database sends it.
+const windowRow = (id) => ({ id, version: 1, calendar_entry_id: 'entry', start_month: 3, end_month: 4 });
+
 test('reference guidance loads all pages with a stable order', async () => {
   const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('calendar_windows')
       ? url.searchParams.get('offset') === '0'
-        ? Array.from({ length: 200 }, (_, i) => ({ id: `window-${i}` }))
-        : [{ id: 'last-window' }]
+        ? Array.from({ length: 200 }, (_, i) => windowRow(`window-${i}`))
+        : [windowRow('last-window')]
       : [],
   }));
   const result = await repo.loadReferenceData();
@@ -31,7 +34,7 @@ test('reference guidance loads all pages with a stable order', async () => {
 });
 
 test('entry edits condition on revision and explain refusals', async () => {
-  const { requests } = fakeSupabase(() => ({ data: { id: 'saved' } }));
+  const { requests } = fakeSupabase(() => ({ data: { id: 'saved', version: 4 } }));
   await repo.saveReference('plant_cultivars', { name: 'Crimson Sweet' }, { id: 'cultivar', version: 3 });
   assert.equal(requests[0].method, 'PATCH');
   assert.equal(requests[0].url.searchParams.get('version'), 'eq.3');
@@ -109,24 +112,43 @@ test('the reference read asks for no crops, families or varieties: the plant cat
   assert.ok(tables.has('plant_guidance') && tables.has('calendar_windows'));
 });
 
-test(
-  'a reference row in a wrong shape fails with its column’s name',
-  { todo: 'red: the reference catalogue reads its rows through the checked readers (Stage 6)' },
-  async () => {
-    const rows = {
-      calendar_windows: [{ id: 'w', version: 1, calendar_entry_id: 'e', start_month: 'March', end_month: 4 }],
-      plant_guidance: [{ id: 'g', version: 1, crop_id: 'crop', cultivar_id: null, organic_feed_level: 'lots' }],
-    };
-    for (const [table, column] of [
-      ['calendar_windows', 'start_month'],
-      ['plant_guidance', 'organic_feed_level'],
-    ]) {
-      fakeSupabase(({ url }) => ({ data: url.pathname.endsWith(table) ? rows[table] : [] }));
-      await assert.rejects(
-        repo.loadReferenceData(),
-        (error) => error.name === 'DataError' && error.message.includes(column),
-        table,
-      );
-    }
-  },
-);
+test('a reference row in a wrong shape fails with its column’s name', async () => {
+  const care = Object.fromEntries(
+    [
+      'sun_requirement',
+      'tolerates_shade',
+      'rotation_years',
+      'feed_in_planting_hole',
+      'monthly_feed',
+      'reduce_water_before_harvest',
+      'stop_water_before_harvest',
+      'watering_notes',
+      'seedbed_transplant_min_days',
+      'seedbed_transplant_max_days',
+      'seedbed_survival_percent',
+      'preparation_category_id',
+    ].map((column) => [column, null]),
+  );
+  const rows = {
+    calendar_windows: [{ ...windowRow('w'), start_month: 'March' }],
+    plant_guidance: [{ id: 'g', version: 1, crop_id: 'crop', cultivar_id: null, ...care, organic_feed_level: 'lots' }],
+  };
+  for (const [table, column] of [
+    ['calendar_windows', 'start_month'],
+    ['plant_guidance', 'organic_feed_level'],
+  ]) {
+    fakeSupabase(({ url }) => ({ data: url.pathname.endsWith(table) ? rows[table] : [] }));
+    await assert.rejects(
+      repo.loadReferenceData(),
+      (error) => error.name === 'DataError' && error.message.includes(column),
+      table,
+    );
+    // The same row with a value its column accepts is read.
+    fakeSupabase(({ url }) => ({
+      data: url.pathname.endsWith(table)
+        ? [{ ...rows[table][0], [column]: table === 'calendar_windows' ? 3 : 'low' }]
+        : [],
+    }));
+    assert.equal((await repo.loadReferenceData())[table].length, 1, table);
+  }
+});

@@ -18,6 +18,7 @@ import {
   type FeedLevel,
   feedLevels,
   mulchCategoryCodes,
+  type MulchCategoryCode,
   type PlantingMethod,
   plantingMethods,
   type RotationRelationship,
@@ -27,7 +28,7 @@ import {
   supportedCountries,
 } from './referenceOptions';
 
-export const referenceTables = [
+const referenceTables = [
   'plant_cultivars',
   'plant_guidance',
   'plant_depths',
@@ -40,11 +41,16 @@ export const referenceTables = [
 
 export type ReferenceTable = (typeof referenceTables)[number];
 
+/** A row of any reference table, as the generic editors and the translations handle it. */
 export type ReferenceRow = { readonly id: string; readonly version: number; readonly [key: string]: unknown };
 
+// Every reference row has these; type aliases, not interfaces, so each row is still a ReferenceRow.
+type Revision = { readonly id: string; readonly version: number };
+
+/** Whose a guidance row is: a crop's, or one of its varieties' when `cultivar_id` is set. */
 export type GuidanceOwner = { readonly crop_id: string; readonly cultivar_id: string | null };
 
-export type CareGuidance = ReferenceRow &
+export type CareGuidance = Revision &
   GuidanceOwner & {
     readonly sun_requirement: SunRequirement | null;
     readonly tolerates_shade: boolean | null;
@@ -55,23 +61,25 @@ export type CareGuidance = ReferenceRow &
     readonly reduce_water_before_harvest: boolean | null;
     readonly stop_water_before_harvest: boolean | null;
     readonly watering_notes: string | null;
-    readonly seedbed_transplant_min_days?: number | null;
-    readonly seedbed_transplant_max_days?: number | null;
-    readonly seedbed_survival_percent?: number | null;
+    readonly seedbed_transplant_min_days: number | null;
+    readonly seedbed_transplant_max_days: number | null;
+    readonly seedbed_survival_percent: number | null;
+    /** The product category a bed preparation uses for this crop, in place of the one its kind names. */
+    readonly preparation_category_id: string | null;
   };
 
-export type PlantDepth = ReferenceRow &
+export type PlantDepth = Revision &
   GuidanceOwner & { readonly planting_method: PlantingMethod; readonly depth_cm: number; readonly notes: string };
 
-export type CalendarProfile = ReferenceRow & { readonly name: string; readonly code: string; readonly notes: string };
+export type CalendarProfile = Revision & { readonly name: string; readonly code: string; readonly notes: string };
 
-export type CalendarCoverage = ReferenceRow & {
+export type CalendarCoverage = Revision & {
   readonly calendar_profile_id: string;
   readonly country_code: string;
   readonly region_code: string;
 };
 
-export type PlantCalendarEntry = ReferenceRow &
+export type PlantCalendarEntry = Revision &
   GuidanceOwner & {
     readonly calendar_profile_id: string;
     readonly activity: CalendarActivity;
@@ -79,20 +87,27 @@ export type PlantCalendarEntry = ReferenceRow &
     readonly notes: string;
   };
 
-export type CalendarWindow = ReferenceRow & {
+export type CalendarWindow = Revision & {
   readonly calendar_entry_id: string;
   readonly start_month: number;
   readonly end_month: number;
 };
 
-export type RotationRule = ReferenceRow & {
+export type RotationRule = Revision & {
   readonly current_family_id: string | null;
   readonly current_crop_id: string | null;
+  readonly current_cultivar_id: string | null;
   readonly previous_family_id: string | null;
   readonly previous_crop_id: string | null;
-  readonly current_cultivar_id?: string | null;
-  readonly previous_cultivar_id?: string | null;
+  readonly previous_cultivar_id: string | null;
   readonly relationship: RotationRelationship;
+  readonly notes: string;
+};
+
+/** A mulch category as the shared editor edits it; the mulch catalogue reads its own (mulchCatalogue.ts). */
+export type MulchCategoryRow = Revision & {
+  readonly code: MulchCategoryCode;
+  readonly name: string;
   readonly notes: string;
 };
 
@@ -109,7 +124,7 @@ export type ReferenceData = {
   readonly calendar_coverage: readonly CalendarCoverage[];
   readonly plant_calendar_entries: readonly PlantCalendarEntry[];
   readonly rotation_rules: readonly RotationRule[];
-  readonly mulch_categories: readonly ReferenceRow[];
+  readonly mulch_categories: readonly MulchCategoryRow[];
   readonly calendar_windows: readonly CalendarWindow[];
   readonly isAdmin: boolean;
 };
