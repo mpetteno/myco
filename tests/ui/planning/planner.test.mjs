@@ -962,6 +962,9 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
   const cutCalendar = () => activityRow('Cut green manure');
   await act(async () => planCalendar(cutCalendar()).querySelector('[aria-label="Previous work month"]').click());
   assert.equal(planDay(cutCalendar(), '2026-03-31').disabled, true);
+  // Today comes before the sowing, so the cut's calendar cannot offer it; the sowing's can.
+  assert.equal(rowButton(planCalendar(cutCalendar()), 'Today'), undefined);
+  assert.ok(rowButton(planCalendar(activityRow('Sow green manure')), 'Today'));
   await choosePlanDate(cutCalendar(), '2026-05-17');
   await change(field('Next crop date'), '2026-05-16');
   assert.match(cutCalendar().textContent, /The next crop is planned before the green manure cut/);

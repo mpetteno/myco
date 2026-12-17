@@ -10,6 +10,7 @@ import {
   change,
   click,
   day,
+  draft,
   editDraft,
   emulatePhone,
   f,
@@ -373,6 +374,22 @@ test('a past layout displays only the fill readings through the viewed day', asy
   );
   assert.equal(document.getElementById('composter-fill-level'), null);
   assert.equal(button('Edit composter'), undefined);
+});
+
+test('on a phone, a composter read in a draft stays a panel beside the map', async () => {
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  const restore = emulatePhone();
+  try {
+    await open({ drafts: [draft('draft-a', 'Spring', { ...garden, composters: [bin] })] });
+    await click('Garden actions');
+    await click('Drafts');
+    await click('Go to draft');
+    await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+    const panel = visible('aside').find((item) => item.getAttribute('aria-label') === bin.name);
+    assert.equal(panel.closest('dialog'), null);
+  } finally {
+    restore();
+  }
 });
 
 test('dragging a composter while a bed summary is open keeps Undo working', async () => {
