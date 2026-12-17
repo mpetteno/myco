@@ -35,6 +35,26 @@ test('only repositories and src/shared/supabase import Supabase', () => {
   assert.deepEqual(violations(), [], 'Move these calls into a *Repository.ts file and use Myco types elsewhere.');
 });
 
+test(
+  'the check catches the database helpers outside the boundary, and leaves the error codes alone',
+  { todo: 'red: the boundary lets the database helpers through (Stage 5)' },
+  () => {
+    const files = {
+      'src/features/x/hooks/useName.ts': "import { call } from '@/shared/supabase/database';",
+      'src/features/x/utils/list.ts': "import { readAll } from '@/shared/supabase/paging';",
+      'src/features/x/api/xRepository.ts': "import { call, saveRow } from '@/shared/supabase/database';",
+      'src/features/x/api/xErrors.ts': "import { errorCodes } from '@/shared/supabase/errorCodes';",
+    };
+    assert.deepEqual(
+      violations(Object.keys(files), (path) => files[path]),
+      [
+        'src/features/x/hooks/useName.ts imports @/shared/supabase/database',
+        'src/features/x/utils/list.ts imports @/shared/supabase/paging',
+      ],
+    );
+  },
+);
+
 test('the check catches static, type-only and dynamic imports outside the boundary', () => {
   const files = {
     'src/features/x/Panel.tsx': "import type { User } from '@supabase/supabase-js';",

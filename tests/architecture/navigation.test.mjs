@@ -50,3 +50,22 @@ test('the check catches the browser history and location, and leaves the app own
     ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/e.ts'],
   );
 });
+
+test(
+  "the check catches the document's location and address, and the host of a bare location",
+  { todo: 'red: the location of the document passes unseen (Stage 5)' },
+  () => {
+    const files = {
+      'src/a.ts': "if (document.location.pathname.startsWith('/g/')) show();",
+      'src/b.ts': "document.location.assign('/catalogue');",
+      'src/c.ts': 'const address = document.URL;',
+      'src/d.ts': 'const local = location.hostname === "localhost";',
+      // A garden document's place is the app's own.
+      'src/e.ts': 'const region = garden.location.hostname; if (!valid(document.location)) refuse();',
+    };
+    assert.deepEqual(
+      addressUses(Object.keys(files), (path) => files[path]),
+      ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts'],
+    );
+  },
+);

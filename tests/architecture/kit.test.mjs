@@ -307,3 +307,32 @@ test('the checks find each thing done by hand, and leave the kit and its users a
     },
   );
 });
+
+test(
+  'the checks find a status or alert on any element, and a guard set back in a promise',
+  { todo: 'red: only a paragraph and a try statement are seen (Stage 5)' },
+  () => {
+    const files = {
+      'src/features/notes/components/NoteFeedback.tsx': [
+        'export function NoteFeedback() {',
+        '  return (',
+        '    <>',
+        '      <div role="alert">{error}</div>',
+        '      <span role="status">{message}</span>',
+        '    </>',
+        '  );',
+        '}',
+      ].join('\n'),
+      'src/features/notes/hooks/useNoteDelete.ts': [
+        'export function remove(): Promise<void> {',
+        '  setPending(true);',
+        '  return send().finally(() => setPending(false));',
+        '}',
+      ].join('\n'),
+      'src/features/notes/hooks/useNoteRead.ts': 'export const read = () => load().finally(() => image.close());',
+    };
+    const { rawStatusLines: lines, handGuards: guards } = handMade(Object.keys(files), (path) => files[path]);
+    assert.deepEqual(lines, ['src/features/notes/components/NoteFeedback.tsx']);
+    assert.deepEqual(guards, ['src/features/notes/hooks/useNoteDelete.ts']);
+  },
+);

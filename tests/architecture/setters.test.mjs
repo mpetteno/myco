@@ -259,3 +259,48 @@ test('the checks catch a setter in a type, behind an alias, in a parameter, and 
     ],
   );
 });
+
+test(
+  "the checks catch React's qualified setter, a function of its shape, one in a function type, and a setter handed out through a variable or a private hook",
+  { todo: 'red: these spellings pass unseen (Stage 5)' },
+  () => {
+    const files = {
+      'src/features/x/types/wide.ts': [
+        "import type { Dispatch, SetStateAction } from 'react';",
+        'export type Wide = {',
+        '  setOpen: React.Dispatch<React.SetStateAction<boolean>>;',
+        '  setTitle: (title: SetStateAction<string>) => void;',
+        '  onReady: (setOpen: Dispatch<SetStateAction<boolean>>) => void;',
+        // It records a step to undo and says whether it did: an action, not the setter.
+        '  setPlan: (update: SetStateAction<Plan>) => boolean;',
+        '};',
+      ].join('\n'),
+    };
+    assert.deepEqual(
+      rawSetterTypes(Object.keys(files), (path) => files[path]),
+      { 'src/features/x/types/wide.ts': 3 },
+    );
+
+    const hooks = {
+      'src/features/x/hooks/usePanel.ts': [
+        "import { useState } from 'react';",
+        'export function usePanel() {',
+        '  const [open, setOpen] = useState(false);',
+        '  const panel = { open, setOpen };',
+        '  return panel;',
+        '}',
+        'function usePrivate() {',
+        '  const [title, setTitle] = useState("");',
+        '  return { title, setTitle };',
+        '}',
+        'export function useOuter() {',
+        '  return usePrivate();',
+        '}',
+      ].join('\n'),
+    };
+    assert.deepEqual(
+      settersHandedOut(Object.keys(hooks), (path) => hooks[path]),
+      ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
+    );
+  },
+);

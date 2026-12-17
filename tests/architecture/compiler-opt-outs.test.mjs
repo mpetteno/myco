@@ -89,6 +89,28 @@ test('only the listed functions are left out of the React Compiler, each with it
   );
 });
 
+test(
+  'the check finds an opt-out with a comment after it, whose reason belongs on the line above',
+  { todo: 'red: an opt-out with a comment after it is not counted (Stage 5)' },
+  () => {
+    const files = {
+      'src/features/notes/hooks/useNoteDelete.ts': [
+        'export function useNoteDelete(): Save {',
+        "  'use no memo'; // The React Compiler cannot compile this: a `try` with `finally`.",
+        "  'use no memo' /* later */",
+        '}',
+      ].join('\n'),
+    };
+    assert.deepEqual(
+      compilerOptOuts(Object.keys(files), (path) => files[path]),
+      {
+        files: ['src/features/notes/hooks/useNoteDelete.ts', 'src/features/notes/hooks/useNoteDelete.ts'],
+        unexplained: ['src/features/notes/hooks/useNoteDelete.ts:2', 'src/features/notes/hooks/useNoteDelete.ts:3'],
+      },
+    );
+  },
+);
+
 test('the check finds an opt-out line, and one that gives no reason', () => {
   const files = {
     'src/features/notes/hooks/useNoteSave.ts': [

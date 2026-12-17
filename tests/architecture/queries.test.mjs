@@ -85,6 +85,44 @@ test('only the query set-up says how long data is trusted, when it is read again
   assert.deepEqual(policyOutsideSetUp(), []);
 });
 
+test(
+  'the checks catch a policy on a query written as a plain object, and a key handed to marks or to the store',
+  { todo: 'red: a plain query object and a handed key pass unseen (Stage 5)' },
+  () => {
+    const files = {
+      // A query as the app writes them, in a file that does not import the library.
+      'src/features/notes/api/queries.ts': [
+        "export const notesKey = (gardenId: string) => ['garden', gardenId, 'notes'] as const;",
+        'export const notesQuery = (id: string) => ({ queryKey: notesKey(id), queryFn: loadNotes, retry: 5 });',
+      ].join('\n'),
+      'src/features/notes/hooks/useNotes.ts': [
+        'export function useNotes(id: string) {',
+        '  const options = { ...notesQuery(id), gcTime: 0 };',
+        '  const loose = { refetchOnMount: false };',
+        "  const save = useSave({ save, marks: () => [notesKey(id), ['garden', id, 'record'], plantsKey] });",
+        '  client.getQueryData(otherKey);',
+        "  client.setQueryData(['garden', id, 'notes'], []);",
+        // What the hook hands out is not a query: its `retry` is a button's.
+        '  return { retry: () => void refetch(), options, loose, save };',
+        '}',
+      ].join('\n'),
+    };
+    const read = (path) => files[path];
+    const paths = Object.keys(files).sort();
+    assert.deepEqual(policyOutsideSetUp(paths, read), [
+      'src/features/notes/api/queries.ts: retry',
+      'src/features/notes/hooks/useNotes.ts: gcTime',
+      'src/features/notes/hooks/useNotes.ts: refetchOnMount',
+    ]);
+    assert.deepEqual(strayKeys(paths, read), [
+      'src/features/notes/hooks/useNotes.ts: a key is written outside an api/queries.ts',
+      'src/features/notes/hooks/useNotes.ts: a key is written outside an api/queries.ts',
+      'src/features/notes/hooks/useNotes.ts: otherKey is not a key an api/queries.ts declares',
+      'src/features/notes/hooks/useNotes.ts: plantsKey is not a key an api/queries.ts declares',
+    ]);
+  },
+);
+
 test('every query key starts with garden or catalogue and comes from an api/queries.ts', () => {
   assert.deepEqual(strayKeys(), []);
 });
