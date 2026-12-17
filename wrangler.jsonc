@@ -9,5 +9,8 @@
   "compatibility_date": "2026-12-08",
   "assets": {
     "directory": "./dist",
+    // The app has addresses of its own (/g/<garden>, /catalogue): a path that is not a file
+    // gets the app, which reads the address. See docs/architecture.md, "Addresses".
+    "not_found_handling": "single-page-application",
   },
 }

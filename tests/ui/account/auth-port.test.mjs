@@ -127,23 +127,19 @@ test('sign-up passes the app address for the confirmation link', async () => {
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
 });
 
-test(
-  'sign-up from the address of a draft still passes the app start, the one address the sign-in service allows',
-  { todo: 'red: sign-up sends the address it is on (Stage 5)' },
-  async (t) => {
-    window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
-    t.after(() => window.history.replaceState(null, '', '/'));
-    const fake = fakeAuth({ confirmation: true });
-    await render(fake);
-    await click('Create an account');
-    await type('auth-email', 'gardener@example.test');
-    await type('auth-password', 'Fixture-password!');
-    await type('auth-confirmation', 'Fixture-password!');
-    await submit();
-    assert.equal(fake.calls.at(-1)[3], 'http://localhost:5173/');
-    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a', 'the address is still there after signing in');
-  },
-);
+test('sign-up from the address of a draft still passes the app start, the one address the sign-in service allows', async (t) => {
+  window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
+  t.after(() => window.history.replaceState(null, '', '/'));
+  const fake = fakeAuth({ confirmation: true });
+  await render(fake);
+  await click('Create an account');
+  await type('auth-email', 'gardener@example.test');
+  await type('auth-password', 'Fixture-password!');
+  await type('auth-confirmation', 'Fixture-password!');
+  await submit();
+  assert.equal(fake.calls.at(-1)[3], 'http://localhost:5173/');
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a', 'the address is still there after signing in');
+});
 
 test('an account with a default password must choose a new one before the app opens', async () => {
   const fake = fakeAuth({ mustChangePassword: true });

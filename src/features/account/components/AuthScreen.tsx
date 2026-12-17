@@ -6,6 +6,7 @@ import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { appStart } from '@/shared/navigation/addressStore';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -39,8 +40,7 @@ export function AuthScreen() {
         await auth.signIn(email.trim(), password);
         return false;
       }
-      const address = new URL(window.location.pathname, window.location.origin).href;
-      return (await auth.signUp(email.trim(), password, address)).needsConfirmation;
+      return (await auth.signUp(email.trim(), password, appStart())).needsConfirmation;
     },
   });
   const { pending } = access;

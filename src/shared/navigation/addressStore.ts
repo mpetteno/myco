@@ -73,6 +73,14 @@ export function createAddressStore(): AddressStore {
   };
 }
 
+/**
+ * The address of the app's start on this host, for a link that leads back to the app, as the
+ * one in a sign-up email does. The sign-in service allows that address and no deeper one.
+ */
+export function appStart(): string {
+  return new URL('/', window.location.origin).href;
+}
+
 // The number the store gave an entry, read from the entry's state.
 function entryIndex(state: unknown): number | undefined {
   if (typeof state !== 'object' || state === null || !('mycoIndex' in state)) return undefined;

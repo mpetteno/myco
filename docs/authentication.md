@@ -68,8 +68,10 @@ are configured in Supabase Authentication's URL Configuration:
 2. Add any deliberately used phone or LAN URLs to the dev project.
 3. Set the production Site URL in `myco-prod`.
 
-Sign-up requests use the current app origin and pathname as the email-confirmation
-redirect. Supabase must allow that redirect. Configure email delivery before
+Sign-up requests use the start of the app on the current origin (`/`) as the
+email-confirmation redirect, whatever address the person is on. Supabase must
+allow that redirect. The path `/password` is kept for the link of a password
+email: the app shows nothing there yet, and never writes that address. Configure email delivery before
 opening registration to other users: Supabase's default SMTP service only sends
 to project team addresses. A custom SMTP provider is needed for other recipients
 when confirmation emails are enabled.

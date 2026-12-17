@@ -442,6 +442,10 @@ The deploy job builds the frontend with the `prod` Environment's `VITE_`
 variables, which Vite embeds in the app, and uploads `dist/` with Wrangler.
 [`wrangler.jsonc`](../wrangler.jsonc) describes the existing Worker: its name,
 compatibility date, static assets directory and, if used, its custom domain.
+The app has addresses of its own, such as `/g/<garden>/drafts` (see
+[Addresses](architecture.md#addresses)), so the Worker answers every path
+that is not a file with the app: `not_found_handling` is
+`single-page-application`. Without it a reload on such an address is a 404.
 Keep it matching the Worker in the dashboard, so a deploy updates it instead of
 renaming it or changing its domain. Check it without uploading:
 

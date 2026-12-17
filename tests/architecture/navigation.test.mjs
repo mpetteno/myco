@@ -32,10 +32,7 @@ export function addressUses(files = sourceFiles(), read = readSource) {
 const navigationModule = ['src/shared/navigation/addressStore.ts'];
 
 // Files that still read or write the address themselves. The navigation module takes both over.
-const outsideTheModule = [
-  'src/features/account/components/AuthScreen.tsx',
-  'src/features/notes/hooks/useNoteBrowserBack.ts',
-];
+const outsideTheModule = ['src/features/notes/hooks/useNoteBrowserBack.ts'];
 
 test('only the navigation module touches the browser history and location', () => {
   assert.deepEqual(
