@@ -107,14 +107,29 @@ export function setRoot(value) {
 /** The element React renders into. */
 export const container = () => document.getElementById('root');
 
+// The clock's own timer, taken before a test can replace the timers with its mock.
+const waitFor = globalThis.setTimeout;
+const stopWaiting = globalThis.clearTimeout;
+
 /**
  * Runs `move`, which sends the browser Back or Forward, and waits until it has arrived: the
  * page hears of it a task later. For the browser's own buttons call it with nothing else,
- * `travel(() => window.history.back())`; for a Back on the screen, with the click.
+ * `travel(() => window.history.back())`; for a Back on the screen, with the click. A move the
+ * app holds for the leave prompt is undone by a second one: wait for that with `travel()`.
  */
-export async function travel(move) {
+export async function travel(move = () => {}) {
   await act(async () => {
-    const arrived = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+    const arrived = new Promise((resolve, reject) => {
+      const late = waitFor(() => reject(new Error('The browser went neither Back nor Forward')), 1000);
+      window.addEventListener(
+        'popstate',
+        () => {
+          stopWaiting(late);
+          resolve();
+        },
+        { once: true },
+      );
+    });
     move();
     await arrived;
   });

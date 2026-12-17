@@ -98,6 +98,65 @@ test('an entry the store added knows the place it was reached from, and keeps it
   assert.deepEqual(store.getPrevious(), garden);
 });
 
+test(
+  'a leave check that holds a Back puts the entry back and tells nobody, and the move is made later',
+  { todo: 'red: Back asks before it leaves a form with changes (Stage 5)' },
+  async (t) => {
+    const { store, heard, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    store.navigate(catalogue);
+    let held;
+    const remove = store.guardLeave((go) => {
+      held = go;
+      return false;
+    });
+    // The move there and the store's return each reach the page a task later.
+    await moved(() => window.history.back());
+    await moved(() => {});
+    assert.equal(window.location.pathname, '/catalogue', 'the person is where they were');
+    assert.deepEqual(store.getSnapshot(), catalogue);
+    assert.deepEqual(store.getPrevious(), garden);
+    assert.equal(heard.count, 2, 'nobody heard of the held move');
+
+    await moved(() => held());
+    assert.equal(window.location.pathname, '/g/garden-a');
+    assert.deepEqual(store.getSnapshot(), garden);
+    assert.equal(heard.count, 3);
+
+    remove();
+    await moved(() => window.history.forward());
+    assert.equal(window.location.pathname, '/catalogue', 'without the check a move is followed');
+  },
+);
+
+test(
+  "a check that lets the move happen holds nothing, and the store's own Back is not asked",
+  { todo: 'red: Back asks before it leaves a form with changes (Stage 5)' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    store.navigate(catalogue);
+    let asked = 0;
+    let allow = true;
+    t.after(
+      store.guardLeave(() => {
+        asked++;
+        return allow;
+      }),
+    );
+    await moved(() => window.history.back());
+    assert.equal(window.location.pathname, '/g/garden-a');
+    assert.equal(asked, 1);
+
+    allow = false;
+    await moved(() => store.back());
+    assert.equal(window.location.pathname, '/', 'the caller of back() has asked already');
+    assert.equal(asked, 1);
+  },
+);
+
 test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
   window.history.replaceState(null, '', '/g/garden-a#access_token=abc');
   const { store, stop } = await listening();
