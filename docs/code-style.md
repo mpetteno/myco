@@ -44,6 +44,10 @@ with `lint-baseline.json`:
 - a count below it fails too, until `npm run lint:baseline` records the lower
   number, so a clean-up cannot be undone unnoticed.
 
+Five rules are counted today: `react-budgets/max-props`,
+`react-budgets/no-object-literal-props`, `react-budgets/max-function-lines`,
+`typescript/no-unsafe-type-assertion` and `typescript/no-non-null-assertion`.
+
 When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
 set to `"warn"` is recorded with
 `npm run lint:baseline -- --add-rule="<rule>"`, and a test holds the file to
@@ -300,8 +304,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `date-field.test.mjs`]
 - A form that can lose what was typed registers its changes with
   `useFormLeave` (`shared/navigation/workspaceNavigationContext.ts`) and
-  puts the ref it returns on its `<form>`. Leaving the screen then asks to
-  save, discard or stay, and so does the `Sheet` the form is drawn in when
+  puts the ref it returns on its `<form>`. Leaving the screen, by a control
+  of the app or the browser's Back, then asks to save, discard or stay, and
+  so does the `Sheet` the form is drawn in when
   it is closed by Escape, a press outside, its X or the phone's back arrow.
   A sheet asks only about the forms inside it, and closes at once when none
   has changes. A form's own Cancel button closes without asking: the person
