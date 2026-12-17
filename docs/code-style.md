@@ -324,8 +324,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A select that offers a list of the app's values takes the list as `values`
   and its handler as `onChoose`: the handler gets a value of the list, typed,
   and is not called for anything else, so no screen casts
-  `event.target.value`. Where a text must be one of a list anywhere else,
-  `isOneOf(list, value)` (`shared/types/isOneOf.ts`) narrows it. A style
+  `event.target.value`. Four selects written before the rule still compare
+  the text themselves ([follow-ups](follow-ups.md), part 6b). Where a text
+  must be one of a list anywhere else, `isOneOf(list, value)`
+  (`shared/types/isOneOf.ts`) narrows it. A style
   object sets a CSS variable (`'--sheet-height'`) without a cast: React's
   style type knows `--name` (`src/css-variables.d.ts`). [`choice.test.mjs`,
   `fields-types.tsx`, `is-one-of.test.mjs`]
@@ -365,13 +367,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   [`confirm-sheet.test.mjs`]
 - A side panel of a screen is the kit's `EditorSidebar`: a panel beside the
   screen on a wide window, a page on a phone. It is there while it is drawn;
-  the screen that closes it stops drawing it. A panel that must stay a panel
-  on a phone uses `SidebarPanel`. A screen that puts new content where the
-  old was calls `scrollPanelTop(element)`, which shows the top of the page,
-  sheet or panel around the element: `Sheet` and the sidebar hand out no ref
-  to the part of them that scrolls. A `Sheet` that shows several pages names
-  the one shown in `page`, and starts each at its top with the focus on its
-  title.
+  the screen that closes it stops drawing it. The bed inspector alone stays
+  drawn while closed on a wide window, inside a hidden wrapper of its own,
+  so that what was typed in it stays (`BedInspectorPanel`). A panel that
+  must stay a panel on a phone uses `SidebarPanel`. A screen that puts new
+  content where the old was calls `scrollPanelTop(element)`, which shows the
+  top of what scrolls around the element: the page, a sidebar, or a sheet
+  that fills a phone. It does not find a sheet drawn as a panel. `Sheet` and
+  the sidebar hand out no ref to the part of them that scrolls. A `Sheet`
+  that shows several pages names the one shown in `page`, and starts each at
+  its top with the focus on its title.
   [`sheet.test.mjs`, `sidebar.test.mjs`, `page-header.test.mjs`]
 - A removal that can be taken back is not asked about: it happens at once
   and the screen shows the app's one Undo message with `useUndoMessage`
