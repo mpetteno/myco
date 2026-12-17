@@ -168,3 +168,18 @@ test('signing out puts the address back to the start, for the next person to sig
   assert.ok(document.getElementById('auth-email'));
   assert.equal(window.location.pathname, '/');
 });
+
+test(
+  'signing out forgets the garden the tab had open',
+  { todo: 'red: session storage keeps one key (Stage 5)' },
+  async () => {
+    const note = 'myco:workspace:gardener:garden';
+    const fake = service();
+    await render(fake);
+    await signIn(fake);
+    window.sessionStorage.setItem(note, 'garden-a');
+    await act(async () => fake.observers[0].onSession(null));
+    assert.ok(document.getElementById('auth-email'));
+    assert.equal(window.sessionStorage.getItem(note), null);
+  },
+);

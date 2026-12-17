@@ -36,6 +36,22 @@ test('a bed drawn in a draft is still there after a reload', async ({ page, acco
   await expect(gardenDrawing(page)).toHaveAccessibleName(/1 bed\./);
 });
 
+test("a draft's address opens the draft after a reload, and in a new tab", async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await expect(page).toHaveURL(/\/g\/[^/]+\/drafts\/[^/]+$/);
+  const address = page.url();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Add bed' })).toBeVisible();
+  await expect(page).toHaveURL(address);
+  // A new tab has nothing remembered: the address alone says which draft to open.
+  const tab = await page.context().newPage();
+  await tab.goto(address);
+  await expect(tab.getByRole('button', { name: 'Add bed' })).toBeVisible();
+  await tab.close();
+});
+
 test("a draft's layout work is scheduled on the chosen day", async ({ page, account }) => {
   await signIn(page, account);
   await createGarden(page);
