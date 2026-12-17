@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "vite.react.ts"]
+  "include": ["vite.config.ts", "vite.react.ts", "vite.supabase.ts"]
 }
