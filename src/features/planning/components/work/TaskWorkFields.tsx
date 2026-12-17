@@ -1,6 +1,7 @@
 import type { TaskWork } from '@/domain/activities/taskWork';
 import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH, MAX_WORK_RECAP_LENGTH } from '@/domain/activities/taskWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { fieldBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 
@@ -75,7 +76,7 @@ export function TaskWorkFields({
               maxLength={MAX_WORK_ITEM_LENGTH}
               required
               disabled={pending}
-              className="min-h-12 min-w-0 flex-1 resize-y rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className={`min-h-12 flex-1 resize-y px-2 ${fieldBox}`}
               onChange={(e) =>
                 onChange({
                   ...work,

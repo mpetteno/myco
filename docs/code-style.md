@@ -358,8 +358,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   or alert role on an element of its own (`<p>`, `<div>`, `<span>`…), no
   field whose class list sets 14 px text, and no save guard written by hand,
   which is a `finally`, or a promise's `.finally()`, that sets a pending
-  flag back: that is `useSave`. The files that still have one are on five
-  lists that may only get shorter. Two files keep a button of their own for
+  flag back: that is `useSave`. No field writes 14 px text any more; the files
+  that still have one of the others are on four lists that may only get
+  shorter. Two files keep a button of their own for
   good, each named in the check with its reason: the menu button
   (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
