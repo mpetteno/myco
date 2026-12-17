@@ -15,15 +15,16 @@ const m = await loadModule('tests/ui/calendar/month-grid-modules.ts', 'month-gri
 
 after(cleanupModules);
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
-const navigation = { onDay() {}, onToday() {} };
-
-const grid = (values = {}) =>
+const grid = ({ day = '2026-03-04' } = {}) =>
   h(
     m.I18nProvider,
     { locale: 'en' },
-    h(m.WorkMonthGrid, { month: '2026-03', day: '2026-03-04', entries: [], navigation, ...values }),
+    h(
+      m.WorkMonthGrid,
+      { month: '2026-03' },
+      h(m.MonthSteps, { onMonth() {}, onToday() {} }),
+      h(m.MonthDays, { day, onDay() {} }),
+    ),
   );
 
 // The day numbers of the cells marked as today.
@@ -69,7 +70,7 @@ const labelled = (label) =>
 
 const press = (label) => act(async () => labelled(label).click());
 
-test('the month steps move one month and stop at the first month allowed', red('no parts'), async () => {
+test('the month steps move one month and stop at the first month allowed', async () => {
   const months = [];
   const steps = h(m.MonthSteps, { onMonth: (month) => months.push(month), onToday() {} });
   await render(parts({ minDay: '2026-02-10' }, steps));
@@ -89,7 +90,7 @@ test('the month steps move one month and stop at the first month allowed', red('
     assert.equal(labelled(label).disabled, true, label);
 });
 
-test('the Today button is there only with its action', red('no parts'), async () => {
+test('the Today button is there only with its action', async () => {
   let today = 0;
   await render(parts({}, h(m.MonthSteps, { onMonth() {}, onToday: () => today++ })));
   await press('Today');
@@ -99,7 +100,7 @@ test('the Today button is there only with its action', red('no parts'), async ()
   assert.equal(labelled('Today'), undefined);
 });
 
-test('the record steps go to the neighbouring record, and are off without one', red('no parts'), async () => {
+test('the record steps go to the neighbouring record, and are off without one', async () => {
   const seen = [];
   const steps = (previous, next) => h(m.RecordSteps, { onPrevious: previous, onNext: next });
   await render(
@@ -128,7 +129,7 @@ test('the record steps go to the neighbouring record, and are off without one', 
   assert.equal(labelled('Next record').disabled, false);
 });
 
-test('a day shows the content, the mark and the harvest it is given, and says them', red('no parts'), async () => {
+test('a day shows the content, the mark and the harvest it is given, and says them', async () => {
   const chosen = [];
   await render(
     parts({}, h(m.MonthSteps, { onMonth() {} }), {
@@ -155,7 +156,7 @@ test('a day shows the content, the mark and the harvest it is given, and says th
   assert.equal(labelled('Day 2026-03-13').querySelector('i'), null);
 });
 
-test('the legend under the grid is what the screen places there', red('no parts'), async () => {
+test('the legend under the grid is what the screen places there', async () => {
   const section = () => document.querySelector('section[aria-label="Month calendar"]');
   await render(parts({}, null));
   assert.doesNotMatch(section().textContent, /Amber: planned/);

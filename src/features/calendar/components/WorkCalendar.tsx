@@ -17,6 +17,9 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 
 import { DesktopWorkCommands } from './DesktopWorkCommands';
 import { GardenChoice } from './GardenChoice';
+import { MonthDays } from './MonthDays';
+import { MonthLegend } from './MonthLegend';
+import { MonthSteps } from './MonthSteps';
 import { PhoneWorkCommands } from './PhoneWorkCommands';
 import { WorkAgenda } from './WorkAgenda';
 import { WorkFilterFields } from './WorkFilterFields';
@@ -138,13 +141,16 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenSync,
       )}
       {!ids.length && <p className="text-sm">{t('calendar.chooseAtLeastOne')}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
-        <WorkMonthGrid
-          month={month}
-          day={day}
-          entries={filterWork(entries, baseFilters)}
-          navigation={{ onMonth: range.showMonth, onDay: range.showDay, onToday: () => range.showDay(today) }}
-          days={{ harvestCounts: harvest.counts }}
-        />
+        <WorkMonthGrid month={month}>
+          <MonthSteps onMonth={range.showMonth} onToday={() => range.showDay(today)} />
+          <MonthDays
+            day={day}
+            entries={filterWork(entries, baseFilters)}
+            harvestCounts={harvest.counts}
+            onDay={range.showDay}
+          />
+          <MonthLegend harvest={harvest.counts.size > 0} />
+        </WorkMonthGrid>
         <WorkAgenda
           range={range}
           entries={filtered}

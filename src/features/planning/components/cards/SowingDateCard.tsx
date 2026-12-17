@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -66,17 +68,15 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
   return (
     <section className="space-y-3" aria-label={t('timeline.sowingDates')}>
       {timing && <ActivityWindow timing={timing} details />}
-      <WorkMonthGrid
-        month={month}
-        day={day}
-        entries={[]}
-        navigation={{
-          onMonth: (month) => setNavigation({ batch: active?.id, month }),
-          onToday: () => setNavigation({ batch: active?.id, month: monthOf(today), day: today }),
-          onDay: selectDay,
-        }}
-        days={{
-          decorate: (date) => ({
+      <WorkMonthGrid compact month={month} disabled={disabled}>
+        <MonthSteps
+          onMonth={(month) => setNavigation({ batch: active?.id, month })}
+          onToday={() => setNavigation({ batch: active?.id, month: monthOf(today), day: today })}
+        />
+        <MonthDays
+          day={day}
+          onDay={selectDay}
+          decorate={(date) => ({
             tone: sowingDayTone(date, timing),
             label: [
               formatDay(date, locale),
@@ -88,8 +88,8 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
             ]
               .filter(Boolean)
               .join('. '),
-          }),
-          renderContent: (date) => {
+          })}
+          renderContent={(date) => {
             const entries = byDay.get(date);
             return (
               entries && (
@@ -98,27 +98,21 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
                 </span>
               )
             );
-          },
-        }}
-        display={{
-          disabled,
-          compact: true,
-          legend: (
-            <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
-              <p>{t('timeline.sowingCalendarHelp')}</p>
-              {suggestedDay && (
-                <p>
-                  <span
-                    aria-hidden="true"
-                    className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
-                  />
-                  {t('timeline.sowingCalendarSuggestion')}
-                </p>
-              )}
-            </div>
-          ),
-        }}
-      />
+          }}
+        />
+        <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
+          <p>{t('timeline.sowingCalendarHelp')}</p>
+          {suggestedDay && (
+            <p>
+              <span
+                aria-hidden="true"
+                className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
+              />
+              {t('timeline.sowingCalendarSuggestion')}
+            </p>
+          )}
+        </div>
+      </WorkMonthGrid>
       <ul className="flex flex-wrap gap-2">
         {dates.map((entry) => (
           <li key={entry.id}>

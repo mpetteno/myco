@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
+import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import type { TransplantCalendar } from '@/features/planning/types/transplantDays';
 import { dayCount, dayMark, daysByDate, dayStatus } from '@/features/planning/utils/transplantDays';
@@ -16,20 +18,18 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
   const month = shown?.day === day ? shown.month : monthOf(day || timing?.suggestedDay || today);
   const byDate = daysByDate(dates);
   return (
-    <WorkMonthGrid
-      month={month}
-      day={day}
-      entries={[]}
-      navigation={{
-        onMonth: (month) => showMonth({ day, month }),
-        onToday: () => {
+    <WorkMonthGrid compact month={month} disabled={disabled}>
+      <MonthSteps
+        onMonth={(month) => showMonth({ day, month })}
+        onToday={() => {
           showMonth({ day: today, month: monthOf(today) });
           onDay(today);
-        },
-        onDay,
-      }}
-      days={{
-        decorate: (date) => {
+        }}
+      />
+      <MonthDays
+        day={day}
+        onDay={onDay}
+        decorate={(date) => {
           const batches = byDate.get(date) ?? [];
           const tone = timing && isRecommendedDay(timing, date) ? ('recommended' as const) : undefined;
           return {
@@ -40,8 +40,8 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
               ...batches.map((entry) => `${t(dayStatus(entry.status))} · ${dayCount(entry)}`),
             ].join('. '),
           };
-        },
-        renderContent: (date) => {
+        }}
+        renderContent={(date) => {
           const entries = byDate.get(date) ?? [];
           if (!entries.length) return null;
           const count = entries.reduce((sum, entry) => sum + dayCount(entry), 0);
@@ -50,17 +50,11 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
               {dayMark(entries)} {count}
             </span>
           );
-        },
-      }}
-      display={{
-        disabled,
-        compact: true,
-        legend: (
-          <Hint>
-            ○ {t('timeline.calendarDraftSelection')} · ● {t('timeline.activityScheduled')} · ✓ {t('timeline.completed')}
-          </Hint>
-        ),
-      }}
-    />
+        }}
+      />
+      <Hint>
+        ○ {t('timeline.calendarDraftSelection')} · ● {t('timeline.activityScheduled')} · ✓ {t('timeline.completed')}
+      </Hint>
+    </WorkMonthGrid>
   );
 }

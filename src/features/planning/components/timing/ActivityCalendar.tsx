@@ -4,6 +4,8 @@ import type { Ref } from 'react';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { isRecommendedDay, isRegionalDay } from '@/domain/advice/activityTiming';
 import { moonPhaseLabels, moonPhaseOn } from '@/domain/advice/moonCalendar';
+import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { phaseSymbols } from '@/features/planning/utils/moonSymbols';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -38,21 +40,22 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
         {label ?? t('timeline.calendar')}
       </summary>
       {open && (
-        <WorkMonthGrid
-          month={month}
-          day={date}
-          entries={[]}
-          navigation={{
-            onMonth,
-            onToday: () => onMonth(monthOf(today)),
-            onDay: (day) => {
+        <WorkMonthGrid month={month} minDay={minDay}>
+          {/* Today is offered only while it can be chosen. */}
+          <MonthSteps
+            onMonth={onMonth}
+            onToday={!minDay || today >= minDay ? () => onMonth(monthOf(today)) : undefined}
+          />
+          <MonthDays
+            day={date}
+            decorate={(day) => decorateDay(day, timing, { t, locale })}
+            onDay={(day) => {
               onMonth(monthOf(day));
               onDate(day);
-            },
-          }}
-          days={{ minDay, decorate: (day) => decorateDay(day, timing, { t, locale }) }}
-          display={{ showToday: !minDay || today >= minDay, legend: <CalendarLegend timing={timing} /> }}
-        />
+            }}
+          />
+          <CalendarLegend timing={timing} />
+        </WorkMonthGrid>
       )}
     </details>
   );
