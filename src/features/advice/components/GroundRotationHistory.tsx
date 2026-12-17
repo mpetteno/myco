@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
-import { parseDay } from '@/shared/units/days';
+import { formatDay } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './AdviceReasons';
@@ -32,7 +32,6 @@ export function GroundRotationHistory({
     reason.crop ? display.plant(reason.crop) : String(reason.values?.plant ?? '');
   const crops = [...new Set(observations.map(cropName))].filter(Boolean);
   const summary = new Intl.ListFormat(locale).format(crops);
-  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const percentFormat = new Intl.NumberFormat(locale, { style: 'percent' });
   return (
     <Disclosure
@@ -49,12 +48,11 @@ export function GroundRotationHistory({
           <ul className="divide-y divide-stone-200 dark:divide-stone-700">
             {keyedByText(observations, JSON.stringify).map(({ key, item: observation }) => {
               const day = String(observation.values?.date ?? '');
-              const date = parseDay(day);
               const coverage = observation.values?.percent;
               return (
                 <li key={key} className="space-y-0.5 py-2 first:pt-0 last:pb-0">
                   <p className="font-medium">{cropName(observation)}</p>
-                  <Hint>{t('planning.groundRecordedOn', { date: date ? dateFormat.format(date) : day })}</Hint>
+                  <Hint>{t('planning.groundRecordedOn', { date: formatDay(day, locale) })}</Hint>
                   {typeof coverage === 'number' && (
                     <Hint>
                       {t(

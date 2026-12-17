@@ -20,7 +20,7 @@ import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { shiftDay } from '@/shared/units/days';
+import { addDays } from '@/shared/units/days';
 
 import { isPreparationActivity } from './activityTitle';
 import type { ActivityReview, Suggestion } from './draftActivityPlan';
@@ -172,8 +172,8 @@ export function seedbedShortages(
 
 // The days to prepare the ground for a planting on `planting`, from `today` on; none once they are past.
 function preparationWindow(planting: string, today: string): DateRange | undefined {
-  const earliest = shiftDay(planting, -PREPARATION_LATEST_LEAD_DAYS);
-  const end = shiftDay(planting, -PREPARATION_SHORTEST_LEAD_DAYS);
+  const earliest = addDays(planting, -PREPARATION_LATEST_LEAD_DAYS);
+  const end = addDays(planting, -PREPARATION_SHORTEST_LEAD_DAYS);
   if (!earliest || !end || end < today) return undefined;
   return { start: today > earliest ? today : earliest, end };
 }

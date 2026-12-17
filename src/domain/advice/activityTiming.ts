@@ -135,23 +135,6 @@ export function recommendActivityTiming(
   };
 }
 
-export function formatPlanningDay(locale: string, day: string): string {
-  return (
-    parseDay(day)?.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) ??
-    day
-  );
-}
-
-export function formatPlanningRange(locale: string, range: DateRange): string {
-  const formatter = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-  return formatter.formatRange(parseDay(range.start)!, parseDay(range.end)!);
-}
-
 const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
 
 function monthlySegments(from: string) {

@@ -37,7 +37,7 @@ export const {
   I18nProvider,
   WorkspaceNavigation,
   dayInMonth,
-  shiftDay,
+  addDays,
   latestRecorded,
   WorkspaceShell,
   AuthServiceProvider,

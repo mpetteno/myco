@@ -2,7 +2,7 @@ import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { LAST_DAY, monthOf } from '@/shared/units/days';
+import { FIRST_DAY, LAST_DAY, monthOf } from '@/shared/units/days';
 
 // The records just before and after the one shown, to step through the history.
 type AdjacentRecords = { previous?: WorkEvent; next?: WorkEvent };
@@ -30,7 +30,7 @@ export function CalendarDaySection({ day, entries, marker, adjacent, status, nav
           <input
             aria-label={t('timeline.date')}
             type="date"
-            min="0001-01-01"
+            min={FIRST_DAY}
             max={LAST_DAY}
             value={day}
             disabled={status.busy}

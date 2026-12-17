@@ -5,7 +5,7 @@ import { greenManureArea } from '@/domain/activities/greenManurePlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import { transplantReadiness } from '@/domain/activities/transplantReadiness';
-import { formatPlanningRange, isRecommendedDay } from '@/domain/advice/activityTiming';
+import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { ActivityDateAdvice } from '@/features/planning/components/timing/ActivityDateAdvice';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
@@ -16,7 +16,7 @@ import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { warningText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { parseDay } from '@/shared/units/days';
+import { formatDayRange, parseDay } from '@/shared/units/days';
 
 import { DraftRowActions } from './DraftRowActions';
 import { DraftRowDetails } from './DraftRowDetails';
@@ -110,7 +110,9 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       )}
       {timing?.recommended[0] && isPreparationActivity(row.activityType) && (
         <p className="text-sm">
-          {t('timeline.preparationDateWindow', { range: formatPlanningRange(locale, timing.recommended[0]) })}
+          {t('timeline.preparationDateWindow', {
+            range: formatDayRange(timing.recommended[0].start, timing.recommended[0].end, locale),
+          })}
         </p>
       )}
       {!sharedSowingCalendar && (

@@ -6,7 +6,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { Hint } from '@/shared/ui/Hint';
-import { parseDay } from '@/shared/units/days';
+import { formatDay } from '@/shared/units/days';
 
 import { AgendaEntry } from './AgendaEntry';
 import { CalendarFilterFields } from './CalendarFilterFields';
@@ -41,12 +41,6 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
   const { filtersOpen, setFiltersOpen, staged, setStaged } = filters;
   const { status, activity, bed } = filters.filters;
   const filterCount = Number(!!status) + Number(!!activity) + Number(!bedId && !!bed);
-  const agendaDate = parseDay(day)?.toLocaleDateString(locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
   return (
     <section
       aria-label={t('workspace.agenda')}
@@ -55,7 +49,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-base font-semibold">{t('workspace.agenda')}</h3>
-          <Hint>{agendaDate}</Hint>
+          <Hint>{formatDay(day, locale, 'long')}</Hint>
         </div>
         <button
           type="button"

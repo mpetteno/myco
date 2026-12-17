@@ -1,9 +1,9 @@
 import type { GreenManureProfile } from '@/domain/activities/greenManurePlan';
 import { greenManureCutWindow, greenManureCutHelp } from '@/domain/activities/greenManurePlan';
-import { formatPlanningRange, formatPlanningDay } from '@/domain/advice/activityTiming';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { warningText } from '@/shared/ui/classNames';
+import { formatDay, formatDayRange } from '@/shared/units/days';
 
 export function GreenManureCutAdvice({
   profile,
@@ -22,12 +22,12 @@ export function GreenManureCutAdvice({
   const window = greenManureCutWindow(profile, sowingDate);
   return (
     <div className="space-y-2 text-sm">
-      {window && <p>{t('greenManure.cutWindow', { range: formatPlanningRange(locale, window) })}</p>}
+      {window && <p>{t('greenManure.cutWindow', { range: formatDayRange(window.start, window.end, locale) })}</p>}
       <p>{t(greenManureCutHelp[profile])}</p>
       {window && onUseDate && (
         <div className="inline-block">
           <Button type="button" variant="secondary" onClick={() => onUseDate(window.start)}>
-            {t('planning.useSuggestedDate', { date: formatPlanningDay(locale, window.start) })}
+            {t('planning.useSuggestedDate', { date: formatDay(window.start, locale) })}
           </Button>
         </div>
       )}

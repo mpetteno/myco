@@ -1,6 +1,6 @@
-import { formatPlanningDay } from '@/domain/advice/activityTiming';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { formatDay } from '@/shared/units/days';
 
 type Props = {
   suggestedDay?: string;
@@ -25,12 +25,12 @@ export function DateChoice({ suggestedDay, date, onSuggested, onClear }: Props) 
           className="max-w-full wrap-anywhere"
           onClick={() => onSuggested(suggestedDay)}
         >
-          {t('planning.useSuggestedDate', { date: formatPlanningDay(locale, suggestedDay) })}
+          {t('planning.useSuggestedDate', { date: formatDay(suggestedDay, locale) })}
         </Button>
       )}
       {date && (
         <div className="flex flex-wrap items-center gap-x-3">
-          <p className="text-sm font-medium">{t('planning.selectedDate', { date: formatPlanningDay(locale, date) })}</p>
+          <p className="text-sm font-medium">{t('planning.selectedDate', { date: formatDay(date, locale) })}</p>
           <button type="button" className="min-h-11 cursor-pointer text-sm underline" onClick={onClear}>
             {t('timeline.clearDate')}
           </button>

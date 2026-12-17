@@ -1,6 +1,6 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { phoneDate } from '@/features/garden-workspace/utils/phoneDate';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
 
 export function PhoneActivityList({
   entries,
@@ -22,7 +22,7 @@ export function PhoneActivityList({
             <span className="min-w-0 space-y-1">
               <strong className="block leading-snug break-words">{entry.title}</strong>
               <span className="block text-sm break-words text-stone-600 dark:text-stone-300">
-                {phoneDate(entry.date, locale)} ·{' '}
+                {formatDay(entry.date, locale)} ·{' '}
                 {entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
                 {entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}
               </span>

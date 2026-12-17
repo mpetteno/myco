@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
+import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import type { TransplantCalendar } from '@/features/planning/types/transplantDays';
 import { dayCount, dayMark, daysByDate, dayStatus } from '@/features/planning/utils/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
-import { monthOf } from '@/shared/units/days';
+import { formatDay, monthOf } from '@/shared/units/days';
 
 /** The month grid of a transplant card: each day shows its transplants' mark and plant count. */
 export function TransplantDayCalendar({ calendar, disabled }: { calendar: TransplantCalendar; disabled: boolean }) {
@@ -35,7 +35,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
           return {
             tone,
             label: [
-              formatPlanningDay(locale, date),
+              formatDay(date, locale),
               ...(tone ? [t('planning.possibleDays')] : []),
               ...batches.map((entry) => `${t(dayStatus(entry.status))} · ${dayCount(entry)}`),
             ].join('. '),

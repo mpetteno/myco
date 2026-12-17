@@ -9,7 +9,7 @@ import { PhotoField } from '@/shared/photos/PhotoField';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
-import { parseDay } from '@/shared/units/days';
+import { formatDay } from '@/shared/units/days';
 
 import { NoteDetailsFields } from './NoteDetailsFields';
 
@@ -67,7 +67,6 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
       </Button>
     </div>
   );
-  const observed = phone ? parseDay(values.date) : null;
   if (phone)
     return (
       <form ref={draft.form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
@@ -77,9 +76,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
             <p className="text-sm break-words text-stone-700 dark:text-stone-300">
               {t('phone.observedOn', {
                 location: 'label' in values.target ? values.target.label : t(noteTargetKindLabels[values.target.kind]),
-                date: observed
-                  ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(observed)
-                  : values.date,
+                date: formatDay(values.date, locale),
               })}
             </p>
             {photoField}

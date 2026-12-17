@@ -6,7 +6,6 @@ import {
 } from '@/domain/activities/transplantReadiness';
 import type { SowingWindowIssue } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { formatPlanningDay } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
@@ -17,6 +16,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard, subduedText, warningText } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
+import { formatDay } from '@/shared/units/days';
 
 type Props = {
   entry: TransplantDay;
@@ -66,7 +66,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
     <section className={detailCard} aria-label={t('timeline.sowingForTransplant')}>
       <p>
         {suggested
-          ? t('timeline.suggestedSowingForTransplant', { date: formatPlanningDay(locale, suggested) })
+          ? t('timeline.suggestedSowingForTransplant', { date: formatDay(suggested, locale) })
           : t('timeline.sowingDateManual')}
       </p>
       {!suggested && noSuggestion && <p className={subduedText}>{noSuggestion}</p>}
@@ -84,7 +84,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
           onClick={() => revealActivity(linked.id)}
         >
           {linked.date
-            ? t('timeline.openLinkedSowingDate', { date: formatPlanningDay(locale, linked.date) })
+            ? t('timeline.openLinkedSowingDate', { date: formatDay(linked.date, locale) })
             : t('timeline.openLinkedSowing')}
         </Button>
       )}
@@ -107,8 +107,8 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
             <option value="">{t('timeline.noLinkedSowing')}</option>
             {options.map((sowing) => (
               <option key={sowing.id} value={sowing.batchId ?? sowing.id}>
-                {sowing.date ? formatPlanningDay(locale, sowing.date) : t('timeline.calendarUndated')} · {sowing.title}{' '}
-                · {sowing.lines[0].planned}
+                {sowing.date ? formatDay(sowing.date, locale) : t('timeline.calendarUndated')} · {sowing.title} ·{' '}
+                {sowing.lines[0].planned}
               </option>
             ))}
           </Select>

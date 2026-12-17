@@ -2,13 +2,13 @@ import { useState } from 'react';
 import type { Ref } from 'react';
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { formatPlanningDay, isRecommendedDay, isRegionalDay } from '@/domain/advice/activityTiming';
+import { isRecommendedDay, isRegionalDay } from '@/domain/advice/activityTiming';
 import { moonPhaseLabels, moonPhaseOn } from '@/domain/advice/moonCalendar';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { phaseSymbols } from '@/features/planning/utils/moonSymbols';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { monthOf } from '@/shared/units/days';
+import { formatDay, monthOf } from '@/shared/units/days';
 
 import { CalendarLegend } from './CalendarLegend';
 
@@ -70,7 +70,7 @@ function decorateDay(
   const regional = timing && isRegionalDay(timing, day);
   return {
     label: [
-      formatPlanningDay(locale, day),
+      formatDay(day, locale),
       possible ? t('planning.possibleDays') : '',
       recommended ? t('planning.suggestedDays') : '',
       regional && !possible && !recommended ? t('planning.regionalDays') : '',

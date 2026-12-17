@@ -1,9 +1,9 @@
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { formatPlanningRange } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDayRange } from '@/shared/units/days';
 
 // Why a crop has no window in the coming year.
 const emptyCropWindowKeys = {
@@ -16,7 +16,11 @@ export function ActivityWindow({ timing, details = false }: { timing: ActivityTi
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   if (timing.regional)
-    return <p className="text-sm">{t('planning.window', { range: formatPlanningRange(locale, timing.regional) })}</p>;
+    return (
+      <p className="text-sm">
+        {t('planning.window', { range: formatDayRange(timing.regional.start, timing.regional.end, locale) })}
+      </p>
+    );
   if (!details) return <p className="text-sm">{t(missingWindowKey(timing))}</p>;
   return (
     <div className="space-y-2 text-sm">
@@ -27,7 +31,7 @@ export function ActivityWindow({ timing, details = false }: { timing: ActivityTi
             <li key={plantSelectionKey(plant)}>
               {display.plant(plant)} ·{' '}
               {windows.length
-                ? windows.map((range) => formatPlanningRange(locale, range)).join(' · ')
+                ? windows.map((range) => formatDayRange(range.start, range.end, locale)).join(' · ')
                 : t(emptyCropWindowKeys[status])}
             </li>
           ))}

@@ -1,4 +1,4 @@
-import { formatPlanningRange, regionalGrowingWindow, plantingActivityLabels } from '@/domain/advice/activityTiming';
+import { regionalGrowingWindow, plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { PlantingActivity } from '@/domain/advice/activityTiming';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
@@ -6,6 +6,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
+import { formatDayRange } from '@/shared/units/days';
 
 export type WindowContext = {
   references: ReferenceData | null;
@@ -43,7 +44,7 @@ export function CropWindows({
         <li key={`${plant.id}:${plant.cultivarId ?? ''}:${activity}`}>
           {candidate.plants.length > 1 && <span>{display.plant(plant)} · </span>}
           <span className="font-medium">{t(plantingActivityLabels[activity])}</span> ·{' '}
-          {formatPlanningRange(locale, range)}
+          {formatDayRange(range.start, range.end, locale)}
         </li>
       ))}
     </ul>

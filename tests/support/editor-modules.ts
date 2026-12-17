@@ -19,7 +19,7 @@ export { GardenSharingPanel } from '@/features/gardens/components/GardenSharingP
 
 export { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 export { latestRecorded } from '@/domain/activities/gardenTimeline';
-export { dayInMonth, shiftDay } from '@/shared/units/days';
+export { dayInMonth, addDays } from '@/shared/units/days';
 
 export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

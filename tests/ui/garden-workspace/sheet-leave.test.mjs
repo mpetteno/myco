@@ -28,7 +28,7 @@ import {
   openDialogs,
   pressOutside,
   record,
-  shiftDay,
+  addDays,
   switchPage,
   switchView,
 } from '../../support/ui/workspace.mjs';
@@ -62,7 +62,7 @@ async function openRecordDialog(t) {
 async function openOutcomeForm() {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
+  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));

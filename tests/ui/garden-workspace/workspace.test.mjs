@@ -44,7 +44,7 @@ import {
   selectedGardenView,
   selectedPage,
   setRoot,
-  shiftDay,
+  addDays,
   stateSelector,
   submit,
   switchPage,
@@ -167,8 +167,8 @@ test('Italian page labels, named drafts and date arithmetic preserve canonical s
   assert.equal(f().draftWrites, undefined);
   assert.equal(dayInMonth('2026-01-31', '2026-02'), '2026-02-28');
   assert.equal(dayInMonth('2028-01-31', '2028-02'), '2028-02-29');
-  assert.equal(shiftDay('0001-01-01', -1), null);
-  assert.equal(shiftDay('9999-12-31', 1), null);
+  assert.equal(addDays('0001-01-01', -1), null);
+  assert.equal(addDays('9999-12-31', 1), null);
   assert.equal(latestRecorded([record('past', '2026-01-01'), record('future', '2099-01-01')], '2026-11-24').id, 'past');
 });
 
@@ -576,7 +576,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
     occupiedPlantPositions: ['1:0:1'],
   });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area, otherArea) }] };
-  await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
+  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   const mapTools = visible('[data-canvas-sidebar="bed"]')[0];
@@ -610,7 +610,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   assert.equal(plantSelectionPanel(), undefined);
   assert.equal(selector.getAttribute('aria-expanded'), 'false');
   await calendar();
-  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], shiftDay(day(), -1));
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], addDays(day(), -1));
   await closeCalendar();
   await act(async () => canvasProps().selection.onSelect(area.id));
   assert.equal(button('Select plants'), undefined);
@@ -619,7 +619,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
 test('the harvest form with a comment asks before the page is left and before its sheet closes', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
+  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));

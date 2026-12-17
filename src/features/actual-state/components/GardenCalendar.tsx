@@ -18,7 +18,7 @@ import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/hooks/
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
-import { monthOf, parseDay } from '@/shared/units/days';
+import { formatDay, monthOf } from '@/shared/units/days';
 
 import { CalendarAgenda } from './CalendarAgenda';
 import { CalendarDaySection } from './CalendarDaySection';
@@ -160,8 +160,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
 
 // The mark on the day of the first recorded activity.
 function historyMarker(date: string, t: Translator, locale: string): HistoryStart {
-  const shown = parseDay(date)?.toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' }) ?? date;
-  return { date, label: t('workspace.activityHistoryStart', { date: shown }), symbol: '⚑' };
+  return { date, label: t('workspace.activityHistoryStart', { date: formatDay(date, locale) }), symbol: '⚑' };
 }
 
 // A bed filter does nothing when the calendar is already limited to one bed.

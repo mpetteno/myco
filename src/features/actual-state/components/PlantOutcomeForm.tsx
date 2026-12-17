@@ -19,7 +19,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
-import { dayKey, parseDay } from '@/shared/units/days';
+import { dayKey, FIRST_DAY, parseDay } from '@/shared/units/days';
 
 export const outcomeActionLabels = {
   picked: 'plants.recordPicking',
@@ -150,7 +150,7 @@ export function PlantOutcomeForm({
           id="plant-outcome-date"
           label={t('plants.occurrenceDate')}
           type="date"
-          min="0001-01-01"
+          min={FIRST_DAY}
           max={today}
           value={fields.date}
           required

@@ -11,7 +11,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { StatusText } from '@/shared/ui/StatusText';
-import { parseDay } from '@/shared/units/days';
+import { formatDay } from '@/shared/units/days';
 
 import { NotePhoto } from './NotePhoto';
 
@@ -74,14 +74,12 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
     };
   }, [gardenId, target, kind, category, request]);
 
-  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {items.map((note) => {
         const current = currentTargets.get(targetKey(note.target));
         const location = current ?? note.target;
-        const date = parseDay(note.date);
         return (
           <article
             key={note.id}
@@ -94,7 +92,7 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
               {!locationsUnavailable && !current && 'label' in location && ` · ${t('notes.removed')}`}
             </p>
             <p className={`text-sm ${subduedText}`}>
-              <time dateTime={note.date}>{date ? dateFormat.format(date) : note.date}</time>
+              <time dateTime={note.date}>{formatDay(note.date, locale)}</time>
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
