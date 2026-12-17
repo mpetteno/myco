@@ -4,7 +4,8 @@ import { monthName } from '@/domain/catalogue/calendarMonths';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
-export function MonthField(props: Omit<ComponentProps<typeof SelectField>, 'children'>) {
+/** A select of the twelve months, as numbers: a plain control, without a typed choice. */
+export function MonthField(props: Omit<ComponentProps<typeof SelectField>, 'children' | 'values' | 'onChoose'>) {
   const { locale } = useI18n();
   return (
     <SelectField {...props}>
