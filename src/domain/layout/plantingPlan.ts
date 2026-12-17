@@ -128,13 +128,6 @@ export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'
   plant.cultivarId ? `${plant.id}:${plant.cultivarId}` : plant.id;
 
 /**
- * The key a crop's colour is worked out from: its plant and its cultivar. The colour is a sum
- * over this text, so a change to it changes the colour of every crop on every canvas.
- */
-export const cropColorKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>): string =>
-  JSON.stringify([plant.id, plant.cultivarId ?? null]);
-
-/**
  * The key a crop picker or a suggestion gives a choice: a crop's id as it is, a cultivar's or a
  * seed mixture's after its kind. `parsePickerKey` reads it back.
  */

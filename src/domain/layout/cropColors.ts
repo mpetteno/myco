@@ -19,6 +19,11 @@ const HASH_MULTIPLIER = 31;
 /** What tells one crop or cultivar apart when colours are assigned. */
 export type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
+
+/**
+ * The key a crop's colour is worked out from: its plant and its cultivar. The colour is a sum
+ * over this text, so a change to it changes the colour of every crop on every canvas.
+ */
 export const cropColorKey = (plant: CropIdentity): string => JSON.stringify([plant.id, plant.cultivarId ?? null]);
 
 /** One assignment per crop/cultivar in the scope. Child drafts retain the garden's

@@ -10,6 +10,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const planting = await loadModule('src/domain/layout/plantingPlan.ts', 'identity-planting');
 const areas = await loadModule('src/domain/layout/areaPlan.ts', 'identity-areas');
+const colors = await loadModule('src/domain/layout/cropColors.ts', 'identity-colors');
 
 after(cleanupModules);
 
@@ -56,8 +57,11 @@ test('a picker key the catalogue cannot answer gives no crop', () => {
 });
 
 test("a crop's colour key keeps its text, so no crop changes colour", () => {
-  assert.equal(planting.cropColorKey({ id: 'crop-a' }), '["crop-a",null]');
-  assert.equal(planting.cropColorKey({ id: 'crop-a', cultivarId: 'cultivar-a' }), '["crop-a","cultivar-a"]');
+  assert.equal(colors.cropColorKey({ id: 'crop-a' }), '["crop-a",null]');
+  assert.equal(colors.cropColorKey({ id: 'crop-a', cultivarId: 'cultivar-a' }), '["crop-a","cultivar-a"]');
+  // The colours are given out by this key: two crops, two places in the palette's order.
+  const map = colors.createCropColorMap([{ id: 'crop-a' }, { id: 'crop-a', cultivarId: 'cultivar-a' }]);
+  assert.deepEqual([...map.keys()], ['["crop-a","cultivar-a"]', '["crop-a",null]']);
 });
 
 test('the key of an area names its bed and the area', () => {
