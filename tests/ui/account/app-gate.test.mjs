@@ -10,6 +10,7 @@ import { after, test } from 'node:test';
 import { editorFixturePlugin } from '../../support/editor.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
+import { gardensFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import {
   act,
   createElement as h,
@@ -136,3 +137,38 @@ test('a signed-in session gives the menu its Account entry, with no user handed 
   const entries = [...document.querySelectorAll('nav button')].map((item) => item.textContent.trim());
   assert.deepEqual(entries, ['Account']);
 });
+
+const gardener = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
+
+// Signs in to an account without gardens, and waits for its empty start.
+async function signIn(fake) {
+  globalThis.__fixture = gardensFixture({ gardens: [] });
+  await act(async () => fake.observers[0].onSession({ user: gardener }));
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+}
+
+test('a link opened while signed out is still in the address after signing in', async () => {
+  window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a');
+  await signIn(fake);
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a');
+});
+
+test(
+  'signing out puts the address back to the start, for the next person to sign in on this tab',
+  { todo: 'red: the garden does not come from the address yet (Stage 5)' },
+  async () => {
+    window.history.replaceState(null, '', '/g/garden-a');
+    const fake = service();
+    await render(fake);
+    await signIn(fake);
+    assert.equal(window.location.pathname, '/g/garden-a');
+    await act(async () => fake.observers[0].onSession(null));
+    assert.ok(document.getElementById('auth-email'));
+    assert.equal(window.location.pathname, '/');
+  },
+);

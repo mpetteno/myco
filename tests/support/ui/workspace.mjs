@@ -337,13 +337,24 @@ export const selectedPage = () => visible('[data-garden-page]')[0].dataset.garde
  * the other options fill the fixture. Fails when the garden's page never shows.
  */
 export async function open(options = {}) {
+  await openShell(options);
+  assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
+}
+
+/**
+ * As `open`, without failing when no garden opens: for an address that names a garden the
+ * person cannot open, or nothing the app knows. Set the address before calling it.
+ */
+export async function openShell(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
   globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace))));
   for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
-  assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
 }
+
+/** Puts the browser at `path`, as a link or a typed address does, before the app is opened. */
+export const startAt = (path) => window.history.replaceState(null, '', path);
 
 /**
  * Opens the garden's page without the app's shell, so a test can watch what the page reports
