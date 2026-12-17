@@ -235,7 +235,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     inside it or in a slot: `PageHeader` takes the `BackButton` and the
     actions and has a `PageTitle` inside; `Sheet` has its `SheetTools`
     inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
-    or for controls; `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
+    or for controls (a subtitle takes its look from where the slot stands, a
+    panel's header or a page's row of tools, not from the window's width); `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
     `MonthDays` and the legend inside. An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
