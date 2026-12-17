@@ -1,10 +1,11 @@
 /*
  * The stand-in for gardenRepository in the UI tests: gardens come from the test's fixture
- * (`gardens`, `currentGarden`, `historyDocument`), and a refusal is the error the real
+ * (`gardens`, `currentGarden`, `historyDocument`, `uncoveredRegions`), and a refusal is the error the real
  * repository throws. Creating a garden is outside every fixture and fails.
  */
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { supportedRegions } from '@/domain/gardens/gardenLocation';
 import { gardenDeleteTexts, gardenTexts } from '@/features/gardens/api/gardenErrors';
 import type * as Real from '@/features/gardens/api/gardenRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
@@ -16,6 +17,11 @@ export const listGardens: typeof Real.listGardens = async () => {
   const data = fixture();
   if (data.gardenListGate) return data.gardenListGate;
   return clone(data.gardens ?? []);
+};
+
+export const loadCoveredRegions: typeof Real.loadCoveredRegions = async () => {
+  const uncovered = fixture().uncoveredRegions ?? [];
+  return supportedRegions.filter((region) => !uncovered.includes(region));
 };
 
 export const loadGarden: typeof Real.loadGarden = async (id) => {
@@ -60,6 +66,7 @@ export const saveGardenLocation: typeof Real.saveGardenLocation = async (current
 
 standsInFor<typeof Real>({
   listGardens,
+  loadCoveredRegions,
   loadGarden,
   createGarden,
   deleteGarden,

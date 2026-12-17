@@ -219,7 +219,10 @@ replaces its windows in the same transaction. Direct window writes are denied
 even to catalogue administrators.
 
 New gardens require a region from the dropdown, with an optional city name. The
-list contains the twelve supported central/northern Italian regions. **Garden settings → Garden location** updates
+list contains those of the twelve supported central/northern Italian regions that a
+calendar profile covers; a garden's current region stays on offer even if its
+coverage has gone. When no region is covered, the form says the calendars come
+with the catalogue import and cannot create a garden. **Garden settings → Garden location** updates
 the location of a garden. **Calendar → Open full calendar → Seasonal guidance** automatically
 loads the garden's regional calendar and resolves crop/cultivar overrides. Users cannot
 manually select a calendar. Every garden has a location; the database requires one.

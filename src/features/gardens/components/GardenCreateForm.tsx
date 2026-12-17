@@ -6,6 +6,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
+import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,6 +28,8 @@ type Problems = { name?: string; width?: string; length?: string; region?: strin
 
 export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
   const { t } = useI18n();
+  // With no region covered by the planting calendar, the database refuses every new garden.
+  const noRegion = useCoveredRegions().none;
   const [location, setLocation] = useState<GardenLocation>();
   const [{ name, width, length }, setFields] = useState(blankFields);
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
@@ -133,7 +136,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
         <ErrorText role="alert">{problems.form}</ErrorText>
-        <Button type="submit" busy={pending} busyLabel={t('workspace.creatingGarden')}>
+        <Button type="submit" disabled={noRegion} busy={pending} busyLabel={t('workspace.creatingGarden')}>
           {t('workspace.createGarden')}
         </Button>
       </div>

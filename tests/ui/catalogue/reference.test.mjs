@@ -229,8 +229,6 @@ test('Create garden shows each error under its field and focuses the first of th
   assert.equal(document.activeElement, document.getElementById('new-garden-length'));
 });
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
 const allRegions = [
   'IT-21',
   'IT-23',
@@ -260,7 +258,7 @@ async function openCovering(covered, Component, props) {
   });
 }
 
-test('only the regions with a planting calendar are offered for a new garden', red('no coverage read'), async () => {
+test('only the regions with a planting calendar are offered for a new garden', async () => {
   const created = [];
   await openCovering(['IT-21', 'IT-25'], GardenCreateForm, { onCreate: async (document) => created.push(document) });
   assert.deepEqual(offered(), ['IT-21', 'IT-25']);
@@ -272,7 +270,7 @@ test('only the regions with a planting calendar are offered for a new garden', r
   assert.equal(created[0].location.regionCode, 'IT-25');
 });
 
-test('without any planting calendar the form says so and cannot create a garden', red('no coverage read'), async () => {
+test('without any planting calendar the form says so and cannot create a garden', async () => {
   const created = [];
   await openCovering([], GardenCreateForm, { onCreate: async (document) => created.push(document) });
   const region = document.getElementById('garden-location-region');
@@ -288,24 +286,20 @@ test('without any planting calendar the form says so and cannot create a garden'
   assert.equal(created.length, 0);
 });
 
-test(
-  'a garden whose region lost its planting calendar keeps that region on offer',
-  red('no coverage read'),
-  async () => {
-    const location = { displayName: 'Toscana', countryCode: 'IT', regionCode: 'IT-52' };
-    const saved = [];
-    await openCovering(['IT-25'], GardenLocationForm, {
-      initial: location,
-      onSave: async (value) => saved.push(value),
-    });
-    assert.deepEqual(offered(), ['IT-25', 'IT-52']);
-    assert.equal(document.getElementById('garden-location-region').value, 'IT-52');
-    await click('Save location');
-    assert.deepEqual(saved, [location]);
-  },
-);
+test('a garden whose region lost its planting calendar keeps that region on offer', async () => {
+  const location = { displayName: 'Toscana', countryCode: 'IT', regionCode: 'IT-52' };
+  const saved = [];
+  await openCovering(['IT-25'], GardenLocationForm, {
+    initial: location,
+    onSave: async (value) => saved.push(value),
+  });
+  assert.deepEqual(offered(), ['IT-25', 'IT-52']);
+  assert.equal(document.getElementById('garden-location-region').value, 'IT-52');
+  await click('Save location');
+  assert.deepEqual(saved, [location]);
+});
 
-test('a region the database refuses is named as the reason', red('no region text'), async () => {
+test('a region the database refuses is named as the reason', async () => {
   const refused = toDataError(
     { message: 'Choose a supported garden region', code: '23514' },
     gardenErrors.gardenLocationTexts,
