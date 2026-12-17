@@ -1,6 +1,7 @@
 /*
  * How a day of the month grid looks and takes focus: its colours from the date advice, the
- * day that is in the tab order, and arrow-key moves between days.
+ * day that is in the tab order, and arrow-key moves between days; and the month a step of the
+ * grid leads to.
  */
 
 import type { KeyboardEvent } from 'react';
