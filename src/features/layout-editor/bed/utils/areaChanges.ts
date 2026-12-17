@@ -197,14 +197,14 @@ function mixtureChoice(selected: PlanArea, id: string, { catalogue, mixtures, t 
   }
 }
 
-// The crop an area keeps when its kind changes: the retained or first crop of its rows, its
-// broadcast crop, or else the first crop of the catalogue.
 // The catalogue's first crop: what a new area, or one that turns to a harvest crop, starts with.
 function firstCrop(catalogue: Catalogue | null): PlantSnapshot | undefined {
   const crop = catalogue?.plants[0];
   return crop && catalogue ? snapshotPlant(crop, catalogue) : undefined;
 }
 
+// The crop an area keeps when its kind changes: the retained or first crop of its rows, its
+// broadcast crop, or else the first crop of the catalogue.
 function keptPlant(selected: PlanArea, retainedId: string | undefined, catalogue: Catalogue | null) {
   if (selected.kind === 'rows') {
     const components = patternComponents(selected.pattern);
