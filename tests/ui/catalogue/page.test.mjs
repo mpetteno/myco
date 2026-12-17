@@ -717,49 +717,41 @@ for (const [section, entry] of [
   ['mulch_categories', undefined],
   ['products', undefined],
 ]) {
-  test(
-    `Refresh catalogue in ${section} says it reads, then why the read failed, and keeps the list`,
-    { todo: 'red: Refresh shows neither the read nor its failure (Stage 5)' },
-    async () => {
-      const data = fixture();
-      await open(CataloguePage, { onBack() {} }, data);
-      await showSection(section);
-      let answer;
-      data.catalogueLoadWait = () =>
-        new Promise((resolve) => {
-          answer = resolve;
-        });
-      data.catalogueLoadError = true;
-      await click('Refresh catalogue');
-      assert.equal(button('Refreshing catalogue…')?.disabled, true, 'the button says it reads');
-      data.catalogueLoadWait = undefined;
-      await act(async () => answer());
-      assert.match(alertText(), /Could not connect\. Check your connection and try again\./, 'the failure is said');
-      assert.equal(button('Refresh catalogue')?.disabled, false, 'Refresh can be pressed again');
-      if (entry) assert.ok(button(entry), 'the list stays');
-    },
-  );
-}
-
-test(
-  'a family saved on its detail page while the catalogue cannot be read again is saved again from the new version',
-  { todo: 'red: the form keeps the old version (Stage 5)' },
-  async () => {
+  test(`Refresh catalogue in ${section} says it reads, then why the read failed, and keeps the list`, async () => {
     const data = fixture();
     await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('families');
-    await click('Edit Cucurbitaceae');
-    await change('catalogue-entry-name', 'Cucurbits');
+    await showSection(section);
+    let answer;
+    data.catalogueLoadWait = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
     data.catalogueLoadError = true;
-    await click('Save entry');
-    assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
-    data.catalogueLoadError = false;
-    await change('catalogue-entry-name', 'Gourds');
-    await click('Save entry');
-    assert.deepEqual(
-      data.writes.map((write) => write.current?.version),
-      [1, 2],
-      'the second save names the version the first one made',
-    );
-  },
-);
+    await click('Refresh catalogue');
+    assert.equal(button('Refreshing catalogue…')?.disabled, true, 'the button says it reads');
+    data.catalogueLoadWait = undefined;
+    await act(async () => answer());
+    assert.match(alertText(), /Could not connect\. Check your connection and try again\./, 'the failure is said');
+    assert.equal(button('Refresh catalogue')?.disabled, false, 'Refresh can be pressed again');
+    if (entry) assert.ok(button(entry), 'the list stays');
+  });
+}
+
+test('a family saved on its detail page while the catalogue cannot be read again is saved again from the new version', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('families');
+  await click('Edit Cucurbitaceae');
+  await change('catalogue-entry-name', 'Cucurbits');
+  data.catalogueLoadError = true;
+  await click('Save entry');
+  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
+  data.catalogueLoadError = false;
+  await change('catalogue-entry-name', 'Gourds');
+  await click('Save entry');
+  assert.deepEqual(
+    data.writes.map((write) => write.current?.version),
+    [1, 2],
+    'the second save names the version the first one made',
+  );
+});

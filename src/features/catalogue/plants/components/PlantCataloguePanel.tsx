@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntries } from '@/features/catalogue/components/CatalogueEntries';
 import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/components/CatalogueEntries';
+import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
@@ -33,7 +34,7 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
   const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
   const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [message, setMessage] = useState('');
-  const { data, loading, error, reload } = usePlantCatalogue(() => {
+  const { data, loading, error, reload, refresh } = usePlantCatalogue(() => {
     setEditing(null);
     setRemoving(undefined);
   });
@@ -141,9 +142,7 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
           setMessage('');
         }}
       />
-      <Button variant="secondary" onClick={reload}>
-        {t('catalogue.refresh')}
-      </Button>
+      <CatalogueRefresh refresh={refresh} />
     </div>
   );
 }

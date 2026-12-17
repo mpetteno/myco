@@ -47,22 +47,14 @@ async function onScreen() {
 
 const flagReads = () => globalThis.__fixture.reads.filter((name) => name === 'administrator').length;
 
-test(
-  'a Refresh of the catalogue asks for the administrator flag once',
-  { todo: 'red: the flag is read twice (Stage 5)' },
-  async () => {
-    await onScreen();
-    await reloadCatalogue(client);
-    assert.equal(flagReads(), 1);
-  },
-);
+test('a Refresh of the catalogue asks for the administrator flag once', async () => {
+  await onScreen();
+  await reloadCatalogue(client);
+  assert.equal(flagReads(), 1);
+});
 
-test(
-  'a catalogue save asks for the administrator flag once',
-  { todo: 'red: the flag is read twice (Stage 5)' },
-  async () => {
-    await onScreen();
-    await catalogueSaved(client);
-    assert.equal(flagReads(), 1);
-  },
-);
+test('a catalogue save asks for the administrator flag once', async () => {
+  await onScreen();
+  await catalogueSaved(client);
+  assert.equal(flagReads(), 1);
+});

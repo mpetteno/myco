@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
+import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -38,7 +39,7 @@ export function MulchCataloguePanel() {
   }>();
   const [removing, setRemoving] = useState<MulchType | null>(null);
   const [message, setMessage] = useState('');
-  const { data, loading, error, reload } = useMulchCatalogue(() => {
+  const { data, loading, error, reload, refresh } = useMulchCatalogue(() => {
     setEditing(null);
     setPlantDetail(undefined);
     setRemoving(null);
@@ -149,9 +150,7 @@ export function MulchCataloguePanel() {
           />
         ))}
       {!matches.length && <Hint size="sm">{query ? t('translation.noMulch') : t('translation.noMulchYet')}</Hint>}
-      <Button variant="secondary" onClick={reload}>
-        {t('catalogue.refresh')}
-      </Button>
+      <CatalogueRefresh refresh={refresh} />
     </div>
   );
 }

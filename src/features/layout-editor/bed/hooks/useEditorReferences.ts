@@ -43,6 +43,7 @@ export function useEditorReferences(): EditorReferences {
     mulchCatalogue: mulch.data ?? null,
     loading,
     referenceError: problem && !loading ? toDataError(problem) : null,
-    retry: () => void reloadCatalogue(client),
+    // A read that fails again shows through the queries' error.
+    retry: () => void reloadCatalogue(client).catch(() => undefined),
   };
 }

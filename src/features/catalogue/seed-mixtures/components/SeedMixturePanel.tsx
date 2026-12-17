@@ -4,6 +4,7 @@ import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
+import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { saveSeedMixture } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
@@ -23,7 +24,7 @@ export function SeedMixturePanel() {
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [search, setSearch] = useState('');
-  const { data, error, reload, readMixtures } = useSeedMixtures(() => setRemoving(undefined));
+  const { data, error, reload, refresh, readMixtures } = useSeedMixtures(() => setRemoving(undefined));
   if (!data)
     return (
       <div className="space-y-3">
@@ -121,9 +122,7 @@ export function SeedMixturePanel() {
         ))}
       </ul>
       {!matches.length && <p className="text-sm">{t('translation.noMixtures')}</p>}
-      <Button variant="secondary" onClick={reload}>
-        {t('catalogue.refresh')}
-      </Button>
+      <CatalogueRefresh refresh={refresh} />
     </div>
   );
 }
