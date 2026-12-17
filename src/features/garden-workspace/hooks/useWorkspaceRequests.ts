@@ -133,6 +133,12 @@ export function useFullCalendar(
     props.fullCalendar.onBack();
   }
 
+  function leaveFullCalendar() {
+    fullGeneration.current++;
+    setFullSelection(undefined);
+    props.fullCalendar.onShowGarden();
+  }
+
   async function openFullEntry(entry: WorkEntry) {
     const id = ++fullGeneration.current;
     const [value, garden] = await Promise.all([
@@ -157,6 +163,7 @@ export function useFullCalendar(
     setFullSelection,
     openFullCalendar,
     closeFullCalendar,
+    leaveFullCalendar,
     openFullEntry,
   };
 }

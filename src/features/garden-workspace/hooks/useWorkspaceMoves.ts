@@ -145,7 +145,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
       setPickerBed(undefined);
       setChooserOpen(true);
       setPage('drafts');
-      ws.closeFullCalendar();
+      ws.leaveFullCalendar();
     }
   }
 

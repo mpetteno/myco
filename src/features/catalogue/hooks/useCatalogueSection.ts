@@ -2,10 +2,12 @@
  * What a catalogue section reads of one of the catalogue's queries: the data every screen
  * shares, the state of the read and a reload. A read that is made again keeps what is shown.
  * The section's own Refresh or Retry reads the whole catalogue again, the administrator flag
- * with it. See docs/architecture.md, "Loaded data".
+ * with it, and keeps whether that read runs and why it failed, for the Refresh to show.
+ * See docs/architecture.md, "Loaded data".
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { reloadCatalogue } from '@/features/catalogue/api/queries';
 import { errorText } from '@/shared/errors/dataError';
@@ -21,20 +23,54 @@ export type CatalogueSectionLoad<Data> = {
   readonly error: string;
   /** Reads the whole catalogue again, after the screen dropped what it had open. */
   readonly reload: () => void;
+  /** The state of that read, for the section's Refresh. */
+  readonly refresh: CatalogueRefreshState;
+};
+
+/** A read of the whole catalogue that a section asked for. */
+export type CatalogueRefreshState = {
+  /** Reads the whole catalogue again; what is shown stays while it reads. */
+  readonly run: () => void;
+  /** The read runs. */
+  readonly running: boolean;
+  /** Why the last read failed; or empty. */
+  readonly error: string;
 };
 
 /** The data of `query` for a section; `onReset` runs before each reload the section asks for. */
 export function useCatalogueSection<Data>(query: Query<Data>, onReset: () => void): CatalogueSectionLoad<Data> {
   const { t } = useI18n();
-  const client = useQueryClient();
   const { data, error, isFetching } = useQuery(query);
+  const refresh = useCatalogueRefresh(onReset);
   return {
     data,
     loading: data === undefined && isFetching,
     error: data === undefined && error ? errorText(error, t) : '',
-    reload: () => {
+    reload: refresh.run,
+    refresh,
+  };
+}
+
+/** A read of the whole catalogue, and its state; `onReset` runs before each one. */
+export function useCatalogueRefresh(onReset: () => void = () => {}): CatalogueRefreshState {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const [running, setRunning] = useState(false);
+  const [failure, setFailure] = useState<unknown>();
+  return {
+    run: () => {
       onReset();
-      void reloadCatalogue(client);
+      setRunning(true);
+      setFailure(undefined);
+      void reloadCatalogue(client).then(
+        () => setRunning(false),
+        (problem: unknown) => {
+          setRunning(false);
+          setFailure(problem);
+        },
+      );
     },
+    running,
+    error: failure === undefined ? '' : errorText(failure, t),
   };
 }

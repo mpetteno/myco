@@ -4,7 +4,9 @@ import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
+import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
+import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
@@ -23,6 +25,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const result = useGroundCatalogue();
+  const refresh = useCatalogueRefresh();
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<ProductCategory>();
   const [message, setMessage] = useState('');
@@ -143,9 +146,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
             </ul>
           </section>
         ))}
-      <Button variant="secondary" onClick={result.retry}>
-        {t('catalogue.refresh')}
-      </Button>
+      <CatalogueRefresh refresh={refresh} />
     </div>
   );
 }

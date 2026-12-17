@@ -133,7 +133,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             <FieldScope key={item} prefix={item !== section ? `hidden-${item}-` : ''}>
               <PageBackScope enabled={item === section} register={registerBack}>
                 <section hidden={item !== section} inert={item !== section} aria-label={t(sectionLabel(item))}>
-                  {/* A visited section stays mounted; shown again, it loads its data again. */}
+                  {/* A visited section stays mounted, as it was left; hidden, the sheets it has open close. */}
                   <ScreenShownScope value={screenShown && item === section}>
                     <CatalogueSectionPanel section={item} onImported={() => setVisited(['transfer'])} />
                   </ScreenShownScope>

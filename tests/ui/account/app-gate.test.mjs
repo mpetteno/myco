@@ -27,6 +27,9 @@ const m = await loadModule('tests/ui/account/app-gate-modules.ts', 'app-gate', {
   supabaseClient: '(() => {throw new Error("The Supabase client must not be used");})()',
 });
 
+// The factory App is given, made as the app makes it.
+const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'query-client');
+
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
 after(cleanupModules);
 
@@ -178,4 +181,26 @@ test('signing out forgets the garden the tab had open', async () => {
   await act(async () => fake.observers[0].onSession(null));
   assert.ok(document.getElementById('auth-email'));
   assert.equal(window.sessionStorage.getItem(note), null);
+});
+
+test('each person signed in on the tab reads into a store of their own', async () => {
+  const fake = service();
+  // The stores App asks for, one for each person: what one loaded, the next does not see.
+  const stores = [];
+  const createClient = () => {
+    stores.push(createQueryClient({ retries: false }));
+    return stores.at(-1);
+  };
+  if (!root) setRoot(createRoot(document.getElementById('root')));
+  const app = h(m.AuthServiceProvider, { service: fake }, h(m.App, { createClient }));
+  await act(async () => root.render(h(m.I18nProvider, { locale: 'en' }, app)));
+  await signIn(fake);
+  const first = stores.at(-1);
+  first.setQueryData(['catalogue', 'administrator'], true);
+  const other = { ...gardener, id: 'other', email: 'other@example.test' };
+  await act(async () => fake.observers[0].onSession({ user: other }));
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.notEqual(stores.at(-1), first, 'the next person gets a store of their own');
+  assert.equal(stores.at(-1).getQueryData(['catalogue', 'administrator']), undefined);
+  for (const store of stores) store.clear();
 });

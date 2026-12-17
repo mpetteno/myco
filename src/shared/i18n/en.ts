@@ -160,6 +160,7 @@ export const en = {
   'catalogue.edit': 'Edit',
   'catalogue.noEntries': 'No matching entries.',
   'catalogue.refresh': 'Refresh catalogue',
+  'catalogue.refreshing': 'Refreshing catalogue…',
   'catalogue.monthWindows': 'Month ranges (1–12)',
   'catalogue.noWindows':
     'No month ranges means this activity does not apply. Cultivar entries replace the matching crop activity and planting method.',

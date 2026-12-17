@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
+import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PlantDetailNavigator } from '@/features/catalogue/plants/components/PlantDetailNavigator';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
@@ -30,7 +31,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [removing, setRemoving] = useState<ReferenceRow>();
   const list = useReferenceListState();
-  const { data, error, reload } = useReferenceCatalogue(() => setRemoving(undefined));
+  const { data, error, reload, refresh } = useReferenceCatalogue(() => setRemoving(undefined));
   const detailScroll = useDetailScroll(!guidance && !!data);
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
   if (guidance)
@@ -118,9 +119,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
         ))}
       </ul>
       {!rows.length && <p>{t('catalogue.noEntries')}</p>}
-      <Button variant="secondary" onClick={reload}>
-        {t('catalogue.refresh')}
-      </Button>
+      <CatalogueRefresh refresh={refresh} />
     </div>
   );
 }

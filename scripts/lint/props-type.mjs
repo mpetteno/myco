@@ -124,11 +124,25 @@ function membersOf(type, at) {
   return follow(name, 'types', at, membersOf);
 }
 
-// The members of a component's first parameter, or undefined when it carries no type and no names.
+// The props type of a component typed on its variable, `const Panel: FC<PanelProps> = (props) => …`.
+function componentTypeArgument(component) {
+  const wrapped = /^(?:memo|forwardRef)$/.test(
+    component.parent?.callee?.property?.name ?? component.parent?.callee?.name,
+  );
+  const declarator = wrapped ? component.parent.parent : component.parent;
+  const type = declarator?.type === 'VariableDeclarator' ? declarator.id.typeAnnotation?.typeAnnotation : undefined;
+  const name = type?.typeName?.name ?? type?.typeName?.right?.name;
+  return type?.type === 'TSTypeReference' && /^(?:FC|FunctionComponent)$/.test(name)
+    ? type.typeArguments?.params[0]
+    : undefined;
+}
+
+// The members of a component's first parameter, or of the props type its variable gives it, or
+// undefined when it carries no type and no names.
 function parameterMembers(component, at) {
   const first = component.params[0];
   const parameter = first?.type === 'AssignmentPattern' ? first.left : first;
-  const type = parameter?.typeAnnotation?.typeAnnotation;
+  const type = parameter?.typeAnnotation?.typeAnnotation ?? componentTypeArgument(component);
   if (type) return membersOf(type, at);
   return parameter?.type === 'ObjectPattern' ? parameter.properties.map(() => ({})) : undefined;
 }

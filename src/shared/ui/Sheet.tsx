@@ -1,4 +1,4 @@
-import { useContext, useId, useRef } from 'react';
+import { useContext, useEffect, useEffectEvent, useId, useRef } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { SheetMenuScope } from '@/shared/navigation/SheetMenuScope';
 import type { SheetPanel } from '@/shared/navigation/SheetMenuScope';
 import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
@@ -89,6 +90,13 @@ export function Sheet({
   // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
   // sheet closes only on a press that also started there.
   const pressedBackdrop = useRef(false);
+  const screenShown = useContext(ScreenShownScope);
+  // The screen the sheet is on was left (by Back, or after the leave prompt): the sheet goes with it,
+  // or its modal dialog would stay open inside the hidden screen and hold the page.
+  const closeWithScreen = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!screenShown) closeWithScreen();
+  }, [screenShown]);
   const viewportStyle = {
     '--sheet-height': `${viewport.heightPx}px`,
     '--sheet-top': `${viewport.topPx}px`,

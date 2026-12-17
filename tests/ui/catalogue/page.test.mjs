@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   act,
+  alertText,
   button,
   CataloguePage,
   change,
@@ -634,7 +635,7 @@ test('a save whose catalogue cannot be read again says it was saved and asks for
   data.catalogueLoadError = true;
   await click('Save entry');
   assert.equal(data.writes.length, 1);
-  const alert = document.querySelector('[role="alert"]')?.textContent ?? '';
+  const alert = alertText();
   assert.match(alert, /Saved successfully, but refresh failed\. Refresh before saving again\./);
 });
 
@@ -681,7 +682,7 @@ test('saving a product without a connection says so, not that the entry changed'
   // A network failure comes back from Supabase with an empty code.
   data.saveWait = () => Promise.reject({ message: 'TypeError: Failed to fetch', code: '' });
   await click('Save entry');
-  const alert = document.querySelector('[role="alert"]')?.textContent ?? '';
+  const alert = alertText();
   assert.match(alert, /Could not connect\. Check your connection and try again\./);
   assert.doesNotMatch(alert, /changed/);
 });
@@ -701,4 +702,56 @@ test('a failed administrator check says the administrator sections are hidden, a
   data.referenceLoadError = false;
   await click('Try again');
   assert.doesNotMatch(document.body.textContent, /administrator sections are hidden/);
+});
+
+// Shows a section of the catalogue page: Products has a button of its own.
+async function showSection(section) {
+  if (section === 'products') await click('Products');
+  else await showCatalogueSection(section);
+}
+
+for (const [section, entry] of [
+  ['families', 'Edit Cucurbitaceae'],
+  ['seed_mixtures', 'Edit Cover mix'],
+  ['materials', undefined],
+  ['mulch_categories', undefined],
+  ['products', undefined],
+]) {
+  test(`Refresh catalogue in ${section} says it reads, then why the read failed, and keeps the list`, async () => {
+    const data = fixture();
+    await open(CataloguePage, { onBack() {} }, data);
+    await showSection(section);
+    let answer;
+    data.catalogueLoadWait = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+    data.catalogueLoadError = true;
+    await click('Refresh catalogue');
+    assert.equal(button('Refreshing catalogue…')?.disabled, true, 'the button says it reads');
+    data.catalogueLoadWait = undefined;
+    await act(async () => answer());
+    assert.match(alertText(), /Could not connect\. Check your connection and try again\./, 'the failure is said');
+    assert.equal(button('Refresh catalogue')?.disabled, false, 'Refresh can be pressed again');
+    if (entry) assert.ok(button(entry), 'the list stays');
+  });
+}
+
+test('a family saved on its detail page while the catalogue cannot be read again is saved again from the new version', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('families');
+  await click('Edit Cucurbitaceae');
+  await change('catalogue-entry-name', 'Cucurbits');
+  data.catalogueLoadError = true;
+  await click('Save entry');
+  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
+  data.catalogueLoadError = false;
+  await change('catalogue-entry-name', 'Gourds');
+  await click('Save entry');
+  assert.deepEqual(
+    data.writes.map((write) => write.current?.version),
+    [1, 2],
+    'the second save names the version the first one made',
+  );
 });

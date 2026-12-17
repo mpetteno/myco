@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { Catalogue, PlantFamily } from '@/domain/catalogue/catalogue';
 import { saveFamily } from '@/features/catalogue/api/catalogueRepository';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
@@ -22,6 +22,8 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
   // The catalogue every screen shares: a family saved here shows in the list behind.
   const { data: catalogue, error, reload } = usePlantCatalogue(() => {});
   const catalogueSaved = useCatalogueSaved();
+  // The family as this page last saved it: the form keeps it when the catalogue cannot be read again.
+  const [saved, setSaved] = useState<PlantFamily>();
   const container = useRef<HTMLDivElement>(null);
   const reveal = useCallback(() => {
     const element = container.current;
@@ -58,7 +60,8 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
         />
       </div>
     );
-  const family = catalogue?.families.find((item) => item.id === target.id);
+  const stored = catalogue?.families.find((item) => item.id === target.id);
+  const family = saved?.id === target.id && (!stored || saved.version > stored.version) ? saved : stored;
   return (
     <div ref={container}>
       {catalogue && family ? (
@@ -71,7 +74,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           onCancel={onBack}
           navigation={links(catalogue)}
           onSave={async (details) => {
-            await saveFamily(details, family);
+            setSaved(await saveFamily(details, family));
             await catalogueSaved();
           }}
         />
