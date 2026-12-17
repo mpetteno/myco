@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { monthName } from '@/domain/catalogue/calendarMonths';
+import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropGuidancePanel } from '@/features/catalogue/plants/components/CropGuidancePanel';
@@ -46,12 +47,9 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
   const contextLocation = garden?.location;
   if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('translation.retry')} onRetry={reload} />;
-  const coverage = data.calendar_coverage.find(
-    (row) => row.country_code === contextLocation?.countryCode && row.region_code === contextLocation?.regionCode,
-  );
+  const regional = regionalCalendar(data, contextLocation);
   const profile =
-    data.calendar_profiles.find((row) => row.id === (profileId || coverage?.calendar_profile_id)) ??
-    data.calendar_profiles[0];
+    data.calendar_profiles.find((row) => row.id === (profileId || regional?.id)) ?? data.calendar_profiles[0];
   if (configuration)
     return <CalendarConfiguration section={configuration} onBack={() => setConfiguration(undefined)} />;
   if (detail)
@@ -91,11 +89,11 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
       )}
       <CalendarProfileSummary
         profile={profile}
-        coverage={coverage}
+        regional={regional}
         profileChosen={!!profileId}
         location={contextLocation}
       />
-      {data.calendar_profiles.length > 0 && (!coverage || data.calendar_profiles.length > 1) && (
+      {data.calendar_profiles.length > 0 && (!regional || data.calendar_profiles.length > 1) && (
         <CalendarProfileSelect profiles={data.calendar_profiles} value={profile?.id ?? ''} onChange={setProfileId} />
       )}
       <CalendarViewControls filters={filters} />

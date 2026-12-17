@@ -46,6 +46,28 @@ export function integer(row: Row, column: string): number {
   throw wrongColumn(column, 'a whole number', value);
 }
 
+/** A column that always holds a number, whole or not. */
+export function number(row: Row, column: string): number {
+  const value = row[column];
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  throw wrongColumn(column, 'a number', value);
+}
+
+/** A column that always holds yes or no. */
+export function boolean(row: Row, column: string): boolean {
+  const value = row[column];
+  if (typeof value === 'boolean') return value;
+  throw wrongColumn(column, 'yes or no', value);
+}
+
+/**
+ * A column that may hold null: null when it does, else what `read` reads in it. A column the
+ * select list forgot is not null and fails as `read` fails.
+ */
+export function nullable<Value>(row: Row, column: string, read: (row: Row, column: string) => Value): Value | null {
+  return row[column] === null ? null : read(row, column);
+}
+
 /** A column whose value `guard` accepts: one of a few words, or JSON of a known shape. */
 export function checked<Value>(row: Row, column: string, guard: (value: unknown) => value is Value): Value {
   const value = row[column];

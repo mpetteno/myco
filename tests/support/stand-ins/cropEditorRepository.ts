@@ -1,7 +1,7 @@
 /*
  * The stand-in for cropEditorRepository in the UI tests: a crop save is logged in `writes` with
- * the payload the real repository would send, a new photo path lands on the cultivar's
- * reference row, and `afterCropSave` lets a test change the fixture as the database would.
+ * the payload the real repository would send, a new photo path lands on the cultivar in the
+ * fixture's catalogue, and `afterCropSave` lets a test change the fixture as the database would.
  */
 
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
@@ -29,8 +29,8 @@ export const saveCropEditor: typeof Real.saveCropEditor = async (entry, { draft,
     wordedBy(catalogueTexts),
   );
   const data = fixture();
-  const cultivar = data.references?.plant_cultivars.find((row) => row.id === cultivarId);
-  if (photoPath !== undefined && cultivar) (cultivar as Mutable<typeof cultivar>).photo_path = photoPath;
+  const cultivar = data.catalogue?.cultivars?.find((item) => item.id === cultivarId);
+  if (photoPath !== undefined && cultivar) (cultivar as Mutable<typeof cultivar>).photoPath = photoPath;
   data.afterCropSave?.(draft);
 };
 

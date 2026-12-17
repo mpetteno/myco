@@ -7,6 +7,8 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
+import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
+import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 
 import type { SharedReferenceTable } from './referenceSections';
@@ -46,7 +48,7 @@ export function visibleReferenceRows(view: ReferenceListView, search: string): R
   const { data, section, locale } = view;
   const fields = referenceSections[section].fields;
   const query = search.trim().toLocaleLowerCase(locale);
-  const rows = data[section].filter((row) =>
+  const rows = sectionRows(data, section).filter((row) =>
     fields
       .map((field) => referenceFieldValue(view, field, row))
       .join(' ')
@@ -59,8 +61,13 @@ export function visibleReferenceRows(view: ReferenceListView, search: string): R
   return rows;
 }
 
-function referencedName(view: ReferenceListView, table: NonNullable<Field['reference']>, id: unknown): string {
-  const item = view.data[table].find((entry) => entry.id === id);
+// The rows a section lists, under their column names: its varieties come from the plant catalogue.
+function sectionRows(data: ReferenceData, section: SharedReferenceTable): readonly ReferenceRow[] {
+  return section === 'plant_cultivars' ? referencedRows(data, section) : data[section];
+}
+
+function referencedName(view: ReferenceListView, table: ReferencedTable, id: unknown): string {
+  const item = referencedRows(view.data, table).find((entry) => entry.id === id);
   return item
     ? view.display.field(table, { id: item.id }, 'name', String(item.name))
     : view.t('catalogue.label.unknown');

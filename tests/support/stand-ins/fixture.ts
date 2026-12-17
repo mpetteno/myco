@@ -70,7 +70,8 @@ export type StandInFixture = {
   catalogueLoadError?: boolean;
   /** Holds each read of the plant catalogue until it resolves. */
   catalogueLoadWait?: Gate;
-  references?: ReferenceData;
+  /** The reference tables; the plant catalogue they describe is `catalogue`. */
+  references?: Omit<ReferenceData, 'plants'>;
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;

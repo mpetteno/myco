@@ -1,18 +1,18 @@
-import type { CalendarCoverage, CalendarProfile } from '@/domain/catalogue/referenceModel';
+import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Props = {
   profile?: CalendarProfile;
-  /** The coverage of the garden's region, if a calendar covers it. */
-  coverage?: CalendarCoverage;
+  /** The calendar of the garden's region, if one covers it. */
+  regional?: CalendarProfile;
   /** Whether the person chose a profile other than the region's. */
   profileChosen: boolean;
   location?: GardenLocation;
 };
 
-export function CalendarProfileSummary({ profile, coverage, profileChosen, location }: Props) {
+export function CalendarProfileSummary({ profile, regional, profileChosen, location }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   return (
@@ -22,8 +22,8 @@ export function CalendarProfileSummary({ profile, coverage, profileChosen, locat
           ? display.field('calendar_profiles', { id: profile.id }, 'name', String(profile.name))
           : t('seasonal.noCalendars')}
       </p>
-      <p>{coverage && !profileChosen ? location?.displayName : t('seasonal.reference')}</p>
-      {!coverage && location && <p>{t('seasonal.noCoverage')}</p>}
+      <p>{regional && !profileChosen ? location?.displayName : t('seasonal.reference')}</p>
+      {!regional && location && <p>{t('seasonal.noCoverage')}</p>}
       <details className="mt-2">
         <summary className="min-h-8 cursor-pointer underline underline-offset-4">{t('seasonal.about')}</summary>
         <p>{t('seasonal.aboutHelp')}</p>

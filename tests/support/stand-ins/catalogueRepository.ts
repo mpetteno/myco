@@ -3,7 +3,7 @@
  * `catalogue` (`catalogueLoadError` fails its load, `catalogueLoadWait` holds it, `adminCheckError`
  * fails the administrator check),
  * and a save is logged in `writes` and kept in the fixture's catalogue, in the order of the names,
- * as the database shows it on the next load. A saved family also appears in the reference rows. The person administers the catalogue when every
+ * as the database shows it on the next load. The person administers the catalogue when every
  * catalogue the fixture holds says so, and never without a fixture.
  */
 
@@ -44,11 +44,6 @@ export const saveFamily: typeof Real.saveFamily = async (details, current) => {
   const data = fixture();
   if (data.catalogue)
     (data.catalogue as Mutable<typeof data.catalogue>).families = withSaved(data.catalogue.families, saved);
-  if (data.references)
-    (data.references as Mutable<typeof data.references>).plant_families = [
-      ...data.references.plant_families.filter((item) => item.id !== saved.id),
-      { ...saved, plant_spacing_cm: saved.plantSpacingCm, row_spacing_cm: saved.rowSpacingCm },
-    ];
   return saved;
 };
 

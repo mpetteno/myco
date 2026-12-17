@@ -6,8 +6,9 @@
  */
 
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
-import { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
-import type { GrowingDays, ReferenceData } from '@/domain/catalogue/referenceModel';
+import { seedbedGrowingDays } from '@/domain/catalogue/cropGuidance';
+import type { GrowingDays } from '@/domain/catalogue/cropGuidance';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';

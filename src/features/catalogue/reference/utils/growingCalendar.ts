@@ -7,7 +7,7 @@
 import { areaPlants } from '@/domain/advice/groundHistory';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
+import { cropCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarWindow, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -62,15 +62,21 @@ export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
       (owner) =>
         owner.name.toLocaleLowerCase(locale).includes(search) && (!filters.gardenOnly || planted.has(owner.cropId)),
     )
-    .map((owner) => ({
-      ...owner,
-      entries: effectiveCalendar(data, owner.cropId, profileId, owner.cultivarId).filter(
-        (entry) =>
-          activities.includes(entry.activity) &&
-          (!filters.activity || entry.activity === filters.activity) &&
-          (filters.annual || activeInMonth(data, entry, filters.month)),
-      ),
-    }))
+    .map((owner) => {
+      const calendar = cropCalendar(
+        { references: data, profileId },
+        { id: owner.cropId, cultivarId: owner.cultivarId },
+        activities,
+      );
+      return {
+        ...owner,
+        entries: calendar.entries.filter(
+          (entry) =>
+            (!filters.activity || entry.activity === filters.activity) &&
+            (filters.annual || calendar.contains(filters.month, entry)),
+        ),
+      };
+    })
     .filter((owner) => owner.entries.length)
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 }
@@ -84,20 +90,20 @@ function areaCropIds(area: PlanArea): string[] {
 
 // Every crop, then its cultivars that have calendar entries of their own.
 function ownersOf({ data, display }: CalendarQuery): Omit<CalendarOwner, 'entries'>[] {
-  return data.crops.flatMap((crop) => {
-    const cropName = display.field('crops', { id: crop.id }, 'name', String(crop.name));
+  return data.plants.plants.flatMap((crop) => {
+    const cropName = display.field('crops', { id: crop.id }, 'name', crop.name);
     return [
       { cropId: crop.id, cultivarId: undefined, name: cropName },
-      ...data.plant_cultivars
+      ...(data.plants.cultivars ?? [])
         .filter(
           (cultivar) =>
-            cultivar.crop_id === crop.id &&
+            cultivar.cropId === crop.id &&
             data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id),
         )
         .map((cultivar) => ({
           cropId: crop.id,
           cultivarId: cultivar.id,
-          name: `${cropName} · ${display.field('plant_cultivars', { id: cultivar.id }, 'name', String(cultivar.name))}`,
+          name: `${cropName} · ${display.field('plant_cultivars', { id: cultivar.id }, 'name', cultivar.name)}`,
         })),
     ];
   });

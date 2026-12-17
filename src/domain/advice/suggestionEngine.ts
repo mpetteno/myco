@@ -5,11 +5,10 @@
  * See docs/suggestions.md, "Choosing plants and green manure".
  */
 
-import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import { effectiveCalendar, effectiveGuidance } from '@/domain/catalogue/referenceModel';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import { effectiveDepths, effectiveGuidance } from '@/domain/catalogue/cropGuidance';
+import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
+import type { CareValues, ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
@@ -27,7 +26,6 @@ import { areaPlants, groundArea, intersection, precedingCrops, subtract } from '
 import { addPatternWarnings, evaluatePlants } from './suggestionReasons';
 import type { PrecedingEvidence, SuggestionReason, SuggestionScope } from './suggestionReasons';
 
-export { monthInWindow } from '@/domain/catalogue/calendarMonths';
 export { rotationAdvice } from '@/domain/catalogue/rotationRules';
 export type { SuggestionReason } from './suggestionReasons';
 export type { PlantingSuggestion } from './suggestionCandidates';
@@ -36,7 +34,7 @@ import type { PlantingSuggestion } from './suggestionCandidates';
 
 export type CareReference = {
   readonly crop: PlantSnapshot;
-  readonly guidance: Readonly<Record<string, unknown>>;
+  readonly guidance: CareValues;
   readonly reasons: readonly SuggestionReason[];
 };
 
@@ -207,27 +205,10 @@ function careReferences(
 ): CareReference[] {
   const unique = [...new Map(plants.map((plant) => [plantSelectionKey(plant), plant])).values()];
   return unique.map((crop) => {
-    const entries = profileId ? effectiveCalendar(references, crop.id, profileId, crop.cultivarId) : [];
     const reasons: SuggestionReason[] = [];
-    const harvestNow = entries.some(
-      (entry) =>
-        entry.activity === 'harvest' &&
-        references.calendar_windows.some(
-          (window) =>
-            window.calendar_entry_id === entry.id && monthInWindow(month, window.start_month, window.end_month),
-        ),
-    );
-    if (harvestNow) reasons.push({ code: 'suggestions.harvest' });
-    const depths = references.plant_depths.filter(
-      (depth) => depth.crop_id === crop.id && (!depth.cultivar_id || depth.cultivar_id === crop.cultivarId),
-    );
-    // A cultivar's own depth replaces the crop's for the same planting method.
-    const shown = depths.filter(
-      (depth) =>
-        depth.cultivar_id ||
-        !depths.some((other) => other.cultivar_id && other.planting_method === depth.planting_method),
-    );
-    for (const depth of shown)
+    if (cropCalendar({ references, profileId }, crop, ['harvest']).contains(month))
+      reasons.push({ code: 'suggestions.harvest' });
+    for (const depth of effectiveDepths(references, crop.id, crop.cultivarId))
       reasons.push({
         code: 'suggestions.depth',
         values: { method: depth.planting_method, depth: depth.depth_cm, notes: depth.notes },

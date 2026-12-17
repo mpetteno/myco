@@ -5,10 +5,11 @@
  * may no longer write. See docs/catalogues.md, "Database and administrators".
  */
 
-import { DEFAULT_BORDER_DISTANCE_CM, validateDetails, validatePlantDetails } from '@/domain/catalogue/catalogue';
+import { moonPreferences, validateDetails, validatePlantDetails } from '@/domain/catalogue/catalogue';
 import type {
   Catalogue,
   FamilyDetails,
+  PlantCultivar,
   PlantDetails,
   PlantFamily,
   PlantType,
@@ -21,38 +22,14 @@ import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
+import { boolean, checked, integer, nullable, number, oneOf, text } from '@/shared/supabase/rows';
+import type { Row } from '@/shared/supabase/rows';
 
 import { catalogueTexts } from './catalogueErrors';
 
-type FamilyRow = {
-  id: string;
-  name: string;
-  notes: string;
-  plant_spacing_cm: number | null;
-  row_spacing_cm: number | null;
-  version: number;
-};
+const isMoonPreference = oneOf<MoonPreference>(moonPreferences);
 
-type PlantRow = FamilyRow & {
-  family_id: string;
-  border_distance_cm: number;
-  scientific_name?: string;
-  living_mulch_enabled?: boolean;
-  moon_preference?: MoonPreference;
-};
-
-type RuleRow = {
-  id: string;
-  family_a_id: string | null;
-  crop_a_id: string | null;
-  family_b_id: string | null;
-  crop_b_id: string | null;
-  cultivar_a_id?: string | null;
-  cultivar_b_id?: string | null;
-  relationship: CompanionRule['relationship'];
-  notes: string;
-  version: number;
-};
+const isRelationship = oneOf<CompanionRule['relationship']>(['companion', 'caution']);
 
 const familyColumns = 'id,name,notes,plant_spacing_cm,row_spacing_cm,version';
 
@@ -62,7 +39,7 @@ const ruleColumns =
   'id,family_a_id,crop_a_id,family_b_id,crop_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
 
 const cultivarColumns =
-  'id,name,notes,version,crop_id,plant_spacing_cm,row_spacing_cm,border_distance_cm,living_mulch_enabled,moon_preference';
+  'id,name,notes,version,crop_id,plant_spacing_cm,row_spacing_cm,border_distance_cm,living_mulch_enabled,moon_preference,photo_path';
 
 // A save that no row answers: the entry changed elsewhere, went away, or the caller may no longer write.
 const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'catalogue.saveConflict' };
@@ -98,27 +75,16 @@ export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
     ),
   ]);
   return {
-    families: (families as FamilyRow[]).map(family),
-    plants: (plants as PlantRow[]).map(plant),
-    rules: (rules as RuleRow[]).map(rule),
-    cultivars: cultivars.map((row) => ({
-      id: row.id as string,
-      name: row.name as string,
-      notes: row.notes as string,
-      version: Number(row.version),
-      cropId: row.crop_id as string,
-      plantSpacingCm: row.plant_spacing_cm as number | null,
-      rowSpacingCm: row.row_spacing_cm as number | null,
-      borderDistanceCm: row.border_distance_cm as number | null,
-      livingMulchEnabled: row.living_mulch_enabled as boolean | null,
-      moonPreference: row.moon_preference as MoonPreference | null,
-    })),
+    families: families.map(family),
+    plants: plants.map(plant),
+    rules: rules.map(rule),
+    cultivars: cultivars.map(cultivar),
   };
 }
 
 export async function saveFamily(details: FamilyDetails, current?: PlantFamily): Promise<PlantFamily> {
   const values = detailsPayload(details);
-  return family((await saveRow('plant_families', familyColumns, { values, loaded: current }, saveTexts)) as FamilyRow);
+  return family(await saveRow('plant_families', familyColumns, { values, loaded: current }, saveTexts));
 }
 
 export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
@@ -132,34 +98,49 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
     living_mulch_enabled: details.livingMulchEnabled ?? false,
     ...(details.moonPreference && { moon_preference: details.moonPreference }),
   };
-  return plant((await saveRow('crops', plantColumns, { values, loaded: current }, saveTexts)) as PlantRow);
+  return plant(await saveRow('crops', plantColumns, { values, loaded: current }, saveTexts));
 }
 
-const family = (row: FamilyRow): PlantFamily => ({
-  id: row.id,
-  name: row.name,
-  notes: row.notes,
-  plantSpacingCm: row.plant_spacing_cm,
-  rowSpacingCm: row.row_spacing_cm,
-  version: row.version,
+const family = (row: Row): PlantFamily => ({
+  id: text(row, 'id'),
+  name: text(row, 'name'),
+  notes: text(row, 'notes'),
+  plantSpacingCm: nullable(row, 'plant_spacing_cm', number),
+  rowSpacingCm: nullable(row, 'row_spacing_cm', number),
+  version: integer(row, 'version'),
 });
 
-const plant = (row: PlantRow): PlantType => ({
+const plant = (row: Row): PlantType => ({
   ...family(row),
-  familyId: row.family_id,
-  borderDistanceCm: row.border_distance_cm ?? DEFAULT_BORDER_DISTANCE_CM,
-  scientificName: row.scientific_name ?? '',
-  livingMulchEnabled: row.living_mulch_enabled ?? false,
-  moonPreference: row.moon_preference ?? 'any',
+  familyId: text(row, 'family_id'),
+  borderDistanceCm: number(row, 'border_distance_cm'),
+  scientificName: text(row, 'scientific_name'),
+  livingMulchEnabled: boolean(row, 'living_mulch_enabled'),
+  moonPreference: moonPreference(row, 'moon_preference'),
 });
 
-const rule = (row: RuleRow): CompanionRule => ({
-  id: row.id,
-  notes: row.notes,
-  relationship: row.relationship,
-  version: row.version,
-  first: companionTarget(row.cultivar_a_id, row.family_a_id, row.crop_a_id),
-  second: companionTarget(row.cultivar_b_id, row.family_b_id, row.crop_b_id),
+// A variety's empty value is null: it inherits its crop's.
+const cultivar = (row: Row): PlantCultivar => ({
+  id: text(row, 'id'),
+  name: text(row, 'name'),
+  notes: text(row, 'notes'),
+  version: integer(row, 'version'),
+  cropId: text(row, 'crop_id'),
+  plantSpacingCm: nullable(row, 'plant_spacing_cm', number),
+  rowSpacingCm: nullable(row, 'row_spacing_cm', number),
+  borderDistanceCm: nullable(row, 'border_distance_cm', number),
+  livingMulchEnabled: nullable(row, 'living_mulch_enabled', boolean),
+  moonPreference: nullable(row, 'moon_preference', moonPreference),
+  photoPath: nullable(row, 'photo_path', text),
+});
+
+const rule = (row: Row): CompanionRule => ({
+  id: text(row, 'id'),
+  notes: text(row, 'notes'),
+  relationship: checked(row, 'relationship', isRelationship),
+  version: integer(row, 'version'),
+  first: companionTarget(row, 'a'),
+  second: companionTarget(row, 'b'),
 });
 
 function detailsPayload(details: FamilyDetails) {
@@ -173,14 +154,16 @@ function detailsPayload(details: FamilyDetails) {
   };
 }
 
-// One side of a rule names a cultivar, a family or a crop; the first one set is the target.
-function companionTarget(
-  cultivarId: string | null | undefined,
-  familyId: string | null,
-  cropId: string | null,
-): CompanionTarget {
+// One side of a rule names a cultivar, a family or a crop; the first one set is the target. The
+// database checks that exactly one of the three is set, so a side with none fails on its crop.
+function companionTarget(row: Row, side: 'a' | 'b'): CompanionTarget {
+  const cultivarId = nullable(row, `cultivar_${side}_id`, text);
   if (cultivarId) return { kind: 'cultivar', id: cultivarId };
+  const familyId = nullable(row, `family_${side}_id`, text);
   if (familyId) return { kind: 'family', id: familyId };
-  // The database checks that exactly one of the three is set, so the crop is set here.
-  return { kind: 'plant', id: cropId! };
+  return { kind: 'plant', id: text(row, `crop_${side}_id`) };
+}
+
+function moonPreference(row: Row, column: string): MoonPreference {
+  return checked(row, column, isMoonPreference);
 }

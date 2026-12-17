@@ -5,6 +5,8 @@
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import type { Field, ReferenceData } from '@/domain/catalogue/referenceModel';
+import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
+import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 
 import { referenceText } from './referenceText';
@@ -31,8 +33,8 @@ export function referenceFieldChoices(field: Field, source: ChoiceSource): Field
   return field.choices?.map((value) => ({ value, label: referenceText(t, value) }));
 }
 
-function referenceChoices(table: NonNullable<Field['reference']>, source: ChoiceSource): FieldChoice[] {
-  return source.data[table].map((row) => ({
+function referenceChoices(table: ReferencedTable, source: ChoiceSource): FieldChoice[] {
+  return referencedRows(source.data, table).map((row) => ({
     value: row.id,
     label: source.display.field(table, { id: row.id }, 'name', String(row.name)),
   }));

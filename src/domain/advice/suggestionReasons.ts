@@ -6,9 +6,9 @@
 
 import { companionAdvice, DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import { plantingWindow } from '@/domain/catalogue/plantingCalendar';
 import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
-import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { rotationAdvice } from '@/domain/catalogue/rotationRules';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
@@ -183,8 +183,8 @@ function rotationIntervalReasons(
 ): { observations: ReadonlySet<GroundObservation>; reasons: SuggestionReason[] } {
   const observations = new Set<GroundObservation>();
   const reasons: SuggestionReason[] = [];
-  const years = references ? Number(effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years) : 0;
-  if (!(years > 0)) return { observations, reasons };
+  const years = references ? (effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years ?? 0) : 0;
+  if (years <= 0) return { observations, reasons };
   for (const observation of history) {
     if (observation.crop.familyId !== plant.familyId || !target.some((region) => intersection(observation, region)))
       continue;

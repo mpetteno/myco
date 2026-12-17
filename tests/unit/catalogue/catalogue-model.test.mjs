@@ -25,11 +25,14 @@ const family = (id) => ({ kind: 'family', id });
 const plant = (id) => ({ kind: 'plant', id });
 
 test('inherits each missing spacing independently', () => {
-  const first = model.effectiveSpacing(a, families),
-    second = model.effectiveSpacing(b, families);
-  assert.deepEqual(first, { plantSpacingCm: 30, rowSpacingCm: 50 });
-  assert.deepEqual(second, { plantSpacingCm: 35, rowSpacingCm: 60 });
-  assert.equal(model.effectiveSpacing({ ...a, familyId: 'missing' }, families).plantSpacingCm, null);
+  const spacing = (plant) => {
+    const family = families.find((item) => item.id === plant.familyId);
+    const { plantSpacingCm, rowSpacingCm } = model.effectiveCrop(plant, undefined, family);
+    return { plantSpacingCm, rowSpacingCm };
+  };
+  assert.deepEqual(spacing(a), { plantSpacingCm: 30, rowSpacingCm: 50 });
+  assert.deepEqual(spacing(b), { plantSpacingCm: 35, rowSpacingCm: 60 });
+  assert.equal(spacing({ ...a, familyId: 'missing' }).plantSpacingCm, null);
 });
 
 test('companion advice is symmetric, specific type rules override family rules and unknown remains unknown', () => {

@@ -1,8 +1,9 @@
 /*
  * The catalogue's queries: what each read is kept under in the store of loaded data, and the
  * call that makes it. The administrator flag is one query; every read that carries the flag takes
- * it from there, and the mulch materials take the plant catalogue from its query, so neither is
- * asked for twice. See docs/architecture.md, "Loaded data".
+ * it from there. The mulch materials and the reference catalogue are read with the plants: their
+ * own rows, put together with the plants query's copy when they are read, so no table is asked
+ * for twice and the plants are the same everywhere. See docs/architecture.md, "Loaded data".
  */
 
 import type { QueryClient } from '@tanstack/react-query';
@@ -10,9 +11,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
 import { livingMulchTypes } from '@/domain/catalogue/mulchCatalogue';
-import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue, StoredMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceData, ReferenceTables } from '@/domain/catalogue/referenceModel';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { isCatalogueAdmin, loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { loadTranslations } from '@/features/catalogue/localization/api/translationRepository';
@@ -30,15 +31,27 @@ const administratorKey = ['catalogue', 'administrator'] as const;
 
 const mulchKey = ['catalogue', 'mulch'] as const;
 
-export const plantsKey = ['catalogue', 'plants'] as const;
+const plantsKey = ['catalogue', 'plants'] as const;
 
 export const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
-export const referenceKey = ['catalogue', 'reference'] as const;
+const referenceKey = ['catalogue', 'reference'] as const;
 
 const productsKey = ['catalogue', 'products'] as const;
 
 const translationsKey = ['catalogue', 'translations'] as const;
+
+/**
+ * A read made of one query's rows and the plant catalogue, put together each time either answers.
+ * No query keeps a copy of the plants: a copy would stay as it was when the rows were read, while
+ * the plants are read again on their own.
+ */
+export type WithPlants<Rows, Data> = {
+  /** The read of the rows. */
+  readonly rows: Query<Rows>;
+  /** The data of the screens, from the rows and the plant catalogue. */
+  readonly join: (rows: Rows, plants: Catalogue) => Data;
+};
 
 /** Whether the signed-in person administers the catalogue. */
 export const administratorQuery: Query<boolean> = { queryKey: administratorKey, queryFn: isCatalogueAdmin };
@@ -48,24 +61,27 @@ export const plantsQuery: Query<Catalogue> = { queryKey: plantsKey, queryFn: wit
 
 export const seedMixturesQuery: Query<SeedMixture[]> = { queryKey: seedMixturesKey, queryFn: loadSeedMixtures };
 
+// The saved mulch materials and categories; the living choices come with the plants.
+const mulchQuery: Query<StoredMulch> = { queryKey: mulchKey, queryFn: loadMulchCatalogue };
+
 /** The saved materials, then the plants of the plant catalogue that allow living mulch. */
-export const mulchQuery: Query<MulchCatalogue> = {
-  queryKey: mulchKey,
-  queryFn: async ({ client }) => {
-    const [stored, plants] = await Promise.all([loadMulchCatalogue(), client.fetchQuery(plantsQuery)]);
-    return {
-      types: [...stored.types, ...livingMulchTypes(plants, stored.categories)],
-      categories: stored.categories,
-      plants,
-      isAdmin: plants.isAdmin,
-    };
-  },
+export const mulchRead: WithPlants<StoredMulch, MulchCatalogue> = {
+  rows: mulchQuery,
+  join: (stored, plants) => ({
+    types: [...stored.types, ...livingMulchTypes(plants, stored.categories)],
+    categories: stored.categories,
+    plants,
+    isAdmin: plants.isAdmin,
+  }),
 };
 
-/** Cultivars, care guidance, depths, rotation rules, planting calendars and mulch categories. */
-export const referenceQuery: Query<ReferenceData> = {
-  queryKey: referenceKey,
-  queryFn: withAdministrator(loadReferenceData),
+// Care guidance, depths, rotation rules, planting calendars and mulch categories.
+const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn: loadReferenceData };
+
+/** The reference tables, with the plant catalogue they describe. */
+export const referenceRead: WithPlants<ReferenceTables, ReferenceData> = {
+  rows: referenceQuery,
+  join: (tables, plants) => ({ ...tables, plants, isAdmin: plants.isAdmin }),
 };
 
 /** Products, their categories and preparation rates. */
@@ -79,6 +95,12 @@ export const translationsQuery: Query<TranslationData> = {
   queryKey: translationsKey,
   queryFn: withAdministrator(loadTranslations),
 };
+
+/** The data of `read`, each part taken from the store while it is trusted, else read. */
+export async function fetchWithPlants<Rows, Data>(client: QueryClient, read: WithPlants<Rows, Data>): Promise<Data> {
+  const [rows, plants] = await Promise.all([client.fetchQuery(read.rows), client.fetchQuery(plantsQuery)]);
+  return read.join(rows, plants);
+}
 
 /**
  * Marks every catalogue read out of date and reads those on screen again. Resolves once they

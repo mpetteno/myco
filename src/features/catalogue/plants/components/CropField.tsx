@@ -8,6 +8,7 @@ import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { fieldPlaceholder, inheritedText } from '@/features/catalogue/plants/utils/cropFieldText';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
+import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
@@ -93,7 +94,7 @@ export function CropField({ spec, values, onChange, prefix, inherited, editor }:
     spec.key === 'watering_notes' && cultivarId && !original && care.original?.watering_notes == null
       ? baseCare
       : undefined;
-  const languageRow = inheritedWatering ?? sourceRow;
+  const languageRow: ReferenceRow | undefined = inheritedWatering ?? sourceRow;
   const editsOriginal = admin && !!ownRow && !inheritedWatering;
   const language = {
     entity: entity ?? '',
@@ -133,7 +134,8 @@ function fieldEntity(prefix: string, cultivarId: string | undefined, draftRow: E
 // The options of a choice field: the field's own values, a reference table's rows, or yes and no.
 function fieldChoices(spec: Field, data: ReferenceData, { t, text, referenceName }: ChoiceLabels) {
   let choices = spec.choices?.map((value) => ({ value, label: text(value) }));
-  if (spec.reference) choices = data[spec.reference].map((row) => ({ value: row.id, label: referenceName(row) }));
+  if (spec.reference)
+    choices = referencedRows(data, spec.reference).map((row) => ({ value: row.id, label: referenceName(row) }));
   if (spec.type === 'boolean')
     choices = [
       { value: 'true', label: t('catalogue.label.yes') },

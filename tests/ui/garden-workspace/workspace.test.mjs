@@ -6,6 +6,7 @@ import {
   GardensWorkspace,
   I18nProvider,
   act,
+  adviceCatalogue,
   adviceReferences,
   announced,
   button,
@@ -783,6 +784,7 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
   await open({
     garden: located,
     references: adviceReferences(),
+    catalogue: adviceCatalogue(),
     timelineLoad: async () => {
       throw Error('Could not load work');
     },

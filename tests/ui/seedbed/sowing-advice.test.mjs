@@ -21,7 +21,6 @@ const sowingDraft = () => {
 
 // A catalogue whose regional calendar sows leeks in the seedbed in February and March.
 const references = {
-  plant_cultivars: [],
   plant_guidance: [],
   plant_depths: [],
   calendar_profiles: [{ id: 'profile', name: 'North' }],
@@ -39,8 +38,6 @@ const references = {
   ],
   rotation_rules: [],
   mulch_categories: [],
-  crops: [],
-  plant_families: [],
   calendar_windows: [{ id: 'window', calendar_entry_id: 'sow-leek', start_month: 2, end_month: 3 }],
   isAdmin: false,
 };

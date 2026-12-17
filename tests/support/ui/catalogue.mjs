@@ -168,9 +168,19 @@ export function fixture(isAdmin = true) {
     borderDistanceCm: 15,
     livingMulchEnabled: false,
   };
+  const cultivar = {
+    id: 'cultivar',
+    name: 'Crimson Sweet',
+    cropId: crop.id,
+    notes: '',
+    version: 1,
+    plantSpacingCm: null,
+    rowSpacingCm: null,
+    borderDistanceCm: null,
+    livingMulchEnabled: null,
+  };
   const references = Object.fromEntries(
     [
-      'plant_cultivars',
       'plant_guidance',
       'plant_depths',
       'calendar_profiles',
@@ -183,19 +193,6 @@ export function fixture(isAdmin = true) {
   );
   Object.assign(references, {
     isAdmin,
-    crops: [
-      {
-        ...crop,
-        family_id: family.id,
-        scientific_name: '',
-        plant_spacing_cm: 100,
-        row_spacing_cm: 120,
-        border_distance_cm: 15,
-        living_mulch_enabled: false,
-      },
-    ],
-    plant_families: [{ ...family, plant_spacing_cm: 100, row_spacing_cm: 120 }],
-    plant_cultivars: [{ id: 'cultivar', name: 'Crimson Sweet', crop_id: crop.id, notes: '', version: 1 }],
     plant_guidance: [{ id: 'care', crop_id: crop.id, cultivar_id: null, sun_requirement: 'full_sun', version: 1 }],
     plant_depths: [
       {
@@ -249,14 +246,7 @@ export function fixture(isAdmin = true) {
       isAdmin,
       families: [family],
       plants: [crop],
-      cultivars: references.plant_cultivars.map((row) => ({
-        ...row,
-        cropId: row.crop_id,
-        plantSpacingCm: null,
-        rowSpacingCm: null,
-        borderDistanceCm: null,
-        livingMulchEnabled: null,
-      })),
+      cultivars: [cultivar],
       rules: [],
     },
     references,
@@ -292,16 +282,6 @@ export function navigationFixture(admin = true) {
   const tomato = { ...data.catalogue.plants[0], id: 'tomato', familyId: family.id, name: 'Tomato' };
   data.catalogue.families.push(family);
   data.catalogue.plants.push(melon, tomato);
-  data.references.plant_families.push({ ...family, plant_spacing_cm: 40, row_spacing_cm: 60 });
-  for (const crop of [melon, tomato])
-    data.references.crops.push({
-      ...data.references.crops[0],
-      id: crop.id,
-      name: crop.name,
-      family_id: crop.familyId,
-    });
-  const cultivar = { ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' };
-  data.catalogue.cultivars.push(cultivar);
-  data.references.plant_cultivars.push({ ...data.references.plant_cultivars[0], id: cultivar.id, name: cultivar.name });
+  data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
   return data;
 }

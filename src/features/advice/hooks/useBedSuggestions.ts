@@ -6,7 +6,6 @@
  * See docs/suggestions.md, "What is calculated and what is saved".
  */
 
-import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';
@@ -14,7 +13,8 @@ import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggesti
 import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { referenceQuery } from '@/features/catalogue/api/queries';
+import { referenceRead } from '@/features/catalogue/api/queries';
+import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useToday } from '@/shared/hooks/useToday';
@@ -54,7 +54,7 @@ export function useBedSuggestions(
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const live = enabled && gardenId;
-  const referenceLoad = useQuery({ ...referenceQuery, enabled: !!live });
+  const referenceLoad = useWithPlants(referenceRead, { enabled: !!live });
   const historyLoad = useGardenRecords(live ? gardenId : undefined, context?.revision ?? '');
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;

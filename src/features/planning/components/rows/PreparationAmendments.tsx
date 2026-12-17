@@ -10,7 +10,7 @@ import {
 } from '@/domain/activities/preparationAmendments';
 import type { AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
 import type { WorkItem } from '@/domain/activities/taskWork';
-import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
+import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { CropIdentity } from '@/domain/layout/plantingPlan';
 import type { PlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';

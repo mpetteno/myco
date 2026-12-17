@@ -259,7 +259,10 @@ test('amendment advice checks crop guidance and physically overlapping cover as 
           {
             ...targetBed,
             xCm,
-            areaPlan: areaPlan({ ...area, mulch: [{ id: 'compost', material: { ...straw, name: 'Compost' } }] }),
+            areaPlan: areaPlan({
+              ...area,
+              mulch: [{ id: 'compost', material: { ...straw, name: 'Compost', role: 'compost' } }],
+            }),
           },
         ],
       },
@@ -292,6 +295,31 @@ test('amendment advice checks crop guidance and physically overlapping cover as 
   assert.equal(specific.category.id, 'manure');
   assert.equal(specific.explicit, true);
   assert.equal(model.amendmentRate(manure), 1200);
+});
+
+test('a category is an amendment by its kind only, whatever its name', () => {
+  assert.equal(model.amendmentKind({ id: 'a', name: 'Compost', version: 1 }), undefined);
+  assert.equal(model.amendmentKind({ id: 'b', name: 'soil amendment', version: 1, preparation_kind: null }), undefined);
+  assert.equal(model.amendmentKind({ id: 'c', name: 'Humus', version: 1, preparation_kind: 'compost' }), 'compost');
+});
+
+test('a compost renamed still counts as organic cover, and a material called compost without the role does not', () => {
+  const area = rows({ widthCm: 50, lengthCm: 100 });
+  const covered = (material) =>
+    model.amendmentHistory(
+      [
+        event({
+          date: '2026-03-05',
+          order: 1,
+          document: { beds: [{ ...bed, areaPlan: areaPlan({ ...area, mulch: [{ id: 'layer', material }] }) }] },
+        }),
+      ],
+      '2026-03-09',
+    ).organicCover.length;
+  assert.equal(covered({ ...straw, name: 'Humus maturo', role: 'compost' }), 1);
+  assert.equal(covered({ ...straw, name: 'Sfalcio di sovescio', role: 'green_manure_cuttings' }), 1);
+  assert.equal(covered({ ...straw, name: 'Compost' }), 0);
+  assert.equal(covered({ ...straw, name: 'Green manure cuttings' }), 0);
 });
 
 test('replacing one amendment suggestion preserves manual work and repeated application preserves progress', () => {

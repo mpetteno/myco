@@ -1,18 +1,18 @@
 /*
- * Reads the reference data and the plant catalogue for the crop editor, through their shared
- * queries, and builds its draft from the first answer. What the editor works on is that answer,
- * until a save reads both again: a change elsewhere does not move the draft. A failed read keeps
+ * Reads the reference data for the crop editor, with the plant catalogue the Crops list shows,
+ * and builds its draft from the first answer. What the editor works on is that
+ * answer, until a save reads it again: a change elsewhere does not move the draft. A failed read keeps
  * its message until the person tries again; an entry no longer in the data, on the first read or
  * after a save, is reported as missing, which no retry changes.
  */
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { catalogueSaved, plantsKey, plantsQuery, referenceKey, referenceQuery } from '@/features/catalogue/api/queries';
+import { catalogueSaved, fetchWithPlants, referenceRead } from '@/features/catalogue/api/queries';
+import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 import type { LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
 import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
@@ -39,37 +39,29 @@ export type CropLoad = {
 export function useCropLoad({ cropId, cultivarId }: CropTarget): CropLoad {
   const { t } = useI18n();
   const client = useQueryClient();
-  const reference = useQuery(referenceQuery);
-  const plants = useQuery(plantsQuery);
+  const reference = useWithPlants(referenceRead);
   const [loaded, setLoaded] = useState<LoadedCrop>();
   const [draft, setDraft] = useState<CropDraft>();
   const [missing, setMissing] = useState(false);
-  function adopt(data: ReferenceData, catalogue: Catalogue) {
-    const initial = createCropDraft(data, catalogue, cropId, cultivarId);
+  function adopt(data: ReferenceData) {
+    const initial = createCropDraft(data, data.plants, cropId, cultivarId);
     if (!initial) return setMissing(true);
-    setLoaded({ data, catalogue, initial });
+    setLoaded({ data, catalogue: data.plants, initial });
     setDraft(structuredClone(initial));
   }
-  const reading = reference.isFetching || plants.isFetching;
-  // What the editor works on is the first answer of both reads that is not being read again:
-  // a copy the store holds out of date is not edited.
-  if (!loaded && !missing && !reading && reference.data && plants.data) adopt(reference.data, plants.data);
-  const problem = reference.error ?? plants.error;
+  // What the editor works on is the first answer that is not being read again: a copy the store
+  // holds out of date is not edited.
+  if (!loaded && !missing && !reference.isFetching && reference.data) adopt(reference.data);
   return {
     loaded,
     draft,
     setDraft,
-    error: !loaded && problem && !reading ? errorText(problem, t) : '',
+    error: !loaded && reference.error && !reference.isFetching ? errorText(reference.error, t) : '',
     missing,
-    retry: () => {
-      void reference.refetch();
-      void plants.refetch();
-    },
+    retry: () => void reference.refetch(),
     refresh: async () => {
       await catalogueSaved(client);
-      const data = client.getQueryData<ReferenceData>(referenceKey);
-      const catalogue = client.getQueryData<Catalogue>(plantsKey);
-      if (data && catalogue) adopt(data, catalogue);
+      adopt(await fetchWithPlants(client, referenceRead));
     },
   };
 }

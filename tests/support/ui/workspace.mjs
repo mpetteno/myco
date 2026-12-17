@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { after } from 'node:test';
 
 import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
+import { crop } from '../fixtures/advice.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
 import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
@@ -433,8 +434,6 @@ export function emulatePhone() {
 
 export function adviceReferences() {
   return {
-    crops: [{ id: 'type-a', moon_preference: 'waxing' }],
-    plant_cultivars: [],
     calendar_profiles: [{ id: 'profile' }],
     calendar_coverage: [{ country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
     plant_calendar_entries: [
@@ -452,10 +451,17 @@ export function adviceReferences() {
     plant_depths: [],
     rotation_rules: [],
     mulch_categories: [],
-    plant_families: [],
     isAdmin: false,
   };
 }
+
+/** The plant catalogue adviceReferences' calendar is for: crop Type A, sown on a waxing moon. */
+export const adviceCatalogue = () => ({
+  families: [],
+  plants: [{ ...crop('type-a', 'family-a'), name: 'Type A', moonPreference: 'waxing' }],
+  rules: [],
+  isAdmin: false,
+});
 
 /** The fixture with seeds sown by hand for its crop: the planner proposes their sowing. */
 export function withManualSowing(fixture, seeds = 8) {
@@ -478,7 +484,6 @@ export function transplantReadinessFixture() {
     manual: [],
   };
   const references = adviceReferences();
-  references.crops[0].moon_preference = 'any';
   references.plant_guidance.push({
     crop_id: plant.id,
     cultivar_id: null,

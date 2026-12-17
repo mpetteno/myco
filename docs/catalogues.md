@@ -63,6 +63,21 @@ administrators call. Every table has Row Level Security: signed-in users read,
 and only the users listed in `catalogue_administrators` write. Each entry
 carries a version that the database increments on every change.
 
+The plant catalogue, the reference data, the mulch materials and the seed
+mixtures read each table with its own list of columns and check each column as
+they read it (`shared/supabase/rows.ts`): a row in a wrong shape fails the read
+with its column's name. The products catalogue and the translations are not
+checked yet: their rows are cast to their types. Crops, families and varieties
+are read only by the plant catalogue, under the app's names
+(`features/catalogue/api/catalogueRepository.ts`). The reference tables keep
+their column names (`features/catalogue/reference/api/referenceRepository.ts`),
+and the reference data is read with the plant catalogue it describes, the copy
+the plants query holds, so the editors and the Crops list show the same crops
+(`features/catalogue/hooks/useWithPlants.ts`). The crop
+editor and the shared reference editor, whose forms are keyed by column, take
+crops, families and varieties under their column names from
+`features/catalogue/utils/catalogueColumns.ts`.
+
 Administrator membership is managed through a trusted database connection or
 the Supabase SQL Editor (Studio's SQL editor at http://127.0.0.1:54323 locally).
 Locally, `npm run db:reset` and `npm run db:admin` create one confirmed
@@ -192,10 +207,13 @@ create or edit records. Garden owners/editors receive no catalogue privileges.
 The database enforces this on every catalogue table and function, not just the UI.
 Role provisioning remains outside the app.
 
-Cultivars inherit individual spacing, border distance and living-mulch eligibility
-fields from their crop. Crop spacing still inherits family defaults. Care records
+Cultivars inherit individual spacing, border distance, living-mulch eligibility
+and moon preference fields from their crop; a cultivar's own moon preference,
+**Any phase** included, replaces its crop's. Crop spacing still inherits family
+defaults (`effectiveCrop` in `domain/catalogue/catalogue.ts`). Care records
 inherit each non-null field; explicit `false` overrides `true`. Planting depths
-inherit by planting method. Rotation and companion rules inherit from the crop and family, with optional
+inherit by planting method (`effectiveGuidance` and `effectiveDepths` in
+`domain/catalogue/cropGuidance.ts`). Rotation and companion rules inherit from the crop and family, with optional
 cultivar-specific relationships. Guidance changes advance the owning crop/cultivar revision. Saved planting
 references include optional cultivar ID, name and revision alongside the crop
 identity and resolved spacing. Recaps distinguish cultivars.
@@ -214,10 +232,17 @@ Calendar profiles own administrative-region coverage and crop/cultivar activity
 entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
-apply. Missing entries mean unknown. Calendar entries are saved only through
-the crop editor's `save_crop` RPC, which checks each entry's revision and
-replaces its windows in the same transaction. Direct window writes are denied
-even to catalogue administrators.
+apply. Missing entries mean unknown. The planting window, activity timing, the
+care references and the growing calendar's list of crops find a crop's entries
+and their months through one lookup, `cropCalendar` in
+`domain/catalogue/plantingCalendar.ts`. Two readers still look them up on their
+own: the crop editor's calendar rows (`calendarRows` in
+`features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
+entry item (`entryWindows` and `activeInMonth` in
+`features/catalogue/reference/utils/growingCalendar.ts`). Calendar entries are
+saved only through the crop editor's `save_crop` RPC, which checks each entry's
+revision and replaces its windows in the same transaction. Direct window writes
+are denied even to catalogue administrators.
 
 New gardens require a region from the dropdown, with an optional city name. The
 list contains those of the twelve supported central/northern Italian regions that a
@@ -433,8 +458,10 @@ Products, their categories and preparation rates are stored in `products`,
 `product_categories` and `preparation_rates`. A category can carry a
 preparation role (`preparation_kind`): fertilizer, manure, compost or soil
 amendment. Bed preparation uses the category with that role for that kind of
-amendment. The role comes with the catalogue import and is not editable in the
-app. A category's rate and a crop's preparation rates are amounts per square
+amendment; a category without one is never suggested, whatever its name, and a
+mulch counts as organic cover by its role (`compost` or
+`green_manure_cuttings`), not by its name. The role comes with the catalogue
+import and is not editable in the app. A category's rate and a crop's preparation rates are amounts per square
 metre. A product's or category's rate has both an amount and a unit, or
 neither; the database refuses one without the other. Preparation and
 maintenance use catalogue references when proposing activities. See

@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/referenceModel';
+import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveCropEditor } from '@/features/catalogue/plants/api/cropEditorRepository';
 import type { CropEditorScope } from '@/features/catalogue/plants/types/cropEditorScope';

@@ -54,13 +54,10 @@ function suggestionOptions() {
       rules: [],
     },
     references: {
-      plant_cultivars: [],
       plant_guidance: [],
       plant_depths: [],
       rotation_rules: [],
       mulch_categories: [],
-      crops: [],
-      plant_families: [],
       isAdmin: false,
       calendar_profiles: [{ id: 'profile', name: 'Regional', code: 'regional', version: 1 }],
       calendar_coverage: [{ id: 'coverage', country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],

@@ -3,7 +3,8 @@
  * placeholder an empty field shows.
  */
 
-import { DEFAULT_SEEDBED_SURVIVAL, seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
+import { DEFAULT_SEEDBED_SURVIVAL } from '@/domain/catalogue/cropGuidance';
+import { seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
 import type { Field } from '@/domain/catalogue/referenceModel';
 import type { Translator } from '@/shared/i18n/i18n';
 

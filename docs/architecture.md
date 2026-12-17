@@ -275,8 +275,14 @@ without the person knowing.
   reference data, products, translations) and one for the administrator
   flag; every screen reads those copies through a hook, so a second bed, or
   Crops opened after Families, asks the server nothing. A read that carries
-  the flag takes it from the flag's query, and the mulch materials take
-  their living choices from the plants query, so neither is asked for twice.
+  the flag takes it from the flag's query. The mulch materials and the
+  reference data keep only their own rows: a screen reads them with the
+  plants query beside them and puts the two together whenever either
+  answers (`features/catalogue/hooks/useWithPlants.ts`;
+  `fetchWithPlants` outside a screen). No query keeps a copy of another's
+  data, so the living choices and the reference data's crops, families and
+  varieties are always the copy the Crops list shows, a Refresh reads both,
+  and a save asks for each once.
   The flag's read names nobody: the table's row rule shows a person only
   their own row. Every catalogue save, removal and import marks the whole
   catalogue out of date and waits, with its form still busy, until the parts

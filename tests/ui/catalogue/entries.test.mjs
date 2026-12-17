@@ -142,7 +142,7 @@ test('discard restores the entire draft and pending saves block duplicate reques
 test('crop saves preserve the mounted form, scroll and current revisions across repeated saves', async () => {
   const data = fixture();
   data.afterCropSave = (draft) => {
-    const crop = data.references.crops[0];
+    const crop = data.catalogue.plants[0];
     crop.name = draft.details.name;
     crop.version++;
   };
@@ -429,7 +429,6 @@ test('cultivar list search determines its sibling sequence and parent links pres
 test('empty relationships and single-entry lists show clear boundaries', async () => {
   const data = fixture(false);
   data.catalogue.cultivars = [];
-  data.references.plant_cultivars = [];
   await open(CataloguePage, { onBack() {} }, data);
   await click('View');
   assert.equal(button('Previous').disabled, true);
@@ -537,7 +536,6 @@ test('mulch sibling controls are disabled during save and Discard navigation res
 function livingLinkFixture(admin = true) {
   const data = fixture(admin);
   data.catalogue.plants[0].livingMulchEnabled = true;
-  data.references.crops[0].living_mulch_enabled = true;
   // The living choices are built from the plants that allow it: the crop, and its cultivar that inherits.
   data.mulchCatalogue.categories.push({ id: 'living', name: 'Living mulch', code: 'living', version: 1 });
   return data;
@@ -577,12 +575,30 @@ test('living mulch opens the matching crop and cultivar with read-only access an
   assert.equal(data.writes.length, 0);
 });
 
+test('the mulch materials offer a living crop the list shows after it read the plants again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+  const data = livingLinkFixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  // Half an hour on, the mulch materials are read, while the plants are still trusted.
+  t.mock.timers.tick(30 * 60_000);
+  await showCatalogueSection('materials');
+  // Another administrator adds a crop that allows living mulch; over an hour after their read,
+  // the seed mixtures read the plants again.
+  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'clover', name: 'Clover' });
+  t.mock.timers.tick(31 * 60_000);
+  await showCatalogueSection('seed_mixtures');
+  await showCatalogueSection('plants');
+  assert.ok(button('Edit Clover'));
+  await showCatalogueSection('materials');
+  assert.ok(button('Open crop Clover'));
+});
+
 test('living plant navigation guards edits and refreshes the mulch list after disabling eligibility', async () => {
   const data = livingLinkFixture();
   data.afterCropSave = (draft) => {
     const enabled = draft.details.living_mulch_enabled === 'true';
     data.catalogue.plants[0].livingMulchEnabled = enabled;
-    data.references.crops[0].living_mulch_enabled = enabled;
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('materials');
@@ -810,9 +826,8 @@ test('automatic family follows draft selection, Discard and saved family changes
   await click('Discard changes');
   await change('details-family_id', 'family-other');
   data.afterCropSave = (draft) => {
-    data.references.crops[0].family_id = draft.details.family_id;
-    data.references.crops[0].version++;
     data.catalogue.plants[0].familyId = draft.details.family_id;
+    data.catalogue.plants[0].version++;
   };
   await click('Save');
   assert.deepEqual(data.writes[0].changes, []);
@@ -847,12 +862,15 @@ test('leaving a cultivar whose photo blocks saving says why and offers no Save',
   assert.match(document.querySelector('dialog[open]').textContent, /photo/i);
 });
 
-test('a crop missing from the loaded data opens as unavailable, with Back and no Retry', async () => {
+test('a crop missing from the loaded data opens as unavailable, with Back and no Retry', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');
-  // Another administrator removed the crop after the list loaded.
-  data.references.crops = [];
+  // Another administrator removed the crop after the list loaded, over an hour ago: the editor
+  // reads the catalogue again and finds it gone.
+  data.catalogue.plants = [];
+  t.mock.timers.tick(61 * 60_000);
   await click('Edit');
   assert.match(document.body.textContent, /This entry is no longer available/);
   assert.doesNotMatch(document.body.textContent, /Could not reach/);
@@ -861,11 +879,49 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   assert.ok(button('Back to catalogue'));
 });
 
+test('a crop the list shows after it read the plants again opens in the editor', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  // Half an hour on, the editor reads the reference data, while the plants are still trusted.
+  t.mock.timers.tick(30 * 60_000);
+  await click('Edit');
+  await click('Back to catalogue');
+  // Another administrator adds a crop; over an hour after their read, the seed mixtures read
+  // the plants again.
+  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'melon', name: 'Melon' });
+  t.mock.timers.tick(31 * 60_000);
+  await showCatalogueSection('seed_mixtures');
+  await showCatalogueSection('plants');
+  await click('Edit Melon');
+  assert.doesNotMatch(document.body.textContent, /This entry is no longer available/);
+  assert.equal(document.getElementById('details-name').value, 'Melon');
+});
+
+test("the crop editor's companion list keeps a crop's varieties together", async () => {
+  const data = navigationFixture();
+  // The database reads the varieties by name.
+  data.catalogue.cultivars.splice(1, 0, {
+    ...data.catalogue.cultivars[0],
+    id: 'moneymaker',
+    cropId: 'tomato',
+    name: 'Moneymaker',
+  });
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  await click('Edit Melon');
+  const choices = [...document.getElementById('companion_rules-companion-add').options]
+    .filter((option) => option.value.startsWith('cultivar'))
+    .map((option) => option.textContent);
+  assert.deepEqual(choices, ['Tomato · Moneymaker', 'Watermelon · Crimson Sweet', 'Watermelon · Sugar Baby']);
+});
+
 test('a crop removed while its save reloads it leaves on Back without a prompt', async () => {
   const data = fixture();
   // Another administrator removes the crop as the save completes.
   data.afterCropSave = () => {
-    data.references.crops = [];
+    data.catalogue.plants = [];
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');
