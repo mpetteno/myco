@@ -30,8 +30,8 @@ export function TimelineReviseFields({ details, types, seedbedLines, pending, on
           className="mt-1 block w-full"
           value={details.activityType}
           disabled={types.length === 1}
-          onChange={(event) => {
-            const activityType = event.target.value as TaskDetails['activityType'];
+          values={types}
+          onChoose={(activityType) => {
             onDetails({
               ...details,
               activityType,

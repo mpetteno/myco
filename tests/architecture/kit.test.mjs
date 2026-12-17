@@ -2,7 +2,7 @@
  * The kit (src/shared/ui) and useSave are the one way to draw a button, a part that opens and
  * closes, a status or alert line and a field, and to run a save. Each check here holds the
  * files that still do one of these by hand: a list that may only get shorter, as each screen
- * is rebuilt on the parts. See docs/code-style.md, "React", and docs/follow-ups.md,
+ * is rebuilt on the parts. No field writes small text any more, so that check has no list. See docs/code-style.md, "React", and docs/follow-ups.md,
  * "Stage 6. Rebuild".
  */
 
@@ -140,12 +140,6 @@ const rawStatusLines = [
   'src/features/planning/components/work/TransplantPositionPicker.tsx',
 ];
 
-// The files with an input, select or textarea whose class list sets 14 px text.
-const smallFields = [
-  'src/features/actual-state/components/CalendarDaySection.tsx',
-  'src/features/planning/components/work/TaskWorkFields.tsx',
-];
-
 // The files with a save guard written by hand: a `finally`, or a promise's `.finally()`, that sets a pending flag back.
 const handGuards = [
   'src/features/actual-state/components/PlantOutcomeForm.tsx',
@@ -251,11 +245,11 @@ test('only the listed files put a status or alert role on an element of their ow
   );
 });
 
-test('only the listed files give a field text of 14 px', () => {
+test('no input, select or textarea writes text of 14 px', () => {
   assert.deepEqual(
     found.smallFields,
-    smallFields,
-    `A field is a kit field, or takes plainInput: under 16 px an iPhone zooms in on it. ${shorter}`,
+    [],
+    'A field is a kit field, or takes plainInput or fieldBox: under 16 px an iPhone zooms in on it.',
   );
 });
 

@@ -32,13 +32,7 @@ export function GardenAdvice({
   const { gardenId, revision } = scope;
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
   return (
-    <EditorSidebar
-      open
-      id={gardenAdvicePanel}
-      title={t('editor.advice')}
-      display={{ phoneFull: true }}
-      close={{ focusTarget: gardenAdviceButton, onClose }}
-    >
+    <EditorSidebar id={gardenAdvicePanel} title={t('editor.advice')} focusTarget={gardenAdviceButton} onClose={onClose}>
       <AdviceTabs view={view} onChange={setView} />
       {view === 'upcoming' ? (
         <UpcomingWork

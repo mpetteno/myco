@@ -103,7 +103,7 @@ export function PlantOutcomeForm({
   }
 
   return (
-    <Sheet title={label} dismissible={!saving} onClose={onClose} phone={{ full: true }}>
+    <Sheet title={label} dismissible={!saving} onClose={onClose} full>
       <form
         ref={form}
         noValidate

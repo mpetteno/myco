@@ -107,6 +107,12 @@ export function setRoot(value) {
 /** The element React renders into. */
 export const container = () => document.getElementById('root');
 
+/**
+ * Whether the `hidden` class switches an element off: its own, or that of an element around it.
+ * A panel closed by default carries it with a class that shows it again from a large screen up.
+ */
+export const classHidden = (element) => !!element.closest('.hidden');
+
 // The clock's own timer, taken before a test can replace the timers with its mock.
 const waitFor = globalThis.setTimeout;
 const stopWaiting = globalThis.clearTimeout;

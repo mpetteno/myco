@@ -7,8 +7,10 @@ import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorks
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 
 type Props = { screen: WorkspaceScreen; form: ReactNode };
 
@@ -24,22 +26,24 @@ export function WorkspaceFullOverlay({ screen, form }: Props) {
       toolbar={null}
       header={
         <PageHeader
-          title={t('timeline.calendar')}
-          subtitle={fullSelection?.garden.name ?? metadata.name}
-          back={{
-            label: t('workspace.backWork'),
-            onClick: () => {
-              if (inline === 'full') screen.request(() => screen.setAction(undefined));
-              else screen.setFullSelection(undefined);
-            },
-          }}
+          back={
+            <BackButton
+              label={t('workspace.backWork')}
+              onClick={() => {
+                if (inline === 'full') screen.request(() => screen.setAction(undefined));
+                else screen.setFullSelection(undefined);
+              }}
+            />
+          }
           actions={
             <>
               <ThemeToggle />
               <WorkspaceNav />
             </>
           }
-        />
+        >
+          <PageTitle title={t('timeline.calendar')} subtitle={fullSelection?.garden.name ?? metadata.name} />
+        </PageHeader>
       }
     >
       {screen.phone ? (

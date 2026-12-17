@@ -6,6 +6,7 @@
  */
 
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { isOneOf } from '@/shared/types/isOneOf';
 import { dayOf, parseDay } from '@/shared/units/days';
 
 import imported from './moonPhases.json';
@@ -47,10 +48,9 @@ const localTime = new Intl.DateTimeFormat('sv-SE', {
   hourCycle: 'h23',
 });
 
-const phases = imported.phases.map(([instant, phase]) => ({
-  local: localTime.format(new Date(instant)),
-  phase: phase as PrimaryMoonPhase,
-}));
+const phases = imported.phases.flatMap(([instant, phase]) =>
+  isOneOf(primaryMoonPhases, phase) ? [{ local: localTime.format(new Date(instant)), phase }] : [],
+);
 
 const phasesByDay = new Map(phases.map((entry) => [dayOf(entry.local), entry.phase]));
 

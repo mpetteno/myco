@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { classHidden } from '../../support/ui/dom.mjs';
 import {
   act,
   announced,
@@ -118,11 +119,11 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   const inspector = () => visible('aside#bed-inspector')[0];
   assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
   // Shown beside the plan on a computer, closed on a phone until Summary.
-  assert.ok(inspector().classList.contains('hidden'));
+  assert.ok(classHidden(inspector()));
   assert.equal(canvasProps().selection.selectedId, null);
   assert.equal(visible('#recorded-bed-area').length, 0);
   await click('Summary');
-  assert.ok(!inspector().classList.contains('hidden'));
+  assert.ok(!classHidden(inspector()));
   await act(async () => canvasProps().selection.onSelect(rows.id));
   const details = inspector();
   assert.equal(details.getAttribute('aria-label'), 'Area details');
@@ -132,11 +133,11 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   assert.match(details.textContent, /Along bed width/);
   assert.match(details.textContent, /15 cm/);
   await click('Hide controls');
-  assert.equal(document.getElementById('bed-inspector').hidden, true);
+  assert.equal(inspector(), undefined);
   assert.equal(canvasProps().selection.selectedId, rows.id);
   assert.equal(document.activeElement.id, 'bed-area-canvas');
   await act(async () => canvasProps().selection.onSelect(rows.id));
-  assert.ok(!inspector().classList.contains('hidden'));
+  assert.ok(!classHidden(inspector()));
   await act(async () => canvasProps().selection.onSelect(broadcast.id));
   assert.equal(canvasProps().selection.selectedId, 'seeds');
   assert.match(details.textContent, /Broadcast sowing/);

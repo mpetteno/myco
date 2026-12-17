@@ -24,7 +24,6 @@ export function GardenSummaryPanel({
     <BedInspectorPanel
       title={bed ? t('editor.namedSummary', { name: bed.name }) : t('editor.gardenSummary')}
       open
-      phoneFull
       focusTarget={GARDEN_SUMMARY_BUTTON_ID}
       onClose={onClose}
     >

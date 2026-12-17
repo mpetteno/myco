@@ -1,7 +1,7 @@
 import { use, useState, useRef } from 'react';
 
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
-import { catalogueGroups, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
+import { catalogueGroups, catalogueSectionIds, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,11 +11,13 @@ import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 import { Select } from '@/shared/ui/Select';
 import { StatusText } from '@/shared/ui/StatusText';
 
@@ -39,6 +41,11 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const shown = catalogueGroups.filter((item) => !('admin' in item) || admin.value);
   const group = catalogueGroups.find((item) => item.sections.some((item) => item.id === section))!;
   const label = sectionLabel(section);
+  // A detail takes over Back while it is open.
+  const back = detailBack ?? {
+    label: backLabel ?? t('catalogue.backToGardens'),
+    onClick: () => navigation.request(onBack),
+  };
   function choose(next: CatalogueSectionId) {
     if (next === section) return;
     navigation.request(() => {
@@ -56,21 +63,16 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
       toolbar={null}
       header={
         <PageHeader
-          title={t('catalogue.title')}
-          subtitle={t(label)}
-          back={
-            detailBack ?? {
-              label: backLabel ?? t('catalogue.backToGardens'),
-              onClick: () => navigation.request(onBack),
-            }
-          }
+          back={<BackButton {...back} />}
           actions={
             <>
               <ThemeToggle />
               <WorkspaceNav />
             </>
           }
-        />
+        >
+          <PageTitle title={t('catalogue.title')} subtitle={t(label)} />
+        </PageHeader>
       }
     >
       <div ref={scroller} data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -86,7 +88,8 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
               className="w-full"
               aria-label={t('translation.sections')}
               value={section}
-              onChange={(event) => choose(event.target.value as CatalogueSectionId)}
+              values={catalogueSectionIds}
+              onChoose={choose}
             >
               {shown.map((item) => (
                 <optgroup key={item.label} label={t(item.label)}>

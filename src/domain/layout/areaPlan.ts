@@ -28,9 +28,15 @@ export const AREA_PLAN_FORMAT = 6;
 /** The most seed an area can be sown with, in grams per square metre. */
 export const MAX_SOWING_DENSITY = 1_000_000;
 
-export type AreaKind = 'rows' | 'broadcast';
+/** How a planted area is planted. */
+export const areaKinds = ['rows', 'broadcast'] as const;
 
-export type AreaPurpose = 'crop' | 'green_manure';
+export type AreaKind = (typeof areaKinds)[number];
+
+/** What an area grows for. */
+export const areaPurposes = ['crop', 'green_manure'] as const;
+
+export type AreaPurpose = (typeof areaPurposes)[number];
 
 export type SeedSelection =
   | { readonly kind: 'crop'; readonly crop: PlantSnapshot }

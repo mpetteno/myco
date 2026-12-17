@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
+import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -151,20 +153,19 @@ export function DraftCalendar({
       className="@container/draft-calendar min-w-0 space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100cqh-2.5rem)] lg:overflow-y-auto dark:border-stone-700 dark:bg-stone-900"
     >
       <h3 className="font-semibold">{t('timeline.draftCalendar')}</h3>
-      <WorkMonthGrid
-        month={monthOf(day)}
-        day={day}
-        entries={[]}
-        navigation={{
-          onDay: setDay,
-          onToday: () => setDay(today),
-          onMonth: (month) => {
+      <WorkMonthGrid month={monthOf(day)}>
+        <MonthSteps
+          onToday={() => setDay(today)}
+          onMonth={(month) => {
             const date = dayInMonth(day, month);
             if (date) setDay(date);
-          },
-        }}
-        days={{
-          decorate: (date) => {
+          }}
+        />
+        <MonthDays
+          day={day}
+          onDay={setDay}
+          renderContent={dayActivities}
+          decorate={(date) => {
             const activities = byDay.get(date) ?? [];
             const count = activities.length;
             const countLabel = t(count === 1 ? 'timeline.calendarCountOne' : 'timeline.calendarCountMany', {
@@ -180,11 +181,9 @@ export function DraftCalendar({
               ].join('. '),
               tone: activities.some((entry) => entry.status === 'suggested') ? 'recommended' : undefined,
             };
-          },
-          renderContent: dayActivities,
-        }}
-        display={{ legend: <></> }}
-      />
+          }}
+        />
+      </WorkMonthGrid>
       <section
         aria-label={t('workspace.agenda')}
         className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-950"

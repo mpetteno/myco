@@ -41,7 +41,8 @@ export function RateInput({
         label={t('ground.unit')}
         value={unit}
         disabled={readOnly}
-        onChange={(e) => onUnit(e.target.value as ProductUnit)}
+        values={productUnits}
+        onChoose={onUnit}
       >
         {productUnits.map((value) => (
           <option key={value}>{value}</option>

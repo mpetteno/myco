@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
+import { classHidden } from '../../support/ui/dom.mjs';
 import {
   canvasProps,
   BedForm,
@@ -280,13 +281,13 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   const inspector = document.getElementById('bed-inspector');
   const canvas = document.querySelector('[data-testid="bed-canvas"]');
   assert.ok(inspector.contains(document.getElementById('planting-row-count')));
-  assert.ok(!inspector.classList.contains('hidden'));
+  assert.ok(!classHidden(inspector));
   assert.ok(canvas.compareDocumentPosition(inspector) & window.Node.DOCUMENT_POSITION_FOLLOWING);
   await click('Hide controls');
-  assert.ok(document.getElementById('bed-inspector').classList.contains('hidden'));
+  assert.ok(classHidden(document.getElementById('bed-inspector')));
   assert.equal(document.activeElement.id, 'bed-area-canvas');
   await selectArea();
-  assert.ok(!document.getElementById('bed-inspector').classList.contains('hidden'));
+  assert.ok(!classHidden(document.getElementById('bed-inspector')));
   await act(async () => canvasProps().selection.onSelect(null));
   assert.equal(document.getElementById('planting-row-count'), null);
   await selectArea(areaId);

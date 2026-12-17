@@ -1,7 +1,5 @@
 /* The Help screen's text and its search, as its parts read them. */
 
-import type { RefObject } from 'react';
-
 import type { GuideTopic } from '@/features/guide/utils/guideContent.en';
 
 /** The introduction of the Help screen in one language. */
@@ -17,9 +15,10 @@ export type GuideSearch = {
   terms: readonly string[];
   topics: readonly GuideEntry[];
   indexOpen: boolean;
-  setIndexOpen: (open: boolean) => void;
-  searchField: RefObject<HTMLInputElement | null>;
-  readingPane: RefObject<HTMLDivElement | null>;
+  openIndex: () => void;
+  closeIndex: () => void;
+  /** Shows the index when it is hidden, and hides it when it shows. */
+  toggleIndex: () => void;
   updateSearch: (value: string) => void;
   /** Closes the index and moves the focus to the topic's heading. */
   jumpToTopic: (id: string) => void;

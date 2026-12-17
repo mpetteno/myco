@@ -9,9 +9,11 @@ import type {
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
 import { Sheet } from '@/shared/ui/Sheet';
 
 type Props = {
@@ -34,9 +36,8 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
   return (
     <>
       <PageHeader
-        title={title}
-        titleControl={mode.stateBesideTitle ? stateSelector : undefined}
-        back={{ label: backLabel ?? t('editor.backGarden'), onClick: navigation.onBack, disabled: busy }}
+        tone={mode.correction ? 'draft' : 'default'}
+        back={<BackButton label={backLabel ?? t('editor.backGarden')} onClick={navigation.onBack} disabled={busy} />}
         actions={
           <>
             <ThemeToggle />
@@ -48,9 +49,9 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
             />
           </>
         }
-        heading={{ ref: headingRef }}
-        display={{ tone: mode.correction ? 'draft' : 'default' }}
-      />
+      >
+        <PageTitle ref={headingRef} title={title} control={mode.stateBesideTitle ? stateSelector : undefined} />
+      </PageHeader>
       <div className="phone-editor-controls">
         {planAction ?? notesAction}
         {draftButtons}

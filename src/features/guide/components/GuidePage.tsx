@@ -5,9 +5,13 @@ import { englishGuide } from '@/features/guide/utils/guideContent.en';
 import { italianGuide } from '@/features/guide/utils/guideContent.it';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SheetPanelScope } from '@/shared/navigation/SheetMenuScope';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
+import { scrollPanelTop } from '@/shared/ui/scrollPanelTop';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { GuideIndex } from './GuideIndex';
@@ -18,8 +22,14 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   const { locale, t } = useI18n();
   const phone = usePhoneLayout();
   const guide = locale === 'it' ? italianGuide : englishGuide;
-  const search = useGuideSearch(guide.topics, phone);
   const title = useRef<HTMLHeadingElement>(null);
+  const readingPane = useRef<HTMLDivElement>(null);
+  // On a phone the reading pane grows with its text and the sheet around it scrolls.
+  function showTop() {
+    if (phone) scrollPanelTop(readingPane.current);
+    else if (readingPane.current) readingPane.current.scrollTop = 0;
+  }
+  const search = useGuideSearch(guide.topics, phone, showTop);
 
   useLayoutEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -35,22 +45,20 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
     >
       <GuideIndex search={search} phone={phone} />
       {phone && search.indexOpen && (
-        <Sheet title={t('guide.index')} onClose={() => search.setIndexOpen(false)}>
+        <Sheet title={t('guide.index')} onClose={search.closeIndex}>
           <GuideTopicList search={search} />
         </Sheet>
       )}
-      <GuideReading intro={guide.intro} search={search} phone={phone} />
+      <GuideReading intro={guide.intro} topics={search.topics} phone={phone} paneRef={readingPane} />
     </div>
   );
   if (phone)
     return (
-      <Sheet
-        title={t('language.helpTitle')}
-        onClose={onBack}
-        phone={{ full: true, currentPanel: 'help', backLabel: t('guide.back') }}
-      >
-        {content}
-      </Sheet>
+      <SheetPanelScope value="help">
+        <Sheet full title={t('language.helpTitle')} backLabel={t('guide.back')} onClose={onBack}>
+          {content}
+        </Sheet>
+      </SheetPanelScope>
     );
 
   return (
@@ -58,12 +66,9 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
       <EditorScreen
         toolbar={null}
         header={
-          <PageHeader
-            title={t('language.helpTitle')}
-            back={{ label: t('guide.back'), onClick: onBack }}
-            actions={<ThemeToggle />}
-            heading={{ ref: title }}
-          />
+          <PageHeader back={<BackButton label={t('guide.back')} onClick={onBack} />} actions={<ThemeToggle />}>
+            <PageTitle ref={title} title={t('language.helpTitle')} />
+          </PageHeader>
         }
       >
         {content}

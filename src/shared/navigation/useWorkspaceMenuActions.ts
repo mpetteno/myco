@@ -7,6 +7,7 @@ import { useContext } from 'react';
 import type { RefObject } from 'react';
 
 import { ScreenNavigationScope } from './ScreenNavigationScope';
+import { SheetPanelScope } from './SheetMenuScope';
 import type { SheetPanel } from './SheetMenuScope';
 import { useWorkspaceHelp } from './WorkspaceHelp';
 import type { HelpControls } from './WorkspaceHelp';
@@ -21,25 +22,27 @@ export type WorkspaceMenuOptions = {
   readonly beforeNavigate?: () => boolean;
   /** On a phone, choosing Gardens while on the gardens screen opens the garden picker. */
   readonly phoneMenu?: boolean;
-  readonly currentPanel?: SheetPanel;
 };
 
 /** The menu's navigation and help, and one action per entry. */
 export type WorkspaceMenuActions = {
   readonly navigation: Navigation | null;
   readonly help: HelpControls | null;
+  /** The entry the sheet around the menu is, if it is one of the menu's own. */
+  readonly currentPanel: SheetPanel | undefined;
   readonly goTo: (destination: 'gardens' | 'catalogue') => void;
   readonly openCalendar: () => void;
   readonly openHelp: () => void;
 };
 
 export function useWorkspaceMenuActions(
-  { onChooseGardens, onOpenCalendar, beforeNavigate, phoneMenu, currentPanel }: WorkspaceMenuOptions,
+  { onChooseGardens, onOpenCalendar, beforeNavigate, phoneMenu }: WorkspaceMenuOptions,
   menu: RefObject<HTMLButtonElement | null>,
 ): WorkspaceMenuActions {
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
   const screen = useContext(ScreenNavigationScope);
+  const currentPanel = useContext(SheetPanelScope);
   function goTo(destination: 'gardens' | 'catalogue') {
     if (!navigation) return;
     if (navigation.destination !== destination) {
@@ -68,5 +71,5 @@ export function useWorkspaceMenuActions(
   function openHelp() {
     if (menu.current && currentPanel !== 'help') help?.openFrom(menu.current, screen);
   }
-  return { navigation, help, goTo, openCalendar, openHelp };
+  return { navigation, help, currentPanel, goTo, openCalendar, openHelp };
 }

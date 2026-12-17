@@ -18,7 +18,10 @@ const CROP_NAME_SHARE = 48;
 
 const NAME_SEPARATOR = ' · ';
 
-export type MulchEstimateMode = 'bulk' | 'sheet';
+/** How a mulch is measured: by depth, or by the sheet. */
+export const mulchEstimateModes = ['bulk', 'sheet'] as const;
+
+export type MulchEstimateMode = (typeof mulchEstimateModes)[number];
 
 export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
 

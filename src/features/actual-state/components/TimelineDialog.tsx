@@ -170,7 +170,7 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
       title={label}
       dismissible={!save.pending}
       onClose={onClose}
-      phone={{ full: action === 'done' || action === 'revise' || action === 'correct' }}
+      full={action === 'done' || action === 'revise' || action === 'correct'}
     >
       {content}
     </Sheet>

@@ -36,6 +36,9 @@ export const catalogueGroups = [
 /** A section of the catalogue page. */
 export type CatalogueSectionId = (typeof catalogueGroups)[number]['sections'][number]['id'];
 
+/** Every section of the catalogue page, in the order of the groups. */
+export const catalogueSectionIds = catalogueGroups.flatMap((group) => group.sections.map((section) => section.id));
+
 /** A group of the catalogue page. */
 export type CatalogueGroup = (typeof catalogueGroups)[number];
 

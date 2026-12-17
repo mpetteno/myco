@@ -1,7 +1,11 @@
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
+import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthLegend } from '@/features/calendar/components/MonthLegend';
+import { RecordSteps } from '@/features/calendar/components/RecordSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { plainInput } from '@/shared/ui/classNames';
 import { FIRST_DAY, LAST_DAY, monthOf } from '@/shared/units/days';
 
 // The records just before and after the one shown, to step through the history.
@@ -35,25 +39,15 @@ export function CalendarDaySection({ day, entries, marker, adjacent, status, nav
             value={day}
             disabled={status.busy}
             onChange={(event) => onDay(event.target.value)}
-            className="min-h-11 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-2 text-sm dark:border-stone-700 dark:bg-stone-950 dark:[color-scheme:dark]"
+            className={`${plainInput} dark:[color-scheme:dark]`}
           />
         </label>
       </div>
-      <WorkMonthGrid
-        month={monthOf(day)}
-        day={day}
-        entries={entries}
-        navigation={{
-          records: {
-            previous: previous && (() => onRecord(previous)),
-            next: next && (() => onRecord(next)),
-          },
-          onDay,
-          onToday: navigation.onToday,
-        }}
-        days={{ marker }}
-        display={{ compact: true, showToday: false, disabled: status.busy || !status.historyReady }}
-      />
+      <WorkMonthGrid compact month={monthOf(day)} disabled={status.busy || !status.historyReady}>
+        <RecordSteps onPrevious={previous && (() => onRecord(previous))} onNext={next && (() => onRecord(next))} />
+        <MonthDays day={day} entries={entries} marker={marker} onDay={onDay} />
+        <MonthLegend />
+      </WorkMonthGrid>
     </section>
   );
 }

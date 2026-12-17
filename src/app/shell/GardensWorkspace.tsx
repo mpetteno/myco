@@ -108,7 +108,7 @@ export function GardensWorkspace() {
                 title={creatingGarden ? t('workspace.createGarden') : t('workspace.yourGardens')}
                 dismissible={!changing}
                 onClose={() => setPicking(false)}
-                phone={{ full: creatingGarden }}
+                full={creatingGarden}
               >
                 <GardensPicker
                   gardens={store.gardens}

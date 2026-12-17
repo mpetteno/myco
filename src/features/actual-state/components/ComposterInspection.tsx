@@ -19,14 +19,11 @@ export function ComposterInspection({ view, composter }: Props) {
   const target = { kind: 'composter', id: composter.id, label: composter.name } as const;
   return (
     <EditorSidebar
-      open
       id="garden-composter-inspection"
       title={composter.name}
-      display={{ phoneFull: true, phoneBackLabel: composters.directId ? t('phone.backToRecap') : undefined }}
-      close={{
-        focusTarget: gardenCanvasId,
-        onClose: composters.directId ? composters.onCloseDirect : () => panels.setPanel(undefined),
-      }}
+      phoneBackLabel={composters.directId ? t('phone.backToRecap') : undefined}
+      focusTarget={gardenCanvasId}
+      onClose={composters.directId ? composters.onCloseDirect : () => panels.setPanel(undefined)}
     >
       {openNotes &&
         (screen.phone && composters.onNotes ? (

@@ -1,5 +1,4 @@
 import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
-import type { MoonPreference } from '@/domain/catalogue/catalogue';
 import type { PlantEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -37,7 +36,8 @@ export function CropTraitFields({ fields, disabled, onChange }: Props) {
         label={t('planning.moonPreference')}
         value={fields.moonPreference}
         disabled={disabled}
-        onChange={(event) => onChange({ moonPreference: event.target.value as MoonPreference })}
+        values={moonPreferences}
+        onChoose={(moonPreference) => onChange({ moonPreference })}
       >
         {moonPreferences.map((value) => (
           <option key={value} value={value}>

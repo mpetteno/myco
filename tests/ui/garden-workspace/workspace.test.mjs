@@ -249,12 +249,12 @@ test('bed tools start with a desktop sidebar and preserve fields when it closes'
   await click('Select fixture bed');
   await click('Edit bed');
   assert.equal(visible('[data-page-header]').length, 1);
-  assert.equal(document.getElementById('bed-inspector').hidden, false);
+  assert.equal(visible('#bed-inspector').length, 1);
   await click('Settings');
-  assert.equal(document.getElementById('bed-inspector').hidden, false);
+  assert.equal(visible('#bed-inspector').length, 1);
   await change(document.getElementById('bed-name'), 'Pending bed name');
   await click('Hide controls');
-  assert.equal(document.getElementById('bed-inspector').hidden, true);
+  assert.equal(visible('#bed-inspector').length, 0);
   assert.equal(document.activeElement, button('Settings'));
   await click('Settings');
   assert.equal(document.getElementById('bed-name').value, 'Pending bed name');

@@ -7,6 +7,7 @@
 
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import { isOnGridCm } from './garden';
 
@@ -50,7 +51,7 @@ export function validateClearances(area: ClearanceArea, t: Translator = english)
     !values ||
     typeof values !== 'object' ||
     Array.isArray(values) ||
-    Object.keys(values).some((key) => !clearanceSides.includes(key as ClearanceSide)) ||
+    Object.keys(values).some((key) => !isOneOf(clearanceSides, key)) ||
     Object.values(values).some((value) => !isOnGridCm(value) || value < minimum)
   )
     return t('planting.validation.minimum', { minimum });

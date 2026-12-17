@@ -73,7 +73,6 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
       open={open}
       focusTarget={focusTarget}
       onClose={onClose}
-      phoneFull
       phoneBackLabel={t('editor.backBed')}
     >
       <fieldset disabled={locked} className="min-w-0 space-y-4">

@@ -8,7 +8,9 @@ import { useState } from 'react';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
 /** The units an amendment amount is typed in. */
-export type WeightUnit = 'g' | 'kg';
+export const weightUnits = ['g', 'kg'] as const;
+
+export type WeightUnit = (typeof weightUnits)[number];
 
 /** The amount being reviewed and the changes the form makes to it. */
 export type AmendmentAmount = {
