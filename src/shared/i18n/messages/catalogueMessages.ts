@@ -282,6 +282,7 @@ export const italianCatalogueMessages = {
   'catalogue.edit': 'Modifica',
   'catalogue.noEntries': 'Nessuna voce corrispondente.',
   'catalogue.refresh': 'Aggiorna catalogo',
+  'catalogue.refreshing': 'Aggiornamento del catalogo…',
   'catalogue.monthWindows': 'Intervalli di mesi (1–12)',
   'catalogue.noWindows':
     'Senza intervalli di mesi, questa attività non si applica. Le voci della varietà sostituiscono le attività e i metodi di impianto corrispondenti della coltura.',

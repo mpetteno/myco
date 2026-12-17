@@ -93,6 +93,14 @@ export const button = (text) =>
       (item.textContent.trim() === text || item.getAttribute('aria-label') === text) && !item.closest('[hidden]'),
   );
 
+/** What the shown alerts of the page say: a page keeps an empty alert line in place for each failure it may report. */
+export const alertText = () =>
+  [...document.querySelectorAll('[role="alert"]')]
+    .filter((item) => !item.closest('[hidden]'))
+    .map((item) => item.textContent)
+    .join(' ')
+    .trim();
+
 export async function click(text) {
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());

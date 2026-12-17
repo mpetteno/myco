@@ -17,9 +17,15 @@ const DEFAULT_MAX_FUNCTION_LINES = 50;
 const isComponentName = (name) => /^[A-Z]/.test(name ?? '');
 const isHookName = (name) => /^use[A-Z0-9]/.test(name ?? '');
 
+// `memo(…)` and `forwardRef(…)`, with `React.` or without: the function inside is the component.
+const isComponentWrapper = (node) =>
+  node?.type === 'CallExpression' &&
+  /^(?:memo|forwardRef)$/.test(node.callee.type === 'MemberExpression' ? node.callee.property.name : node.callee.name);
+
+// The name of a function: its own, or the one of the `const` it is, or that `memo(…)` of it is.
 function functionName(node) {
   if (node.id?.name) return node.id.name;
-  const parent = node.parent;
+  const parent = isComponentWrapper(node.parent) ? node.parent.parent : node.parent;
   return parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier' ? parent.id.name : undefined;
 }
 
@@ -161,7 +167,9 @@ const maxFunctionLines = {
   },
 };
 
-// The components declared at the top level of a file, exported or not.
+// The components declared at the top level of a file, exported or not: a function, or `memo(…)`
+// of one, with a component's name. One exported apart from its declaration, `export { Small }`,
+// is exported under the name it is given there.
 function topLevelComponents(program) {
   const components = [];
   for (const statement of program.body) {
@@ -174,10 +182,18 @@ function topLevelComponents(program) {
     if (declaration.type !== 'VariableDeclaration') continue;
     for (const declarator of declaration.declarations) {
       const init = declarator.init;
-      const isFunction = init?.type === 'ArrowFunctionExpression' || init?.type === 'FunctionExpression';
+      const isFunction =
+        init?.type === 'ArrowFunctionExpression' || init?.type === 'FunctionExpression' || isComponentWrapper(init);
       if (isFunction && declarator.id.type === 'Identifier' && isComponentName(declarator.id.name)) {
         components.push({ node: declarator, name: declarator.id.name, exported });
       }
+    }
+  }
+  for (const statement of program.body) {
+    if (statement.type !== 'ExportNamedDeclaration' || statement.declaration) continue;
+    for (const specifier of statement.specifiers) {
+      const component = components.find((item) => item.name === specifier.local.name && !item.exported);
+      if (component) Object.assign(component, { name: specifier.exported.name, exported: true });
     }
   }
   return components;

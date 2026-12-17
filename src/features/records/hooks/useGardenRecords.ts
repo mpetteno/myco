@@ -7,7 +7,8 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useContext, useEffect, useRef } from 'react';
+import type { QueryClient } from '@tanstack/react-query';
+import { useContext, useEffect } from 'react';
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { recordsKey, recordsQuery } from '@/features/records/api/queries';
@@ -23,6 +24,11 @@ export type GardenRecordsState = {
   retry: () => void;
 };
 
+// The revision each garden's records were last read at, by store of loaded data. One for all
+// readers: a reader mounted after a save reads the records again, though none was mounted then,
+// and readers mounted together read them once.
+const knownRevisions = new WeakMap<QueryClient, Map<string, string>>();
+
 /**
  * The records of `gardenId`; nothing is read while it is undefined. `revision` names the
  * records the caller knows of: when it changes, a save was made and the records are read again.
@@ -35,11 +41,13 @@ export function useGardenRecords(gardenId: string | undefined, revision: string)
     enabled: gardenId !== undefined && shown,
   });
   // The workspace's saves do not mark the query yet, so the revision they change does.
-  const marked = useRef(revision);
   useEffect(() => {
-    if (marked.current === revision || gardenId === undefined) return;
-    marked.current = revision;
-    void client.invalidateQueries({ queryKey: recordsKey(gardenId) });
+    if (gardenId === undefined) return;
+    const known = knownRevisions.get(client) ?? new Map<string, string>();
+    knownRevisions.set(client, known);
+    const last = known.get(gardenId);
+    known.set(gardenId, revision);
+    if (last !== undefined && last !== revision) void client.invalidateQueries({ queryKey: recordsKey(gardenId) });
   }, [client, gardenId, revision]);
   return {
     events: data,

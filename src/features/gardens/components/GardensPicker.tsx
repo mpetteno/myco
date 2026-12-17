@@ -6,6 +6,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
+import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { mutedText } from '@/shared/ui/classNames';
@@ -122,7 +123,9 @@ export function GardensPicker({
   );
 }
 
-function CreateGardenBack({ onBack, disabled }: { onBack: () => void; disabled: boolean }) {
+// Back from the create form asks first, as any move away from a form with typed changes does.
+function CreateGardenBack({ onBack: leave, disabled }: { onBack: () => void; disabled: boolean }) {
+  const onBack = useGuardedBack(leave);
   const { t } = useI18n();
   const inHeader = usePageBackAction({ label: t('catalogue.backToGardens'), onClick: onBack, disabled });
   return inHeader ? null : (

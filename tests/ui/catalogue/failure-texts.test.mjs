@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { change, CataloguePage, click, open, showCatalogueSection } from '../../support/ui/catalogue.mjs';
+import { alertText, change, CataloguePage, click, open, showCatalogueSection } from '../../support/ui/catalogue.mjs';
 
 // A network failure comes back from Supabase with an empty code.
 const noAnswer = () => Promise.reject({ message: 'TypeError: Failed to fetch', code: '' });
@@ -22,7 +22,7 @@ async function productSave(fail) {
   await change('ground-category', 'products-organic');
   fail(globalThis.__fixture);
   await click('Save entry');
-  return document.querySelector('[role="alert"]')?.textContent ?? '';
+  return alertText();
 }
 
 // What the seed mixture form says when its save fails as `fail` arranges.

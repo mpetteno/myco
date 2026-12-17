@@ -2,7 +2,9 @@
  * A form that checks its fields itself sets `noValidate`, so the browser does not stop the submit
  * with its own bubble, in its own language. The browser still marks each field it would refuse,
  * a kit field given an `error` is marked `aria-invalid`, and when the app's check refuses the
- * submit, focus goes to the first of them.
+ * submit, focus goes to the first field the app marked, whose error the person is told, else to
+ * the first the browser would refuse. The two can differ: the app snaps a size to its grid where
+ * the browser sees a step it refuses.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -10,16 +12,13 @@ import type { RefObject } from 'react';
 
 type InvalidFocus = { form: RefObject<HTMLFormElement | null>; refuse: () => void };
 
-/** Focuses the first field of the form that the browser or the app marks invalid, if any. */
+/** Focuses the first field of the form that the app marks invalid, else the first the browser would refuse, if any. */
 export function focusFirstInvalid(form: HTMLFormElement | null): void {
-  for (const element of form?.elements ?? []) {
-    const field = element as HTMLInputElement;
-    const refused = field.willValidate && !field.validity.valid;
-    if (refused || field.getAttribute('aria-invalid') === 'true') {
-      field.focus();
-      return;
-    }
-  }
+  const fields = [...(form?.elements ?? [])] as HTMLInputElement[];
+  const field =
+    fields.find((item) => item.getAttribute('aria-invalid') === 'true') ??
+    fields.find((item) => item.willValidate && !item.validity.valid);
+  field?.focus();
 }
 
 /**

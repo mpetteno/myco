@@ -105,9 +105,10 @@ export function createUndoMessages(): UndoMessages {
 
 /**
  * The Undo message of one screen: `show` puts it up, and `dismiss` takes it away once what it
- * would undo is no longer the last change. It goes with the screen too.
+ * would undo is no longer the last change. It goes with the screen too: when the screen
+ * closes, and while `visible` is false, as when the person went to another screen or page.
  */
-export function useUndoMessage(): { show: (message: UndoMessage) => void; dismiss: () => void } {
+export function useUndoMessage(visible = true): { show: (message: UndoMessage) => void; dismiss: () => void } {
   const messages = useContext(UndoMessagesContext);
   const shown = useRef<number>(undefined);
   useEffect(
@@ -116,6 +117,9 @@ export function useUndoMessage(): { show: (message: UndoMessage) => void; dismis
     },
     [messages],
   );
+  useEffect(() => {
+    if (!visible && shown.current !== undefined) messages?.dismiss(shown.current);
+  }, [visible, messages]);
   return {
     show: (message) => {
       shown.current = messages?.show(message);

@@ -295,6 +295,35 @@ test('the props budget reads a props type from another file, behind a rest eleme
   ]);
 });
 
+test('the props budget counts a component wrapped in memo or forwardRef, or typed on its variable', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-props': ['warn', { max: 3 }] },
+    {
+      'src/components/Panel.tsx': [
+        "import { forwardRef, memo } from 'react';",
+        "import type { FC } from 'react';",
+        '',
+        'type Wide = { a: string; b: string; c: string; d: string; e: string; f: string };',
+        '',
+        'export const Panel: FC<Wide> = (props) => props.a;',
+        'export const Row = memo((props: Wide) => props.a);',
+        'export const Cell = React.memo(function CellInner(props: Wide) { return props.a; });',
+        'export const Field = forwardRef((props: Wide, ref) => props.a);',
+        'export const Typed: React.FunctionComponent<Wide> = memo((props) => props.a);',
+        '',
+      ].join('\n'),
+    },
+  );
+  assert.deepEqual(reported, [
+    "src/components/Panel.tsx: Component 'CellInner' takes 6 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Field' takes 6 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Panel' takes 6 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Row' takes 6 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Typed' takes 6 props. Maximum allowed is 3.",
+  ]);
+});
+
 test('a prop passed as an object built on the spot is counted', (t) => {
   const reported = runBudgets(
     t,
@@ -391,6 +420,16 @@ export const panelId = 'panel';
 `,
   );
   writeFileSync(join(directory, 'Misnamed.tsx'), 'export function Thing() { return null; }\n');
+  writeFileSync(
+    join(directory, 'Row.tsx'),
+    `import { memo } from 'react';
+export const Row = memo(() => null);
+export const Cell = memo(function CellInner() { return null; });
+function Small() { return null; }
+function Other() { return null; }
+export { Small, Other as Renamed };
+`,
+  );
   writeFileSync(join(directory, 'logic.ts'), 'export function Thing() { return null; }\nexport function Other() {}\n');
   const require = createRequire(import.meta.url);
   const packagePath = require.resolve('oxlint/package.json');
@@ -406,6 +445,9 @@ export const panelId = 'panel';
     "Panel.tsx: Move 'Arrow' to Arrow.tsx: a file exports one component, named like the file.",
     "Panel.tsx: Move 'Large' to a file of its own: it has 4 lines, and a component that shares a file has at most 3.",
     "Panel.tsx: Move 'Other' to Other.tsx: a file exports one component, named like the file.",
+    "Row.tsx: Move 'Cell' to Cell.tsx: a file exports one component, named like the file.",
+    "Row.tsx: Move 'Renamed' to Renamed.tsx: a file exports one component, named like the file.",
+    "Row.tsx: Move 'Small' to Small.tsx: a file exports one component, named like the file.",
   ]);
 });
 

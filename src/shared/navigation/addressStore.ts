@@ -61,9 +61,24 @@ export function createAddressStore(): AddressStore {
   const tell = () => listeners.forEach((listener) => listener());
   const leave = createLeaveCheck();
   const overlays = createOverlays();
+  // Places asked for while a move of the store's own is on its way: made once it has arrived.
+  let waiting: (() => void)[] = [];
+  const arrived = () => {
+    const queued = waiting;
+    waiting = [];
+    queued.forEach((move) => move());
+    tell();
+  };
   // A Back from an overlay asks the overlay; a move to another path asks the leave check.
-  const moves = createMoves(tell, (move) => overlays.allows(move) && (!move.leaves || leave.allows(move.go)));
+  const moves = createMoves(arrived, (move) => overlays.allows(move) && (!move.leaves || leave.allows(move.go)));
   const places = createPlaces(() => moves.returning());
+  function navigate(place: AppPlace, how: 'push' | 'replace' = 'push') {
+    if (moves.moving()) waiting.push(() => navigate(place, how));
+    else if (goTo(addressOf(place), how, moves.index(), (index) => overlays.takeOver(index))) {
+      moves.wentTo(moves.index());
+      tell();
+    }
+  }
 
   return {
     subscribe(listener) {
@@ -79,16 +94,7 @@ export function createAddressStore(): AddressStore {
     },
     getSnapshot: () => places.shown(),
     getPrevious: () => places.previous(),
-    navigate(place, how = 'push') {
-      const path = addressOf(place);
-      const from = window.location.pathname;
-      if (path === from) return;
-      const index = moves.index();
-      if (how === 'push') window.history.pushState({ mycoIndex: index + 1, mycoFrom: from }, '', path);
-      else window.history.replaceState(numbered(index), '', path + window.location.search + window.location.hash);
-      moves.wentTo(how === 'push' ? index + 1 : index);
-      tell();
-    },
+    navigate,
     back: () => moves.go(-1),
     guardLeave: (check) => leave.set(check),
     addOverlay(onBack) {
@@ -106,6 +112,20 @@ export function createAddressStore(): AddressStore {
  */
 export function appStart(): string {
   return new URL('/', window.location.origin).href;
+}
+
+// Puts `path` in a history entry: a new one for `push`, the current one for `replace`. An entry
+// without an address of its own gives its place to a push (`takeOver` answers whether entry
+// `index` is one, and forgets it), so that one Back leads past both. Answers whether the
+// address changed.
+function goTo(path: string, how: 'push' | 'replace', index: number, takeOver: (index: number) => boolean): boolean {
+  const from = window.location.pathname;
+  if (path === from) return false;
+  const over = takeOver(index);
+  if (how === 'push' && !over) window.history.pushState({ mycoIndex: index + 1, mycoFrom: from }, '', path);
+  else if (how === 'push') window.history.replaceState({ mycoIndex: index, mycoFrom: from }, '', path);
+  else window.history.replaceState(numbered(index), '', path + window.location.search + window.location.hash);
+  return true;
 }
 
 // The place of the address and the place its entry was reached from, each the same object
@@ -173,6 +193,8 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
     follow,
     go,
     returning: () => returning,
+    // A move the store made itself (its own Back, a held move let through) is on its way.
+    moving: () => passing,
     index: () => entryIndex(window.history.state) ?? lastIndex,
     start() {
       lastPath = window.location.pathname;
@@ -190,6 +212,7 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
 // The entries without an address of their own, the one added last at the end. `allows` asks
 // the last one when Back leaves its entry, and forgets it once it has closed. `add` returns
 // the function for a close on the screen: it calls `goBack` while the person is on the entry.
+// `takeOver` forgets the one on entry `index`, whose place a move takes.
 function createOverlays() {
   type Overlay = { readonly index: number; readonly onBack: () => boolean };
   let open: readonly Overlay[] = [];
@@ -211,6 +234,12 @@ function createOverlays() {
         forget(overlay);
         if (entryIndex(window.history.state) === overlay.index) goBack();
       };
+    },
+    takeOver(index: number): boolean {
+      const last = open.at(-1);
+      if (last?.index !== index) return false;
+      forget(last);
+      return true;
     },
   };
 }

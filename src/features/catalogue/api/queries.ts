@@ -80,22 +80,29 @@ export const translationsQuery: Query<TranslationData> = {
   queryFn: withAdministrator(loadTranslations),
 };
 
-/** Marks every catalogue read out of date; resolves when those on screen were read again. */
-export const reloadCatalogue = (client: QueryClient): Promise<void> =>
-  client.invalidateQueries({ queryKey: catalogueKey });
+/**
+ * Marks every catalogue read out of date and reads those on screen again. Resolves once they
+ * were read; rejects with the failure of one that could not be read.
+ */
+export async function reloadCatalogue(client: QueryClient): Promise<void> {
+  await client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
+  // The flag first: the reads that carry it take it from the store, so it is asked for once.
+  await client.refetchQueries({ queryKey: administratorKey, type: 'active' }, { throwOnError: true });
+  await client.refetchQueries(
+    { queryKey: catalogueKey, type: 'active', predicate: (query) => query.queryKey[1] !== administratorKey[1] },
+    { throwOnError: true },
+  );
+}
 
 /**
- * After a catalogue save, removal or import: marks every catalogue read out of date and reads
- * those on screen again. Resolves once they were read, so the next save starts from the saved
- * version; rejects, saying that the save worked, when one of them could not be read.
+ * After a catalogue save, removal or import: reads the catalogue again as `reloadCatalogue`
+ * does, so the next save starts from the saved version; rejects, saying that the save worked,
+ * when one of the reads failed.
  */
 export async function catalogueSaved(client: QueryClient): Promise<void> {
-  await client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
-  await client
-    .refetchQueries({ queryKey: catalogueKey, type: 'active' }, { throwOnError: true })
-    .catch((problem: unknown) => {
-      throw dataError('translation.savedRefreshFailed', { kind: toDataError(problem).kind });
-    });
+  await reloadCatalogue(client).catch((problem: unknown) => {
+    throw dataError('translation.savedRefreshFailed', { kind: toDataError(problem).kind });
+  });
 }
 
 // The rows of `load` with the administrator flag, which is read once and then taken from the store.
