@@ -162,6 +162,7 @@ test('both calendars show daily harvest guidance with bed scope and future recor
   assert.match(dateButton('2026-12-04').getAttribute('aria-label'), /0 activities$/);
   assert.equal(dateButton('2026-12-05').getAttribute('aria-label'), '2026-12-05, 1 activities');
   assert.doesNotMatch(visible('section[aria-label="Month calendar"]')[0].textContent, /In harvest season|◆/);
+  assert.match(visible('section[aria-label="Month calendar"]')[0].textContent, /Amber: planned/);
   assert.equal(visible('section[aria-label="Activities"]')[0].nextElementSibling, harvest());
   assert.match(harvest().textContent, /Winter.*Crop bed.*Winter.*Living mulch.*Cover bed/);
   await act(async () => dateButton('2026-12-20').focus());
@@ -180,6 +181,7 @@ test('both calendars show daily harvest guidance with bed scope and future recor
   assert.ok(sync);
   assert.equal(button('Refresh calendar')?.nextElementSibling, sync);
   assert.match(dateButton('2026-12-21').getAttribute('aria-label'), /2 entries in harvest season$/);
+  assert.match(visible('section[aria-label="Month calendar"]')[0].textContent, /Amber: planned.*In harvest season/);
   assert.equal(button('All dates').getAttribute('aria-pressed'), 'true');
   assert.match(visible('section[aria-label="Work agenda"]')[0].textContent, /Plant another crop/);
   await click('Whole month');
@@ -390,4 +392,28 @@ test('Record done from the calendar refuses a day after today', async (t) => {
     .join(' ');
   assert.match(alert, /today or an earlier date/);
   assert.doesNotMatch(alert, /this draft/);
+});
+
+test('a form opened in the garden calendar starts at the top of the panel', async () => {
+  const task = {
+    id: 'plan',
+    gardenId: garden.id,
+    bedId: '',
+    activityType: 'care',
+    plannedDate: day(),
+    title: 'Water the garden',
+    notes: '',
+    version: 1,
+    order: 1,
+    status: 'planned',
+    plannedSnapshot: documentOf(garden),
+  };
+  await open({ tasks: [task] });
+  await calendar();
+  await act(async () => agenda()[0].click());
+  const scroller = visible('aside[aria-label="Calendar"] [data-panel-scroll]')[0];
+  scroller.scrollTop = 200;
+  await click('Edit planned activity');
+  assert.ok(scroller.querySelector('form'));
+  assert.equal(scroller.scrollTop, 0);
 });

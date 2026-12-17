@@ -2,9 +2,10 @@
  * Reads the props a component takes, for the props budget in react-budgets.mjs.
  * Oxlint gives a rule one file and no types, so a props type is followed by its
  * text: through aliases of the same file, through imports written with @/ or a
- * relative path (the other file is read and parsed), and through Omit, Pick,
- * Readonly, Partial, Required and ComponentProps. A browser element's own
- * attributes count as nothing: a kit control is measured by what it adds.
+ * relative path (the other file is read and parsed), through parts joined with &
+ * or written as alternatives with |, and through Omit, Pick, Readonly, Partial,
+ * Required and ComponentProps. A browser element's own attributes count as
+ * nothing: a kit control is measured by what it adds.
  * A type that cannot be followed is reported, never passed uncounted.
  * See docs/code-style.md, "React".
  */
@@ -102,9 +103,10 @@ function genericMembers(name, parts, at) {
 
 function membersOf(type, at) {
   if (type?.type === 'TSParenthesizedType') return membersOf(type.typeAnnotation, at);
-  if (type?.type === 'TSIntersectionType') {
+  // Parts that add up, or alternatives of which one is given: either way a name of any part is
+  // a prop, and a name written in two parts is one prop.
+  if (type?.type === 'TSIntersectionType' || type?.type === 'TSUnionType') {
     const members = type.types.flatMap((part) => membersOf(part, at));
-    // A name written in two parts is one prop.
     return [...new Map(members.map((member) => [member.name, member])).values()];
   }
   if (type?.type === 'TSTypeLiteral') {

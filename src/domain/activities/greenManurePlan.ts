@@ -15,7 +15,8 @@ import { addDays, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/
 import type { Suggestion } from './draftActivityPlan';
 import type { TaskWork } from './taskWork';
 
-const greenManureProfiles = ['autumn', 'spring'] as const;
+/** The seasons a green manure is sown in, for a plan of when to cut it. */
+export const greenManureProfiles = ['autumn', 'spring'] as const;
 
 export type GreenManureProfile = (typeof greenManureProfiles)[number];
 

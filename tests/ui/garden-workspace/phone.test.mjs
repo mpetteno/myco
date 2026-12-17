@@ -284,6 +284,10 @@ test('phone account and help share the main header and can navigate through More
     assert.ok(topicIndex);
     assert.equal(topicIndex.closest('header'), null);
     await press('More');
+    const helpEntry = [...activeDialog().querySelectorAll('nav button')].find(
+      (item) => item.textContent.trim() === 'Help',
+    );
+    assert.equal(helpEntry.getAttribute('aria-current'), 'page');
     await press('Catalogue');
     assert.equal(visible('[data-workspace-screen="catalogue"]').length, 1);
     assert.equal(activeDialog(), undefined);

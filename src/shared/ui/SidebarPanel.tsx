@@ -4,6 +4,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
 import { useScopedId } from './FieldScope';
+import { HeaderPlaceContext } from './headerPlace';
 
 export type SidebarPanelProps = {
   id: string;
@@ -40,7 +41,7 @@ export function SidebarPanel({ id, title, children, onClose, focusTarget, closeD
         {/* The title's row wraps, so that a subtitle takes the line under the title and controls stay beside it. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
           <h2 className="min-w-0 flex-1 py-1 font-semibold">{title}</h2>
-          {header}
+          <HeaderPlaceContext value="panel">{header}</HeaderPlaceContext>
         </div>
         <Button type="button" variant="quiet" width="auto" disabled={closeDisabled} onClick={closePanel}>
           {t('editor.hideControls')}

@@ -235,12 +235,14 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     inside it or in a slot: `PageHeader` takes the `BackButton` and the
     actions and has a `PageTitle` inside; `Sheet` has its `SheetTools`
     inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
-    or for controls; `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
+    or for controls (a subtitle takes its look from where the slot stands, a
+    panel's header or a page's row of tools, not from the window's width); `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
     `MonthDays` and the legend inside. An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
-    imports, `Omit`, `Pick`, `Readonly`, `Partial`, `Required` and
-    `ComponentProps<typeof X>`. It counts a component in `memo(…)` or
+    imports, parts joined with `&` and alternatives written with `|` (a name
+    in two parts or two branches is one prop), `Omit`, `Pick`, `Readonly`,
+    `Partial`, `Required` and `ComponentProps<typeof X>`. It counts a component in `memo(…)` or
     `forwardRef(…)`, and one typed `FC<Props>` on its variable. A props type
     it cannot follow is reported: write the props as a type of the app.
 - No component, and no function that returns markup, is defined inside a
@@ -322,10 +324,13 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   is an `ErrorText` beside the button. [`fields.test.mjs`,
   `date-field.test.mjs`]
 - A select that offers a list of the app's values takes the list as `values`
-  and its handler as `onChoose`: the handler gets a value of the list, typed,
-  and is not called for anything else, so no screen casts
-  `event.target.value`. Four selects written before the rule still compare
-  the text themselves ([follow-ups](follow-ups.md), part 6b). Where a text
+  and its handler as `onChoose`, both or neither: the handler gets a value of
+  the list, typed, and is not called for anything else, so no screen casts
+  `event.target.value`. The calendar's work filters still compare the text
+  themselves; they go with "Values of a fixed set are typed as plain text"
+  ([follow-ups](follow-ups.md)). A list of choices written by hand for a
+  type's values is `everyValue<T>()([…])` (`shared/types/everyValue.ts`): the
+  type checker refuses it with a value left out or one too many. Where a text
   must be one of a list anywhere else, `isOneOf(list, value)`
   (`shared/types/isOneOf.ts`) narrows it. A style
   object sets a CSS variable (`'--sheet-height'`) without a cast: React's

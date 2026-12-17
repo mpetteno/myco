@@ -23,6 +23,18 @@ export const narrowerHandlerOnSelect = (
   <Select aria-label="Unit" values={units} onChoose={useGrams} />
 );
 
+/** A handler without the values would never be called, so it is refused. */
+export const handlerWithoutValues = (
+  // @ts-expect-error -- onChoose needs the values it hands out
+  <SelectField id="unit" label="Unit" onChoose={(unit: string) => unit} />
+);
+
+/** The values without a handler would choose nothing, so they are refused too. */
+export const valuesWithoutHandler = (
+  // @ts-expect-error -- the values need a handler to hand them to
+  <Select aria-label="Unit" values={units} />
+);
+
 /** A handler that takes every value of the list is accepted, and knows the value's type. */
 export const typedHandler = (
   <SelectField id="unit" label="Unit" values={units} onChoose={(unit: (typeof units)[number]) => unit} />

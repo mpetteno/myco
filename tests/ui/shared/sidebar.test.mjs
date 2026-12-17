@@ -190,6 +190,25 @@ test('a sidebar shows its subtitle under the title, or its controls before Hide 
   }
 });
 
+test('a subtitle takes the look of where it stands: a panel on a phone looks like one on a wide window', async () => {
+  const props = { id: 'panel', title: 'Compost A', focusTarget: 'opener', onClose() {} };
+  const header = h(m.SidebarSubtitle, null, 'Spring');
+  const subtitle = () => [...document.querySelectorAll('p')].find((item) => item.textContent === 'Spring');
+
+  showOn('wide');
+  await render(h(m.SidebarPanel, { ...props, header }, 'text'));
+  const inPanel = subtitle().className;
+
+  showOn('phone');
+  await render(null);
+  await render(h(m.SidebarPanel, { ...props, header }, 'text'));
+  assert.equal(subtitle().className, inPanel, 'a panel on a phone');
+
+  await render(null);
+  await render(h(m.EditorSidebar, { ...props, header }, 'text'));
+  assert.notEqual(subtitle().className, inPanel, 'the row of tools of a page keeps its own look');
+});
+
 test('a sidebar is a page on a phone, and a panel that must stay a panel says so', async () => {
   showOn('phone');
   const props = { id: 'panel', title: 'Compost A', focusTarget: 'opener', onClose() {} };

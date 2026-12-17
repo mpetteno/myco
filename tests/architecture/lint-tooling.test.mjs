@@ -295,6 +295,24 @@ test('the props budget reads a props type from another file, behind a rest eleme
   ]);
 });
 
+test('the props budget reads props that come in alternatives as the names of every branch', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-props': ['warn', { max: 3 }] },
+    {
+      'src/components/Choice.tsx': [
+        'type Pair = { values: string[]; onChoose: (value: string) => void } | { values?: never; onChoose?: never };',
+        'type Branched = { a: string; b: string } & ({ c: string; d: string } | { e: string });',
+        '',
+        'export function Paired(props: Pair & { id: string }) { return props.id; }',
+        'export function Wide(props: Branched) { return props.a; }',
+        '',
+      ].join('\n'),
+    },
+  );
+  assert.deepEqual(reported, ["src/components/Choice.tsx: Component 'Wide' takes 5 props. Maximum allowed is 3."]);
+});
+
 test('the props budget counts a component wrapped in memo or forwardRef, or typed on its variable', (t) => {
   const reported = runBudgets(
     t,

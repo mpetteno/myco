@@ -1,10 +1,13 @@
 import type { GreenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
-import { isGreenManureProfile, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
+import { greenManureProfiles, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
 import { formatGrams } from '@/shared/units/mass';
+
+// Sowing only, or a plan of when to cut it for one of the seasons.
+const profileChoices = ['', ...greenManureProfiles] as const;
 
 export function GreenManureSowing({
   area,
@@ -27,10 +30,8 @@ export function GreenManureSowing({
         <Select
           className="mt-1 w-full"
           value={plan?.profile ?? ''}
-          onChange={(event) => {
-            const profile = event.target.value;
-            onProfile(isGreenManureProfile(profile) ? profile : undefined);
-          }}
+          values={profileChoices}
+          onChoose={(profile) => onProfile(profile || undefined)}
         >
           <option value="">{t('greenManure.sowOnly')}</option>
           <option value="autumn">{t('greenManure.autumn')}</option>

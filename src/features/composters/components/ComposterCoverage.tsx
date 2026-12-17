@@ -16,9 +16,12 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
+// How the layer is given: as a depth, or as a weight on each square metre.
+const layerUnits = ['cm', 'kg_m2'] as const;
+
 export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; beds: readonly Bed[] }) {
   const { t, locale } = useI18n();
-  const [unit, setUnit] = useState<'cm' | 'kg_m2'>('cm');
+  const [unit, setUnit] = useState<(typeof layerUnits)[number]>('cm');
   const [amount, setAmount] = useState(String(DEFAULT_COMPOST_DEPTH_CM));
   const layerInput = useRef<HTMLInputElement>(null);
   const headingId = useScopedId('composter-coverage');
@@ -68,8 +71,8 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
               id="composter-layer-unit"
               label={t('composter.layerUnit')}
               value={unit}
-              onChange={(event) => {
-                const nextUnit = event.target.value === 'kg_m2' ? 'kg_m2' : 'cm';
+              values={layerUnits}
+              onChoose={(nextUnit) => {
                 setUnit(nextUnit);
                 setAmount(
                   String(
