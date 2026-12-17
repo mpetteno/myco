@@ -97,3 +97,26 @@ test("a control written without a field component has a field's box: 16 px text 
   assert.ok(!classes.includes('text-sm') && classes.includes('text-base'), 'smaller text makes an iPhone zoom in');
   assert.ok(classes.includes('focus-visible:ring-2'));
 });
+
+// A form whose width the browser would refuse (off the 5 cm step) and whose region the app refused.
+const refusedForm = (regionInvalid) =>
+  new JSDOM(
+    `<form novalidate><input id="width" type="number" min="5" step="5" value="102">` +
+      `<select id="region"${regionInvalid ? ' aria-invalid="true"' : ''}><option value="">Choose</option></select></form>`,
+  ).window.document;
+
+test(
+  'a refused form focuses the field the app marks invalid before one only the browser would refuse',
+  { todo: 'red: focus goes to a field without an error (Stage 5)' },
+  () => {
+    const page = refusedForm(true);
+    fields.focusFirstInvalid(page.querySelector('form'));
+    assert.equal(page.activeElement.id, 'region', 'the field with the error the person is told');
+  },
+);
+
+test('without a field the app marks, a refused form focuses the first one the browser would refuse', () => {
+  const page = refusedForm(false);
+  fields.focusFirstInvalid(page.querySelector('form'));
+  assert.equal(page.activeElement.id, 'width');
+});
