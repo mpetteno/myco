@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 
+import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, readAgain, root, setRoot, unmount } from '../../support/ui/dom.mjs';
 
-const { ReferenceCataloguePanel, GrowingCalendar, GardenCreateForm, GardenLocationForm, I18nProvider } =
-  await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
-    plugins: [standInPlugin()],
-    external: ['react', 'react-dom', 'react/jsx-runtime'],
-  });
+const {
+  ReferenceCataloguePanel,
+  GrowingCalendar,
+  GardenCreateForm,
+  GardenLocationForm,
+  I18nProvider,
+  gardenErrors,
+  toDataError,
+} = await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
+  plugins: [standInPlugin()],
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
 
 after(cleanupModules);
 
@@ -219,6 +227,100 @@ test('Create garden shows each error under its field and focuses the first of th
   await click('Create garden');
   assert.deepEqual(described('new-garden-name'), []);
   assert.equal(document.activeElement, document.getElementById('new-garden-length'));
+});
+
+const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
+
+const allRegions = [
+  'IT-21',
+  'IT-23',
+  'IT-25',
+  'IT-32',
+  'IT-34',
+  'IT-36',
+  'IT-42',
+  'IT-45',
+  'IT-52',
+  'IT-55',
+  'IT-57',
+  'IT-62',
+];
+
+// The regions the region field offers, in order, without its "Choose a region".
+const offered = () =>
+  [...document.getElementById('garden-location-region').options].map((option) => option.value).filter(Boolean);
+
+// Opens `Component` where only `covered` regions have a planting calendar, and waits for that to be read.
+async function openCovering(covered, Component, props) {
+  await open(Component, props, {});
+  globalThis.__fixture.uncoveredRegions = allRegions.filter((region) => !covered.includes(region));
+  await act(async () => {
+    await readAgain();
+    await tick();
+  });
+}
+
+test('only the regions with a planting calendar are offered for a new garden', red('no coverage read'), async () => {
+  const created = [];
+  await openCovering(['IT-21', 'IT-25'], GardenCreateForm, { onCreate: async (document) => created.push(document) });
+  assert.deepEqual(offered(), ['IT-21', 'IT-25']);
+  await change('new-garden-name', 'Garden');
+  await change('new-garden-width', '100');
+  await change('new-garden-length', '100');
+  await change('garden-location-region', 'IT-25');
+  await click('Create garden');
+  assert.equal(created[0].location.regionCode, 'IT-25');
+});
+
+test('without any planting calendar the form says so and cannot create a garden', red('no coverage read'), async () => {
+  const created = [];
+  await openCovering([], GardenCreateForm, { onCreate: async (document) => created.push(document) });
+  const region = document.getElementById('garden-location-region');
+  assert.deepEqual(offered(), []);
+  assert.equal(region.disabled, true);
+  const note = (region.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .map((id) => document.getElementById(id).textContent)
+    .join(' ');
+  assert.match(note, /No region has a planting calendar yet/);
+  assert.equal(button('Create garden').disabled, true);
+  assert.equal(created.length, 0);
+});
+
+test(
+  'a garden whose region lost its planting calendar keeps that region on offer',
+  red('no coverage read'),
+  async () => {
+    const location = { displayName: 'Toscana', countryCode: 'IT', regionCode: 'IT-52' };
+    const saved = [];
+    await openCovering(['IT-25'], GardenLocationForm, {
+      initial: location,
+      onSave: async (value) => saved.push(value),
+    });
+    assert.deepEqual(offered(), ['IT-25', 'IT-52']);
+    assert.equal(document.getElementById('garden-location-region').value, 'IT-52');
+    await click('Save location');
+    assert.deepEqual(saved, [location]);
+  },
+);
+
+test('a region the database refuses is named as the reason', red('no region text'), async () => {
+  const refused = toDataError(
+    { message: 'Choose a supported garden region', code: '23514' },
+    gardenErrors.gardenLocationTexts,
+  );
+  await open(GardenCreateForm, { onCreate: async () => Promise.reject(refused) }, {});
+  await change('new-garden-name', 'Garden');
+  await change('new-garden-width', '100');
+  await change('new-garden-length', '100');
+  await change('garden-location-region', 'IT-25');
+  await click('Create garden');
+  assert.match(
+    document.querySelector('[role="alert"]').textContent,
+    /This region has no planting calendar yet\. Choose another region\./,
+  );
+  assert.doesNotMatch(document.body.textContent, /layout, planting or mulch plan is invalid/);
 });
 
 test('an existing garden keeps its location until its fields are edited', async () => {
