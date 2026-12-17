@@ -17,6 +17,7 @@ import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { NoCalendarNotice } from './NoCalendarNotice';
 import { NoGardenStatus } from './NoGardenStatus';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
 import type { BackTarget } from './useWorkspaceDestination';
@@ -104,12 +105,10 @@ export function GardensWorkspace() {
             )}
             {picking && (
               <Sheet
-                title={
-                  creatingGarden || !store.gardens.length ? t('workspace.createGarden') : t('workspace.yourGardens')
-                }
+                title={creatingGarden ? t('workspace.createGarden') : t('workspace.yourGardens')}
                 dismissible={!changing}
                 onClose={() => setPicking(false)}
-                full={creatingGarden || !store.gardens.length}
+                full={creatingGarden}
               >
                 <GardensPicker
                   gardens={store.gardens}
@@ -117,7 +116,11 @@ export function GardensWorkspace() {
                   userId={userId}
                   onRefresh={store.refresh}
                   onPendingChange={setChanging}
-                  creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
+                  creating={{
+                    initial: creatingGarden,
+                    onChange: setCreatingGarden,
+                    withoutCalendars: <NoCalendarNotice />,
+                  }}
                   onChoose={async (id) => {
                     await store.choose(id);
                     setPicking(false);
