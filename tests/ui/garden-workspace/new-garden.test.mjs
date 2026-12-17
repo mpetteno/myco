@@ -12,8 +12,6 @@ import { tick } from '../../support/async.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 import { act, button, click, f, open } from '../../support/ui/workspace.mjs';
 
-const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
-
 const allRegions = [
   'IT-21',
   'IT-23',
@@ -59,54 +57,42 @@ async function upload(data) {
   await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
 }
 
-test(
-  'without a planting calendar, a person who does not administer the catalogue is told to ask one',
-  red('no calendar notice'),
-  async () => {
-    const { requests } = fakeSupabase(() => ({ data: null }));
-    await openForm();
-    assert.match(sheet().textContent, /No region has a planting calendar yet, so no garden can be created\./);
-    assert.match(sheet().textContent, /Ask a catalogue administrator to import the catalogue\./);
-    assert.equal(sheet().querySelector('[id$="new-garden-name"]'), null);
-    assert.equal(button('Create garden'), undefined);
-    assert.equal(button('Choose export file'), undefined);
-    assert.deepEqual(requests.map(rpc), [], 'whether import is accepted is not asked');
-  },
-);
+test('without a planting calendar, a person who does not administer the catalogue is told to ask one', async () => {
+  const { requests } = fakeSupabase(() => ({ data: null }));
+  await openForm();
+  assert.match(sheet().textContent, /No region has a planting calendar yet, so no garden can be created\./);
+  assert.match(sheet().textContent, /Ask a catalogue administrator to import the catalogue\./);
+  assert.equal(sheet().querySelector('[id$="new-garden-name"]'), null);
+  assert.equal(button('Create garden'), undefined);
+  assert.equal(button('Choose export file'), undefined);
+  assert.deepEqual(requests.map(rpc), [], 'whether import is accepted is not asked');
+});
 
-test(
-  'a catalogue administrator imports the catalogue from the form, and then the regions are offered',
-  red('import from the form'),
-  async () => {
-    const { requests } = fakeSupabase((request) => {
-      if (rpc(request) === 'catalogue_import_enabled') return { data: true };
-      assert.equal(rpc(request), 'import_catalogue');
-      f().uncoveredRegions = [];
-      return { data: { tables: { calendar_profiles: 1 }, ignoredColumns: {}, missingTables: [] } };
-    });
-    await openForm(administrator);
-    assert.match(sheet().textContent, /No region has a planting calendar yet, so no garden can be created\./);
-    assert.match(sheet().textContent, /Import the catalogue to add the planting calendars\./);
-    await upload(exported);
-    await click('Replace catalogue');
-    await act(tick);
-    const region = sheet().querySelector('[id$="garden-location-region"]');
-    assert.ok(region, 'the form for a new garden');
-    assert.deepEqual([...region.options].map((option) => option.value).filter(Boolean), allRegions);
-    assert.ok(button('Create garden'));
-    assert.deepEqual(requests.map(rpc), ['catalogue_import_enabled', 'import_catalogue']);
-  },
-);
+test('a catalogue administrator imports the catalogue from the form, and then the regions are offered', async () => {
+  const { requests } = fakeSupabase((request) => {
+    if (rpc(request) === 'catalogue_import_enabled') return { data: true };
+    assert.equal(rpc(request), 'import_catalogue');
+    f().uncoveredRegions = [];
+    return { data: { tables: { calendar_profiles: 1 }, ignoredColumns: {}, missingTables: [] } };
+  });
+  await openForm(administrator);
+  assert.match(sheet().textContent, /No region has a planting calendar yet, so no garden can be created\./);
+  assert.match(sheet().textContent, /Import the catalogue to add the planting calendars\./);
+  await upload(exported);
+  await click('Replace catalogue');
+  await act(tick);
+  const region = sheet().querySelector('[id$="garden-location-region"]');
+  assert.ok(region, 'the form for a new garden');
+  assert.deepEqual([...region.options].map((option) => option.value).filter(Boolean), allRegions);
+  assert.ok(button('Create garden'));
+  assert.deepEqual(requests.map(rpc), ['catalogue_import_enabled', 'import_catalogue']);
+});
 
-test(
-  'where import is turned off, a catalogue administrator is told so and offered no file to import',
-  red('import turned off'),
-  async () => {
-    fakeSupabase(() => ({ data: false }));
-    await openForm(administrator);
-    assert.match(sheet().textContent, /No region has a planting calendar yet, so no garden can be created\./);
-    assert.match(sheet().textContent, /Import is turned off in this environment\./);
-    assert.equal(button('Choose export file'), undefined);
-    assert.equal(sheet().querySelector('input[type=file]'), null);
-  },
-);
+test('where import is turned off, a catalogue administrator is told so and offered no file to import', async () => {
+  fakeSupabase(() => ({ data: false }));
+  await openForm(administrator);
+  assert.match(sheet().textContent, /No region has a planting calendar yet, so no garden can be created\./);
+  assert.match(sheet().textContent, /Import is turned off in this environment\./);
+  assert.equal(button('Choose export file'), undefined);
+  assert.equal(sheet().querySelector('input[type=file]'), null);
+});

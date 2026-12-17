@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -26,7 +26,13 @@ const blankFields = { name: '', width: '', length: '' };
 // What is wrong, by the field it is shown under; `form` is for what no single field explains.
 type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
 
-export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
+type Props = {
+  onCreate: (document: GardenDocument, id: string) => Promise<void>;
+  /** What can be done when no region has a planting calendar, shown in place of the fields. */
+  withoutCalendars?: ReactNode;
+};
+
+export function GardenCreateForm({ onCreate, withoutCalendars }: Props) {
   const { t } = useI18n();
   // With no region covered by the planting calendar, the database refuses every new garden.
   const noRegion = useCoveredRegions().none;
@@ -92,6 +98,13 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
     return false;
   }
 
+  if (noRegion)
+    return (
+      <div className="space-y-4">
+        <p>{t('location.noCoverage')}</p>
+        {withoutCalendars}
+      </div>
+    );
   return (
     <form ref={form} onSubmit={submit} noValidate className="space-y-4">
       <TextField
@@ -136,7 +149,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
         <ErrorText role="alert">{problems.form}</ErrorText>
-        <Button type="submit" disabled={noRegion} busy={pending} busyLabel={t('workspace.creatingGarden')}>
+        <Button type="submit" busy={pending} busyLabel={t('workspace.creatingGarden')}>
           {t('workspace.createGarden')}
         </Button>
       </div>

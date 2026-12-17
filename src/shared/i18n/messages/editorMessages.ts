@@ -671,7 +671,6 @@ export const italianEditorMessages = {
   'location.required': 'Scegli una regione supportata per l’orto.',
   'location.save': 'Salva posizione',
   'location.calendarFailed': 'Impossibile caricare le indicazioni del calendario. Riprova.',
-  'location.noCoverage':
-    'Nessuna regione ha ancora un calendario di semina, quindi non si può creare un orto. I calendari arrivano con l’importazione del catalogo.',
+  'location.noCoverage': 'Nessuna regione ha ancora un calendario di semina, quindi non si può creare un orto.',
   'location.notCovered': 'Questa regione non ha ancora un calendario di semina. Scegli un’altra regione.',
 } satisfies Record<keyof typeof editorMessages, string> & Record<string, string>;

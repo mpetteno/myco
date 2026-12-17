@@ -100,8 +100,7 @@ export const en = {
   'location.required': 'Choose a supported garden region.',
   'location.save': 'Save location',
   'location.calendarFailed': 'Could not load calendar guidance. Try again.',
-  'location.noCoverage':
-    'No region has a planting calendar yet, so no garden can be created. The calendars come with the catalogue import.',
+  'location.noCoverage': 'No region has a planting calendar yet, so no garden can be created.',
   'location.notCovered': 'This region has no planting calendar yet. Choose another region.',
 
   'catalogue.unsavedOverride': 'Unsaved override',

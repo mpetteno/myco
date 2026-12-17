@@ -29,7 +29,6 @@ export function GardenLocationFields({
   const offered = supportedRegions.filter(
     (code) => !covered.regions || covered.regions.includes(code) || code === value?.regionCode,
   );
-  const blocked = covered.none && !value;
   const [city, setCity] = useState(value?.city ?? '');
   return (
     <fieldset className="space-y-3" disabled={disabled} aria-label={!showTitle ? t('location.title') : undefined}>
@@ -38,9 +37,8 @@ export function GardenLocationFields({
         id="garden-location-region"
         label={t('location.region')}
         required
-        disabled={blocked}
         value={region}
-        error={blocked ? t('location.noCoverage') : error}
+        error={error}
         onChange={(event) => {
           setRegion(event.target.value);
           onChange(createRegionLocation(event.target.value, city));

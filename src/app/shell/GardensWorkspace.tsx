@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
+import { CatalogueImportOffer } from '@/features/catalogue/transfer/components/CatalogueImportOffer';
 import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
@@ -117,7 +118,11 @@ export function GardensWorkspace() {
                   userId={userId}
                   onRefresh={store.refresh}
                   onPendingChange={setChanging}
-                  creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
+                  creating={{
+                    initial: creatingGarden,
+                    onChange: setCreatingGarden,
+                    withoutCalendars: <CatalogueImportOffer />,
+                  }}
                   onChoose={async (id) => {
                     await store.choose(id);
                     setPicking(false);

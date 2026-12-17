@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
 import { errorText } from '@/shared/errors/dataError';
@@ -24,8 +25,11 @@ type GardensPickerProps = {
   onPendingChange: (pending: boolean) => void;
   userId: string;
   onRefresh: () => Promise<void>;
-  /** Whether the picker opens on the form for a new garden (with no gardens it always does), and who hears it switch. */
-  creating?: { initial: boolean; onChange: (creating: boolean) => void };
+  /**
+   * Whether the picker opens on the form for a new garden (with no gardens it always does), who
+   * hears it switch, and what the form shows in place of its fields when no region has a planting calendar.
+   */
+  creating?: { initial: boolean; onChange: (creating: boolean) => void; withoutCalendars?: ReactNode };
 };
 
 export function GardensPicker({
@@ -88,7 +92,10 @@ export function GardensPicker({
       <div className="space-y-4">
         {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => setCreating(false)} />}
         <ErrorText role="alert">{error}</ErrorText>
-        <GardenCreateForm onCreate={(document, id) => told(onCreate(document, id))} />
+        <GardenCreateForm
+          onCreate={(document, id) => told(onCreate(document, id))}
+          withoutCalendars={creatingForm?.withoutCalendars}
+        />
       </div>
     );
   return (

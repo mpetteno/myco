@@ -270,21 +270,17 @@ test('only the regions with a planting calendar are offered for a new garden', a
   assert.equal(created[0].location.regionCode, 'IT-25');
 });
 
-test(
-  'without any planting calendar the form says why and shows what can be done in place of its fields',
-  { todo: 'red: no fields without a planting calendar (Stage 6)' },
-  async () => {
-    await openCovering([], GardenCreateForm, {
-      onCreate: async () => assert.fail('no garden can be created'),
-      withoutCalendars: createElement('p', null, 'What can be done'),
-    });
-    assert.match(document.body.textContent, /No region has a planting calendar yet, so no garden can be created\./);
-    assert.match(document.body.textContent, /What can be done/);
-    assert.equal(document.getElementById('new-garden-name'), null);
-    assert.equal(document.getElementById('garden-location-region'), null);
-    assert.equal(button('Create garden'), undefined);
-  },
-);
+test('without any planting calendar the form says why and shows what can be done in place of its fields', async () => {
+  await openCovering([], GardenCreateForm, {
+    onCreate: async () => assert.fail('no garden can be created'),
+    withoutCalendars: createElement('p', null, 'What can be done'),
+  });
+  assert.match(document.body.textContent, /No region has a planting calendar yet, so no garden can be created\./);
+  assert.match(document.body.textContent, /What can be done/);
+  assert.equal(document.getElementById('new-garden-name'), null);
+  assert.equal(document.getElementById('garden-location-region'), null);
+  assert.equal(button('Create garden'), undefined);
+});
 
 test('a garden whose region lost its planting calendar keeps that region on offer', async () => {
   const location = { displayName: 'Toscana', countryCode: 'IT', regionCode: 'IT-52' };

@@ -91,7 +91,8 @@ Production's catalogue is the source of truth. Local and dev databases get a
 copy by [catalogue transfer](deployment.md#catalogue-transfer): an administrator
 exports a JSON file from **Catalogue → Data → Export and import** in production
 and imports it in local or dev, where import is enabled; a successful import
-turns it off again. The import replaces all catalogue tables at once and keeps
+turns it off again. The form for a new garden offers the same import to an
+administrator while no region has a planting calendar. The import replaces all catalogue tables at once and keeps
 production's IDs, so saved snapshots in new gardens reference the same entries
 as production. The database's checks stay on, so a file that breaks one is
 refused as a whole. Administrators, gardens and
@@ -221,8 +222,9 @@ even to catalogue administrators.
 New gardens require a region from the dropdown, with an optional city name. The
 list contains those of the twelve supported central/northern Italian regions that a
 calendar profile covers; a garden's current region stays on offer even if its
-coverage has gone. When no region is covered, the form says the calendars come
-with the catalogue import and cannot create a garden. **Garden settings → Garden location** updates
+coverage has gone. When no region is covered, the form shows no fields and says
+no garden can be created: a catalogue administrator can import the catalogue
+there, where the environment accepts an import, and anyone else is told to ask one. **Garden settings → Garden location** updates
 the location of a garden. **Calendar → Open full calendar → Seasonal guidance** automatically
 loads the garden's regional calendar and resolves crop/cultivar overrides. Users cannot
 manually select a calendar. Every garden has a location; the database requires one.
