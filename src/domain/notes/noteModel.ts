@@ -40,7 +40,15 @@ export const noteTargetKindLabels = {
 export type NoteTarget =
   | { readonly kind: 'garden' | 'seedbed' }
   | { readonly kind: 'bed' | 'composter' | 'seedbed_crop'; readonly id: string; readonly label: string }
-  | { readonly kind: 'area'; readonly id: string; readonly bedId: string; readonly label: string };
+  | {
+      readonly kind: 'area';
+      readonly id: string;
+      readonly bedId: string;
+      /** The bed and the area: what a note keeps, and shows once the area is gone. */
+      readonly label: string;
+      /** The area's name alone. A target read from a saved note has only the label. */
+      readonly name?: string;
+    };
 
 export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
@@ -65,6 +73,15 @@ export function targetKey(target: NoteTarget): string {
   return JSON.stringify([target.kind, target.kind === 'area' ? target.bedId : null, target.id]);
 }
 
+/** The note target of an area of `bed`, which `name` names: labelled with the bed, then the area. */
+export function areaNoteTarget(
+  bed: { readonly id: string; readonly name: string },
+  area: { readonly id: string },
+  name: string,
+): NoteTarget {
+  return { kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}`, name };
+}
+
 export function noteTargets(
   document: Pick<GardenDocument, 'beds' | 'composters'>,
   areaName: (area: PlanArea) => string,
@@ -83,12 +100,7 @@ export function noteTargets(
       label: seedbed.plantName(group.crop),
     })),
     ...document.beds.flatMap<NoteTarget>((bed) => {
-      const areaTargets = (bed.areaPlan?.areas ?? []).map<NoteTarget>((area) => ({
-        kind: 'area',
-        id: area.id,
-        bedId: bed.id,
-        label: `${bed.name} › ${areaName(area)}`,
-      }));
+      const areaTargets = (bed.areaPlan?.areas ?? []).map((area) => areaNoteTarget(bed, area, areaName(area)));
       return [{ kind: 'bed', id: bed.id, label: bed.name }, ...areaTargets];
     }),
     ...(document.composters ?? []).map((bin) => ({ kind: 'composter' as const, id: bin.id, label: bin.name })),

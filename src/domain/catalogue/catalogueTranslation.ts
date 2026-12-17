@@ -204,7 +204,9 @@ function areaName(
 ): string {
   if (value.kind === 'rows') return rowAreaName(value, field, t);
   if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return plantLabel(field, value.sowing.crop);
-  return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
+  if (value.kind === 'broadcast') return seed(value.sowing) || t('editor.chooseMixture');
+  // An area with nothing planned has only its own name to go by, when it has one.
+  return value.name || t('editor.unplanted');
 }
 
 // The crops still in the ground, in pattern order, after the kind of pattern when there are several.

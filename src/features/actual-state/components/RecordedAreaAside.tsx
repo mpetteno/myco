@@ -42,8 +42,7 @@ export function RecordedAreaAside({ areas, selectedId, open, onToggle, onSelect,
               <option value="">{t('editor.selectArea')}</option>
               {areas.map((item, index) => (
                 <option key={item.id} value={item.id}>
-                  {t('editor.areaNumber', { number: index + 1 })} ·{' '}
-                  {item.kind === 'unplanted' && item.name ? item.name : display.area(item, t)}
+                  {t('editor.areaNumber', { number: index + 1 })} · {display.area(item, t)}
                 </option>
               ))}
             </SelectField>

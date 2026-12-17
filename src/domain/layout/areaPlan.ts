@@ -75,7 +75,11 @@ export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;
 
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 
-/** Display names always follow the most specific saved planting selection. */
+/**
+ * Display names always follow the most specific saved planting selection; an area with nothing
+ * planned is called by its own name, when it has one. The English twin of the catalogue text's
+ * `area`, which also translates the names.
+ */
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
@@ -91,7 +95,7 @@ export function areaLabel(area: PlanArea, t: Translator = english): string {
     return area.sowing.kind === 'crop'
       ? area.sowing.crop.cultivarName || area.sowing.crop.name
       : area.sowing.mixture.name || t('editor.chooseMixture');
-  return t('editor.unplanted');
+  return area.name || t('editor.unplanted');
 }
 
 export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>

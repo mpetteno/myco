@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 
-import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { emptyAreaPlan, rowAreas } from '@/domain/layout/areaPlan';
-import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { areaNoteTarget } from '@/domain/notes/noteModel';
 import type { NoteTarget, OpenItemNotes } from '@/domain/notes/noteModel';
 import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -13,7 +12,6 @@ import { useBedCamera } from '@/features/actual-state/hooks/useBedCamera';
 import { useOutcomeMode } from '@/features/actual-state/hooks/useOutcomeMode';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
-import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
@@ -104,7 +102,7 @@ export function ReadOnlyBed({
     }
     setSelected(id);
     const current = areas.find((item) => item.id === id);
-    inspector?.onAreaSelection?.(current ? areaNoteTarget(bed, current, { t, display }) : undefined);
+    inspector?.onAreaSelection?.(current ? areaNoteTarget(bed, current, display.area(current, t)) : undefined);
     if (!activate) return;
     if (inspector) inspector.onSelectArea(id);
     else if (id !== null) setDetailsOpen(true);
@@ -182,7 +180,7 @@ export function ReadOnlyBed({
           onClose={inspector.onHide}
           onNotes={
             showingArea && inspector.onAreaNotes
-              ? () => inspector.onAreaNotes?.(areaNoteTarget(bed, area, { t, display }))
+              ? () => inspector.onAreaNotes?.(areaNoteTarget(bed, area, display.area(area, t)))
               : undefined
           }
           notesDisabled={inspector.notesDisabled}
@@ -202,16 +200,6 @@ export function ReadOnlyBed({
       )}
     </div>
   );
-}
-
-// The note target of an area, labelled with its bed and its own name.
-function areaNoteTarget(
-  bed: Bed,
-  area: PlanArea,
-  { t, display }: { t: Translator; display: CatalogueText },
-): NoteTarget {
-  const name = area.kind === 'unplanted' && area.name ? area.name : display.area(area, t);
-  return { kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}` };
 }
 
 // The plants a recorded transplant set in one area of this bed.

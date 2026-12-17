@@ -72,11 +72,11 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const entries = useMemo(() => combineWork(tasks, events, today), [tasks, events, today]);
   const targets = useMemo(
     () =>
-      noteTargets(
-        actualGarden,
-        (area) => (area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)),
-        { events: seedbedEvents ?? [], today, plantName: display.plant },
-      ),
+      noteTargets(actualGarden, (area) => display.area(area, t), {
+        events: seedbedEvents ?? [],
+        today,
+        plantName: display.plant,
+      }),
     [actualGarden, seedbedEvents, today, display, t],
   );
   const currentRecap =

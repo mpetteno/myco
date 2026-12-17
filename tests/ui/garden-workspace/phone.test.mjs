@@ -374,6 +374,7 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
       bedId: garden.beds[0].id,
       id: broadcast.id,
       label: `Herbs › ${areaLabel}`,
+      name: areaLabel,
     });
     assert.equal(sowing.open, true);
     assert.equal(document.activeElement, addAreaNote);
