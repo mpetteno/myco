@@ -1,0 +1,159 @@
+/*
+ * The kit's sidebar: a panel beside the screen on a wide window and a page on a phone. Its
+ * header, how it closes, and the bed inspector, the one panel that stays in place while closed.
+ */
+
+import assert from 'node:assert/strict';
+import { after, afterEach, test } from 'node:test';
+
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+
+const m = await loadModule('tests/ui/shared/sidebar-modules.ts', 'sidebar', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+
+const nativeMatchMedia = window.matchMedia;
+
+after(cleanupModules);
+
+afterEach(async () => {
+  await render(null);
+  window.matchMedia = nativeMatchMedia;
+});
+
+// A window as wide as a computer's, or as narrow as a phone's.
+function showOn(screen) {
+  const matches = (query) => (screen === 'phone') === query.includes('max-width: 639px');
+  window.matchMedia = (query) => ({ matches: matches(query), addEventListener() {}, removeEventListener() {} });
+}
+
+const labelled = (label, within = document) =>
+  [...within.querySelectorAll('button')].find(
+    (item) => item.getAttribute('aria-label') === label || item.textContent.trim() === label,
+  );
+
+const press = (button) => act(async () => button.click());
+
+// The element and those around it, up to the page.
+function chain(element) {
+  const items = [];
+  for (let item = element; item && item.id !== 'root'; item = item.parentElement) items.push(item);
+  return items;
+}
+
+// How a panel shows on a wide screen: always, never, or only from a large screen up.
+function shown(element) {
+  const items = chain(element);
+  if (items.some((item) => item.hidden)) return 'never';
+  const off = items.find((item) => item.classList.contains('hidden'));
+  if (!off) return 'always';
+  return [...off.classList].some((name) => /^lg:(flex|contents)$/.test(name)) ? 'large' : 'never';
+}
+
+test('Hide controls closes a sidebar and gives the focus to the control it names', async () => {
+  showOn('wide');
+  let closed = 0;
+  await render(
+    h(
+      'div',
+      null,
+      h('button', { id: 'opener' }, 'Calendar'),
+      h(
+        m.EditorSidebar,
+        { open: true, id: 'panel', title: 'Calendar', close: { focusTarget: 'opener', onClose: () => closed++ } },
+        h('p', null, 'The month'),
+      ),
+    ),
+  );
+  const panel = document.getElementById('panel');
+  assert.equal(panel.tagName, 'ASIDE');
+  assert.equal(panel.querySelector('h2').textContent, 'Calendar');
+  assert.equal(panel.querySelector('[role="region"]').getAttribute('aria-label'), 'Calendar');
+  await press(labelled('Hide controls', panel));
+  assert.equal(closed, 1);
+  assert.equal(document.activeElement.id, 'opener');
+});
+
+test('a sidebar that may not be closed has its control off, on a wide screen and on a phone', async () => {
+  let closed = 0;
+  const sidebar = h(
+    m.EditorSidebar,
+    {
+      open: true,
+      id: 'panel',
+      title: 'Composter',
+      display: { phoneFull: true },
+      close: { focusTarget: 'opener', onClose: () => closed++, disabled: true },
+    },
+    'text',
+  );
+  showOn('wide');
+  await render(sidebar);
+  assert.equal(labelled('Hide controls').disabled, true);
+
+  showOn('phone');
+  await render(null);
+  await render(sidebar);
+  const page = document.querySelector('dialog[open]');
+  assert.equal(page.dataset.phoneOverlay, 'full', 'a phone shows the sidebar as a page');
+  assert.equal(page.querySelector('aside').id, 'panel');
+  assert.equal(labelled('Hide controls', page).disabled, true, 'Back carries the words of the control');
+  assert.equal(closed, 0);
+});
+
+test('the bed inspector stays in place while closed on a wide screen, and keeps what was typed', async () => {
+  showOn('wide');
+  const inspector = (open) =>
+    h(
+      m.BedInspectorPanel,
+      { title: 'Bed summary', open, focusTarget: 'opener', onClose() {}, phoneFull: true },
+      h('input', { id: 'typed', defaultValue: '' }),
+    );
+  const panel = () => document.getElementById('bed-inspector');
+
+  await render(inspector(true));
+  assert.equal(shown(panel()), 'always');
+  document.getElementById('typed').value = 'Basil';
+
+  await render(inspector(false));
+  assert.equal(shown(panel()), 'never');
+  assert.equal(document.getElementById('typed').value, 'Basil');
+
+  await render(inspector(true));
+  assert.equal(shown(panel()), 'always');
+  assert.equal(document.getElementById('typed').value, 'Basil');
+
+  await render(inspector(undefined));
+  assert.equal(shown(panel()), 'large', 'not told, it shows from a large screen up');
+  assert.equal(document.getElementById('typed').value, 'Basil');
+});
+
+test('on a phone the bed inspector is a page while open and is not there otherwise', async () => {
+  showOn('phone');
+  const inspector = (open) =>
+    h(
+      m.BedInspectorPanel,
+      {
+        title: 'Bed summary',
+        subtitle: 'Herbs',
+        open,
+        focusTarget: 'opener',
+        onClose() {},
+        phoneFull: true,
+        phoneBackLabel: 'Back to bed',
+      },
+      'text',
+    );
+  await render(inspector(true));
+  const page = document.querySelector('dialog[open]');
+  assert.ok(page.querySelector('#bed-inspector'));
+  assert.ok(labelled('Back to bed', page));
+  assert.match(page.textContent, /Herbs/);
+
+  for (const open of [false, undefined]) {
+    await render(inspector(open));
+    assert.equal(document.querySelector('dialog'), null);
+    assert.equal(document.getElementById('bed-inspector'), null);
+  }
+});
