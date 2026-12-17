@@ -22,6 +22,8 @@ afterEach(async () => {
   window.matchMedia = nativeMatchMedia;
 });
 
+const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
+
 // A window as wide as a computer's, or as narrow as a phone's.
 function showOn(screen) {
   const matches = (query) => (screen === 'phone') === query.includes('max-width: 639px');
@@ -156,4 +158,56 @@ test('on a phone the bed inspector is a page while open and is not there otherwi
     assert.equal(document.querySelector('dialog'), null);
     assert.equal(document.getElementById('bed-inspector'), null);
   }
+});
+
+test(
+  'a sidebar shows its subtitle under the title, or its controls before Hide controls',
+  red('one slot'),
+  async () => {
+    const sidebar = (header) =>
+      h(m.EditorSidebar, { id: 'panel', title: 'Draft history', focusTarget: 'opener', onClose() {}, header }, 'text');
+    const after = (first, second) => first.compareDocumentPosition(second) === 4;
+
+    showOn('wide');
+    await render(sidebar(h(m.SidebarSubtitle, null, 'Spring')));
+    const top = document.querySelector('#panel header');
+    const [title, subtitle] = [top.querySelector('h2'), top.querySelector('p')];
+    assert.equal(subtitle.textContent, 'Spring');
+    assert.ok(after(title, subtitle) && after(subtitle, labelled('Hide controls', top)));
+
+    await render(sidebar(h('button', { id: 'refresh' }, 'Refresh')));
+    const refresh = document.getElementById('refresh');
+    assert.ok(top.contains(refresh), 'controls sit in the header');
+    assert.ok(after(top.querySelector('h2'), refresh) && after(refresh, labelled('Hide controls', top)));
+
+    await render(sidebar(false));
+    assert.deepEqual(
+      [...top.querySelectorAll('h2, p, button')].map((item) => item.textContent),
+      ['Draft history', 'Hide controls'],
+    );
+
+    showOn('phone');
+    for (const header of [h(m.SidebarSubtitle, null, 'Spring'), h('button', { id: 'refresh' }, 'Spring')]) {
+      await render(null);
+      await render(sidebar(header));
+      const page = document.querySelector('dialog[open]');
+      const line = [...page.querySelectorAll('p, button')].find((item) => item.textContent === 'Spring');
+      assert.ok(after(page.querySelector('h2'), line) && after(line, page.querySelector('aside')), 'above the content');
+    }
+  },
+);
+
+test('a sidebar is a page on a phone, and a panel that must stay a panel says so', red('no panel part'), async () => {
+  showOn('phone');
+  const props = { id: 'panel', title: 'Compost A', focusTarget: 'opener', onClose() {} };
+  await render(h(m.EditorSidebar, props, 'text'));
+  assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
+
+  let closed = 0;
+  await render(null);
+  await render(h(m.SidebarPanel, { ...props, onClose: () => closed++ }, 'text'));
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.getElementById('panel').tagName, 'ASIDE');
+  await press(labelled('Hide controls'));
+  assert.equal(closed, 1);
 });
