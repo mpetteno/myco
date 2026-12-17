@@ -78,3 +78,20 @@ test('an unplanted area with a name is called by its name', () => {
   // Rows whose plants were all removed are not an unplanted area: they keep the word.
   assert.equal(display.area(rows({ name: 'Old custom name', occupiedPlantPositions: [] })), 'Unplanted');
 });
+
+test(
+  'parseTargetKey reads back what targetKey writes, and refuses an unknown kind',
+  { todo: 'red: the key is cut and cast where it is read, and a crop is called a plant (Stage 6)' },
+  () => {
+    for (const kind of ['family', 'crop', 'cultivar']) {
+      const target = { kind, id: 'some-id' };
+      assert.deepEqual(model.parseTargetKey(model.targetKey(target)), target);
+    }
+    assert.equal(model.targetKey({ kind: 'crop', id: 'leek' }), 'crop:leek');
+    assert.equal(model.parseTargetKey('plant:leek'), null, 'the old word for a crop is no kind');
+    assert.equal(model.parseTargetKey('weed:leek'), null);
+    assert.equal(model.parseTargetKey('crop'), null);
+    assert.equal(model.parseTargetKey('crop:'), null);
+    assert.equal(model.parseTargetKey(''), null);
+  },
+);
