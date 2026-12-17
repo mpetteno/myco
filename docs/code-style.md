@@ -469,6 +469,10 @@ Beside these:
   made while rendering.
 - A screen that is hidden is hidden in one place; nothing below it needs its
   own "am I visible" prop.
+- The width of the window is asked with `usePhoneLayout()` or
+  `useWideLayout()`. Both read `useMediaQuery` (`shared/hooks`), which keeps
+  no state and one listener for each query, so every reader changes in the
+  same render. [`media-query.test.mjs`]
 
 ## Values
 
@@ -492,6 +496,20 @@ Beside these:
   layout number used once in a component may stay inline. Limits the database
   also enforces are listed in [Limits](database.md#limits).
   [lint in `src/domain`: `no-magic-numbers`; `constants.test.mjs`]
+- **Days.** A day is the text `YYYY-MM-DD`, and everything that reads, moves
+  or writes one is in `shared/units/days.ts`. A day is shown with
+  `formatDay(day, locale)` and a span with `formatDayRange`; no component
+  builds an `Intl.DateTimeFormat` for a day. A day is moved with `addDays`,
+  which answers `null` outside the years the app accepts, so the caller says
+  what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
+  [`days.test.mjs`]
+- **Keys.** A key that names a thing by text is built by one function, and
+  read back by its partner when it is read at all: `plantSelectionKey` (a
+  crop and its variety), `pickerKey` and `parsePickerKey` (a choice of a crop
+  picker), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
+  the catalogue, in the database's words), `areaKey` (an area of a bed). No
+  file writes such a key with a template or cuts one with `slice` or `split`.
+  [`identity-keys.test.mjs`, `catalogue-model.test.mjs`]
 - **Error codes.** A database code is named once, in
   `shared/supabase/errorCodes.ts`, and a repository maps the names to messages
   in one table. The names of tables and database functions stay literal in the
