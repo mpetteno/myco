@@ -252,15 +252,20 @@ without the person knowing.
   before the workspace get a store of their own, which holds no data: their
   saves run through `useSave`, which needs one.
 - **Keys and queries** of an area live in its `api/queries.ts`. A key starts
-  with `garden` or `catalogue`; a hook of the area reads the query. No file
-  but the set-up says how long data is trusted, when it is read again or what
-  is retried (`tests/architecture/queries.test.mjs`).
+  with `garden` or `catalogue`; a hook of the area reads the query, and a
+  key a save marks, or a read or a write of the store names, is one of
+  these. No file but the set-up says how long data is trusted, when it is
+  read again or what is retried, in a call or in a query written as a plain
+  object (`tests/architecture/queries.test.mjs`).
 - **The garden's history** is the first query: `recordsQuery` in
   `features/records/api/queries.ts`, read with `useGardenRecords`. The advice
   and the planner's amendments share it. A screen hidden behind another
   reads nothing and catches up when it is shown. Until the workspace's saves
   mark the query themselves (Stage 6), the hook marks it out of date when the
-  revision its caller passes changes.
+  revision its caller passes changes. The revision last read is kept with
+  the store, not with each reader: a reader that opens after a save, as a
+  bed reopened, reads the history again, and readers open together read it
+  once.
 - **The catalogue** is read once per person. `features/catalogue/api/queries.ts`
   has one query for each part (plants, seed mixtures, mulch materials,
   reference data, products, translations) and one for the administrator
@@ -272,8 +277,13 @@ without the person knowing.
   their own row. Every catalogue save, removal and import marks the whole
   catalogue out of date and waits, with its form still busy, until the parts
   on screen were read again (`useCatalogueSaved`); no list is patched by
-  hand. When that read fails the form says the entry was saved and asks for
-  a refresh. **Refresh catalogue** reads the whole catalogue again.
+  hand. The flag is read again first, so the parts that carry it take it
+  from the store and it is asked for once. When that read fails the form
+  says the entry was saved and asks for a refresh; a form keeps the version
+  it saved, so its next save starts from it. **Refresh catalogue** reads
+  the whole catalogue again in the same way: the button says "Refreshing
+  catalogue…" while it reads and, when a read fails, says why under it, and
+  the section keeps what it shows (`CatalogueRefresh`).
 - **Focus.** The library listens only for the page becoming visible; the
   set-up also tells it when the window gets its focus back. It is the one
   file that listens for focus to read data again
@@ -298,8 +308,10 @@ else:
   check that behaviour against the real SQL.
 - **`src/shared/supabase/`** holds the client, the codes the database refuses
   a request with (`errorCodes.ts`) and the helpers a repository asks the
-  database through. Each helper throws the app's one error, `DataError`, in
-  the words the caller hands it:
+  database through. Only repositories import the client, `database.ts` and
+  `paging.ts`; the codes are open to every file
+  (`tests/architecture/backend-boundary.test.mjs`). Each helper throws the
+  app's one error, `DataError`, in the words the caller hands it:
   - `paging.ts`: `readAll` reads a whole list page by page, `readAllAfter`
     reads one by key, so a row added meanwhile is neither skipped nor read
     twice, and `readPage` reads one page of a list a person pages through.

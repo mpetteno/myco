@@ -206,14 +206,18 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   one, or one another file uses, gets a file of its own. What two components
   share goes to the folder of its kind: a type to `types`, a helper to
   `utils`, a hook to `hooks`. A component's own props type, or the handle it
-  gives through a ref, stays in its file and is exported from there.
+  gives through a ref, stays in its file and is exported from there. A
+  component in `memo(…)` or `forwardRef(…)`, and one exported apart from its
+  declaration (`export { Small }`), counts as one too.
   [lint: `react-budgets/component-file`]
 - A component takes at most eight props, and a component or a hook holds at
   most six `useState`. Past
   that, split the component or pass children, and move state that belongs
   together into a reducer with named events (see [State](#state)). A hook
-  does not hand out its setters, and no type carries one: a member or a
-  parameter is never typed `Dispatch<SetStateAction<…>>`. [lint:
+  does not hand out its setters, also not through a variable or a private
+  hook it returns, and no type carries one: a member or a parameter, of a
+  function or a function's type, is never typed `Dispatch<SetStateAction<…>>`
+  (with `React.` or without) or `(value: SetStateAction<…>) => void`. [lint:
   `react-budgets/max-props`, `react-budgets/max-use-state`;
   `setters.test.mjs`]
   - Every value counts, however it is passed: a prop typed as an object
@@ -225,8 +229,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     (`ComponentProps<'button'>`) is measured by the props it adds.
   - The rule reads types by their text, through aliases, `@/` and relative
     imports, `Omit`, `Pick`, `Readonly`, `Partial`, `Required` and
-    `ComponentProps<typeof X>`. A props type it cannot follow is reported:
-    write the props as a type of the app.
+    `ComponentProps<typeof X>`. It counts a component in `memo(…)` or
+    `forwardRef(…)`, and one typed `FC<Props>` on its variable. A props type
+    it cannot follow is reported: write the props as a type of the app.
 - No component, and no function that returns markup, is defined inside a
   component: React would take it for a new component on every render and drop
   its state. Make it a component in its own file. A prop that takes a function
@@ -279,7 +284,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   compiler cannot compile, with the line and the reason: write it in a shape
   the compiler takes. The functions that could not be compiled when the
   compiler was turned on say so in their first lines, `'use no memo'` under
-  its reason, and their list only gets shorter. In such a function a
+  its reason (a comment after the directive leaves it out all the same, and
+  counts), and their list only gets shorter. In such a function a
   hand-written memo is the only memo. [`compiler-opt-outs.test.mjs`,
   `test-loader.test.mjs`]
 - What a memo made, or a hook returned, is not changed afterwards: compiled,
@@ -299,7 +305,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `aria-invalid` for them. A form that checks its own fields sets
   `noValidate`, gives each error to its field and, when it refuses a submit,
   calls `refuse` from `useInvalidFocus` (`shared/ui/focusFirstInvalid.ts`):
-  focus goes to the first field in error. Only what no single field explains
+  focus goes to the first field in error, whose error the person is told;
+  only when the app marked none, to the first field the browser would
+  refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
   is an `ErrorText` beside the button. [`fields.test.mjs`,
   `date-field.test.mjs`]
 - A form that can lose what was typed registers its changes with
@@ -310,7 +318,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   it is closed by Escape, a press outside, its X or the phone's back arrow.
   A sheet asks only about the forms inside it, and closes at once when none
   has changes. A form's own Cancel button closes without asking: the person
-  chose it. [`sheet-leave.test.mjs`]
+  chose it. A sheet also closes when the screen it is on is left, by Back or
+  after the leave prompt, so its modal dialog never stays open inside a
+  hidden screen (`ScreenShownScope`). [`sheet-leave.test.mjs`]
 - A button that shows only an icon is the kit's `IconButton`: its `label`
   is required, and is the name a screen reader says and the tooltip. A
   button whose action takes time gets `busy` while it runs and a
@@ -332,13 +342,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   and the screen shows the app's one Undo message with `useUndoMessage`
   (`shared/ui/undoMessages.ts`). `show` takes what was removed ("Bed
   removed"), how to take it back, and what gets the focus then. The screen
-  calls `dismiss` when another change makes that Undo mean something else.
+  calls `dismiss` when another change makes that Undo mean something else,
+  and passes `visible` false while it is not shown: the message goes when
+  its screen is left.
   The shell holds the message (`UndoToastHost`), and the `Sheet` opened last
   draws it, so it is never under a pop-up. [`undo-toast.test.mjs`]
 - These parts are the one way to draw what they draw. A new file has no
   `<button>` outside the kit, no `<details>` outside `Disclosure`, no status
-  or alert role on a `<p>`, no field whose class list sets 14 px text, and
-  no save guard written by hand, which is a `finally` that sets a pending
+  or alert role on an element of its own (`<p>`, `<div>`, `<span>`…), no
+  field whose class list sets 14 px text, and no save guard written by hand,
+  which is a `finally`, or a promise's `.finally()`, that sets a pending
   flag back: that is `useSave`. The files that still have one are on five
   lists that may only get shorter. [`kit.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
@@ -393,7 +406,11 @@ lists what breaks them.
    through the History API and `useSyncExternalStore`, so a reload, a link
    and the Back gesture bring them back. Session storage keeps only what a
    link should not carry. No other file calls `history.pushState` or reads
-   `location`. [`navigation.test.mjs`]
+   `location`, `document.location` or `document.URL`. A move asked for while
+   the module's own Back is on its way is made once that Back has arrived,
+   and a move from an entry without an address of its own, as a note open
+   on a phone, takes that entry's place. [`navigation.test.mjs`,
+   `address-store.test.mjs`]
 6. **Browser storage goes through one typed module per concern.** Its key
    names its owner and a version, what it reads is checked, it is read
    through `useSyncExternalStore` and never while rendering, and it says when
