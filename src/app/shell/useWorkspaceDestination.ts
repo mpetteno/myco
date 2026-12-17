@@ -28,6 +28,8 @@ export type WorkspaceDestination = {
   setPicking: (picking: boolean) => void;
   navigate: (next: Destination) => void;
   back: () => void;
+  /** Leaves the calendar for the garden's pages, in the place of the calendar's entry. */
+  showGarden: () => void;
 };
 
 /**
@@ -63,6 +65,12 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
     if (address.previous) address.back();
     else address.navigate(placeOf('gardens', gardenId), 'replace');
   }
+  // Back, when the entry before is the garden's pages; otherwise they take the calendar's place,
+  // so that Back from them leads where Back from the calendar did.
+  function showGarden() {
+    if (address.previous && screenBehind === 'gardens') address.back();
+    else address.navigate(placeOf('gardens', gardenId), 'replace');
+  }
   return {
     destination,
     behind: listLeftOn !== undefined && listLeftOn === screenBehind ? 'list' : screenBehind,
@@ -71,6 +79,7 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
     setPicking,
     navigate,
     back,
+    showGarden,
   };
 }
 

@@ -103,8 +103,9 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const standalonePlanner = action?.kind === 'plan' && !!draft && (action.surface !== 'full' || fullOpen);
   // The address of this garden follows the page, the open draft and the view of Actual state,
   // in the same history entry. It waits while the draft the address names is still being opened.
+  // On a phone the view is the seedbed only while its screen is open: the recap has no view.
   const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;
-  const addressView = page === 'inspect' ? gardenView : 'layout';
+  const addressView = page === 'inspect' && !(phone && !phoneInspection) ? gardenView : 'layout';
   useEffect(() => {
     if (!onGarden || (page === 'drafts' && restoreDraftId)) return;
     navigate({ screen: 'garden', gardenId: props.garden.id, page, view: addressView, draftId: openDraftId }, 'replace');

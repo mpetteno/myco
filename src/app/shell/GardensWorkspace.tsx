@@ -32,9 +32,8 @@ export function GardensWorkspace() {
   const store = useGardens(userId);
   const phone = usePhoneLayout();
   const settled = !store.loading && !store.error;
-  const { destination, behind, catalogueVisited, picking, setPicking, navigate, back } = useWorkspaceDestination(
-    store.active?.id,
-  );
+  const { destination, behind, catalogueVisited, picking, setPicking, navigate, back, showGarden } =
+    useWorkspaceDestination(store.active?.id);
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [changing, setChanging] = useState(false);
@@ -70,7 +69,7 @@ export function GardensWorkspace() {
                 onSaved={store.remember}
                 active={!picking && !catalogueOpen}
                 pickerOpen={picking || catalogueOpen}
-                fullCalendar={{ active: calendarOpen, onBack: back, backLabel }}
+                fullCalendar={{ active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel }}
                 onOpenCalendar={() => navigate('calendar')}
                 onChooseGardens={openPicker}
                 onDeleteGarden={(garden) => closeActiveGarden(garden, store.remove)}
@@ -135,7 +134,9 @@ export function GardensWorkspace() {
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>
         <div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
-          {catalogueVisited && <CatalogueContent backLabel={backLabel} onBack={back} />}
+          <ScreenShownScope value={catalogueOpen}>
+            {catalogueVisited && <CatalogueContent backLabel={backLabel} onBack={back} />}
+          </ScreenShownScope>
         </div>
       </FieldScope>
     </WorkspaceNavigation>

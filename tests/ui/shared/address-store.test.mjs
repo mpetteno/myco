@@ -203,41 +203,33 @@ test('an entry without an address closed on the screen is taken away, unless the
   assert.equal(window.location.pathname, '/catalogue', 'the person went on: nothing is undone');
 });
 
-test(
-  'a close on the screen and a move made in the same step end on the move',
-  { todo: 'red: the Back of the close undoes the move (Stage 5)' },
-  async (t) => {
-    const { store, stop } = await listening();
-    t.after(stop);
-    store.navigate(garden);
-    const close = store.addOverlay(() => true);
-    close();
-    store.navigate({ screen: 'start' }, 'replace');
-    await moved(() => {});
-    await moved(() => {});
-    assert.equal(window.location.pathname, '/');
-    assert.deepEqual(store.getSnapshot(), { screen: 'start' });
-  },
-);
+test('a close on the screen and a move made in the same step end on the move', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  const close = store.addOverlay(() => true);
+  close();
+  store.navigate({ screen: 'start' }, 'replace');
+  await moved(() => {});
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/');
+  assert.deepEqual(store.getSnapshot(), { screen: 'start' });
+});
 
-test(
-  "a move to another place from an entry without an address takes that entry's place",
-  { todo: 'red: the entry without an address is left behind (Stage 5)' },
-  async (t) => {
-    const { store, stop } = await listening();
-    t.after(stop);
-    store.navigate(garden);
-    const close = store.addOverlay(() => true);
-    const entries = window.history.length;
-    store.navigate(catalogue);
-    assert.equal(window.history.length, entries, 'no entry is added over the one shown');
-    await moved(close);
-    assert.equal(window.location.pathname, '/catalogue');
-    await moved(() => window.history.back());
-    assert.equal(window.location.pathname, '/g/garden-a');
-    assert.equal(window.history.state.mycoIndex, 1, 'one Back reaches the garden');
-  },
-);
+test("a move to another place from an entry without an address takes that entry's place", async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  const close = store.addOverlay(() => true);
+  const entries = window.history.length;
+  store.navigate(catalogue);
+  assert.equal(window.history.length, entries, 'no entry is added over the one shown');
+  await moved(close);
+  assert.equal(window.location.pathname, '/catalogue');
+  await moved(() => window.history.back());
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.equal(window.history.state.mycoIndex, 1, 'one Back reaches the garden');
+});
 
 test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
   window.history.replaceState(null, '', '/g/garden-a#access_token=abc');

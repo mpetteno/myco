@@ -188,21 +188,17 @@ test('Create garden with a typed name asks before its sheet closes, and Discard 
   assert.deepEqual(openDialogs(), []);
 });
 
-test(
-  'Back to gardens from Create garden with a typed name asks first, and Stay keeps the form',
-  { todo: 'red: Back drops the typed form without asking (Stage 5)' },
-  async () => {
-    const name = () => document.querySelector('dialog[open] input[id$="new-garden-name"]');
-    await open();
-    await click('Choose garden. Current garden: Garden.');
-    await click('Create another garden');
-    await change(name(), 'Orchard');
-    await click('Back to gardens');
-    assert.deepEqual(openDialogs(), ['Create garden', prompt]);
-    await click('Stay');
-    assert.equal(name().value, 'Orchard');
-  },
-);
+test('Back to gardens from Create garden with a typed name asks first, and Stay keeps the form', async () => {
+  const name = () => document.querySelector('dialog[open] input[id$="new-garden-name"]');
+  await open();
+  await click('Choose garden. Current garden: Garden.');
+  await click('Create another garden');
+  await change(name(), 'Orchard');
+  await click('Back to gardens');
+  assert.deepEqual(openDialogs(), ['Create garden', prompt]);
+  await click('Stay');
+  assert.equal(name().value, 'Orchard');
+});
 
 async function openPhoneSettings(t, section) {
   t.after(emulatePhone());

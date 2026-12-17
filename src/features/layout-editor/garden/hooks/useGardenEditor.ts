@@ -44,7 +44,9 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
   const [bedDraftValid, setBedDraftValid] = useState(true);
   const persistence = useGardenPersistence(garden, actions.onSaved, session.save);
-  const undoMessage = useUndoMessage();
+  // On another page or screen the editor is kept, hidden: its Undo message is not.
+  const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
+  const undoMessage = useUndoMessage(!elsewhere);
   const canvasId = useScopedId(gardenCanvasId);
   const layout = useGardenLayout(
     {
@@ -92,7 +94,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const locked = !!persistence.status.conflict;
   const canEdit = !locked && !session.busy && !settingsPending;
 
-  const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
   const shortcutsEnabled =
     active && !help?.open && !editingBed && canEdit && (view.panel === null || flags.summaryOpen) && !pickerOpen;

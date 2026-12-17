@@ -28,8 +28,11 @@ export type WorkspaceProps = GardenEditorActions & {
   onDeleteGarden: (current: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden. */
   onLeaveGarden: (current: SavedGarden) => Promise<void>;
-  /** The full calendar is the app's: whether it shows, and how to leave it. */
-  fullCalendar: { active: boolean; onBack: () => void; backLabel: string };
+  /**
+   * The full calendar is the app's: whether it shows, and how to leave it. `onShowGarden` leaves
+   * it for the garden's pages, as a step begun there does.
+   */
+  fullCalendar: { active: boolean; onBack: () => void; onShowGarden: () => void; backLabel: string };
   onOpenCalendar: () => void;
 };
 
@@ -237,6 +240,8 @@ export type WorkspaceFull = {
   setFullSelection: Setter<FullSelection | undefined>;
   openFullCalendar: () => void;
   closeFullCalendar: () => void;
+  /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
+  leaveFullCalendar: () => void;
   openFullEntry: (entry: WorkEntry) => Promise<void>;
 };
 
