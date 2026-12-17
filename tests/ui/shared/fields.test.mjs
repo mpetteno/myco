@@ -105,15 +105,11 @@ const refusedForm = (regionInvalid) =>
       `<select id="region"${regionInvalid ? ' aria-invalid="true"' : ''}><option value="">Choose</option></select></form>`,
   ).window.document;
 
-test(
-  'a refused form focuses the field the app marks invalid before one only the browser would refuse',
-  { todo: 'red: focus goes to a field without an error (Stage 5)' },
-  () => {
-    const page = refusedForm(true);
-    fields.focusFirstInvalid(page.querySelector('form'));
-    assert.equal(page.activeElement.id, 'region', 'the field with the error the person is told');
-  },
-);
+test('a refused form focuses the field the app marks invalid before one only the browser would refuse', () => {
+  const page = refusedForm(true);
+  fields.focusFirstInvalid(page.querySelector('form'));
+  assert.equal(page.activeElement.id, 'region', 'the field with the error the person is told');
+});
 
 test('without a field the app marks, a refused form focuses the first one the browser would refuse', () => {
   const page = refusedForm(false);
