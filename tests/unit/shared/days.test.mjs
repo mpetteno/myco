@@ -55,9 +55,27 @@ test('a day is written in the medium style of the language', () => {
   assert.equal(days.formatDay('2026-03-05', 'en'), 'Mar 5, 2026');
   assert.equal(days.formatDay('2026-03-05', 'it'), '5 mar 2026');
   assert.equal(days.formatDay('2026-03-05', 'en', 'medium'), 'Mar 5, 2026');
-  // The day itself, whatever the device's time zone: the last day of a year stays in it.
-  assert.equal(days.formatDay('2026-12-31', 'en'), 'Dec 31, 2026');
-  assert.equal(days.formatDay('2026-01-01', 'it'), '1 gen 2026');
+});
+
+test('a day is written as itself in a time zone behind UTC and in one ahead of it', async () => {
+  const zone = process.env.TZ;
+  try {
+    for (const [name, device, hourAtMidnightUtc] of [
+      ['new-york', 'America/New_York', 19],
+      ['kiritimati', 'Pacific/Kiritimati', 14],
+    ]) {
+      process.env.TZ = device;
+      assert.equal(new Date('2026-12-31T00:00:00Z').getHours(), hourAtMidnightUtc, 'the test is in that zone');
+      // A copy of the helpers that never formatted a day: a formatter keeps the zone it was made in.
+      const there = await loadModule('src/shared/units/days.ts', `days-${name}`);
+      assert.equal(there.formatDay('2026-12-31', 'en'), 'Dec 31, 2026', device);
+      assert.equal(there.formatDay('2026-01-01', 'it', 'long'), '1 gennaio 2026', device);
+      assert.match(there.formatDayRange('2026-01-01', '2026-01-31', 'en'), /^Jan 1\s–\s31, 2026$/, device);
+    }
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
 });
 
 test('a day is written with the whole month in the long style', () => {

@@ -141,3 +141,43 @@ test(
     await expect(page.getByRole('button', { name: /^Layout work .* · Herbs$/ })).toBeVisible();
   },
 );
+
+test("a link is underlined and as wide as its text, and the open page's is filled and bold", async ({
+  page,
+  account,
+}) => {
+  await signIn(page, account);
+  await expect(page.getByRole('heading', { name: 'Your gardens' })).toBeVisible();
+  await page.goto('/catalogue');
+  const sections = page.getByRole('navigation', { name: 'Catalogue sections' });
+  const open = sections.locator('button[aria-current="page"]');
+  const closed = sections.locator('button:not([aria-current])');
+  await expect(open).toHaveCount(1);
+
+  // What a person sees of a link: its line, its weight, its fill, and how far it reaches past its text.
+  const look = (link) =>
+    link.evaluate((button) => {
+      const style = getComputedStyle(button),
+        box = button.getBoundingClientRect(),
+        text = document.createRange();
+      text.selectNodeContents(button);
+      return {
+        underlined: style.textDecorationLine === 'underline',
+        bold: Number(style.fontWeight) >= 600,
+        filled: style.backgroundColor !== 'rgba(0, 0, 0, 0)',
+        tall: box.height >= 44,
+        aroundText: Math.round(box.width - text.getBoundingClientRect().width),
+      };
+    });
+  // 8 px of padding on each side of the text, and no wider.
+  const link = { underlined: true, bold: false, filled: false, tall: true, aroundText: 16 };
+  const openPage = { underlined: false, bold: true, filled: true, tall: true, aroundText: 16 };
+  expect(await look(closed.first())).toEqual(link);
+  expect(await look(open)).toEqual(openPage);
+
+  const next = await closed.first().textContent();
+  await closed.first().click();
+  await expect(open).toHaveText(next);
+  expect(await look(open)).toEqual(openPage);
+  expect(await look(closed.first())).toEqual(link);
+});

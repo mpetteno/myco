@@ -67,25 +67,16 @@ test('an icon button is named by its label, which is its tooltip too', async () 
   assert.equal(button().getAttribute('aria-label'), 'Back to gardens');
 });
 
-test('a link button says which page is current', async () => {
-  await render(h(Button, { variant: 'link' }, 'Crops'));
-  const classes = () => [...button().classList];
-  assert.ok(!classes().includes('undefined'), 'the look is one the button knows');
-  assert.ok(classes().includes('underline'), 'a link is underlined');
-  assert.ok(classes().includes('w-auto'), 'a link is as wide as its text unless the caller says otherwise');
-  assert.ok(!classes().includes('font-semibold'), 'a link is not bold');
-  assert.equal(button().hasAttribute('aria-current'), false);
+// What a link looks like is checked in a browser: tests/browser/smoke.spec.mjs.
+test('a button of any look says which page is current', async () => {
+  for (const variant of ['link', 'primary']) {
+    await render(h(Button, { variant }, 'Crops'));
+    assert.equal(button().hasAttribute('aria-current'), false);
 
-  await render(h(Button, { variant: 'link', width: 'full', 'aria-current': 'page' }, 'Crops'));
-  assert.equal(button().getAttribute('aria-current'), 'page');
-  assert.ok(classes().includes('w-full'));
-  // The open page is filled and bold in place of underlined: the look reads the attribute.
-  for (const look of ['aria-[current=page]:no-underline', 'aria-[current=page]:font-semibold'])
-    assert.ok(classes().includes(look), `the open page has ${look}`);
-  assert.ok(
-    classes().some((name) => name.startsWith('aria-[current=page]:bg-')),
-    'the open page is filled',
-  );
+    await render(h(Button, { variant, 'aria-current': 'page' }, 'Crops'));
+    assert.equal(button().getAttribute('aria-current'), 'page');
+    assert.equal(button().disabled, false, 'the open page can still be pressed');
+  }
 });
 
 test('a list row is one button named by its title and detail, and says it is pressed', async () => {
