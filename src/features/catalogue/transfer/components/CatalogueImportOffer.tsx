@@ -18,7 +18,7 @@ export function CatalogueImportOffer() {
   const { t } = useI18n();
   const admin = useCatalogueAdmin();
   if (!admin.known) return null;
-  if (!admin.value) return <Hint>{t('catalogueTransfer.askAdministrator')}</Hint>;
+  if (!admin.value) return <Hint size="sm">{t('catalogueTransfer.askAdministrator')}</Hint>;
   return <AdministratorImport />;
 }
 

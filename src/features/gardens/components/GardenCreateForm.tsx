@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
-import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -26,16 +25,8 @@ const blankFields = { name: '', width: '', length: '' };
 // What is wrong, by the field it is shown under; `form` is for what no single field explains.
 type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
 
-type Props = {
-  onCreate: (document: GardenDocument, id: string) => Promise<void>;
-  /** What can be done when no region has a planting calendar, shown in place of the fields. */
-  withoutCalendars?: ReactNode;
-};
-
-export function GardenCreateForm({ onCreate, withoutCalendars }: Props) {
+export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
   const { t } = useI18n();
-  // With no region covered by the planting calendar, the database refuses every new garden.
-  const noRegion = useCoveredRegions().none;
   const [location, setLocation] = useState<GardenLocation>();
   const [{ name, width, length }, setFields] = useState(blankFields);
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
@@ -98,13 +89,6 @@ export function GardenCreateForm({ onCreate, withoutCalendars }: Props) {
     return false;
   }
 
-  if (noRegion)
-    return (
-      <div className="space-y-4">
-        <p>{t('location.noCoverage')}</p>
-        {withoutCalendars}
-      </div>
-    );
   return (
     <form ref={form} onSubmit={submit} noValidate className="space-y-4">
       <TextField

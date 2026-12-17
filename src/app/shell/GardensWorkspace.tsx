@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
-import { CatalogueImportOffer } from '@/features/catalogue/transfer/components/CatalogueImportOffer';
 import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
@@ -18,6 +17,7 @@ import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { NoCalendarNotice } from './NoCalendarNotice';
 import { NoGardenStatus } from './NoGardenStatus';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
 import type { BackTarget } from './useWorkspaceDestination';
@@ -105,12 +105,10 @@ export function GardensWorkspace() {
             )}
             {picking && (
               <Sheet
-                title={
-                  creatingGarden || !store.gardens.length ? t('workspace.createGarden') : t('workspace.yourGardens')
-                }
+                title={creatingGarden ? t('workspace.createGarden') : t('workspace.yourGardens')}
                 dismissible={!changing}
                 onClose={() => setPicking(false)}
-                phone={{ full: creatingGarden || !store.gardens.length }}
+                phone={{ full: creatingGarden }}
               >
                 <GardensPicker
                   gardens={store.gardens}
@@ -121,7 +119,7 @@ export function GardensWorkspace() {
                   creating={{
                     initial: creatingGarden,
                     onChange: setCreatingGarden,
-                    withoutCalendars: <CatalogueImportOffer />,
+                    withoutCalendars: <NoCalendarNotice />,
                   }}
                   onChoose={async (id) => {
                     await store.choose(id);
