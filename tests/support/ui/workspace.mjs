@@ -21,9 +21,10 @@ import {
   disclosureNote,
   root,
   setRoot,
+  travel,
 } from './dom.mjs';
 
-export { act, announced, canvasProps, disclosureNote, h, root, setRoot, workspaceFixture };
+export { act, announced, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -135,6 +136,13 @@ export async function click(label) {
   assert.ok(target, 'Missing ' + label);
   assert.equal(target.disabled, false, label + ' disabled');
   await act(async () => target.click());
+}
+
+/** Clicks a Back that returns through the browser's history, and waits until it has arrived. */
+export async function clickBack(label) {
+  const target = button(label);
+  assert.ok(target, 'Missing ' + label);
+  await travel(() => target.click());
 }
 
 export const stateSelector = () =>

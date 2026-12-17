@@ -40,9 +40,9 @@ for (const [name, source] of Object.entries(fixtures)) {
   await writeFile(aliases[name], source);
 }
 
-import { act, createElement, createRoot as createReactRoot, root, setRoot, unmount } from './dom.mjs';
+import { act, createElement, createRoot as createReactRoot, root, setRoot, travel, unmount } from './dom.mjs';
 
-export { act, createElement, root, unmount };
+export { act, createElement, root, travel, unmount };
 
 globalThis.requestAnimationFrame = (callback) => {
   callback();
@@ -96,6 +96,12 @@ export const button = (text) =>
 export async function click(text) {
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
+}
+
+/** Clicks a Back that returns through the browser's history, and waits until it has arrived. */
+export async function clickBack(text) {
+  assert.ok(button(text), 'Missing ' + text);
+  await travel(() => button(text).click());
 }
 
 /** Opens the app's Menu, then the destination `text` in it. */

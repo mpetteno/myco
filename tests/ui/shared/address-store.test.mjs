@@ -81,6 +81,27 @@ test('the entries are numbered in the order they were made', async (t) => {
   assert.equal(window.history.state.mycoIndex, 1);
 });
 
+test(
+  'an entry the store added knows the place it was reached from, and keeps it when replaced',
+  { todo: 'red: the screen comes from the address (Stage 5)' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    assert.equal(store.getPrevious(), undefined, 'the entry the app was opened on has none');
+    store.navigate(garden);
+    assert.deepEqual(store.getPrevious(), { screen: 'start' });
+    store.navigate(catalogue);
+    assert.deepEqual(store.getPrevious(), garden);
+    assert.equal(store.getPrevious(), store.getPrevious(), 'the same place until it changes');
+    store.navigate({ screen: 'calendar', gardenId: 'garden-a' }, 'replace');
+    assert.deepEqual(store.getPrevious(), garden, "taking the entry's place keeps where it was reached from");
+    await moved(() => store.back());
+    assert.deepEqual(store.getPrevious(), { screen: 'start' });
+    await moved(() => window.history.forward());
+    assert.deepEqual(store.getPrevious(), garden);
+  },
+);
+
 test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
   window.history.replaceState(null, '', '/g/garden-a#access_token=abc');
   const { store, stop } = await listening();

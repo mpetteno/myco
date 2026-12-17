@@ -107,6 +107,19 @@ export function setRoot(value) {
 /** The element React renders into. */
 export const container = () => document.getElementById('root');
 
+/**
+ * Runs `move`, which sends the browser Back or Forward, and waits until it has arrived: the
+ * page hears of it a task later. For the browser's own buttons call it with nothing else,
+ * `travel(() => window.history.back())`; for a Back on the screen, with the click.
+ */
+export async function travel(move) {
+  await act(async () => {
+    const arrived = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+    move();
+    await arrived;
+  });
+}
+
 // The app's own factory, so a test reads under the app's policy.
 const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'dom-query-client');
 
