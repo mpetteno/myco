@@ -5,10 +5,8 @@
  * See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
-import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { supportedRegions } from '@/domain/gardens/gardenLocation';
 import type { TranslationKey } from '@/shared/i18n/i18n';
-import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { moonPreferences } from './catalogue';
 import type { Catalogue } from './catalogue';
@@ -67,6 +65,9 @@ export type CareGuidance = Revision &
     /** The product category a bed preparation uses for this crop, in place of the one its kind names. */
     readonly preparation_category_id: string | null;
   };
+
+/** A crop's care values, without the row that holds them (`effectiveGuidance`); each is empty when unknown. */
+export type CareValues = Omit<CareGuidance, keyof Revision | keyof GuidanceOwner>;
 
 export type PlantDepth = Revision &
   GuidanceOwner & { readonly planting_method: PlantingMethod; readonly depth_cm: number; readonly notes: string };
@@ -129,9 +130,6 @@ export type ReferenceData = {
   readonly isAdmin: boolean;
 };
 
-/** How long a seedling grows in the seedbed before it is transplanted, in days. */
-export type GrowingDays = { readonly minDays: number; readonly maxDays: number };
-
 export type Field = {
   readonly key: string;
   /** The message that names the field. */
@@ -168,9 +166,6 @@ const moonPreferenceField: Field = {
 export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
 
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
-
-/** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
-export const DEFAULT_SEEDBED_SURVIVAL = 80;
 
 const method: Field = {
   key: 'planting_method',
@@ -281,71 +276,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
   },
 };
 
-export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarId?: string): Record<string, unknown> {
-  const base = data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id) ?? {};
-  const overrides = data.plant_guidance.find((row) => row.cultivar_id === cultivarId && cultivarId) ?? {};
-  return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== null)) };
-}
-
-export function validSeedbedSurvival(values: Record<string, string>): boolean {
-  const value = values[seedbedSurvivalKey]?.trim();
-  return !value || validSurvivalPercent(Number(value));
-}
-
-export function seedbedSurvivalPercent(data: ReferenceData | null, cropId: string, cultivarId?: string): number {
-  const value = data && effectiveGuidance(data, cropId, cultivarId)[seedbedSurvivalKey];
-  return validSurvivalPercent(value) ? value : DEFAULT_SEEDBED_SURVIVAL;
-}
-
-export function validSeedbedGrowingDays(values: Record<string, string>): boolean {
-  const [min, max] = seedbedGrowingDayKeys.map((key) => values[key]?.trim() ?? '');
-  return (!min && !max) || !!growingDaysRange(Number(min), Number(max));
-}
-
-export function seedbedGrowingDays(data: ReferenceData, cropId: string, cultivarId?: string): GrowingDays | undefined {
-  const guidance = effectiveGuidance(data, cropId, cultivarId);
-  return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
-}
-
-/** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
-export function effectiveCalendar(
-  data: ReferenceData,
-  cropId: string,
-  profileId: string,
-  cultivarId?: string,
-): PlantCalendarEntry[] {
-  const rows = data.plant_calendar_entries.filter(
-    (row) => row.calendar_profile_id === profileId && row.crop_id === cropId,
-  );
-  const overrides = rows.filter((row) => cultivarId && row.cultivar_id === cultivarId);
-  return [
-    ...rows.filter(
-      (row) =>
-        !row.cultivar_id &&
-        !overrides.some((other) => other.activity === row.activity && other.planting_method === row.planting_method),
-    ),
-    ...overrides,
-  ];
-}
-
 function yesOrNo(key: string, label: TranslationKey): Field {
   return { key, label, type: 'boolean' };
-}
-
-function validSurvivalPercent(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= FULL_PERCENT;
-}
-
-function growingDaysRange(minDays: unknown, maxDays: unknown) {
-  if (
-    typeof minDays !== 'number' ||
-    typeof maxDays !== 'number' ||
-    !Number.isInteger(minDays) ||
-    !Number.isInteger(maxDays) ||
-    minDays < 1 ||
-    maxDays < minDays ||
-    maxDays > DATABASE_INTEGER_MAX
-  )
-    return undefined;
-  return { minDays, maxDays };
 }

@@ -10,7 +10,7 @@ import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
 import type { Catalogue } from './catalogue';
-import { effectiveCultivar } from './catalogue';
+import { effectiveCrop } from './catalogue';
 
 // A living mulch is named "crop · variety". Too long, the crop keeps up to this many characters
 // of the name, "…" included, unless the variety leaves it more; the variety takes the rest.
@@ -106,7 +106,7 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
     }));
   const cultivars: MulchType[] = (plants.cultivars ?? []).flatMap((cultivar) => {
     const crop = plants.plants.find((item) => item.id === cultivar.cropId);
-    if (!crop || !effectiveCultivar(crop, cultivar).livingMulchEnabled) return [];
+    if (!crop || !effectiveCrop(crop, cultivar).livingMulchEnabled) return [];
     const name = livingMulchName(crop.name, cultivar.name);
     return [
       {

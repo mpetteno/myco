@@ -6,12 +6,7 @@
  */
 
 import type { Catalogue, CompanionVerdict, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
-import {
-  DEFAULT_BORDER_DISTANCE_CM,
-  effectiveSpacing,
-  effectiveCultivar,
-  validateBorderDistanceCm,
-} from '@/domain/catalogue/catalogue';
+import { DEFAULT_BORDER_DISTANCE_CM, effectiveCrop, validateBorderDistanceCm } from '@/domain/catalogue/catalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 
 import { GRID_SIZE_CM } from './garden';
@@ -81,7 +76,7 @@ export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }):
 
 export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?: PlantCultivar): PlantSnapshot {
   const family = catalogue.families.find((item) => item.id === plant.familyId)!;
-  const effective = effectiveCultivar(plant, cultivar);
+  const effective = effectiveCrop(plant, cultivar, family);
   return {
     ...(cultivar ? { cultivarId: cultivar.id, cultivarName: cultivar.name, cultivarVersion: cultivar.version } : {}),
     id: plant.id,
@@ -91,7 +86,8 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
     typeVersion: plant.version,
     familyVersion: family.version,
     borderDistanceCm: effective.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM,
-    ...effectiveSpacing(effective, catalogue.families),
+    plantSpacingCm: effective.plantSpacingCm,
+    rowSpacingCm: effective.rowSpacingCm,
   };
 }
 

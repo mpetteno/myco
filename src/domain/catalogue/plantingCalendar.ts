@@ -8,7 +8,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import { monthInWindow } from './calendarMonths';
-import { effectiveCalendar } from './referenceModel';
+import { effectiveCalendar } from './cropGuidance';
 import type { CalendarProfile, PlantCalendarEntry, ReferenceData } from './referenceModel';
 import type { CalendarActivity } from './referenceOptions';
 

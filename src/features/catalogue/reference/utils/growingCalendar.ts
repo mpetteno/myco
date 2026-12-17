@@ -7,7 +7,7 @@
 import { areaPlants } from '@/domain/advice/groundHistory';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
+import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
 import type { CalendarWindow, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';

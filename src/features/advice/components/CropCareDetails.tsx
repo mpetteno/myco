@@ -1,5 +1,6 @@
 import type { CareReference } from '@/domain/advice/suggestionEngine';
 import { seedbedGrowingDayKeys } from '@/domain/catalogue/referenceModel';
+import type { CareValues } from '@/domain/catalogue/referenceModel';
 import { careGroups, hasCareValue, careFields } from '@/features/advice/utils/cropCare';
 import {
   useCatalogueText,
@@ -24,7 +25,7 @@ export function CropCareDetails({ crop: plant, guidance, reasons }: CareReferenc
     title,
     keys: keys.filter((key) => hasCareValue(guidance[key]) && !(hasRange && key === maxKey)),
   }));
-  function renderValue(key: string) {
+  function renderValue(key: keyof CareValues) {
     const value = guidance[key];
     if (key === minKey && hasRange)
       return min === max

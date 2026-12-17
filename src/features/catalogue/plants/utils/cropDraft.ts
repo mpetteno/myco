@@ -6,7 +6,8 @@
 
 import type { Catalogue, CompanionRule, CompanionTarget, PlantType } from '@/domain/catalogue/catalogue';
 import { targetKey } from '@/domain/catalogue/catalogue';
-import { effectiveCalendar, referenceSections } from '@/domain/catalogue/referenceModel';
+import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
+import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceModel';
 import { plantingMethods } from '@/domain/catalogue/referenceOptions';
 import type { RuleSide } from '@/domain/catalogue/rotationRules';

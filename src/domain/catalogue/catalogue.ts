@@ -90,6 +90,13 @@ export type PlantCultivar = CatalogueRecord &
     readonly photoPath?: string | null;
   };
 
+/** The values a crop, or one of its varieties, is grown with (`effectiveCrop`). */
+export type EffectiveCrop = Spacing & {
+  readonly borderDistanceCm: number;
+  readonly livingMulchEnabled: boolean;
+  readonly moonPreference: MoonPreference;
+};
+
 // A crop as a companion rule sees it: its own id, its family and, when chosen, its variety.
 type CompanionPlant = Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string };
 
@@ -143,14 +150,6 @@ export function validatePlantDetails(details: PlantDetails, t: Translator = engl
   );
 }
 
-export function effectiveSpacing(plant: PlantType, families: readonly PlantFamily[]): Spacing {
-  const family = families.find((item) => item.id === plant.familyId);
-  return {
-    plantSpacingCm: plant.plantSpacingCm ?? family?.plantSpacingCm ?? null,
-    rowSpacingCm: plant.rowSpacingCm ?? family?.rowSpacingCm ?? null,
-  };
-}
-
 export function companionAdvice(
   first: CompanionPlant,
   second: CompanionPlant,
@@ -169,16 +168,19 @@ export function companionAdvice(
   return { relationship: companionVerdict(applicable), rules: applicable };
 }
 
-export function effectiveCultivar(crop: PlantType, cultivar?: PlantCultivar): PlantType {
-  if (!cultivar) return crop;
-  if (cultivar.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
+/**
+ * What a crop, or one of its varieties, is grown with: each value the variety sets, else the
+ * crop's, else, for spacing, its family's. A variety's own moon preference, "any" included,
+ * replaces its crop's.
+ */
+export function effectiveCrop(crop: PlantType, variety?: PlantCultivar, family?: PlantFamily): EffectiveCrop {
+  if (variety && variety.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
   return {
-    ...crop,
-    plantSpacingCm: cultivar.plantSpacingCm ?? crop.plantSpacingCm,
-    rowSpacingCm: cultivar.rowSpacingCm ?? crop.rowSpacingCm,
-    borderDistanceCm: cultivar.borderDistanceCm ?? crop.borderDistanceCm,
-    livingMulchEnabled: cultivar.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
-    ...(cultivar.moonPreference && { moonPreference: cultivar.moonPreference }),
+    plantSpacingCm: variety?.plantSpacingCm ?? crop.plantSpacingCm ?? family?.plantSpacingCm ?? null,
+    rowSpacingCm: variety?.rowSpacingCm ?? crop.rowSpacingCm ?? family?.rowSpacingCm ?? null,
+    borderDistanceCm: variety?.borderDistanceCm ?? crop.borderDistanceCm,
+    livingMulchEnabled: variety?.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
+    moonPreference: variety?.moonPreference ?? crop.moonPreference ?? 'any',
   };
 }
 

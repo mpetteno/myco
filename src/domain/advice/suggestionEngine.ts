@@ -7,9 +7,9 @@
 
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { effectiveCalendar, effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import { effectiveCalendar, effectiveGuidance } from '@/domain/catalogue/referenceModel';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { CareValues, ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
@@ -36,7 +36,7 @@ import type { PlantingSuggestion } from './suggestionCandidates';
 
 export type CareReference = {
   readonly crop: PlantSnapshot;
-  readonly guidance: Readonly<Record<string, unknown>>;
+  readonly guidance: CareValues;
   readonly reasons: readonly SuggestionReason[];
 };
 

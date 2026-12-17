@@ -5,7 +5,7 @@
  * See docs/history.md, "Seedbed".
  */
 
-import { seedbedSurvivalPercent } from '@/domain/catalogue/referenceModel';
+import { seedbedSurvivalPercent } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { DATABASE_INTEGER_MAX, MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { rowAreas } from '@/domain/layout/areaPlan';

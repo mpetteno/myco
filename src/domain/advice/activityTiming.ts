@@ -6,8 +6,9 @@
  */
 
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
+import { effectiveCrop } from '@/domain/catalogue/catalogue';
+import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -200,7 +201,7 @@ function lunarTiming(
   plants: readonly TimingPlant[],
   eligible: DateRange,
 ): { recommended: DateRange[]; lunar: ActivityTiming['lunar']; preference?: MoonDirection } {
-  const preferences = new Set(plants.flatMap((plant) => effectiveMoonPreference(references, plant) ?? []));
+  const preferences = new Set(plants.flatMap((plant) => moonPreference(references, plant) ?? []));
   const [preference] = preferences;
   if (preferences.size > 1) return { recommended: [eligible], lunar: 'conflict' };
   if (!preference) return { recommended: [eligible], lunar: undefined };
@@ -256,12 +257,11 @@ function rangeDays(range: DateRange) {
   );
 }
 
-// A variety's own preference, "any" included, replaces its crop's. Undefined means any moon.
-function effectiveMoonPreference(references: ReferenceData | null, plant: TimingPlant): MoonDirection | undefined {
+// The moon the crop, or its variety, is sown under; undefined means any moon.
+function moonPreference(references: ReferenceData | null, plant: TimingPlant): MoonDirection | undefined {
   const crop = references?.plants.plants.find((item) => item.id === plant.id);
-  const cultivar = references?.plants.cultivars?.find(
-    (item) => item.id === plant.cultivarId && item.cropId === plant.id,
-  );
-  const phase = cultivar?.moonPreference ?? crop?.moonPreference;
-  return phase === 'waxing' || phase === 'waning' ? phase : undefined;
+  if (!crop) return undefined;
+  const variety = references?.plants.cultivars?.find((item) => item.id === plant.cultivarId && item.cropId === crop.id);
+  const phase = effectiveCrop(crop, variety).moonPreference;
+  return phase === 'any' ? undefined : phase;
 }

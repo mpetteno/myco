@@ -7,10 +7,10 @@
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '@/domain/advice/groundHistory';
+import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { MulchRole } from '@/domain/catalogue/mulchCatalogue';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { AmendmentKind, GroundCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
-import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
@@ -161,7 +161,7 @@ export function amendmentAdvice(
     });
     const abundant = guidance.every(({ care }) => care?.organic_feed_level === 'abundant');
     const organic =
-      guidance.every(({ care }) => ['medium', 'abundant'].includes(String(care?.organic_feed_level))) &&
+      guidance.every(({ care }) => care?.organic_feed_level === 'medium' || care?.organic_feed_level === 'abundant') &&
       !history?.organicCover.some((bounds) => intersection(target.bounds, bounds));
     return categories.flatMap((category) => {
       const explicit = guidance.every(({ care, categories }) =>

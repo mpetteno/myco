@@ -1,4 +1,5 @@
 export * from '@/domain/catalogue/referenceModel';
+export * from '@/domain/catalogue/cropGuidance';
 export * from '@/features/catalogue/reference/api/referenceRepository';
 export * from '@/domain/catalogue/catalogue';
 export * from '@/domain/layout/plantingPlan';
