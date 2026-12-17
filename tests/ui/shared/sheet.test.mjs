@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { account, signedIn } from '../../support/session.mjs';
 import { act, createElement as h, render } from '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/shared/sheet-modules.ts', 'sheet', {
@@ -21,6 +22,8 @@ afterEach(async () => {
   await render(null);
   window.matchMedia = nativeMatchMedia;
 });
+
+const red = (what) => ({ todo: `red: ${what} (Stage 6)` });
 
 // A window as wide as a computer's, or as narrow as a phone's.
 function showOn(screen) {
@@ -110,4 +113,90 @@ test('a sheet that fills a phone closes with a Back that carries its label, and 
   assert.equal(labelled('Back to garden'), undefined);
   await press(labelled('Close'));
   assert.equal(closed, 4);
+});
+
+test("tools sit above a sheet's content, in a row of their own", red('no tools part'), async () => {
+  showOn('wide');
+  await render(
+    h(
+      m.Sheet,
+      { title: 'Calendar', onClose() {} },
+      h(m.SheetTools, null, h('button', { id: 'tool' }, 'Today')),
+      h('p', { id: 'text' }, 'The month'),
+    ),
+  );
+  const [tool, text] = [document.getElementById('tool'), document.getElementById('text')];
+  assert.ok(dialog().contains(tool));
+  assert.equal(tool.parentElement.nextElementSibling, text, 'the row of tools comes right before the content');
+  assert.equal(tool.parentElement.children.length, 1);
+});
+
+test('the menu of a sheet that fills a phone marks the entry its scope names', red('no scope'), async () => {
+  showOn('phone');
+  const panels = { Account: () => h('p', null, 'Your account'), Help: () => null };
+  const store = signedIn(account('gardener'));
+  const screen = (panel) =>
+    h(
+      m.SessionProvider,
+      { store },
+      h(
+        m.WorkspacePanelsScope,
+        { value: panels },
+        h(
+          m.SheetMenuScope,
+          { value: (props) => h(m.WorkspaceNav, props) },
+          h(m.SheetPanelScope, { value: panel }, h(m.Sheet, { title: 'A page', onClose() {}, full: true }, 'text')),
+        ),
+      ),
+    );
+
+  await render(screen('account'));
+  await press(labelled('More'));
+  assert.equal(labelled('Account').getAttribute('aria-current'), 'page');
+  await press(labelled('Account'));
+  assert.equal(dialogs().length, 1, 'the entry of the sheet that is open opens nothing');
+
+  await render(null);
+  await render(screen(undefined));
+  await press(labelled('More'));
+  assert.equal(labelled('Account').hasAttribute('aria-current'), false);
+  await press(labelled('Account'));
+  assert.equal(dialogs().length, 2, 'Account opens over the page');
+  assert.match(dialog().textContent, /Your account/);
+  await press(labelled('More'));
+  assert.equal(labelled('Account').getAttribute('aria-current'), 'page', 'the Account sheet names itself');
+});
+
+test('scrollPanelTop shows the top of the page or the panel around an element', red('no helper'), async () => {
+  const inner = () => document.getElementById('inner');
+  // Marked as a page that scrolls, as the guide's reading pane is on a wide screen.
+  const content = h('div', { id: 'inner', 'data-page-scroll': true }, 'text');
+
+  showOn('phone');
+  await render(h(m.Sheet, { title: 'Help', onClose() {}, full: true }, content));
+  const page = dialog().querySelector('[data-page-scroll]');
+  assert.notEqual(page, inner());
+  page.scrollTop = 90;
+  inner().scrollTop = 30;
+  m.scrollPanelTop(inner());
+  assert.equal(page.scrollTop, 0);
+  assert.equal(inner().scrollTop, 30, 'the element itself is not what scrolls');
+
+  showOn('wide');
+  await render(null);
+  await render(
+    h(
+      m.EditorSidebar,
+      { id: 'panel', title: 'Calendar', open: true, close: { onClose() {}, focusTarget: 'button' } },
+      h('p', { id: 'inner' }, 'text'),
+    ),
+  );
+  const panel = document.querySelector('#panel [role="region"]');
+  panel.scrollTop = 70;
+  m.scrollPanelTop(inner());
+  assert.equal(panel.scrollTop, 0);
+
+  await render(h('p', { id: 'inner' }, 'text'));
+  m.scrollPanelTop(inner());
+  m.scrollPanelTop(null);
 });
