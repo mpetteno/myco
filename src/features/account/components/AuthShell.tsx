@@ -19,10 +19,10 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
   const { t } = useI18n();
   const viewport = useVisualViewport();
   const phone = usePhoneLayout();
-  const viewportStyle = {
+  const viewportStyle: CSSProperties = {
     '--auth-height': `${viewport.heightPx}px`,
     '--auth-top': `${viewport.topPx}px`,
-  } as CSSProperties;
+  };
 
   const screen = (
     <main

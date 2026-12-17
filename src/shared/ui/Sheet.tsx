@@ -97,10 +97,10 @@ export function Sheet({
   useEffect(() => {
     if (!screenShown) closeWithScreen();
   }, [screenShown]);
-  const viewportStyle = {
+  const viewportStyle: CSSProperties = {
     '--sheet-height': `${viewport.heightPx}px`,
     '--sheet-top': `${viewport.topPx}px`,
-  } as CSSProperties;
+  };
 
   return (
     <ScreenNavigationScope value={scope}>
