@@ -63,7 +63,7 @@ export type WorkspaceScreen = Workspace &
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const phone = usePhoneLayout();
   const userId = useSignedInUser().id;
-  const view = useWorkspaceView(userId, props.garden.id);
+  const view = useWorkspaceView(props.garden.id);
   const actual = useActualState(props.garden);
   const work = useWorkspaceWork(props.active !== false);
   const requests = useWorkspaceRequests(props.garden.id);

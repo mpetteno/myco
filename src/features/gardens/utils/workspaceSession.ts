@@ -1,39 +1,18 @@
 /*
  * What a browser tab remembers between reloads, in session storage and per signed-in account:
- * the open garden, and for each garden the page, view and draft last shown.
- * A value that does not parse is ignored, and the workspace works without storage.
+ * the garden it had open last, for the plain address, which names none. Everything else about
+ * where the person is lives in the address (docs/architecture.md, "Addresses"). The workspace
+ * works without storage.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
-
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
-
-/** Where the workspace of a garden was left in this tab. */
-export type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
 
 export function readActiveGarden(userId: string): string | null {
   return read(`myco:workspace:${userId}:garden`);
 }
 
+/** Remembers the garden the tab has open, or with `null` forgets it. */
 export function writeActiveGarden(userId: string, gardenId: string | null): void {
   write(`myco:workspace:${userId}:garden`, gardenId);
-}
-
-export function readGardenView(userId: string, gardenId: string): GardenView | undefined {
-  const saved = read(`myco:workspace:${userId}:view:${gardenId}`);
-  if (!saved) return;
-  try {
-    const value: Partial<GardenView> | null = JSON.parse(saved);
-    if (value?.page !== 'inspect' && value?.page !== 'drafts') return;
-    if (value.view !== 'layout' && value.view !== 'seedbed') return;
-    const draftId = value.page === 'drafts' && typeof value.draftId === 'string' ? value.draftId : undefined;
-    return { page: value.page, view: value.view, draftId, phoneMap: value.phoneMap === true };
-  } catch {
-    return;
-  }
-}
-
-export function writeGardenView(userId: string, gardenId: string, view: GardenView): void {
-  write(`myco:workspace:${userId}:view:${gardenId}`, JSON.stringify(view));
 }
 
 function read(key: string) {

@@ -342,48 +342,36 @@ function remembered() {
   );
 }
 
-test(
-  'the tab remembers one thing, the garden it has open',
-  { todo: 'red: session storage keeps one key (Stage 5)' },
-  async () => {
-    await open();
-    await switchPage('drafts');
-    await editDraft();
-    assert.deepEqual(remembered(), { 'myco:workspace:owner-a:garden': 'garden-a' });
-  },
-);
+test('the tab remembers one thing, the garden it has open', async () => {
+  await open();
+  await switchPage('drafts');
+  await editDraft();
+  assert.deepEqual(remembered(), { 'myco:workspace:owner-a:garden': 'garden-a' });
+});
 
-test(
-  "under the catalogue's address the garden starts on its first page, whatever the tab once noted",
-  { todo: 'red: session storage keeps one key (Stage 5)' },
-  async () => {
-    window.sessionStorage.setItem(
-      'myco:workspace:owner-a:view:garden-a',
-      JSON.stringify({ page: 'drafts', view: 'layout', draftId: 'draft-a', phoneMap: false }),
-    );
-    startAt('/catalogue');
-    await open();
-    await click('Back to garden');
-    assert.equal(screen(), 'gardens');
-    assert.equal(selectedPage(), 'inspect');
-    assert.equal(path(), '/g/garden-a');
-  },
-);
+test("under the catalogue's address the garden starts on its first page, whatever the tab once noted", async () => {
+  window.sessionStorage.setItem(
+    'myco:workspace:owner-a:view:garden-a',
+    JSON.stringify({ page: 'drafts', view: 'layout', draftId: 'draft-a', phoneMap: false }),
+  );
+  startAt('/catalogue');
+  await open();
+  await click('Back to garden');
+  assert.equal(screen(), 'gardens');
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(path(), '/g/garden-a');
+});
 
-test(
-  'a reload on the catalogue keeps the draft the person came from under it',
-  { todo: 'red: session storage keeps one key (Stage 5)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-a');
-    await open();
-    await goTo('Catalogue');
-    await act(async () => root.unmount());
-    window.sessionStorage.removeItem('myco:workspace:owner-a:view:garden-a');
-    await open();
-    assert.equal(screen(), 'catalogue');
-    await clickBack('Back to garden');
-    assert.equal(selectedPage(), 'drafts');
-    assert.ok(!canvasProps('garden').mode.readOnly);
-    assert.equal(path(), '/g/garden-a/drafts/draft-a');
-  },
-);
+test('a reload on the catalogue keeps the draft the person came from under it', async () => {
+  startAt('/g/garden-a/drafts/draft-a');
+  await open();
+  await goTo('Catalogue');
+  await act(async () => root.unmount());
+  window.sessionStorage.removeItem('myco:workspace:owner-a:view:garden-a');
+  await open();
+  assert.equal(screen(), 'catalogue');
+  await clickBack('Back to garden');
+  assert.equal(selectedPage(), 'drafts');
+  assert.ok(!canvasProps('garden').mode.readOnly);
+  assert.equal(path(), '/g/garden-a/drafts/draft-a');
+});

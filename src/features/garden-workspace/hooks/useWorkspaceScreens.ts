@@ -1,12 +1,11 @@
 /*
  * Which screen of the garden workspace shows, and what the screens derive from the work:
  * the calendar entries, the note targets, the plant statistics and the drafts that can be
- * closed. The address follows the page, the open draft and the view of Actual state, and where the workspace
- * is left is kept in this tab too (workspaceSession.ts).
+ * closed. The address follows the page, the open draft and the view of Actual state.
  * See docs/architecture.md, "Addresses".
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
@@ -20,7 +19,6 @@ import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
-import { writeGardenView } from '@/features/gardens/utils/workspaceSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 
@@ -61,7 +59,6 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const { actualGarden, actualRecord } = ws;
 
   const openDraftId = page === 'drafts' && !chooserOpen && !correction ? draft?.id : undefined;
-  const phoneMap = !!phoneInspection && !phoneInspection.composterId;
 
   const pendingDraftIds = new Set(tasks.filter((task) => task.status === 'planned').map((task) => task.sourceDraftId));
   const closableDraftIds = new Set<string>();
@@ -104,10 +101,6 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
   const standalonePlanner = action?.kind === 'plan' && !!draft && (action.surface !== 'full' || fullOpen);
-  useLayoutEffect(() => {
-    if (page === 'drafts' && restoreDraftId) return;
-    writeGardenView(ws.userId, props.garden.id, { page, view: gardenView, draftId: openDraftId, phoneMap });
-  }, [ws.userId, props.garden.id, page, gardenView, openDraftId, phoneMap, restoreDraftId]);
   // The address of this garden follows the page, the open draft and the view of Actual state,
   // in the same history entry. It waits while the draft the address names is still being opened.
   const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;

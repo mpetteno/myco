@@ -5,6 +5,7 @@ import { AuthScreen } from '@/features/account/components/AuthScreen';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { PasswordChangeScreen } from '@/features/account/components/PasswordChangeScreen';
 import { UserLanguageProvider } from '@/features/account/components/UserLanguageProvider';
+import { writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
 import type { Session } from '@/shared/account/sessionStore';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -57,16 +58,17 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   );
 }
 
-// Signing out puts the address back to the start, so the next person to sign in on this tab
-// does not land where this one was. A person who opens a link while signed out keeps it:
-// only a sign-out moves the address.
+// Signing out puts the address back to the start and forgets the garden the tab had open, so
+// the next person to sign in on this tab does not land where this one was. A person who opens
+// a link while signed out keeps it: only a sign-out moves the address.
 function useStartAfterSignOut(session: Session) {
   const { navigate } = useAddress();
-  const wasSignedIn = useRef(false);
+  const signedIn = useRef<string>(undefined);
   useEffect(() => {
-    if (typeof session === 'object') wasSignedIn.current = true;
-    else if (session === 'signed-out' && wasSignedIn.current) {
-      wasSignedIn.current = false;
+    if (typeof session === 'object') signedIn.current = session.user.id;
+    else if (session === 'signed-out' && signedIn.current !== undefined) {
+      writeActiveGarden(signedIn.current, null);
+      signedIn.current = undefined;
       navigate({ screen: 'start' }, 'replace');
     }
   }, [session, navigate]);
