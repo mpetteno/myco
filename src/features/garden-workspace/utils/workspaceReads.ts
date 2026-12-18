@@ -8,6 +8,7 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
+import { sceneKey } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
@@ -48,6 +49,28 @@ export function readAgain(
     return async () => ({ ...selected, event: await loadRecord(gardenId, selected.event.id) });
   if (selected.kind === 'planned' || selected.kind === 'seedbed') return () => readTask(selected.task);
   return undefined;
+}
+
+/**
+ * The read that makes `selected` follow work the store read on its own, from `before` to
+ * `after`: a day showing its latest record shows the latest one now; a record opened from the
+ * calendar, or a task, is read again as itself; anything else, or a record gone, reads its day.
+ */
+export function readFollowing(
+  gardenId: string,
+  selected: GardenInspection,
+  before: readonly WorkEvent[],
+  after: readonly WorkEvent[],
+): () => Promise<GardenInspection> {
+  const day = () => readDate(gardenId, selected.date, after);
+  // The day shows its latest record, and keeps its scene when that is a newer one.
+  if (selected.kind === 'recorded' && latestRecorded(before, selected.date)?.id === selected.event.id)
+    return async () => {
+      const next = await day();
+      return next.kind === 'recorded' ? { ...next, follows: sceneKey(selected) } : next;
+    };
+  if (selected.kind === 'work') return () => readTask(selected.task);
+  return readAgain(gardenId, selected, after) ?? day;
 }
 
 // A task as it is now: planned, or recorded by the event or the work that completed it.

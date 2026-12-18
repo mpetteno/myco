@@ -3,14 +3,17 @@
  * drafts, the work, the seedbed and the garden as last recorded again, and its mode says what
  * becomes of the inspected day. Only the refresh started last says when reading ends, and the
  * draft that was open when the tab was left opens again once the first list read succeeds,
- * unless another draft was opened first.
+ * unless another draft was opened first. When a read the store made on its own brings newer
+ * work, the inspected day follows it quietly, and the work shows with it: nothing shows that the
+ * read runs, a click meanwhile wins, and a failure shows the work with the day as it was.
  */
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { WorkEvent } from '@/domain/activities/workModel';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import { readAgain, readDate } from '@/features/garden-workspace/utils/workspaceReads';
+import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
 import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -38,11 +41,14 @@ export type WorkspaceRefresh = {
 /** Reads the workspace's data when the garden opens, and on request. */
 export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
   const { t } = useI18n();
-  const { props, metadata, phone, isAlive, fail } = ws;
+  const { props, metadata, phone, pendingEvents, isAlive, fail } = ws;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
   const refreshGeneration = useRef(0);
   const draftListGeneration = useRef(0);
+  const followGeneration = useRef(0);
+  // The reads of the work a refresh is waiting for: each shows the work it brings itself.
+  const asked = useRef(0);
 
   function refreshDraftList() {
     const id = ++draftListGeneration.current;
@@ -55,7 +61,9 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     const id = ++refreshGeneration.current;
     const inspectionRequest = ws.inspectionRequest();
     void refreshDraftList();
+    asked.current++;
     const events = await ws.reads.readWork(mode === 'first');
+    asked.current--;
     if (!isAlive() || id !== refreshGeneration.current) return;
     setRefreshing(false);
     if (!events) return;
@@ -76,12 +84,41 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     return read(mode);
   }
 
+  // The inspected day follows the newer work, unless another read of the day or of the work runs:
+  // that one shows what it reads. The day's answer counts only while nothing else was inspected.
+  function followWork(stored: readonly WorkEvent[]) {
+    const id = ++followGeneration.current;
+    if (asked.current > 0) return;
+    if (ws.reading) return ws.showStoredWork();
+    const selected = ws.inspectionRef.current;
+    const request = ws.inspectionRequest();
+    const day = readFollowing(metadata.id, selected, ws.events, stored)();
+    void Promise.all([day, ws.reads.prefetchLatestRecord(stored)]).then(
+      ([next]) => {
+        if (!isAlive() || id !== followGeneration.current) return;
+        if (request === ws.inspectionRequest() && selected === ws.inspectionRef.current)
+          ws.send({ type: 'inspected', inspection: next });
+        ws.showStoredWork();
+      },
+      () => {
+        if (isAlive() && id === followGeneration.current) ws.showStoredWork();
+      },
+    );
+  }
+
+  const follow = useEffectEvent(() => {
+    if (ws.pendingEvents) followWork(ws.pendingEvents);
+  });
+  useEffect(() => {
+    if (pendingEvents) follow();
+  }, [pendingEvents]);
+
   // The first load of a garden runs with that render's workspace; only the garden starts it.
   const firstLoad = useEffectEvent(() => void read('first'));
   useEffect(() => {
     firstLoad();
     // The counters are refs that live as long as the workspace: bumping them drops late answers.
-    const counters = [refreshGeneration, draftListGeneration];
+    const counters = [refreshGeneration, draftListGeneration, followGeneration];
     return () => {
       for (const counter of counters) counter.current++;
     };

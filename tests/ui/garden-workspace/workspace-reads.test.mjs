@@ -39,8 +39,6 @@ const MINUTE_MS = 60_000;
 
 const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
 
-const red = { todo: 'red: the workspace reads nothing on window focus (Stage 6)' };
-
 // The person comes back from another window.
 const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
 
@@ -146,36 +144,28 @@ test('Reload after a refused delete reads the garden’s work again', async () =
   assert.equal(reads().work, before + 1);
 });
 
-test(
-  'a focus once the data is a minute old reads the work, the seedbed and the recorded garden again',
-  red,
-  async (t) => {
-    await openWithRecords(t);
-    const before = reads();
-    laterThanFresh(t);
-    await focusWindow();
-    assert.equal(reads().work, before.work + 1);
-    assert.equal(reads().seedbed, before.seedbed + 1);
-    assert.ok(reads().record > before.record, 'the garden as last recorded is read again');
-  },
-);
+test('a focus once the data is a minute old reads the work, the seedbed and the recorded garden again', async (t) => {
+  await openWithRecords(t);
+  const before = reads();
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(reads().work, before.work + 1);
+  assert.equal(reads().seedbed, before.seedbed + 1);
+  assert.ok(reads().record > before.record, 'the garden as last recorded is read again');
+});
 
-test(
-  'a record made elsewhere shows in the calendar after a focus, and an earlier day stays on screen',
-  red,
-  async (t) => {
-    await openWithRecords(t);
-    await calendar();
-    await act(async () => dayButton(earlier).click());
-    f().historyEvents.push(madeElsewhere());
-    laterThanFresh(t);
-    await focusWindow();
-    assert.match(dayButton(today).getAttribute('aria-label'), /^2026-12-10, 2 activities/);
-    assert.equal(inspectedDay(), earlier);
-  },
-);
+test('a record made elsewhere shows in the calendar after a focus, and an earlier day stays on screen', async (t) => {
+  await openWithRecords(t);
+  await calendar();
+  await act(async () => dayButton(earlier).click());
+  f().historyEvents.push(madeElsewhere());
+  laterThanFresh(t);
+  await focusWindow();
+  assert.match(dayButton(today).getAttribute('aria-label'), /^2026-12-10, 2 activities/);
+  assert.equal(inspectedDay(), earlier);
+});
 
-test('today on screen follows a record made elsewhere after a focus, with its bed still selected', red, async (t) => {
+test('today on screen follows a record made elsewhere after a focus, with its bed still selected', async (t) => {
   await openWithRecords(t);
   await click('Select fixture bed');
   assert.ok(button('Inspect bed'));
@@ -186,7 +176,7 @@ test('today on screen follows a record made elsewhere after a focus, with its be
   assert.ok(button('Inspect bed'), 'the bed stays selected');
 });
 
-test('while a focus reads the day again, nothing shows that it runs', red, async (t) => {
+test('while a focus reads the day again, nothing shows that it runs', async (t) => {
   await openWithRecords(t);
   const read = held();
   f().historyLoad = async (id) => {
@@ -209,7 +199,7 @@ test('while a focus reads the day again, nothing shows that it runs', red, async
   assert.equal(canvasBeds()[0].xCm, 50);
 });
 
-test('a day chosen while a focus reads the day again stays on screen', red, async (t) => {
+test('a day chosen while a focus reads the day again stays on screen', async (t) => {
   await openWithRecords(t);
   await calendar();
   const read = held();
@@ -227,24 +217,31 @@ test('a day chosen while a focus reads the day again stays on screen', red, asyn
   assert.equal(canvasBeds()[0].xCm, 0);
 });
 
-test('a composter saved while a focus reads the day again shows on the day', red, async (t) => {
+test('a composter saved while a focus reads the day again shows on the day', async (t) => {
   await openWithRecords(t);
   await click('Add composter');
   await change(document.getElementById('composter-side'), '100');
   const save = held();
   f().composterSave = () => save.wait();
   await act(async () => composterForm().requestSubmit());
+  // The other tab records an earlier day, so the record the composter is saved on stays the latest.
+  f().historyEvents.push({ ...record('elsewhere', '2026-12-08', garden), order: 3 });
+  const read = held();
+  f().historyLoad = async (id) => {
+    if (id === 'latest') await read.wait();
+    return structuredClone(f().historyEvents.find((item) => item.id === id));
+  };
   const before = reads().work;
-  f().historyEvents.push(madeElsewhere());
   laterThanFresh(t);
   await focusWindow();
   assert.equal(reads().work, before + 1, 'the focus read the work');
   await save.release();
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
-  assert.equal(canvasProps().composters?.length, 1, 'the saved composter shows');
+  await read.release();
+  assert.equal(canvasProps('garden').composters?.length, 1, 'the saved composter shows');
 });
 
-test('a focus read that fails shows nothing and keeps the controls, and the next one reads again', red, async (t) => {
+test('a focus read that fails shows nothing and keeps the controls, and the next one reads again', async (t) => {
   await openWithRecords(t);
   const before = reads().work;
   f().failing('loadTimeline');
@@ -261,7 +258,7 @@ test('a focus read that fails shows nothing and keeps the controls, and the next
   assert.equal(canvasBeds()[0].xCm, 50);
 });
 
-test('with the catalogue over the garden a focus reads nothing, and Back to the garden reads once', red, async (t) => {
+test('with the catalogue over the garden a focus reads nothing, and Back to the garden reads once', async (t) => {
   await openWithRecords(t);
   const before = reads().work;
   await click('App menu');
@@ -279,7 +276,7 @@ test('with the catalogue over the garden a focus reads nothing, and Back to the 
   assert.equal(reads().work, before + 1, 'and is fresh again');
 });
 
-test('a failed read of the work on screen follows a language switch', red, async () => {
+test('a failed read of the work on screen follows a language switch', async () => {
   await open({ historyEvents: [record('latest', '2026-01-01', garden)], timelineLoad: offlineOnce() });
   assert.ok(alerts().some((text) => /Could not connect\. Check your connection/.test(text)));
   await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));

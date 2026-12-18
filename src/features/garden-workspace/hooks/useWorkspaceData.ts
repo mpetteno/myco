@@ -50,7 +50,13 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
   const [asked, setAsked] = useState<Asked>({});
   const work = useQuery({ ...workQuery(gardenId), enabled: shown });
   const seedbed = useQuery({ ...seedbedQuery(gardenId), enabled: shown });
-  const events = work.data?.events ?? NO_EVENTS;
+  // The work on screen, and when it was read. A save's change shows at once, as does the first
+  // read and one that changed nothing; any other read shows when `showStoredWork` is called.
+  const [onScreen, setOnScreen] = useState<{ data?: GardenWork; at: number }>({ at: 0 });
+  const showNow = work.data === onScreen.data || !onScreen.data || work.dataUpdatedAt === onScreen.at;
+  if (showNow && (work.data !== onScreen.data || work.dataUpdatedAt !== onScreen.at))
+    setOnScreen({ data: work.data, at: work.dataUpdatedAt });
+  const events = onScreen.data?.events ?? NO_EVENTS;
   const latest = latestRecorded(events);
   const latestVersion = latest?.eventVersion ?? 1;
   const record = useQuery({
@@ -71,6 +77,11 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     client.setQueryData<GardenWork>(workKey(gardenId), (current) => current && change(current), { updatedAt });
   }
 
+  function showStoredWork() {
+    const state = client.getQueryState<GardenWork>(workKey(gardenId));
+    setOnScreen({ data: state?.data, at: state?.dataUpdatedAt ?? 0 });
+  }
+
   async function readWork(first: boolean): Promise<readonly WorkEvent[] | undefined> {
     const [workRead, seedbedRead] = await Promise.allSettled([
       first ? client.fetchQuery(workQuery(gardenId)) : readWorkNow(),
@@ -78,6 +89,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     ]);
     const at = Date.now();
     setAsked((current) => ({ ...current, work: failureOf(workRead, at), seedbed: failureOf(seedbedRead, at) }));
+    showStoredWork();
     return workRead.status === 'fulfilled' ? workRead.value.events : undefined;
   }
 
@@ -122,6 +134,12 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     return problem;
   }
 
+  function prefetchLatestRecord(storedEvents: readonly WorkEvent[]) {
+    const event = latestRecorded(storedEvents);
+    if (!event) return Promise.resolve();
+    return client.prefetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion ?? 1));
+  }
+
   return {
     metadata,
     settingsSaved: (value) => setMetadata(value),
@@ -130,7 +148,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
       : { ...metadata, beds: [] },
     actualRecord,
     actualReadError: !!latest && !!shownFailure(record, recordAsked),
-    tasks: work.data?.tasks ?? NO_TASKS,
+    tasks: onScreen.data?.tasks ?? NO_TASKS,
     events,
     eventsNow: () => client.getQueryData<GardenWork>(workKey(gardenId))?.events ?? NO_EVENTS,
     seedbedEvents: seedbed.data,
@@ -159,7 +177,9 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
       })),
     eventRemoved: (id) =>
       changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) })),
-    reads: { readWork, readLatestRecord },
+    pendingEvents: work.data !== onScreen.data ? work.data?.events : undefined,
+    showStoredWork,
+    reads: { readWork, readLatestRecord, prefetchLatestRecord },
   };
 }
 

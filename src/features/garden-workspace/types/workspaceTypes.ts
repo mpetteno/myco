@@ -92,6 +92,8 @@ export type WorkspaceReads = {
    * the first read of a garden joins the one the store has started. Gives its failure.
    */
   readLatestRecord: (events: readonly WorkEvent[], first: boolean) => Promise<DataError | undefined>;
+  /** Reads the garden as the latest of `events` left it, unless it is stored and fresh; a failure shows nothing. */
+  prefetchLatestRecord: (events: readonly WorkEvent[]) => Promise<void>;
 };
 
 export type WorkspaceWork = {
@@ -116,6 +118,13 @@ export type WorkspaceWork = {
   eventSaved: (event: WorkEvent) => void;
   /** Drops an event a save deleted. */
   eventRemoved: (id: string) => void;
+  /**
+   * The events of work the store read on its own, which the screen does not show yet: they show
+   * once the inspected day has followed them (useWorkspaceRefresh.ts).
+   */
+  pendingEvents: readonly WorkEvent[] | undefined;
+  /** Shows the work as stored now. */
+  showStoredWork: () => void;
   reads: WorkspaceReads;
 };
 
