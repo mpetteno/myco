@@ -10,7 +10,8 @@ import type { SelectionAction } from '@/features/actual-state/components/Timelin
 import type { TimelineSubmission, TimelineSubmit } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
+import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { dayKey } from '@/shared/units/days';
 
 import type { CorrectionFlow } from './useCorrectionFlow';

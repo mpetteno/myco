@@ -10,8 +10,8 @@ import { sameDocument } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
+import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type {
-  WorkspaceAction,
   WorkspaceCorrection,
   WorkspaceDialogs,
   WorkspaceDraft,

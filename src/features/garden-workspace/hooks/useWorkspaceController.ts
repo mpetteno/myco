@@ -101,10 +101,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });
   const saves = useWorkspaceSaves(ws, inspectionMoves, refresh);
   const screens = useWorkspaceScreens(ws);
-  const reportEditorContext = useEditorReturn(
-    ws.page === 'drafts' && ws.gardenView === 'layout' && !ws.chooserOpen && !!(ws.draft || ws.correction),
-    props.onEditorContextChange,
-  );
+  const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.onEditorContextChange);
 
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,

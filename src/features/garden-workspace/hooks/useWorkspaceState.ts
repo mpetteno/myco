@@ -12,20 +12,19 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ActivityReturn, PhoneInspection, StartingView } from '@/features/garden-workspace/types/workspaceModel';
 import type {
-  ActivityReturn,
   NotesLocation,
-  PhoneInspection,
-  StartingView,
   WorkspaceActual,
   WorkspaceNotes,
   WorkspacePhone,
   WorkspaceView,
   WorkspaceWork,
 } from '@/features/garden-workspace/types/workspaceTypes';
+import { startingView } from '@/features/garden-workspace/utils/workspaceModel';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useToday } from '@/shared/hooks/useToday';
-import type { GardenWorkspacePage, GardenWorkspaceView, Place } from '@/shared/navigation/address';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { dayKey } from '@/shared/units/days';
 
@@ -57,7 +56,7 @@ export function useWorkspaceNotes(): WorkspaceNotes {
  */
 export function useWorkspaceView(gardenId: string): WorkspaceView {
   const { place, previous } = useAddress();
-  const [initialView] = useState(() => startingView(place, gardenId) ?? (previous && startingView(previous, gardenId)));
+  const [initialView] = useState(() => startingView(place, previous, gardenId));
   const [page, setPage] = useState<GardenWorkspacePage>(initialView?.page ?? 'inspect');
   const [gardenView, setGardenView] = useState<GardenWorkspaceView>(initialView?.view ?? 'layout');
   const [inspection, setInspection] = useState<GardenInspection>({ kind: 'empty', date: dayKey() });
@@ -150,10 +149,4 @@ export function useWorkspaceWork(): WorkspaceWork {
     workFailure,
     setWorkFailure,
   };
-}
-
-// What a place says of where this garden's workspace starts, when it is a page of this garden.
-function startingView(place: Place, gardenId: string): StartingView | undefined {
-  if (place.screen !== 'garden' || place.gardenId !== gardenId) return undefined;
-  return { page: place.page, view: place.view, draftId: place.draftId };
 }

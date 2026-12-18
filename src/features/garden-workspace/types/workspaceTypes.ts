@@ -12,12 +12,13 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { GardenPlace, GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
+
+import type { ActivityReturn, PhoneInspection, StartingView, WorkspaceAction } from './workspaceModel';
 
 export type WorkspaceProps = GardenEditorActions & {
   garden: SavedGarden;
@@ -34,22 +35,6 @@ export type WorkspaceProps = GardenEditorActions & {
    */
   fullCalendar: { active: boolean; onBack: () => void; onShowGarden: () => void; backLabel: string };
   onOpenCalendar: () => void;
-};
-
-/** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
-export type WorkspaceAction = {
-  kind: TimelineAction;
-  garden: SavedGarden;
-  title: string;
-  date: string;
-  notes?: string;
-  manualTitle?: string;
-  manualDate?: string;
-  activityFocus?: string;
-  task?: PlannedTask;
-  record?: Extract<GardenInspection, { kind: 'recorded' }>['event'];
-  bedId?: string;
-  surface?: 'picker' | 'inspection' | 'full' | 'phone';
 };
 
 type Setter<Value> = Dispatch<SetStateAction<Value>>;
@@ -70,8 +55,6 @@ export type WorkspaceNotes = {
   openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
 };
 
-export type PhoneInspection = { bedId?: string; composterId?: string };
-
 export type WorkspacePhone = {
   phone: boolean;
   /** The phone layout was shown once: its screens stay mounted from then on. */
@@ -83,11 +66,6 @@ export type WorkspacePhone = {
   bedDraftError: string | undefined;
   setBedDraftError: Setter<string | undefined>;
 };
-
-export type ActivityReturn = { date: string; view: GardenWorkspaceView; bed?: BedFocus };
-
-/** The page, the view of Actual state and the draft a workspace starts on. */
-export type StartingView = Pick<GardenPlace, 'page' | 'view' | 'draftId'>;
 
 export type WorkspaceView = {
   /** Where the workspace starts, as the address says, read once when it opens. */

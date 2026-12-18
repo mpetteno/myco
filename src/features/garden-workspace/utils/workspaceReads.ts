@@ -1,7 +1,6 @@
 /*
  * What the garden workspace inspects for a calendar entry, a task or a day, read again from
- * the backend so a task completed elsewhere shows as recorded. Also the screen and the bed
- * an inspection opens on.
+ * the backend so a task completed elsewhere shows as recorded.
  */
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
@@ -9,11 +8,9 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
-import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** What a calendar entry shows: its task as it is now, else the event it records. */
 export async function readEntry(entry: WorkEntry): Promise<GardenInspection> {
@@ -52,25 +49,4 @@ export async function readDate(
 ): Promise<GardenInspection> {
   const latest = latestRecorded(events, date);
   return latest ? { kind: 'recorded', date, event: await loadRecord(gardenId, latest.id) } : { kind: 'empty', date };
-}
-
-/** The screen an inspection opens on: the seedbed for seedbed work, else the layout. */
-export function viewForInspection(inspection: GardenInspection): GardenWorkspaceView {
-  return inspection.kind === 'seedbed' ||
-    (inspection.kind === 'planned' && isSeedbedOnlyActivity(inspection.task.activityType))
-    ? 'seedbed'
-    : 'layout';
-}
-
-/** The bed an inspection is about, when it is about one area or one plant outcome. */
-export function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
-  const bedId = inspectedBedId(inspection);
-  return bedId ? inspectionDocument(inspection)?.beds.find((bed) => bed.id === bedId) : undefined;
-}
-
-// A plant outcome names its bed; otherwise a task about one area does.
-function inspectedBedId(inspection: GardenInspection): string | undefined {
-  if (inspection.kind === 'recorded' && inspection.event.plantOutcome) return inspection.event.bedId;
-  const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
-  return task?.areaId ? task.bedId : undefined;
 }
