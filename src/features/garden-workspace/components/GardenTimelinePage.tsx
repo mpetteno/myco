@@ -26,7 +26,7 @@ export function GardenTimelinePage(props: WorkspaceProps) {
       message={feedbackMessage}
       refreshing={screen.refreshing}
       onRefresh={() => {
-        screen.setError('');
+        screen.clearError();
         void screen.refresh(screen.viewingCurrentLayout ? 'todaysGarden' : 'readDayAgain');
       }}
     />

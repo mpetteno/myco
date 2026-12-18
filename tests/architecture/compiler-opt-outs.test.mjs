@@ -38,8 +38,6 @@ const leftOut = [
   'src/features/drafts/hooks/useDraftPickerView.ts',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/hooks/useDraftChoice.ts',
-  'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
-  'src/features/garden-workspace/hooks/useWorkspaceSaves.ts',
   'src/features/gardens/hooks/useGardens.ts',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
   'src/features/notes/components/GardenNotes.tsx',

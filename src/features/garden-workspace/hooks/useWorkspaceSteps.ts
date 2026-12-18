@@ -16,7 +16,7 @@ import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationC
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
 export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
-  const { editor, run, setError, setDraft, setBedToOpen, setEditorRevision, setDrafts } = ws;
+  const { editor, run, clearError, setDraft, setBedToOpen, setEditorRevision, setDrafts } = ws;
 
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
@@ -81,7 +81,7 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
   }
 
   function adoptDraft(value: GardenDraft, bedId?: string) {
-    setError('');
+    clearError();
     // Any draft opened replaces the one the tab remembered.
     ws.setRestoreDraftId(undefined);
     ws.reportUnopenedDraft();

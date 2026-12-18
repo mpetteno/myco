@@ -17,6 +17,7 @@ import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { DataError } from '@/shared/errors/dataError';
+import type { SaveOutcome } from '@/shared/hooks/useSave';
 
 import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
@@ -175,23 +176,36 @@ export type WorkspaceCorrection = {
   correctionSaved: (current: SavedGarden) => void;
 };
 
+/**
+ * A change the workspace sends. `key` names the change and what it sends, without its ids: a
+ * change sent again under the same key, from any screen, takes the same request ids, so the
+ * database answers it with what it did. A step that sends no request id has no key.
+ */
+export type WorkspaceChange = {
+  readonly key?: string;
+  /** How many request ids `send` needs: one, unless given. */
+  readonly ids?: number;
+  readonly send: (ids: readonly string[]) => Promise<void>;
+};
+
 export type WorkspaceRequests = {
+  /** A change or a step is being sent: one at a time. */
   busy: boolean;
   reading: boolean;
   setReading: Setter<boolean>;
+  /** Why the last step or read failed, in the language shown; empty when nothing failed. */
   error: string;
-  setError: Setter<string>;
-  isBusy: () => boolean;
+  /** Shows why a step or a read failed. */
+  fail: (problem: unknown) => void;
+  clearError: () => void;
   /** The workspace is still on screen for the garden it was opened for. */
   isAlive: () => boolean;
   /** The number of the latest inspection read: an answer to an older one is dropped. */
   inspectionRequest: () => number;
   nextInspectionRequest: () => number;
-  /** The token of a request, the same while its key is, so a retry is recognised as the same request. */
-  token: (key: string) => string;
-  forgetToken: (key: string) => void;
-  fail: (problem: unknown) => void;
-  /** Runs one request at a time, and shows its failure. */
+  /** Sends one change at a time, with its kept request ids; answers "busy" while another is sent. Never rejects. */
+  sendChange: (change: WorkspaceChange) => Promise<SaveOutcome<void>>;
+  /** Runs one step at a time, and shows its failure. */
   run: (operation: () => Promise<void>) => Promise<void>;
 };
 

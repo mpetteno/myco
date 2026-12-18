@@ -47,7 +47,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves):
 
   function returnToPhoneRecap() {
     setBedToOpen(undefined);
-    ws.setError('');
+    ws.clearError();
     send({ type: 'phoneRecapReturned' });
   }
 

@@ -10,7 +10,7 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import { DataError } from '@/shared/errors/dataError';
+import { DataError, dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut, useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -110,7 +110,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
         ws.setDrafts((previous) =>
           previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)),
         );
-        ws.setError(t('workspace.draftReopenRequired'));
+        ws.fail(dataError('workspace.draftReopenRequired'));
       });
   }
 

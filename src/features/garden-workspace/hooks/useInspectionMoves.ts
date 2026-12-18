@@ -42,12 +42,12 @@ export type InspectionMoves = {
 /** Moves within Actual state. */
 export function useInspectionMoves(ws: Workspace): InspectionMoves {
   const { metadata, events, inspection, gardenView, activityReturn, action, request, send } = ws;
-  const { setReading, setError } = ws;
+  const { setReading, clearError } = ws;
 
   async function inspect(operation: () => Promise<GardenInspection>, shownAs = inspected) {
     const id = ws.nextInspectionRequest();
     setReading(true);
-    setError('');
+    clearError();
     try {
       const next = await operation();
       if (ws.isAlive() && id === ws.inspectionRequest()) send(shownAs(next));
@@ -126,7 +126,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     if (!actualRecord?.document.composters?.some((bin) => bin.id === id)) return;
     ws.nextInspectionRequest();
     setReading(false);
-    setError('');
+    clearError();
     send({
       type: 'phoneComposterOpened',
       composterId: id,

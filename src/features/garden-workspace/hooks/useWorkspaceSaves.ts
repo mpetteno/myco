@@ -1,10 +1,12 @@
 /*
  * What the screens of the garden workspace save without a dialog of their own: a seedbed
  * adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
- * record saved while its day is still inspected is shown at once.
+ * record saved while its day is still inspected is shown at once. Each save is named by what
+ * it sends, so after a lost answer the same save goes again as the same request.
  */
 
 import { documentOf, withListedCreator } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
@@ -14,10 +16,12 @@ import { describeComposterChange } from '@/features/composters/utils/composterAc
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { saveDraft } from '@/features/records/api/draftRepository';
+import type { DraftChange } from '@/features/records/api/draftRepository';
 import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { dataError, errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -32,16 +36,24 @@ export type WorkspaceSaves = {
   draftSaved: (current: SavedGarden) => void;
 };
 
+// What the editor's autosave sends: the open draft of the garden, with no request id.
+type DraftWrite = { readonly gardenId: string; readonly draft: DraftChange };
+
 /** Saves records and the open draft. */
 export function useWorkspaceSaves(
   ws: Workspace,
   { showResult }: InspectionMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
-  // The React Compiler cannot compile this: a condition inside `try`.
-  'use no memo';
   const { t, locale } = useI18n();
-  const { metadata, inspection, run, token, forgetToken, isAlive, tasksSaved, eventSaved } = ws;
+  const { metadata, inspection, sendChange, isAlive, tasksSaved, eventSaved } = ws;
+  // The editor's autosave runs inside a step that saves the open draft first, so it is not a
+  // change of the workspace: it has a save of its own, one at a time in the editor's queue.
+  const drafts = useSave<DraftWrite, GardenDraft>({
+    name: 'draft',
+    requestIds: 1,
+    save: ({ gardenId, draft }, [requestId]) => saveDraft(gardenId, draft, requestId),
+  });
 
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (requestId, details) => {
     const inspected = ws.inspectionRequest();
@@ -54,8 +66,6 @@ export function useWorkspaceSaves(
   };
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
-    // Another request is running: nothing changed elsewhere, so this is no conflict.
-    if (ws.isBusy()) throw dataError('workspace.busy');
     const title = t(outcomeTitleKey(outcome.kind));
     const selection = {
       ...outcome,
@@ -67,24 +77,22 @@ export function useWorkspaceSaves(
         }))
         .sort((a, b) => a.cropKey.localeCompare(b.cropKey)),
     };
-    const key = JSON.stringify(['plant-outcome', layout.id, layout.eventVersion, bedId, title, selection]);
     const inspected = ws.inspectionRequest();
-    let failure: unknown;
-    await run(async () => {
-      try {
-        const event = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, token(key));
-        forgetToken(key);
+    const sent = await sendChange({
+      key: JSON.stringify(['plant outcome', layout.id, layout.eventVersion, bedId, title, selection]),
+      send: async ([requestId]) => {
+        const event = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, requestId);
         if (!isAlive()) return;
         const stillInspecting = inspected === ws.inspectionRequest();
         if (stillInspecting)
           ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: event.date, event } });
         eventSaved({ ...event, deleted: false, bedName: event.document.beds.find((bed) => bed.id === bedId)?.name });
         void refresh(stillInspecting ? 'todaysGarden' : 'keepDay');
-      } catch (problem) {
-        failure = problem;
-      }
+      },
     });
-    if (failure) throw failure;
+    // Another change is being sent: nothing changed elsewhere, so this is no conflict.
+    if (sent.status === 'busy') throw dataError('workspace.busy');
+    if (sent.status === 'failed') throw sent.failure;
   }
 
   const saveComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
@@ -92,15 +100,12 @@ export function useWorkspaceSaves(
     const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
     const date = inspection.date;
     const details = { date, ...describeComposterChange(change, t, locale) };
-    const key = JSON.stringify(['composters', layout, details, composters]);
     const inspected = ws.inspectionRequest();
-    // Stays when run skips the save because another request is running.
-    let problem: string | null = t('workspace.busy');
-    await run(async () => {
-      try {
+    const sent = await sendChange({
+      key: JSON.stringify(['composters', metadata.id, layout, details, composters]),
+      send: async ([requestId]) => {
         const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
-        const event = await saveActualComposters(target, token(key), details, composters);
-        forgetToken(key);
+        const event = await saveActualComposters(target, requestId, details, composters);
         if (!isAlive()) return;
         if (inspected === ws.inspectionRequest()) {
           showResult({ kind: 'recorded', date, event });
@@ -110,27 +115,26 @@ export function useWorkspaceSaves(
         }
         eventSaved({ ...event, deleted: false });
         void refresh('keepDay');
-        problem = null;
-      } catch (error) {
-        problem = errorText(error, t);
-        // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
-        if (inBanner) throw error;
-      }
+      },
     });
-    return problem;
+    if (sent.status === 'saved') return null;
+    if (sent.status === 'busy') return t('workspace.busy');
+    // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
+    if (inBanner) ws.fail(sent.failure);
+    return errorText(sent.failure, t);
   };
 
   const draftSave: GardenSession['save'] = async (current, document) => {
     const selected = ws.selectedDraft();
     if (!selected) throw dataError('workspace.noDrafts');
     const snapshot = documentOf(document);
-    const key = JSON.stringify(['save', selected.id, current.version, snapshot]);
-    const value = await saveDraft(
-      metadata.id,
-      { id: selected.id, currentVersion: current.version, title: selected.title, document: snapshot },
-      token(key),
-    );
-    forgetToken(key);
+    const saved = await drafts.run({
+      gardenId: metadata.id,
+      draft: { id: selected.id, currentVersion: current.version, title: selected.title, document: snapshot },
+    });
+    if (saved.status === 'busy') throw dataError('workspace.busy');
+    if (saved.status === 'failed') throw saved.failure;
+    const value = saved.result;
     ws.setSelectedDraft(value);
     ws.setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
     return { ...current, ...value.document, version: value.version };
