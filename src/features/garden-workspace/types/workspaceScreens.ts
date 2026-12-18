@@ -179,7 +179,6 @@ export type FullCalendarScreen = {
 export type StandalonePlannerCommands = {
   /** Closes the planner, once its changes are saved or given up. */
   readonly close: () => void;
-  readonly openCalendar: () => void;
 };
 
 /** The plan of the open draft, filling the workspace. */
@@ -257,6 +256,8 @@ export type PageCommands = {
   readonly closeNotes: () => void;
   readonly noteChanged: () => void;
   readonly chooseGardens: () => void;
+  /** Opens the full calendar from a menu of the garden, after the workspace's own steps. */
+  readonly openCalendar: () => void;
   /** Reads again what the places of the notes are listed from. */
   readonly retryLocations: () => void;
 };

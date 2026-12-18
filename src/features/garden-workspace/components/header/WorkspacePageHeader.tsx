@@ -45,7 +45,6 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
     feedback,
     planPrompt,
     chooseGardens,
-    openCalendarFromMenu,
     changePage,
     changeGardenView,
     beginPlan,
@@ -69,7 +68,7 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
           actions={
             <>
               <ThemeToggle />
-              <WorkspaceNav phoneMenu onChooseGardens={chooseGardens} onOpenCalendar={openCalendarFromMenu} />
+              <WorkspaceNav phoneMenu onChooseGardens={chooseGardens} />
             </>
           }
         >
@@ -125,7 +124,7 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
           notesDisabled: !workLoaded || workError || reading || acting,
           actions: context.actions,
         }}
-        menu={{ onChooseGardens: chooseGardens, onOpenCalendar: openCalendarFromMenu }}
+        menu={{ onChooseGardens: chooseGardens }}
         busy={busy || context.disabled}
       />
       {phone && feedback}

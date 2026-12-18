@@ -13,12 +13,11 @@ type Props = {
   gardenName: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onChooseGarden: () => void;
-  onCalendar: () => void;
   /** Goes back to the recap from another tab. */
   onRecap: () => void;
 };
 
-export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, onCalendar, onRecap }: Props) {
+export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, onRecap }: Props) {
   const { t } = useI18n();
   const recap = tab === 'recap';
   return (
@@ -29,7 +28,7 @@ export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, o
           onClick={recap ? onChooseGarden : onRecap}
         />
       }
-      actions={<HeaderMenu phoneMenu onChooseGardens={onChooseGarden} onOpenCalendar={onCalendar} />}
+      actions={<HeaderMenu phoneMenu onChooseGardens={onChooseGarden} />}
     >
       <PageTitle ref={headingRef} title={recap ? gardenName : t(phoneTabLabels[tab])} />
     </PageHeader>

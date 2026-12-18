@@ -41,12 +41,7 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
         actions={
           <>
             <ThemeToggle />
-            <WorkspaceNav
-              phoneMenu
-              onChooseGardens={menu.onChooseGardens}
-              onOpenCalendar={menu.onOpenCalendar}
-              calendarDisabled={busy}
-            />
+            <WorkspaceNav phoneMenu onChooseGardens={menu.onChooseGardens} calendarDisabled={busy} />
           </>
         }
       >

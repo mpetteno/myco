@@ -151,7 +151,6 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
     workError: ws.workError,
     request: ws.request,
     chooseGardens: moves.chooseGardens,
-    openCalendarFromMenu: moves.openCalendarFromMenu,
     changePage: moves.changePage,
     changeGardenView: inspectionMoves.changeGardenView,
     backFromPhoneDraft: moves.backFromPhoneDraft,

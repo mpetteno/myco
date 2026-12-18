@@ -64,7 +64,6 @@ export type PhoneActions = {
   readonly onChooseGarden: () => void;
   readonly onDrafts: () => void;
   readonly onEditBed: (bed: BedFocus) => void;
-  readonly onCalendar: () => void;
   readonly onRefresh: () => void;
   readonly onMap: (view: GardenWorkspaceView, bedId?: string) => void;
   readonly onComposter: (id: string) => void;

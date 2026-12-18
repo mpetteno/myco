@@ -38,7 +38,7 @@ export function WorkspaceStandalonePlanner({ shown, data, commands, heading, act
                 onClick={commands.close}
               />
             }
-            actions={<HeaderMenu onOpenCalendar={commands.openCalendar} calendarDisabled={data.busy} />}
+            actions={<HeaderMenu calendarDisabled={data.busy} />}
           >
             <PageTitle
               ref={heading}

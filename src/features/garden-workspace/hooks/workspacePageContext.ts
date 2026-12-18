@@ -43,7 +43,6 @@ export type WorkspacePage = {
   /** Runs `operation` once unsaved work has been saved or given up. */
   request: (operation: () => void) => void;
   chooseGardens: () => void;
-  openCalendarFromMenu: () => void;
   changePage: (next: GardenWorkspacePage, bed?: BedFocus) => void;
   changeGardenView: (next: GardenWorkspaceView) => void;
   backFromPhoneDraft: () => void;

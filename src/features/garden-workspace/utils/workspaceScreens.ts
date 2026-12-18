@@ -63,6 +63,7 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       closeNotes: parts.closeNotes,
       noteChanged: parts.noteChanged,
       chooseGardens: parts.chooseGardens,
+      openCalendar: parts.openCalendarFromMenu,
       retryLocations: parts.refreshPhone,
     },
   };
@@ -88,7 +89,6 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
       data: { busy },
       commands: {
         close: () => parts.request(() => parts.send({ type: 'dialogClosed' })),
-        openCalendar: parts.openCalendarFromMenu,
       },
       heading: parts.plannerHeading,
     },
@@ -183,7 +183,6 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
       onChooseGarden: parts.chooseGardens,
       onDrafts: () => parts.openDrafts(),
       onEditBed: parts.editPhoneBed,
-      onCalendar: parts.openCalendarFromMenu,
       onRefresh: parts.refreshPhone,
       onMap: parts.openPhoneMap,
       onComposter: parts.openPhoneComposter,

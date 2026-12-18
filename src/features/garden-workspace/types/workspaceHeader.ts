@@ -49,10 +49,9 @@ export type HeaderTools = {
   readonly actions?: ReactNode;
 };
 
-/** The app menu: where its garden and calendar entries go. */
+/** The app menu: where its gardens entry goes. */
 export type HeaderMenu = {
   readonly onChooseGardens?: () => void;
-  readonly onOpenCalendar: () => void;
 };
 
 /** The controls a header variant places: built once, placed where each variant wants them. */

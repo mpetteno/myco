@@ -110,7 +110,7 @@ export function WorkspaceHeader({ heading, mode, navigation, tools, menu, busy =
   const compactActions = (
     <>
       <div className="hidden items-center gap-2 md:flex">{headerActions}</div>
-      <WorkspaceNav compactActions={headerActions} onOpenCalendar={menu.onOpenCalendar} calendarDisabled={busy} />
+      <WorkspaceNav compactActions={headerActions} calendarDisabled={busy} />
     </>
   );
 
@@ -126,7 +126,7 @@ export function WorkspaceHeader({ heading, mode, navigation, tools, menu, busy =
           correction ? (
             <>
               {headerActions}
-              <WorkspaceNav onOpenCalendar={menu.onOpenCalendar} calendarDisabled={busy} />
+              <WorkspaceNav calendarDisabled={busy} />
             </>
           ) : (
             <>

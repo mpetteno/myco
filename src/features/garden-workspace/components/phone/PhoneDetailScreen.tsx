@@ -49,14 +49,7 @@ export function PhoneDetailScreen({ nav, place, status, work, actions, savedNoti
             disabled={recordPending}
           />
         }
-        actions={
-          <HeaderMenu
-            phoneMenu
-            onChooseGardens={actions.onChooseGarden}
-            onOpenCalendar={actions.onCalendar}
-            disabled={recordPending}
-          />
-        }
+        actions={<HeaderMenu phoneMenu onChooseGardens={actions.onChooseGarden} disabled={recordPending} />}
       >
         <PageTitle ref={nav.refs.detailHeading} title={bed?.name ?? entry?.title ?? t('phone.activities')} />
       </PageHeader>

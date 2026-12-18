@@ -111,7 +111,6 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
             gardenName={gardenName}
             headingRef={refs.heading}
             onChooseGarden={actions.onChooseGarden}
-            onCalendar={actions.onCalendar}
             onRecap={() => nav.chooseTab('recap')}
           />
         </div>
