@@ -112,7 +112,6 @@ export function GardensWorkspace() {
               <GardensPicker
                 gardens={store.gardens}
                 currentId={store.active?.id}
-                userId={userId}
                 onRefresh={store.refresh}
                 onPendingChange={setChanging}
                 creating={{

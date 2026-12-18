@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useSave } from '@/shared/hooks/useSave';
@@ -24,7 +25,6 @@ type GardensPickerProps = {
   /** Creates the garden under `id`, which a retry of the same form repeats. */
   onCreate: (document: GardenDocument, id: string) => Promise<void>;
   onPendingChange: (pending: boolean) => void;
-  userId: string;
   onRefresh: () => Promise<void>;
   /**
    * Whether the picker opens on the form for a new garden (with no gardens it always does), who
@@ -40,11 +40,11 @@ export function GardensPicker({
   onChoose,
   onCreate,
   onPendingChange,
-  userId,
   onRefresh,
   creating: creatingForm,
 }: GardensPickerProps) {
   const { t } = useI18n();
+  const userId = useSignedInUser().id;
   const [chosenForm, setCreating] = useState(!!creatingForm?.initial || gardens.length === 0);
   // With no region covered by the planting calendar, the database refuses every new garden.
   const noRegion = useCoveredRegions().none;

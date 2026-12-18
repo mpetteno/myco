@@ -9,6 +9,7 @@ import { useWorkFilters } from '@/features/calendar/hooks/useWorkFilters';
 import { useWorkLoad } from '@/features/calendar/hooks/useWorkLoad';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,15 +28,15 @@ import { WorkMonthGrid } from './WorkMonthGrid';
 
 type Props = {
   garden: SavedGarden;
-  userId: string;
   visible: boolean;
   planRequest?: { title: string; revision: number };
   onOpenSync?: () => void;
   timeline: TimelineWorkCalendar;
 };
 
-export function WorkCalendar({ garden, userId, visible, planRequest, onOpenSync, timeline }: Props) {
+export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timeline }: Props) {
   const { t } = useI18n();
+  const userId = useSignedInUser().id;
   const phone = usePhoneLayout();
   const range = useCalendarRange(timeline.initialDay);
   const filters = useWorkFilters(garden.id, (status) => range.statusChanged(status));

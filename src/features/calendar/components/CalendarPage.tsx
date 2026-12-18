@@ -104,7 +104,6 @@ export function CalendarPage({
               <KeptScreen shown={view === 'work'} prefix="hidden-work-">
                 <WorkCalendar
                   garden={garden}
-                  userId={userId}
                   planRequest={planRequest}
                   visible={active && !covered && view === 'work'}
                   onOpenSync={owner ? () => setSyncGardenId(garden.id) : undefined}
