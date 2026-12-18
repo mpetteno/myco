@@ -1,38 +1,43 @@
 import type { ReactNode } from 'react';
 
 import { CalendarPage } from '@/features/calendar/components/CalendarPage';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { loadGardensWork } from '@/features/records/api/activityRepository';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { WorkspaceFullOverlay } from './WorkspaceFullOverlay';
 
-type Props = { screen: WorkspaceScreen; form: ReactNode };
+type Props = FullCalendarScreen & { fullSelection: FullSelectionScreen; form: ReactNode };
 
 /** The calendar of all gardens, opened from the workspace. It stays mounted once opened. */
-export function WorkspaceFullCalendar({ screen, form }: Props) {
-  const { fullOpen, standalonePlanner, props } = screen;
-  const shown = fullOpen && !standalonePlanner;
+export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, form }: Props) {
+  const visible = data.open && !shown.standalonePlanner;
   return (
     <KeptScreen
-      shown={shown}
+      shown={visible}
       prefix="hidden-full-calendar-"
       screen="calendar"
       className="min-h-0 flex-1 [--editor-height:100%]"
     >
       <CalendarPage
-        garden={screen.actualGarden}
-        active={shown && props.active !== false}
-        backLabel={props.fullCalendar.backLabel}
-        onBack={screen.closeFullCalendar}
+        garden={data.garden}
+        active={visible && shown.active}
+        backLabel={data.backLabel}
+        onBack={commands.close}
         timeline={{
-          revision: screen.fullRevision,
+          revision: data.revision,
           load: loadGardensWork,
-          initialDay: screen.inspection.date,
-          onEntry: screen.openFullEntry,
-          onPlan: screen.planFromFull,
-          overlay: (screen.fullSelection || screen.inline === 'full') && (
-            <WorkspaceFullOverlay screen={screen} form={form} />
+          initialDay: data.initialDay,
+          onEntry: commands.openEntry,
+          onPlan: commands.plan,
+          overlay: (data.selection || shown.inline === 'full') && (
+            <WorkspaceFullOverlay
+              shown={shown}
+              data={data}
+              commands={commands}
+              fullSelection={fullSelection}
+              form={form}
+            />
           ),
         }}
       />

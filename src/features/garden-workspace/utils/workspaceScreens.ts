@@ -1,10 +1,13 @@
 /*
- * The values the Actual state and phone screens read, built from the parts of the workspace:
- * the model's raw events become commands named for what they do. See types/workspaceScreens.ts.
+ * The values the screens of the workspace read, built from its parts: the model's raw events
+ * become commands named for what they do. See types/workspaceScreens.ts; the drafts screens'
+ * values are built in utils/draftScreens.ts.
  */
 
 import type { WorkspaceParts } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import type {
+  ActionFormScreen,
+  FullCalendarScreen,
   InspectionCommands,
   InspectionData,
   PhoneRecapScreen,
@@ -20,7 +23,7 @@ import {
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
 import { dayKey } from '@/shared/units/days';
 
-/** The values of the Actual state and phone screens. */
+/** The values of the screens of the workspace. */
 export function screenValues(parts: WorkspaceParts): ScreenValues {
   const shown: ScreenShown = { ...parts.shown, phone: parts.phone, active: parts.props.active !== false };
   const { metadata, busy, action, seedbedEvents, handleSelection } = parts;
@@ -35,6 +38,17 @@ export function screenValues(parts: WorkspaceParts): ScreenValues {
     draftEditor: draftEditorScreen(parts, shown),
     correctionEditor: correctionEditorScreen(parts, shown),
     draftActions: draftActionsScreen(parts),
+    fullCalendar: fullCalendar(parts, shown),
+    standalonePlanner: {
+      shown,
+      data: { busy },
+      commands: {
+        close: () => parts.request(() => parts.send({ type: 'dialogClosed' })),
+        openCalendar: parts.openCalendarFromMenu,
+      },
+      heading: parts.plannerHeading,
+    },
+    actionForm: actionForm(parts, shown),
   };
 }
 
@@ -130,6 +144,58 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
       onMap: parts.openPhoneMap,
       onComposter: parts.openPhoneComposter,
       onRecord: (value) => parts.handleSelection('done', value, 'phone'),
+    },
+  };
+}
+
+function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarScreen {
+  const { send, fullSelection } = parts;
+  return {
+    shown,
+    data: {
+      open: parts.fullOpen,
+      garden: parts.actualGarden,
+      gardenName: parts.metadata.name,
+      backLabel: parts.props.fullCalendar.backLabel,
+      revision: parts.fullRevision,
+      initialDay: parts.inspection.date,
+      selection: fullSelection,
+    },
+    commands: {
+      close: parts.closeFullCalendar,
+      openEntry: parts.openFullEntry,
+      plan: parts.planFromFull,
+      back: () => {
+        if (shown.inline === 'full') parts.request(() => send({ type: 'dialogClosed' }));
+        else parts.fullSelectionClosed();
+      },
+    },
+  };
+}
+
+function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen {
+  const { action, send } = parts;
+  // Work changed from the full calendar is read again there.
+  const fromFull = action?.surface === 'full';
+  return {
+    model: parts.model,
+    shown,
+    data: { draft: parts.draft, seedbedEvents: parts.seedbedEvents },
+    commands: {
+      close: () => send({ type: 'dialogClosed' }),
+      draftChanged: (value) => parts.adoptDraft(value, action?.bedId ?? parts.bedToOpen?.id),
+      unplanned: (id) => {
+        parts.taskRemoved(id);
+        if (fromFull) parts.fullWorkChanged();
+      },
+      planSaved: (scheduled, close) => {
+        parts.tasksSaved(scheduled);
+        if (fromFull) parts.fullWorkChanged();
+        if (close) send({ type: 'dialogClosed' });
+        // Work recorded from the plan changes what Actual state shows, so its view is read again.
+        void parts.refresh(scheduled.some((task) => task.status === 'completed') ? 'readDayAgain' : 'keepDay');
+      },
+      submit: parts.submit,
     },
   };
 }

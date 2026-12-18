@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
+import type { StandalonePlannerScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
@@ -11,8 +11,7 @@ import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
-type Props = {
-  screen: WorkspaceScreen;
+type Props = StandalonePlannerScreen & {
   action: WorkspaceAction;
   draft: GardenDraft;
   form: ReactNode;
@@ -20,9 +19,9 @@ type Props = {
 };
 
 /** The plan of the open draft, filling the workspace. */
-export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedback }: Props) {
+export function WorkspaceStandalonePlanner({ shown, data, commands, heading, action, draft, form, feedback }: Props) {
   const { t } = useI18n();
-  const { phone, plannerHeading } = screen;
+  const { phone } = shown;
   return (
     <div
       data-workspace-screen="draft-planner"
@@ -37,18 +36,18 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
             back={
               <BackButton
                 label={t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft')}
-                onClick={() => screen.request(() => screen.send({ type: 'dialogClosed' }))}
+                onClick={commands.close}
               />
             }
             actions={
               <>
                 <ThemeToggle />
-                <WorkspaceNav onOpenCalendar={screen.openCalendarFromMenu} calendarDisabled={screen.busy} />
+                <WorkspaceNav onOpenCalendar={commands.openCalendar} calendarDisabled={data.busy} />
               </>
             }
           >
             <PageTitle
-              ref={plannerHeading}
+              ref={heading}
               title={t('timeline.plan')}
               subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
                 .filter(Boolean)

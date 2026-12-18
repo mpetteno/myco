@@ -20,7 +20,8 @@ export function GardenTimelinePage(props: WorkspaceProps) {
   const screen = useWorkspaceController(props);
   const viewport = useVisualViewport();
   const { phone, action, draft, notes, metadata, discard, standalonePlanner, feedbackMessage } = screen;
-  const form = action && <WorkspaceActionForm screen={screen} />;
+  const values = screen.screenValues;
+  const form = action && <WorkspaceActionForm {...values.actionForm} />;
   const feedback = feedbackMessage ? (
     <TimelineFeedback
       message={feedbackMessage}
@@ -42,8 +43,8 @@ export function GardenTimelinePage(props: WorkspaceProps) {
         className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
       >
         {!phone && feedback}
-        {(phone || screen.phoneVisited) && <WorkspacePhoneRecap {...screen.screenValues.phoneRecap} />}
-        {(!phone || screen.phoneInspection) && <WorkspaceInspection {...screen.screenValues.inspection} form={form} />}
+        {(phone || screen.phoneVisited) && <WorkspacePhoneRecap {...values.phoneRecap} />}
+        {(!phone || screen.phoneInspection) && <WorkspaceInspection {...values.inspection} form={form} />}
         {notes && (
           <GardenNotes
             key={metadata.id}
@@ -64,18 +65,26 @@ export function GardenTimelinePage(props: WorkspaceProps) {
           />
         )}
         <WorkspaceDrafts
-          {...screen.screenValues.drafts}
-          draftEditor={screen.screenValues.draftEditor}
-          correctionEditor={screen.screenValues.correctionEditor}
+          {...values.drafts}
+          draftEditor={values.draftEditor}
+          correctionEditor={values.correctionEditor}
           form={form}
           planPrompt={planPrompt}
         />
-        {(screen.fullOpen || screen.fullVisit) && <WorkspaceFullCalendar screen={screen} form={form} />}
+        {(screen.fullOpen || screen.fullVisit) && (
+          <WorkspaceFullCalendar {...values.fullCalendar} fullSelection={values.fullSelection} form={form} />
+        )}
         {screen.draftVisible && !screen.correction && draft && screen.draftActionsOpen && (
-          <DraftActionsSheet {...screen.screenValues.draftActions} draft={draft} />
+          <DraftActionsSheet {...values.draftActions} draft={draft} />
         )}
         {standalonePlanner && action && draft ? (
-          <WorkspaceStandalonePlanner screen={screen} action={action} draft={draft} form={form} feedback={feedback} />
+          <WorkspaceStandalonePlanner
+            {...values.standalonePlanner}
+            action={action}
+            draft={draft}
+            form={form}
+            feedback={feedback}
+          />
         ) : (
           action && !screen.inline && form
         )}
