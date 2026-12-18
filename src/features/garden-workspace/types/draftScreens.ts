@@ -1,8 +1,8 @@
 /*
  * What the drafts screens of the workspace read: the list of drafts, the open draft's editor,
  * the correction's editor and a phone's sheet of the open draft's actions. Like the screens of
- * types/workspaceScreens.ts they read where the navigation model stands, what shows, their data
- * and their commands; the workspace builds them (utils/draftScreens.ts).
+ * types/workspaceScreens.ts they read up to four parts: where the navigation model stands, what
+ * shows, their data and their commands. The workspace builds them (utils/draftScreens.ts).
  */
 
 import type { RefObject } from 'react';

@@ -177,7 +177,7 @@ export type FullCalendarScreen = {
 
 /** What the plan of the open draft does when it fills the workspace. */
 export type StandalonePlannerCommands = {
-  /** Closes the planner, once what it holds is saved. */
+  /** Closes the planner, once its changes are saved or given up. */
   readonly close: () => void;
   readonly openCalendar: () => void;
 };
