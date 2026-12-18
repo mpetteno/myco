@@ -45,6 +45,7 @@ export const loadActivity: typeof Real.loadActivity = async (id) => {
 
 export const loadGardensWork: typeof Real.loadGardensWork = async () => {
   const data = fixture();
+  data.workReads = (data.workReads ?? 0) + 1;
   await passGate(data.timelineLoad, timelineFailure);
   return {
     tasks: clone(data.tasks ?? []),

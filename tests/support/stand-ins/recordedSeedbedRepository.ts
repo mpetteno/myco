@@ -25,6 +25,7 @@ export function addSeedbedEvent(event: Omit<SeedbedEvent, 'order'> & { gardenId?
 }
 
 export const loadRecordedSeedbed: typeof Real.loadRecordedSeedbed = async (gardenId) => {
+  fixture().seedbedReads = (fixture().seedbedReads ?? 0) + 1;
   await passGate(fixture().seedbedLoad, timelineFailure);
   return clone((fixture().seedbedEvents ?? []).filter((event) => !event.gardenId || event.gardenId === gardenId));
 };

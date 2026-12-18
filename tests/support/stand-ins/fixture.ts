@@ -117,6 +117,8 @@ export type StandInFixture = {
   draftActivities?: Record<string, DraftActivities>;
   tasks?: FixtureTask[];
   timelineLoad?: Gate;
+  /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
+  workReads?: number;
   planSave?: Gate;
   planWrites?: Record<string, unknown>[];
   /** The request id of every schedule asked for, refused or not, recording included. */
@@ -133,12 +135,16 @@ export type StandInFixture = {
   historyLoad?: (id: string) => unknown;
   suggestionHistoryLoad?: () => unknown;
   suggestionReads?: number;
+  /** The reads of one record (`loadRecord`), counted by the stand-in. */
+  recordReads?: number;
   historyEdits?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
   historyDelete?: Gate;
   outcomeSave?: Gate;
   seedbedEvents?: (Mutable<SeedbedEvent> & { gardenId?: string })[];
   seedbedLoad?: Gate;
+  /** The reads of the seedbed (`loadRecordedSeedbed`), counted by the stand-in. */
+  seedbedReads?: number;
   adjustmentSave?: Gate;
   composterSave?: Gate;
   fillReadings?: (FillReading & { gardenId: string; binId: string })[];
