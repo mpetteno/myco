@@ -55,7 +55,6 @@ const componentsThatImportData = [
   'src/features/composters/components/FillHistory.tsx',
   'src/features/garden-workspace/components/screens/WorkspaceFullCalendar.tsx',
   'src/features/gardens/components/GardenSharingPanel.tsx',
-  'src/features/layout-editor/garden/components/GardenSettingsSection.tsx',
   'src/features/notes/components/NoteForm.tsx',
   'src/features/notes/components/NotePhoto.tsx',
   'src/features/notes/components/NotesFeed.tsx',
@@ -112,15 +111,3 @@ test('the checks catch a component that imports a repository, an error table or 
     'src/features/planning/hooks/useToday.ts',
   ]);
 });
-
-test(
-  'the garden settings save through their hook, so their section imports no data module',
-  { todo: 'red: the settings section saves the name and the location itself (Stage 6)' },
-  () => {
-    const section = (path) => path.endsWith('/GardenSettingsSection.tsx');
-    assert.deepEqual(
-      repositoryImports(),
-      componentsThatImportData.filter((path) => !section(path)),
-    );
-  },
-);

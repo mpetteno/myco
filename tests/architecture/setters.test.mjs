@@ -143,7 +143,7 @@ const rawSetterFiles = {
   'src/features/layout-editor/bed/hooks/usePlanAutoSave.ts': 1,
   'src/features/layout-editor/garden/hooks/useGardenCanvasState.ts': 2,
   'src/features/layout-editor/garden/hooks/useGardenView.ts': 6,
-  'src/features/layout-editor/garden/types/gardenEditor.ts': 2,
+  'src/features/layout-editor/garden/types/gardenEditor.ts': 1,
   'src/features/layout-editor/garden/utils/gardenViewActions.ts': 2,
   'src/features/planning/hooks/plannerContext.ts': 4,
   'src/features/planning/types/planDraftTypes.ts': 17,
@@ -156,7 +156,6 @@ const hooksWithSetters = [
   'src/features/actual-state/hooks/useBedCamera.ts useBedCamera: setPanning',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',
   'src/features/actual-state/hooks/useDialogSave.ts useDialogSave: setError',
-  'src/features/actual-state/hooks/useInspectionPage.ts useInspectionPage: setSettingsPending',
   'src/features/actual-state/hooks/useInspectionPanels.ts useInspectionPanels: setPanel, setSelected, setSeedbedCrop, setRemoveError, setCommand, setPanning',
   'src/features/actual-state/hooks/useOutcomeMode.ts useOutcomeMode: setKind, setFields',
   'src/features/actual-state/hooks/usePlantPicking.ts usePlantPicking: setPlantArea, setPositions, setSelectedCropKey, setPositionList',
@@ -186,7 +185,7 @@ const hooksWithSetters = [
   'src/features/layout-editor/bed/hooks/useBedLeave.ts useBedLeave: setConfirmLeave',
   'src/features/layout-editor/bed/hooks/useBedPageTools.ts useBedPageTools: setAdviceView',
   'src/features/layout-editor/garden/hooks/useGardenCanvasState.ts useGardenCanvasState: setPanning, setResizeError',
-  'src/features/layout-editor/garden/hooks/useGardenEditor.ts useGardenEditor: setSettingsPending, setAdviceSelection',
+  'src/features/layout-editor/garden/hooks/useGardenEditor.ts useGardenEditor: setAdviceSelection',
   'src/features/layout-editor/garden/hooks/useGardenView.ts useGardenView: setSelectedBedId, setResizingBedId, setEditingBedId, setBedAdvice, setPanel, setHistoryOpen',
   'src/features/notes/hooks/useGardenNotes.ts useGardenNotes: setPending',
   'src/features/planning/hooks/useAmendmentAmount.ts useAmendmentAmount: setAdded',
@@ -326,18 +325,3 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
-
-test(
-  'the editors own the settings save, and neither takes its pending flag through a setter',
-  { todo: 'red: the settings panel copies its pending flag into two editors (Stage 6)' },
-  () => {
-    const editor = 'src/features/layout-editor/garden/types/gardenEditor.ts';
-    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [editor]: 1 });
-    assert.deepEqual(
-      settersHandedOut(),
-      hooksWithSetters
-        .filter((entry) => !entry.includes(' useInspectionPage: '))
-        .map((entry) => entry.replace('useGardenEditor: setSettingsPending, ', 'useGardenEditor: ')),
-    );
-  },
-);

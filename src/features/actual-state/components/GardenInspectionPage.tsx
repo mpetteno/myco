@@ -81,8 +81,8 @@ export function GardenInspectionPage(props: Props) {
         {scene.settingsOpen && (
           <GardenSettingsPanel
             settings={navigation.settings}
+            saving={view.settingsSave}
             onClose={() => panels.setPanel(undefined)}
-            onPendingChange={view.setSettingsPending}
           />
         )}
         {scene.composterFormOpen && <ComposterEditor view={view} />}

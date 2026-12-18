@@ -14,6 +14,7 @@ import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClip
 import type { GardenCanvasState } from '@/features/layout-editor/garden/hooks/useGardenCanvasState';
 import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
+import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 
 import type { GardenEditorActions } from './gardenEditorActions';
@@ -76,12 +77,13 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly canvas: GardenCanvasState;
   readonly clipboard: BedClipboard;
   readonly areaClipboard: AreaClipboard;
+  /** The save of the garden settings panel. */
+  readonly settingsSave: SettingsSave;
   readonly settingsPending: boolean;
   /** Whether the garden changed elsewhere: every edit waits for Reload, while the camera still moves. */
   readonly locked: boolean;
   /** Whether the layout may change now: not locked, leaving, running a workflow or saving settings. */
   readonly canEdit: boolean;
-  readonly setSettingsPending: Dispatch<SetStateAction<boolean>>;
   readonly adviceSelection: CropIdeasSelection | undefined;
   readonly setAdviceSelection: Dispatch<SetStateAction<CropIdeasSelection | undefined>>;
   readonly onBedValidityChange: (valid: boolean) => void;

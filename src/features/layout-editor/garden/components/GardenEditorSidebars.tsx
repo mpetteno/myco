@@ -50,8 +50,8 @@ export function GardenEditorSidebars({ editor }: Props) {
           size={
             !scopeBed && !editor.locked ? { dimensions: layout.dimensions, onApply: layout.applyDimensions } : undefined
           }
+          saving={editor.settingsSave}
           onClose={close}
-          onPendingChange={editor.setSettingsPending}
         />
       )}
       {flags.addOpen && (

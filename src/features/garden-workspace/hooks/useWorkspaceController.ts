@@ -108,7 +108,6 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
 
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,
-    userId,
     onSaved: (value) => {
       ws.setMetadata(value);
       props.onSaved(value);
