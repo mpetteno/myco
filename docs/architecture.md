@@ -194,15 +194,17 @@ Before the browser's Back or Forward leaves the entry shown, the store asks
 its leave check (`guardLeave`) and tells it the place the move goes to.
 `shared/navigation/WorkspaceNavigation.tsx` sets it: while a form has changes
 it holds the move and opens the leave prompt; then it asks the screens' own
-checks, the last added first (`useWorkspaceLeaveCheck`), and one of them may
-hold the move too. The store then returns to the entry the person was on and
+checks, the last added first (`useWorkspaceLeaveCheck`, which a screen kept
+mounted behind another does not add), and one of them may hold the move too. The store then returns to the entry the person was on and
 tells nobody, so the screen and the typed text stay; Save or Discard makes the
 move, Stay needs nothing more. Until a held move that is let through arrives,
 the person is still on the entry it leaves: an address that replaces the
 current one goes there, not to the entry the move lands on. The garden
 workspace has such a check: during a correction with changes, a move to the
-garden's calendar asks to discard the correction first, as the menu's
-Calendar does (`useCorrectionFlow.ts`). A Back on the screen asks through the same prompt
+garden's calendar asks to discard the correction first and closes the
+correction's dialog with it, as the menu's Calendar does
+(`useCorrectionFlow.ts`). From the catalogue, both open the calendar over the
+correction without asking. A Back on the screen asks through the same prompt
 first and then calls the store's `back()`, which is not asked again. A move
 that leaves the app or reloads the page is the browser's own warning
 (`beforeunload`).
