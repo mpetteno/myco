@@ -102,6 +102,17 @@ async function pick(name) {
   await act(async () => row.click());
 }
 
+// Another tab corrects a record: its next version moves the bed.
+function correctElsewhere(id, xCm) {
+  const index = f().historyEvents.findIndex((item) => item.id === id);
+  const old = f().historyEvents[index];
+  f().historyEvents[index] = {
+    ...old,
+    eventVersion: (old.eventVersion ?? 1) + 1,
+    document: { ...old.document, beds: [{ ...old.document.beds[0], xCm }] },
+  };
+}
+
 // A garden with a record three days ago and one today, open on today.
 async function openWithRecords(t) {
   t.mock.timers.enable({ apis: ['Date'], now: TODAY });
@@ -196,10 +207,12 @@ test('Refresh in the calendar keeps an earlier day on screen and reads its recor
   await act(async () => dayButton(earlier).click());
   assert.equal(inspectedDay(), earlier);
   const before = reads();
+  // Another tab corrected the day's record: only a read of it again shows the bed moved.
+  correctElsewhere('earlier', 80);
   await click('Refresh calendar');
   assert.equal(inspectedDay(), earlier, 'the day stays');
   assert.equal(reads().work, before.work + 1);
-  assert.ok(reads().record > before.record, 'the record of the day is read again');
+  assert.equal(canvasBeds()[0].xCm, 80, 'the record of the day is read again');
 });
 
 // Counts the reads of each record, by its id.
@@ -358,13 +371,11 @@ test('while a focus reads the day again, nothing shows that it runs', async (t) 
   await focusWindow();
   assert.ok(reads().work > 1, 'the focus read the work');
   assert.ok(button('Add composter'), 'the record controls stay');
-  assert.equal(
-    visible('[role="status"]').filter((item) => /Loading garden arrangement/.test(item.textContent)).length,
-    0,
-  );
   assert.equal(canvasBeds()[0].xCm, 0, 'the day shows what it showed until the read answers');
   await calendar();
   assert.equal(button('Refresh calendar').disabled, false, 'Refresh stays clickable');
+  // A read of the day the page shows would say so in the calendar's version card.
+  assert.doesNotMatch(document.body.textContent, /Loading garden arrangement/);
   await read.release();
   assert.equal(canvasBeds()[0].xCm, 50);
 });
@@ -434,17 +445,6 @@ async function openRecordCard(title) {
   const card = visible('button').find((item) => item.textContent.trim().startsWith(title));
   assert.ok(card, `No entry "${title}"`);
   await act(async () => card.click());
-}
-
-// Another tab corrects a record: its next version moves the bed.
-function correctElsewhere(id, xCm) {
-  const index = f().historyEvents.findIndex((item) => item.id === id);
-  const old = f().historyEvents[index];
-  f().historyEvents[index] = {
-    ...old,
-    eventVersion: (old.eventVersion ?? 1) + 1,
-    document: { ...old.document, beds: [{ ...old.document.beds[0], xCm }] },
-  };
 }
 
 // The reads of a record fail while `id` is in the list, as offline.
