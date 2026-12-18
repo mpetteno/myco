@@ -12,7 +12,7 @@ import type * as Real from '@/features/notes/api/noteRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 
 import { wordedBy } from './failures';
-import { answer, clone, fixture, logTo, passGate, standsInFor } from './fixture';
+import { answer, clone, fixture, logTo, passGate, refusal, replayed, standsInFor, wroteRow } from './fixture';
 
 export const listNotes: typeof Real.listNotes = async (gardenId, filters, before) => {
   const data = fixture();
@@ -40,10 +40,13 @@ const newestFirst = (a: Cursor, b: Cursor) =>
 
 export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedVersion, requestId) => {
   const data = fixture();
-  // The database replays a request it knows: nothing is written again.
-  const replayed = (data.noteWrites ?? []).some((write) => write.requestId === requestId);
   logTo('noteWrites', clone({ gardenId, note, expectedVersion, requestId }));
-  if (replayed) return;
+  const row = `note ${note.id}`;
+  // The database replays the note's last request, by what it hashes, before its version check.
+  if (replayed(row, requestId, note, wordedBy(noteSaveTexts))) return;
+  const current = data.notes?.find((item) => item.id === note.id);
+  if ((current?.version ?? null) !== expectedVersion) throw wordedBy(noteSaveTexts)(refusal('40001'));
+  wroteRow(row, requestId, note);
   const saved = { ...clone(note), version: (expectedVersion ?? 0) + 1, createdAt: new Date().toISOString() } as Note;
   data.notes = [saved, ...(data.notes ?? []).filter((item) => item.id !== note.id)];
   answer('saveNote', wordedBy(noteSaveTexts));

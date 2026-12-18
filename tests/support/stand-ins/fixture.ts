@@ -5,7 +5,8 @@
  * "none" (no gardens, no drafts, no failure). A gate is awaited before a stand-in answers, so a
  * test can hold a request open or make it fail. A save the test makes lose its answer is
  * written, then fails as with no connection; sent again with the same request id, it is
- * answered with what was written, as the database replays a request it knows.
+ * answered with what was written, as the database replays a request it knows: the last request
+ * that wrote the row, with the same content (`replayed`).
  */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -188,6 +189,8 @@ export type StandInFixture = {
 
   /** The saves whose next answer is lost, once each, after they were written. */
   lostAnswers?: LosableRequest[];
+  /** The last request that wrote each row, by `replayed`'s row name, with its content. */
+  lastRequests?: Record<string, { readonly requestId: string; readonly content: string }>;
 };
 
 /** The fixture of the running test. Fails when the test set none. */
@@ -243,6 +246,30 @@ export const savedRevision = (
   current: { readonly id: string; readonly version: number } | undefined,
   id: string,
 ): { id: string; version: number } => ({ id: current?.id ?? id, version: (current?.version ?? 0) + 1 });
+
+/**
+ * Whether `requestId` is the last request that wrote `row`, as the database's `private.replayed`
+ * asks before any other check: with the same `content` it is a replay, answered with what was
+ * written; with other content it is refused as a request already used (22023), through the
+ * repository's `mapError`. A request that was refused wrote nothing, so it is never replayed.
+ */
+export function replayed(
+  row: string,
+  requestId: string,
+  content: unknown,
+  mapError: (problem: unknown) => unknown,
+): boolean {
+  const last = fixture().lastRequests?.[row];
+  if (last?.requestId !== requestId) return false;
+  if (last.content !== JSON.stringify(content)) throw mapError(refusal('22023'));
+  return true;
+}
+
+/** Records `requestId` as the last request that wrote `row`, with its content. */
+export function wroteRow(row: string, requestId: string, content: unknown): void {
+  const data = fixture();
+  data.lastRequests = { ...data.lastRequests, [row]: { requestId, content: JSON.stringify(content) } };
+}
 
 /**
  * Ends a save that was written: when the test made `request` lose its answer, the answer is

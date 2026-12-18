@@ -100,7 +100,6 @@ export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (c
   };
   logTo('reviseWrites', { current, batch, date, request });
   replaceTask(saved);
-  answer('recordCompletion', timelineFailure);
   return clone(saved);
 };
 

@@ -11,7 +11,7 @@ import { historyTexts } from '@/features/records/api/historyErrors';
 import type * as Real from '@/features/records/api/recordCorrectionRepository';
 
 import { wordedBy } from './failures';
-import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
+import { answer, clone, fixture, logTo, passGate, refusal, replayed, standsInFor, wroteRow } from './fixture';
 
 // A failure as the real repository throws it.
 const historyFailure = wordedBy(historyTexts);
@@ -30,12 +30,13 @@ export const deleteRecord: typeof Real.deleteRecord = async (gardenId, eventId, 
 export const saveRecord: typeof Real.saveRecord = async (gardenId, draft, change, requestId) => {
   const { eventId, document, details } = change;
   const data = fixture();
-  // The database replays a request it knows before it checks the version.
-  const replayed = (data.historyEdits ?? []).some((edit) => edit.requestId === requestId);
   logTo('historyEdits', clone({ gardenId, draft, document, details: { ...details }, eventId, requestId }));
   const stored = data.historyEvents?.find((item) => item.id === eventId);
-  if (replayed && stored) return clone(stored);
+  const row = `record ${eventId}`;
+  // The database replays the record's last request, by what it hashes, before it checks the version.
+  if (replayed(row, requestId, { document, details }, historyFailure) && stored) return clone(stored);
   if (stored && (stored.eventVersion ?? 1) !== (draft.event?.eventVersion ?? 1)) throw stale();
+  wroteRow(row, requestId, { document, details });
   const event = {
     ...draft.event,
     ...details,
