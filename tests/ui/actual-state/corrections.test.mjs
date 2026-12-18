@@ -155,23 +155,19 @@ test("the browser's Forward to the calendar ends an unchanged correction, as the
   assert.equal(selectedPage(), 'inspect');
 });
 
-test(
-  "the browser's Forward to the calendar closes the correction's Save dialog when it gives the correction up",
-  { todo: "red: the browser's move to the calendar leaves the correction's dialog open (Stage 6)" },
-  async () => {
-    await open();
-    await calendarAhead();
-    await inspectAction('Correct record');
-    await move(125);
-    await click('Save correction');
-    assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /This corrects only this record/);
-    await travel(() => window.history.forward());
-    await travel();
-    await travel(() => button('Discard changes').click());
-    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-    assert.equal(document.querySelector('dialog[open]'), null, 'no dialog of the correction is left over the calendar');
-  },
-);
+test("the browser's Forward to the calendar closes the correction's Save dialog when it gives the correction up", async () => {
+  await open();
+  await calendarAhead();
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Save correction');
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /This corrects only this record/);
+  await travel(() => window.history.forward());
+  await travel();
+  await travel(() => button('Discard changes').click());
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  assert.equal(document.querySelector('dialog[open]'), null, 'no dialog of the correction is left over the calendar');
+});
 
 test('record actions in the full calendar close it only once they start, and show their failure there', async () => {
   await open({ historyEvents: [record('today', day())] });

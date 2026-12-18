@@ -201,9 +201,10 @@ const leaveTable: {
     ['always', ['move']],
   ],
   correctionClosed: [['always', ['forms', 'correction', 'actualState']]],
-  // The shared prompt has asked about the forms before a Back or Forward reaches this check.
+  // The shared prompt has asked about the forms before a Back or Forward reaches this check. The
+  // correction's own dialog needs the correction, so it closes with it.
   browserCalendar: [
-    ['correction', ['correction', 'actualState', 'move']],
+    ['correction', ['correction', 'actualState', 'dialog', 'move']],
     ['always', ['move']],
   ],
 };
