@@ -20,10 +20,10 @@ const fixtures = {
   useGardens: 'export const useGardens = () => globalThis.__fixture.store;',
   GardenPage: `import { createElement, useEffect, useState } from 'react';
     import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNav.tsx'))};
-    export function GardenPage({ pickerOpen, onChooseGardens, onOpenCalendar }) {
+    export function GardenPage({ active, onChooseGardens, onOpenCalendar }) {
       const [draft, setDraft] = useState(0);
       useEffect(() => { globalThis.__fixture.mounts++; }, []);
-      return createElement('main', { 'data-testid': 'garden', 'data-paused': pickerOpen },
+      return createElement('main', { 'data-testid': 'garden', 'data-paused': !active },
         createElement('p', { id: 'draft-value' }, String(draft)),
         createElement('button', { onClick: () => setDraft(draft + 1) }, 'Edit fixture plan'),
         createElement('button', { onClick: onChooseGardens }, 'Your gardens'),

@@ -68,7 +68,6 @@ export function GardensWorkspace() {
               onEditorContextChange={setEditorContext}
               onSaved={store.remember}
               active={!picking && !catalogueOpen}
-              pickerOpen={picking || catalogueOpen}
               fullCalendar={{ active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel }}
               onOpenCalendar={() => navigate('calendar')}
               onChooseGardens={openPicker}

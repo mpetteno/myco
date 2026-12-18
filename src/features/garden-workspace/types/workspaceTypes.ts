@@ -24,7 +24,6 @@ export type WorkspaceProps = GardenEditorActions & {
   garden: SavedGarden;
   /** False while another screen covers the workspace. */
   active?: boolean;
-  pickerOpen: boolean;
   onChooseGardens: () => void;
   onDeleteGarden: (current: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden. */
