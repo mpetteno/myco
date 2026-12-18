@@ -137,6 +137,7 @@ The review of the stage (16 December) found seven problems, each confirmed by a 
 
 What is left:
 
+- **An account with a note photo cannot be deleted.** Deleting the person from Auth (the dashboard, or the browser tests' clean-up) deletes their gardens and so their notes; the trigger `private.retire_note_photo` then runs as the Auth service's role, which may not use the `private` schema, so the deletion fails ("permission denied for schema private"; Auth answers 500 "Database error deleting user"). A note deleted in the app goes through `delete_garden_note`, which runs as its owner, so it is not affected. Found by the browser check of part 6f. Where: `db/migrations/202612130015_notes.sql` (the trigger at the top). Action: let the trigger run as its owner (`security definer`, as the note's writers do), and check every trigger that a deletion from `auth.users` reaches. First test: a database test that deletes, as `supabase_auth_admin`, a person whose garden has a note with an attached photo. Size: S.
 - **The database accepts unknown keys on areas and seedbed links.** The layout checks read the keys they know and ignore the rest, so a draft can carry fields the app never reads. Deferred from this stage on purpose. Where: `db/migrations/202612130007_layout_document.sql:295`, `:516`. Action: refuse unknown keys there, as `private.valid_draft_activities` does for planner rows, with the client's types as the list. Size: S.
 
 ## Stage 5. Foundations for deep modules
