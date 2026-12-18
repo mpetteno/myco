@@ -121,6 +121,8 @@ export type StandInFixture = {
   // recordRepository, recordCorrectionRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
+  /** The reads of the draft list (`listDrafts`), counted by the stand-in. */
+  draftListReads?: number;
   /** The creator labels are missing from the draft list, as when their request fails. */
   draftLabelsMissing?: boolean;
   draftSave?: Gate;
