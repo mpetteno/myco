@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
+import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -8,13 +8,13 @@ import type { Composter } from '@/domain/layout/composter';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import type { GardenCanvasState } from '@/features/layout-editor/garden/hooks/useGardenCanvasState';
 import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
+import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 
 import type { GardenEditorActions } from './gardenEditorActions';
 import type { GardenPanel } from './gardenPanel';

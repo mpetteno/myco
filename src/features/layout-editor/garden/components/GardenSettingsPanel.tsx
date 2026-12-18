@@ -1,15 +1,11 @@
 import { useRef, useState } from 'react';
 
-import { useSettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
+import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type {
   SettingsSection,
   SettingsSize,
   GardenSettingsOptions,
-} from '@/features/garden-workspace/types/gardenSettings';
-import {
-  gardenSettingsButtonId,
-  gardenSettingsPanelId,
-} from '@/features/layout-editor/garden/components/GardenSettingsAction';
+} from '@/features/layout-editor/garden/types/gardenSettings';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -20,6 +16,7 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { gardenSettingsButtonId, gardenSettingsPanelId } from './GardenSettingsAction';
 import { GardenSettingsMenu } from './GardenSettingsMenu';
 import { GardenSettingsSection } from './GardenSettingsSection';
 

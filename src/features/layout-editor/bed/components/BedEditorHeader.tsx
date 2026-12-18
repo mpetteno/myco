@@ -1,6 +1,6 @@
 import type { Bed } from '@/domain/layout/bed';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
+import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
 

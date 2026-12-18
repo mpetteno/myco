@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
+import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
+import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 
 import type { HistoryEditorOptions } from './editorBridge';
 

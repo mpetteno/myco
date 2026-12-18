@@ -1,7 +1,6 @@
 import { GardenAdvice } from '@/features/advice/components/GardenAdvice';
 import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
 import { ComposterForm } from '@/features/composters/components/ComposterForm';
-import { GardenSettingsPanel } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
 import { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -9,6 +8,7 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SidebarPanel } from '@/shared/ui/SidebarPanel';
 
 import { gardenCanvasId } from './GardenCanvas';
+import { GardenSettingsPanel } from './GardenSettingsPanel';
 import { GardenSummaryPanel } from './GardenSummaryPanel';
 
 type Props = { editor: GardenEditorModel };

@@ -4,8 +4,8 @@
  * and the headers read part of it through workspacePageContext.ts.
  */
 
-import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
+import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';

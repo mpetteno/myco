@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { GardenSettingsPanel } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
 import { usePhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
 import type {
   PhoneActions,
@@ -11,6 +10,7 @@ import type {
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneNotesScope, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
+import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 

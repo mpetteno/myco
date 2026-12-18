@@ -24,16 +24,7 @@ const forbidden = {
 // list may only shrink. account, catalogue, gardens, guide, notes and records
 // import no other area.
 const areaImports = {
-  'actual-state': [
-    'calendar',
-    'catalogue',
-    'composters',
-    'garden-workspace',
-    'layout-editor',
-    'notes',
-    'planning',
-    'seedbed',
-  ],
+  'actual-state': ['calendar', 'catalogue', 'composters', 'layout-editor', 'notes', 'planning', 'seedbed'],
   advice: ['catalogue', 'layout-editor', 'planning', 'records'],
   calendar: ['catalogue', 'gardens', 'planning', 'records'],
   composters: ['layout-editor', 'records'],
@@ -51,28 +42,18 @@ const areaImports = {
     'records',
     'seedbed',
   ],
-  'layout-editor': ['advice', 'catalogue', 'composters', 'drafts', 'garden-workspace', 'gardens'],
+  'layout-editor': ['advice', 'catalogue', 'composters', 'drafts', 'gardens'],
   planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'records', 'seedbed'],
   seedbed: ['catalogue', 'layout-editor', 'records'],
 };
 
 // The areas that still import each other in a circle, because a screen of one
 // shows parts of another. The aim is an empty list: see docs/follow-ups.md.
-const knot = [
-  'actual-state',
-  'advice',
-  'calendar',
-  'composters',
-  'drafts',
-  'garden-workspace',
-  'layout-editor',
-  'planning',
-  'seedbed',
-];
+const knot = ['actual-state', 'advice', 'calendar', 'composters', 'drafts', 'layout-editor', 'planning', 'seedbed'];
 
 // How many pairs of the list above lie on a circle: the area imported can reach the one that
 // imports it. Each move of docs/follow-ups.md, "Stage 6. Rebuild", brings the number down.
-const pairsInCircles = 29;
+const pairsInCircles = 20;
 
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
@@ -260,16 +241,3 @@ test('the area check reads the area from the path and finds the areas in a cycle
   assert.deepEqual(areasInCycles(edges), ['b', 'c']);
   assert.deepEqual(pairsOnCycle(edges), ['b > c', 'c > b']);
 });
-
-test(
-  'after move M2 the workspace is out of the knot, and 20 pairs lie on a circle',
-  { todo: 'red: the garden settings and the editor header types still live in the workspace (Stage 6)' },
-  () => {
-    const edges = areaEdges();
-    const withoutWorkspace = (list) => list.filter((area) => area !== 'garden-workspace');
-    assert.deepEqual(edges['actual-state'], withoutWorkspace(areaImports['actual-state']));
-    assert.deepEqual(edges['layout-editor'], withoutWorkspace(areaImports['layout-editor']));
-    assert.deepEqual(areasInCycles(edges), withoutWorkspace(knot));
-    assert.equal(pairsOnCycle(edges).length, 20);
-  },
-);

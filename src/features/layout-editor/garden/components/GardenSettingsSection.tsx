@@ -1,16 +1,16 @@
-import type { SettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
-import type {
-  GardenSettingsOptions,
-  SettingsSection,
-  SettingsSize,
-} from '@/features/garden-workspace/types/gardenSettings';
 import { saveGardenLocation, saveGardenName } from '@/features/gardens/api/gardenRepository';
 import { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';
 import { GardenLocationForm } from '@/features/gardens/components/GardenLocationForm';
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 import { LeaveGardenDialog } from '@/features/gardens/components/LeaveGardenDialog';
-import { GardenDimensionsForm } from '@/features/layout-editor/garden/components/GardenDimensionsForm';
+import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
+import type {
+  GardenSettingsOptions,
+  SettingsSection,
+  SettingsSize,
+} from '@/features/layout-editor/garden/types/gardenSettings';
 
+import { GardenDimensionsForm } from './GardenDimensionsForm';
 import { GardenNameForm } from './GardenNameForm';
 import type { TypedGardenName } from './GardenNameForm';
 

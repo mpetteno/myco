@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { useWorkspacePage } from '@/features/garden-workspace/hooks/workspacePageContext';
-import type { EditorHeaderContext } from '@/features/garden-workspace/types/workspaceHeader';
 import {
   headerBack,
   headerNoteScope,
   headerSubtitle,
   phoneBackLabel,
 } from '@/features/garden-workspace/utils/workspaceHeaderText';
+import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
