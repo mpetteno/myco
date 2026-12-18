@@ -102,9 +102,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
           ws.adoptDraft(value);
           return;
         }
-        ws.setSelectedDraft(undefined);
-        ws.setDraft(undefined);
-        ws.setBedToOpen(undefined);
+        ws.openDraftGone();
         send({ type: 'draftClosedElsewhere' });
         ws.draftListed(value);
         ws.fail(dataError('workspace.draftReopenRequired'));

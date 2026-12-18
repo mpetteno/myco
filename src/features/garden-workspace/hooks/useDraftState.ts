@@ -2,8 +2,9 @@
  * The drafts of the garden workspace: the list, the draft open in the editor, and the recorded
  * layout being corrected. The list comes from the store's query, read while the workspace is
  * shown, so the store reads it again when the window gets its focus back once it is a minute
- * old; a save puts what it answered in the list's copy. A draft and a correction are also kept
- * in refs, because a request that ends later needs them as they are now.
+ * old; a save puts what it answered in the list's copy. The open draft is held once, as it was
+ * opened and as it was last saved; it and the correction are also kept in refs, because a
+ * request that ends later needs them as they are now.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,9 @@ import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 type Summaries = readonly GardenDraftSummary[];
 
 const NO_DRAFTS: Summaries = [];
+
+// The open draft as the editor opened it, and as it was last saved.
+type OpenDraft = { opened: GardenDraft; saved: GardenDraft };
 
 /** The drafts of the garden, and the one to open again once they load. */
 export function useDraftList(gardenId: string, restoredDraftId: string | undefined): WorkspaceDraftList {
@@ -79,29 +83,41 @@ export function useDraftList(gardenId: string, restoredDraftId: string | undefin
 
 /** The draft open in the editor, the bed it opens on, and the editor's bridge to it. */
 export function useDraftSelection(): WorkspaceDraft {
-  const [draft, setDraft] = useState<GardenDraft>();
+  const [open, setOpen] = useState<OpenDraft>();
   const [bedToOpen, setBedToOpen] = useState<{ id: string }>();
   const [editorRevision, setEditorRevision] = useState(0);
-  const draftRef = useRef<GardenDraft>(undefined);
+  // The open draft at once, for the reads after an await: the state shows from the next render.
+  const latest = useRef<OpenDraft>(undefined);
   const editor = useRef<HistoryDraftBridge>(null);
 
-  function selectedDraft() {
-    return draftRef.current;
-  }
-  function setSelectedDraft(value: GardenDraft | undefined) {
-    draftRef.current = value;
+  function hold(value: OpenDraft | undefined) {
+    latest.current = value;
+    setOpen(value);
   }
 
   return {
-    draft,
-    setDraft,
+    draft: open?.opened,
     bedToOpen,
-    setBedToOpen,
     editorRevision,
-    setEditorRevision,
     editor,
-    selectedDraft,
-    setSelectedDraft,
+    selectedDraft: () => latest.current?.saved,
+    draftOpened: (value, bedId) => {
+      hold({ opened: value, saved: value });
+      setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);
+      setEditorRevision((previous) => previous + 1);
+    },
+    openDraftSaved: (value) => {
+      const current = latest.current;
+      if (current?.saved.id !== value.id) return;
+      // A rename shows its title; the editor keeps the draft it opened.
+      const opened = current.opened.title === value.title ? current.opened : { ...current.opened, title: value.title };
+      hold({ opened, saved: value });
+    },
+    openDraftGone: () => {
+      hold(undefined);
+      setBedToOpen(undefined);
+    },
+    bedOpened: (id) => setBedToOpen(id === undefined ? undefined : { id }),
   };
 }
 

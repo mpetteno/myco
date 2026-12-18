@@ -30,7 +30,7 @@ type Moves = { inspection: InspectionMoves; choice: DraftChoice };
 
 /** Moves between screens. */
 export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves): WorkspaceMoves {
-  const { props, editor, guarded, leave, send, setBedToOpen } = ws;
+  const { props, editor, guarded, leave, send, bedOpened } = ws;
 
   function openDrafts(bedId?: string) {
     send({ type: 'draftsOpened', bedId });
@@ -40,13 +40,13 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves):
     guarded(async () => {
       const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
       const inDraft = !!current?.beds.some((item) => item.id === bed.id);
-      setBedToOpen(inDraft ? { id: bed.id } : undefined);
+      bedOpened(inDraft ? bed.id : undefined);
       send({ type: 'phoneBedEdited', bed, inDraft });
     });
   }
 
   function returnToPhoneRecap() {
-    setBedToOpen(undefined);
+    bedOpened();
     ws.clearError();
     send({ type: 'phoneRecapReturned' });
   }
@@ -61,7 +61,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves):
         const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
         if (bed && current?.beds.some((value) => value.id === bed.id)) {
           const enterDraftBed = () => {
-            setBedToOpen({ id: bed.id });
+            bedOpened(bed.id);
             send({ type: 'draftBedEntered' });
           };
           const editingBedId = editor.current?.getEditingBedId?.();

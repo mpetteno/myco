@@ -41,7 +41,7 @@ export type DraftSubmits = {
 
 /** Saves the dialogs on drafts. */
 export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves): DraftSubmits {
-  const { metadata, setDraft } = ws;
+  const { metadata } = ws;
 
   function copy({ current, details }: SubmitInput, opened: (draft: GardenDraft) => void): WorkspaceChange {
     const document = documentOf(current);
@@ -73,8 +73,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
           { id: selected.id, currentVersion: current.version, title: details.title, document },
           requestId,
         );
-        ws.setSelectedDraft(value);
-        setDraft((previous) => previous && { ...previous, title: value.title });
+        ws.openDraftSaved(value);
         ws.draftListed(value);
         ws.editor.current?.adopt?.({ ...current, version: value.version });
       },
@@ -108,8 +107,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
         if (!selected) return;
         await removeDraft({ ...selected, version: current.version });
         clearDraftPlan(ws.userId, current.id, selected.id);
-        ws.setSelectedDraft(undefined);
-        setDraft(undefined);
+        ws.openDraftGone();
         ws.draftUnlisted(selected.id);
       },
     };

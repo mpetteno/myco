@@ -154,16 +154,22 @@ export type WorkspaceDraftList = {
 };
 
 export type WorkspaceDraft = {
+  /** The open draft as the editor opened it; a rename shows its new title. */
   draft: GardenDraft | undefined;
-  setDraft: Setter<GardenDraft | undefined>;
   bedToOpen: { id: string } | undefined;
-  setBedToOpen: Setter<{ id: string } | undefined>;
+  /** Counts the drafts opened: the editor starts again on each. */
   editorRevision: number;
-  setEditorRevision: Setter<number>;
   editor: RefObject<HistoryDraftBridge | null>;
   /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
   selectedDraft: () => GardenDraft | undefined;
-  setSelectedDraft: (value: GardenDraft | undefined) => void;
+  /** `value` opens in a new editor, on the bed `bedId` when the draft has it. */
+  draftOpened: (value: GardenDraft, bedId?: string) => void;
+  /** The open draft was saved as `value`; a save of another draft changes nothing. */
+  openDraftSaved: (value: GardenDraft) => void;
+  /** The open draft was closed or removed: the editor closes. */
+  openDraftGone: () => void;
+  /** The editor opens the bed `id` of the open draft, or the garden with none. */
+  bedOpened: (id?: string) => void;
 };
 
 export type WorkspaceCorrection = {

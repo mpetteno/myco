@@ -50,7 +50,6 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   'use no memo';
   const { t } = useI18n();
   const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, send } = ws;
-  const { setBedToOpen } = ws;
 
   // The plan asked for before a draft was chosen, opened in `value`.
   function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
@@ -82,7 +81,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const bedId = pickerBed();
       if (bedId) {
         const document = editor.current?.getCurrent() ?? selected.document;
-        if (document.beds.some((bed) => bed.id === bedId)) setBedToOpen({ id: bedId });
+        if (document.beds.some((bed) => bed.id === bedId)) ws.bedOpened(bedId);
         else if (phoneBedEdit?.id === bedId) return missingBed('phone.draftMissingBed', phoneBedEdit.name);
       }
       send({ type: 'draftChosen' });
@@ -113,9 +112,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const current = closed && selected?.id === target.id ? selected : target;
       const updated = await setDraftClosed(current, closed);
       if (closed && ws.selectedDraft()?.id === updated.id) {
-        ws.setSelectedDraft(undefined);
-        ws.setDraft(undefined);
-        setBedToOpen(undefined);
+        ws.openDraftGone();
       }
       ws.draftListed(updated);
       void refresh('keepDay');

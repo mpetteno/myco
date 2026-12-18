@@ -142,14 +142,14 @@ export function useWorkspaceSaves(
     if (saved.status === 'busy') throw dataError('workspace.busy');
     if (saved.status === 'failed') throw saved.failure;
     const value = saved.result;
-    ws.setSelectedDraft(value);
+    ws.openDraftSaved(value);
     ws.draftListed(value);
     return { ...current, ...value.document, version: value.version };
   };
 
   function draftSaved(current: SavedGarden) {
     const selected = ws.selectedDraft();
-    if (selected) ws.setSelectedDraft({ ...selected, document: documentOf(current), version: current.version });
+    if (selected) ws.openDraftSaved({ ...selected, document: documentOf(current), version: current.version });
   }
 
   return { saveSeedbedAdjustment, savePlantOutcome, saveComposters, draftSave, draftSaved };
