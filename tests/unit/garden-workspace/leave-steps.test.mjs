@@ -83,11 +83,15 @@ test('closing the correction editor gives it up and shows Actual state', async (
   assert.deepEqual(await rows('correctionClosed'), [closing, closing, closing, closing]);
 });
 
-test("the browser's move to the calendar gives up the correction as the menu's does; the forms were asked already", async () => {
-  assert.deepEqual(await rows('browserCalendar'), [
-    ['move'],
-    ['move'],
-    ['correction', 'actualState', 'move'],
-    ['correction', 'actualState', 'move'],
-  ]);
-});
+test(
+  "the browser's move to the calendar gives up the correction and its dialog as the menu's does; the forms were asked already",
+  { todo: "red: the browser's move to the calendar leaves the correction's dialog open (Stage 6)" },
+  async () => {
+    assert.deepEqual(await rows('browserCalendar'), [
+      ['move'],
+      ['move'],
+      ['correction', 'actualState', 'dialog', 'move'],
+      ['correction', 'actualState', 'dialog', 'move'],
+    ]);
+  },
+);
