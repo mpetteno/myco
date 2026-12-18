@@ -9,9 +9,10 @@
  * nothing while the path stays the same. Before a Back or Forward leaves the entry shown the
  * store asks the leave check, if one is set, with the place the move goes to: a check that
  * holds the move gets the function that makes it later, and the store returns to the entry the
- * person was on without telling anyone; a move let through before that return arrives is made
- * once it has. Until a held move let through arrives, the person is still on that entry: a
- * place that takes the entry's place goes there. Something shown over
+ * person was on without telling anyone; a place asked for on the way goes on that entry once
+ * the person is back, and a move let through before then is made after it. Until a held move
+ * let through arrives, the person is still on that entry: a place that takes the entry's place
+ * goes there. Something shown over
  * the page, as a note on a phone, can add an entry without an address of its own, so that
  * Back closes it. The store never changes an address on its own.
  * This is the one file that touches the browser's history and location.
@@ -66,28 +67,25 @@ type Move = {
   readonly go: () => void;
 };
 
+// What the moves call when a move arrives, and when the person is back on the entry an undone
+// move left, with the move if it was let through meanwhile.
+type MoveEnds = { readonly arrived: () => void; readonly returned: (next?: () => void) => void };
+
 export function createAddressStore(): AddressStore {
   const listeners = new Set<() => void>();
   const tell = () => listeners.forEach((listener) => listener());
   const leave = createLeaveCheck();
   const overlays = createOverlays();
-  // Places asked for while a move of the store's own is on its way: made once it has arrived.
-  let waiting: (() => void)[] = [];
-  const arrived = () => {
-    const queued = waiting;
-    waiting = [];
-    queued.forEach((move) => move());
-    tell();
-  };
+  const waiting = createWaiting(tell);
   // A Back from an overlay asks the overlay; a move to another path asks the leave check.
-  const moves = createMoves(arrived, (move) => overlays.allows(move) && (!move.leaves || leave.allows(move)));
+  const moves = createMoves(waiting, (move) => overlays.allows(move) && (!move.leaves || leave.allows(move)));
   const places = createPlaces(() => moves.returning());
   function navigate(place: AppPlace, how: 'push' | 'replace' = 'push') {
     // A held move let through leaves from the entry it was held on: a place that takes the
     // entry's place belongs there, and the move goes on.
     if (how === 'replace' && moves.leaving()) {
       if (goTo(addressOf(place), how, moves.index(), () => false)) tell();
-    } else if (moves.moving()) waiting.push(() => navigate(place, how));
+    } else if (moves.moving()) waiting.add(() => navigate(place, how));
     else if (goTo(addressOf(place), how, moves.index(), (index) => overlays.takeOver(index))) {
       moves.wentTo(moves.index());
       tell();
@@ -165,13 +163,36 @@ function createPlaces(held: () => boolean) {
   };
 }
 
+// Places asked for while a move of the store's own, or the return from a held one, is on its
+// way. `arrived` makes them once the move has arrived, and tells the listeners; `returned` makes
+// them on the entry a held move left, which they belong to, before the move goes on if it was
+// let through meanwhile.
+function createWaiting(tell: () => void): MoveEnds & { add: (place: () => void) => void } {
+  let waiting: (() => void)[] = [];
+  const arrived = () => {
+    const queued = waiting;
+    waiting = [];
+    queued.forEach((move) => move());
+    tell();
+  };
+  return {
+    add: (place) => void waiting.push(place),
+    arrived,
+    returned(next) {
+      if (waiting.length) arrived();
+      next?.();
+    },
+  };
+}
+
 // The Back and Forward moves of the browser. Each entry reached is numbered, if it is not yet,
 // as the one after the entry before it. A move that `allows` refuses is undone instead of
-// followed; `arrived` is called for a move that is followed. `go` makes a move without
+// followed; `arrived` is called for a move that is followed, and `returned` once the person is
+// back on the entry an undone move left, with the move if it was let through. `go` makes a move without
 // asking, `index` is the number of the entry shown, `start` numbers the entry the store starts
 // on, `wentTo` records an entry the store went to by itself, and `leaving` says that a held
 // move let through is on its way from the entry shown.
-function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
+function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => boolean) {
   // The number and the path of the entry the person was on before the last move.
   let lastIndex = 0;
   let lastPath = window.location.pathname;
@@ -188,10 +209,9 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
     window.history.go(steps);
   }
   function follow() {
-    // Back on the entry a held move left, and then the move, if it was let through meanwhile.
     const back = returning;
     returning = undefined;
-    if (back) return back.next?.();
+    if (back) return returned(back.next);
     const index = entryIndex(window.history.state) ?? lastIndex + 1;
     if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(index), '');
     const steps = index - lastIndex;
@@ -213,8 +233,8 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
     go,
     returning: () => !!returning,
     leaving: () => passing === 'held',
-    // A move the store made itself (its own Back, a held move let through) is on its way.
-    moving: () => passing !== false,
+    // A move the store made itself (its own Back, a held move let through, the return from a held one) is on its way.
+    moving: () => passing !== false || !!returning,
     index: () => entryIndex(window.history.state) ?? lastIndex,
     start() {
       lastPath = window.location.pathname;

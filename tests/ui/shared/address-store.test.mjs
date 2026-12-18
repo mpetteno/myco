@@ -215,34 +215,30 @@ test('a held move let through before the person is back on the entry it left is 
   assert.equal(heard.count, 3, 'and heard once');
 });
 
-test(
-  'a place taken on the way back to the entry a held move left is put there, and the entry the move went to keeps its own',
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async (t) => {
-    const { store, stop } = await listening();
-    t.after(stop);
-    const calendar = { screen: 'calendar', gardenId: 'garden-a' };
-    store.navigate(garden);
-    store.navigate(catalogue);
-    let held;
-    t.after(
-      store.guardLeave((go) => {
-        if (held) return true;
-        held = go;
-        // A screen that changes its place as the move is held, before the browser is back.
-        queueMicrotask(() => store.navigate(calendar, 'replace'));
-        return false;
-      }),
-    );
-    await moved(() => window.history.back());
-    await moved(() => {});
-    assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the place is on the entry the person is back on');
-    assert.deepEqual(store.getSnapshot(), calendar);
-    await moved(() => held());
-    assert.equal(window.location.pathname, '/g/garden-a', 'the entry the move went to keeps its place');
-    assert.deepEqual(store.getSnapshot(), garden);
-  },
-);
+test('a place taken on the way back to the entry a held move left is put there, and the entry the move went to keeps its own', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  const calendar = { screen: 'calendar', gardenId: 'garden-a' };
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let held;
+  t.after(
+    store.guardLeave((go) => {
+      if (held) return true;
+      held = go;
+      // A screen that changes its place as the move is held, before the browser is back.
+      queueMicrotask(() => store.navigate(calendar, 'replace'));
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the place is on the entry the person is back on');
+  assert.deepEqual(store.getSnapshot(), calendar);
+  await moved(() => held());
+  assert.equal(window.location.pathname, '/g/garden-a', 'the entry the move went to keeps its place');
+  assert.deepEqual(store.getSnapshot(), garden);
+});
 
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
