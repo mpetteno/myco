@@ -44,7 +44,8 @@ export function useDraftList(gardenId: string, restoredDraftId: string | undefin
   const [asked, setAsked] = useState<Failure>();
   const [restoreDraftId, setRestoreDraftId] = useState(restoredDraftId);
   const [unopenedDraft, setUnopenedDraft] = useState<'closed' | 'gone'>();
-  const failure = shownFailure(list, asked);
+  // While a read runs with nothing to show, the list says it is loading.
+  const failure = list.isFetching && list.data === undefined ? undefined : shownFailure(list, asked);
 
   function changeList(change: (current: Summaries) => Summaries) {
     // What a save answered is no newer read: the copy stays as old as its last read.
@@ -53,6 +54,8 @@ export function useDraftList(gardenId: string, restoredDraftId: string | undefin
   }
 
   async function readDrafts(first: boolean) {
+    // The asked read's failure goes while it reads again.
+    setAsked(undefined);
     const read = await settled(
       readNow(client, { queryKey: draftsKey(gardenId), exact: true }, first).then(() =>
         client.fetchQuery(draftsQuery(gardenId)),

@@ -176,32 +176,28 @@ test("a draft copied while the list's first read is still running shows in the l
   );
 });
 
-test(
-  'Try again after a failed read of the drafts says it is loading while it reads',
-  { todo: 'red: the alert stays while Try again reads (Stage 6)' },
-  async () => {
-    await open({
-      drafts: [draft(), draft('draft-b', 'Autumn')],
-      draftListLoad: async () => {
-        throw Error('Could not load drafts');
-      },
-    });
-    await switchPage('drafts');
-    const again = held();
-    f().draftListLoad = () => again.gate;
-    await click('Try again');
-    // What shows while it reads: the read answers before the checks, so a failed one holds nothing.
-    const reading = chooser().textContent;
-    const alert = chooser().querySelector('[role="alert"]');
-    await again.release();
-    assert.match(reading, /Loading drafts/);
-    assert.equal(alert, null);
-    assert.ok(
-      listed().some((text) => text.includes('Autumn')),
-      listed().join(', '),
-    );
-  },
-);
+test('Try again after a failed read of the drafts says it is loading while it reads', async () => {
+  await open({
+    drafts: [draft(), draft('draft-b', 'Autumn')],
+    draftListLoad: async () => {
+      throw Error('Could not load drafts');
+    },
+  });
+  await switchPage('drafts');
+  const again = held();
+  f().draftListLoad = () => again.gate;
+  await click('Try again');
+  // What shows while it reads: the read answers before the checks, so a failed one holds nothing.
+  const reading = chooser().textContent;
+  const alert = chooser().querySelector('[role="alert"]');
+  await again.release();
+  assert.match(reading, /Loading drafts/);
+  assert.equal(alert, null);
+  assert.ok(
+    listed().some((text) => text.includes('Autumn')),
+    listed().join(', '),
+  );
+});
 
 test(
   'the address names the draft still waiting to open when the person comes back to Drafts',
