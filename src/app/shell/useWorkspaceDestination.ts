@@ -18,14 +18,19 @@ import type { Destination } from '@/shared/navigation/workspaceNavigationContext
 /** What Back shows: a screen, or the garden list the person left open. */
 export type BackTarget = Destination | 'list';
 
+/** The garden list over the screens: closed, open on the gardens, or open on the form for a new one. */
+export type GardenListState = 'closed' | 'gardens' | 'newGarden';
+
 export type WorkspaceDestination = {
   destination: Destination;
   /** What Back returns to. The gardens, when the entry before is not one the app added. */
   behind: BackTarget;
   /** Whether the catalogue has been opened, so that it stays mounted once it has. */
   catalogueVisited: boolean;
-  picking: boolean;
-  setPicking: (picking: boolean) => void;
+  list: GardenListState;
+  /** Opens the garden list, on the gardens unless `on` says the form for a new one. */
+  openList: (on?: 'gardens' | 'newGarden') => void;
+  closeList: () => void;
   navigate: (next: Destination) => void;
   back: () => void;
   /** Leaves the calendar for the garden's pages, in the place of the calendar's entry. */
@@ -38,9 +43,10 @@ export type WorkspaceDestination = {
  */
 export function useWorkspaceDestination(gardenId: string | undefined): WorkspaceDestination {
   const address = useAddress();
-  const [picking, setPicking] = useState(false);
-  // The screen the garden list was open on when the person left it for another screen.
-  const [listLeftOn, setListLeftOn] = useState<Destination>();
+  const [list, setList] = useState<GardenListState>('closed');
+  // The screen the garden list was open on when the person left it for another screen, and what it showed.
+  const [listLeft, setListLeft] = useState<{ on: Destination; list: GardenListState }>();
+  const listLeftOn = listLeft?.on;
   const hasGarden = gardenId !== undefined;
   const destination = destinationOf(address.place, hasGarden);
   const [catalogueVisited, setCatalogueVisited] = useState(destination === 'catalogue');
@@ -48,16 +54,16 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
 
   if (destination === 'catalogue' && !catalogueVisited) setCatalogueVisited(true);
   // Back or Forward reached the screen the list was left on: the list shows again.
-  if (useChanged([destination]) && destination === listLeftOn) {
-    setPicking(true);
-    setListLeftOn(undefined);
+  if (useChanged([destination]) && listLeft && destination === listLeft.on) {
+    setList(listLeft.list);
+    setListLeft(undefined);
   }
 
   function navigate(next: Destination) {
     if (next === destination || (next === 'calendar' && !hasGarden)) return;
-    if (picking) setListLeftOn(destination);
-    else if (next === listLeftOn) setListLeftOn(undefined);
-    setPicking(false);
+    if (list !== 'closed') setListLeft({ on: destination, list });
+    else if (next === listLeftOn) setListLeft(undefined);
+    setList('closed');
     address.navigate(placeOf(next, gardenId));
   }
   // Back to the entry before. Without one of the app's, as after a link to the catalogue, the gardens take this entry's place.
@@ -75,8 +81,9 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
     destination,
     behind: listLeftOn !== undefined && listLeftOn === screenBehind ? 'list' : screenBehind,
     catalogueVisited,
-    picking,
-    setPicking,
+    list,
+    openList: (on = 'gardens') => setList(on),
+    closeList: () => setList('closed'),
     navigate,
     back,
     showGarden,

@@ -150,7 +150,6 @@ const rawSetterFiles = {
 };
 
 const hooksWithSetters = [
-  'src/app/shell/useWorkspaceDestination.ts useWorkspaceDestination: setPicking',
   'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
   'src/features/actual-state/hooks/useBedCamera.ts useBedCamera: setPanning',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',

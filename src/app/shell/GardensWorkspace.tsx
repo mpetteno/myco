@@ -15,7 +15,6 @@ import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
-import { Sheet } from '@/shared/ui/Sheet';
 
 import { NoCalendarNotice } from './NoCalendarNotice';
 import { NoGardenStatus } from './NoGardenStatus';
@@ -33,28 +32,18 @@ export function GardensWorkspace() {
   const store = useGardens(userId);
   const phone = usePhoneLayout();
   const settled = !store.loading && !store.error;
-  const { destination, behind, catalogueVisited, picking, setPicking, navigate, back, showGarden } =
+  const { destination, behind, catalogueVisited, list, openList, closeList, navigate, back, showGarden } =
     useWorkspaceDestination(store.active?.id);
-  const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
-  const [changing, setChanging] = useState(false);
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
   const backLabel = t(backLabelKey(behind, !!store.active, editorContext));
 
-  function openPicker() {
-    setCreatingGarden(false);
-    setPicking(true);
-  }
-  function openCreateForm() {
-    setCreatingGarden(true);
-    setPicking(true);
-  }
   // After the open garden is deleted or left: the list if other gardens remain, else the empty start.
   async function closeActiveGarden(garden: SavedGarden, close: (garden: SavedGarden) => Promise<void>) {
     await close(garden);
-    setPicking(store.gardens.some((item) => item.id !== garden.id));
-    setCreatingGarden(false);
+    if (store.gardens.some((item) => item.id !== garden.id)) openList();
+    else closeList();
   }
   return (
     <WorkspaceNavigation destination={destination} onNavigate={navigate} calendarAvailable={!!store.active && settled}>
@@ -67,10 +56,10 @@ export function GardensWorkspace() {
               garden={store.active}
               onEditorContextChange={setEditorContext}
               onSaved={store.remember}
-              active={!picking && !catalogueOpen}
+              active={list === 'closed' && !catalogueOpen}
               fullCalendar={{ active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel }}
               onOpenCalendar={() => navigate('calendar')}
-              onChooseGardens={openPicker}
+              onChooseGardens={() => openList()}
               onDeleteGarden={(garden) => closeActiveGarden(garden, store.remove)}
               onLeaveGarden={(garden) => closeActiveGarden(garden, store.leave)}
               onReload={() => store.choose(store.active!.id)}
@@ -83,12 +72,12 @@ export function GardensWorkspace() {
                 phone
                   ? {
                       label: t('catalogue.backToGardens'),
-                      onClick: openPicker,
+                      onClick: () => openList(),
                       disabled: store.loading || !!store.error,
                     }
                   : undefined
               }
-              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? openPicker : undefined} />}
+              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? () => openList() : undefined} />}
             >
               <NoGardenStatus
                 loading={store.loading}
@@ -96,38 +85,28 @@ export function GardensWorkspace() {
                 hasGardens={store.gardens.length > 0}
                 missing={store.missing}
                 onRetry={store.retry}
-                onChoose={openPicker}
-                onCreate={openCreateForm}
+                onChoose={() => openList()}
+                onCreate={() => openList('newGarden')}
               />
             </AuthShell>
           )}
-          {picking && (
-            <Sheet
-              title={creatingGarden ? t('workspace.createGarden') : t('workspace.yourGardens')}
-              dismissible={!changing}
-              onClose={() => setPicking(false)}
-              full={creatingGarden}
-            >
-              <GardensPicker
-                gardens={store.gardens}
-                currentId={store.active?.id}
-                onRefresh={store.refresh}
-                onPendingChange={setChanging}
-                creating={{
-                  initial: creatingGarden,
-                  onChange: setCreatingGarden,
-                  withoutCalendars: <NoCalendarNotice />,
-                }}
-                onChoose={async (id) => {
-                  await store.choose(id);
-                  setPicking(false);
-                }}
-                onCreate={async (document, id) => {
-                  await store.create(document, id);
-                  setPicking(false);
-                }}
-              />
-            </Sheet>
+          {list !== 'closed' && (
+            <GardensPicker
+              gardens={store.gardens}
+              currentId={store.active?.id}
+              list={list}
+              onList={(next) => (next === 'closed' ? closeList() : openList(next))}
+              withoutCalendars={<NoCalendarNotice />}
+              onRefresh={store.refresh}
+              onChoose={async (id) => {
+                await store.choose(id);
+                closeList();
+              }}
+              onCreate={async (document, id) => {
+                await store.create(document, id);
+                closeList();
+              }}
+            />
           )}
         </ScreenShownScope>
       </KeptScreen>

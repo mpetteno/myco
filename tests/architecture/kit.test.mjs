@@ -154,7 +154,6 @@ const handGuards = [
   'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
   'src/features/composters/components/ComposterForm.tsx',
   'src/features/composters/hooks/useFillReadings.ts',
-  'src/features/gardens/components/GardensPicker.tsx',
   'src/features/gardens/hooks/useGardenMembers.ts',
   'src/features/gardens/hooks/useGardens.ts',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
