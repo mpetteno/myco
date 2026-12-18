@@ -9,8 +9,9 @@
  * nothing while the path stays the same. Before a Back or Forward leaves the entry shown the
  * store asks the leave check, if one is set, with the place the move goes to: a check that
  * holds the move gets the function that makes it later, and the store returns to the entry the
- * person was on without telling anyone. Until a held move let through arrives, the person is
- * still on that entry: a place that takes the entry's place goes there. Something shown over
+ * person was on without telling anyone; a move let through before that return arrives is made
+ * once it has. Until a held move let through arrives, the person is still on that entry: a
+ * place that takes the entry's place goes there. Something shown over
  * the page, as a note on a phone, can add an entry without an address of its own, so that
  * Back closes it. The store never changes an address on its own.
  * This is the one file that touches the browser's history and location.
@@ -174,21 +175,23 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
   // The number and the path of the entry the person was on before the last move.
   let lastIndex = 0;
   let lastPath = window.location.pathname;
-  // On the way back to the entry a held move left: the address is not the place shown.
-  let returning = false;
+  // On the way back to the entry a held move left: the address is not the place shown. A held
+  // move let through on that way waits in it, to be made once the person is back.
+  let returning: { next?: () => void } | undefined;
   // The next move was asked about already, or needs no asking: the store's own, or a held one
   // let through, which until it arrives leaves from the entry shown.
   let passing: false | 'own' | 'held' = false;
 
   function go(steps: number, how: 'own' | 'held' = 'own') {
+    if (returning) return void (returning.next = () => go(steps, how));
     passing = how;
     window.history.go(steps);
   }
   function follow() {
-    if (returning) {
-      returning = false;
-      return;
-    }
+    // Back on the entry a held move left, and then the move, if it was let through meanwhile.
+    const back = returning;
+    returning = undefined;
+    if (back) return back.next?.();
     const index = entryIndex(window.history.state) ?? lastIndex + 1;
     if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(index), '');
     const steps = index - lastIndex;
@@ -197,7 +200,7 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
     const leaves = window.location.pathname !== lastPath;
     const to = parseAddress(window.location.pathname);
     if (steps !== 0 && !asked && !allows({ from: lastIndex, steps, leaves, to, go: () => go(steps, 'held') })) {
-      returning = true;
+      returning = {};
       window.history.go(-steps);
       return;
     }
@@ -208,7 +211,7 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
   return {
     follow,
     go,
-    returning: () => returning,
+    returning: () => !!returning,
     leaving: () => passing === 'held',
     // A move the store made itself (its own Back, a held move let through) is on its way.
     moving: () => passing !== false,

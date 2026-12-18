@@ -146,7 +146,8 @@ export type WorkspaceShown = {
 /**
  * A move that leaves something: Actual state's or the drafts' page, a phone's draft for the
  * recap, the garden for the gardens list or the calendar, a selection for a new draft or
- * correction, the correction editor, and the browser's Back or Forward to the calendar.
+ * correction, the correction editor, and the browser's Back or Forward to the calendar or to
+ * another garden.
  */
 export type LeaveMove =
   | 'inspectPage'
@@ -156,7 +157,8 @@ export type LeaveMove =
   | 'calendar'
   | 'newDraft'
   | 'correctionClosed'
-  | 'browserCalendar';
+  | 'browserCalendar'
+  | 'browserGarden';
 
 /**
  * What a leave does first, in order: asks about the changed forms (the shared prompt), closes

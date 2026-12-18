@@ -29,7 +29,7 @@ type Parts = Pick<
   | 'selectedDraft'
   | 'send'
 > &
-  Pick<WorkspaceSteps, 'adoptDraft' | 'guarded' | 'leave' | 'request'>;
+  Pick<WorkspaceSteps, 'adoptDraft' | 'browserLeave' | 'guarded' | 'leave' | 'request'>;
 
 export type CorrectionFlow = {
   /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
@@ -57,14 +57,7 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
   // The browser's move to this garden's calendar waits while a changed correction is asked about.
   useWorkspaceLeaveCheck((to, go) => {
     if (to.screen !== 'calendar' || to.gardenId !== metadata.id || !correctionRef.current) return true;
-    let checking = true;
-    let passed = false;
-    ws.leave('browserCalendar', () => {
-      if (checking) passed = true;
-      else go();
-    });
-    checking = false;
-    return passed;
+    return ws.browserLeave('browserCalendar', go);
   });
 
   // Runs `next` once a correction with changes has been given up, or at once when there is none.

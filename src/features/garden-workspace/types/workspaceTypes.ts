@@ -289,6 +289,11 @@ export type WorkspaceSteps = {
    * request that saves the open draft.
    */
   leave: (move: LeaveMove, then?: () => void | Promise<void>) => void;
+  /**
+   * `leave` for a check of the browser's Back or Forward: true when the steps are done at once
+   * and the move may happen; otherwise the move is held, and `go` makes it once they are done.
+   */
+  browserLeave: (move: LeaveMove, go: () => void) => boolean;
   /** Saves the open draft, and gives its layout as saved. */
   flushDraft: () => Promise<SavedGarden | undefined>;
   /** Opens a loaded draft in the editor, on `bedId` when the draft has that bed. */

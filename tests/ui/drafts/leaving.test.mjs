@@ -59,28 +59,24 @@ test('leaving a bed after a failed save shows why, in the language of the app', 
   assert.ok(button('Torna all’orto'), 'the bed editor stays open');
 });
 
-test(
-  "the browser's Back to another garden after a failed draft save keeps the draft and says why",
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async () => {
-    const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
-    await open({ gardens: [garden, orchard] });
-    await click('Choose garden. Current garden: Garden.');
-    const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
-    await act(async () => row.click());
-    f().failing('saveDraft');
-    await editDraft();
-    await move(75);
-    const editing = window.location.pathname;
-    await travel(() => window.history.back());
-    await travel();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.equal(window.location.pathname, editing);
-    assert.match(document.body.textContent, /Could not connect/);
-    assert.equal(f().drafts[0].document.beds[0].xCm, garden.beds[0].xCm, 'the draft was not saved');
-    assert.ok(visible('[data-garden-page]')[0], "the garden's page stays");
-  },
-);
+test("the browser's Back to another garden after a failed draft save keeps the draft and says why", async () => {
+  const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
+  await act(async () => row.click());
+  f().failing('saveDraft');
+  await editDraft();
+  await move(75);
+  const editing = window.location.pathname;
+  // The move is held while the draft is saved: the person returns to the entry they left, and stays.
+  await travel(() => window.history.back());
+  for (let turn = 0; turn < 10; turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 1)));
+  assert.equal(window.location.pathname, editing);
+  assert.match(document.body.textContent, /Could not connect/);
+  assert.equal(f().drafts[0].document.beds[0].xCm, garden.beds[0].xCm, 'the draft was not saved');
+  assert.ok(visible('[data-garden-page]')[0], "the garden's page stays");
+});
 
 test('leaving with two changed forms asks about each, and Stay on the second keeps its changes', async () => {
   await open();

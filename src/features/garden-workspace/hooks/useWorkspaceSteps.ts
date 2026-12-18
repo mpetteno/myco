@@ -59,6 +59,17 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
     void follow(leaveSteps(move, { dialog: !!ws.action, correction: !!ws.correctionRef.current }), then);
   }
 
+  function browserLeave(move: LeaveMove, go: () => void): boolean {
+    let checking = true;
+    let passed = false;
+    leave(move, () => {
+      if (checking) passed = true;
+      else go();
+    });
+    checking = false;
+    return passed;
+  }
+
   // Takes the first of `steps`, and the rest once it is done: at once, after a question, or
   // inside the request that saves the open draft.
   function follow(steps: readonly LeaveStep[], then: () => void | Promise<void>): void | Promise<void> {
@@ -105,5 +116,5 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
     ws.draftListed(value);
   }
 
-  return { request, guarded, leave, flushDraft, adoptDraft };
+  return { request, guarded, leave, browserLeave, flushDraft, adoptDraft };
 }

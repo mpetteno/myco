@@ -6,7 +6,8 @@
  * or the browser's, returns through the screens the person came by. Inside a garden the
  * address names the page, the open draft and the seedbed view: it opens them, and follows
  * them in the same history entry. The browser's Back asks before it leaves a form with
- * changes, and never changes the open garden.
+ * changes. Choosing a garden adds an entry, and Back or Forward to another garden's entry opens
+ * that garden once the open one's steps are done.
  */
 
 import assert from 'node:assert/strict';
@@ -101,35 +102,31 @@ test('an address the app does not have says the page does not exist and offers t
   assert.ok(button('Choose a garden'));
 });
 
-// A Back or Forward to an entry of another garden: held while the open garden takes its steps
-// (the draft save at least), then made, and the other garden opens as on a reload.
-async function crossTo(move) {
+// Makes a Back or Forward to an entry of another garden and waits, a turn at a time, until
+// `arrived` holds: the move is held while the open garden takes its steps (the draft save at
+// least), then made, and the other garden opens as on a reload.
+async function crossTo(move, arrived) {
   await travel(move);
-  await travel();
-  await travel();
-  for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+  for (let turn = 0; turn < 30 && !arrived(); turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 1)));
+  assert.ok(arrived(), 'The move did not arrive');
 }
 
-test(
-  'choosing another garden adds an entry: Back opens the first garden again, and Forward the second',
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    const entries = window.history.length;
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    assert.match(title(), /Orchard/);
-    assert.equal(path(), '/g/garden-b');
-    assert.equal(window.history.length, entries + 1);
-    await crossTo(() => window.history.back());
-    assert.equal(path(), '/g/garden-a');
-    assert.ok(button('Choose garden. Current garden: Garden.'));
-    await crossTo(() => window.history.forward());
-    assert.equal(path(), '/g/garden-b');
-    assert.ok(button('Choose garden. Current garden: Orchard.'));
-    assert.deepEqual(alert(), []);
-  },
-);
+const opened = (name) => () => !!button(`Choose garden. Current garden: ${name}.`);
+
+test('choosing another garden adds an entry: Back opens the first garden again, and Forward the second', async () => {
+  await open({ gardens: [garden, orchard] });
+  const entries = window.history.length;
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  assert.match(title(), /Orchard/);
+  assert.equal(path(), '/g/garden-b');
+  assert.equal(window.history.length, entries + 1);
+  await crossTo(() => window.history.back(), opened('Garden'));
+  assert.equal(path(), '/g/garden-a');
+  await crossTo(() => window.history.forward(), opened('Orchard'));
+  assert.equal(path(), '/g/garden-b');
+  assert.deepEqual(alert(), []);
+});
 
 test('deleting the open garden returns the address to the start', async () => {
   await open({ gardens: [garden, orchard] });
@@ -411,44 +408,40 @@ test('planning from a calendar opened from the catalogue goes on in the list of 
   assert.equal(screen(), 'catalogue');
 });
 
-test(
-  "Back and Forward to another garden's entries open that garden, on its calendar for a calendar's entry",
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    await goTo('Calendar');
-    assert.equal(path(), '/g/garden-b/calendar');
-    await crossTo(() => window.history.go(-2));
-    assert.equal(screen(), 'gardens');
-    assert.equal(path(), '/g/garden-a');
-    assert.ok(button('Choose garden. Current garden: Garden.'));
-    await crossTo(() => window.history.go(2));
-    assert.equal(screen(), 'calendar');
-    assert.equal(path(), '/g/garden-b/calendar');
-    await clickBack('Back to garden');
-    assert.equal(path(), '/g/garden-b');
-    assert.ok(button('Choose garden. Current garden: Orchard.'));
-    assert.deepEqual(alert(), []);
-  },
-);
+test("Back and Forward to another garden's entries open that garden, on its calendar for a calendar's entry", async () => {
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  await goTo('Calendar');
+  assert.equal(path(), '/g/garden-b/calendar');
+  await crossTo(() => window.history.go(-2), opened('Garden'));
+  assert.equal(screen(), 'gardens');
+  assert.equal(path(), '/g/garden-a');
+  await crossTo(
+    () => window.history.go(2),
+    () => screen() === 'calendar' && path() === '/g/garden-b/calendar',
+  );
+  assert.equal(path(), '/g/garden-b/calendar');
+  await clickBack('Back to garden');
+  assert.equal(path(), '/g/garden-b');
+  assert.ok(button('Choose garden. Current garden: Orchard.'));
+  assert.deepEqual(alert(), []);
+});
 
-test(
-  'Back to the entry of a garden that is gone says so and offers the gardens left',
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    f().gardens = [orchard];
-    f().deniedGardenId = garden.id;
-    await crossTo(() => window.history.back());
-    assert.equal(path(), '/g/garden-a');
-    assert.deepEqual(alert(), ['This garden is no longer available, or your access was removed.']);
-    assert.ok(button('Choose a garden'));
-  },
-);
+test('Back to the entry of a garden that is gone says so and offers the gardens left', async () => {
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  f().gardens = [orchard];
+  f().deniedGardenId = garden.id;
+  await crossTo(
+    () => window.history.back(),
+    () => !!button('Choose a garden'),
+  );
+  assert.equal(path(), '/g/garden-a');
+  assert.deepEqual(alert(), ['This garden is no longer available, or your access was removed.']);
+  assert.ok(button('Choose a garden'));
+});
 
 // What the tab remembers of the workspace, by key.
 function remembered() {

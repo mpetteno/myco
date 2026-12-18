@@ -32,6 +32,17 @@ export function useAddress(): Address {
 }
 
 /**
+ * Calls `onChange` with the place the address names whenever it may have changed, at once and
+ * not after the screens show it: a move the leave check holds and undoes is no change. Without
+ * an AddressProvider nothing is called.
+ */
+export function useAddressChange(onChange: (place: Place) => void): void {
+  const store = useContext(AddressContext);
+  const latest = useLatest(onChange);
+  useEffect(() => store?.subscribe(() => latest.current(store.getSnapshot())), [store, latest]);
+}
+
+/**
  * Asks `mayLeave` before a Back or Forward of the browser leaves the entry shown, with the
  * place it goes to: see `guardLeave` in addressStore.ts. Without an AddressProvider nothing is asked.
  */

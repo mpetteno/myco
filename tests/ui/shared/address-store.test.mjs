@@ -195,29 +195,25 @@ test('a held move let through leaves from the entry it was held on: a place take
   assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the entry it left has the place taken');
 });
 
-test(
-  'a held move let through before the person is back on the entry it left is made once they are',
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async (t) => {
-    const { store, heard, stop } = await listening();
-    t.after(stop);
-    store.navigate(garden);
-    store.navigate(catalogue);
-    t.after(
-      store.guardLeave((go) => {
-        // Steps that end within the same task, as a save with nothing to send.
-        void Promise.resolve().then(go);
-        return false;
-      }),
-    );
-    await moved(() => window.history.back());
-    await moved(() => {});
-    await moved(() => {});
-    assert.equal(window.location.pathname, '/g/garden-a', 'the move is made');
-    assert.deepEqual(store.getSnapshot(), garden);
-    assert.equal(heard.count, 3, 'and heard once');
-  },
-);
+test('a held move let through before the person is back on the entry it left is made once they are', async (t) => {
+  const { store, heard, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  t.after(
+    store.guardLeave((go) => {
+      // Steps that end within the same task, as a save with nothing to send.
+      void Promise.resolve().then(go);
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/g/garden-a', 'the move is made');
+  assert.deepEqual(store.getSnapshot(), garden);
+  assert.equal(heard.count, 3, 'and heard once');
+});
 
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();

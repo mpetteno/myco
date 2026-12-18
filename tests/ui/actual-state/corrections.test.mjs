@@ -144,34 +144,37 @@ test("the browser's Forward to the calendar asks before giving up a changed corr
   assert.equal(selectedPage(), 'inspect');
 });
 
-test(
-  "the browser's Back to another garden asks before giving up a changed correction, and Keep editing keeps it",
-  { todo: 'red: Back between gardens (Stage 6)' },
-  async () => {
-    const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
-    await open({ gardens: [garden, orchard] });
-    await click('Choose garden. Current garden: Garden.');
-    const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
-    await act(async () => row.click());
-    await inspectAction('Correct record');
-    await move(125);
-    const correcting = window.location.pathname;
-    await travel(() => window.history.back());
-    await travel();
-    assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
-    await click('Keep editing');
-    assert.ok(visible('[data-editor-mode="correction"]')[0]);
-    assert.equal(canvasProps('garden').beds[0].xCm, 125);
-    assert.equal(window.location.pathname, correcting);
-    await travel(() => window.history.back());
-    await travel();
-    await travel(() => button('Discard changes').click());
-    for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
-    assert.equal(window.location.pathname, '/g/garden-a');
-    assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-    assert.ok(button('Choose garden. Current garden: Garden.'));
-  },
-);
+// Waits, a turn at a time, until `done` holds.
+async function until(done) {
+  for (let turn = 0; turn < 30 && !done(); turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 1)));
+}
+
+test("the browser's Back to another garden asks before giving up a changed correction, and Keep editing keeps it", async () => {
+  const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
+  await act(async () => row.click());
+  await inspectAction('Correct record');
+  await move(125);
+  const correcting = window.location.pathname;
+  // The move is held while the open garden's steps run: the question waits on the entry left.
+  const asked = () => window.location.pathname === correcting && !!button('Discard changes');
+  await travel(() => window.history.back());
+  await until(asked);
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
+  await click('Keep editing');
+  assert.ok(visible('[data-editor-mode="correction"]')[0]);
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+  assert.equal(window.location.pathname, correcting);
+  await travel(() => window.history.back());
+  await until(asked);
+  await travel(() => button('Discard changes').click());
+  await until(() => !!button('Choose garden. Current garden: Garden.'));
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.equal(visible('[data-editor-mode="correction"]').length, 0);
+  assert.ok(button('Choose garden. Current garden: Garden.'));
+});
 
 test("the browser's Forward to the calendar ends an unchanged correction, as the menu's Calendar does", async () => {
   await open();
