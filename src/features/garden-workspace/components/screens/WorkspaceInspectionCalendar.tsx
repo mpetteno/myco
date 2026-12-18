@@ -23,8 +23,8 @@ export function WorkspaceInspectionCalendar({ screen, form }: Props) {
       }}
       status={{
         visible: inspectionVisible && props.active !== false && workLoaded && !workError,
-        busy: screen.busy || screen.reading,
-        reading: !workLoaded || screen.reading,
+        busy: screen.busy || screen.dayRead.reading,
+        reading: !workLoaded || screen.dayRead.reading,
         refreshing: screen.refreshing,
         historyReady: workLoaded && !workError,
       }}
@@ -49,7 +49,7 @@ export function WorkspaceInspectionCalendar({ screen, form }: Props) {
       selectionActions={
         <TimelineSelectionActions
           inspection={inspection}
-          busy={screen.busy || screen.reading}
+          busy={screen.busy || screen.dayRead.reading}
           summary="none"
           onAction={(kind, value) => screen.handleSelection(kind, value, 'inspection')}
         />

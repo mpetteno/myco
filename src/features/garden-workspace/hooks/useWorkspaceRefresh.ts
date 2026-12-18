@@ -37,8 +37,9 @@ export type WorkspaceRefresh = {
 };
 
 /** Reads the workspace's data when the garden opens, and on request. */
-export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
-  const { props, metadata, phone, pendingEvents, pendingAt, reading, inspection, isAlive, fail } = ws;
+export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate, dayRead }: InspectionMoves): WorkspaceRefresh {
+  const { props, metadata, phone, pendingEvents, pendingAt, inspection, isAlive, fail } = ws;
+  const { reading } = dayRead;
   const { answered, restoreDraftId } = ws;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
@@ -71,7 +72,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   // The first load shows the day the workspace starts on; a refresh does what its mode says.
   async function read(mode: RefreshMode | 'first') {
     const id = ++refreshGeneration.current;
-    const inspectionRequest = ws.inspectionRequest();
+    const day = dayRead.mark();
     void ws.readDrafts(mode === 'first');
     asked.current++;
     const events = await ws.reads.readWork(mode === 'first');
@@ -84,7 +85,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     void ws.reads.readLatestRecord(events, mode === 'first').then((problem) => {
       if (problem && isAlive() && !phone) fail(problem);
     });
-    if (mode === 'keepDay' || inspectionRequest !== ws.inspectionRequest()) return;
+    if (mode === 'keepDay' || dayRead.movedSince(day)) return;
     if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, dayKey(), events));
     const selected = ws.inspectionRef.current;
     const again = mode === 'first' ? undefined : readAgain(metadata.id, selected, events);
@@ -102,14 +103,14 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   // was inspected; a failure, or another inspection meanwhile, leaves it held.
   function followWork(stored: readonly WorkEvent[]) {
     const id = ++followGeneration.current;
-    if (asked.current > 0 || refreshing || ws.reading) return;
+    if (asked.current > 0 || refreshing || reading) return;
     const selected = ws.inspectionRef.current;
-    const request = ws.inspectionRequest();
+    const mark = dayRead.mark();
     const day = readFollowing(metadata.id, selected, stored)();
     void Promise.all([day, ws.reads.fetchLatestRecord(stored)]).then(
       ([next]) => {
         if (!isAlive() || id !== followGeneration.current) return;
-        if (request !== ws.inspectionRequest() || selected !== ws.inspectionRef.current) return;
+        if (dayRead.movedSince(mark) || selected !== ws.inspectionRef.current) return;
         ws.send({ type: 'inspected', inspection: next });
         ws.showStoredWork();
       },

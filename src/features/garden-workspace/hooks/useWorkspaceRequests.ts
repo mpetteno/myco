@@ -2,8 +2,8 @@
  * How the garden workspace talks to the backend: one change at a time, through useSave, each
  * change keeping its request ids until it succeeds, so a retry is the same request; the failure
  * of a step or a read kept as the failure and worded where it shows; and an answer dropped once
- * the workspace has gone or a newer read has started. Also the full calendar, whose reads
- * follow the same rule.
+ * the workspace has gone (the day's read, useDayRead.ts, also drops one a newer read replaced).
+ * Also the full calendar, whose reads follow the same rule.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,9 +34,7 @@ type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
 /** The requests of the workspace of one garden. */
 export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   const { t } = useI18n();
-  const [reading, setReading] = useState(false);
   const [failure, setFailure] = useState<DataError>();
-  const generation = useRef(0);
   const alive = useRef(true);
   // Every change of the workspace, a save or a step, waits for the one being sent.
   const changes = useSave<WorkspaceChange, void>({
@@ -50,12 +48,11 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   });
 
   useEffect(() => {
-    // Both refs live as long as the workspace; the cleanup marks it gone and drops late answers.
-    const [living, requests] = [alive, generation];
+    // The ref lives as long as the workspace; the cleanup marks it gone, which drops late answers.
+    const living = alive;
     living.current = true;
     return () => {
       living.current = false;
-      requests.current++;
     };
   }, [gardenId]);
 
@@ -70,14 +67,10 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 
   return {
     busy: changes.pending,
-    reading,
-    setReading,
     error: failure ? errorText(failure, t) : '',
     fail,
     clearError: () => setFailure(undefined),
     isAlive: () => alive.current,
-    inspectionRequest: () => generation.current,
-    nextInspectionRequest: () => ++generation.current,
     sendChange: changes.run,
     run,
   };

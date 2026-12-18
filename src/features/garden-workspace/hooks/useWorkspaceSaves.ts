@@ -42,7 +42,7 @@ type DraftWrite = { readonly gardenId: string; readonly draft: DraftChange };
 /** Saves records and the open draft. */
 export function useWorkspaceSaves(
   ws: Workspace,
-  { showResult }: InspectionMoves,
+  { showResult, dayRead }: InspectionMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
   const { t, locale } = useI18n();
@@ -56,7 +56,7 @@ export function useWorkspaceSaves(
   });
 
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (details) => {
-    const inspected = ws.inspectionRequest();
+    const inspected = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['seedbed adjustment', metadata.id, details]),
       send: async ([requestId]) => {
@@ -64,7 +64,7 @@ export function useWorkspaceSaves(
         // The same checks as the other record saves: the workspace is still open, and on the same inspection.
         if (!isAlive()) return;
         tasksSaved([completed]);
-        if (inspected === ws.inspectionRequest()) showResult({ kind: 'seedbed', date: details.date, task: completed });
+        if (!dayRead.movedSince(inspected)) showResult({ kind: 'seedbed', date: details.date, task: completed });
         void refresh('keepDay');
       },
     });
@@ -84,13 +84,13 @@ export function useWorkspaceSaves(
         }))
         .sort((a, b) => a.cropKey.localeCompare(b.cropKey)),
     };
-    const inspected = ws.inspectionRequest();
+    const inspected = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['plant outcome', layout.id, layout.eventVersion, bedId, title, selection]),
       send: async ([requestId]) => {
         const event = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, requestId);
         if (!isAlive()) return;
-        const stillInspecting = inspected === ws.inspectionRequest();
+        const stillInspecting = !dayRead.movedSince(inspected);
         if (stillInspecting)
           ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: event.date, event } });
         eventSaved({ ...event, deleted: false, bedName: event.document.beds.find((bed) => bed.id === bedId)?.name });
@@ -107,14 +107,14 @@ export function useWorkspaceSaves(
     const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
     const date = inspection.date;
     const details = { date, ...describeComposterChange(change, t, locale) };
-    const inspected = ws.inspectionRequest();
+    const inspected = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['composters', metadata.id, layout, details, composters]),
       send: async ([requestId]) => {
         const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
         const event = await saveActualComposters(target, requestId, details, composters);
         if (!isAlive()) return;
-        if (inspected === ws.inspectionRequest()) {
+        if (!dayRead.movedSince(inspected)) {
           showResult({ kind: 'recorded', date, event });
           const { phoneInspection } = ws;
           if (phoneInspection?.composterId && !composters.some((bin) => bin.id === phoneInspection.composterId))

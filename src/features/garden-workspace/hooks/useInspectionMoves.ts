@@ -15,7 +15,12 @@ import { loadRecord } from '@/features/records/api/recordRepository';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { parseDay } from '@/shared/units/days';
 
+import { useDayRead } from './useDayRead';
+import type { DayRead } from './useDayRead';
+
 export type InspectionMoves = {
+  /** The read of the day shown: whether it runs, and whether another started since a mark. */
+  dayRead: DayRead;
   /** Reads an inspection and shows it, as the event `shownAs` makes of it (only the inspection by default). */
   inspect: (
     operation: () => Promise<GardenInspection>,
@@ -42,20 +47,12 @@ export type InspectionMoves = {
 /** Moves within Actual state. */
 export function useInspectionMoves(ws: Workspace): InspectionMoves {
   const { metadata, events, inspection, gardenView, activityReturn, action, request, send } = ws;
-  const { setReading, clearError } = ws;
+  const { clearError } = ws;
+  const { run, replace, ...dayRead } = useDayRead(metadata.id, ws.isAlive);
 
-  async function inspect(operation: () => Promise<GardenInspection>, shownAs = inspected) {
-    const id = ws.nextInspectionRequest();
-    setReading(true);
+  function inspect(operation: () => Promise<GardenInspection>, shownAs = inspected) {
     clearError();
-    try {
-      const next = await operation();
-      if (ws.isAlive() && id === ws.inspectionRequest()) send(shownAs(next));
-    } catch (problem) {
-      if (ws.isAlive() && id === ws.inspectionRequest()) ws.fail(problem);
-    } finally {
-      if (ws.isAlive() && id === ws.inspectionRequest()) setReading(false);
-    }
+    return run(operation, (next) => send(shownAs(next)), ws.fail);
   }
 
   function showDate(date: string, values = events) {
@@ -101,8 +98,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     if (surface === 'full') {
       ws.setFullSelection((current) => current && { ...current, value: selection });
     } else {
-      ws.nextInspectionRequest();
-      setReading(false);
+      replace();
       send({ type: 'resultShown', inspection: selection });
     }
   }
@@ -124,8 +120,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
   function openPhoneComposter(id: string) {
     const { actualRecord } = ws;
     if (!actualRecord?.document.composters?.some((bin) => bin.id === id)) return;
-    ws.nextInspectionRequest();
-    setReading(false);
+    replace();
     clearError();
     send({
       type: 'phoneComposterOpened',
@@ -145,6 +140,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
   }
 
   return {
+    dayRead,
     inspect,
     showDate,
     openActivity,

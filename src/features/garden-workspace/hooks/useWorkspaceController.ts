@@ -134,7 +134,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     acting: !!ws.action,
     chooserOpen: ws.chooserOpen,
     busy: ws.busy,
-    reading: ws.reading,
+    reading: inspectionMoves.dayRead.reading,
     workLoaded: ws.workLoaded,
     workError: ws.workError,
     request: ws.request,

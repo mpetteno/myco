@@ -23,8 +23,8 @@ export function WorkspaceInspection({ screen, form }: Props) {
         screen={{
           renderHeader: renderWorkspaceHeader,
           view: gardenView,
-          busy: screen.busy || screen.reading,
-          loading: !workLoaded || screen.reading,
+          busy: screen.busy || screen.dayRead.reading,
+          loading: !workLoaded || screen.dayRead.reading,
           phone: phoneScreen,
           visible: inspectionVisible,
           garden: screen.metadata,

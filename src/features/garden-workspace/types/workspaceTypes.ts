@@ -209,8 +209,6 @@ export type WorkspaceChange = {
 export type WorkspaceRequests = {
   /** A change or a step is being sent: one at a time. */
   busy: boolean;
-  reading: boolean;
-  setReading: Setter<boolean>;
   /** Why the last step or read failed, in the language shown; empty when nothing failed. */
   error: string;
   /** Shows why a step or a read failed. */
@@ -218,9 +216,6 @@ export type WorkspaceRequests = {
   clearError: () => void;
   /** The workspace is still on screen for the garden it was opened for. */
   isAlive: () => boolean;
-  /** The number of the latest inspection read: an answer to an older one is dropped. */
-  inspectionRequest: () => number;
-  nextInspectionRequest: () => number;
   /** Sends one change at a time, with its kept request ids; answers "busy" while another is sent. Never rejects. */
   sendChange: (change: WorkspaceChange) => Promise<SaveOutcome<void>>;
   /** Runs one step at a time, and shows its failure. */
