@@ -320,3 +320,17 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  "the draft list is the store's, with named updates in place of its setters",
+  { todo: 'red: the draft list hands out its setters (Stage 6)' },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 9 });
+    const list = 'src/features/garden-workspace/hooks/useDraftState.ts useDraftList: ';
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters.filter((entry) => !entry.startsWith(list)),
+    );
+  },
+);
