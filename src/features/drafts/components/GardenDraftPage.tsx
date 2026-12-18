@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-import { FieldScope } from '@/shared/ui/FieldScope';
+import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 type Props = {
   active: boolean;
@@ -39,11 +39,9 @@ export function GardenDraftPage({ active, choosing, correcting, header, editor, 
           </div>
         </>
       )}
-      <FieldScope prefix={hidden ? 'hidden-named-draft-' : ''}>
-        <div hidden={hidden} inert={hidden} className="min-h-0 flex-1">
-          {editor}
-        </div>
-      </FieldScope>
+      <KeptScreen shown={!hidden} prefix="hidden-named-draft-" className="min-h-0 flex-1">
+        {editor}
+      </KeptScreen>
       {correcting && <div className="min-h-0 flex-1">{correctionEditor}</div>}
     </section>
   );

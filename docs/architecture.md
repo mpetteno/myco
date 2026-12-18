@@ -149,6 +149,22 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
 
+### Hidden screens
+
+The gardens behind the catalogue, the catalogue's sections, the workspace's
+pages (Drafts, Actual state, the full calendar), the draft editor behind the
+picker, the calendar's two views and the phone's feed stay mounted while
+another screen shows, so what is typed in them, the camera and Undo stay.
+`shared/ui/KeptScreen.tsx` hides them: `hidden`, `inert`, and the ids of
+their fields prefixed (`FieldScope`), so the screen shown keeps its labels.
+An editor learns from its `active` prop that it is hidden and stops its
+shortcuts. React's `<Activity>` was tried in part 6h and not taken: it stops
+a hidden screen's effects, and the workspace needs a hidden draft editor's
+bridge (it saves the draft before a move from Actual state) and its unload,
+sign-out and leave checks; four workspace tests failed with it.
+`ScreenShownScope` is false only for the gardens behind the catalogue and a
+catalogue section behind another: their reads wait and their sheets close.
+
 ### Addresses
 
 The browser's address says where the person is. `shared/navigation/address.ts`
