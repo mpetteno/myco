@@ -320,3 +320,17 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  "the workspace's error is kept as the failure, with named actions in place of its setter",
+  { todo: 'red: the workspace hands out setError (Stage 6)' },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 13 });
+    const requests = 'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useWorkspaceRequests: ';
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters.map((entry) => (entry.startsWith(requests) ? `${requests}setReading` : entry)),
+    );
+  },
+);

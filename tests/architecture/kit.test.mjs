@@ -368,3 +368,19 @@ test('every named exception says why, and still draws a button of its own', () =
     );
   }
 });
+
+test(
+  "the workspace's saves, the seedbed loss and the note save through useSave",
+  { todo: 'red: the workspace, the seedbed loss form and the note form guard their saves by hand (Stage 6)' },
+  () => {
+    const moved = [
+      'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
+      'src/features/notes/hooks/useNoteForm.ts',
+      'src/features/seedbed/hooks/useAdjustmentSave.ts',
+    ];
+    assert.deepEqual(
+      found.handGuards,
+      handGuards.filter((path) => !moved.includes(path)),
+    );
+  },
+);

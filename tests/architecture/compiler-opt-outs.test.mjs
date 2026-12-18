@@ -138,3 +138,20 @@ test('the check finds an opt-out line, and one that gives no reason', () => {
     },
   );
 });
+
+test(
+  "the workspace's saves, the seedbed loss and the note form are compiled",
+  { todo: 'red: they guard their saves with a try and finally (Stage 6)' },
+  () => {
+    const compiled = [
+      'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
+      'src/features/garden-workspace/hooks/useWorkspaceSaves.ts',
+      'src/features/notes/hooks/useNoteForm.ts',
+      'src/features/seedbed/hooks/useAdjustmentSave.ts',
+    ];
+    assert.deepEqual(
+      compilerOptOuts().files,
+      leftOut.filter((path) => !compiled.includes(path)),
+    );
+  },
+);
