@@ -169,6 +169,28 @@ test("the browser's Forward to the calendar closes the correction's Save dialog 
   assert.equal(document.querySelector('dialog[open]'), null, 'no dialog of the correction is left over the calendar');
 });
 
+test(
+  "from the catalogue, the browser's Forward to the calendar opens it over a changed correction, as the menu's Calendar does",
+  { todo: "red: under the catalogue, the correction's check swallows the browser's move to the calendar (Stage 6)" },
+  async () => {
+    await open();
+    await click('App menu');
+    await click('Catalogue');
+    await click('App menu');
+    await click('Calendar');
+    await travel(() => window.history.back());
+    await travel(() => window.history.back());
+    await inspectAction('Correct record');
+    await move(125);
+    await travel(() => window.history.forward());
+    assert.equal(visible('[data-workspace-screen="catalogue"]').length, 1, 'the catalogue shows');
+    await travel(() => window.history.forward());
+    assert.equal(window.location.pathname, '/g/garden-a/calendar');
+    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1, 'the calendar shows');
+    assert.equal(document.querySelector('dialog[open]'), null);
+  },
+);
+
 test('record actions in the full calendar close it only once they start, and show their failure there', async () => {
   await open({ historyEvents: [record('today', day())] });
   await editDraft();
