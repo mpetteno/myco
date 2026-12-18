@@ -43,9 +43,10 @@ const misplaced = (paths) =>
   );
 
 // Areas whose name is not that of the source they cover: a migration for the
-// database tests, a domain folder for the unit tests, a feature folder for the rest.
+// database tests, a feature folder for the UI and repository tests, and for the
+// unit tests a domain folder or a feature folder (a feature's pure module).
 function unknownAreas(paths, { migrations, domains, features }) {
-  const known = { database: migrations, unit: domains, ui: features, repository: features };
+  const known = { database: migrations, unit: [...domains, ...features], ui: features, repository: features };
   return Object.entries(known).flatMap(([category, names]) =>
     areasOf(paths, category)
       .filter((area) => !(category !== 'database' && area === 'shared') && !names.includes(area))
@@ -86,18 +87,12 @@ test('a test area carries the name of the source area it covers', () => {
   assert.deepEqual(unknownAreas(files, sources), []);
 });
 
-test(
-  "a unit test's area may be a feature folder, for a feature's pure module",
-  {
-    todo: 'red: a unit test may only take a domain folder for its area (Stage 6)',
-  },
-  () => {
-    const paths = ['unit/garden-workspace/workspace-model.test.mjs', 'unit/planner/rows.test.mjs'];
-    assert.deepEqual(unknownAreas(paths, { migrations: [], domains: ['layout'], features: ['garden-workspace'] }), [
-      'unit/planner',
-    ]);
-  },
-);
+test("a unit test's area may be a feature folder, for a feature's pure module", () => {
+  const paths = ['unit/garden-workspace/workspace-model.test.mjs', 'unit/planner/rows.test.mjs'];
+  assert.deepEqual(unknownAreas(paths, { migrations: [], domains: ['layout'], features: ['garden-workspace'] }), [
+    'unit/planner',
+  ]);
+});
 
 test('each category uses its own harness and no other', () => {
   assert.deepEqual(harnessProblems(files, imports), []);
