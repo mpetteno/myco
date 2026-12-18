@@ -10,23 +10,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { refusal } from '../../support/stand-ins/fixture.ts';
 import {
   act,
+  activityRow,
   button,
   calendar,
   canvasProps,
   change,
+  choosePlanDate,
   click,
   clickBack,
+  editDraft,
   f,
+  field,
   garden,
   h,
   I18nProvider,
   GardensWorkspace,
+  move,
   open,
   record,
   root,
+  rowButton,
+  submit,
+  switchPage,
   visible,
 } from '../../support/ui/workspace.mjs';
 
@@ -116,6 +125,92 @@ test('Refresh in the calendar keeps an earlier day on screen and reads its recor
   assert.equal(inspectedDay(), earlier, 'the day stays');
   assert.equal(reads().work, before.work + 1);
   assert.ok(reads().record > before.record, 'the record of the day is read again');
+});
+
+// Counts the reads of each record, by its id.
+function recordReadsById() {
+  const counts = {};
+  f().historyLoad = async (id) => {
+    counts[id] = (counts[id] ?? 0) + 1;
+    return structuredClone(f().historyEvents.find((item) => item.id === id));
+  };
+  return counts;
+}
+
+// Opens an earlier day from the calendar beside Actual state.
+async function inspectEarlier() {
+  await calendar();
+  await act(async () => dayButton(earlier).click());
+  assert.equal(inspectedDay(), earlier);
+}
+
+test('Refresh in the calendar shows the inspected day without a record removed elsewhere', async (t) => {
+  await openWithRecords(t);
+  await inspectEarlier();
+  f().historyEvents = f().historyEvents.filter((item) => item.id !== 'earlier');
+  await click('Refresh calendar');
+  assert.equal(inspectedDay(), earlier, 'the day stays');
+  assert.match(document.body.textContent, /No completed garden state/);
+});
+
+test('a plan that only schedules work keeps the inspected day without reading it again', async (t) => {
+  await openWithRecords(t);
+  await inspectEarlier();
+  const counts = recordReadsById();
+  await editDraft();
+  await move(75);
+  await click('Plan draft');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, today);
+  await act(async () => rowButton(row, 'Schedule').click());
+  await click('Back to draft');
+  // Before Actual state shows again, which reads its day.
+  assert.equal(counts.earlier ?? 0, 0, 'the day is not read again');
+  await switchPage('inspect');
+  assert.equal(inspectedDay(), earlier);
+});
+
+test('a plan that records work done reads the inspected day again', async (t) => {
+  await openWithRecords(t);
+  await inspectEarlier();
+  const counts = recordReadsById();
+  await editDraft();
+  await move(75);
+  await click('Plan draft');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, today);
+  await act(async () => rowButton(row, 'Record done').click());
+  await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
+  await click('Record done');
+  await click('Back to draft');
+  // Before Actual state shows again, which reads its day.
+  assert.equal(counts.earlier, 1, 'the day is read again');
+  await switchPage('inspect');
+  assert.equal(inspectedDay(), earlier);
+});
+
+test('Reload plant positions after a refused outcome shows today’s garden as recorded now', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({ historyEvents: [record('planted', earlier, planted)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  await act(async () => canvasProps().selection.onSelect(area.id));
+  await click('Select plants');
+  await click('Select all');
+  await click('Mark dead');
+  await change(field('Comment'), 'Lost to frost.');
+  // Meanwhile another tab moved the bed today.
+  const moved = { ...planted, beds: [{ ...planted.beds[0], xCm: 50 }] };
+  f().historyEvents.push({ ...record('moved', today, moved), order: 2 });
+  f().outcomeSave = () => {
+    throw refusal('40001');
+  };
+  await submit();
+  await click('Reload plant positions');
+  await click('Back to garden');
+  assert.equal(canvasBeds()[0].xCm, 50, 'today shows the garden as the other tab recorded it');
 });
 
 test('a garden chosen again from the list reads its work again', async () => {
