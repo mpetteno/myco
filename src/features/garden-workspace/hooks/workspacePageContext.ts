@@ -17,6 +17,8 @@ import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigati
 
 export type WorkspacePage = {
   phone: boolean;
+  /** The day it is, from the shared clock. */
+  today: string;
   page: GardenWorkspacePage;
   gardenView: GardenWorkspaceView;
   metadata: SavedGarden;

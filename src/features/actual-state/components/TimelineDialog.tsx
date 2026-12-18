@@ -20,13 +20,14 @@ import type { TransplantCheck } from '@/features/actual-state/utils/timelineSubm
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCompletionFields';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
-import { dayKey, LAST_DAY } from '@/shared/units/days';
+import { LAST_DAY } from '@/shared/units/days';
 
 import { DialogButtons } from './DialogButtons';
 import { DoneConfirmation } from './DoneConfirmation';
@@ -49,6 +50,7 @@ type Props = {
 
 export function TimelineDialog({ action, garden, start, task, inline = false, onClose, onSubmit }: Props) {
   const { t, locale } = useI18n();
+  const today = useToday();
   const display = useCatalogueText();
   const save = useDialogSave();
   const transplant = useTransplantRecording(task, garden, action === 'done');
@@ -118,7 +120,7 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
           details={details}
           beds={garden.beds}
           titleReadOnly={action === 'done' && !!task}
-          latestDay={pastOnly ? dayKey() : LAST_DAY}
+          latestDay={pastOnly ? today : LAST_DAY}
           chooseScope={recordDraft}
           onDetails={setDetails}
         />

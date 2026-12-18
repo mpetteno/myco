@@ -6,7 +6,6 @@
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { compareEvents } from '@/domain/records/gardenHistory';
-import { dayKey } from '@/shared/units/days';
 
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
@@ -84,7 +83,7 @@ export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
 
 export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
   events: readonly T[],
-  date = dayKey(),
+  date: string,
 ): T | null =>
   [...events]
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)

@@ -26,6 +26,7 @@ import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
+import { dayKey } from '@/shared/units/days';
 
 /** What the workspace shows of the server's data, and the reads it asks for. */
 export type WorkspaceData = WorkspaceActual & Omit<WorkspaceWork, 'today'>;
@@ -44,8 +45,8 @@ type Asked = {
   readonly recordsMarkedAt?: number;
 };
 
-/** The workspace's data for `garden`, and the reads it asks for. */
-export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
+/** The workspace's data for `garden` on `today`, and the reads it asks for. */
+export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceData {
   const { t } = useI18n();
   const shown = use(ScreenShownScope);
   const client = useQueryClient();
@@ -61,7 +62,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
   if (showNow && (work.data !== onScreen.data || work.dataUpdatedAt !== onScreen.at))
     setOnScreen({ data: work.data, at: work.dataUpdatedAt });
   const events = onScreen.data?.events ?? NO_EVENTS;
-  const latest = latestRecorded(events);
+  const latest = latestRecorded(events, today);
   const latestVersion = latest?.eventVersion ?? 1;
   const record = useQuery({
     ...latestRecordQuery(gardenId, latest?.id ?? '', latestVersion),
@@ -113,7 +114,8 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
   }
 
   async function readLatestRecord(shownEvents: readonly WorkEvent[], first: boolean) {
-    const event = latestRecorded(shownEvents);
+    // A request works the day out when it starts.
+    const event = latestRecorded(shownEvents, dayKey());
     if (!event) {
       setAsked((current) => ({ ...current, record: undefined }));
       return undefined;
@@ -135,7 +137,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
   }
 
   async function fetchLatestRecord(storedEvents: readonly WorkEvent[]) {
-    const event = latestRecorded(storedEvents);
+    const event = latestRecorded(storedEvents, dayKey());
     if (event) await client.fetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion ?? 1));
   }
 

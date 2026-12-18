@@ -12,6 +12,7 @@ import type {
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText, toDataError } from '@/shared/errors/dataError';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -66,7 +67,7 @@ export function PlantOutcomeForm({
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const pending = useRef(false);
-  const today = dayKey();
+  const today = useToday();
   // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
   const dirty = saving || !blankFields(fields, today);
   const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });

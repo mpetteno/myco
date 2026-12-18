@@ -14,9 +14,9 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
 import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
+import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
-import { dayKey } from '@/shared/units/days';
 
 import { ComposterEditor } from './ComposterEditor';
 import { ComposterInspection } from './ComposterInspection';
@@ -39,6 +39,7 @@ type Props = {
 export function GardenInspectionPage(props: Props) {
   const { inspection, screen, navigation, calendar, records } = props;
   const { t } = useI18n();
+  const today = useToday();
   const view = useInspectionPage(props);
   const { scene, settingsPending } = view;
   const { bed, panels, selectedComposter } = scene;
@@ -64,7 +65,7 @@ export function GardenInspectionPage(props: Props) {
       <span className="sr-only" aria-live="polite">
         {inspection.kind === 'planned'
           ? t('timeline.planned', { date: inspection.date })
-          : t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date })}
+          : t(inspection.date === today ? 'workspace.current' : 'workspace.past', { date: inspection.date })}
       </span>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div inert={settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">

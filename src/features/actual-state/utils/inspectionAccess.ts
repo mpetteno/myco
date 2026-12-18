@@ -8,7 +8,6 @@ import type { OpenItemNotes } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
 import type { InspectionComposters } from '@/features/actual-state/types/inspectionPage';
-import { dayKey } from '@/shared/units/days';
 
 import type { GardenInspection } from './gardenInspection';
 
@@ -30,6 +29,8 @@ export type InspectionAccess = {
 
 // What the page is showing, and the handlers it may offer.
 type AccessScope = {
+  /** The day it is, from the shared clock. */
+  readonly today: string;
   readonly loading: boolean;
   readonly currentLayoutId?: string;
   readonly inBed: boolean;
@@ -45,7 +46,7 @@ type AccessScope = {
 /** Works out which changes the inspected day allows. */
 export function inspectionAccess(inspection: GardenInspection, scope: AccessScope): InspectionAccess {
   const { loading, currentLayoutId, calendarOpen, calendarReviewing, onNotes } = scope;
-  const today = inspection.date === dayKey();
+  const today = inspection.date === scope.today;
   const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
   const canRecordFill = !!recorded && recorded.id === currentLayoutId && today;
   const currentScene = !loading && (canRecordFill || (!currentLayoutId && inspection.kind === 'empty' && today));

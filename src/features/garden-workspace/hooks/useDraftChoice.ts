@@ -120,7 +120,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   }
 
   async function initialDocument(): Promise<GardenDocument> {
-    const current = latestRecorded(ws.events);
+    const current = latestRecorded(ws.events, dayKey());
     return current
       ? (await loadRecord(metadata.id, current.id)).document
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };

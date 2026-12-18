@@ -22,7 +22,6 @@ import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes
 import { addressOf, shown } from '@/features/garden-workspace/utils/workspaceModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
-import { dayKey } from '@/shared/units/days';
 
 export type WorkspaceScreens = WorkspaceShown & {
   closableDraftIds: ReadonlySet<string>;
@@ -70,7 +69,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
         closableDraftIds.add(task.sourceDraftId);
     }
   }
-  const currentEvent = latestRecorded(events);
+  const currentEvent = latestRecorded(events, today);
   const entries = useMemo(() => combineWork(tasks, events, today), [tasks, events, today]);
   const targets = useMemo(
     () =>
@@ -134,6 +133,6 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
       page === 'inspect' &&
       inspection.kind === 'recorded' &&
       inspection.event.id === currentEvent?.id &&
-      inspection.date === dayKey(),
+      inspection.date === today,
   };
 }

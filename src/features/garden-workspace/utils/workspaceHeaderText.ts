@@ -8,7 +8,6 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { WorkspacePage } from '@/features/garden-workspace/hooks/workspacePageContext';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import type { Translator } from '@/shared/i18n/i18n';
-import { dayKey } from '@/shared/units/days';
 
 /** Where the drafts page stands: choosing a draft, or working in one. */
 export type DraftsScreen = { readonly choosingDraft: boolean };
@@ -36,7 +35,7 @@ export function headerSubtitle(
   }
   if (inspection.kind === 'planned')
     return `${t('timeline.planned', { date: inspection.date })} · ${inspection.task.title}`;
-  return t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date });
+  return t(inspection.date === page.today ? 'workspace.current' : 'workspace.past', { date: inspection.date });
 }
 
 /** The notes a screen keeps: the seedbed's, or the open bed's when the screen names one. */

@@ -62,7 +62,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const userId = useSignedInUser().id;
   const navigation = useWorkspaceModel(props.garden.id, phone);
   const today = useToday();
-  const data = useWorkspaceData(props.garden);
+  const data = useWorkspaceData(props.garden, today);
   const requests = useWorkspaceRequests(props.garden.id);
   const state: WorkspaceState = {
     props,
@@ -122,6 +122,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
 
   const workspacePage: WorkspaceScreen['workspacePage'] = {
     phone,
+    today,
     page: ws.page,
     gardenView: ws.gardenView,
     metadata: ws.metadata,

@@ -143,6 +143,7 @@ const handlers = { onSaveComposters: () => {}, onPlantOutcome: () => {}, onNotes
 const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, event: { id, eventVersion: 1 } });
 
 const scope = (values = {}) => ({
+  today,
   loading: false,
   currentLayoutId: 'record-1',
   inBed: false,
@@ -240,7 +241,12 @@ const outcomeRecord = (date, bedId = 'bed-a') => ({
 });
 
 const focus = (inspection, values = {}) =>
-  rules.inspectionFocus(inspection, { bedFocus: { id: 'bed-a', name: 'Bed A' }, calendarOpen: false, ...values });
+  rules.inspectionFocus(inspection, {
+    bedFocus: { id: 'bed-a', name: 'Bed A' },
+    calendarOpen: false,
+    today,
+    ...values,
+  });
 
 test('a planned activity opens its area, keyed by its version, the area and the bed', () => {
   const inFocus = focus({ kind: 'planned', date: today, task: task() });

@@ -20,8 +20,8 @@ import { inspectionFocus } from '@/features/actual-state/utils/inspectionFocus';
 import type { InspectionFocus } from '@/features/actual-state/utils/inspectionFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useToday } from '@/shared/hooks/useToday';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
-import { dayKey } from '@/shared/units/days';
 
 import { useBedTool } from './useBedTool';
 import type { BedTools } from './useBedTool';
@@ -56,6 +56,7 @@ export type InspectionScene = InspectionFocus &
 export function useInspectionScene(props: InspectionProps): InspectionScene {
   const { inspection, screen, navigation, calendar, seedbed, records, composters } = props;
   const display = useCatalogueText();
+  const today = useToday();
   const wide = useWideLayout();
   const document = inspectionDocument(inspection);
   const calendarOpen = !!calendar.panel;
@@ -63,6 +64,7 @@ export function useInspectionScene(props: InspectionProps): InspectionScene {
     bedFocus: navigation.bedFocus,
     calendarOpen,
     seedbedEvents: seedbed.events,
+    today,
   });
   // The record key has no date, and a refresh builds a new inspection for the same record: the
   // selection resets on what is shown, not on the object.
@@ -80,6 +82,7 @@ export function useInspectionScene(props: InspectionProps): InspectionScene {
   const selectedComposter = document?.composters?.find((bin) => bin.id === panels.selected);
   const access = inspectionAccess(inspection, {
     ...records,
+    today,
     loading: screen.loading,
     inBed: !!navigation.bedFocus,
     showingSeedbed,
@@ -92,7 +95,7 @@ export function useInspectionScene(props: InspectionProps): InspectionScene {
   const editingComposter = panels.panel === 'edit-composter' ? selectedComposter : undefined;
   const addingComposter = panels.panel === 'add-composter';
   const currentCrop =
-    showingSeedbed && panels.seedbedCrop && inspection.date === dayKey()
+    showingSeedbed && panels.seedbedCrop && inspection.date === today
       ? remainingInSeedbed(seedbed.events ?? [], inspection.date).find((group) => group.key === panels.seedbedCrop)
       : undefined;
   const inGarden = !navigation.bedFocus && !calendarOpen;
