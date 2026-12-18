@@ -11,6 +11,7 @@ import { useLatest } from '@/shared/hooks/useLatest';
 
 import type { Place } from './address';
 import type { LeaveGuard } from './leaveGuards';
+import { ScreenShownScope } from './ScreenShownScope';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 
@@ -64,11 +65,18 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
   useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
 }
 
-/** Adds `check` to what the browser's Back or Forward asks while the screen is shown. */
+/**
+ * Adds `check` to what the browser's Back or Forward asks while the screen is shown. A screen kept
+ * mounted behind another asks nothing: what it would ask could not show.
+ */
 export function useWorkspaceLeaveCheck(check: ScreenLeaveCheck): void {
   const register = useWorkspaceNavigation()?.registerLeaveCheck;
+  const shown = useContext(ScreenShownScope);
   const latest = useLatest(check);
-  useLayoutEffect(() => register?.((to, go) => latest.current(to, go)), [register, latest]);
+  useLayoutEffect(
+    () => (shown ? register?.((to, go) => latest.current(to, go)) : undefined),
+    [register, latest, shown],
+  );
 }
 
 /** Registers the form's own save, so that leaving shares its validation and its error handling. */
