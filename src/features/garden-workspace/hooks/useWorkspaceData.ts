@@ -6,7 +6,7 @@
  * nothing to show, or when a read the workspace asked for failed and nothing was read since; a
  * read the store makes on its own fails quietly. Until the workspace's saves mark the queries
  * (Stage 6), a save puts what it answered in the work's copy, and the refresh after it reads the
- * rest. See docs/architecture.md, "Loaded data".
+ * rest; no refresh follows an unplan. See docs/architecture.md, "Loaded data".
  */
 
 import { isCancelledError, useQuery, useQueryClient } from '@tanstack/react-query';

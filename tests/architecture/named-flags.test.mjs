@@ -1,8 +1,8 @@
 /*
- * A flag is named where it is passed. `refresh(false, true, true)` cannot be read without
- * opening the function; `refresh({ inspectCurrentLayout: true })` can. So a call with
- * several arguments does not pass a bare `true` or `false`: the function takes an options
- * object, or there are two functions with two names.
+ * A flag is named where it is passed. `saveComposters(bins, change, true)` cannot be read
+ * without opening the function; `saveComposters(bins, change, { inBanner: true })` can. So a
+ * call with several arguments does not pass a bare `true` or `false`: the function takes an
+ * options object, or there are two functions with two names.
  *
  * Two calls stay as they are, because the function's own name says what is set:
  * a flag passed alone (`setOpen(true)`, `onPending(false)`), and the value of a setter

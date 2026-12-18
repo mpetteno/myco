@@ -286,8 +286,9 @@ without the person knowing.
   left it (`latestRecordQuery`, keyed by that record and its version). A
   save puts what it answered in the work's copy through a named update
   (`tasksSaved`, `taskChanged`, `taskRemoved`, `eventSaved`,
-  `eventRemoved`), which leaves the copy as old as its last read, and the
-  refresh after it reads the rest. A refresh (`useWorkspaceRefresh.ts`)
+  `eventRemoved`), which leaves the copy as old as its last read; the
+  refresh after it reads the rest, except after an unplan
+  (`taskRemoved`), which no refresh follows. A refresh (`useWorkspaceRefresh.ts`)
   reads the three again whatever their age, and its mode says what becomes
   of the inspected day: `keepDay`, `readDayAgain` (its record, its task or
   its day) or `todaysGarden`. Every refresh whose read of the work answers
