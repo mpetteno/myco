@@ -8,9 +8,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { change, click, currentForm, f, open, submit } from '../../support/ui/workspace.mjs';
+import { act, change, click, currentForm, f, open, submit } from '../../support/ui/workspace.mjs';
 
 const text = () => currentForm().querySelector('textarea');
+const noConnection = { message: 'TypeError: Failed to fetch', code: '' };
+
+// The same photo, as the browser hands it over each time it is chosen.
+const photo = () => new File(['photo'], 'tomato.png', { type: 'image/png', lastModified: 1000 });
+
+// Chooses `file` as the note's photo.
+async function pick(file) {
+  const input = currentForm().querySelector('input[type="file"]:not([capture])');
+  await act(async () => {
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
 
 // Opens a new note on the Notes page and writes `words` in it.
 async function writeNote(words) {
@@ -64,3 +77,54 @@ test('a note whose answer was lost and then edited stays the same note, sent as 
   assert.notEqual(second.requestId, first.requestId);
   assert.equal(second.note.body, 'Aphids on the broad beans');
 });
+
+test(
+  'a note with a photo whose answer was lost, written again in a new form with the same photo, is one note',
+  { todo: 'red: the photo is staged at a new path (Stage 6)' },
+  async () => {
+    await open();
+    await click('Notes');
+    await writeNote('Aphids on the beans');
+    await pick(photo());
+    f().losing('saveNote');
+    await submit();
+    await click('Back to notes');
+    await click('Discard and leave');
+    await writeNote('Aphids on the beans');
+    await pick(photo());
+    await submit();
+    const [first, second] = f().noteWrites;
+    assert.equal(second.note.imagePath, first.note.imagePath);
+    assert.equal(second.requestId, first.requestId);
+    assert.equal(currentForm(), null, 'the form closed as saved');
+    assert.equal(f().notes.length, 1);
+  },
+);
+
+test(
+  'a note that never reached the database, then edited and saved, leaves its first words to a new note',
+  { todo: "red: the first words keep the saved note's id (Stage 6)" },
+  async () => {
+    await open();
+    await click('Notes');
+    await writeNote('Aphids on the beans');
+    await pick(photo());
+    let uploads = 0;
+    f().photoUpload = () => {
+      uploads += 1;
+      if (uploads === 1) throw noConnection;
+    };
+    await submit();
+    assert.equal(f().notes?.length ?? 0, 0, 'nothing was written');
+    await change(text(), 'Aphids on the broad beans');
+    await submit();
+    assert.equal(f().notes.length, 1);
+    await writeNote('Aphids on the beans');
+    await pick(photo());
+    await submit();
+    assert.equal(currentForm(), null, 'the form closed as saved');
+    assert.equal(f().notes.length, 2);
+    const ids = f().noteWrites.map((write) => write.note.id);
+    assert.notEqual(ids.at(-1), ids[0]);
+  },
+);

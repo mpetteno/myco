@@ -136,6 +136,52 @@ test('the ids outlive the screen: a screen opened again sends the same ids for t
   assert.deepEqual(sent[1], sent[0]);
 });
 
+test(
+  'a save the server refused keeps no ids: the next run sends new ones',
+  { todo: 'red: a refused save keeps its ids (Stage 6)' },
+  async () => {
+    const sent = [];
+    const save = async (input, ids) => {
+      sent.push(ids);
+      // The database answered: the row changed meanwhile, and nothing was written.
+      if (sent.length === 1) throw { message: 'Draft changed', code: '40001' };
+      return 'saved';
+    };
+    const screen = await mount({ name: 'copy', save, requestIds: 2 });
+    assert.equal((await run(screen, 'a')).status, 'failed');
+    assert.equal((await run(screen, 'a')).status, 'saved');
+    assert.notEqual(sent[1][0], sent[0][0]);
+    assert.notEqual(sent[1][1], sent[0][1]);
+  },
+);
+
+test('an answer that does not say whether the save was written keeps the ids', async () => {
+  const sent = [];
+  const save = async (input, ids) => {
+    sent.push(ids);
+    // A gateway's error: the database may have written before the answer was lost.
+    if (sent.length === 1) throw { message: 'Bad gateway', status: 502 };
+    return 'saved';
+  };
+  const screen = await mount({ name: 'copy', save, requestIds: 1 });
+  assert.equal((await run(screen, 'a')).status, 'failed');
+  assert.equal((await run(screen, 'a')).status, 'saved');
+  assert.deepEqual(sent[1], sent[0]);
+});
+
+test(
+  'forget drops the ids kept for an input: its next run is a new request',
+  { todo: 'red: useSave cannot forget an input (Stage 6)' },
+  async () => {
+    const { sent, save } = flakySave();
+    const screen = await mount({ name: 'note', save, requestIds: 1 });
+    assert.equal((await run(screen, 'a')).status, 'failed');
+    await act(async () => screen.forget('a'));
+    assert.equal((await run(screen, 'a')).status, 'saved');
+    assert.notDeepEqual(sent[1], sent[0]);
+  },
+);
+
 test('two saves of different names keep their ids apart', async () => {
   const { sent, save } = flakySave(2);
   const first = await mount({ name: 'note', save, requestIds: 1 });
