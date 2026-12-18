@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { unmount } from '../../support/ui/dom.mjs';
 import {
   act,
   agenda,
@@ -28,7 +29,6 @@ import {
   plan,
   planRows,
   record,
-  root,
   selectedPage,
   stateSelector,
   submit,
@@ -415,7 +415,8 @@ test('the selector has no default draft when the signed-in user owns none', asyn
 test('a remembered draft does not open over a new draft once the drafts load', async () => {
   await open();
   await editDraft();
-  await act(async () => root.unmount());
+  // The person leaves the app: the next open reads everything again.
+  await unmount();
   let failures = 1;
   await open({
     draftListLoad: async () => {
@@ -434,7 +435,8 @@ test('a remembered draft does not open over a new draft once the drafts load', a
 test('a remembered draft that opens after a failed work load keeps the work error', async () => {
   await open();
   await editDraft();
-  await act(async () => root.unmount());
+  // The person leaves the app: the next open reads everything again.
+  await unmount();
   let release;
   const list = new Promise((resolve) => {
     release = resolve;

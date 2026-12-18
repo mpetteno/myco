@@ -6,7 +6,6 @@
 
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
-import type { WorkEvent } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { cancelActivity, completeActivity, reviseActivity } from '@/features/records/api/activityRepository';
@@ -25,12 +24,12 @@ export type RecordSubmits = {
 
 /** Saves the dialogs on tasks and records. */
 export function useRecordSubmits(ws: Workspace, { showResult, showDate }: InspectionMoves): RecordSubmits {
-  const { metadata, token, setTasks } = ws;
+  const { metadata, token, taskChanged } = ws;
 
   async function complete({ action, current, event, actual, requestKey }: SubmitInput) {
     if (!action.task) return;
     const completed = await completeActivity(action.task, event, token(requestKey), { actual });
-    setTasks((previous) => previous.map((item) => (item.id === completed.id ? completed : item)));
+    taskChanged(completed);
     if (isSeedbedOnlyActivity(completed.activityType)) {
       showResult({ kind: 'seedbed', date: completed.completedDate ?? event.date, task: completed }, action.surface);
     } else if (isWorkOnlyCompletion(completed)) {
@@ -68,7 +67,7 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
     if (!action.task) return;
     const send = action.kind === 'cancel' ? cancelActivity : reviseActivity;
     const value = await send(action.task, details, token(requestKey));
-    setTasks((previous) => previous.map((item) => (item.id === value.id ? value : item)));
+    taskChanged(value);
     showResult({ kind: 'planned', date: value.plannedDate, task: value }, action.surface);
   }
 
@@ -77,10 +76,9 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
     const deleted = action.record.id;
     await deleteRecord(current.id, deleted, action.record.eventVersion ?? 1, token(requestKey));
     if (action.surface === 'full') ws.setFullSelection(undefined);
-    // A refresh may have landed during the delete: start from the events shown now, not those of the submit.
-    const others = (values: readonly WorkEvent[]) => values.filter((value) => value.id !== deleted);
-    ws.setEvents(others);
-    if (action.surface !== 'full') showDate(action.date, others(ws.eventsNow()));
+    // A refresh may have landed during the delete: start from the events stored now, not those of the submit.
+    ws.eventRemoved(deleted);
+    if (action.surface !== 'full') showDate(action.date, ws.eventsNow());
   }
 
   return { complete, correct, revise, deleteRecord: submitDelete };

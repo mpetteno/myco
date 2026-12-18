@@ -16,6 +16,7 @@ import type { GardenCorrection, GardenInspection } from '@/features/actual-state
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
+import type { DataError } from '@/shared/errors/dataError';
 
 import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
@@ -69,37 +70,53 @@ export type WorkspaceNavigation = WorkspaceModel & {
 };
 
 export type WorkspaceActual = {
+  /** The garden as its settings were last saved. */
   metadata: SavedGarden;
-  setMetadata: Setter<SavedGarden>;
+  /** Keeps the garden's settings as their dialog saved them. */
+  settingsSaved: (value: SavedGarden) => void;
   /** The garden as last recorded. */
   actualGarden: SavedGarden;
-  setActualGarden: Setter<SavedGarden>;
   actualRecord: GardenEventSnapshot | undefined;
-  setActualRecord: Setter<GardenEventSnapshot | undefined>;
   actualReadError: boolean;
-  setActualReadError: Setter<boolean>;
-  actualAttempt: number;
-  setActualAttempt: Setter<number>;
+};
+
+/** The reads of the work the workspace asks for: when a garden opens, on Refresh and after its saves. */
+export type WorkspaceReads = {
+  /**
+   * Reads the work and the seedbed now, whatever their age; the first read of a garden joins the
+   * one the store has started. Gives the recorded events, or nothing when the work's read failed.
+   */
+  readWork: (first: boolean) => Promise<readonly WorkEvent[] | undefined>;
+  /**
+   * Reads the garden as the latest of `events` left it, again when it is the one already read;
+   * the first read of a garden joins the one the store has started. Gives its failure.
+   */
+  readLatestRecord: (events: readonly WorkEvent[], first: boolean) => Promise<DataError | undefined>;
 };
 
 export type WorkspaceWork = {
   today: string;
   tasks: readonly PlannedTask[];
-  setTasks: Setter<readonly PlannedTask[]>;
   events: readonly WorkEvent[];
-  setEvents: Setter<readonly WorkEvent[]>;
-  /** The events as last shown, for a save that finishes after a refresh changed them. */
+  /** The events as stored now, for a save that finishes after a refresh changed them. */
   eventsNow: () => readonly WorkEvent[];
   seedbedEvents: readonly SeedbedEvent[] | undefined;
-  setSeedbedEvents: Setter<readonly SeedbedEvent[] | undefined>;
   seedbedError: boolean;
-  setSeedbedError: Setter<boolean>;
   workLoaded: boolean;
-  setWorkLoaded: Setter<boolean>;
-  /** Whether the last work load failed; `workFailure` is its message, kept until a load succeeds. */
+  /** Whether the work failed to load; `workFailure` is its message, kept until a load succeeds. */
   workError: boolean;
   workFailure: string;
-  setWorkFailure: Setter<string>;
+  /** Keeps the tasks a save answered: each takes the place of the one with its id, or is added. */
+  tasksSaved: (tasks: readonly PlannedTask[]) => void;
+  /** Keeps a task a save changed, where it was. */
+  taskChanged: (task: PlannedTask) => void;
+  /** Drops a task a save removed. */
+  taskRemoved: (id: string) => void;
+  /** Keeps an event a save recorded: it takes the place of the one with its id, or is added. */
+  eventSaved: (event: WorkEvent) => void;
+  /** Drops an event a save deleted. */
+  eventRemoved: (id: string) => void;
+  reads: WorkspaceReads;
 };
 
 export type WorkspaceDraftList = {

@@ -41,14 +41,14 @@ export function useWorkspaceSaves(
   // The React Compiler cannot compile this: a condition inside `try`.
   'use no memo';
   const { t, locale } = useI18n();
-  const { metadata, inspection, run, token, forgetToken, isAlive, setTasks, setEvents } = ws;
+  const { metadata, inspection, run, token, forgetToken, isAlive, tasksSaved, eventSaved } = ws;
 
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (requestId, details) => {
     const inspected = ws.inspectionRequest();
     const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
     // The same checks as the other record saves: the workspace is still open, and on the same inspection.
     if (!isAlive()) return;
-    setTasks((previous) => [...previous.filter((item) => item.id !== completed.id), completed]);
+    tasksSaved([completed]);
     if (inspected === ws.inspectionRequest()) showResult({ kind: 'seedbed', date: details.date, task: completed });
     void refresh({ updateInspection: false });
   };
@@ -78,14 +78,7 @@ export function useWorkspaceSaves(
         const stillInspecting = inspected === ws.inspectionRequest();
         if (stillInspecting)
           ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: event.date, event } });
-        setEvents((previous) => [
-          ...previous.filter((item) => item.id !== event.id),
-          {
-            ...event,
-            deleted: false,
-            bedName: event.document.beds.find((bed) => bed.id === bedId)?.name,
-          },
-        ]);
+        eventSaved({ ...event, deleted: false, bedName: event.document.beds.find((bed) => bed.id === bedId)?.name });
         void refresh({ updateInspection: stillInspecting, inspectCurrentLayout: true });
       } catch (problem) {
         failure = problem;
@@ -115,7 +108,7 @@ export function useWorkspaceSaves(
           if (phoneInspection?.composterId && !composters.some((bin) => bin.id === phoneInspection.composterId))
             ws.send({ type: 'phoneInspectionClosed' });
         }
-        setEvents((previous) => [...previous.filter((item) => item.id !== event.id), { ...event, deleted: false }]);
+        eventSaved({ ...event, deleted: false });
         void refresh({ updateInspection: false });
         problem = null;
       } catch (error) {

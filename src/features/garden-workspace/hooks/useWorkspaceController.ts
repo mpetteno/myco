@@ -9,6 +9,7 @@ import type { GardenSettingsOptions } from '@/features/layout-editor/garden/type
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useToday } from '@/shared/hooks/useToday';
 import type { EditorContext } from '@/shared/navigation/address';
 
 import { useActionSubmit } from './useActionSubmit';
@@ -23,6 +24,7 @@ import { useEditorReturn } from './useEditorReturn';
 import { useInspectionMoves } from './useInspectionMoves';
 import type { InspectionMoves } from './useInspectionMoves';
 import { useRecordSubmits } from './useRecordSubmits';
+import { useWorkspaceData } from './useWorkspaceData';
 import { useWorkspaceModel } from './useWorkspaceModel';
 import { useWorkspaceMoves } from './useWorkspaceMoves';
 import type { WorkspaceMoves } from './useWorkspaceMoves';
@@ -33,7 +35,7 @@ import { useWorkspaceSaves } from './useWorkspaceSaves';
 import type { WorkspaceSaves } from './useWorkspaceSaves';
 import { useWorkspaceScreens } from './useWorkspaceScreens';
 import type { WorkspaceScreens } from './useWorkspaceScreens';
-import { useActualState, useWorkspaceNotes, useWorkspaceWork } from './useWorkspaceState';
+import { useWorkspaceNotes } from './useWorkspaceState';
 import { useWorkspaceSteps } from './useWorkspaceSteps';
 import type { WorkspacePage } from './workspacePageContext';
 
@@ -59,27 +61,27 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const phone = usePhoneLayout();
   const userId = useSignedInUser().id;
   const navigation = useWorkspaceModel(props.garden.id, phone);
-  const actual = useActualState(props.garden);
-  const work = useWorkspaceWork();
+  const today = useToday();
+  const data = useWorkspaceData(props.garden);
   const requests = useWorkspaceRequests(props.garden.id);
   const state: WorkspaceState = {
     props,
     userId,
     ...useWorkspaceNotes(),
     ...navigation,
-    ...actual,
-    ...work,
+    ...data,
+    today,
     ...useDraftList(navigation.initialView?.draftId),
     ...useDraftSelection(),
     ...useCorrection(),
     ...requests,
     ...useFullCalendar(props, {
       phone,
-      metadata: actual.metadata,
+      metadata: data.metadata,
       isAlive: requests.isAlive,
       send: navigation.send,
     }),
-    ...useWorkspaceHistory(actual.metadata.id, work.events, work.today),
+    ...useWorkspaceHistory(data.metadata.id, data.events, today),
   };
   const ws: Workspace = { ...state, ...useWorkspaceSteps(state) };
 
@@ -98,7 +100,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,
     onSaved: (value) => {
-      ws.setMetadata(value);
+      ws.settingsSaved(value);
       props.onSaved(value);
     },
     onDelete: async (value) => {

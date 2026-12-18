@@ -7,14 +7,11 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { readDate, readTask } from '@/features/garden-workspace/utils/workspaceReads';
-import { loadGardensWork } from '@/features/records/api/activityRepository';
 import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { dayKey } from '@/shared/units/days';
@@ -38,7 +35,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   // The React Compiler cannot compile this: it uses a function above its declaration.
   'use no memo';
   const { t } = useI18n();
-  const { props, metadata, events, workLoaded, workError, phone, actualAttempt, isAlive, fail } = ws;
+  const { props, metadata, phone, isAlive, fail } = ws;
   const refreshGeneration = useRef(0);
   const draftListGeneration = useRef(0);
 
@@ -87,66 +84,23 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     const inspectionRequest = ws.inspectionRequest();
     ws.setRefreshing(true);
     void refreshDraftList();
-    const [work, seedbed] = await Promise.allSettled([
-      loadGardensWork([metadata.id]),
-      loadRecordedSeedbed(metadata.id),
-    ]);
+    const events = await ws.reads.readWork(initial);
     if (!isAlive() || id !== refreshGeneration.current) return;
     ws.setRefreshing(false);
-    if (seedbed.status === 'fulfilled') ws.setSeedbedEvents(seedbed.value);
-    ws.setSeedbedError(seedbed.status === 'rejected');
-    ws.setWorkLoaded(true);
-    // The failure keeps its own message: a later action clears the shared error, not this one.
-    ws.setWorkFailure(work.status === 'rejected' ? errorText(work.reason, t) : '');
-    if (work.status === 'rejected') return;
-    ws.setTasks(work.value.tasks);
-    ws.setEvents(work.value.events);
+    if (!events) return;
     // Every refresh reads the recorded garden again, so a failed read is retried by any of them.
-    ws.setActualAttempt((value) => value + 1);
+    void ws.reads.readLatestRecord(events, initial).then((problem) => {
+      if (problem && isAlive() && !phone) fail(problem);
+    });
     if (!updateInspection || inspectionRequest !== ws.inspectionRequest()) return;
     const selected = ws.inspectionRef.current;
-    if (inspectCurrentLayout) await inspect(() => readDate(metadata.id, dayKey(), work.value.events));
-    else if (initial || selected.kind === 'empty') showDate(selected.date, work.value.events);
-    else if (
-      selected.kind === 'recorded' &&
-      work.value.events.some((value) => value.id === selected.event.id && !value.deleted)
-    ) {
+    if (inspectCurrentLayout) await inspect(() => readDate(metadata.id, dayKey(), events));
+    else if (initial || selected.kind === 'empty') showDate(selected.date, events);
+    else if (selected.kind === 'recorded' && events.some((value) => value.id === selected.event.id && !value.deleted)) {
       void inspect(async () => ({ ...selected, event: await loadRecord(metadata.id, selected.event.id) }));
     } else if (selected.kind === 'planned' || selected.kind === 'seedbed') void inspect(() => readTask(selected.task));
-    else showDate(selected.date, work.value.events);
+    else showDate(selected.date, events);
   }
-
-  const currentEvent = latestRecorded(events);
-  // Read once when a load of the recorded garden starts; only the values listed below start one,
-  // and every successful refresh bumps the attempt.
-  const actualContext = useEffectEvent(() => ({
-    eventId: currentEvent?.id,
-    ws,
-    fail,
-  }));
-  useEffect(() => {
-    if (!workLoaded || workError) return;
-    let cancelled = false;
-    const { eventId, ws: workspace, fail: report } = actualContext();
-    const actual = eventId ? loadRecord(metadata.id, eventId) : Promise.resolve(undefined);
-    void actual
-      .then((event) => {
-        if (cancelled) return;
-        const document = event?.document ?? { dimensions: metadata.dimensions, beds: [] };
-        const recorded = { ...metadata, ...document, name: metadata.name };
-        workspace.setActualGarden(recorded);
-        workspace.setActualRecord(event);
-        workspace.setActualReadError(false);
-      })
-      .catch((problem) => {
-        if (cancelled) return;
-        workspace.setActualReadError(true);
-        if (!phone) report(problem);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [currentEvent?.id, currentEvent?.eventVersion, metadata, workLoaded, workError, actualAttempt, phone]);
 
   function refreshPhone() {
     void refresh();

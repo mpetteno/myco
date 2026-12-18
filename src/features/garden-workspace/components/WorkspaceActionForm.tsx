@@ -23,12 +23,11 @@ export function WorkspaceActionForm({ screen }: Props) {
         onClose={() => screen.send({ type: 'dialogClosed' })}
         onDraftChanged={(value) => screen.adoptDraft(value, action.bedId ?? bedToOpen?.id)}
         onUnplanned={(id) => {
-          screen.setTasks((previous) => previous.filter((task) => task.id !== id));
+          screen.taskRemoved(id);
           if (action.surface === 'full') screen.setFullRevision((revision) => revision + 1);
         }}
         onSaved={(scheduled, close) => {
-          const ids = new Set(scheduled.map((value) => value.id));
-          screen.setTasks((previous) => [...previous.filter((value) => !ids.has(value.id)), ...scheduled]);
+          screen.tasksSaved(scheduled);
           if (action.surface === 'full') screen.setFullRevision((value) => value + 1);
           if (close) screen.send({ type: 'dialogClosed' });
           // Work recorded from the plan changes what Actual state shows, so its view is read again.

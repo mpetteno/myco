@@ -6,14 +6,17 @@
  * open, Back and Forward do not change it: an older entry that names another garden takes the
  * open garden's address, since leaving a garden needs the checks its list runs first. A garden deleted
  * or left is remembered here so that a slower response cannot bring it back, and of two list
- * reads only the later one started is kept.
+ * reads only the later one started is kept. A garden chosen again, from the list or by Reload
+ * after a conflict, drops what the store kept of it, so its workspace reads it afresh.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
+import { gardenKey } from '@/features/gardens/api/queries';
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import type { DataError } from '@/shared/errors/dataError';
@@ -59,6 +62,7 @@ export function useGardens(ownerId: string): GardenList {
   const error = failure ? errorText(failure, t) : '';
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
+  const client = useQueryClient();
   const { place, navigate } = useAddress();
   const latestPlace = useLatest(place);
   const deleted = useRef(new Set<string>());
@@ -133,7 +137,10 @@ export function useGardens(ownerId: string): GardenList {
     if (addressedGarden(place) !== garden.id) navigate(firstPage(garden.id), 'replace');
   }
   async function choose(id: string) {
-    open(await loadGarden(id));
+    const garden = await loadGarden(id);
+    // A garden opened again reads its data afresh: what was kept of it goes first.
+    client.removeQueries({ queryKey: gardenKey(id) });
+    open(garden);
     setEditorVersion((value) => value + 1);
   }
   async function create(document: GardenDocument, id: string) {
