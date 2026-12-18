@@ -13,12 +13,37 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { dayKey } from '@/shared/units/days';
 
 import type { InspectionMoves } from './useInspectionMoves';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'answered'
+  | 'drafts'
+  | 'fail'
+  | 'inspection'
+  | 'inspectionRef'
+  | 'isAlive'
+  | 'metadata'
+  | 'pendingAt'
+  | 'pendingEvents'
+  | 'phone'
+  | 'props'
+  | 'readDrafts'
+  | 'reads'
+  | 'reportUnopenedDraft'
+  | 'restoreDone'
+  | 'restoreDraftId'
+  | 'selectedDraft'
+  | 'send'
+  | 'showStoredWork'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft'>;
 
 /**
  * What a refresh does to the inspected day: `keepDay` leaves it as it is; `readDayAgain` reads
@@ -37,7 +62,7 @@ export type WorkspaceRefresh = {
 };
 
 /** Reads the workspace's data when the garden opens, and on request. */
-export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate, dayRead }: InspectionMoves): WorkspaceRefresh {
+export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: InspectionMoves): WorkspaceRefresh {
   const { props, metadata, phone, pendingEvents, pendingAt, inspection, isAlive, fail } = ws;
   const { reading } = dayRead;
   const { answered, restoreDraftId } = ws;

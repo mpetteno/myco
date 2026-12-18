@@ -282,6 +282,3 @@ export type WorkspaceSteps = {
   /** Opens a loaded draft in the editor, on `bedId` when the draft has that bed. */
   adoptDraft: (value: GardenDraft, bedId?: string) => void;
 };
-
-/** Everything the hooks of the workspace share. */
-export type Workspace = WorkspaceState & WorkspaceSteps;

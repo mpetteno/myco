@@ -11,12 +11,27 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace, WorkspaceChange } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { clearDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
 import { recordDraft } from '@/features/records/api/recordingRepository';
 
 import type { InspectionMoves } from './useInspectionMoves';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'draftListed'
+  | 'draftUnlisted'
+  | 'editor'
+  | 'metadata'
+  | 'openDraftGone'
+  | 'openDraftSaved'
+  | 'pickerBed'
+  | 'send'
+  | 'userId'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft'>;
 
 /** A dialog's answer, with the draft open when it was sent. */
 export type SubmitInput = {
@@ -40,7 +55,7 @@ export type DraftSubmits = {
 };
 
 /** Saves the dialogs on drafts. */
-export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves): DraftSubmits {
+export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): DraftSubmits {
   const { metadata } = ws;
 
   function copy({ current, details }: SubmitInput, opened: (draft: GardenDraft) => void): WorkspaceChange {

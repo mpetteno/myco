@@ -6,12 +6,30 @@
  */
 
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { DataError, dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut, useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'correctionOpened'
+  | 'correctionRef'
+  | 'correctionUnsaved'
+  | 'corrector'
+  | 'draftListed'
+  | 'editor'
+  | 'fail'
+  | 'metadata'
+  | 'openDraftGone'
+  | 'run'
+  | 'selectedDraft'
+  | 'send'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft' | 'guarded' | 'leave' | 'request'>;
 
 export type CorrectionFlow = {
   /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
@@ -22,7 +40,7 @@ export type CorrectionFlow = {
 };
 
 /** Corrects recorded layouts. */
-export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
+export function useCorrectionFlow(ws: Parts): CorrectionFlow {
   const { t } = useI18n();
   const { metadata, correctionRef, corrector, editor, request, run, guarded, correctionUnsaved } = ws;
   const { correctionOpened, send } = ws;

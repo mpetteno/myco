@@ -6,7 +6,7 @@
  */
 
 import type { PageScreen, ScreenValues } from '@/features/garden-workspace/types/workspaceScreens';
-import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceProps, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { pageScreen, screenShown, screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -43,7 +43,8 @@ import { useWorkspaceSteps } from './useWorkspaceSteps';
 import type { WorkspacePage } from './workspacePageContext';
 
 /** The parts of the garden workspace, put together. */
-export type WorkspaceParts = Workspace &
+export type WorkspaceParts = WorkspaceState &
+  WorkspaceSteps &
   InspectionMoves &
   WorkspaceRefresh &
   DraftChoice &
@@ -93,7 +94,8 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
     }),
     ...useWorkspaceHistory(data.events),
   };
-  const ws: Workspace = { ...state, ...useWorkspaceSteps(state) };
+  // One value of the state and the steps: each hook below reads the parts its type names.
+  const ws = { ...state, ...useWorkspaceSteps(state) };
 
   const inspectionMoves = useInspectionMoves(ws);
   const refresh = useWorkspaceRefresh(ws, inspectionMoves);

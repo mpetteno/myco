@@ -6,12 +6,28 @@
  */
 
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenWorkspacePage } from '@/shared/navigation/address';
 import { dayKey } from '@/shared/units/days';
 
 import type { DraftChoice } from './useDraftChoice';
 import type { InspectionMoves } from './useInspectionMoves';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'bedOpened'
+  | 'clearError'
+  | 'editor'
+  | 'gardenView'
+  | 'leaveFullCalendar'
+  | 'openFullCalendar'
+  | 'page'
+  | 'props'
+  | 'selectedDraft'
+  | 'send'
+> &
+  Pick<WorkspaceSteps, 'guarded' | 'leave'>;
 
 export type WorkspaceMoves = {
   /** Opens the list of drafts. With a bed, the chosen draft opens on that bed. */
@@ -29,7 +45,7 @@ export type WorkspaceMoves = {
 type Moves = { inspection: InspectionMoves; choice: DraftChoice };
 
 /** Moves between screens. */
-export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves): WorkspaceMoves {
+export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): WorkspaceMoves {
   const { props, editor, guarded, leave, send, bedOpened } = ws;
 
   function openDrafts(bedId?: string) {

@@ -13,7 +13,7 @@ import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
 import { saveActualComposters } from '@/features/composters/api/composterRepository';
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { saveDraft } from '@/features/records/api/draftRepository';
 import type { DraftChange } from '@/features/records/api/draftRepository';
@@ -26,6 +26,23 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { InspectionMoves } from './useInspectionMoves';
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'draftListed'
+  | 'eventSaved'
+  | 'fail'
+  | 'inspection'
+  | 'isAlive'
+  | 'metadata'
+  | 'openDraftSaved'
+  | 'phoneInspection'
+  | 'selectedDraft'
+  | 'send'
+  | 'sendChange'
+  | 'tasksSaved'
+>;
 
 export type WorkspaceSaves = {
   saveSeedbedAdjustment: SaveSeedbedAdjustment;
@@ -41,7 +58,7 @@ type DraftWrite = { readonly gardenId: string; readonly draft: DraftChange };
 
 /** Saves records and the open draft. */
 export function useWorkspaceSaves(
-  ws: Workspace,
+  ws: Parts,
   { showResult, dayRead }: InspectionMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {

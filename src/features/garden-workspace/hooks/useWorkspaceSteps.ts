@@ -12,8 +12,25 @@ import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
 import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'action'
+  | 'clearCorrection'
+  | 'clearError'
+  | 'correctionRef'
+  | 'correctionUnsaved'
+  | 'draftListed'
+  | 'draftOpened'
+  | 'editor'
+  | 'reportUnopenedDraft'
+  | 'restoreDone'
+  | 'run'
+  | 'send'
+>;
+
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
-export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
+export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
   const { editor, run, clearError } = ws;
 

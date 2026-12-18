@@ -11,7 +11,7 @@ import type { TimelineSubmission, TimelineSubmit } from '@/features/actual-state
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace, WorkspaceChange } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { dataError } from '@/shared/errors/dataError';
 import { dayKey } from '@/shared/units/days';
 
@@ -20,6 +20,13 @@ import type { DraftChoice } from './useDraftChoice';
 import type { DraftSubmits, SubmitInput } from './useDraftSubmits';
 import type { RecordSubmits } from './useRecordSubmits';
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  'action' | 'fullWorkChanged' | 'leaveFullCalendar' | 'metadata' | 'selectedDraft' | 'send' | 'sendChange'
+> &
+  Pick<WorkspaceSteps, 'leave'>;
 
 export type ActionSubmit = {
   submit: TimelineSubmit;
@@ -41,7 +48,7 @@ type Saves = {
 };
 
 /** Opens and saves the dialogs. */
-export function useActionSubmit(ws: Workspace, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
+export function useActionSubmit(ws: Parts, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
   const { action, metadata, send } = ws;
 
   async function submit({ details, event, actual }: TimelineSubmission) {

@@ -18,10 +18,43 @@ import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { addressOf, shown } from '@/features/garden-workspace/utils/workspaceModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'action'
+  | 'actualGarden'
+  | 'actualReadError'
+  | 'actualRecord'
+  | 'busy'
+  | 'chooserOpen'
+  | 'correction'
+  | 'discard'
+  | 'draft'
+  | 'draftError'
+  | 'error'
+  | 'events'
+  | 'fullOpen'
+  | 'gardenView'
+  | 'inspection'
+  | 'notes'
+  | 'page'
+  | 'phone'
+  | 'phoneInspection'
+  | 'props'
+  | 'restoreDraftId'
+  | 'seedbedError'
+  | 'seedbedEvents'
+  | 'tasks'
+  | 'today'
+  | 'workError'
+  | 'workFailure'
+  | 'workLoaded'
+>;
 
 export type WorkspaceScreens = WorkspaceShown & {
   /** What shows, as one value. */
@@ -43,7 +76,7 @@ export type WorkspaceScreens = WorkspaceShown & {
 };
 
 /** What each screen shows. */
-export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
+export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const { t } = useI18n();
   const display = useCatalogueText();
   const plannerHeading = useRef<HTMLHeadingElement>(null);

@@ -8,7 +8,7 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceAction, WorkspaceEvent } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { viewForInspection } from '@/features/garden-workspace/utils/workspaceModel';
 import { readDate } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadRecord } from '@/features/records/api/recordRepository';
@@ -17,6 +17,28 @@ import { parseDay } from '@/shared/units/days';
 
 import { useDayRead } from './useDayRead';
 import type { DayRead } from './useDayRead';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'action'
+  | 'activityReturn'
+  | 'actualGarden'
+  | 'actualRecord'
+  | 'clearError'
+  | 'events'
+  | 'fail'
+  | 'fullSelectionShows'
+  | 'gardenView'
+  | 'inspection'
+  | 'inspectionCalendar'
+  | 'isAlive'
+  | 'metadata'
+  | 'page'
+  | 'send'
+  | 'today'
+> &
+  Pick<WorkspaceSteps, 'request'>;
 
 export type InspectionMoves = {
   /** The read of the day shown: whether it runs, and whether another started since a mark. */
@@ -45,7 +67,7 @@ export type InspectionMoves = {
 };
 
 /** Moves within Actual state. */
-export function useInspectionMoves(ws: Workspace): InspectionMoves {
+export function useInspectionMoves(ws: Parts): InspectionMoves {
   const { metadata, events, inspection, gardenView, activityReturn, action, request, send } = ws;
   const { clearError } = ws;
   const { run, replace, ...dayRead } = useDayRead(metadata.id, ws.isAlive);

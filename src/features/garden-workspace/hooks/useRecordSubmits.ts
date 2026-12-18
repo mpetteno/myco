@@ -7,13 +7,27 @@
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import type { Workspace, WorkspaceChange } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceChange, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { cancelActivity, completeActivity, reviseActivity } from '@/features/records/api/activityRepository';
 import { deleteRecord, saveRecord } from '@/features/records/api/recordCorrectionRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 
 import type { DialogChange, SubmitInput } from './useDraftSubmits';
 import type { InspectionMoves } from './useInspectionMoves';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'clearCorrection'
+  | 'correctionRef'
+  | 'eventRemoved'
+  | 'eventSaved'
+  | 'eventsNow'
+  | 'fail'
+  | 'fullSelectionClosed'
+  | 'metadata'
+  | 'taskChanged'
+>;
 
 export type RecordSubmits = {
   complete: DialogChange;
@@ -23,7 +37,7 @@ export type RecordSubmits = {
 };
 
 /** Saves the dialogs on tasks and records. */
-export function useRecordSubmits(ws: Workspace, { showResult, showDate }: InspectionMoves): RecordSubmits {
+export function useRecordSubmits(ws: Parts, { showResult, showDate }: InspectionMoves): RecordSubmits {
   const { metadata, taskChanged } = ws;
 
   function complete({ action, current, event, actual }: SubmitInput): WorkspaceChange {

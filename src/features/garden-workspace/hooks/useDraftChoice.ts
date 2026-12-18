@@ -11,7 +11,7 @@ import type { TimelineAction } from '@/features/actual-state/types/timelineActio
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
@@ -19,6 +19,24 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { dayKey } from '@/shared/units/days';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'bedOpened'
+  | 'draftListed'
+  | 'drafts'
+  | 'editor'
+  | 'events'
+  | 'metadata'
+  | 'openDraftGone'
+  | 'phoneBedEdit'
+  | 'pickerBed'
+  | 'requestedPlan'
+  | 'selectedDraft'
+  | 'send'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft' | 'guarded'>;
 
 /** Where a dialog on the open draft starts: its day (today by default), bed, title and focus. */
 export type DraftStart = {
@@ -45,7 +63,7 @@ export type DraftChoice = {
 };
 
 /** Chooses and starts drafts. */
-export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): DraftChoice {
+export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();
