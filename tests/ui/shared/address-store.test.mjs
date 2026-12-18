@@ -153,6 +153,27 @@ test("a check that lets the move happen holds nothing, and the store's own Back 
   assert.equal(asked, 1);
 });
 
+test(
+  'the leave check is told where a Back or Forward goes',
+  { todo: 'red: the leave check is not told where the move goes (Stage 6)' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    store.navigate(catalogue);
+    const asked = [];
+    t.after(
+      store.guardLeave((go, to) => {
+        asked.push(to);
+        return true;
+      }),
+    );
+    await moved(() => window.history.back());
+    await moved(() => window.history.forward());
+    assert.deepEqual(asked, [garden, catalogue]);
+  },
+);
+
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
   t.after(stop);
