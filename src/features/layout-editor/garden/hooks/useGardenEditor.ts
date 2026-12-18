@@ -127,10 +127,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   useEffect(() => {
     onSaveError?.(persistence.status.state === 'error' ? errorText(persistence.status.error, t) : null);
   }, [persistence.status, onSaveError, t]);
-  const loadHistoryLayouts = session.draftHistory?.loadLayouts;
-  useEffect(() => {
-    if (view.historyOpen) loadHistoryLayouts?.();
-  }, [view.historyOpen, loadHistoryLayouts]);
   useImperativeHandle(session.bridge, () => ({
     beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
     getCurrent: persistence.getCurrent,

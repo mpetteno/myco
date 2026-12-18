@@ -18,7 +18,7 @@ import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import type { BedAreas } from '@/features/drafts/types/historyPanel';
+import type { BedAreas, LayoutsRead } from '@/features/drafts/types/historyPanel';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 
 export type DraftHistoryScope =
@@ -44,9 +44,9 @@ export type GroundSummary = {
   mulch: readonly (MulchArea & { bedId: string })[];
 };
 
-/** The recorded ground of `gardenId`, read from the garden's shared records while `enabled`. */
-export function useDraftHistory(gardenId: string, enabled: boolean, today: string): DraftHistory {
-  const records = useGardenRecords(enabled ? gardenId : undefined);
+/** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
+export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
+  const records = useGardenRecords(shown ? gardenId : undefined, markedAt);
   const snapshots = records.events;
   const ground = useMemo(() => {
     if (!snapshots) return undefined;

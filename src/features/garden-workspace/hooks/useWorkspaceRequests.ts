@@ -10,7 +10,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { useDraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type {
   FullSelection,
   WorkspaceChange,
@@ -150,15 +149,12 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   };
 }
 
-/** The recorded layouts the draft editor compares with, read once it asks, and the editor's save error. */
-export function useWorkspaceHistory(gardenId: string, events: readonly WorkEvent[], today: string): WorkspaceHistory {
-  const [historyRequested, setHistoryRequested] = useState(false);
+/** The events' revision the upcoming work reads its review at, and the editor's save error. */
+export function useWorkspaceHistory(events: readonly WorkEvent[]): WorkspaceHistory {
   const [draftError, setDraftError] = useState<string | null>(null);
-  const requestHistory = useCallback(() => setHistoryRequested(true), []);
-  // The upcoming work reads its review itself, again when the events change (until it moves
-  // onto a query); the records are marked when the events change.
+  // The upcoming work reads its review itself, again when the events change (until it moves onto
+  // a query); the History panel reads the records, which the workspace marks (useWorkspaceData.ts).
   const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
-  const draftHistory = useDraftHistory(gardenId, historyRequested, today);
   const onSaveError = useCallback((value: string | null) => setDraftError(value), []);
-  return { draftHistory, requestHistory, historyRevision, draftError, onSaveError };
+  return { historyRevision, draftError, onSaveError };
 }

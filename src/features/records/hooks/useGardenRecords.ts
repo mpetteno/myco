@@ -1,9 +1,10 @@
 /*
  * Every record of a garden, read through the shared query: read again when the window gets its
- * focus back and the records are older than a minute, on retry, and when a save marked them
- * (the garden workspace's saves and refreshes do). A hidden screen reads nothing and catches up
- * when it is shown. A read that is made again, or fails, keeps the last records on screen.
- * See docs/architecture.md, "Loaded data".
+ * focus back and the records are older than a minute, on retry, and when they were marked out of
+ * date (the garden workspace marks them when the events it shows change). A hidden screen reads
+ * nothing and catches up when it is shown. A read that is made again, or fails, keeps the last
+ * records on screen; a failure shows when there is nothing to show, or when the records shown
+ * were marked out of date since they were read. See docs/architecture.md, "Loaded data".
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -18,22 +19,25 @@ export type GardenRecordsState = {
   events: readonly GardenEventSnapshot[] | undefined;
   /** No answer has come yet. */
   loading: boolean;
-  /** The read failed and there is nothing to show. */
+  /** The read failed, and there is nothing to show or what shows is known to be out of date. */
   error: boolean;
   retry: () => void;
 };
 
-/** The records of `gardenId`; nothing is read while it is undefined. */
-export function useGardenRecords(gardenId: string | undefined): GardenRecordsState {
+/**
+ * The records of `gardenId`; nothing is read while it is undefined. `markedAt` is when they were
+ * last marked out of date, for a reader that says so when the read after it fails.
+ */
+export function useGardenRecords(gardenId: string | undefined, markedAt = 0): GardenRecordsState {
   const shown = useContext(ScreenShownScope);
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, dataUpdatedAt, isPending, isError, refetch } = useQuery({
     ...recordsQuery(gardenId ?? ''),
     enabled: gardenId !== undefined && shown,
   });
   return {
     events: data,
     loading: gardenId !== undefined && isPending,
-    error: isError && data === undefined,
+    error: isError && (data === undefined || dataUpdatedAt <= markedAt),
     retry: () => void refetch(),
   };
 }

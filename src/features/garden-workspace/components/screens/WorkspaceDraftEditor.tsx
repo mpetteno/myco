@@ -1,5 +1,6 @@
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
+import type { LayoutsRead } from '@/features/drafts/types/historyPanel';
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
@@ -10,17 +11,22 @@ type Props = { screen: WorkspaceScreen; draft: GardenDraft };
 /** The open draft in the layout editor, with its history and the advice on its plan. */
 export function WorkspaceDraftEditor({ screen, draft }: Props) {
   const { props, metadata, today, workLoaded, seedbedEvents, tasks } = screen;
+  // The panel reads the recorded layouts while the editor it is drawn in shows.
+  const layouts: LayoutsRead = {
+    gardenId: metadata.id,
+    shown: screen.draftVisible && !screen.chooserOpen && !screen.correction,
+    markedAt: screen.recordsMarkedAt,
+  };
   const session: GardenSession = {
     renderHeader: renderWorkspaceHeader,
     settings: screen.settings,
     bridge: screen.editor,
     draftHistory: {
-      loadLayouts: screen.requestHistory,
       render: (scope, onClose, onSelectArea) => (
         <DraftHistoryPanel
           onSelectArea={onSelectArea}
           scope={scope}
-          layouts={screen.draftHistory}
+          layouts={layouts}
           today={today}
           onClose={onClose}
           work={{ items: workLoaded ? screen.entries : undefined, error: screen.workError }}

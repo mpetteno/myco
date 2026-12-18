@@ -10,7 +10,7 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useState } from 'react';
+import { use, useRef, useState } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -36,7 +36,13 @@ const NO_EVENTS: readonly WorkEvent[] = [];
 // The read of a record also names the record it read.
 type RecordFailure = Failure & { readonly recordId: string; readonly version: number };
 
-type Asked = { readonly work?: Failure; readonly seedbed?: Failure; readonly record?: RecordFailure };
+type Asked = {
+  readonly work?: Failure;
+  readonly seedbed?: Failure;
+  readonly record?: RecordFailure;
+  /** When the records were last marked out of date. */
+  readonly recordsMarkedAt?: number;
+};
 
 /** The workspace's data for `garden`, and the reads it asks for. */
 export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
@@ -75,19 +81,26 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     client.setQueryData<GardenWork>(workKey(gardenId), (current) => current && change(current), { updatedAt });
   }
 
-  // The records are the layouts the events left: a change of the events marks them out of
-  // date, and those on screen are read again.
-  function markRecords() {
+  // The records are the layouts the events left: when the events the workspace shows change, by a
+  // save or by any read, the records are marked out of date, and those on screen are read again.
+  // The ref holds the events they were last marked for; the first events shown mark nothing.
+  const recordsFollow = useRef<string>(undefined);
+  function followEvents() {
+    const shown = eventsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.events);
+    const before = recordsFollow.current;
+    recordsFollow.current = shown;
+    if (before === undefined || before === shown) return;
     void client.invalidateQueries({ queryKey: recordsKey(gardenId) });
+    setAsked((current) => ({ ...current, recordsMarkedAt: Date.now() }));
   }
 
   function showStoredWork() {
     const state = client.getQueryState<GardenWork>(workKey(gardenId));
     setOnScreen({ data: state?.data, at: state?.dataUpdatedAt ?? 0 });
+    followEvents();
   }
 
   async function readWork(first: boolean): Promise<readonly WorkEvent[] | undefined> {
-    const before = eventsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.events);
     const readingWork = readNow(client, { queryKey: workKey(gardenId), exact: true }, first).then(() =>
       client.fetchQuery(workQuery(gardenId)),
     );
@@ -96,7 +109,6 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     );
     const [workRead, seedbedRead] = await Promise.all([settled(readingWork), settled(readingSeedbed)]);
     setAsked((current) => ({ ...current, work: workRead.failure, seedbed: seedbedRead.failure }));
-    if (!first && workRead.value && eventsShape(workRead.value.events) !== before) markRecords();
     return workRead.value?.events;
   }
 
@@ -162,12 +174,13 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
         ...current,
         events: [...current.events.filter((item) => item.id !== event.id), event],
       }));
-      markRecords();
+      followEvents();
     },
     eventRemoved: (id) => {
       changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) }));
-      markRecords();
+      followEvents();
     },
+    recordsMarkedAt: asked.recordsMarkedAt ?? 0,
     pendingEvents: work.data !== onScreen.data ? work.data?.events : undefined,
     pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,
     showStoredWork,

@@ -13,7 +13,6 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { DataError } from '@/shared/errors/dataError';
@@ -119,6 +118,11 @@ export type WorkspaceWork = {
   eventSaved: (event: WorkEvent) => void;
   /** Drops an event a save deleted. */
   eventRemoved: (id: string) => void;
+  /**
+   * When the garden's records were last marked out of date, 0 before that: the events shown
+   * changed, by a save or a read, and a record panel that read them earlier says when a read fails.
+   */
+  recordsMarkedAt: number;
   /**
    * The events of work the store read on its own, which the screen does not show yet: they show
    * once the inspected day has followed them (useWorkspaceRefresh.ts).
@@ -241,8 +245,6 @@ export type WorkspaceFull = {
 };
 
 export type WorkspaceHistory = {
-  draftHistory: DraftHistory;
-  requestHistory: () => void;
   historyRevision: string;
   draftError: string | null;
   onSaveError: (value: string | null) => void;

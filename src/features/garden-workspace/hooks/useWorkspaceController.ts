@@ -81,7 +81,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
       isAlive: requests.isAlive,
       send: navigation.send,
     }),
-    ...useWorkspaceHistory(data.metadata.id, data.events, today),
+    ...useWorkspaceHistory(data.events),
   };
   const ws: Workspace = { ...state, ...useWorkspaceSteps(state) };
 
