@@ -15,10 +15,7 @@ import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/garden
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
-import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
-import { errorText, toDataError } from '@/shared/errors/dataError';
-import type { Translator } from '@/shared/i18n/i18n';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { loadDraft } from '@/features/records/api/draftRepository';
 import { dayKey } from '@/shared/units/days';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -41,27 +38,36 @@ export type WorkspaceRefresh = {
 
 /** Reads the workspace's data when the garden opens, and on request. */
 export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
-  const { t } = useI18n();
   const { props, metadata, phone, pendingEvents, pendingAt, reading, inspection, isAlive, fail } = ws;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
   const refreshGeneration = useRef(0);
-  const draftListGeneration = useRef(0);
   const followGeneration = useRef(0);
   // The reads of the work a refresh is waiting for: each shows the work it brings itself.
   const asked = useRef(0);
 
-  function refreshDraftList() {
-    const id = ++draftListGeneration.current;
-    ws.setDraftListError('');
-    return readDraftList(ws, metadata.id, () => isAlive() && id === draftListGeneration.current, t);
+  // Reads the list again; while a draft is still to open again, the read that answers opens it,
+  // unless the person opened one meanwhile, or the list says why not.
+  async function readDraftList(first: boolean) {
+    const summaries = await ws.readDrafts(first);
+    if (!isAlive() || ws.restoreDraftId === undefined) return;
+    if (summaries) {
+      const restored = ws.selectedDraft()
+        ? undefined
+        : await rememberedDraft(summaries, { draftId: ws.restoreDraftId, gardenId: metadata.id });
+      if (!isAlive()) return;
+      if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
+      else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
+    }
+    // Only the first answer restores: a later one must not open it over the person's choice.
+    ws.restoreDone();
   }
 
   // The first load shows the day the workspace starts on; a refresh does what its mode says.
   async function read(mode: RefreshMode | 'first') {
     const id = ++refreshGeneration.current;
     const inspectionRequest = ws.inspectionRequest();
-    void refreshDraftList();
+    void readDraftList(mode === 'first');
     asked.current++;
     const events = await ws.reads.readWork(mode === 'first');
     asked.current--;
@@ -120,39 +126,17 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   useEffect(() => {
     firstLoad();
     // The counters are refs that live as long as the workspace: bumping them drops late answers.
-    const counters = [refreshGeneration, draftListGeneration, followGeneration];
+    const counters = [refreshGeneration, followGeneration];
     return () => {
       for (const counter of counters) counter.current++;
     };
   }, [props.garden.id]);
 
-  return { refresh, refreshing, refreshDraftList, refreshPhone: () => void refresh() };
+  return { refresh, refreshing, refreshDraftList: () => readDraftList(false), refreshPhone: () => void refresh() };
 }
 
 // Reads the drafts of `gardenId` and shows them, while `current` says the answer is still
 // wanted: the draft the tab remembered opens, unless a draft was opened meanwhile.
-async function readDraftList(ws: Workspace, gardenId: string, current: () => boolean, t: Translator) {
-  try {
-    const summaries = await listDrafts(gardenId);
-    if (!current()) return;
-    // A draft opened meanwhile wins over the one the tab remembered.
-    const draftId = ws.selectedDraft() ? undefined : ws.restoreDraftId;
-    const restored = await rememberedDraft(summaries, { draftId, gardenId });
-    if (!current()) return;
-    ws.setDrafts(summaries);
-    // A draft the person opened meanwhile stays. Else the asked one opens, or the list says why not.
-    if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
-    else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
-    ws.setRestoreDraftId(undefined);
-    ws.setLoaded(true);
-  } catch (problem) {
-    if (!current()) return;
-    ws.setDraftListError(errorText(toDataError(problem), t));
-    // Only the first read restores: a later one must not open it over the person's choice.
-    ws.setRestoreDraftId(undefined);
-  }
-}
-
 // The draft the address named, or the tab remembered, when it is still open and in this
 // garden; else why it cannot be opened: it is closed, or it is gone. Nothing when no draft
 // was asked for, or when reading it failed: the list of drafts shows either way.

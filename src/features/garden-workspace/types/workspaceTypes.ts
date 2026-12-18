@@ -133,14 +133,20 @@ export type WorkspaceWork = {
 
 export type WorkspaceDraftList = {
   drafts: readonly GardenDraftSummary[];
-  setDrafts: Setter<readonly GardenDraftSummary[]>;
+  /** The list has answered, and the draft to open again has opened or said why not. */
   loaded: boolean;
-  setLoaded: Setter<boolean>;
+  /** Why the list could not be read, worded; empty when nothing is to be said. */
   draftListError: string;
-  setDraftListError: Setter<string>;
   /** The draft that was open when the workspace was last left, opened again once the list loads. */
   restoreDraftId: string | undefined;
-  setRestoreDraftId: Setter<string | undefined>;
+  /** No draft opens again by itself from now on: one has opened, or the list's first answer came. */
+  restoreDone: () => void;
+  /** Puts a draft the app saved or read in the list, keeping what only the list knows of its creator. */
+  draftListed: (draft: GardenDraftSummary) => void;
+  /** Takes a removed draft out of the list. */
+  draftUnlisted: (id: string) => void;
+  /** Reads the list again, as the workspace asks; the garden's first read joins one the store has started. */
+  readDrafts: (first: boolean) => Promise<readonly GardenDraftSummary[] | undefined>;
   /** Why the draft to open again did not open: it is closed, or it is gone. Until a draft opens. */
   unopenedDraft: 'closed' | 'gone' | undefined;
   /** The draft to open again did not open, for the reason given; with none, a draft has opened. */

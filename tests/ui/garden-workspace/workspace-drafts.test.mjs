@@ -46,34 +46,26 @@ test('a focus right after the garden opens reads the drafts nothing again', asyn
   assert.equal(f().draftListReads, before);
 });
 
-test(
-  'a draft renamed in another tab shows renamed in the list after a focus, once the list is a minute old',
-  { todo: 'red: the draft list is not read on focus (Stage 6)' },
-  async (t) => {
-    await openDrafts(t);
-    const before = f().draftListReads;
-    f().drafts[1].title = 'Late autumn';
-    laterThanFresh(t);
-    await focusWindow();
-    assert.equal(f().draftListReads, before + 1);
-    assert.ok(
-      listed().some((text) => text.includes('Late autumn')),
-      listed().join(', '),
-    );
-  },
-);
+test('a draft renamed in another tab shows renamed in the list after a focus, once the list is a minute old', async (t) => {
+  await openDrafts(t);
+  const before = f().draftListReads;
+  f().drafts[1].title = 'Late autumn';
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(f().draftListReads, before + 1);
+  assert.ok(
+    listed().some((text) => text.includes('Late autumn')),
+    listed().join(', '),
+  );
+});
 
-test(
-  'a failed read of the drafts says why in the language the person switches to',
-  { todo: 'red: the list keeps its failure as English text (Stage 6)' },
-  async (t) => {
-    await openDrafts(t, {
-      draftListLoad: async () => {
-        throw Error('Could not load drafts');
-      },
-    });
-    assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
-    await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
-    assert.match(chooser().querySelector('[role="alert"]').textContent, /Connessione non riuscita/);
-  },
-);
+test('a failed read of the drafts says why in the language the person switches to', async (t) => {
+  await openDrafts(t, {
+    draftListLoad: async () => {
+      throw Error('Could not load drafts');
+    },
+  });
+  assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  assert.match(chooser().querySelector('[role="alert"]').textContent, /Connessione non riuscita/);
+});

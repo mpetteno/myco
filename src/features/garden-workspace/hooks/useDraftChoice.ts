@@ -4,7 +4,7 @@
  * plan asked for before a draft was chosen opens once one is.
  */
 
-import { documentOf, latestRecorded, withListedCreator } from '@/domain/activities/gardenTimeline';
+import { documentOf, latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
@@ -50,7 +50,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   'use no memo';
   const { t } = useI18n();
   const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, send } = ws;
-  const { setBedToOpen, setDrafts } = ws;
+  const { setBedToOpen } = ws;
 
   // The plan asked for before a draft was chosen, opened in `value`.
   function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
@@ -93,7 +93,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
     guarded(async () => {
       const value = await loadDraft(id);
       if (value.closedAt) {
-        setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
+        ws.draftListed(value);
         throw dataError('workspace.draftReopenRequired');
       }
       if (
@@ -117,9 +117,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
         ws.setDraft(undefined);
         setBedToOpen(undefined);
       }
-      setDrafts((previous) =>
-        previous.map((item) => (item.id === updated.id ? withListedCreator(updated, item) : item)),
-      );
+      ws.draftListed(updated);
       void refresh('keepDay');
     });
   }

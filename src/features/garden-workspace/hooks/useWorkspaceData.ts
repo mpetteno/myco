@@ -9,8 +9,7 @@
  * rest; no refresh follows an unplan. See docs/architecture.md, "Loaded data".
  */
 
-import { isCancelledError, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InvalidateQueryFilters } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useState } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
@@ -19,11 +18,12 @@ import type { WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
+import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
+import type { Failure } from '@/features/garden-workspace/utils/askedReads';
 import { latestRecordKey, latestRecordQuery, workKey, workQuery } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
 import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
-import type { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
@@ -32,9 +32,6 @@ export type WorkspaceData = WorkspaceActual & Omit<WorkspaceWork, 'today'>;
 
 const NO_TASKS: readonly PlannedTask[] = [];
 const NO_EVENTS: readonly WorkEvent[] = [];
-
-// How a read the workspace asked for failed, and when: a read that answers later hides it.
-type Failure = { readonly error: DataError; readonly at: number };
 
 // The read of a record also names the record it read.
 type RecordFailure = Failure & { readonly recordId: string; readonly version: number };
@@ -83,18 +80,11 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     setOnScreen({ data: state?.data, at: state?.dataUpdatedAt ?? 0 });
   }
 
-  // Marks a copy out of date, which the store reads again where a screen shows it. The first read
-  // of a garden joins a read the store has started; a later one replaces it, and a read that
-  // replaces this one answers for it.
-  function readNow(copy: InvalidateQueryFilters, first: boolean): Promise<void> {
-    return client.invalidateQueries(copy, { throwOnError: true, cancelRefetch: !first }).catch(unlessReplaced);
-  }
-
   async function readWork(first: boolean): Promise<readonly WorkEvent[] | undefined> {
-    const readingWork = readNow({ queryKey: workKey(gardenId), exact: true }, first).then(() =>
+    const readingWork = readNow(client, { queryKey: workKey(gardenId), exact: true }, first).then(() =>
       client.fetchQuery(workQuery(gardenId)),
     );
-    const readingSeedbed = readNow({ queryKey: seedbedKey(gardenId), exact: true }, first).then(() =>
+    const readingSeedbed = readNow(client, { queryKey: seedbedKey(gardenId), exact: true }, first).then(() =>
       client.fetchQuery(seedbedQuery(gardenId)),
     );
     const [workRead, seedbedRead] = await Promise.all([settled(readingWork), settled(readingSeedbed)]);
@@ -109,7 +99,11 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
       return undefined;
     }
     const version = event.eventVersion ?? 1;
-    const problem = await readNow({ queryKey: latestRecordKey(gardenId, event.id, version), exact: true }, first)
+    const problem = await readNow(
+      client,
+      { queryKey: latestRecordKey(gardenId, event.id, version), exact: true },
+      first,
+    )
       .then(() => client.fetchQuery(latestRecordQuery(gardenId, event.id, version)))
       .then(
         () => undefined,
@@ -169,31 +163,8 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
   };
 }
 
-// A read replaced by a newer one is no failure: the newer one's answer counts.
-function unlessReplaced(problem: unknown): void {
-  if (!isCancelledError(problem)) throw problem;
-}
-
 // The asked read's failure, when it read the latest record.
 function askedOf(failure: RecordFailure | undefined, latest: WorkEvent | null): Failure | undefined {
   if (!failure || !latest) return undefined;
   return failure.recordId === latest.id && failure.version === (latest.eventVersion ?? 1) ? failure : undefined;
-}
-
-// What an asked read answered, or how it failed and when.
-function settled<T>(read: Promise<T>): Promise<{ value?: T; failure?: Failure }> {
-  return read.then(
-    (value) => ({ value }),
-    (problem: unknown) => ({ failure: { error: toDataError(problem), at: Date.now() } }),
-  );
-}
-
-// The failure a screen shows: the last read's, when there is nothing to show; else the asked
-// read's, until a read answers after it.
-function shownFailure(
-  read: { isError: boolean; data: unknown; error: unknown; dataUpdatedAt: number },
-  asked: Failure | undefined,
-): DataError | undefined {
-  if (read.isError && read.data === undefined) return toDataError(read.error);
-  return asked && read.dataUpdatedAt <= asked.at ? asked.error : undefined;
 }

@@ -59,6 +59,7 @@ const recordKeys = [
   'tasks',
   'timelineLoad',
   'workReads',
+  'draftListReads',
   'planSave',
   'planWrites',
   'scheduleRequests',

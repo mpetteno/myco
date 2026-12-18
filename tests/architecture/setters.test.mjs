@@ -136,7 +136,7 @@ const rawSetterFiles = {
   'src/features/calendar/hooks/useWorkLoad.ts': 1,
   'src/features/catalogue/plants/hooks/useCropLoad.ts': 1,
   'src/features/catalogue/plants/utils/draftEdits.ts': 1,
-  'src/features/garden-workspace/types/workspaceTypes.ts': 13,
+  'src/features/garden-workspace/types/workspaceTypes.ts': 9,
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
   'src/features/layout-editor/bed/hooks/useBedLeave.ts': 2,
@@ -166,7 +166,6 @@ const hooksWithSetters = [
   'src/features/catalogue/reference/hooks/useCalendarFilters.ts useCalendarFilters: setMonth, setAnnual, setSearch, setActivity, setGardenOnly',
   'src/features/catalogue/reference/hooks/useReferenceListState.ts useReferenceListState: setSearch, setMessage',
   'src/features/drafts/hooks/useDraftPickerView.ts useDraftPickerView: setChoice',
-  'src/features/garden-workspace/hooks/useDraftState.ts useDraftList: setDrafts, setLoaded, setDraftListError, setRestoreDraftId',
   'src/features/garden-workspace/hooks/useDraftState.ts useDraftSelection: setDraft, setBedToOpen, setEditorRevision',
   'src/features/garden-workspace/hooks/useDraftState.ts useCorrection: setCorrection',
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
@@ -320,17 +319,3 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
-
-test(
-  "the draft list is the store's, with named updates in place of its setters",
-  { todo: 'red: the draft list hands out its setters (Stage 6)' },
-  () => {
-    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
-    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 9 });
-    const list = 'src/features/garden-workspace/hooks/useDraftState.ts useDraftList: ';
-    assert.deepEqual(
-      settersHandedOut(),
-      hooksWithSetters.filter((entry) => !entry.startsWith(list)),
-    );
-  },
-);

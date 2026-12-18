@@ -5,7 +5,6 @@
  * the garden's calendar gives the correction up as the menu's Calendar does.
  */
 
-import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
@@ -107,9 +106,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
         ws.setDraft(undefined);
         ws.setBedToOpen(undefined);
         send({ type: 'draftClosedElsewhere' });
-        ws.setDrafts((previous) =>
-          previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)),
-        );
+        ws.draftListed(value);
         ws.fail(dataError('workspace.draftReopenRequired'));
       });
   }

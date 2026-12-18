@@ -6,7 +6,6 @@
  */
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
@@ -16,7 +15,7 @@ import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationC
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
 export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
-  const { editor, run, clearError, setDraft, setBedToOpen, setEditorRevision, setDrafts } = ws;
+  const { editor, run, clearError, setDraft, setBedToOpen, setEditorRevision } = ws;
 
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
@@ -83,19 +82,13 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
   function adoptDraft(value: GardenDraft, bedId?: string) {
     clearError();
     // Any draft opened replaces the one the tab remembered.
-    ws.setRestoreDraftId(undefined);
+    ws.restoreDone();
     ws.reportUnopenedDraft();
     ws.setSelectedDraft(value);
     setDraft(value);
     setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);
     setEditorRevision((previous) => previous + 1);
-    setDrafts((previous) => [
-      ...previous.filter((item) => item.id !== value.id),
-      withListedCreator(
-        value,
-        previous.find((item) => item.id === value.id),
-      ),
-    ]);
+    ws.draftListed(value);
   }
 
   return { request, guarded, leave, flushDraft, adoptDraft };

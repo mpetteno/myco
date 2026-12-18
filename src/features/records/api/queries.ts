@@ -2,16 +2,17 @@
  * The keys and queries of a garden's recorded history and its work. One query holds every
  * record of a garden, so the screens that read the history share one copy and one read; one
  * holds the garden's planned and recorded work; one holds the garden as its latest record left
- * it, keyed by that record's id and version, so a newer record is a read of its own.
- * See docs/architecture.md, "Loaded data".
+ * it, keyed by that record's id and version, so a newer record is a read of its own; one
+ * holds the garden's drafts, as the picker lists them. See docs/architecture.md, "Loaded data".
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { Query } from '@/shared/types/query';
 
 import { loadGardensWork } from './activityRepository';
+import { listDrafts } from './draftRepository';
 import { loadRecord, loadRecords } from './recordRepository';
 
 /** A garden's work: its planned and completed activities, and the events they and the records make. */
@@ -43,4 +44,13 @@ export const latestRecordKey = (gardenId: string, recordId: string, version: num
 export const latestRecordQuery = (gardenId: string, recordId: string, version: number): Query<GardenEventSnapshot> => ({
   queryKey: latestRecordKey(gardenId, recordId, version),
   queryFn: () => loadRecord(gardenId, recordId),
+});
+
+/** The key of a garden's drafts. */
+export const draftsKey = (gardenId: string) => ['garden', gardenId, 'drafts'] as const;
+
+/** A garden's drafts, open and closed, as the picker lists them. */
+export const draftsQuery = (gardenId: string): Query<readonly GardenDraftSummary[]> => ({
+  queryKey: draftsKey(gardenId),
+  queryFn: () => listDrafts(gardenId),
 });

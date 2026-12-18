@@ -4,7 +4,7 @@
  * the same dialog again, even from a dialog opened again, is recognised as the same request.
  */
 
-import { documentOf, withListedCreator } from '@/domain/activities/gardenTimeline';
+import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -41,7 +41,7 @@ export type DraftSubmits = {
 
 /** Saves the dialogs on drafts. */
 export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves): DraftSubmits {
-  const { metadata, setDraft, setDrafts } = ws;
+  const { metadata, setDraft } = ws;
 
   function copy({ current, details }: SubmitInput, opened: (draft: GardenDraft) => void): WorkspaceChange {
     const document = documentOf(current);
@@ -75,7 +75,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
         );
         ws.setSelectedDraft(value);
         setDraft((previous) => previous && { ...previous, title: value.title });
-        setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
+        ws.draftListed(value);
         ws.editor.current?.adopt?.({ ...current, version: value.version });
       },
     };
@@ -110,7 +110,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
         clearDraftPlan(ws.userId, current.id, selected.id);
         ws.setSelectedDraft(undefined);
         setDraft(undefined);
-        setDrafts((previous) => previous.filter((value) => value.id !== selected.id));
+        ws.draftUnlisted(selected.id);
       },
     };
   }

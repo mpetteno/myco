@@ -71,7 +71,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     ...navigation,
     ...data,
     today,
-    ...useDraftList(navigation.initialView?.draftId),
+    ...useDraftList(props.garden.id, navigation.initialView?.draftId),
     ...useDraftSelection(),
     ...useCorrection(),
     ...requests,

@@ -5,7 +5,7 @@
  * it sends, so after a lost answer the same save goes again as the same request.
  */
 
-import { documentOf, withListedCreator } from '@/domain/activities/gardenTimeline';
+import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -143,7 +143,7 @@ export function useWorkspaceSaves(
     if (saved.status === 'failed') throw saved.failure;
     const value = saved.result;
     ws.setSelectedDraft(value);
-    ws.setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
+    ws.draftListed(value);
     return { ...current, ...value.document, version: value.version };
   };
 
