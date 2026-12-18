@@ -15,7 +15,10 @@ type Props = {
   /** Put before the ids of its fields while it is hidden. */
   prefix: string;
   className?: string;
-  /** The name a test or a style finds the screen by (`data-workspace-screen`). */
+  /**
+   * The screen's name (`data-workspace-screen`): the menu gives the focus to the heading of the
+   * screen it opened by it (`WorkspaceNavigation.tsx`), and tests find the screen by it.
+   */
   screen?: string;
   children: ReactNode;
 };
