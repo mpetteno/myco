@@ -18,7 +18,7 @@ npm run db:reset                  # empty database, every migration, a local cat
 npm run dev
 ```
 
-Open http://localhost:5173 and sign in as the administrator (by default
+Open http://localhost:5173 (or the port set in `MYCO_DEV_PORT`) and sign in as the administrator (by default
 `admin@myco.local` / `myco-local-admin`, which you replace at first sign-in). Import a catalogue exported from
 production, then create a garden. [Local development](docs/deployment.md#local-development) covers each
 step, new migrations, Edge Functions and running against `myco-dev`.
