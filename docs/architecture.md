@@ -296,16 +296,25 @@ without the person knowing.
   it. A failure the workspace asked for shows until a read answers, even
   with data on screen; a read the store makes on its own, on focus or when
   the workspace is shown again, fails quietly unless there is nothing to
-  show. When such a read brings newer
-  work, the screen keeps the work it shows until the inspected day has been
-  read again for it, then shows both at once: nothing says a read runs, a
-  click or a save meanwhile wins, a day showing its latest record moves to a
-  newer one and keeps its selection and panels (`sceneKey` in
-  `features/actual-state/utils/gardenInspection.ts`), and when that read
-  fails the work shows with the day as it was. A garden chosen again, from
-  the list or by Reload after a conflict, drops what the store kept of it
-  (`gardenKey`, in `features/gardens/hooks/useGardens.ts`), so it is read
-  afresh. The full calendar still reads its work each time it is shown.
+  show. A read the workspace asked for shows its work as it answers, with
+  the read of the day that its mode asks for, so a garden opening shows its
+  loading message until its first work and seedbed have answered and its
+  day is drawn. When a read the store makes on its own
+  brings newer work, the screen keeps the work it shows and reads the day
+  again quietly, then shows both at once: nothing says a read runs, and a
+  failure shows nothing. A click, a save or a refresh meanwhile shows what
+  it reads, and the work held follows once it ends; after a failure, the
+  next read of the work tries again. A record read as its day
+  (`latestOfDay`) moves to the day's newer one and keeps its selection and
+  panels while that record keeps its version (`sceneKey` in
+  `features/actual-state/utils/gardenInspection.ts`); the plant picks and
+  an open outcome form start afresh on it. A record opened from the
+  calendar, or a task, is read again as itself. Each mount reads its
+  garden's copies again, joining a read the store has started, so
+  "Discard changes and reload gardens" reads afresh; a garden chosen
+  again, from the list or by Reload after a conflict, drops what the store
+  kept of it first (`gardenKey`, in `features/gardens/hooks/useGardens.ts`).
+  The full calendar still reads its work each time it is shown.
 - **The catalogue** is read once per person. `features/catalogue/api/queries.ts`
   has one query for each part (plants, seed mixtures, mulch materials,
   reference data, products, translations) and one for the administrator
