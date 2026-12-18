@@ -1,69 +1,58 @@
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
-import type { LayoutsRead } from '@/features/drafts/types/historyPanel';
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type { DraftEditorScreen } from '@/features/garden-workspace/types/draftScreens';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
-type Props = { screen: WorkspaceScreen; draft: GardenDraft };
+type Props = DraftEditorScreen & { draft: GardenDraft };
 
 /** The open draft in the layout editor, with its history and the advice on its plan. */
-export function WorkspaceDraftEditor({ screen, draft }: Props) {
-  const { props, metadata, today, workLoaded, seedbedEvents, tasks } = screen;
-  // The panel reads the recorded layouts while the editor it is drawn in shows.
-  const layouts: LayoutsRead = {
-    gardenId: metadata.id,
-    shown: screen.draftVisible && !screen.chooserOpen && !screen.correction,
-    markedAt: screen.recordsMarkedAt,
-  };
+export function WorkspaceDraftEditor({ shown, data, commands, draft }: Props) {
   const session: GardenSession = {
     renderHeader: renderWorkspaceHeader,
-    settings: screen.settings,
-    bridge: screen.editor,
+    settings: commands.settings,
+    bridge: commands.bridge,
     draftHistory: {
       render: (scope, onClose, onSelectArea) => (
         <DraftHistoryPanel
           onSelectArea={onSelectArea}
           scope={scope}
-          layouts={layouts}
-          today={today}
+          layouts={data.layouts}
+          today={data.today}
           onClose={onClose}
-          work={{ items: workLoaded ? screen.entries : undefined, error: screen.workError }}
-          seedbed={{ items: seedbedEvents, error: screen.seedbedError }}
-          refresh={{ refreshing: screen.refreshing, onRefresh: () => void screen.refresh('keepDay') }}
+          work={data.work}
+          seedbed={data.seedbed}
+          refresh={{ refreshing: data.refreshing, onRefresh: commands.refreshWork }}
         />
       ),
     },
-    busy: screen.busy,
-    historyRevision: screen.historyRevision,
-    save: screen.draftSave,
-    onSaveError: screen.onSaveError,
-    bedToOpen: screen.bedToOpen,
-    phoneBedOrigin: screen.phoneBedEdit?.id,
-    onReturnToBedRecap: screen.returnToPhoneRecap,
+    busy: data.busy,
+    historyRevision: data.historyRevision,
+    save: commands.save,
+    onSaveError: commands.onSaveError,
+    bedToOpen: data.bedToOpen,
+    phoneBedOrigin: data.phoneBedOrigin,
+    onReturnToBedRecap: commands.returnToBedRecap,
     advice: {
       draftId: draft.id,
       title: draft.title,
-      seedbedEvents,
+      seedbedEvents: data.seedbed.items,
       reviewRevision: JSON.stringify(
-        tasks.filter((task) => task.sourceDraftId === draft.id).map((task) => [task.id, task.status, task.version]),
+        data.tasks
+          .filter((task) => task.sourceDraftId === draft.id)
+          .map((task) => [task.id, task.status, task.version]),
       ),
-      onPlanActivity: (key) => screen.beginDraft('plan', { activityFocus: key }),
+      onPlanActivity: commands.planActivity,
     },
   };
   return (
     <GardenEditor
-      key={`${draft.id}:${screen.editorRevision}`}
-      garden={{ ...metadata, ...draft.document, version: draft.version }}
+      key={`${draft.id}:${data.editorRevision}`}
+      garden={{ ...data.garden, ...draft.document, version: draft.version }}
       session={session}
-      active={screen.editorActive}
-      actions={{
-        onSaved: screen.draftSaved,
-        onReload: screen.reloadDraft,
-        onDiscardChanges: props.onDiscardChanges,
-        onEditorContextChange: screen.reportEditorContext,
-      }}
+      active={shown.editorActive}
+      actions={commands.editorActions}
     />
   );
 }

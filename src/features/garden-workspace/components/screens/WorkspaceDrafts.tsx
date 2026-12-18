@@ -3,7 +3,11 @@ import type { ReactNode } from 'react';
 import { DraftPicker } from '@/features/drafts/components/DraftPicker';
 import { GardenDraftPage } from '@/features/drafts/components/GardenDraftPage';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type {
+  CorrectionEditorScreen,
+  DraftEditorScreen,
+  DraftsScreen,
+} from '@/features/garden-workspace/types/draftScreens';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
@@ -11,7 +15,12 @@ import { KeptScreen } from '@/shared/ui/KeptScreen';
 import { WorkspaceCorrectionEditor } from './WorkspaceCorrectionEditor';
 import { WorkspaceDraftEditor } from './WorkspaceDraftEditor';
 
-type Props = { screen: WorkspaceScreen; form: ReactNode; planPrompt: ReactNode };
+type Props = DraftsScreen & {
+  draftEditor: DraftEditorScreen;
+  correctionEditor: CorrectionEditorScreen;
+  form: ReactNode;
+  planPrompt: ReactNode;
+};
 
 // What the list says when the draft an address named did not open.
 const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
@@ -20,38 +29,48 @@ const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
 };
 
 /** Drafts: the list of drafts, and the open draft or the correction of a record in the layout editor. */
-export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
+export function WorkspaceDrafts({
+  model,
+  shown,
+  data,
+  commands,
+  draftEditor,
+  correctionEditor,
+  form,
+  planPrompt,
+}: Props) {
   const { t } = useI18n();
-  const { draftVisible, props, chooserOpen, draft, correction, phone, phoneBedEdit } = screen;
+  const { chooserOpen, phoneBedEdit } = model;
+  const { draft, correction, unopenedDraft } = data;
   return (
-    <KeptScreen shown={draftVisible} prefix="hidden-editor-" className="flex min-h-0 flex-1 flex-col">
-      {!phone && planPrompt}
+    <KeptScreen shown={shown.draftVisible} prefix="hidden-editor-" className="flex min-h-0 flex-1 flex-col">
+      {!shown.phone && planPrompt}
       <div className="min-h-0 flex-1">
         <GardenDraftPage
-          active={draftVisible && props.active !== false}
+          active={shown.draftVisible && shown.active}
           choosing={!correction && (chooserOpen || !draft)}
           correcting={!!correction}
           header={<WorkspacePageHeader draftPicker />}
-          editor={draft && <WorkspaceDraftEditor screen={screen} draft={draft} />}
-          correctionEditor={correction && <WorkspaceCorrectionEditor screen={screen} correction={correction} />}
+          editor={draft && <WorkspaceDraftEditor {...draftEditor} draft={draft} />}
+          correctionEditor={correction && <WorkspaceCorrectionEditor {...correctionEditor} correction={correction} />}
         >
           <DraftPicker
             list={{
-              drafts: screen.drafts,
-              loaded: screen.loaded,
-              error: screen.draftListError,
-              onRetry: () => void screen.refreshDraftList(),
-              closableIds: screen.closableDraftIds,
+              drafts: data.drafts,
+              loaded: data.loaded,
+              error: data.listError,
+              onRetry: commands.retryList,
+              closableIds: data.closableIds,
             }}
-            busy={screen.busy || !!screen.action}
-            form={screen.inline === 'picker' ? form : undefined}
+            busy={data.pending}
+            form={shown.inline === 'picker' ? form : undefined}
             actions={{
-              onSetClosed: screen.changeDraftClosed,
-              onChoose: screen.chooseDraft,
-              onNew: () => screen.beginCopy(),
+              onSetClosed: commands.setClosed,
+              onChoose: commands.choose,
+              onNew: commands.newDraft,
               newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
             }}
-            selectionError={screen.bedDraftError ?? (screen.unopenedDraft && t(unopenedKeys[screen.unopenedDraft]))}
+            selectionError={model.bedDraftError ?? (unopenedDraft && t(unopenedKeys[unopenedDraft]))}
           />
         </GardenDraftPage>
       </div>

@@ -11,6 +11,12 @@ import type {
   ScreenShown,
   ScreenValues,
 } from '@/features/garden-workspace/types/workspaceScreens';
+import {
+  correctionEditorScreen,
+  draftActionsScreen,
+  draftEditorScreen,
+  draftsScreen,
+} from '@/features/garden-workspace/utils/draftScreens';
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
 import { dayKey } from '@/shared/units/days';
 
@@ -25,6 +31,10 @@ export function screenValues(parts: WorkspaceParts): ScreenValues {
       data: { gardenId: metadata.id, busy, recordPending: busy || !!action, seedbedEvents },
       commands: { act: (kind, selection, garden) => handleSelection(kind, selection, 'full', garden) },
     },
+    drafts: draftsScreen(parts, shown),
+    draftEditor: draftEditorScreen(parts, shown),
+    correctionEditor: correctionEditorScreen(parts, shown),
+    draftActions: draftActionsScreen(parts),
   };
 }
 

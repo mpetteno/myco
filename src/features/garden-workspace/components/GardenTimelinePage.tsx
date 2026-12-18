@@ -63,10 +63,16 @@ export function GardenTimelinePage(props: WorkspaceProps) {
             }}
           />
         )}
-        <WorkspaceDrafts screen={screen} form={form} planPrompt={planPrompt} />
+        <WorkspaceDrafts
+          {...screen.screenValues.drafts}
+          draftEditor={screen.screenValues.draftEditor}
+          correctionEditor={screen.screenValues.correctionEditor}
+          form={form}
+          planPrompt={planPrompt}
+        />
         {(screen.fullOpen || screen.fullVisit) && <WorkspaceFullCalendar screen={screen} form={form} />}
         {screen.draftVisible && !screen.correction && draft && screen.draftActionsOpen && (
-          <DraftActionsSheet screen={screen} draft={draft} />
+          <DraftActionsSheet {...screen.screenValues.draftActions} draft={draft} />
         )}
         {standalonePlanner && action && draft ? (
           <WorkspaceStandalonePlanner screen={screen} action={action} draft={draft} form={form} feedback={feedback} />

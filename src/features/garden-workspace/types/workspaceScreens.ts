@@ -14,6 +14,12 @@ import type { SelectionAction } from '@/features/actual-state/components/Timelin
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type {
+  CorrectionEditorScreen,
+  DraftActionsScreen,
+  DraftEditorScreen,
+  DraftsScreen,
+} from '@/features/garden-workspace/types/draftScreens';
+import type {
   PhoneActions,
   PhonePlace,
   PhoneStatus,
@@ -129,9 +135,13 @@ export type FullSelectionScreen = {
   };
 };
 
-/** The values of the screens above. */
+/** The values of the screens above and of the drafts screens (types/draftScreens.ts). */
 export type ScreenValues = {
   readonly inspection: InspectionScreen;
   readonly phoneRecap: PhoneRecapScreen;
   readonly fullSelection: FullSelectionScreen;
+  readonly drafts: DraftsScreen;
+  readonly draftEditor: DraftEditorScreen;
+  readonly correctionEditor: CorrectionEditorScreen;
+  readonly draftActions: DraftActionsScreen;
 };
