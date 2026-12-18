@@ -32,6 +32,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
   const [discards, setDiscards] = useState(0);
   const create = useSave<{ document: GardenDocument; id: string }, void>({
+    name: 'garden creation',
     save: ({ document, id }) => onCreate(document, id),
   });
   const pending = create.pending;

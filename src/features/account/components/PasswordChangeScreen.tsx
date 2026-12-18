@@ -22,8 +22,8 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [mismatch, setMismatch] = useState(false);
-  const change = useSave<string, unknown>({ save: (next) => auth.changePassword(next) });
-  const signOut = useSave<void, void>({ save: () => auth.signOut() });
+  const change = useSave<string, unknown>({ name: 'password change', save: (next) => auth.changePassword(next) });
+  const signOut = useSave<void, void>({ name: 'sign out', save: () => auth.signOut() });
   const pending = change.pending || signOut.pending;
   // The last thing that failed: a save clears the failure of the other when it starts.
   const failure = change.failure ?? signOut.failure;

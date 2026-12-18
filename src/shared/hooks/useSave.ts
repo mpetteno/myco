@@ -3,11 +3,13 @@
  * a call kept until it succeeds, so that a retry is the same request to the server, the failure
  * held as a value for the screen to word, and the reads the save changed read again before it
  * answers. A press that comes while a save runs is answered "busy", which is not a success.
+ * The ids are kept with the person's store of loaded data, not with the screen: a form closed
+ * after a lost answer and filled in again sends the same request, and signing out drops them.
  * See docs/code-style.md, "State".
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { QueryKey } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { toDataError } from '@/shared/errors/dataError';
@@ -20,13 +22,15 @@ export type SaveOutcome<Result> =
   | { readonly status: 'busy' };
 
 export type SaveOptions<Input, Result> = {
+  /** Names the save among the person's saves: its ids are kept under this name and the key. */
+  readonly name: string;
   /** Sends the save. `ids` holds as many request ids as `requestIds` asks for. */
   readonly save: (input: Input, ids: readonly string[]) => Promise<Result>;
-  /** How many request ids one call needs: none unless given. */
-  readonly requestIds?: number;
+  /** How many request ids one call needs, or a count for each input: none unless given. */
+  readonly requestIds?: number | ((input: Input) => number);
   /**
-   * Names what is sent: a run under the same key as one that failed is the same request and
-   * takes its ids again. Without it, the key is the input as JSON.
+   * Names what is sent: a run under the same name and key as one that failed is the same
+   * request and takes its ids again, from any screen. Without it, the key is the input as JSON.
    */
   readonly key?: (input: Input) => string;
   /** The reads a success changed: they are marked out of date, and the run answers once those on screen were read again. */
@@ -48,8 +52,13 @@ const busy = { status: 'busy' } as const;
 
 const noIds: readonly string[] = [];
 
+// The ids of each request not yet answered with a success, by the save's name and its key, in
+// each person's store: the app makes one store for each signed-in person.
+const keptIds = new WeakMap<QueryClient, Map<string, readonly string[]>>();
+
 /** The save of a screen: see the top of this file. */
 export function useSave<Input, Result>({
+  name,
   save,
   requestIds = 0,
   key = asJson,
@@ -58,8 +67,6 @@ export function useSave<Input, Result>({
   const client = useQueryClient();
   // A ref, not the pending state: two presses in one tick both see the state of the last render.
   const running = useRef(false);
-  // The ids of each request not yet answered with a success, by its key.
-  const kept = useRef(new Map<string, readonly string[]>());
   const mutation = useMutation<Result, DataError, Input>({
     mutationFn: async (input) => {
       const result = await sent(input).catch((problem: unknown) => {
@@ -70,12 +77,15 @@ export function useSave<Input, Result>({
     },
   });
   async function sent(input: Input): Promise<Result> {
-    if (!requestIds) return save(input, noIds);
-    const name = key(input);
-    const ids = kept.current.get(name) ?? Array.from({ length: requestIds }, () => crypto.randomUUID());
-    kept.current.set(name, ids);
+    const count = typeof requestIds === 'function' ? requestIds(input) : requestIds;
+    if (!count) return save(input, noIds);
+    const kept = keptIds.get(client) ?? new Map<string, readonly string[]>();
+    keptIds.set(client, kept);
+    const request = JSON.stringify([name, key(input)]);
+    const ids = kept.get(request) ?? Array.from({ length: count }, () => crypto.randomUUID());
+    kept.set(request, ids);
     const result = await save(input, ids);
-    kept.current.delete(name);
+    kept.delete(request);
     return result;
   }
   async function run(input: Input): Promise<SaveOutcome<Result>> {

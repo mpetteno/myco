@@ -53,7 +53,7 @@ export function GardensPicker({
   // A garden is being opened or made: the workspace hears it too.
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const choosing = useSave<string, void>({ save: (id) => told(onChoose(id)) });
+  const choosing = useSave<string, void>({ name: 'garden choice', save: (id) => told(onChoose(id)) });
   const [refreshing, setRefreshing] = useState(true);
   const [attempt, setAttempt] = useState(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.

@@ -31,7 +31,10 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
   const [browserLanguage, setBrowserLanguage] = useState(() =>
     typeof navigator === 'undefined' ? 'en' : navigator.language,
   );
-  const save = useSave<InterfaceLanguage, unknown>({ save: (value) => auth.updateLanguage(user.id, value) });
+  const save = useSave<InterfaceLanguage, unknown>({
+    name: 'interface language',
+    save: (value) => auth.updateLanguage(user.id, value),
+  });
   const { pending } = save;
   if (useChanged([user.id, stored])) {
     setPreference(stored);

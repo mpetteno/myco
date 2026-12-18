@@ -1,7 +1,7 @@
 /*
  * useSave (src/shared/hooks/useSave.ts): one save at a time, the request ids of a call kept
- * until it succeeds, the failure held as a value, and the reads a save names read again before
- * it answers. See docs/code-style.md, "State".
+ * with the person's store until it succeeds, the failure held as a value, and the reads a save
+ * names read again before it answers. See docs/code-style.md, "State".
  */
 
 import assert from 'node:assert/strict';
@@ -22,11 +22,12 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // What the Supabase client reports when no answer came.
 const lostAnswer = () => ({ message: 'TypeError: Failed to fetch', code: '' });
 
-// Mounts a screen that saves through useSave; returns the hook's value as the last render saw it.
+// Mounts a screen that saves through useSave, under the name `test` unless given; returns the
+// hook's value as the last render saw it. A second mount replaces the first screen, in the same store.
 async function mount(options) {
   const seen = { renders: 0 };
   function Screen() {
-    Object.assign(seen, useSave(options));
+    Object.assign(seen, useSave({ name: 'test', ...options }));
     seen.renders += 1;
     return null;
   }
@@ -126,18 +127,14 @@ test('the ids are kept by key: a save under another key neither takes nor drops 
   assert.deepEqual(sent[2], sent[0]);
 });
 
-test(
-  'the ids outlive the screen: a screen opened again sends the same ids for the same save',
-  { todo: 'red: the ids are kept in the screen (Stage 6)' },
-  async () => {
-    const { sent, save } = flakySave();
-    const first = await mount({ name: 'note', save, requestIds: 1 });
-    assert.equal((await run(first, 'a')).status, 'failed');
-    const second = await mount({ name: 'note', save, requestIds: 1 });
-    assert.equal((await run(second, 'a')).status, 'saved');
-    assert.deepEqual(sent[1], sent[0]);
-  },
-);
+test('the ids outlive the screen: a screen opened again sends the same ids for the same save', async () => {
+  const { sent, save } = flakySave();
+  const first = await mount({ name: 'note', save, requestIds: 1 });
+  assert.equal((await run(first, 'a')).status, 'failed');
+  const second = await mount({ name: 'note', save, requestIds: 1 });
+  assert.equal((await run(second, 'a')).status, 'saved');
+  assert.deepEqual(sent[1], sent[0]);
+});
 
 test('two saves of different names keep their ids apart', async () => {
   const { sent, save } = flakySave(2);
@@ -159,25 +156,21 @@ test('the ids are the person’s: a new store of loaded data starts with none', 
   assert.notDeepEqual(sent[1], sent[0]);
 });
 
-test(
-  'a save can ask for as many ids as its input needs',
-  { todo: 'red: the count of ids is one number (Stage 6)' },
-  async () => {
-    const sent = [];
-    const screen = await mount({
-      name: 'copy',
-      save: async (input, ids) => sent.push(ids),
-      requestIds: (input) => input.length,
-    });
-    await run(screen, 'ab');
-    await run(screen, 'a');
-    assert.deepEqual(
-      sent.map((ids) => ids.length),
-      [2, 1],
-    );
-    assert.ok(sent.flat().every((id) => uuid.test(id)));
-  },
-);
+test('a save can ask for as many ids as its input needs', async () => {
+  const sent = [];
+  const screen = await mount({
+    name: 'copy',
+    save: async (input, ids) => sent.push(ids),
+    requestIds: (input) => input.length,
+  });
+  await run(screen, 'ab');
+  await run(screen, 'a');
+  assert.deepEqual(
+    sent.map((ids) => ids.length),
+    [2, 1],
+  );
+  assert.ok(sent.flat().every((id) => uuid.test(id)));
+});
 
 test('with no id declared the input passes through as it is, with no id', async () => {
   const { calls, save } = heldSave();
