@@ -22,6 +22,7 @@ import {
   editDraft,
   emulatePhone,
   escape,
+  f,
   field,
   garden,
   open,
@@ -31,9 +32,12 @@ import {
   addDays,
   switchPage,
   switchView,
+  travel,
+  visible,
 } from '../../support/ui/workspace.mjs';
 
 const prompt = 'Unsaved changes';
+const leaveFailed = 'Unable to leave. Check the form and save again, or stay to continue editing.';
 
 const plant = patternArea('single').pattern.crop;
 
@@ -225,6 +229,39 @@ test('on a phone, Rename garden with a changed name asks before its sheet closes
   await escape();
   assert.deepEqual(openDialogs(), []);
 });
+
+test(
+  'on a phone, a second Back while the leave prompt saves leaves the prompt as it is, and a refused save says why',
+  { todo: 'red: the leave prompt reset while it saves (Stage 6)' },
+  async (t) => {
+    t.after(emulatePhone());
+    await open();
+    await click('More');
+    await click('Catalogue');
+    await click('More');
+    await click('Gardens');
+    await click('Garden actions');
+    await click('Garden settings');
+    await click('Rename garden');
+    await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
+    await travel(() => window.history.back());
+    await travel();
+    assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
+    let refuse;
+    f().gardenRename = () => new Promise((_, reject) => (refuse = reject));
+    await click('Save and leave');
+    await travel(() => window.history.back());
+    await travel();
+    assert.equal(button('Stay').disabled, true, 'the prompt is still saving');
+    await act(async () => refuse(Object.assign(new Error('refused'), { code: 'P0001' })));
+    for (let turn = 0; turn < 10; turn++) await act(async () => {});
+    assert.ok(
+      visible('dialog[open] [role="alert"]').some((line) => line.textContent === leaveFailed),
+      'the prompt says the leave failed',
+    );
+    assert.equal(window.location.pathname, '/g/garden-a');
+  },
+);
 
 test('on a phone, Garden location with another region asks before its sheet closes', async (t) => {
   await openPhoneSettings(t, 'Garden location');
