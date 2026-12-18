@@ -32,13 +32,13 @@ export function useAddress(): Address {
 }
 
 /**
- * Asks `mayLeave` before a Back or Forward of the browser leaves the entry shown: see
- * `guardLeave` in addressStore.ts. Without an AddressProvider nothing is asked.
+ * Asks `mayLeave` before a Back or Forward of the browser leaves the entry shown, with the
+ * place it goes to: see `guardLeave` in addressStore.ts. Without an AddressProvider nothing is asked.
  */
-export function useLeaveCheck(mayLeave: (go: () => void) => boolean): void {
+export function useLeaveCheck(mayLeave: (go: () => void, to: Place) => boolean): void {
   const store = useContext(AddressContext);
   const latest = useLatest(mayLeave);
-  useEffect(() => store?.guardLeave((go) => latest.current(go)), [store, latest]);
+  useEffect(() => store?.guardLeave((go, to) => latest.current(go, to)), [store, latest]);
 }
 
 /**

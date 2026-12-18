@@ -1,15 +1,12 @@
 import { useRef, useState } from 'react';
 
-import { useSettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
+import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type {
   SettingsSection,
   SettingsSize,
   GardenSettingsOptions,
-} from '@/features/garden-workspace/types/gardenSettings';
-import {
-  gardenSettingsButtonId,
-  gardenSettingsPanelId,
-} from '@/features/layout-editor/garden/components/GardenSettingsAction';
+} from '@/features/layout-editor/garden/types/gardenSettings';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -20,14 +17,16 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { gardenSettingsButtonId, gardenSettingsPanelId } from './GardenSettingsAction';
 import { GardenSettingsMenu } from './GardenSettingsMenu';
 import { GardenSettingsSection } from './GardenSettingsSection';
 
 type Props = {
   settings?: GardenSettingsOptions;
   size?: SettingsSize;
+  /** The save of the screen that draws the panel, which waits while it runs. */
+  saving: SettingsSave;
   onClose: () => void;
-  onPendingChange?: (pending: boolean) => void;
   phone?: boolean;
 };
 
@@ -42,12 +41,12 @@ const sectionTitles = {
   share: 'editor.shareGarden',
 } as const satisfies Record<SettingsPage, TranslationKey>;
 
-export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, phone }: Props) {
+export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: Props) {
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();
+  const user = useSignedInUser();
   const [section, setSection] = useState<SettingsSection>('menu');
   const [name, setName] = useState(settings?.garden.name ?? '');
-  const saving = useSettingsSave({ settings, onClose, onPendingChange });
   const { pending, error, clearError } = saving;
   // On a phone the panel is a sheet, which asks before a changed form is left.
   const sheet = !!phone || phoneLayout;
@@ -70,7 +69,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
   }
 
   const garden = settings?.garden;
-  const isOwner = !!garden && garden.ownerId === settings.userId;
+  const isOwner = !!garden && garden.ownerId === user.id;
   const asking = section === 'delete' || section === 'leave';
   const page: SettingsPage = asking ? 'menu' : section;
   const content = (

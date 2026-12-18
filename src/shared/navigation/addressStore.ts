@@ -7,10 +7,12 @@
  * screen can say where Back leads. An entry the store did not make (the sign-in library empties the part after
  * `#` of an email link, which adds one) gets the next number when it shows, and changes
  * nothing while the path stays the same. Before a Back or Forward leaves the entry shown the
- * store asks the leave check, if one is set: a check that holds the move gets the function
- * that makes it later, and the store returns to the entry the person was on without telling
- * anyone. Something shown over the page, as a note on a phone, can add an entry without an
- * address of its own, so that Back closes it. The store never changes an address on its own.
+ * store asks the leave check, if one is set, with the place the move goes to: a check that
+ * holds the move gets the function that makes it later, and the store returns to the entry the
+ * person was on without telling anyone. Until a held move let through arrives, the person is
+ * still on that entry: a place that takes the entry's place goes there. Something shown over
+ * the page, as a note on a phone, can add an entry without an address of its own, so that
+ * Back closes it. The store never changes an address on its own.
  * This is the one file that touches the browser's history and location.
  * See docs/code-style.md, "State".
  */
@@ -37,12 +39,12 @@ export type AddressStore = {
   /** What the browser's Back button does, for a caller that has already asked: the leave check is not. */
   readonly back: () => void;
   /**
-   * Sets what is asked before a Back or Forward of the browser leaves the entry shown.
-   * `mayLeave` returns true to let the move happen. To hold it, it returns false and keeps
-   * `go`, which makes the move when called later; it must not call `go` before it returns.
-   * Returns the function that removes the check.
+   * Sets what is asked before a Back or Forward of the browser leaves the entry shown; `to` is
+   * the place the move goes to. `mayLeave` returns true to let the move happen. To hold it, it
+   * returns false and keeps `go`, which makes the move when called later; it must not call
+   * `go` before it returns. Returns the function that removes the check.
    */
-  readonly guardLeave: (mayLeave: (go: () => void) => boolean) => () => void;
+  readonly guardLeave: (mayLeave: (go: () => void, to: Place) => boolean) => () => void;
   /**
    * Adds an entry with the same address, for something shown over the page. The browser's
    * Back from it calls `onBack` instead of leaving the page: true when the thing closed, false
@@ -53,8 +55,15 @@ export type AddressStore = {
 };
 
 // A Back or Forward the browser made: the number of the entry it left, how many entries it
-// went, whether the path changed, and the function that makes the move again once it was undone.
-type Move = { readonly from: number; readonly steps: number; readonly leaves: boolean; readonly go: () => void };
+// went, whether the path changed, the place it went to, and the function that makes the move
+// again once it was undone.
+type Move = {
+  readonly from: number;
+  readonly steps: number;
+  readonly leaves: boolean;
+  readonly to: Place;
+  readonly go: () => void;
+};
 
 export function createAddressStore(): AddressStore {
   const listeners = new Set<() => void>();
@@ -70,10 +79,14 @@ export function createAddressStore(): AddressStore {
     tell();
   };
   // A Back from an overlay asks the overlay; a move to another path asks the leave check.
-  const moves = createMoves(arrived, (move) => overlays.allows(move) && (!move.leaves || leave.allows(move.go)));
+  const moves = createMoves(arrived, (move) => overlays.allows(move) && (!move.leaves || leave.allows(move)));
   const places = createPlaces(() => moves.returning());
   function navigate(place: AppPlace, how: 'push' | 'replace' = 'push') {
-    if (moves.moving()) waiting.push(() => navigate(place, how));
+    // A held move let through leaves from the entry it was held on: a place that takes the
+    // entry's place belongs there, and the move goes on.
+    if (how === 'replace' && moves.leaving()) {
+      if (goTo(addressOf(place), how, moves.index(), () => false)) tell();
+    } else if (moves.moving()) waiting.push(() => navigate(place, how));
     else if (goTo(addressOf(place), how, moves.index(), (index) => overlays.takeOver(index))) {
       moves.wentTo(moves.index());
       tell();
@@ -155,18 +168,20 @@ function createPlaces(held: () => boolean) {
 // as the one after the entry before it. A move that `allows` refuses is undone instead of
 // followed; `arrived` is called for a move that is followed. `go` makes a move without
 // asking, `index` is the number of the entry shown, `start` numbers the entry the store starts
-// on, and `wentTo` records an entry the store went to by itself.
+// on, `wentTo` records an entry the store went to by itself, and `leaving` says that a held
+// move let through is on its way from the entry shown.
 function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
   // The number and the path of the entry the person was on before the last move.
   let lastIndex = 0;
   let lastPath = window.location.pathname;
   // On the way back to the entry a held move left: the address is not the place shown.
   let returning = false;
-  // The next move was asked about already, or needs no asking.
-  let passing = false;
+  // The next move was asked about already, or needs no asking: the store's own, or a held one
+  // let through, which until it arrives leaves from the entry shown.
+  let passing: false | 'own' | 'held' = false;
 
-  function go(steps: number) {
-    passing = true;
+  function go(steps: number, how: 'own' | 'held' = 'own') {
+    passing = how;
     window.history.go(steps);
   }
   function follow() {
@@ -177,10 +192,11 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
     const index = entryIndex(window.history.state) ?? lastIndex + 1;
     if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(index), '');
     const steps = index - lastIndex;
-    const asked = passing;
+    const asked = passing !== false;
     passing = false;
     const leaves = window.location.pathname !== lastPath;
-    if (steps !== 0 && !asked && !allows({ from: lastIndex, steps, leaves, go: () => go(steps) })) {
+    const to = parseAddress(window.location.pathname);
+    if (steps !== 0 && !asked && !allows({ from: lastIndex, steps, leaves, to, go: () => go(steps, 'held') })) {
       returning = true;
       window.history.go(-steps);
       return;
@@ -193,8 +209,9 @@ function createMoves(arrived: () => void, allows: (move: Move) => boolean) {
     follow,
     go,
     returning: () => returning,
+    leaving: () => passing === 'held',
     // A move the store made itself (its own Back, a held move let through) is on its way.
-    moving: () => passing,
+    moving: () => passing !== false,
     index: () => entryIndex(window.history.state) ?? lastIndex,
     start() {
       lastPath = window.location.pathname;
@@ -247,10 +264,10 @@ function createOverlays() {
 // The leave check of the store: `set` puts one in place and returns the function that removes
 // it, and `allows` asks it, and lets every move happen while there is none.
 function createLeaveCheck() {
-  let mayLeave: ((go: () => void) => boolean) | undefined;
+  let mayLeave: ((go: () => void, to: Place) => boolean) | undefined;
   return {
-    allows: (go: () => void) => mayLeave?.(go) ?? true,
-    set(check: (go: () => void) => boolean) {
+    allows: ({ go, to }: Move) => mayLeave?.(go, to) ?? true,
+    set(check: (go: () => void, to: Place) => boolean) {
       mayLeave = check;
       return () => {
         if (mayLeave === check) mayLeave = undefined;

@@ -11,8 +11,8 @@ import type {
   InspectionSeedbed,
 } from '@/features/actual-state/types/inspectionPage';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { GardenSettingsPanel } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
 import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
+import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
@@ -81,8 +81,8 @@ export function GardenInspectionPage(props: Props) {
         {scene.settingsOpen && (
           <GardenSettingsPanel
             settings={navigation.settings}
+            saving={view.settingsSave}
             onClose={() => panels.setPanel(undefined)}
-            onPendingChange={view.setSettingsPending}
           />
         )}
         {scene.composterFormOpen && <ComposterEditor view={view} />}

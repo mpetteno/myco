@@ -5,7 +5,6 @@ import type { GardenDimensions } from '@/domain/layout/garden';
 
 export type GardenSettingsOptions = {
   garden: SavedGarden;
-  userId: string;
   onSaved: (garden: SavedGarden) => void;
   onDelete: (garden: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden, after its open draft is saved. */

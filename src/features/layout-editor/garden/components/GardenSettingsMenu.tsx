@@ -1,5 +1,5 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { SettingsSection } from '@/features/garden-workspace/types/gardenSettings';
+import type { SettingsSection } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

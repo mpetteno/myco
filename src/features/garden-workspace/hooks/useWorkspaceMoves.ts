@@ -1,7 +1,8 @@
 /*
  * Moves between the screens of the garden workspace: Actual state, the drafts, the phone
- * recap, the full calendar and the gardens list. A move away from a correction or an open
- * dialog asks first (the full calendar too), and a bed carried over opens in the draft when the draft has it.
+ * recap, the full calendar and the gardens list. What a move away from a correction, an open
+ * dialog or the open draft does first is its row of `leaveSteps` (utils/workspaceModel.ts),
+ * and a bed carried over opens in the draft when the draft has it.
  */
 
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
@@ -9,7 +10,6 @@ import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes
 import type { GardenWorkspacePage } from '@/shared/navigation/address';
 import { dayKey } from '@/shared/units/days';
 
-import type { CorrectionFlow } from './useCorrectionFlow';
 import type { DraftChoice } from './useDraftChoice';
 import type { InspectionMoves } from './useInspectionMoves';
 
@@ -26,56 +26,33 @@ export type WorkspaceMoves = {
   openCalendarFromMenu: () => void;
 };
 
-type Moves = { inspection: InspectionMoves; choice: DraftChoice; correction: CorrectionFlow };
+type Moves = { inspection: InspectionMoves; choice: DraftChoice };
 
 /** Moves between screens. */
-export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correction }: Moves): WorkspaceMoves {
-  const { props, editor, action, request, guarded, setPickerBed, clearCorrection, correctionRef } = ws;
-  const { setPage, setChooserOpen, setPhoneBedEdit, setPhoneInspection, setBedDraftError, setBedToOpen } = ws;
-  const { leaveCorrection } = correction;
+export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves): WorkspaceMoves {
+  const { props, editor, guarded, leave, send, setBedToOpen } = ws;
 
   function openDrafts(bedId?: string) {
-    setPhoneInspection(undefined);
-    setPhoneBedEdit(undefined);
-    setBedDraftError(undefined);
-    setPickerBed(bedId);
-    setChooserOpen(true);
-    setPage('drafts');
+    send({ type: 'draftsOpened', bedId });
   }
 
   function editPhoneBed(bed: BedFocus) {
     guarded(async () => {
       const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
-      const canOpen = current?.beds.some((item) => item.id === bed.id);
-      setPhoneBedEdit(bed);
-      setBedDraftError(undefined);
-      ws.setGardenView('layout');
-      setPhoneInspection(undefined);
-      setPickerBed(canOpen ? undefined : bed.id);
-      setBedToOpen(canOpen ? { id: bed.id } : undefined);
-      setChooserOpen(!canOpen);
-      setPage('drafts');
+      const inDraft = !!current?.beds.some((item) => item.id === bed.id);
+      setBedToOpen(inDraft ? { id: bed.id } : undefined);
+      send({ type: 'phoneBedEdited', bed, inDraft });
     });
   }
 
   function returnToPhoneRecap() {
-    setPickerBed(undefined);
     setBedToOpen(undefined);
-    setChooserOpen(false);
-    setPhoneBedEdit(undefined);
-    setBedDraftError(undefined);
     ws.setError('');
-    setPage('inspect');
+    send({ type: 'phoneRecapReturned' });
   }
 
   function backFromPhoneDraft() {
-    if (action) request(() => ws.setAction(undefined));
-    else if (correctionRef.current)
-      leaveCorrection(() => {
-        clearCorrection();
-        returnToPhoneRecap();
-      });
-    else guarded(async () => returnToPhoneRecap());
+    leave('phoneRecap', returnToPhoneRecap);
   }
 
   function changePage(next: GardenWorkspacePage, bed?: BedFocus) {
@@ -84,53 +61,24 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
         const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
         if (bed && current?.beds.some((value) => value.id === bed.id)) {
           const enterDraftBed = () => {
-            ws.setGardenView('layout');
             setBedToOpen({ id: bed.id });
-            setChooserOpen(false);
-            setPage('drafts');
+            send({ type: 'draftBedEntered' });
           };
           const editingBedId = editor.current?.getEditingBedId?.();
           if (editingBedId && editingBedId !== bed.id) guarded(async () => enterDraftBed());
           else enterDraftBed();
         } else openDrafts(bed?.id);
       } else {
-        setPickerBed(undefined);
-        setPhoneBedEdit(undefined);
-        setBedDraftError(undefined);
-        ws.setRequestedPlan(undefined);
-        setChooserOpen(false);
-        ws.setInspectionBed(bed);
-        setPage(next);
-        if (bed) {
-          ws.setGardenView('layout');
-          const today = dayKey();
-          ws.setInspection({ kind: 'empty', date: today });
-          inspection.showDate(today);
-        }
+        const today = dayKey();
+        send({ type: 'inspectPageShown', bed, today });
+        if (bed) inspection.showDate(today);
       }
     };
-    if (next !== 'drafts' && correctionRef.current) {
-      leaveCorrection(() => {
-        clearCorrection();
-        navigate();
-      });
-    } else if (action)
-      request(() => {
-        ws.setAction(undefined);
-        navigate();
-      });
-    else navigate();
+    leave(next === 'drafts' ? 'draftsPage' : 'inspectPage', navigate);
   }
 
   function chooseGardens() {
-    guarded(async () => {
-      if (correctionRef.current)
-        leaveCorrection(() => {
-          clearCorrection();
-          props.onChooseGardens();
-        });
-      else props.onChooseGardens();
-    });
+    leave('gardens', props.onChooseGardens);
   }
 
   function planFromFull(date: string, title?: string) {
@@ -141,29 +89,13 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
           : undefined;
       choice.beginDraft('plan', { date, bedId, title, surface: 'full', manualDate: date });
     } else {
-      ws.setRequestedPlan({ date, title });
-      setPickerBed(undefined);
-      setChooserOpen(true);
-      setPage('drafts');
+      send({ type: 'planRequested', date, title });
       ws.leaveFullCalendar();
     }
   }
 
   function openCalendarFromMenu() {
-    const openCalendar = () =>
-      void ws.run(async () => {
-        await ws.flushDraft();
-        ws.setAction(undefined);
-        ws.openFullCalendar();
-      });
-    // Like a page switch, the calendar asks before a changed correction is given up.
-    if (correctionRef.current)
-      leaveCorrection(() => {
-        clearCorrection();
-        setPage('inspect');
-        openCalendar();
-      });
-    else openCalendar();
+    leave('calendar', ws.openFullCalendar);
   }
 
   return {

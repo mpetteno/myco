@@ -18,6 +18,7 @@ const gardenKeys = [
   'deniedGardenId',
   'gardenDeletions',
   'gardenDelete',
+  'gardenRename',
   'uncoveredRegions',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
@@ -110,6 +111,7 @@ const suggestionKeys = [
 // The requests a test can make fail, and the gate of fixture.ts each one awaits.
 const requestGates = {
   deleteGarden: 'gardenDelete',
+  saveGardenName: 'gardenRename',
   loadDrafts: 'draftListLoad',
   saveDraft: 'draftSave',
   loadTimeline: 'timelineLoad',

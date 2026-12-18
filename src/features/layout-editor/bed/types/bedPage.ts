@@ -10,9 +10,9 @@ import type { BedDetails, BedPlanSave } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
+import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { EditorContext } from '@/shared/navigation/address';
 
 /** The advice session whose work the bed editor can plan, and whether a plan is being saved. */

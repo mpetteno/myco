@@ -3,11 +3,11 @@
  * its handlers. The page builds it once and hands it to its parts.
  */
 
-import { useState } from 'react';
-
 import type { InspectionProps } from '@/features/actual-state/types/inspectionPage';
 import { composterActions, gardenActions } from '@/features/actual-state/utils/inspectionActions';
 import type { ComposterActions, GardenActions } from '@/features/actual-state/utils/inspectionActions';
+import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
+import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useInspectionScene } from './useInspectionScene';
@@ -19,22 +19,27 @@ export type InspectionView = {
   readonly scene: InspectionScene;
   readonly actions: GardenActions;
   readonly composterActions: ComposterActions;
+  /** The save of the garden settings panel. */
+  readonly settingsSave: SettingsSave;
   /** Garden settings are being saved, so the rest of the page waits. */
   readonly settingsPending: boolean;
-  readonly setSettingsPending: (pending: boolean) => void;
 };
 
 /** Builds the page's model from its props. */
 export function useInspectionPage(props: InspectionProps): InspectionView {
   const { t } = useI18n();
-  const [settingsPending, setSettingsPending] = useState(false);
   const scene = useInspectionScene(props);
+  const settingsSave = useSettingsSave({
+    settings: props.navigation.settings,
+    open: scene.settingsOpen,
+    onClose: () => scene.panels.setPanel(undefined),
+  });
   return {
     props,
     scene,
     actions: gardenActions(scene, props),
     composterActions: composterActions(scene, props.screen.garden, t),
-    settingsPending,
-    setSettingsPending,
+    settingsSave,
+    settingsPending: settingsSave.pending,
   };
 }

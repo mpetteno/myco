@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
-import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
@@ -37,7 +37,7 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
             back={
               <BackButton
                 label={t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft')}
-                onClick={() => screen.request(() => screen.setAction(undefined))}
+                onClick={() => screen.request(() => screen.send({ type: 'dialogClosed' }))}
               />
             }
             actions={

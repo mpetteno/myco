@@ -10,7 +10,8 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
+import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
@@ -48,20 +49,29 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();
-  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, setPickerBed } = ws;
-  const { setAction, setChooserOpen, setBedDraftError, setBedToOpen, setDrafts, setRequestedPlan } = ws;
+  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, send } = ws;
+  const { setBedToOpen, setDrafts } = ws;
 
-  function reviewRequestedPlan(value: GardenDraft) {
-    if (!requestedPlan) return;
-    setAction({
+  // The plan asked for before a draft was chosen, opened in `value`.
+  function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
+    if (!requestedPlan) return undefined;
+    return {
       kind: 'plan',
       garden: { ...metadata, ...value.document, version: value.version },
       title: requestedPlan.title ?? value.title,
       manualTitle: requestedPlan.title,
       manualDate: requestedPlan.date,
       date: requestedPlan.date,
-    });
-    setRequestedPlan(undefined);
+    };
+  }
+
+  function reviewRequestedPlan(value: GardenDraft) {
+    const plan = requestedPlanIn(value);
+    if (plan) send({ type: 'requestedPlanOpened', action: plan });
+  }
+
+  function missingBed(key: 'phone.draftMissingBed' | 'phone.recordedMissingBed', name: string) {
+    send({ type: 'bedMissing', message: t(key, { name }) });
   }
 
   function chooseDraft(id: string) {
@@ -72,20 +82,12 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const bedId = pickerBed();
       if (bedId) {
         const document = editor.current?.getCurrent() ?? selected.document;
-        if (document.beds.some((bed) => bed.id === bedId)) {
-          setBedDraftError(undefined);
-          setBedToOpen({ id: bedId });
-        } else if (phoneBedEdit?.id === bedId) {
-          setBedDraftError(t('phone.draftMissingBed', { name: phoneBedEdit.name }));
-          return;
-        }
-        setPickerBed(undefined);
+        if (document.beds.some((bed) => bed.id === bedId)) setBedToOpen({ id: bedId });
+        else if (phoneBedEdit?.id === bedId) return missingBed('phone.draftMissingBed', phoneBedEdit.name);
       }
-      setChooserOpen(false);
-      if (requestedPlan) {
+      send({ type: 'draftChosen' });
+      if (requestedPlan)
         beginDraft('plan', { date: requestedPlan.date, title: requestedPlan.title, manualDate: requestedPlan.date });
-        setRequestedPlan(undefined);
-      }
       return;
     }
     guarded(async () => {
@@ -98,15 +100,10 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
         phoneBedEdit &&
         pickerBed() === phoneBedEdit.id &&
         !value.document.beds.some((bed) => bed.id === phoneBedEdit.id)
-      ) {
-        setBedDraftError(t('phone.draftMissingBed', { name: phoneBedEdit.name }));
-        return;
-      }
-      setBedDraftError(undefined);
+      )
+        return missingBed('phone.draftMissingBed', phoneBedEdit.name);
       ws.adoptDraft(value, pickerBed());
-      setPickerBed(undefined);
-      setChooserOpen(false);
-      reviewRequestedPlan(value);
+      send({ type: 'draftChosen', plan: requestedPlanIn(value) });
     });
   }
 
@@ -141,21 +138,17 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
     guarded(async () => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
       if (!document) throw dataError('workspace.noState');
-      if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id)) {
-        setBedDraftError(t('phone.recordedMissingBed', { name: phoneBedEdit.name }));
-        return;
-      }
-      setBedDraftError(undefined);
+      if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id))
+        return missingBed('phone.recordedMissingBed', phoneBedEdit.name);
       onStart?.();
-      ws.setPage('drafts');
-      if (!duplicate) setChooserOpen(true);
-      setAction({
+      const action: WorkspaceAction = {
         kind: 'copy',
         surface: duplicate ? undefined : 'picker',
         garden: { ...metadata, ...documentOf(document) },
         title: duplicate ? (ws.selectedDraft()?.title ?? metadata.name) : metadata.name,
         date: selection?.date ?? dayKey(),
-      });
+      };
+      send({ type: 'copyStarted', action, inPicker: !duplicate });
     });
   }
 
@@ -172,16 +165,19 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const current = editor.current?.getCurrent();
       const selected = ws.selectedDraft();
       if (!current || !selected) return;
-      setAction({
-        kind,
-        garden: { ...current, location: metadata.location },
-        title: title ?? selected.title,
-        date,
-        bedId,
-        surface,
-        manualTitle: title,
-        manualDate,
-        activityFocus,
+      send({
+        type: 'dialogOpened',
+        action: {
+          kind,
+          garden: { ...current, location: metadata.location },
+          title: title ?? selected.title,
+          date,
+          bedId,
+          surface,
+          manualTitle: title,
+          manualDate,
+          activityFocus,
+        },
       });
     });
   }

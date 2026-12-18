@@ -1,6 +1,7 @@
 /*
- * Sharing and deleting a garden from the workspace's Garden settings, the only place the app
- * offers them. Sharing goes through the real sharing repository behind a fake Supabase client.
+ * Sharing, deleting and renaming a garden from the workspace's Garden settings, the only place
+ * the app offers them. Sharing goes through the real sharing repository behind a fake Supabase
+ * client.
  */
 
 import assert from 'node:assert/strict';
@@ -8,7 +9,22 @@ import { test } from 'node:test';
 
 import { tick } from '../../support/async.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
-import { act, button, change, click, editDraft, f, garden, move, open } from '../../support/ui/workspace.mjs';
+import {
+  act,
+  button,
+  change,
+  click,
+  day,
+  editDraft,
+  emulatePhone,
+  f,
+  garden,
+  move,
+  open,
+  record,
+  submit,
+  visible,
+} from '../../support/ui/workspace.mjs';
 
 const rpc = (request) => request.url.pathname.replace('/rest/v1/rpc/', '');
 const text = () => document.getElementById('root').textContent;
@@ -130,4 +146,74 @@ test('a delete in flight cannot be sent twice or kept, and a failed one says so 
   await click('Delete garden');
   assert.equal(f().gardenDeletions.length, 2);
   await act(async () => finish.resolve());
+});
+
+// The rename form's field, in the side panel or in a phone's sheet.
+const nameField = () => visible('input[id$="garden-identity-name"]')[0];
+
+test('while a rename saves, Actual state and the garden editor of a draft wait, and go on once it is saved', async () => {
+  let finish;
+  await open({ gardenRename: () => new Promise((resolve) => (finish = resolve)) });
+  const waiting = (selector) => visible(selector).length > 0;
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(nameField(), 'Orchard');
+  await submit();
+  assert.ok(waiting('[data-garden-page="inspect"] [inert]'), 'Actual state waits for the rename');
+  await act(async () => finish());
+  assert.equal(waiting('[data-garden-page="inspect"] [inert]'), false);
+  await editDraft();
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(nameField(), 'Allotment');
+  await submit();
+  assert.ok(waiting('footer[inert]'), "the garden editor's tools wait for the rename");
+  await act(async () => finish());
+  assert.equal(waiting('footer[inert]'), false);
+});
+
+test('a failed rename says why, and the message is gone when Garden settings opens again', async () => {
+  await open({ gardenRename: () => Promise.reject(Error('Network failed')) });
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(nameField(), 'Orchard');
+  await submit();
+  assert.match(document.querySelector('[role="alert"]')?.textContent ?? '', /Check your connection/);
+  await click('Hide controls');
+  await click('Garden settings');
+  assert.equal(document.querySelector('[role="alert"]'), null);
+});
+
+test('a rename that fails after Actual state closed Garden settings by itself leaves no message for the next opening', async () => {
+  let load;
+  let fail;
+  await open({
+    historyEvents: [record('existing', day())],
+    timelineLoad: () => new Promise((resolve) => (load = resolve)),
+    gardenRename: () => new Promise((_resolve, reject) => (fail = reject)),
+  });
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(nameField(), 'Orchard');
+  await submit();
+  await act(async () => load());
+  await act(tick);
+  assert.equal(nameField(), undefined, 'Actual state closed its panels when the recorded garden came');
+  await act(async () => fail(Error('Network failed')));
+  await act(tick);
+  await click('Garden settings');
+  const messages = visible('[role="alert"]').filter((item) => /Check your connection/.test(item.textContent));
+  assert.equal(messages.length, 0);
+});
+
+test("on a phone, the recap's Garden settings renames the garden", async (t) => {
+  t.after(emulatePhone());
+  await open();
+  await click('Garden actions');
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(nameField(), 'Orchard');
+  await submit();
+  assert.equal(visible('dialog[open]').length, 0, 'the sheet closes once the name is saved');
+  assert.match(visible('h1')[0].textContent, /Orchard/);
 });

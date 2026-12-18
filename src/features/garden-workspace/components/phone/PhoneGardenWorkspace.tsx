@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { GardenSettingsPanel } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
 import { usePhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
 import type {
   PhoneActions,
@@ -11,6 +10,8 @@ import type {
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneNotesScope, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
+import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
+import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
@@ -44,6 +45,12 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const [gardenActionsOpen, setGardenActionsOpen] = useState(false);
   const { visible, active } = display;
   const { garden, name: gardenName } = place;
+  const closeSettings = () => setSettingsOpen(false);
+  const settingsSave = useSettingsSave({
+    settings: place.settings,
+    open: settingsOpen && visible,
+    onClose: closeSettings,
+  });
   const { entries } = work;
   const { tab, detail, noteView, refs } = nav;
   const mainVisible = visible && !detail && !noteView;
@@ -175,7 +182,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
         />
       )}
       {settingsOpen && visible && (
-        <GardenSettingsPanel phone settings={place.settings} onClose={() => setSettingsOpen(false)} />
+        <GardenSettingsPanel phone settings={place.settings} saving={settingsSave} onClose={closeSettings} />
       )}
     </section>
   );

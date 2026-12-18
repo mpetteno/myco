@@ -6,20 +6,20 @@
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
-import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
-import { areaActivityBed, readDate, viewForInspection } from '@/features/garden-workspace/utils/workspaceReads';
+import type { WorkspaceAction, WorkspaceEvent } from '@/features/garden-workspace/types/workspaceModel';
+import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import { viewForInspection } from '@/features/garden-workspace/utils/workspaceModel';
+import { readDate } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { parseDay } from '@/shared/units/days';
 
 export type InspectionMoves = {
-  /** Reads an inspection and shows it, with `onSelection` run once it is shown. */
+  /** Reads an inspection and shows it, as the event `shownAs` makes of it (only the inspection by default). */
   inspect: (
     operation: () => Promise<GardenInspection>,
-    onSelection?: (value: GardenInspection) => void,
+    shownAs?: (value: GardenInspection) => WorkspaceEvent,
   ) => Promise<void>;
   showDate: (date: string, values?: readonly WorkEvent[]) => void;
   openActivity: (
@@ -41,20 +41,16 @@ export type InspectionMoves = {
 
 /** Moves within Actual state. */
 export function useInspectionMoves(ws: Workspace): InspectionMoves {
-  const { metadata, events, inspection, gardenView, activityReturn, inspectionBed, action, request } = ws;
-  const { setReading, setError, setInspection, setActivityReturn, setGardenView, setInspectionBed } = ws;
-  const { setInspectionCalendar } = ws;
+  const { metadata, events, inspection, gardenView, activityReturn, action, request, send } = ws;
+  const { setReading, setError } = ws;
 
-  async function inspect(operation: () => Promise<GardenInspection>, onSelection?: (value: GardenInspection) => void) {
+  async function inspect(operation: () => Promise<GardenInspection>, shownAs = inspected) {
     const id = ws.nextInspectionRequest();
     setReading(true);
     setError('');
     try {
       const next = await operation();
-      if (ws.isAlive() && id === ws.inspectionRequest()) {
-        setInspection(next);
-        onSelection?.(next);
-      }
+      if (ws.isAlive() && id === ws.inspectionRequest()) send(shownAs(next));
     } catch (problem) {
       if (ws.isAlive() && id === ws.inspectionRequest()) ws.fail(problem);
     } finally {
@@ -66,7 +62,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     if (parseDay(date))
       void inspect(
         () => readDate(metadata.id, date, values),
-        () => setActivityReturn(undefined),
+        (next) => ({ type: 'dayShown', inspection: next }),
       );
   }
 
@@ -76,35 +72,27 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     keepBed?: BedFocus,
     { fromCalendar = false }: { fromCalendar?: boolean } = {},
   ) {
-    void inspect(operation, (next) => {
-      setActivityReturn(
-        fromCalendar ? (activityReturn ?? { date: inspection.date, view: gardenView, bed: inspectionBed }) : undefined,
-      );
-      setGardenView(activity && isSeedbedOnlyActivity(activity) ? 'seedbed' : 'layout');
-      setInspectionBed(areaActivityBed(next) ?? inspectionDocument(next)?.beds.find((bed) => bed.id === keepBed?.id));
-    });
+    void inspect(operation, (next) => ({
+      type: 'activityShown',
+      inspection: next,
+      activity,
+      keepBedId: keepBed?.id,
+      fromCalendar,
+    }));
   }
 
   function returnToCalendarDay(date: string) {
     if (!activityReturn) return showDate(date);
     void inspect(
       () => readDate(metadata.id, date, events),
-      () => {
-        setGardenView(activityReturn.view);
-        setInspectionBed(activityReturn.bed);
-        setActivityReturn(undefined);
-      },
+      (next) => ({ type: 'calendarDayReturned', inspection: next }),
     );
   }
 
   function showCalendarRecord(event: WorkEvent) {
     void inspect(
       async () => ({ kind: 'recorded', date: event.date, event: await loadRecord(metadata.id, event.id) }),
-      () => {
-        if (activityReturn) setInspectionBed(activityReturn.bed);
-        setActivityReturn(undefined);
-        setGardenView('layout');
-      },
+      (next) => ({ type: 'calendarRecordShown', inspection: next }),
     );
   }
 
@@ -115,30 +103,21 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     } else {
       ws.nextInspectionRequest();
       setReading(false);
-      setInspection(selection);
-      setActivityReturn(undefined);
-      setInspectionBed(areaActivityBed(selection));
-      setGardenView(viewForInspection(selection));
-      ws.setPage('inspect');
+      send({ type: 'resultShown', inspection: selection });
     }
   }
 
   function changeGardenView(next: GardenWorkspaceView) {
     if (next === gardenView) return;
     request(() => {
-      setGardenView(next);
-      setActivityReturn(undefined);
-      if (next === 'seedbed') setInspectionBed(undefined);
+      send({ type: 'viewChanged', view: next });
       if (ws.page === 'inspect' && next === 'layout' && viewForInspection(inspection) === 'seedbed')
         showDate(inspection.date);
     });
   }
 
   function openPhoneMap(view: GardenWorkspaceView, bedId?: string) {
-    setInspectionBed(ws.actualGarden.beds.find((bed) => bed.id === bedId));
-    setInspectionCalendar(false);
-    setGardenView(view);
-    ws.setPhoneInspection({ bedId });
+    send({ type: 'phoneMapOpened', view, bedId, bed: ws.actualGarden.beds.find((bed) => bed.id === bedId) });
     showDate(ws.today);
   }
 
@@ -148,26 +127,21 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     ws.nextInspectionRequest();
     setReading(false);
     setError('');
-    setActivityReturn(undefined);
-    setInspectionBed(undefined);
-    setInspectionCalendar(false);
-    setGardenView('layout');
-    setInspection({ kind: 'recorded', date: ws.today, event: actualRecord });
-    ws.setPhoneInspection({ composterId: id });
+    send({
+      type: 'phoneComposterOpened',
+      composterId: id,
+      inspection: { kind: 'recorded', date: ws.today, event: actualRecord },
+    });
   }
 
   function closeInspectionCalendar() {
-    if (action?.surface === 'inspection')
-      request(() => {
-        ws.setAction(undefined);
-        setInspectionCalendar(false);
-      });
-    else setInspectionCalendar(false);
+    if (action?.surface === 'inspection') request(() => send({ type: 'inspectionCalendarClosed' }));
+    else send({ type: 'inspectionCalendarClosed' });
   }
 
   function toggleInspectionCalendar() {
     if (ws.inspectionCalendar || action?.surface === 'inspection') closeInspectionCalendar();
-    else setInspectionCalendar(true);
+    else send({ type: 'inspectionCalendarOpened' });
   }
 
   return {
@@ -183,4 +157,9 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     closeInspectionCalendar,
     toggleInspectionCalendar,
   };
+}
+
+// A read answered shows its inspection, and changes nothing else.
+function inspected(inspection: GardenInspection): WorkspaceEvent {
+  return { type: 'inspected', inspection };
 }

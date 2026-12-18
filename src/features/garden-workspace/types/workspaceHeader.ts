@@ -1,27 +1,12 @@
 /*
- * What a screen of the garden workspace asks of the header above it, and how the header
- * of the workspace is put together: its title, its mode, its navigation and its tools.
+ * How the header of the garden workspace is put together: its title, its mode, its
+ * navigation and its tools. What an editor screen asks of it is in
+ * features/layout-editor/garden/types/editorHeader.ts.
  */
 
 import type { ReactNode } from 'react';
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
-
-export type EditorHeaderContext = {
-  title?: string;
-  subtitle?: string;
-  status?: ReactNode;
-  focusKey?: string;
-  bedId?: string;
-  noteTarget?: NoteTarget;
-  disabled?: boolean;
-  backLabel?: string;
-  back?: () => void;
-  actions?: ReactNode;
-};
-
-export type EditorHeaderRenderer = (context: EditorHeaderContext) => ReactNode;
 
 /** The text of the header and where its heading's focus is asked for. */
 export type HeaderHeading = {

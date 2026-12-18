@@ -12,12 +12,12 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
-import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { GardenPlace, GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
+
+import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
 export type WorkspaceProps = GardenEditorActions & {
   garden: SavedGarden;
@@ -34,22 +34,6 @@ export type WorkspaceProps = GardenEditorActions & {
    */
   fullCalendar: { active: boolean; onBack: () => void; onShowGarden: () => void; backLabel: string };
   onOpenCalendar: () => void;
-};
-
-/** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
-export type WorkspaceAction = {
-  kind: TimelineAction;
-  garden: SavedGarden;
-  title: string;
-  date: string;
-  notes?: string;
-  manualTitle?: string;
-  manualDate?: string;
-  activityFocus?: string;
-  task?: PlannedTask;
-  record?: Extract<GardenInspection, { kind: 'recorded' }>['event'];
-  bedId?: string;
-  surface?: 'picker' | 'inspection' | 'full' | 'phone';
 };
 
 type Setter<Value> = Dispatch<SetStateAction<Value>>;
@@ -70,41 +54,18 @@ export type WorkspaceNotes = {
   openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
 };
 
-export type PhoneInspection = { bedId?: string; composterId?: string };
-
-export type WorkspacePhone = {
+/** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
+export type WorkspaceNavigation = WorkspaceModel & {
+  /** Where the workspace starts, as the address says, read once when it opens. */
+  initialView: StartingView | undefined;
   phone: boolean;
   /** The phone layout was shown once: its screens stay mounted from then on. */
   phoneVisited: boolean;
-  phoneInspection: PhoneInspection | undefined;
-  setPhoneInspection: Setter<PhoneInspection | undefined>;
-  phoneBedEdit: BedFocus | undefined;
-  setPhoneBedEdit: Setter<BedFocus | undefined>;
-  bedDraftError: string | undefined;
-  setBedDraftError: Setter<string | undefined>;
-};
-
-export type ActivityReturn = { date: string; view: GardenWorkspaceView; bed?: BedFocus };
-
-/** The page, the view of Actual state and the draft a workspace starts on. */
-export type StartingView = Pick<GardenPlace, 'page' | 'view' | 'draftId'>;
-
-export type WorkspaceView = {
-  /** Where the workspace starts, as the address says, read once when it opens. */
-  initialView: StartingView | undefined;
-  page: GardenWorkspacePage;
-  setPage: Setter<GardenWorkspacePage>;
-  gardenView: GardenWorkspaceView;
-  setGardenView: Setter<GardenWorkspaceView>;
-  inspection: GardenInspection;
-  setInspection: Setter<GardenInspection>;
+  send: (event: WorkspaceEvent) => void;
   /** The inspection of the last render, for a request that ends later. */
   inspectionRef: RefObject<GardenInspection>;
-  /** The calendar day an activity was opened from, to go back to. */
-  activityReturn: ActivityReturn | undefined;
-  setActivityReturn: Setter<ActivityReturn | undefined>;
-  inspectionBed: BedFocus | undefined;
-  setInspectionBed: Setter<BedFocus | undefined>;
+  /** The bed the next draft chosen in the picker opens on, as last shown: for a request that ends later. */
+  pickerBed: () => string | undefined;
 };
 
 export type WorkspaceActual = {
@@ -168,9 +129,6 @@ export type WorkspaceDraft = {
   /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
   selectedDraft: () => GardenDraft | undefined;
   setSelectedDraft: (value: GardenDraft | undefined) => void;
-  /** The bed the next draft chosen in the picker opens on. */
-  pickerBed: () => string | undefined;
-  setPickerBed: (bedId: string | undefined) => void;
 };
 
 export type WorkspaceCorrection = {
@@ -211,23 +169,6 @@ export type WorkspaceRequests = {
   run: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export type WorkspaceDialogs = {
-  action: WorkspaceAction | undefined;
-  setAction: Setter<WorkspaceAction | undefined>;
-  chooserOpen: boolean;
-  setChooserOpen: Setter<boolean>;
-  draftActionsOpen: boolean;
-  setDraftActionsOpen: Setter<boolean>;
-  inspectionCalendar: boolean;
-  setInspectionCalendar: Setter<boolean>;
-  /** Asks whether to give up a correction; `run` goes on once it is. */
-  discard: { run: () => void } | undefined;
-  setDiscard: Setter<{ run: () => void } | undefined>;
-  /** A plan asked for from the full calendar, waiting for a draft to be chosen. */
-  requestedPlan: { date: string; title?: string } | undefined;
-  setRequestedPlan: Setter<{ date: string; title?: string } | undefined>;
-};
-
 export type FullSelection = { garden: SavedGarden; value: GardenInspection; entry: WorkEntry };
 
 export type WorkspaceFull = {
@@ -259,15 +200,13 @@ export type WorkspaceState = {
   /** The signed-in user's id, read from the session. */
   userId: string;
 } & WorkspaceNotes &
-  WorkspacePhone &
-  WorkspaceView &
+  WorkspaceNavigation &
   WorkspaceActual &
   WorkspaceWork &
   WorkspaceDraftList &
   WorkspaceDraft &
   WorkspaceCorrection &
   WorkspaceRequests &
-  WorkspaceDialogs &
   WorkspaceFull &
   WorkspaceHistory;
 
@@ -277,6 +216,12 @@ export type WorkspaceSteps = {
   request: (operation: () => void) => void;
   /** Like `request`, and saves the open draft first, as one request. */
   guarded: (operation: () => Promise<void>) => void;
+  /**
+   * Makes a move that leaves something once the steps of its row in `leaveSteps` are done (see
+   * utils/workspaceModel.ts): `then` is the move, run at once, after a question, or inside the
+   * request that saves the open draft.
+   */
+  leave: (move: LeaveMove, then?: () => void | Promise<void>) => void;
   /** Saves the open draft, and gives its layout as saved. */
   flushDraft: () => Promise<SavedGarden | undefined>;
   /** Opens a loaded draft in the editor, on `bedId` when the draft has that bed. */

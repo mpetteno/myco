@@ -53,7 +53,6 @@ const componentsThatImportData = [
   'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
   'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
   'src/features/composters/components/FillHistory.tsx',
-  'src/features/garden-workspace/components/header/GardenSettingsSection.tsx',
   'src/features/garden-workspace/components/screens/WorkspaceFullCalendar.tsx',
   'src/features/gardens/components/GardenSharingPanel.tsx',
   'src/features/notes/components/NoteForm.tsx',

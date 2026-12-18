@@ -17,12 +17,14 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
+import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import { addressOf, shown } from '@/features/garden-workspace/utils/workspaceModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { dayKey } from '@/shared/units/days';
 
-export type WorkspaceScreens = {
+export type WorkspaceScreens = WorkspaceShown & {
   closableDraftIds: ReadonlySet<string>;
   currentEvent: WorkEvent | null;
   entries: readonly WorkEntry[];
@@ -34,16 +36,7 @@ export type WorkspaceScreens = {
   /** The inspected record, when it is the latest: plant outcomes are saved on it. */
   currentInspection: GardenEventSnapshot | undefined;
   locationsUnavailable: boolean;
-  /** The plan of the open draft fills the workspace. */
-  standalonePlanner: boolean;
   plannerHeading: RefObject<HTMLHeadingElement | null>;
-  phoneVisible: boolean;
-  inspectionVisible: boolean;
-  draftVisible: boolean;
-  /** Where a dialog shows inside a screen instead of on its own. */
-  inline: WorkspaceAction['surface'];
-  editorActive: boolean;
-  editorHidden: boolean;
   feedbackMessage: string | false | null;
   viewingCurrentLayout: boolean;
 };
@@ -54,11 +47,20 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const display = useCatalogueText();
   const plannerHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
-  const { props, phone, page, gardenView, draft, chooserOpen, correction, phoneInspection, restoreDraftId } = ws;
-  const { tasks, events, today, seedbedEvents, workLoaded, workError, inspection, action, notes, fullOpen } = ws;
+  const { props, phone, page, draft, correction, restoreDraftId } = ws;
+  const { tasks, events, today, seedbedEvents, workLoaded, workError, inspection, notes, fullOpen } = ws;
   const { actualGarden, actualRecord } = ws;
-
-  const openDraftId = page === 'drafts' && !chooserOpen && !correction ? draft?.id : undefined;
+  const around = {
+    phone,
+    active: props.active !== false,
+    notes: !!notes,
+    fullOpen,
+    busy: ws.busy,
+    draftId: draft?.id,
+    correcting: !!correction,
+  };
+  const screen = shown(ws, around);
+  const address = addressOf(ws, around);
 
   const pendingDraftIds = new Set(tasks.filter((task) => task.status === 'planned').map((task) => task.sourceDraftId));
   const closableDraftIds = new Set<string>();
@@ -100,31 +102,18 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
 
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
-  const standalonePlanner = action?.kind === 'plan' && !!draft && (action.surface !== 'full' || fullOpen);
+  const { standalonePlanner } = screen;
   // The address of this garden follows the page, the open draft and the view of Actual state,
   // in the same history entry. It waits while the draft the address names is still being opened.
-  // On a phone the view is the seedbed only while its screen is open: the recap has no view.
   const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;
-  const addressView = page === 'inspect' && !(phone && !phoneInspection) ? gardenView : 'layout';
+  const { view, draftId } = address;
   useEffect(() => {
     if (!onGarden || (page === 'drafts' && restoreDraftId)) return;
-    navigate({ screen: 'garden', gardenId: props.garden.id, page, view: addressView, draftId: openDraftId }, 'replace');
-  }, [onGarden, place, navigate, props.garden.id, page, addressView, openDraftId, restoreDraftId]);
+    navigate({ screen: 'garden', gardenId: props.garden.id, page, view, draftId }, 'replace');
+  }, [onGarden, place, navigate, props.garden.id, page, view, draftId, restoreDraftId]);
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);
-  const phoneVisible = phone && !phoneInspection && page === 'inspect' && !notes && !fullOpen && !standalonePlanner;
-  const inspectionVisible = page === 'inspect' && !phoneVisible && !notes && !fullOpen && !standalonePlanner;
-  const editorActive =
-    props.active !== false &&
-    !notes &&
-    !fullOpen &&
-    !ws.busy &&
-    page === 'drafts' &&
-    !correction &&
-    !action &&
-    !ws.discard &&
-    !chooserOpen;
 
   return {
     closableDraftIds,
@@ -136,15 +125,9 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     inspectedStatistics,
     currentInspection,
     locationsUnavailable,
-    standalonePlanner,
     plannerHeading,
-    phoneVisible,
-    inspectionVisible,
-    draftVisible: page === 'drafts' && !notes && !fullOpen && !standalonePlanner,
-    inline: action?.surface && ['copy', 'rename', 'revise'].includes(action.kind) ? action.surface : undefined,
-    editorActive,
-    editorHidden: !!notes || fullOpen || !!action || !!ws.discard || !!chooserOpen,
-    feedbackMessage: ws.error || ws.workFailure || (!editorActive && ws.draftError),
+    ...screen,
+    feedbackMessage: ws.error || ws.workFailure || (!screen.editorActive && ws.draftError),
     viewingCurrentLayout:
       page === 'inspect' &&
       inspection.kind === 'recorded' &&

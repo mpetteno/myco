@@ -10,7 +10,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
+import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';

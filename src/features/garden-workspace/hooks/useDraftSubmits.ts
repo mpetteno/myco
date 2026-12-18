@@ -10,7 +10,8 @@ import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
+import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { clearDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
 import { recordDraft } from '@/features/records/api/recordingRepository';
@@ -52,9 +53,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
       token(requestKey),
     );
     ws.adoptDraft(value, ws.pickerBed());
-    ws.setPickerBed(undefined);
-    ws.setChooserOpen(false);
-    ws.setPage('drafts');
+    ws.send({ type: 'draftCopied' });
     return value;
   }
 

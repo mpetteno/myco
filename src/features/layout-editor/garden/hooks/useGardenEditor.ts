@@ -30,6 +30,7 @@ import { useGardenCanvasState } from './useGardenCanvasState';
 import { useGardenLayout } from './useGardenLayout';
 import { useGardenSignOutCheck } from './useGardenSignOutCheck';
 import { useGardenView } from './useGardenView';
+import { useSettingsSave } from './useSettingsSave';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const { session, active, garden, pickerOpen, actions } = input;
@@ -40,7 +41,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const { bedId: scopeBed, bedToOpen, onValidityChange, onSaveError } = session;
   const view = useGardenView(scopeBed ?? bedToOpen?.id ?? null);
   const canvas = useGardenCanvasState(view.selectedBedId, view.resizingBedId);
-  const [settingsPending, setSettingsPending] = useState(false);
   const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
   const [bedDraftValid, setBedDraftValid] = useState(true);
   const persistence = useGardenPersistence(garden, actions.onSaved, session.save);
@@ -80,6 +80,12 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const latest = useLatest(handlers);
   const scene = gardenEditorScene(view, layout, session, persistence);
   const { editingBed, flags } = scene;
+  const settingsSave = useSettingsSave({
+    settings: session.settings,
+    open: flags.settingsOpen,
+    onClose: () => view.setPanel(null),
+  });
+  const settingsPending = settingsSave.pending;
   // Only the validity callback is a dependency: the rest of the session does not change this handler.
   const onBedValidityChange = useCallback(
     (valid: boolean) => {
@@ -157,8 +163,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     canvas,
     clipboard,
     areaClipboard,
+    settingsSave,
     settingsPending,
-    setSettingsPending,
     adviceSelection,
     setAdviceSelection,
     onBedValidityChange,

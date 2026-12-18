@@ -153,6 +153,48 @@ test("a check that lets the move happen holds nothing, and the store's own Back 
   assert.equal(asked, 1);
 });
 
+test('the leave check is told where a Back or Forward goes', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  const asked = [];
+  t.after(
+    store.guardLeave((go, to) => {
+      asked.push(to);
+      return true;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => window.history.forward());
+  assert.deepEqual(asked, [garden, catalogue]);
+});
+
+test('a held move let through leaves from the entry it was held on: a place taken meanwhile is put there', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let held;
+  t.after(
+    store.guardLeave((go) => {
+      if (held) return true;
+      held = go;
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/catalogue');
+  held();
+  store.navigate({ screen: 'calendar', gardenId: 'garden-a' }, 'replace');
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/g/garden-a', 'the move arrives where it was going');
+  assert.deepEqual(store.getSnapshot(), garden);
+  await moved(() => window.history.forward());
+  assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the entry it left has the place taken');
+});
+
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
   t.after(stop);

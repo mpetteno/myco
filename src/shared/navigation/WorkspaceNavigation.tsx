@@ -9,7 +9,12 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { useLeaveCheck } from './AddressProvider';
 import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
-import { type Destination, type Navigation, WorkspaceNavigationContext } from './workspaceNavigationContext';
+import {
+  type Destination,
+  type Navigation,
+  type ScreenLeaveCheck,
+  WorkspaceNavigationContext,
+} from './workspaceNavigationContext';
 
 const noneAnswered: ReadonlySet<string> = new Set();
 
@@ -37,6 +42,7 @@ export function WorkspaceNavigation({
   // The forms already saved or discarded while this leave is asked, by guard key.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
   const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
+  const leaveChecks = useRef<ScreenLeaveCheck[]>([]);
   // The prompt follows the guards while it is open. The rest of the time a form registers
   // without the workspace rendering again.
   const registered = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.list);
@@ -45,6 +51,12 @@ export function WorkspaceNavigation({
     signOutChecks.current.push(callback);
     return () => {
       signOutChecks.current = signOutChecks.current.filter((item) => item !== callback);
+    };
+  }, []);
+  const registerLeaveCheck = useCallback((check: ScreenLeaveCheck) => {
+    leaveChecks.current.push(check);
+    return () => {
+      leaveChecks.current = leaveChecks.current.filter((item) => item !== check);
     };
   }, []);
   async function beforeSignOut() {
@@ -65,10 +77,18 @@ export function WorkspaceNavigation({
     },
     [guards],
   );
-  // The browser's Back or Forward with a form changed: the move waits for the leave prompt.
-  useLeaveCheck((go) => {
-    if (!guards.active()) return true;
-    request(go);
+  // The browser's Back or Forward: a form with changes is asked about first, and the move waits
+  // for the leave prompt; then the screens' checks, the last added first, and one may hold it.
+  useLeaveCheck((go, to) => {
+    const screensAllow = () =>
+      leaveChecks.current
+        .slice()
+        .reverse()
+        .every((check) => check(to, go));
+    if (!guards.active()) return screensAllow();
+    request(() => {
+      if (screensAllow()) go();
+    });
     return false;
   });
   useLayoutEffect(() => {
@@ -125,6 +145,7 @@ export function WorkspaceNavigation({
     suspended: !!intent,
     registerBeforeSignOut,
     beforeSignOut,
+    registerLeaveCheck,
   };
   return (
     <WorkspaceNavigationContext value={navigation}>

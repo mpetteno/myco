@@ -10,11 +10,11 @@ type Props = { screen: WorkspaceScreen; draft: GardenDraft };
 export function DraftActionsSheet({ screen, draft }: Props) {
   const { t } = useI18n();
   function choose(operation: () => void) {
-    screen.setDraftActionsOpen(false);
+    screen.send({ type: 'draftActionsClosed' });
     operation();
   }
   return (
-    <Sheet title={t('workspace.draftActions')} onClose={() => screen.setDraftActionsOpen(false)}>
+    <Sheet title={t('workspace.draftActions')} onClose={() => screen.send({ type: 'draftActionsClosed' })}>
       <DraftActions
         stacked
         busy={screen.busy}

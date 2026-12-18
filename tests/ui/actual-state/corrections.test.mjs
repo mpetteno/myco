@@ -20,6 +20,7 @@ import {
   selectedPage,
   submit,
   switchPage,
+  travel,
   visible,
 } from '../../support/ui/workspace.mjs';
 
@@ -109,6 +110,81 @@ test('the menu’s Calendar asks before giving up a changed correction, and Keep
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
   assert.equal(selectedPage(), 'inspect');
+});
+
+// The calendar, left for the garden by Back to garden: the browser's Forward goes to it again.
+async function calendarAhead() {
+  await click('App menu');
+  await click('Calendar');
+  await clickBack('Back to garden');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+}
+
+test("the browser's Forward to the calendar asks before giving up a changed correction, and Keep editing keeps it", async () => {
+  await open();
+  await calendarAhead();
+  await inspectAction('Correct record');
+  await move(125);
+  const correcting = window.location.pathname;
+  await travel(() => window.history.forward());
+  await travel();
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
+  await click('Keep editing');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+  assert.ok(visible('[data-editor-mode="correction"]')[0]);
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+  assert.equal(window.location.pathname, correcting);
+  await travel(() => window.history.forward());
+  await travel();
+  await travel(() => button('Discard changes').click());
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  await clickBack('Back to garden');
+  assert.equal(visible('[data-editor-mode="correction"]').length, 0);
+  assert.equal(selectedPage(), 'inspect');
+});
+
+test("the browser's Forward to the calendar ends an unchanged correction, as the menu's Calendar does", async () => {
+  await open();
+  await calendarAhead();
+  await inspectAction('Correct record');
+  await travel(() => window.history.forward());
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  assert.equal(document.querySelector('dialog[open]'), null);
+  await clickBack('Back to garden');
+  assert.equal(visible('[data-editor-mode="correction"]').length, 0);
+  assert.equal(selectedPage(), 'inspect');
+});
+
+test("the browser's Forward to the calendar closes the correction's Save dialog when it gives the correction up", async () => {
+  await open();
+  await calendarAhead();
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Save correction');
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /This corrects only this record/);
+  await travel(() => window.history.forward());
+  await travel();
+  await travel(() => button('Discard changes').click());
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  assert.equal(document.querySelector('dialog[open]'), null, 'no dialog of the correction is left over the calendar');
+});
+
+test("from the catalogue, the browser's Forward to the calendar opens it over a changed correction, as the menu's Calendar does", async () => {
+  await open();
+  await click('App menu');
+  await click('Catalogue');
+  await click('App menu');
+  await click('Calendar');
+  await travel(() => window.history.back());
+  await travel(() => window.history.back());
+  await inspectAction('Correct record');
+  await move(125);
+  await travel(() => window.history.forward());
+  assert.equal(visible('[data-workspace-screen="catalogue"]').length, 1, 'the catalogue shows');
+  await travel(() => window.history.forward());
+  assert.equal(window.location.pathname, '/g/garden-a/calendar');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1, 'the calendar shows');
+  assert.equal(document.querySelector('dialog[open]'), null);
 });
 
 test('record actions in the full calendar close it only once they start, and show their failure there', async () => {

@@ -1,16 +1,16 @@
-import type { SettingsSave } from '@/features/garden-workspace/hooks/useSettingsSave';
-import type {
-  GardenSettingsOptions,
-  SettingsSection,
-  SettingsSize,
-} from '@/features/garden-workspace/types/gardenSettings';
-import { saveGardenLocation, saveGardenName } from '@/features/gardens/api/gardenRepository';
 import { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';
 import { GardenLocationForm } from '@/features/gardens/components/GardenLocationForm';
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 import { LeaveGardenDialog } from '@/features/gardens/components/LeaveGardenDialog';
-import { GardenDimensionsForm } from '@/features/layout-editor/garden/components/GardenDimensionsForm';
+import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
+import type {
+  GardenSettingsOptions,
+  SettingsSection,
+  SettingsSize,
+} from '@/features/layout-editor/garden/types/gardenSettings';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 
+import { GardenDimensionsForm } from './GardenDimensionsForm';
 import { GardenNameForm } from './GardenNameForm';
 import type { TypedGardenName } from './GardenNameForm';
 
@@ -27,9 +27,10 @@ type Props = {
 };
 
 export function GardenSettingsSection({ section, settings, size, name, saving, sheet, onMenu, onClose }: Props) {
-  const { pending, save, changePending, closeIfOpen } = saving;
+  const user = useSignedInUser();
+  const { pending, changePending, closeIfOpen } = saving;
   const garden = settings?.garden;
-  const isOwner = !!garden && garden.ownerId === settings.userId;
+  const isOwner = !!garden && garden.ownerId === user.id;
   return (
     <>
       {section === 'size' && size && (
@@ -41,7 +42,7 @@ export function GardenSettingsSection({ section, settings, size, name, saving, s
           saved={garden.name}
           pending={pending}
           guarded={sheet}
-          onSave={() => save(() => saveGardenName(garden, name.value))}
+          onSave={() => saving.saveName(garden, name.value)}
         />
       )}
       {section === 'location' && garden && (
@@ -50,7 +51,7 @@ export function GardenSettingsSection({ section, settings, size, name, saving, s
             initial={garden.location}
             pending={pending}
             guarded={sheet}
-            onSave={(location) => save(() => saveGardenLocation(garden, location))}
+            onSave={(location) => saving.saveLocation(garden, location)}
           />
         </div>
       )}
