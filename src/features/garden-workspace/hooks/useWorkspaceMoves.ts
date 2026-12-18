@@ -1,7 +1,8 @@
 /*
  * Moves between the screens of the garden workspace: Actual state, the drafts, the phone
- * recap, the full calendar and the gardens list. A move away from a correction or an open
- * dialog asks first (the full calendar too), and a bed carried over opens in the draft when the draft has it.
+ * recap, the full calendar and the gardens list. What a move away from a correction, an open
+ * dialog or the open draft does first is its row of `leaveSteps` (utils/workspaceModel.ts),
+ * and a bed carried over opens in the draft when the draft has it.
  */
 
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
@@ -9,7 +10,6 @@ import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes
 import type { GardenWorkspacePage } from '@/shared/navigation/address';
 import { dayKey } from '@/shared/units/days';
 
-import type { CorrectionFlow } from './useCorrectionFlow';
 import type { DraftChoice } from './useDraftChoice';
 import type { InspectionMoves } from './useInspectionMoves';
 
@@ -26,12 +26,11 @@ export type WorkspaceMoves = {
   openCalendarFromMenu: () => void;
 };
 
-type Moves = { inspection: InspectionMoves; choice: DraftChoice; correction: CorrectionFlow };
+type Moves = { inspection: InspectionMoves; choice: DraftChoice };
 
 /** Moves between screens. */
-export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correction }: Moves): WorkspaceMoves {
-  const { props, editor, action, request, guarded, clearCorrection, correctionRef, send, setBedToOpen } = ws;
-  const { leaveCorrection } = correction;
+export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves): WorkspaceMoves {
+  const { props, editor, guarded, leave, send, setBedToOpen } = ws;
 
   function openDrafts(bedId?: string) {
     send({ type: 'draftsOpened', bedId });
@@ -53,13 +52,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
   }
 
   function backFromPhoneDraft() {
-    if (action) request(() => send({ type: 'dialogClosed' }));
-    else if (correctionRef.current)
-      leaveCorrection(() => {
-        clearCorrection();
-        returnToPhoneRecap();
-      });
-    else guarded(async () => returnToPhoneRecap());
+    leave('phoneRecap', returnToPhoneRecap);
   }
 
   function changePage(next: GardenWorkspacePage, bed?: BedFocus) {
@@ -81,28 +74,11 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
         if (bed) inspection.showDate(today);
       }
     };
-    if (next !== 'drafts' && correctionRef.current) {
-      leaveCorrection(() => {
-        clearCorrection();
-        navigate();
-      });
-    } else if (action)
-      request(() => {
-        send({ type: 'dialogClosed' });
-        navigate();
-      });
-    else navigate();
+    leave(next === 'drafts' ? 'draftsPage' : 'inspectPage', navigate);
   }
 
   function chooseGardens() {
-    guarded(async () => {
-      if (correctionRef.current)
-        leaveCorrection(() => {
-          clearCorrection();
-          props.onChooseGardens();
-        });
-      else props.onChooseGardens();
-    });
+    leave('gardens', props.onChooseGardens);
   }
 
   function planFromFull(date: string, title?: string) {
@@ -119,20 +95,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
   }
 
   function openCalendarFromMenu() {
-    const openCalendar = () =>
-      void ws.run(async () => {
-        await ws.flushDraft();
-        send({ type: 'dialogClosed' });
-        ws.openFullCalendar();
-      });
-    // Like a page switch, the calendar asks before a changed correction is given up.
-    if (correctionRef.current)
-      leaveCorrection(() => {
-        clearCorrection();
-        send({ type: 'correctionEditorClosed' });
-        openCalendar();
-      });
-    else openCalendar();
+    leave('calendar', ws.openFullCalendar);
   }
 
   return {

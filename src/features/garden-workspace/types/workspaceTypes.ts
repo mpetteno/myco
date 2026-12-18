@@ -17,7 +17,7 @@ import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 
-import type { StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
+import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
 export type WorkspaceProps = GardenEditorActions & {
   garden: SavedGarden;
@@ -216,6 +216,12 @@ export type WorkspaceSteps = {
   request: (operation: () => void) => void;
   /** Like `request`, and saves the open draft first, as one request. */
   guarded: (operation: () => Promise<void>) => void;
+  /**
+   * Makes a move that leaves something once the steps of its row in `leaveSteps` are done (see
+   * utils/workspaceModel.ts): `then` is the move, run at once, after a question, or inside the
+   * request that saves the open draft.
+   */
+  leave: (move: LeaveMove, then?: () => void | Promise<void>) => void;
   /** Saves the open draft, and gives its layout as saved. */
   flushDraft: () => Promise<SavedGarden | undefined>;
   /** Opens a loaded draft in the editor, on `bedId` when the draft has that bed. */

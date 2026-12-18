@@ -97,12 +97,7 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
       const onStart = surface === 'full' ? ws.leaveFullCalendar : undefined;
       const begin = () =>
         kind === 'copy' ? choice.beginCopy(selection, { onStart }) : correction.startCorrection(selection, onStart);
-      if (ws.correctionRef.current)
-        correction.leaveCorrection(() => {
-          ws.clearCorrection();
-          begin();
-        });
-      else begin();
+      ws.leave('newDraft', begin);
       return;
     }
     const task = selection.kind === 'planned' ? selection.task : undefined;

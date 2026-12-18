@@ -13,10 +13,7 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
   const { t } = useI18n();
   const { props, busy } = screen;
   function cancel() {
-    screen.leaveCorrection(() => {
-      screen.clearCorrection();
-      screen.send({ type: 'correctionEditorClosed' });
-    });
+    screen.leave('correctionClosed');
   }
   const session: GardenSession = {
     renderHeader: renderWorkspaceHeader,

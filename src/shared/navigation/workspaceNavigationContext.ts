@@ -1,6 +1,7 @@
 /*
- * The workspace navigation every screen reads: where the user is, how to leave, and the leave guard
- * that asks to save, discard or stay when a form has changes. WorkspaceNavigation.tsx provides it.
+ * The workspace navigation every screen reads: where the user is, how to leave, the leave guard
+ * that asks to save, discard or stay when a form has changes, and the checks a screen adds for
+ * the browser's Back or Forward. WorkspaceNavigation.tsx provides it.
  */
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
@@ -8,6 +9,7 @@ import type { FormEvent, RefObject } from 'react';
 
 import { useLatest } from '@/shared/hooks/useLatest';
 
+import type { Place } from './address';
 import type { LeaveGuard } from './leaveGuards';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
@@ -28,7 +30,16 @@ export type Navigation = {
   suspended: boolean;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
   beforeSignOut: () => Promise<string | null>;
+  /** Adds a check for the browser's Back or Forward (see `useWorkspaceLeaveCheck`); returns the function that removes it. */
+  registerLeaveCheck: (check: ScreenLeaveCheck) => () => void;
 };
+
+/**
+ * What a screen asks before the browser's Back or Forward leaves the page, once the forms with
+ * changes have been asked about: `to` is where the move goes. True lets the move happen. To hold
+ * it, the check returns false and keeps `go`, which makes the move when called later.
+ */
+export type ScreenLeaveCheck = (to: Place, go: () => void) => boolean;
 
 export const WorkspaceNavigationContext = createContext<Navigation | null>(null);
 
@@ -51,6 +62,13 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
   const register = useWorkspaceNavigation()?.registerBeforeSignOut;
   const latest = useLatest(check);
   useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
+}
+
+/** Adds `check` to what the browser's Back or Forward asks while the screen is shown. */
+export function useWorkspaceLeaveCheck(check: ScreenLeaveCheck): void {
+  const register = useWorkspaceNavigation()?.registerLeaveCheck;
+  const latest = useLatest(check);
+  useLayoutEffect(() => register?.((to, go) => latest.current(to, go)), [register, latest]);
 }
 
 /** Registers the form's own save, so that leaving shares its validation and its error handling. */

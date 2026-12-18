@@ -1,7 +1,8 @@
 /*
  * Correcting a recorded layout in the garden workspace: starting from a record, asking
  * before changes are lost, reviewing the correction in its dialog, and loading the record
- * or the open draft again. Signing out asks first too.
+ * or the open draft again. Signing out asks first too, and the browser's Back or Forward to
+ * the garden's calendar gives the correction up as the menu's Calendar does.
  */
 
 import { withListedCreator } from '@/domain/activities/gardenTimeline';
@@ -11,11 +12,9 @@ import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';
+import { useWorkspaceBeforeSignOut, useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 
 export type CorrectionFlow = {
-  /** Runs `next` once a correction with changes has been given up, or at once when there is none. */
-  leaveCorrection: (next: () => void) => void;
   /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
   startCorrection: (selection: GardenInspection, onStart?: () => void) => void;
   reviewCorrection: () => void;
@@ -38,6 +37,20 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
     return (await editor.current?.beforeLeaving()) ?? null;
   });
 
+  // The browser's move to this garden's calendar waits while a changed correction is asked about.
+  useWorkspaceLeaveCheck((to, go) => {
+    if (to.screen !== 'calendar' || to.gardenId !== metadata.id || !correctionRef.current) return true;
+    let checking = true;
+    let passed = false;
+    ws.leave('browserCalendar', () => {
+      if (checking) passed = true;
+      else go();
+    });
+    checking = false;
+    return passed;
+  });
+
+  // Runs `next` once a correction with changes has been given up, or at once when there is none.
   function leaveCorrection(next: () => void) {
     request(() => {
       if (correctionRef.current && correctionUnsaved()) send({ type: 'discardAsked', run: next });
@@ -101,5 +114,5 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
       });
   }
 
-  return { leaveCorrection, startCorrection, reviewCorrection, reloadDraft };
+  return { startCorrection, reviewCorrection, reloadDraft };
 }

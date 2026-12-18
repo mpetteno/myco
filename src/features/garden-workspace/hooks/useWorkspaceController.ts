@@ -87,7 +87,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const refresh = useWorkspaceRefresh(ws, inspectionMoves);
   const choice = useDraftChoice(ws, refresh);
   const correction = useCorrectionFlow(ws);
-  const moves = useWorkspaceMoves(ws, { inspection: inspectionMoves, choice, correction });
+  const moves = useWorkspaceMoves(ws, { inspection: inspectionMoves, choice });
   const drafts = useDraftSubmits(ws, inspectionMoves);
   const records = useRecordSubmits(ws, inspectionMoves);
   const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });

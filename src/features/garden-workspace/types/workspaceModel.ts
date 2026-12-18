@@ -142,3 +142,28 @@ export type WorkspaceShown = {
   /** An editor is the screen underneath: Back from the calendar or the catalogue returns to it. */
   readonly editorUnderneath: boolean;
 };
+
+/**
+ * A move that leaves something: Actual state's or the drafts' page, a phone's draft for the
+ * recap, the garden for the gardens list or the calendar, a selection for a new draft or
+ * correction, the correction editor, and the browser's Back or Forward to the calendar.
+ */
+export type LeaveMove =
+  | 'inspectPage'
+  | 'draftsPage'
+  | 'phoneRecap'
+  | 'gardens'
+  | 'calendar'
+  | 'newDraft'
+  | 'correctionClosed'
+  | 'browserCalendar';
+
+/**
+ * What a leave does first, in order: asks about the changed forms (the shared prompt), closes
+ * the open dialog, gives up the correction (asked when it has changes), shows Actual state
+ * under the calendar, saves the open draft, and makes the move. Without `move` it stays.
+ */
+export type LeaveStep = 'forms' | 'dialog' | 'correction' | 'actualState' | 'saveDraft' | 'move';
+
+/** What is open when a move leaves. */
+export type LeaveSituation = { readonly dialog: boolean; readonly correction: boolean };
