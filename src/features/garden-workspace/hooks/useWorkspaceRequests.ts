@@ -34,7 +34,6 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const busyRef = useRef(false);
   const generation = useRef(0);
@@ -84,8 +83,6 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
     busy,
     reading,
     setReading,
-    refreshing,
-    setRefreshing,
     error,
     setError,
     isBusy: () => busyRef.current,

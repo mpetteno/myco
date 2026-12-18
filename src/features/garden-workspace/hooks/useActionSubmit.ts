@@ -82,7 +82,7 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
     if (action.surface === 'full') ws.setFullRevision((value) => value + 1);
     send({ type: 'dialogClosed' });
     if (created) choice.reviewRequestedPlan(created);
-    void refresh.refresh({ updateInspection: false });
+    void refresh.refresh('keepDay');
   }
 
   function handleSelection(

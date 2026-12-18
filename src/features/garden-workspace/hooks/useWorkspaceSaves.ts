@@ -50,7 +50,7 @@ export function useWorkspaceSaves(
     if (!isAlive()) return;
     tasksSaved([completed]);
     if (inspected === ws.inspectionRequest()) showResult({ kind: 'seedbed', date: details.date, task: completed });
-    void refresh({ updateInspection: false });
+    void refresh('keepDay');
   };
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
@@ -79,7 +79,7 @@ export function useWorkspaceSaves(
         if (stillInspecting)
           ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: event.date, event } });
         eventSaved({ ...event, deleted: false, bedName: event.document.beds.find((bed) => bed.id === bedId)?.name });
-        void refresh({ updateInspection: stillInspecting, inspectCurrentLayout: true });
+        void refresh(stillInspecting ? 'todaysGarden' : 'keepDay');
       } catch (problem) {
         failure = problem;
       }
@@ -109,7 +109,7 @@ export function useWorkspaceSaves(
             ws.send({ type: 'phoneInspectionClosed' });
         }
         eventSaved({ ...event, deleted: false });
-        void refresh({ updateInspection: false });
+        void refresh('keepDay');
         problem = null;
       } catch (error) {
         problem = errorText(error, t);

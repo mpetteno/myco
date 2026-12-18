@@ -1,6 +1,6 @@
 /*
- * What the garden workspace inspects for a calendar entry, a task or a day, read again from
- * the backend so a task completed elsewhere shows as recorded.
+ * What the garden workspace inspects for a calendar entry, an activity or a day, and again once
+ * the work is read again: read from the backend, so a task completed elsewhere shows as recorded.
  */
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
@@ -25,8 +25,33 @@ export function readPhoneActivity(entry: WorkEntry): Promise<GardenInspection> {
   return entry.task ? readTask(entry.task) : readEntry(entry);
 }
 
-/** A task as it is now: planned, or recorded by the event or the work that completed it. */
-export async function readTask(task: PlannedTask): Promise<GardenInspection> {
+/** The garden as recorded on a day: the latest layout recorded by then. */
+export async function readDate(
+  gardenId: string,
+  date: string,
+  events: readonly WorkEvent[],
+): Promise<GardenInspection> {
+  const latest = latestRecorded(events, date);
+  return latest ? { kind: 'recorded', date, event: await loadRecord(gardenId, latest.id) } : { kind: 'empty', date };
+}
+
+/**
+ * The read that shows `selected` again once the work is `events`: its record, while the work
+ * still has it, or its task as it is now. Nothing for a day or a record gone: its day is read again.
+ */
+export function readAgain(
+  gardenId: string,
+  selected: GardenInspection,
+  events: readonly WorkEvent[],
+): (() => Promise<GardenInspection>) | undefined {
+  if (selected.kind === 'recorded' && events.some((value) => value.id === selected.event.id && !value.deleted))
+    return async () => ({ ...selected, event: await loadRecord(gardenId, selected.event.id) });
+  if (selected.kind === 'planned' || selected.kind === 'seedbed') return () => readTask(selected.task);
+  return undefined;
+}
+
+// A task as it is now: planned, or recorded by the event or the work that completed it.
+async function readTask(task: PlannedTask): Promise<GardenInspection> {
   const latest = await loadActivity(task.id);
   if (latest.status === 'completed' && latest.completionEventId) {
     const event = await loadRecord(task.gardenId, latest.completionEventId);
@@ -39,14 +64,4 @@ export async function readTask(task: PlannedTask): Promise<GardenInspection> {
     return { kind: 'work', date: latest.completedDate ?? latest.plannedDate, task: latest };
   }
   return { kind: 'planned', date: latest.plannedDate, task: latest };
-}
-
-/** The garden as recorded on a day: the latest layout recorded by then. */
-export async function readDate(
-  gardenId: string,
-  date: string,
-  events: readonly WorkEvent[],
-): Promise<GardenInspection> {
-  const latest = latestRecorded(events, date);
-  return latest ? { kind: 'recorded', date, event: await loadRecord(gardenId, latest.id) } : { kind: 'empty', date };
 }

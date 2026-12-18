@@ -31,7 +31,7 @@ export function WorkspaceActionForm({ screen }: Props) {
           if (action.surface === 'full') screen.setFullRevision((value) => value + 1);
           if (close) screen.send({ type: 'dialogClosed' });
           // Work recorded from the plan changes what Actual state shows, so its view is read again.
-          void screen.refresh({ updateInspection: scheduled.some((task) => task.status === 'completed') });
+          void screen.refresh(scheduled.some((task) => task.status === 'completed') ? 'readDayAgain' : 'keepDay');
         }}
       />
     );

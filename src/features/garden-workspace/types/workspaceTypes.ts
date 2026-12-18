@@ -168,8 +168,6 @@ export type WorkspaceRequests = {
   busy: boolean;
   reading: boolean;
   setReading: Setter<boolean>;
-  refreshing: boolean;
-  setRefreshing: Setter<boolean>;
   error: string;
   setError: Setter<string>;
   isBusy: () => boolean;

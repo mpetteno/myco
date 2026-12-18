@@ -25,7 +25,7 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
           onClose={onClose}
           work={{ items: workLoaded ? screen.entries : undefined, error: screen.workError }}
           seedbed={{ items: seedbedEvents, error: screen.seedbedError }}
-          refresh={{ refreshing: screen.refreshing, onRefresh: () => void screen.refresh({ updateInspection: false }) }}
+          refresh={{ refreshing: screen.refreshing, onRefresh: () => void screen.refresh('keepDay') }}
         />
       ),
     },

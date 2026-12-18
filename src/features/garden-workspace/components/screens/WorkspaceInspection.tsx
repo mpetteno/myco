@@ -51,7 +51,7 @@ export function WorkspaceInspection({ screen, form }: Props) {
           seedbed={{
             events: screen.seedbedEvents,
             error: screen.seedbedError,
-            onRefresh: () => void screen.refresh({ updateInspection: false }),
+            onRefresh: () => void screen.refresh('keepDay'),
             onSaveAdjustment: screen.saveSeedbedAdjustment,
           }}
           records={{
@@ -61,11 +61,11 @@ export function WorkspaceInspection({ screen, form }: Props) {
                 ? (bedId, details) => screen.savePlantOutcome(currentInspection, bedId, details)
                 : undefined,
             plantStatistics: recapStatistics(screen.inspectedStatistics, screen),
-            onReloadPlants: () => void screen.refresh({ inspectCurrentLayout: true }),
+            onReloadPlants: () => void screen.refresh('todaysGarden'),
           }}
           composters={{
             onSave: workLoaded && !workError ? screen.saveComposters : undefined,
-            onRefresh: () => screen.refresh({ inspectCurrentLayout: true }),
+            onRefresh: () => screen.refresh('todaysGarden'),
             onNotes: (target, mode, origin) =>
               screen.openNotes(
                 { target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') },

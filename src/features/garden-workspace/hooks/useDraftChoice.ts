@@ -120,7 +120,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       setDrafts((previous) =>
         previous.map((item) => (item.id === updated.id ? withListedCreator(updated, item) : item)),
       );
-      void refresh({ updateInspection: false });
+      void refresh('keepDay');
     });
   }
 
