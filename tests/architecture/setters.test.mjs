@@ -318,3 +318,17 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  "the day's read keeps its own flag, with no setter handed out",
+  { todo: "red: the day's read hands out its flag's setter (Stage 6)" },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 5 });
+    const requests = 'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useWorkspaceRequests: ';
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters.filter((entry) => !entry.startsWith(requests)),
+    );
+  },
+);
