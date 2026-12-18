@@ -75,7 +75,6 @@ export function GardenAdvice({
                   date={date}
                   location={garden.location}
                   gardenId={gardenId}
-                  revision={revision}
                   onOpenBed={onOpenBed}
                 />
               )}

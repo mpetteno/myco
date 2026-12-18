@@ -10,6 +10,6 @@ import type { GardenRecordsState } from '@/features/records/hooks/useGardenRecor
 /** The garden's recorded events as the amendments read them: the last ones loaded, and the state of the load. */
 export type AmendmentHistoryState = GardenRecordsState;
 
-export function useAmendmentHistory(gardenId: string, revision: string, enabled: boolean): AmendmentHistoryState {
-  return useGardenRecords(enabled ? gardenId : undefined, revision);
+export function useAmendmentHistory(gardenId: string, enabled: boolean): AmendmentHistoryState {
+  return useGardenRecords(enabled ? gardenId : undefined);
 }

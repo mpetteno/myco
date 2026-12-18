@@ -24,7 +24,6 @@ export type SuggestionContext = {
   gardenId: string;
   location?: GardenLocation;
   enabled: boolean;
-  revision: string;
   initialDate?: string;
 };
 
@@ -55,7 +54,7 @@ export function useBedSuggestions(
     gardenId = context?.gardenId;
   const live = enabled && gardenId;
   const referenceLoad = useWithPlants(referenceRead, { enabled: !!live });
-  const historyLoad = useGardenRecords(live ? gardenId : undefined, context?.revision ?? '');
+  const historyLoad = useGardenRecords(live ? gardenId : undefined);
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
   const events = historyLoad.events;

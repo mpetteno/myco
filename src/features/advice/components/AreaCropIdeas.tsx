@@ -21,7 +21,6 @@ export function AreaCropIdeas({
   date,
   location,
   gardenId,
-  revision,
 }: {
   bed: Bed;
   plan: BedAreaPlan;
@@ -29,7 +28,6 @@ export function AreaCropIdeas({
   date: string;
   location: GardenDocument['location'];
   gardenId: string;
-  revision: string;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
@@ -39,7 +37,7 @@ export function AreaCropIdeas({
   const mixed = pattern && pattern.kind !== 'single' ? pattern : undefined;
   const component = mixed?.entries.find((entry) => entry.id === componentId) ?? mixed?.entries[0];
   const advice = useBedSuggestions(
-    { gardenId, enabled: !!gardenId, location, revision, initialDate: date },
+    { gardenId, enabled: !!gardenId, location, initialDate: date },
     {
       bed,
       plan,

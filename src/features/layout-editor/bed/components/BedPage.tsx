@@ -55,7 +55,6 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
       location: getCurrent().location,
       enabled: !historyDraft,
       initialDate: initialAdvice?.date,
-      revision: session.historyRevision ?? '',
     },
   });
   const { draft, preview } = editor;

@@ -20,7 +20,7 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';
-import { latestRecordKey, latestRecordQuery, workKey, workQuery } from '@/features/records/api/queries';
+import { latestRecordKey, latestRecordQuery, recordsKey, workKey, workQuery } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
 import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
@@ -75,12 +75,19 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     client.setQueryData<GardenWork>(workKey(gardenId), (current) => current && change(current), { updatedAt });
   }
 
+  // The records are the layouts the events left: a change of the events marks them out of
+  // date, and those on screen are read again.
+  function markRecords() {
+    void client.invalidateQueries({ queryKey: recordsKey(gardenId) });
+  }
+
   function showStoredWork() {
     const state = client.getQueryState<GardenWork>(workKey(gardenId));
     setOnScreen({ data: state?.data, at: state?.dataUpdatedAt ?? 0 });
   }
 
   async function readWork(first: boolean): Promise<readonly WorkEvent[] | undefined> {
+    const before = eventsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.events);
     const readingWork = readNow(client, { queryKey: workKey(gardenId), exact: true }, first).then(() =>
       client.fetchQuery(workQuery(gardenId)),
     );
@@ -89,6 +96,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     );
     const [workRead, seedbedRead] = await Promise.all([settled(readingWork), settled(readingSeedbed)]);
     setAsked((current) => ({ ...current, work: workRead.failure, seedbed: seedbedRead.failure }));
+    if (!first && workRead.value && eventsShape(workRead.value.events) !== before) markRecords();
     return workRead.value?.events;
   }
 
@@ -149,18 +157,27 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
       })),
     taskRemoved: (id) =>
       changeWork((current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) })),
-    eventSaved: (event) =>
+    eventSaved: (event) => {
       changeWork((current) => ({
         ...current,
         events: [...current.events.filter((item) => item.id !== event.id), event],
-      })),
-    eventRemoved: (id) =>
-      changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) })),
+      }));
+      markRecords();
+    },
+    eventRemoved: (id) => {
+      changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) }));
+      markRecords();
+    },
     pendingEvents: work.data !== onScreen.data ? work.data?.events : undefined,
     pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,
     showStoredWork,
     reads: { readWork, readLatestRecord, fetchLatestRecord },
   };
+}
+
+// Which events there are, at which version, and which are deleted: what the records follow.
+function eventsShape(events: readonly WorkEvent[] | undefined) {
+  return JSON.stringify(events?.map((event) => [event.id, event.eventVersion, event.deleted]));
 }
 
 // The asked read's failure, when it read the latest record.

@@ -105,11 +105,7 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
     }),
   );
   const amendmentCatalogue = useGroundCatalogue({ enabled: amendmentScopes.size > 0 });
-  const amendmentHistory = useAmendmentHistory(
-    garden.id,
-    `${review.baseId}:${review.baseVersion}`,
-    amendmentScopes.size > 0,
-  );
+  const amendmentHistory = useAmendmentHistory(garden.id, amendmentScopes.size > 0);
   const { cancelledCuts, planItems } = listedPlan(review, source.version, work, allRows);
   const disabled = plan.pending || !!plan.refreshContext || plan.reviewRefreshNeeded;
 

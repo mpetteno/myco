@@ -17,7 +17,6 @@ export function BedCropIdeas({
   date,
   location,
   gardenId,
-  revision,
   onOpenBed,
 }: {
   bed: Bed;
@@ -25,7 +24,6 @@ export function BedCropIdeas({
   date: string;
   location: GardenDocument['location'];
   gardenId: string;
-  revision: string;
   onOpenBed: GardenAdviceProps['onOpenBed'];
 }) {
   const { t } = useI18n();
@@ -64,7 +62,6 @@ export function BedCropIdeas({
           date={date}
           location={location}
           gardenId={gardenId}
-          revision={revision}
         />
       )}
     </div>

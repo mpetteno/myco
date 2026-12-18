@@ -155,8 +155,10 @@ export function useWorkspaceHistory(gardenId: string, events: readonly WorkEvent
   const [historyRequested, setHistoryRequested] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const requestHistory = useCallback(() => setHistoryRequested(true), []);
+  // The upcoming work reads its review itself, again when the events change (until it moves
+  // onto a query); the records are marked when the events change.
   const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
-  const draftHistory = useDraftHistory(gardenId, historyRevision, historyRequested, today);
+  const draftHistory = useDraftHistory(gardenId, historyRequested, today);
   const onSaveError = useCallback((value: string | null) => setDraftError(value), []);
   return { draftHistory, requestHistory, historyRevision, draftError, onSaveError };
 }
