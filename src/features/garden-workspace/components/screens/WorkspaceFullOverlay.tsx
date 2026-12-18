@@ -5,8 +5,7 @@ import { TimelineSelectionActions } from '@/features/actual-state/components/Tim
 import { PhoneFullSelection } from '@/features/garden-workspace/components/phone/PhoneFullSelection';
 import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -29,12 +28,7 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
       header={
         <PageHeader
           back={<BackButton label={t('workspace.backWork')} onClick={commands.back} />}
-          actions={
-            <>
-              <ThemeToggle />
-              <WorkspaceNav />
-            </>
-          }
+          actions={<HeaderMenu />}
         >
           <PageTitle title={t('timeline.calendar')} subtitle={selection?.garden.name ?? data.gardenName} />
         </PageHeader>

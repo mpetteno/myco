@@ -4,8 +4,7 @@ import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { StandalonePlannerScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -39,12 +38,7 @@ export function WorkspaceStandalonePlanner({ shown, data, commands, heading, act
                 onClick={commands.close}
               />
             }
-            actions={
-              <>
-                <ThemeToggle />
-                <WorkspaceNav onOpenCalendar={commands.openCalendar} calendarDisabled={data.busy} />
-              </>
-            }
+            actions={<HeaderMenu onOpenCalendar={commands.openCalendar} calendarDisabled={data.busy} />}
           >
             <PageTitle
               ref={heading}
