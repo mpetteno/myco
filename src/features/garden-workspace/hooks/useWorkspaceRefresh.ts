@@ -147,8 +147,6 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   };
 }
 
-// Reads the drafts of `gardenId` and shows them, while `current` says the answer is still
-// wanted: the draft the tab remembered opens, unless a draft was opened meanwhile.
 // The draft the address named, or the tab remembered, when it is still open and in this
 // garden; else why it cannot be opened: it is closed, or it is gone. Nothing when no draft
 // was asked for, or when reading it failed: the list of drafts shows either way.

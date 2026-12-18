@@ -274,15 +274,21 @@ without the person knowing.
 - **The garden's history** is the first query: `recordsQuery` in
   `features/records/api/queries.ts`, read with `useGardenRecords`. The advice,
   the planner's amendments and the draft editor's History panel share it. A
-  screen hidden behind another reads nothing and catches up when it is shown.
-  The workspace marks it out of date when its events change: `eventSaved`
-  and `eventRemoved` mark it, and so does a refresh whose work brings other
-  events (their ids, versions and deletions compared), so a refresh that
-  changed nothing reads no history. A mark is kept with the store, not with
-  each reader: a reader that opens after a save, as a bed reopened, reads the
-  history again, and readers open together read it once. The upcoming work
-  of the Advice panel still reads its review itself, again when the events
-  change (`historyRevision`), until it moves onto a query.
+  screen hidden behind another reads nothing and catches up when it is shown;
+  the History panel reads it while it is open and the editor it is drawn in
+  shows, so a closed panel reads nothing on a focus. The workspace marks it
+  out of date when the events it shows change, their ids, versions and
+  deletions compared (`followEvents` in `useWorkspaceData.ts`): a save
+  (`eventSaved`, `eventRemoved`), a refresh, or the store's own read on a
+  focus once the day has followed it (`showStoredWork`). A read that changed
+  nothing reads no history. A mark is kept with the store, not with each
+  reader: a reader that opens after a save, as a bed reopened, reads the
+  history again, and readers open together read it once. The workspace also
+  keeps when it marked it, and the History panel says a read failed when its
+  layouts were marked since they were read; a read the store makes on its
+  own fails quietly. The upcoming work of the Advice panel still reads its
+  review itself, again when the events change (`historyRevision`), until it
+  moves onto a query.
 - **The garden workspace** reads three queries while it is shown
   (`features/garden-workspace/hooks/useWorkspaceData.ts`): the garden's work
   (`workQuery`), its seedbed events (`seedbedQuery`, in
@@ -328,7 +334,11 @@ without the person knowing.
   `draftUnlisted`). The draft the tab or the address names opens on the
   list's first answer, whoever read it, unless the person opened one
   meanwhile; a failed read is no answer, so the draft waits for Try again or
-  the next read. The open draft is held once, as it was opened and as it was
+  the next read, and the address keeps naming it until the person opens the
+  picker or another page. While a read runs with no list to show, the picker
+  says it is loading. A later read replaces one in flight, also before the
+  list has an answer, so a copy made meanwhile is not lost to an older
+  answer (`readNow` in `utils/askedReads.ts`). The open draft is held once, as it was opened and as it was
   last saved, and changes through named updates (`draftOpened`,
   `openDraftSaved`, `openDraftGone`, `bedOpened`).
 - **The catalogue** is read once per person. `features/catalogue/api/queries.ts`
