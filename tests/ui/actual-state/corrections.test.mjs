@@ -242,26 +242,22 @@ test('a correction refuses a day after today', async (t) => {
 // What Actual state offers, by the names a person reads.
 const offered = () => visible('button').map((item) => (item.getAttribute('aria-label') || item.textContent).trim());
 
-test(
-  "a correction of today's record keeps its note and composter actions while the work is read again",
-  { todo: "red: the corrected record is not the latest until the work's read answers (Stage 6)" },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 10, 12, 0) });
-    await open({ historyEvents: [record('latest', '2026-12-10', garden)] });
-    assert.ok(offered().includes('Add note') && offered().includes('Add composter'), offered().join(', '));
-    await inspectAction('Correct record');
-    await move(125);
-    await click('Save correction');
-    let release;
-    const gate = new Promise((resolve) => {
-      release = resolve;
-    });
-    f().timelineLoad = () => gate;
-    await submit();
-    const during = offered();
-    await act(async () => release());
-    f().timelineLoad = undefined;
-    assert.ok(during.includes('Add note'), during.join(', '));
-    assert.ok(during.includes('Add composter'), during.join(', '));
-  },
-);
+test("a correction of today's record keeps its note and composter actions while the work is read again", async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 10, 12, 0) });
+  await open({ historyEvents: [record('latest', '2026-12-10', garden)] });
+  assert.ok(offered().includes('Add note') && offered().includes('Add composter'), offered().join(', '));
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Save correction');
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  f().timelineLoad = () => gate;
+  await submit();
+  const during = offered();
+  await act(async () => release());
+  f().timelineLoad = undefined;
+  assert.ok(during.includes('Add note'), during.join(', '));
+  assert.ok(during.includes('Add composter'), during.join(', '));
+});

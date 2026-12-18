@@ -73,6 +73,9 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
         );
         ws.clearCorrection();
         showResult({ kind: 'recorded', date: recorded.date, event: recorded });
+        // The work on screen takes the new version at once, so it stays the latest record meanwhile.
+        const listed = ws.eventsNow().find((item) => item.id === old.id);
+        ws.eventSaved({ ...recorded, deleted: false, bedName: listed?.bedName });
       },
     };
   }
