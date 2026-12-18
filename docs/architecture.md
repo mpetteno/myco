@@ -197,8 +197,9 @@ it holds the move and opens the leave prompt; then it asks the screens' own
 checks, the last added first (`useWorkspaceLeaveCheck`), and one of them may
 hold the move too. The store then returns to the entry the person was on and
 tells nobody, so the screen and the typed text stay; Save or Discard makes the
-move, Stay needs nothing more. While a held move is made, an address that
-replaces the current one goes to the entry the move lands on. The garden
+move, Stay needs nothing more. Until a held move that is let through arrives,
+the person is still on the entry it leaves: an address that replaces the
+current one goes there, not to the entry the move lands on. The garden
 workspace has such a check: during a correction with changes, a move to the
 garden's calendar asks to discard the correction first, as the menu's
 Calendar does (`useCorrectionFlow.ts`). A Back on the screen asks through the same prompt
