@@ -160,10 +160,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the value up in a table. [lint: `no-nested-ternary`]
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
-  (`refresh({ inspectCurrentLayout: true })`), or there are two functions with
-  two names. A flag passed alone (`setOpen(true)`) and the value of a setter
-  that names its target (`onSetClosed(draft, true)`) are already named by the
-  function. [`named-flags.test.mjs`]
+  (`saveComposters(bins, change, { inBanner: true })`), or there are two
+  functions with two names. A flag passed alone (`setOpen(true)`) and the
+  value of a setter that names its target (`onSetClosed(draft, true)`) are
+  already named by the function. [`named-flags.test.mjs`]
 - Write the return type of every exported function and hook, so what a caller
   gets is read from the first line and a change to it shows in review. Give a
   return type that does not fit on that line a name beside the function
