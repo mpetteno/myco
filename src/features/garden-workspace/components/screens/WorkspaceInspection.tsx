@@ -2,78 +2,80 @@ import type { ReactNode } from 'react';
 
 import { GardenInspectionPage } from '@/features/actual-state/components/GardenInspectionPage';
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
-import { recapStatistics } from '@/features/garden-workspace/components/recapStatistics';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import { renderPlantStatistics } from '@/features/garden-workspace/components/renderPlantStatistics';
+import type { InspectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { WorkspaceInspectionCalendar } from './WorkspaceInspectionCalendar';
 
-type Props = { screen: WorkspaceScreen; form: ReactNode };
+type Props = InspectionScreen & { form: ReactNode };
 
 /** Actual state: the garden on the inspected day, with its calendar beside it. */
-export function WorkspaceInspection({ screen, form }: Props) {
+export function WorkspaceInspection({ model, shown, data, commands, form }: Props) {
   const { t } = useI18n();
-  const { phone, phoneInspection, inspectionVisible, workLoaded, workError, currentInspection, gardenView } = screen;
+  const { phoneInspection, gardenView } = model;
+  const { phone, inspectionVisible } = shown;
+  const { workLoaded, workError, currentInspection } = data;
   const phoneScreen = phone && !!phoneInspection;
   return (
     <KeptScreen shown={inspectionVisible} prefix="hidden-inspection-" className="min-h-0 flex-1">
       <GardenInspectionPage
-        inspection={screen.inspection}
+        inspection={model.inspection}
         screen={{
           renderHeader: renderWorkspaceHeader,
           view: gardenView,
-          busy: screen.busy || screen.dayRead.reading,
-          loading: !workLoaded || screen.dayRead.reading,
+          busy: data.busy || data.reading,
+          loading: !workLoaded || data.reading,
           phone: phoneScreen,
           visible: inspectionVisible,
-          garden: screen.metadata,
+          garden: data.garden,
         }}
         navigation={{
-          bedFocus: screen.inspectionBed,
-          onBedFocus: (bed) => screen.send({ type: 'bedFocused', bed }),
-          onDrafts: () => screen.openDrafts(),
-          settings: screen.settings,
-          onAction: (kind, value) => {
-            if (kind === 'revise') screen.send({ type: 'inspectionCalendarOpened' });
-            screen.handleSelection(kind, value, 'inspection');
-          },
+          bedFocus: model.inspectionBed,
+          onBedFocus: commands.focusBed,
+          onDrafts: commands.openDrafts,
+          settings: commands.settings,
+          onAction: commands.act,
         }}
         calendar={{
-          panel: screen.inspectionCalendar && (!phone || inspectionVisible) && (
-            <WorkspaceInspectionCalendar screen={screen} form={form} />
+          panel: model.inspectionCalendar && (!phone || inspectionVisible) && (
+            <WorkspaceInspectionCalendar model={model} shown={shown} data={data} commands={commands} form={form} />
           ),
-          reviewing: screen.inline === 'inspection',
-          onToggle: screen.toggleInspectionCalendar,
-          onClose: screen.closeInspectionCalendar,
+          reviewing: shown.inline === 'inspection',
+          onToggle: commands.toggleCalendar,
+          onClose: commands.closeCalendar,
         }}
         seedbed={{
-          events: screen.seedbedEvents,
-          error: screen.seedbedError,
-          onRefresh: () => void screen.refresh('keepDay'),
-          onSaveAdjustment: screen.saveSeedbedAdjustment,
+          events: data.seedbedEvents,
+          error: data.seedbedError,
+          onRefresh: commands.refreshWork,
+          onSaveAdjustment: commands.saveSeedbedAdjustment,
         }}
         records={{
-          currentLayout: screen.currentEvent ?? undefined,
+          currentLayout: data.currentEvent ?? undefined,
           onPlantOutcome:
             workLoaded && !workError && currentInspection
-              ? (bedId, details) => screen.savePlantOutcome(currentInspection, bedId, details)
+              ? (bedId, details) => commands.savePlantOutcome(currentInspection, bedId, details)
               : undefined,
-          plantStatistics: recapStatistics(screen.inspectedStatistics, screen),
-          onReloadPlants: () => void screen.refresh('todaysGarden'),
+          plantStatistics: renderPlantStatistics(data.statistics),
+          onReloadPlants: () => void commands.refreshToday(),
         }}
         composters={{
-          onSave: workLoaded && !workError ? screen.saveComposters : undefined,
-          onRefresh: () => screen.refresh('todaysGarden'),
+          onSave: workLoaded && !workError ? commands.saveComposters : undefined,
+          onRefresh: commands.refreshToday,
           onNotes: (target, mode, origin) =>
-            screen.openNotes({ target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') }, origin),
+            commands.openNotes(
+              { target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') },
+              origin,
+            ),
           directId: phone ? phoneInspection?.composterId : undefined,
-          onCloseDirect: () => screen.send({ type: 'phoneInspectionClosed' }),
+          onCloseDirect: commands.closeDirectComposter,
         }}
         onNotes={
           !workError || phoneScreen
             ? (target, mode, origin) =>
-                screen.openNotes(
+                commands.openNotes(
                   {
                     target,
                     startInForm: mode === 'new',

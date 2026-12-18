@@ -2,59 +2,52 @@ import type { ReactNode } from 'react';
 
 import { GardenCalendar } from '@/features/actual-state/components/GardenCalendar';
 import { TimelineSelectionActions } from '@/features/actual-state/components/TimelineSelectionActions';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
-import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
-import { dayKey } from '@/shared/units/days';
+import type { InspectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 
-type Props = { screen: WorkspaceScreen; form: ReactNode };
+type Props = InspectionScreen & { form: ReactNode };
 
 /** The calendar beside Actual state: a day opens on the garden, an activity opens on its bed. */
-export function WorkspaceInspectionCalendar({ screen, form }: Props) {
-  const { inspection, inspectionBed, inspectionVisible, workLoaded, workError, activityReturn, props } = screen;
+export function WorkspaceInspectionCalendar({ model, shown, data, commands, form }: Props) {
+  const { inspection, activityReturn } = model;
+  const { workLoaded, workError } = data;
   return (
     <GardenCalendar
       source={{
         inspection,
-        bedId: inspectionBed?.id,
-        entries: screen.entries,
-        events: screen.events,
-        garden: screen.metadata,
-        userId: screen.userId,
+        bedId: model.inspectionBed?.id,
+        entries: data.entries,
+        events: data.events,
+        garden: data.garden,
+        userId: data.userId,
       }}
       status={{
-        visible: inspectionVisible && props.active !== false && workLoaded && !workError,
-        busy: screen.busy || screen.dayRead.reading,
-        reading: !workLoaded || screen.dayRead.reading,
-        refreshing: screen.refreshing,
+        visible: shown.inspectionVisible && shown.active && workLoaded && !workError,
+        busy: data.busy || data.reading,
+        reading: !workLoaded || data.reading,
+        refreshing: data.refreshing,
         historyReady: workLoaded && !workError,
       }}
       navigation={{
-        onDay: screen.showDate,
-        onToday: () => screen.returnToCalendarDay(dayKey()),
-        onRecord: screen.showCalendarRecord,
-        onBackToDay: activityReturn && (() => screen.returnToCalendarDay(activityReturn.date)),
-        onEntry: (entry) =>
-          screen.openActivity(
-            () => readEntry(entry),
-            entry.task?.activityType,
-            !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
-            { fromCalendar: true },
-          ),
+        onDay: commands.showDate,
+        onToday: commands.showToday,
+        onRecord: commands.showCalendarRecord,
+        onBackToDay: activityReturn && (() => commands.returnToCalendarDay(activityReturn.date)),
+        onEntry: commands.openEntry,
       }}
       panel={{
-        onRefresh: () => void screen.refresh(),
-        onClose: screen.closeInspectionCalendar,
-        onFullCalendar: screen.openFullCalendar,
+        onRefresh: commands.refreshDay,
+        onClose: commands.closeCalendar,
+        onFullCalendar: commands.openFullCalendar,
       }}
       selectionActions={
         <TimelineSelectionActions
           inspection={inspection}
-          busy={screen.busy || screen.dayRead.reading}
+          busy={data.busy || data.reading}
           summary="none"
-          onAction={(kind, value) => screen.handleSelection(kind, value, 'inspection')}
+          onAction={commands.act}
         />
       }
-      form={screen.inline === 'inspection' ? form : undefined}
+      form={shown.inline === 'inspection' ? form : undefined}
     />
   );
 }

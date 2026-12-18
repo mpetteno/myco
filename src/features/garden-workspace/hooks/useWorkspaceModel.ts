@@ -28,6 +28,7 @@ export function useWorkspaceModel(gardenId: string, phone: boolean): WorkspaceNa
   const inspectionRef = useLatest(model.inspection);
   return {
     ...model,
+    model,
     initialView,
     phone,
     phoneVisited,

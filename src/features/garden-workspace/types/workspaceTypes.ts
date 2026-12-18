@@ -59,6 +59,8 @@ export type WorkspaceNotes = {
 
 /** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
 export type WorkspaceNavigation = WorkspaceModel & {
+  /** The model as it stands, for a screen that reads it whole. */
+  model: WorkspaceModel;
   /** Where the workspace starts, as the address says, read once when it opens. */
   initialView: StartingView | undefined;
   phone: boolean;

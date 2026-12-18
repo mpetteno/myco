@@ -4,7 +4,9 @@
  * and the headers read part of it through workspacePageContext.ts.
  */
 
+import type { ScreenValues } from '@/features/garden-workspace/types/workspaceScreens';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
+import { screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
@@ -39,8 +41,8 @@ import { useWorkspaceNotes } from './useWorkspaceState';
 import { useWorkspaceSteps } from './useWorkspaceSteps';
 import type { WorkspacePage } from './workspacePageContext';
 
-/** What the garden workspace shows and does. */
-export type WorkspaceScreen = Workspace &
+/** The parts of the garden workspace, put together. */
+export type WorkspaceParts = Workspace &
   InspectionMoves &
   WorkspaceRefresh &
   DraftChoice &
@@ -55,6 +57,9 @@ export type WorkspaceScreen = Workspace &
     /** The value the headers read, without the markup the page adds to it. */
     workspacePage: Omit<WorkspacePage, 'feedback' | 'planPrompt'>;
   };
+
+/** What the garden workspace shows and does, with the values its Actual state and phone screens read. */
+export type WorkspaceScreen = WorkspaceParts & { screenValues: ScreenValues };
 
 /** The workspace of one garden. */
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
@@ -150,7 +155,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     openNotes: ws.openNotes,
   };
 
-  return {
+  const parts: WorkspaceParts = {
     ...ws,
     ...inspectionMoves,
     ...refresh,
@@ -164,4 +169,5 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     reportEditorContext,
     workspacePage,
   };
+  return { ...parts, screenValues: screenValues(parts) };
 }

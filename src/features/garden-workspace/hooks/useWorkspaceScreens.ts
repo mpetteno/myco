@@ -24,6 +24,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 
 export type WorkspaceScreens = WorkspaceShown & {
+  /** What shows, as one value. */
+  shown: WorkspaceShown;
   closableDraftIds: ReadonlySet<string>;
   currentEvent: WorkEvent | null;
   entries: readonly WorkEntry[];
@@ -121,6 +123,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     currentInspection,
     locationsUnavailable,
     plannerHeading,
+    shown: screen,
     ...screen,
     feedbackMessage: ws.error || ws.workFailure || (!screen.editorActive && ws.draftError),
     viewingCurrentLayout:

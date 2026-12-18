@@ -42,8 +42,8 @@ export function GardenTimelinePage(props: WorkspaceProps) {
         className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
       >
         {!phone && feedback}
-        {(phone || screen.phoneVisited) && <WorkspacePhoneRecap screen={screen} />}
-        {(!phone || screen.phoneInspection) && <WorkspaceInspection screen={screen} form={form} />}
+        {(phone || screen.phoneVisited) && <WorkspacePhoneRecap {...screen.screenValues.phoneRecap} />}
+        {(!phone || screen.phoneInspection) && <WorkspaceInspection {...screen.screenValues.inspection} form={form} />}
         {notes && (
           <GardenNotes
             key={metadata.id}

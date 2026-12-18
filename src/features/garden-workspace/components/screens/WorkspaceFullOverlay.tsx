@@ -51,7 +51,9 @@ export function WorkspaceFullOverlay({ screen, form }: Props) {
           <div className="phone-content space-y-6">
             {inline === 'full'
               ? form
-              : fullSelection && <PhoneFullSelection screen={screen} selection={fullSelection} />}
+              : fullSelection && (
+                  <PhoneFullSelection {...screen.screenValues.fullSelection} selection={fullSelection} />
+                )}
           </div>
         </div>
       ) : (
