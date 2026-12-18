@@ -10,16 +10,22 @@ import { test } from 'node:test';
 
 import {
   act,
+  change,
   click,
   draft,
   editDraft,
   f,
+  field,
+  garden,
   GardensWorkspace,
   h,
   I18nProvider,
+  inspectAction,
   open,
+  record,
   root,
   startAt,
+  submit,
   switchPage,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -37,6 +43,15 @@ const chooser = () => visible('section[aria-labelledby="garden-draft-heading"]')
 const listed = () => [...document.getElementById('garden-draft-choice').options].map((option) => option.textContent);
 
 const heading = () => visible('[data-page-header] h1')[0].textContent;
+
+// A read held until `release`, as a slow connection holds it.
+function held() {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  return { gate, release: () => act(async () => release()) };
+}
 
 async function openDrafts(t, options = {}) {
   t.mock.timers.enable({ apis: ['Date'], now: TODAY });
@@ -130,3 +145,85 @@ test("a draft's address opens that draft once the store's own read on a focus an
   assert.match(visible('[data-page-header] h1')[0].textContent, /Autumn/);
   assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
 });
+
+test(
+  "a draft copied while the list's first read is still running shows in the list",
+  { todo: 'red: a copy made during the first read is lost (Stage 6)' },
+  async () => {
+    const first = held();
+    let reads = 0;
+    await open({
+      historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
+      drafts: [draft()],
+      draftListLoad: async () => {
+        if (reads++ > 0) return;
+        // The first read answers with the drafts as they were when it started, before the copy.
+        const started = structuredClone(f().drafts);
+        await first.gate;
+        const now = f().drafts;
+        f().drafts = started;
+        setTimeout(() => {
+          if (f().drafts === started) f().drafts = now;
+        }, 0);
+      },
+    });
+    await inspectAction('New draft from this version');
+    await change(field('Draft name'), 'From history');
+    await submit();
+    await first.release();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    await click('Choose draft');
+    assert.ok(
+      listed().some((text) => text.includes('From history')),
+      listed().join(', '),
+    );
+  },
+);
+
+test(
+  'Try again after a failed read of the drafts says it is loading while it reads',
+  { todo: 'red: the alert stays while Try again reads (Stage 6)' },
+  async () => {
+    await open({
+      drafts: [draft(), draft('draft-b', 'Autumn')],
+      draftListLoad: async () => {
+        throw Error('Could not load drafts');
+      },
+    });
+    await switchPage('drafts');
+    const again = held();
+    f().draftListLoad = () => again.gate;
+    await click('Try again');
+    // What shows while it reads: the read answers before the checks, so a failed one holds nothing.
+    const reading = chooser().textContent;
+    const alert = chooser().querySelector('[role="alert"]');
+    await again.release();
+    assert.match(reading, /Loading drafts/);
+    assert.equal(alert, null);
+    assert.ok(
+      listed().some((text) => text.includes('Autumn')),
+      listed().join(', '),
+    );
+  },
+);
+
+test(
+  'the address names the draft still waiting to open when the person comes back to Drafts',
+  { todo: 'red: the address stays on the last other page (Stage 6)' },
+  async () => {
+    startAt('/g/garden-a/drafts/draft-b');
+    await open({
+      drafts: [draft(), draft('draft-b', 'Autumn')],
+      draftListLoad: async () => {
+        throw Error('Could not load drafts');
+      },
+    });
+    await switchPage('inspect');
+    assert.equal(window.location.pathname, '/g/garden-a');
+    await switchPage('drafts');
+    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
+    f().draftListLoad = undefined;
+    await click('Try again');
+    assert.match(heading(), /Autumn/);
+  },
+);
