@@ -32,7 +32,6 @@ function inspectionData(parts: WorkspaceParts): InspectionData {
   const { workLoaded, workError, seedbedError } = parts;
   return {
     garden: parts.metadata,
-    userId: parts.userId,
     entries: parts.entries,
     events: parts.events,
     seedbedEvents: parts.seedbedEvents,

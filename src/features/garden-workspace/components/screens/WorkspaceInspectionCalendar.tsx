@@ -18,7 +18,6 @@ export function WorkspaceInspectionCalendar({ model, shown, data, commands, form
         entries: data.entries,
         events: data.events,
         garden: data.garden,
-        userId: data.userId,
       }}
       status={{
         visible: shown.inspectionVisible && shown.active && workLoaded && !workError,

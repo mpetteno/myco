@@ -15,6 +15,7 @@ import type {
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
 import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -44,7 +45,8 @@ type Props = {
 export function GardenCalendar({ source, status, navigation, panel, selectionActions, form }: Props) {
   const { t, locale } = useI18n();
   const filters = useCalendarFilters();
-  const { inspection, entries, events, garden, userId, bedId } = source;
+  const { inspection, entries, events, garden, bedId } = source;
+  const userId = useSignedInUser().id;
   const { visible, busy, refreshing, historyReady } = status;
   const content = useRef<HTMLDivElement>(null);
   const hasForm = !!form;

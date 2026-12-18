@@ -9,7 +9,6 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { DraftChooser } from './DraftChooser';
 
 export type PickerProps = {
-  userId: string;
   list: DraftList;
   busy: boolean;
   /** A form shown in place of the list, such as the one that names a new draft. */
@@ -19,16 +18,16 @@ export type PickerProps = {
 };
 
 /** The garden's drafts to choose from, by status and author, and the buttons to start, close and reopen one. */
-export function DraftPicker({ userId, list, busy, form, selectionError, actions }: PickerProps) {
+export function DraftPicker({ list, busy, form, selectionError, actions }: PickerProps) {
   const { t } = useI18n();
-  const view = useDraftPickerView(userId, list.drafts, list.closableIds);
+  const view = useDraftPickerView(list.drafts, list.closableIds);
   const { closed, hasClosedDrafts, chosen } = view;
   const choices = (
     <>
       {selectionError && <StatusText alert>{selectionError}</StatusText>}
       {hasClosedDrafts && <DraftStatusToggle view={view} busy={busy} />}
       {view.shown.length > 0 ? (
-        <DraftChooser view={view} userId={userId} busy={busy} actions={actions} />
+        <DraftChooser view={view} busy={busy} actions={actions} />
       ) : (
         <p className="text-sm">{t(hasClosedDrafts ? 'workspace.noActiveDrafts' : 'workspace.noDrafts')}</p>
       )}

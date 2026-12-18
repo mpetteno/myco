@@ -19,7 +19,6 @@ import type { Planner } from '@/features/planning/hooks/plannerContext';
 
 export type PlanDraftProps = {
   source: DraftSource;
-  userId: string;
   activityFocus?: string;
   seedbedEvents?: readonly SeedbedEvent[];
   bedId?: string;
@@ -32,8 +31,8 @@ export type PlanDraftProps = {
   onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
 };
 
-/** A plan draft whose review has loaded. */
-export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string };
+/** A plan draft whose review has loaded, for the signed-in person. */
+export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string; userId: string };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
 export type Removal = { row: PlannerRow; positionsOnly?: boolean };

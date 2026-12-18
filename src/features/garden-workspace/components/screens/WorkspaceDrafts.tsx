@@ -36,7 +36,6 @@ export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
           correctionEditor={correction && <WorkspaceCorrectionEditor screen={screen} correction={correction} />}
         >
           <DraftPicker
-            userId={screen.userId}
             list={{
               drafts: screen.drafts,
               loaded: screen.loaded,

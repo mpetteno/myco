@@ -43,7 +43,6 @@ export type PlantStatisticsData = {
 /** What Actual state and the calendar beside it draw. */
 export type InspectionData = {
   readonly garden: SavedGarden;
-  readonly userId: string;
   readonly entries: readonly WorkEntry[];
   readonly events: readonly WorkEvent[];
   readonly seedbedEvents: readonly SeedbedEvent[] | undefined;

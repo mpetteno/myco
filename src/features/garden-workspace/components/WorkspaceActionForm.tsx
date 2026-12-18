@@ -13,7 +13,6 @@ export function WorkspaceActionForm({ screen }: Props) {
       <DraftActivityPlanner
         key={`${draft.id}:${action.garden.version}`}
         source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
-        userId={screen.userId}
         activityFocus={action.activityFocus}
         seedbedEvents={seedbedEvents}
         bedId={action.bedId}
