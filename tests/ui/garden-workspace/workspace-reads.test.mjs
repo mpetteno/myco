@@ -455,153 +455,127 @@ function failingRecords(...ids) {
   };
 }
 
-test(
-  'a record opened from the calendar stays on screen when a focus brings a newer record of its day',
-  { todo: 'red: the record is taken for its day and follows the newer one (Stage 6)' },
-  async (t) => {
-    await openWithRecords(t);
-    await openRecordCard('Record latest');
-    assert.equal(canvasBeds()[0].xCm, 0);
-    f().historyEvents.push(madeElsewhere());
-    laterThanFresh(t);
-    await focusWindow();
-    assert.match(dayButton(today).getAttribute('aria-label'), /^2026-12-10, 2 activities/, 'the work follows');
-    assert.equal(canvasBeds()[0].xCm, 0, 'the record opened stays');
-  },
-);
+test('a record opened from the calendar stays on screen when a focus brings a newer record of its day', async (t) => {
+  await openWithRecords(t);
+  await openRecordCard('Record latest');
+  assert.equal(canvasBeds()[0].xCm, 0);
+  f().historyEvents.push(madeElsewhere());
+  laterThanFresh(t);
+  await focusWindow();
+  assert.match(dayButton(today).getAttribute('aria-label'), /^2026-12-10, 2 activities/, 'the work follows');
+  assert.equal(canvasBeds()[0].xCm, 0, 'the record opened stays');
+});
 
-test(
-  'a plant outcome form on today’s record closes when a focus brings a newer record',
-  { todo: 'red: the form counts its picks again on the newer record (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: TODAY });
-    const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0', '1:0:0'] });
-    const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-    await open({ historyEvents: [record('planted', today, planted)] });
-    await click('Select fixture bed');
-    await click('Inspect bed');
-    await act(async () => canvasProps().selection.onSelect(area.id));
-    await click('Select plants');
-    await click('Select all');
-    await click('Mark dead');
-    assert.ok(document.querySelector('dialog[open]'), 'the form is open');
-    // Another tab records that one of the two plants was lost already.
-    const lost = {
-      ...planted,
-      beds: [{ ...planted.beds[0], areaPlan: patternPlan({ ...area, occupiedPlantPositions: ['0:0:0'] }) }],
-    };
-    f().historyEvents.push({ ...record('lost', today, lost), order: 2 });
-    laterThanFresh(t);
-    await focusWindow();
-    assert.equal(document.querySelector('dialog[open]'), null, 'the form on the older record closes');
-    assert.ok(button('Select plants'), 'the bed stays open');
-  },
-);
+test('a plant outcome form on today’s record closes when a focus brings a newer record', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0', '1:0:0'] });
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({ historyEvents: [record('planted', today, planted)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  await act(async () => canvasProps().selection.onSelect(area.id));
+  await click('Select plants');
+  await click('Select all');
+  await click('Mark dead');
+  assert.ok(document.querySelector('dialog[open]'), 'the form is open');
+  // Another tab records that one of the two plants was lost already.
+  const lost = {
+    ...planted,
+    beds: [{ ...planted.beds[0], areaPlan: patternPlan({ ...area, occupiedPlantPositions: ['0:0:0'] }) }],
+  };
+  f().historyEvents.push({ ...record('lost', today, lost), order: 2 });
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(document.querySelector('dialog[open]'), null, 'the form on the older record closes');
+  assert.ok(button('Select plants'), 'the bed stays open');
+});
 
-test(
-  'a focus whose read of the newer record failed reads it on the next focus',
-  { todo: 'red: the newer work shows with the old day, and nothing reads it again (Stage 6)' },
-  async (t) => {
+test('a focus whose read of the newer record failed reads it on the next focus', async (t) => {
+  await openWithRecords(t);
+  f().historyEvents.push(madeElsewhere());
+  failingRecords('elsewhere');
+  laterThanFresh(t);
+  await focusWindow();
+  assert.deepEqual(alerts(), [], 'the failure shows nothing');
+  assert.ok(button('Add composter'), 'the record controls stay');
+  assert.equal(canvasBeds()[0].xCm, 0);
+  f().historyLoad = undefined;
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(canvasBeds()[0].xCm, 50, 'the next focus reads the day again');
+  assert.ok(button('Add composter'));
+});
+
+test('on a phone, a focus whose newer record cannot be read leaves the recap as it was', async (t) => {
+  const restore = emulatePhone();
+  try {
     await openWithRecords(t);
+    assert.match(document.body.textContent, /Recorded on Dec 10, 2026/);
     f().historyEvents.push(madeElsewhere());
     failingRecords('elsewhere');
     laterThanFresh(t);
     await focusWindow();
-    assert.deepEqual(alerts(), [], 'the failure shows nothing');
-    assert.ok(button('Add composter'), 'the record controls stay');
-    assert.equal(canvasBeds()[0].xCm, 0);
-    f().historyLoad = undefined;
-    laterThanFresh(t);
-    await focusWindow();
-    assert.equal(canvasBeds()[0].xCm, 50, 'the next focus reads the day again');
-    assert.ok(button('Add composter'));
-  },
-);
+    assert.doesNotMatch(document.body.textContent, /Could not load the garden recap/);
+    assert.match(document.body.textContent, /Recorded on Dec 10, 2026/);
+  } finally {
+    restore();
+  }
+});
 
-test(
-  'on a phone, a focus whose newer record cannot be read leaves the recap as it was',
-  { todo: 'red: the recap gives way to its failure (Stage 6)' },
-  async (t) => {
-    const restore = emulatePhone();
-    try {
-      await openWithRecords(t);
-      assert.match(document.body.textContent, /Recorded on Dec 10, 2026/);
-      f().historyEvents.push(madeElsewhere());
-      failingRecords('elsewhere');
-      laterThanFresh(t);
-      await focusWindow();
-      assert.doesNotMatch(document.body.textContent, /Could not load the garden recap/);
-      assert.match(document.body.textContent, /Recorded on Dec 10, 2026/);
-    } finally {
-      restore();
-    }
-  },
-);
+test('today chosen while its read runs, as a focus brings a newer record, shows the newer record', async (t) => {
+  await openWithRecords(t);
+  await calendar();
+  const read = held();
+  f().historyLoad = async (id) => {
+    if (id === 'latest') await read.wait();
+    return structuredClone(f().historyEvents.find((item) => item.id === id));
+  };
+  await act(async () => dayButton(today).click());
+  f().historyEvents.push(madeElsewhere());
+  laterThanFresh(t);
+  await focusWindow();
+  await read.release();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(inspectedDay(), today);
+  assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
+  await click('Calendar');
+  assert.ok(button('Add composter'), 'with its record controls');
+});
 
-test(
-  'today chosen while its read runs, as a focus brings a newer record, shows the newer record',
-  { todo: 'red: the day read with the work on screen stays one record behind (Stage 6)' },
-  async (t) => {
-    await openWithRecords(t);
-    await calendar();
-    const read = held();
-    f().historyLoad = async (id) => {
-      if (id === 'latest') await read.wait();
-      return structuredClone(f().historyEvents.find((item) => item.id === id));
-    };
-    await act(async () => dayButton(today).click());
-    f().historyEvents.push(madeElsewhere());
-    laterThanFresh(t);
-    await focusWindow();
-    await read.release();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.equal(inspectedDay(), today);
-    assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
-    assert.ok(button('Add composter'));
-  },
-);
+test('today chosen while a focus follows newer work shows the newer record', async (t) => {
+  await openWithRecords(t);
+  await calendar();
+  const read = held();
+  f().historyLoad = async (id) => {
+    if (id === 'elsewhere') await read.wait();
+    return structuredClone(f().historyEvents.find((item) => item.id === id));
+  };
+  f().historyEvents.push(madeElsewhere());
+  laterThanFresh(t);
+  await focusWindow();
+  await act(async () => dayButton(today).click());
+  await read.release();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(inspectedDay(), today);
+  assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
+  await click('Calendar');
+  assert.ok(button('Add composter'), 'with its record controls');
+});
 
-test(
-  'today chosen while a focus follows newer work shows the newer record',
-  { todo: 'red: the click drops the follow, and nothing follows again (Stage 6)' },
-  async (t) => {
-    await openWithRecords(t);
-    await calendar();
-    const read = held();
-    f().historyLoad = async (id) => {
-      if (id === 'elsewhere') await read.wait();
-      return structuredClone(f().historyEvents.find((item) => item.id === id));
-    };
-    f().historyEvents.push(madeElsewhere());
-    laterThanFresh(t);
-    await focusWindow();
-    await act(async () => dayButton(today).click());
-    await read.release();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.equal(inspectedDay(), today);
-    assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
-    assert.ok(button('Add composter'));
-  },
-);
-
-test(
-  'after a focus followed a newer record, a correction made elsewhere and a Refresh start the scene afresh',
-  { todo: 'red: the record keeps the key of the scene it followed (Stage 6)' },
-  async (t) => {
-    await openWithRecords(t);
-    f().historyEvents.push(madeElsewhere());
-    laterThanFresh(t);
-    await focusWindow();
-    assert.equal(canvasBeds()[0].xCm, 50, 'the day followed');
-    await click('Select fixture bed');
-    assert.ok(button('Inspect bed'));
-    correctElsewhere('elsewhere', 80);
-    await calendar();
-    await click('Refresh calendar');
-    assert.equal(canvasBeds()[0].xCm, 80, 'the correction shows');
-    assert.equal(button('Inspect bed'), undefined, 'and the bed is no longer selected');
-  },
-);
+test('after a focus followed a newer record, a correction made elsewhere and a Refresh start the scene afresh', async (t) => {
+  await openWithRecords(t);
+  f().historyEvents.push(madeElsewhere());
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(canvasBeds()[0].xCm, 50, 'the day followed');
+  await click('Select fixture bed');
+  assert.ok(button('Inspect bed'));
+  correctElsewhere('elsewhere', 80);
+  await calendar();
+  await click('Refresh calendar');
+  assert.equal(canvasBeds()[0].xCm, 80, 'the correction shows');
+  assert.equal(button('Inspect bed'), undefined, 'and the bed is no longer selected');
+});
 
 test('with the catalogue over the garden a focus reads nothing, and Back to the garden reads once', async (t) => {
   await openWithRecords(t);

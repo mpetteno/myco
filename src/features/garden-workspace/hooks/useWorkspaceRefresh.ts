@@ -5,7 +5,8 @@
  * draft that was open when the tab was left opens again once the first list read succeeds,
  * unless another draft was opened first. When a read the store made on its own brings newer
  * work, the inspected day follows it quietly, and the work shows with it: nothing shows that the
- * read runs, a click meanwhile wins, and a failure shows the work with the day as it was.
+ * read runs, and a failure shows nothing. A click or a refresh meanwhile shows what it reads, and
+ * the work held follows once it ends; after a failure, the next read of the work tries again.
  */
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -41,7 +42,7 @@ export type WorkspaceRefresh = {
 /** Reads the workspace's data when the garden opens, and on request. */
 export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
   const { t } = useI18n();
-  const { props, metadata, phone, pendingEvents, isAlive, fail } = ws;
+  const { props, metadata, phone, pendingEvents, pendingAt, reading, inspection, isAlive, fail } = ws;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
   const refreshGeneration = useRef(0);
@@ -86,34 +87,33 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   }
 
   // The inspected day follows the newer work, unless another read of the day or of the work runs:
-  // that one shows what it reads. The day's answer counts only while nothing else was inspected.
+  // the work stays held until it ends. The work shows with the day's answer, while nothing else
+  // was inspected; a failure, or another inspection meanwhile, leaves it held.
   function followWork(stored: readonly WorkEvent[]) {
     const id = ++followGeneration.current;
-    if (asked.current > 0 || refreshing) return;
-    if (ws.reading) return ws.showStoredWork();
+    if (asked.current > 0 || refreshing || ws.reading) return;
     const selected = ws.inspectionRef.current;
     const request = ws.inspectionRequest();
-    const day = readFollowing(metadata.id, selected, ws.events, stored)();
-    void Promise.all([day, ws.reads.prefetchLatestRecord(stored)]).then(
+    const day = readFollowing(metadata.id, selected, stored)();
+    void Promise.all([day, ws.reads.fetchLatestRecord(stored)]).then(
       ([next]) => {
         if (!isAlive() || id !== followGeneration.current) return;
-        if (request === ws.inspectionRequest() && selected === ws.inspectionRef.current)
-          ws.send({ type: 'inspected', inspection: next });
+        if (request !== ws.inspectionRequest() || selected !== ws.inspectionRef.current) return;
+        ws.send({ type: 'inspected', inspection: next });
         ws.showStoredWork();
       },
-      () => {
-        if (isAlive() && id === followGeneration.current) ws.showStoredWork();
-      },
+      () => {},
     );
   }
 
   const follow = useEffectEvent(() => {
     if (ws.pendingEvents) followWork(ws.pendingEvents);
   });
-  // A refresh that read no work leaves newer work the store read meanwhile to follow.
+  // Held work follows when the store reads it, and again once a refresh, a read of the day or
+  // another inspection has ended.
   useEffect(() => {
     if (pendingEvents) follow();
-  }, [pendingEvents, refreshing]);
+  }, [pendingEvents, pendingAt, refreshing, reading, inspection]);
 
   // The first load of a garden runs with that render's workspace; only the garden starts it.
   const firstLoad = useEffectEvent(() => void read('first'));

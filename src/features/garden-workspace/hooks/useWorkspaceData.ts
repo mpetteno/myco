@@ -120,10 +120,9 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     return problem;
   }
 
-  function prefetchLatestRecord(storedEvents: readonly WorkEvent[]) {
+  async function fetchLatestRecord(storedEvents: readonly WorkEvent[]) {
     const event = latestRecorded(storedEvents);
-    if (!event) return Promise.resolve();
-    return client.prefetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion ?? 1));
+    if (event) await client.fetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion ?? 1));
   }
 
   return {
@@ -164,8 +163,9 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     eventRemoved: (id) =>
       changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) })),
     pendingEvents: work.data !== onScreen.data ? work.data?.events : undefined,
+    pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,
     showStoredWork,
-    reads: { readWork, readLatestRecord, prefetchLatestRecord },
+    reads: { readWork, readLatestRecord, fetchLatestRecord },
   };
 }
 

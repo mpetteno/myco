@@ -130,7 +130,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
     send({
       type: 'phoneComposterOpened',
       composterId: id,
-      inspection: { kind: 'recorded', date: ws.today, event: actualRecord },
+      inspection: { kind: 'recorded', date: ws.today, event: actualRecord, latestOfDay: true },
     });
   }
 

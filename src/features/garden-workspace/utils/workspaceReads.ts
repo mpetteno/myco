@@ -33,12 +33,14 @@ export async function readDate(
   events: readonly WorkEvent[],
 ): Promise<GardenInspection> {
   const latest = latestRecorded(events, date);
-  return latest ? { kind: 'recorded', date, event: await loadRecord(gardenId, latest.id) } : { kind: 'empty', date };
+  if (!latest) return { kind: 'empty', date };
+  return { kind: 'recorded', date, event: await loadRecord(gardenId, latest.id), latestOfDay: true };
 }
 
 /**
  * The read that shows `selected` again once the work is `events`: its record, while the work
  * still has it, or its task as it is now. Nothing for a day or a record gone: its day is read again.
+ * A record that took the place of an older one keeps that scene while its version is the same.
  */
 export function readAgain(
   gardenId: string,
@@ -46,25 +48,30 @@ export function readAgain(
   events: readonly WorkEvent[],
 ): (() => Promise<GardenInspection>) | undefined {
   if (selected.kind === 'recorded' && events.some((value) => value.id === selected.event.id && !value.deleted))
-    return async () => ({ ...selected, event: await loadRecord(gardenId, selected.event.id) });
+    return async () => {
+      const { follows, ...shown } = selected;
+      const event = await loadRecord(gardenId, selected.event.id);
+      return follows && event.eventVersion === selected.event.eventVersion
+        ? { ...shown, event, follows }
+        : { ...shown, event };
+    };
   if (selected.kind === 'planned' || selected.kind === 'seedbed') return () => readTask(selected.task);
   return undefined;
 }
 
 /**
- * The read that makes `selected` follow work the store read on its own, from `before` to
- * `after`: a day showing its latest record shows the latest one now; a record opened from the
- * calendar, or a task, is read again as itself; anything else, or a record gone, reads its day.
+ * The read that makes `selected` follow the work `after`, which the store read on its own: a
+ * record read as its day shows the day's latest one now; a record opened another way, or a task,
+ * is read again as itself; anything else, or a record gone, reads its day.
  */
 export function readFollowing(
   gardenId: string,
   selected: GardenInspection,
-  before: readonly WorkEvent[],
   after: readonly WorkEvent[],
 ): () => Promise<GardenInspection> {
   const day = () => readDate(gardenId, selected.date, after);
   // The day shows its latest record, and keeps its scene when that is a newer one.
-  if (selected.kind === 'recorded' && latestRecorded(before, selected.date)?.id === selected.event.id)
+  if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
       const next = await day();
       return next.kind === 'recorded' ? { ...next, follows: sceneKey(selected) } : next;

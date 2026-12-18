@@ -2,8 +2,9 @@
  * What Actual state is showing: no record yet, a record, a planned activity, or completed work
  * that left no record (seedbed work, or work that changed no layout). The key changes with the
  * version of the record or activity, so a view keyed by it starts afresh after a correction. A
- * record shown in the background in place of an older one, as newer work came, keeps the scene
- * of the older one: its panels and selection stay.
+ * record read as its day is the latest by then, and newer work read in the background shows the
+ * day's latest record in its place, with the scene of the older one: its panels and selection
+ * stay until the record shown changes version.
  * See docs/history.md, "Recorded state by date".
  */
 
@@ -21,6 +22,8 @@ export type GardenInspection =
       date: string;
       event: GardenEventSnapshot;
       task?: PlannedTask;
+      /** Read as its day: the latest record by then, which a newer record of the day replaces. */
+      latestOfDay?: true;
       /** The scene this record took the place of in the background, which it keeps (see `sceneKey`). */
       follows?: string;
     }

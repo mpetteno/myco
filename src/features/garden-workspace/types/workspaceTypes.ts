@@ -92,8 +92,8 @@ export type WorkspaceReads = {
    * the first read of a garden joins the one the store has started. Gives its failure.
    */
   readLatestRecord: (events: readonly WorkEvent[], first: boolean) => Promise<DataError | undefined>;
-  /** Reads the garden as the latest of `events` left it, unless it is stored and fresh; a failure shows nothing. */
-  prefetchLatestRecord: (events: readonly WorkEvent[]) => Promise<void>;
+  /** Reads the garden as the latest of `events` left it, unless it is stored and fresh; gives a failure without showing it. */
+  fetchLatestRecord: (events: readonly WorkEvent[]) => Promise<void>;
 };
 
 export type WorkspaceWork = {
@@ -123,6 +123,8 @@ export type WorkspaceWork = {
    * once the inspected day has followed them (useWorkspaceRefresh.ts).
    */
   pendingEvents: readonly WorkEvent[] | undefined;
+  /** When the store read the work it holds back, 0 when it holds none: each new read tries the day again. */
+  pendingAt: number;
   /** Shows the work as stored now. */
   showStoredWork: () => void;
   reads: WorkspaceReads;

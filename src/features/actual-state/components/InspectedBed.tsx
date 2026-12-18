@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { inspectionKey } from '@/features/actual-state/utils/gardenInspection';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
 import { dayKey } from '@/shared/units/days';
 
@@ -25,7 +26,7 @@ export function InspectedBed({ view, bed, document, sidebarActions }: Props) {
       bed={bed}
       transplant={scene.transplant}
       areaId={scene.areaId}
-      layoutKey={scene.key}
+      layoutKey={inspectionKey(inspection)}
       onPlantOutcome={scene.recordOutcome}
       outcomeDisabled={screen.busy}
       onReloadPlants={records.onReloadPlants}
