@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
+import type { WorkspaceNotices } from '@/features/garden-workspace/types/workspaceHeader';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { StandalonePlannerScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -14,11 +16,12 @@ type Props = StandalonePlannerScreen & {
   action: WorkspaceAction;
   draft: GardenDraft;
   form: ReactNode;
-  feedback: ReactNode;
+  /** A phone shows the workspace's error above the planner. */
+  notices: WorkspaceNotices;
 };
 
 /** The plan of the open draft, filling the workspace. */
-export function WorkspaceStandalonePlanner({ shown, data, commands, heading, action, draft, form, feedback }: Props) {
+export function WorkspaceStandalonePlanner({ shown, data, commands, heading, action, draft, form, notices }: Props) {
   const { t } = useI18n();
   const { phone } = shown;
   return (
@@ -29,7 +32,7 @@ export function WorkspaceStandalonePlanner({ shown, data, commands, heading, act
       <EditorScreen
         scroll
         toolbar={null}
-        feedback={phone ? feedback : undefined}
+        feedback={phone ? <WorkspaceError notices={notices} /> : undefined}
         header={
           <PageHeader
             back={

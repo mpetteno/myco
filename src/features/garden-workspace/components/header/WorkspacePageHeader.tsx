@@ -1,139 +1,95 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { useWorkspacePage } from '@/features/garden-workspace/hooks/workspacePageContext';
-import {
-  headerBack,
-  headerNoteScope,
-  headerSubtitle,
-  phoneBackLabel,
-} from '@/features/garden-workspace/utils/workspaceHeaderText';
+import { PlanDraftPrompt } from '@/features/garden-workspace/components/PlanDraftPrompt';
+import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
+import { useWorkspaceHeader } from '@/features/garden-workspace/hooks/useWorkspaceHeader';
+import type { HeaderPage, HeaderParts } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
-import { BackButton } from '@/shared/ui/BackButton';
-import { PageHeader } from '@/shared/ui/PageHeader';
-import { PageTitle } from '@/shared/ui/PageTitle';
 
-import { WorkspaceHeader } from './WorkspaceHeader';
+import { PhoneWorkspaceHeader } from './PhoneWorkspaceHeader';
+import { WideWorkspaceHeader } from './WideWorkspaceHeader';
+import { WorkspaceDraftButtons } from './WorkspaceDraftButtons';
+import { WorkspaceNotesButton } from './WorkspaceNotesButton';
+import { WorkspacePlanButton } from './WorkspacePlanButton';
+import { WorkspaceStateSelect } from './WorkspaceStateSelect';
+import { WorkspaceViewToggle } from './WorkspaceViewToggle';
 
 type Props = {
+  /** The workspace page the header belongs to. */
+  page: HeaderPage;
   /** What the screen under the header adds: its title, its way back, its own actions. */
   context?: EditorHeaderContext;
   /** The header stands above the list of drafts, where a draft's own controls have no place. */
   draftPicker?: boolean;
 };
 
-/** The header of the garden workspace for whichever screen is open, with the workspace's error under it on a phone. */
-export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props) {
-  const { t, locale } = useI18n();
-  const workspace = useWorkspacePage();
-  const {
-    phone,
-    page,
-    gardenView,
-    metadata,
-    phoneInspection,
-    draft,
-    correction,
-    acting,
-    chooserOpen,
-    busy,
-    reading,
-    workLoaded,
-    workError,
-    feedback,
-    planPrompt,
-    chooseGardens,
-    changePage,
-    changeGardenView,
-    beginPlan,
-    openDraftPicker,
-    openDraftActions,
-    closePhoneInspection,
-    openNotes,
-  } = workspace;
-  if (phone && phoneInspection && page === 'inspect') {
-    const returnToRecap = !context.back || context.bedId === phoneInspection.bedId;
-    return (
-      <>
-        <PageHeader
-          back={
-            <BackButton
-              label={t(returnToRecap ? 'phone.backToRecap' : 'editor.backGarden')}
-              disabled={busy || context.disabled}
-              onClick={returnToRecap ? closePhoneInspection : context.back!}
-            />
-          }
-          actions={
-            <>
-              <ThemeToggle />
-              <WorkspaceNav phoneMenu onChooseGardens={chooseGardens} />
-            </>
-          }
-        >
-          <PageTitle
-            title={context.title ?? (gardenView === 'seedbed' ? t('seedbed.title') : metadata.name)}
-            subtitle={context.title ? metadata.name : undefined}
-          />
-        </PageHeader>
-        {feedback}
-      </>
-    );
-  }
-  const choosingDraft = page === 'drafts' && !correction && (chooserOpen || !draft);
-  const showDraftControls = page === 'drafts' && !correction && !!draft && !draftPicker;
-  const subtitle = headerSubtitle(workspace, context, { choosingDraft }, { t, locale });
-  const title =
-    context.title ??
-    correction?.event.title ??
-    (page === 'drafts' && !choosingDraft ? draft?.title : undefined) ??
-    metadata.name;
-  const subtitleParts = correction ? [subtitle, context.subtitle] : [context.subtitle, subtitle];
-  const noteScope = headerNoteScope(workspace, context);
-  const noteTarget = context.noteTarget ?? noteScope;
+/** The header of the garden workspace for whichever screen is open, with the workspace's notices under it on a phone. */
+export function WorkspacePageHeader({ page, context = {}, draftPicker = false }: Props) {
+  const view = useWorkspaceHeader(page, context, draftPicker);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const { controls, busy } = view;
+  useEffect(() => {
+    if (view.focusKey && !headingRef.current?.closest('[hidden], [inert]'))
+      headingRef.current?.focus({ preventScroll: true });
+  }, [view.focusKey]);
+
+  // A control used from the phone's Tools sheet closes it first.
+  const parts: HeaderParts = {
+    stateSelector: (
+      <WorkspaceStateSelect
+        page={controls.page}
+        disabled={busy}
+        onChange={(next) => {
+          setToolsOpen(false);
+          controls.onPage(next);
+        }}
+      />
+    ),
+    viewSelector: controls.onView && (
+      <WorkspaceViewToggle
+        view={controls.view}
+        disabled={busy || controls.viewBusy}
+        onView={(next) => {
+          setToolsOpen(false);
+          controls.onView?.(next);
+        }}
+      />
+    ),
+    planAction: controls.onPlan && (
+      <WorkspacePlanButton disabled={busy || controls.planDisabled} onPlan={controls.onPlan} />
+    ),
+    draftButtons: (
+      <WorkspaceDraftButtons
+        disabled={busy || controls.planDisabled}
+        onDraftActions={controls.onDraftActions}
+        onChooseDraft={controls.onChooseDraft}
+      />
+    ),
+    notesAction: controls.onNotes && (
+      <WorkspaceNotesButton
+        disabled={busy || controls.notesDisabled}
+        onNotes={() => {
+          setToolsOpen(false);
+          controls.onNotes?.();
+        }}
+      />
+    ),
+    actions: controls.actions,
+  };
+
+  if (!view.phone) return <WideWorkspaceHeader view={view} parts={parts} headingRef={headingRef} />;
   return (
     <>
-      <WorkspaceHeader
-        heading={{
-          title,
-          subtitle: subtitleParts.filter(Boolean).join(' · ') || undefined,
-          status: context.status,
-          focusKey: context.focusKey,
-          backLabel: context.backLabel ?? phoneBackLabel(workspace, t),
-        }}
-        mode={{ phone, draftPicker, correction: !!correction, bed: !!context.back }}
-        navigation={{
-          page,
-          onPage: (next) => {
-            if (next !== page)
-              changePage(next, context.bedId && context.title ? { id: context.bedId, name: context.title } : undefined);
-          },
-          view: gardenView,
-          onView: changeGardenView,
-          viewBusy: page === 'inspect' && reading,
-          onName: page === 'inspect' ? chooseGardens : undefined,
-          onBack: headerBack(workspace, context.back),
-        }}
-        tools={{
-          onPlan: page === 'drafts' && !correction ? () => beginPlan(context.bedId) : undefined,
-          planDisabled: !draft || !!chooserOpen || acting,
-          onDraftActions: showDraftControls ? openDraftActions : undefined,
-          onChooseDraft: showDraftControls ? () => openDraftPicker(context.bedId) : undefined,
-          onNotes: correction ? undefined : () => openNotes({ target: noteScope, defaultTarget: noteTarget }),
-          notesDisabled: !workLoaded || workError || reading || acting,
-          actions: context.actions,
-        }}
-        menu={{ onChooseGardens: chooseGardens }}
-        busy={busy || context.disabled}
+      <PhoneWorkspaceHeader
+        view={view}
+        parts={parts}
+        headingRef={headingRef}
+        toolsOpen={toolsOpen}
+        onToolsOpen={setToolsOpen}
       />
-      {phone && feedback}
-      {phone && page === 'drafts' && planPrompt}
+      <WorkspaceError notices={page.notices} />
+      {page.data.page === 'drafts' && <PlanDraftPrompt notices={page.notices} />}
     </>
   );
-}
-
-/** The header of each screen of the workspace. It reads the page through its context, so one function serves every screen and every render. */
-export function renderWorkspaceHeader(context?: EditorHeaderContext): ReactNode {
-  return <WorkspacePageHeader context={context} />;
 }

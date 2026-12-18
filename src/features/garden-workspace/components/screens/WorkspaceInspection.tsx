@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
 
 import { GardenInspectionPage } from '@/features/actual-state/components/GardenInspectionPage';
-import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
+import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import { renderPlantStatistics } from '@/features/garden-workspace/components/renderPlantStatistics';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { InspectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { WorkspaceInspectionCalendar } from './WorkspaceInspectionCalendar';
 
-type Props = InspectionScreen & { form: ReactNode };
+type Props = InspectionScreen & { header: HeaderPage; form: ReactNode };
 
 /** Actual state: the garden on the inspected day, with its calendar beside it. */
-export function WorkspaceInspection({ model, shown, data, commands, form }: Props) {
+export function WorkspaceInspection({ model, shown, data, commands, header, form }: Props) {
   const { t } = useI18n();
   const { phoneInspection, gardenView } = model;
   const { phone, inspectionVisible } = shown;
@@ -23,7 +24,7 @@ export function WorkspaceInspection({ model, shown, data, commands, form }: Prop
       <GardenInspectionPage
         inspection={model.inspection}
         screen={{
-          renderHeader: renderWorkspaceHeader,
+          renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
           view: gardenView,
           busy: data.busy || data.reading,
           loading: !workLoaded || data.reading,

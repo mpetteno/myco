@@ -1,10 +1,12 @@
 /*
  * The values the screens of the workspace read, built from its parts: the model's raw events
  * become commands named for what they do. See types/workspaceScreens.ts; the drafts screens'
- * values are built in utils/draftScreens.ts.
+ * values are built in utils/draftScreens.ts, and the page the headers read is described in
+ * types/workspaceHeader.ts.
  */
 
 import type { WorkspaceParts } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type {
   ActionFormScreen,
   FullCalendarScreen,
@@ -45,15 +47,8 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       phoneVisited: parts.phoneVisited,
       fullOpen: parts.fullOpen,
       fullVisit: parts.fullVisit,
-      feedbackMessage: parts.feedbackMessage,
-      refreshing: parts.refreshing,
     },
     commands: {
-      retry: () => {
-        parts.clearError();
-        void parts.refresh(parts.viewingCurrentLayout ? 'todaysGarden' : 'readDayAgain');
-      },
-      cancelPlanPrompt: () => send({ type: 'requestedPlanCancelled' }),
       discard: () => {
         const next = discard?.run;
         send({ type: 'discardAnswered' });
@@ -65,6 +60,53 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       chooseGardens: parts.chooseGardens,
       openCalendar: parts.openCalendarFromMenu,
       retryLocations: parts.refreshPhone,
+    },
+  };
+}
+
+/** The page the headers read: where the workspace stands, the ways out of it and its notices. */
+export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPage {
+  const { send, request } = parts;
+  return {
+    data: {
+      phone: shown.phone,
+      today: parts.today,
+      page: parts.page,
+      gardenView: parts.gardenView,
+      gardenName: parts.metadata.name,
+      inspection: parts.inspection,
+      phoneInspection: parts.phoneInspection,
+      phoneBedEdit: parts.phoneBedEdit,
+      draft: parts.draft,
+      correction: parts.correction,
+      acting: !!parts.action,
+      chooserOpen: parts.chooserOpen,
+      busy: parts.busy,
+      reading: parts.dayRead.reading,
+      workLoaded: parts.workLoaded,
+      workError: parts.workError,
+    },
+    commands: {
+      request,
+      chooseGardens: parts.chooseGardens,
+      changePage: parts.changePage,
+      changeGardenView: parts.changeGardenView,
+      backFromPhoneDraft: parts.backFromPhoneDraft,
+      beginPlan: (bedId) => parts.beginDraft('plan', { bedId }),
+      openDraftPicker: (bedId) => send({ type: 'pickerOpened', bedId }),
+      openDraftActions: () => send({ type: 'draftActionsOpened' }),
+      closePhoneInspection: () => request(() => send({ type: 'phoneInspectionClosed' })),
+      openNotes: parts.openNotes,
+    },
+    notices: {
+      error: parts.feedbackMessage || undefined,
+      refreshing: parts.refreshing,
+      retry: () => {
+        parts.clearError();
+        void parts.refresh(parts.viewingCurrentLayout ? 'todaysGarden' : 'readDayAgain');
+      },
+      planRequested: !!parts.requestedPlan,
+      cancelPlanPrompt: () => send({ type: 'requestedPlanCancelled' }),
     },
   };
 }

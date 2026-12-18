@@ -1,16 +1,17 @@
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
-import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
+import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { DraftEditorScreen } from '@/features/garden-workspace/types/draftScreens';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
-type Props = DraftEditorScreen & { draft: GardenDraft };
+type Props = DraftEditorScreen & { header: HeaderPage; draft: GardenDraft };
 
 /** The open draft in the layout editor, with its history and the advice on its plan. */
-export function WorkspaceDraftEditor({ shown, data, commands, draft }: Props) {
+export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: Props) {
   const session: GardenSession = {
-    renderHeader: renderWorkspaceHeader,
+    renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
     settings: commands.settings,
     bridge: commands.bridge,
     draftHistory: {

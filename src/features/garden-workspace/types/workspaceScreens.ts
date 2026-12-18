@@ -237,18 +237,10 @@ export type PageData = {
   readonly fullOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
   readonly fullVisit: boolean;
-  /** The workspace's error, or nothing. */
-  readonly feedbackMessage: string | false | null;
-  /** A refresh is reading the work. */
-  readonly refreshing: boolean;
 };
 
 /** What the workspace page does itself. */
 export type PageCommands = {
-  /** Clears the error and reads everything again. */
-  readonly retry: () => void;
-  /** Gives up planning in a draft still to be chosen. */
-  readonly cancelPlanPrompt: () => void;
   /** Gives up the correction's changes, and goes on with what asked. */
   readonly discard: () => void;
   /** Keeps the correction's changes. */

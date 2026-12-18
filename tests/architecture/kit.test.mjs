@@ -109,7 +109,7 @@ const rawStatusLines = [
   'src/features/catalogue/seed-mixtures/components/MixtureComponentFields.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
-  'src/features/garden-workspace/components/GardenTimelinePage.tsx',
+  'src/features/garden-workspace/components/WorkspaceError.tsx',
   'src/features/garden-workspace/components/phone/PhoneActivityDetail.tsx',
   'src/features/garden-workspace/components/phone/PhoneAgendaTab.tsx',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',

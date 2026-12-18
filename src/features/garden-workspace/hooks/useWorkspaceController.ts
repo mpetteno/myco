@@ -1,13 +1,14 @@
 /*
  * Puts the hooks of the garden workspace together: its state, the steps its actions are
  * made of, the actions and what each screen shows. It hands GardenTimelinePage.tsx what the
- * page draws itself, the values of its screens (utils/workspaceScreens.ts) and the page the
- * headers read through workspacePageContext.ts.
+ * page draws itself, the values of its screens and the page the headers read, all built in
+ * utils/workspaceScreens.ts.
  */
 
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { PageScreen, ScreenValues } from '@/features/garden-workspace/types/workspaceScreens';
 import type { WorkspaceProps, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { pageScreen, screenShown, screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
+import { headerPage, pageScreen, screenShown, screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
@@ -40,7 +41,6 @@ import { useWorkspaceScreens } from './useWorkspaceScreens';
 import type { WorkspaceScreens } from './useWorkspaceScreens';
 import { useWorkspaceNotes } from './useWorkspaceState';
 import { useWorkspaceSteps } from './useWorkspaceSteps';
-import type { WorkspacePage } from './workspacePageContext';
 
 /** The parts of the garden workspace, put together. */
 export type WorkspaceParts = WorkspaceState &
@@ -63,8 +63,8 @@ export type WorkspaceView = {
   /** What the page draws itself, around its screens. */
   readonly page: PageScreen;
   readonly screens: ScreenValues;
-  /** The page the headers read, without the markup the page adds to it. */
-  readonly header: Omit<WorkspacePage, 'feedback' | 'planPrompt'>;
+  /** The page the headers read, which the page hands to the screens that draw one. */
+  readonly header: HeaderPage;
 };
 
 /** The workspace of one garden. */
@@ -132,35 +132,6 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
     },
   };
 
-  const header: WorkspaceView['header'] = {
-    phone,
-    today,
-    page: ws.page,
-    gardenView: ws.gardenView,
-    metadata: ws.metadata,
-    inspection: ws.inspection,
-    phoneInspection: ws.phoneInspection,
-    phoneBedEdit: ws.phoneBedEdit,
-    draft: ws.draft,
-    correction: ws.correction,
-    acting: !!ws.action,
-    chooserOpen: ws.chooserOpen,
-    busy: ws.busy,
-    reading: inspectionMoves.dayRead.reading,
-    workLoaded: ws.workLoaded,
-    workError: ws.workError,
-    request: ws.request,
-    chooseGardens: moves.chooseGardens,
-    changePage: moves.changePage,
-    changeGardenView: inspectionMoves.changeGardenView,
-    backFromPhoneDraft: moves.backFromPhoneDraft,
-    beginPlan: (bedId) => choice.beginDraft('plan', { bedId }),
-    openDraftPicker: (bedId) => ws.send({ type: 'pickerOpened', bedId }),
-    openDraftActions: () => ws.send({ type: 'draftActionsOpened' }),
-    closePhoneInspection: () => ws.request(() => ws.send({ type: 'phoneInspectionClosed' })),
-    openNotes: ws.openNotes,
-  };
-
   const parts: WorkspaceParts = {
     ...ws,
     ...inspectionMoves,
@@ -175,5 +146,5 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
     reportEditorContext,
   };
   const shown = screenShown(parts);
-  return { page: pageScreen(parts, shown), screens: screenValues(parts, shown), header };
+  return { page: pageScreen(parts, shown), screens: screenValues(parts, shown), header: headerPage(parts, shown) };
 }

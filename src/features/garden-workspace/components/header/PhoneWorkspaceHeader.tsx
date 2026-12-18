@@ -1,14 +1,8 @@
 import type { RefObject } from 'react';
 
-import type {
-  HeaderHeading,
-  HeaderMenu,
-  HeaderNavigation,
-  HeaderParts,
-} from '@/features/garden-workspace/types/workspaceHeader';
+import type { HeaderParts, WorkspaceHeaderView } from '@/features/garden-workspace/types/workspaceHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -17,54 +11,56 @@ import { PageTitle } from '@/shared/ui/PageTitle';
 import { Sheet } from '@/shared/ui/Sheet';
 
 type Props = {
-  heading: HeaderHeading;
-  headingRef: RefObject<HTMLHeadingElement | null>;
-  mode: { readonly correction: boolean; readonly bed: boolean; readonly stateBesideTitle: boolean };
-  navigation: Pick<HeaderNavigation, 'onBack' | 'onName'>;
-  menu: HeaderMenu;
-  busy: boolean;
+  view: WorkspaceHeaderView;
   parts: HeaderParts;
-  /** The tools sheet, when the header has tools to put in it. */
-  tools: { readonly shown: boolean; readonly open: boolean; readonly setOpen: (open: boolean) => void };
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  /** Whether the Tools sheet is open. */
+  toolsOpen: boolean;
+  onToolsOpen: (open: boolean) => void;
 };
 
-export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, menu, busy, parts, tools }: Props) {
+/** The workspace header on a phone: the title with its way back and the menu, then a row of controls and the Tools sheet. */
+export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToolsOpen }: Props) {
   const { t } = useI18n();
-  const { title, subtitle, status, backLabel } = heading;
+  const { title, subtitle, status, back, busy } = view;
   const { stateSelector, viewSelector, planAction, draftButtons, notesAction, actions } = parts;
-  const { onName } = navigation;
+  const { onName } = view.controls;
+  const header = (
+    <PageHeader
+      tone={view.correction ? 'draft' : 'default'}
+      back={<BackButton label={back.label} onClick={back.go} disabled={busy} />}
+      // The plain header has never turned the menu's Calendar off while the workspace is busy.
+      actions={<HeaderMenu phoneMenu onChooseGardens={view.onChooseGardens} calendarDisabled={!view.plain && busy} />}
+    >
+      {view.plain ? (
+        <PageTitle title={title} subtitle={subtitle} />
+      ) : (
+        <PageTitle ref={headingRef} title={title} control={view.stateBesideTitle ? stateSelector : undefined} />
+      )}
+    </PageHeader>
+  );
+  if (view.plain) return header;
   return (
     <>
-      <PageHeader
-        tone={mode.correction ? 'draft' : 'default'}
-        back={<BackButton label={backLabel ?? t('editor.backGarden')} onClick={navigation.onBack} disabled={busy} />}
-        actions={
-          <>
-            <ThemeToggle />
-            <WorkspaceNav phoneMenu onChooseGardens={menu.onChooseGardens} calendarDisabled={busy} />
-          </>
-        }
-      >
-        <PageTitle ref={headingRef} title={title} control={mode.stateBesideTitle ? stateSelector : undefined} />
-      </PageHeader>
+      {header}
       <div className="phone-editor-controls">
         {planAction ?? notesAction}
         {draftButtons}
-        {tools.shown && (
+        {view.toolsSheet && (
           <Button
             variant="secondary"
             width="auto"
             disabled={busy}
             aria-haspopup="dialog"
-            onClick={() => tools.setOpen(true)}
+            onClick={() => onToolsOpen(true)}
           >
             {t('phone.tools')}
           </Button>
         )}
         {status && <div className="min-w-0 text-sm">{status}</div>}
       </div>
-      {tools.shown && tools.open && (
-        <Sheet title={t('phone.tools')} onClose={() => tools.setOpen(false)}>
+      {view.toolsSheet && toolsOpen && (
+        <Sheet title={t('phone.tools')} onClose={() => onToolsOpen(false)}>
           <div className="grid justify-items-start gap-3">
             {subtitle && <p className={`text-sm break-words ${subduedText}`}>{subtitle}</p>}
             {onName && (
@@ -73,15 +69,15 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
                 width="auto"
                 disabled={busy}
                 onClick={() => {
-                  tools.setOpen(false);
+                  onToolsOpen(false);
                   onName();
                 }}
               >
                 {t('editor.chooseGardenTitle')}
               </Button>
             )}
-            {!mode.bed && viewSelector}
-            {!mode.correction && !mode.stateBesideTitle && stateSelector}
+            {!view.bed && viewSelector}
+            {!view.correction && !view.stateBesideTitle && stateSelector}
             {planAction && notesAction}
             {actions}
           </div>

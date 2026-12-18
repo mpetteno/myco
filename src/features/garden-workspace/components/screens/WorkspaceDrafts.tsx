@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { DraftPicker } from '@/features/drafts/components/DraftPicker';
 import { GardenDraftPage } from '@/features/drafts/components/GardenDraftPage';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
+import { PlanDraftPrompt } from '@/features/garden-workspace/components/PlanDraftPrompt';
 import type {
   CorrectionEditorScreen,
   DraftEditorScreen,
   DraftsScreen,
 } from '@/features/garden-workspace/types/draftScreens';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
@@ -16,10 +18,10 @@ import { WorkspaceCorrectionEditor } from './WorkspaceCorrectionEditor';
 import { WorkspaceDraftEditor } from './WorkspaceDraftEditor';
 
 type Props = DraftsScreen & {
+  header: HeaderPage;
   draftEditor: DraftEditorScreen;
   correctionEditor: CorrectionEditorScreen;
   form: ReactNode;
-  planPrompt: ReactNode;
 };
 
 // What the list says when the draft an address named did not open.
@@ -29,30 +31,23 @@ const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
 };
 
 /** Drafts: the list of drafts, and the open draft or the correction of a record in the layout editor. */
-export function WorkspaceDrafts({
-  model,
-  shown,
-  data,
-  commands,
-  draftEditor,
-  correctionEditor,
-  form,
-  planPrompt,
-}: Props) {
+export function WorkspaceDrafts({ model, shown, data, commands, header, draftEditor, correctionEditor, form }: Props) {
   const { t } = useI18n();
   const { chooserOpen, phoneBedEdit } = model;
   const { draft, correction, unopenedDraft } = data;
   return (
     <KeptScreen shown={shown.draftVisible} prefix="hidden-editor-" className="flex min-h-0 flex-1 flex-col">
-      {!shown.phone && planPrompt}
+      {!shown.phone && <PlanDraftPrompt notices={header.notices} />}
       <div className="min-h-0 flex-1">
         <GardenDraftPage
           active={shown.draftVisible && shown.active}
           choosing={!correction && (chooserOpen || !draft)}
           correcting={!!correction}
-          header={<WorkspacePageHeader draftPicker />}
-          editor={draft && <WorkspaceDraftEditor {...draftEditor} draft={draft} />}
-          correctionEditor={correction && <WorkspaceCorrectionEditor {...correctionEditor} correction={correction} />}
+          header={<WorkspacePageHeader page={header} draftPicker />}
+          editor={draft && <WorkspaceDraftEditor {...draftEditor} header={header} draft={draft} />}
+          correctionEditor={
+            correction && <WorkspaceCorrectionEditor {...correctionEditor} header={header} correction={correction} />
+          }
         >
           <DraftPicker
             list={{
