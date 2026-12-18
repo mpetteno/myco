@@ -30,6 +30,16 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
+const MINUTE_MS = 60_000;
+
+// The person comes back from another window.
+const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
+
+// Lets the reads a step started answer, and what follows them.
+async function settle() {
+  for (let turn = 0; turn < 10; turn++) await act(() => new Promise((resolve) => setImmediate(resolve)));
+}
+
 test('area focus, selection and edits survive opening History while area resize mode ends', async () => {
   const doc = {
     ...garden,
@@ -375,3 +385,77 @@ test('closing History while a read is pending leaves the draft editable and cach
   assert.match(historyPanel().textContent, /Record existing/);
   assert.equal(f().suggestionReads, 1);
 });
+
+test(
+  'the History panel reads the layouts again when a focus brings a record made in another tab',
+  { todo: "red: the store's own read of the work marks no records (Stage 6)" },
+  async (t) => {
+    const start = Date.now();
+    t.mock.timers.enable({ apis: ['Date'], now: start });
+    await open();
+    await editDraft();
+    // The layouts are read later than the work, so only the work is a minute old at the focus.
+    t.mock.timers.setTime(start + 50_000);
+    await click('History');
+    assert.match(historyPanel().textContent, /Last recorded Jan 1, 2026/);
+    const reads = f().suggestionReads;
+    const moved = { ...garden, beds: [{ ...garden.beds[0], xCm: 10 }] };
+    f().historyEvents = [...f().historyEvents, { ...record('elsewhere', '2026-02-01', moved), order: 2 }];
+    t.mock.timers.setTime(start + MINUTE_MS + 10_000);
+    await focusWindow();
+    await settle();
+    assert.equal(f().suggestionReads, reads + 1);
+    assert.match(historyPanel().textContent, /Last recorded Feb 1, 2026/);
+  },
+);
+
+test(
+  'a deletion whose new read of the layouts fails says so in the History panel',
+  { todo: 'red: a failed read after a deletion is silent (Stage 6)' },
+  async () => {
+    await open();
+    await editDraft();
+    await click('History');
+    assert.match(historyPanel().textContent, /Record existing/);
+    await switchPage('inspect');
+    f().suggestionHistoryLoad = async () => {
+      throw Error('Unavailable');
+    };
+    await inspectAction('Delete history record');
+    await submit();
+    await editDraft();
+    await settle();
+    assert.match(historyPanel().textContent, /Could not load recorded layouts/);
+    f().suggestionHistoryLoad = undefined;
+    await click('Try again');
+    assert.match(historyPanel().textContent, /No garden layout has been recorded yet/);
+    assert.doesNotMatch(historyPanel().textContent, /Could not load recorded layouts/);
+  },
+);
+
+test(
+  'the layouts are read on a focus only while the History panel shows',
+  { todo: 'red: the layouts are read on every focus once History was opened (Stage 6)' },
+  async (t) => {
+    const start = Date.now();
+    t.mock.timers.enable({ apis: ['Date'], now: start });
+    await open();
+    await editDraft();
+    await click('History');
+    await closeHistory();
+    const reads = f().suggestionReads;
+    t.mock.timers.setTime(start + MINUTE_MS + 1);
+    await focusWindow();
+    await settle();
+    assert.equal(f().suggestionReads, reads);
+    // Opened again once they are a minute old, they are read again.
+    await click('History');
+    await settle();
+    assert.equal(f().suggestionReads, reads + 1);
+    await switchPage('inspect');
+    t.mock.timers.setTime(start + 2 * MINUTE_MS + 2);
+    await focusWindow();
+    await settle();
+    assert.equal(f().suggestionReads, reads + 1);
+  },
+);
