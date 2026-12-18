@@ -1,9 +1,10 @@
 /*
  * The header of the garden workspace for the screen under it: its title, the line under it, its
  * way back and its controls, worked out from the workspace's page and what the screen asks of it.
- * A bed or composter opened from a phone's recap gets a plain header: a title and a way back, to
- * the recap or to the bed. components/header/PhoneWorkspaceHeader.tsx and WideWorkspaceHeader.tsx
- * place the view.
+ * A screen opened from a phone's recap (a bed, a composter, the map, the seedbed) gets a plain
+ * header: its title with the garden's name under it, the menu, and a way back to the recap, or to
+ * the garden when another bed than the one opened is shown. components/header/PhoneWorkspaceHeader.tsx
+ * and WideWorkspaceHeader.tsx place the view.
  */
 
 import type { HeaderPage, WorkspaceHeaderView } from '@/features/garden-workspace/types/workspaceHeader';

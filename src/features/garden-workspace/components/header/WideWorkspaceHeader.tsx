@@ -18,8 +18,8 @@ type Props = {
 
 /**
  * The workspace header on a wide screen. Over a bed it is a page header with the bed's way back;
- * over the garden, the garden's name, then the page and view selectors and the tools. On a narrow
- * screen the screen's actions and the theme chip move into the menu.
+ * over the garden, the garden's name, then the page and view selectors and the tools. Outside a
+ * correction, on a narrow window the screen's actions and the theme chip move into the menu.
  */
 export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
   const { busy, correction, stateBesideTitle, controls } = view;

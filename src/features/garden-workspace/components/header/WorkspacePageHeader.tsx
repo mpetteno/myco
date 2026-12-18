@@ -34,7 +34,8 @@ export function WorkspacePageHeader({ page, context = {}, draftPicker = false }:
       headingRef.current?.focus({ preventScroll: true });
   }, [view.focusKey]);
 
-  // A control used from the phone's Tools sheet closes it first.
+  // The page and view selectors and Notes close the phone's Tools sheet when used from it; the
+  // screen's own actions leave it open.
   const parts: HeaderParts = {
     stateSelector: (
       <WorkspaceStateSelect

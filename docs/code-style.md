@@ -401,8 +401,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   that still have one of the others are on four lists that may only get
   shorter. Two files keep a button of their own for
   good, each named in the check with its reason: the menu button
-  (`WorkspaceNav`) and the theme chip (`ThemeToggle`). A page header that
-  ends with the two draws `shared/navigation/HeaderMenu.tsx`. [`kit.test.mjs`]
+  (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
+- A page header that ends with the theme chip and the menu draws
+  `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
+  sign-in shell, whose menu is optional; a phone's full sheet, whose menu
+  comes from its scope; and the wide workspace header, which moves the chip
+  into the menu on a narrow window.
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).

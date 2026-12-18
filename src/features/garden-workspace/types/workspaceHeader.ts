@@ -93,7 +93,7 @@ export type HeaderControls = {
 /** The header as useWorkspaceHeader works it out for one screen, for the phone layout or the wide one. */
 export type WorkspaceHeaderView = {
   readonly phone: boolean;
-  /** Only a title and a way back: a bed or composter opened from a phone's recap. */
+  /** No controls, only the title, its line, the menu and a way back: a screen opened from a phone's recap. */
   readonly plain: boolean;
   readonly correction: boolean;
   /** The screen under the header is a bed, with its own way back. */
