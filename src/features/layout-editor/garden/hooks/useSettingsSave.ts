@@ -1,7 +1,8 @@
 /*
  * One save at a time for the garden settings, held by the screen that draws the panel: its
- * pending flag holds that screen back, its message shows in the panel until the panel closes,
- * and the panel closes once a save or a delete is done, if it is still open.
+ * pending flag holds that screen back, a failure shows in the panel it came to until the panel
+ * closes (one that comes after the panel closed is not kept), and the panel closes once a save or
+ * a delete is done, if it is still open.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import type { GardenSettingsOptions } from '@/features/layout-editor/garden/type
 import { errorText } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useLatest } from '@/shared/hooks/useLatest';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -47,6 +49,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
     save: async (action) => settings?.onSaved(await action()),
   });
   const mounted = useRef(true);
+  const panelOpen = useLatest(open);
   if (useChanged([open]) && !open && failure) setFailure(undefined);
   useEffect(() => {
     mounted.current = true;
@@ -64,7 +67,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
     const outcome = await saving.run(action);
     if (outcome.status === 'busy') return false;
     if (outcome.status === 'failed') {
-      if (mounted.current) setFailure(outcome.failure);
+      if (mounted.current && panelOpen.current) setFailure(outcome.failure);
       return false;
     }
     closeIfOpen();
