@@ -104,13 +104,15 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
   const { standalonePlanner } = screen;
   // The address of this garden follows the page, the open draft and the view of Actual state,
-  // in the same history entry. It waits while the draft the address names is still being opened.
+  // in the same history entry. It waits while the draft the address names is still being opened,
+  // until the person opens the picker or another page.
   const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;
   const { view, draftId } = address;
+  const waiting = page === 'drafts' && !ws.chooserOpen && restoreDraftId !== undefined;
   useEffect(() => {
-    if (!onGarden || (page === 'drafts' && restoreDraftId)) return;
+    if (!onGarden || waiting) return;
     navigate({ screen: 'garden', gardenId: props.garden.id, page, view, draftId }, 'replace');
-  }, [onGarden, place, navigate, props.garden.id, page, view, draftId, restoreDraftId]);
+  }, [onGarden, place, navigate, props.garden.id, page, view, draftId, waiting]);
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);

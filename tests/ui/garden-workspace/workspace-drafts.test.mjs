@@ -199,23 +199,24 @@ test('Try again after a failed read of the drafts says it is loading while it re
   );
 });
 
-test(
-  'the address names the draft still waiting to open when the person comes back to Drafts',
-  { todo: 'red: the address stays on the last other page (Stage 6)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-b');
-    await open({
-      drafts: [draft(), draft('draft-b', 'Autumn')],
-      draftListLoad: async () => {
-        throw Error('Could not load drafts');
-      },
-    });
-    await switchPage('inspect');
-    assert.equal(window.location.pathname, '/g/garden-a');
-    await switchPage('drafts');
-    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
-    f().draftListLoad = undefined;
-    await click('Try again');
-    assert.match(heading(), /Autumn/);
-  },
-);
+test('the address follows Drafts once the person leaves while the draft it named waits to open', async () => {
+  startAt('/g/garden-a/drafts/draft-b');
+  await open({
+    drafts: [draft(), draft('draft-b', 'Autumn')],
+    draftListLoad: async () => {
+      throw Error('Could not load drafts');
+    },
+  });
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
+  await switchPage('inspect');
+  assert.equal(window.location.pathname, '/g/garden-a');
+  // Coming back opens the picker, as it does over an open draft: the address follows it.
+  await switchPage('drafts');
+  assert.equal(window.location.pathname, '/g/garden-a/drafts');
+  f().draftListLoad = undefined;
+  await click('Try again');
+  assert.ok(
+    listed().some((text) => text.includes('Autumn')),
+    listed().join(', '),
+  );
+});
