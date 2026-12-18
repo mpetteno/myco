@@ -67,6 +67,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     if (!isAlive() || id !== refreshGeneration.current) return;
     setRefreshing(false);
     if (!events) return;
+    ws.showStoredWork();
     // Every read of the work reads the recorded garden again, so a failed read is retried by any of them.
     void ws.reads.readLatestRecord(events, mode === 'first').then((problem) => {
       if (problem && isAlive() && !phone) fail(problem);
@@ -88,7 +89,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   // that one shows what it reads. The day's answer counts only while nothing else was inspected.
   function followWork(stored: readonly WorkEvent[]) {
     const id = ++followGeneration.current;
-    if (asked.current > 0) return;
+    if (asked.current > 0 || refreshing) return;
     if (ws.reading) return ws.showStoredWork();
     const selected = ws.inspectionRef.current;
     const request = ws.inspectionRequest();
@@ -109,9 +110,10 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   const follow = useEffectEvent(() => {
     if (ws.pendingEvents) followWork(ws.pendingEvents);
   });
+  // A refresh that read no work leaves newer work the store read meanwhile to follow.
   useEffect(() => {
     if (pendingEvents) follow();
-  }, [pendingEvents]);
+  }, [pendingEvents, refreshing]);
 
   // The first load of a garden runs with that render's workspace; only the garden starts it.
   const firstLoad = useEffectEvent(() => void read('first'));

@@ -10,6 +10,7 @@
  */
 
 import { isCancelledError, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { InvalidateQueryFilters } from '@tanstack/react-query';
 import { use, useState } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
@@ -50,10 +51,10 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
   const [asked, setAsked] = useState<Asked>({});
   const work = useQuery({ ...workQuery(gardenId), enabled: shown });
   const seedbed = useQuery({ ...seedbedQuery(gardenId), enabled: shown });
-  // The work on screen, and when it was read. A save's change shows at once, as does the first
-  // read and one that changed nothing; any other read shows when `showStoredWork` is called.
+  // The work on screen, and when it was read. A save's change shows at once, as does a read that
+  // changed nothing; any other read, the first one too, shows when `showStoredWork` is called.
   const [onScreen, setOnScreen] = useState<{ data?: GardenWork; at: number }>({ at: 0 });
-  const showNow = work.data === onScreen.data || !onScreen.data || work.dataUpdatedAt === onScreen.at;
+  const showNow = work.data === onScreen.data || work.dataUpdatedAt === onScreen.at;
   if (showNow && (work.data !== onScreen.data || work.dataUpdatedAt !== onScreen.at))
     setOnScreen({ data: work.data, at: work.dataUpdatedAt });
   const events = onScreen.data?.events ?? NO_EVENTS;
@@ -82,31 +83,23 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     setOnScreen({ data: state?.data, at: state?.dataUpdatedAt ?? 0 });
   }
 
+  // Marks a copy out of date, which the store reads again where a screen shows it. The first read
+  // of a garden joins a read the store has started; a later one replaces it, and a read that
+  // replaces this one answers for it.
+  function readNow(copy: InvalidateQueryFilters, first: boolean): Promise<void> {
+    return client.invalidateQueries(copy, { throwOnError: true, cancelRefetch: !first }).catch(unlessReplaced);
+  }
+
   async function readWork(first: boolean): Promise<readonly WorkEvent[] | undefined> {
-    const [workRead, seedbedRead] = await Promise.allSettled([
-      first ? client.fetchQuery(workQuery(gardenId)) : readWorkNow(),
-      first ? client.fetchQuery(seedbedQuery(gardenId)) : readSeedbedNow(),
-    ]);
-    const at = Date.now();
-    setAsked((current) => ({ ...current, work: failureOf(workRead, at), seedbed: failureOf(seedbedRead, at) }));
-    showStoredWork();
-    return workRead.status === 'fulfilled' ? workRead.value.events : undefined;
-  }
-
-  // Marks the copy out of date and reads it: when a newer read takes the place of this one, the
-  // answer is that read's.
-  function readWorkNow(): Promise<GardenWork> {
-    return client
-      .invalidateQueries({ queryKey: workKey(gardenId), exact: true }, { throwOnError: true })
-      .catch(unlessReplaced)
-      .then(() => client.fetchQuery(workQuery(gardenId)));
-  }
-
-  function readSeedbedNow() {
-    return client
-      .invalidateQueries({ queryKey: seedbedKey(gardenId), exact: true }, { throwOnError: true })
-      .catch(unlessReplaced)
-      .then(() => client.fetchQuery(seedbedQuery(gardenId)));
+    const readingWork = readNow({ queryKey: workKey(gardenId), exact: true }, first).then(() =>
+      client.fetchQuery(workQuery(gardenId)),
+    );
+    const readingSeedbed = readNow({ queryKey: seedbedKey(gardenId), exact: true }, first).then(() =>
+      client.fetchQuery(seedbedQuery(gardenId)),
+    );
+    const [workRead, seedbedRead] = await Promise.all([settled(readingWork), settled(readingSeedbed)]);
+    setAsked((current) => ({ ...current, work: workRead.failure, seedbed: seedbedRead.failure }));
+    return workRead.value?.events;
   }
 
   async function readLatestRecord(shownEvents: readonly WorkEvent[], first: boolean) {
@@ -116,14 +109,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
       return undefined;
     }
     const version = event.eventVersion ?? 1;
-    const marked = first
-      ? Promise.resolve()
-      : client.invalidateQueries(
-          { queryKey: latestRecordKey(gardenId, event.id, version), exact: true },
-          { throwOnError: true },
-        );
-    const problem = await marked
-      .catch(unlessReplaced)
+    const problem = await readNow({ queryKey: latestRecordKey(gardenId, event.id, version), exact: true }, first)
       .then(() => client.fetchQuery(latestRecordQuery(gardenId, event.id, version)))
       .then(
         () => undefined,
@@ -153,7 +139,7 @@ export function useWorkspaceData(garden: SavedGarden): WorkspaceData {
     eventsNow: () => client.getQueryData<GardenWork>(workKey(gardenId))?.events ?? NO_EVENTS,
     seedbedEvents: seedbed.data,
     seedbedError: !!shownFailure(seedbed, asked.seedbed),
-    workLoaded: work.status !== 'pending',
+    workLoaded: onScreen.data !== undefined || work.status === 'error',
     workError: !!workFailure,
     workFailure: workFailure ? errorText(workFailure, t) : '',
     tasksSaved: (saved) => {
@@ -194,9 +180,12 @@ function askedOf(failure: RecordFailure | undefined, latest: WorkEvent | null): 
   return failure.recordId === latest.id && failure.version === (latest.eventVersion ?? 1) ? failure : undefined;
 }
 
-// How an asked read ended: nothing when it answered.
-function failureOf(read: PromiseSettledResult<unknown>, at: number): Failure | undefined {
-  return read.status === 'rejected' ? { error: toDataError(read.reason), at } : undefined;
+// What an asked read answered, or how it failed and when.
+function settled<T>(read: Promise<T>): Promise<{ value?: T; failure?: Failure }> {
+  return read.then(
+    (value) => ({ value }),
+    (problem: unknown) => ({ failure: { error: toDataError(problem), at: Date.now() } }),
+  );
 }
 
 // The failure a screen shows: the last read's, when there is nothing to show; else the asked

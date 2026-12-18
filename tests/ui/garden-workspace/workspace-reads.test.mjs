@@ -117,93 +117,77 @@ test('a focus right after the garden opens reads nothing again', async (t) => {
 
 const statuses = () => visible('[role="status"]').map((item) => item.textContent);
 
-test(
-  'opening a garden shows the loading message until its day is read, also while its seedbed is read',
-  { todo: 'red: the first load shows "No completed garden state" before its seedbed answers (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: TODAY });
-    const seedbed = held();
-    await open({
-      historyEvents: [record('earlier', earlier, garden), record('latest', today, garden)],
-      seedbedLoad: () => seedbed.wait(),
-    });
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.ok(reads().work > 0, 'the work answered');
-    assert.doesNotMatch(document.body.textContent, /No completed garden state/);
-    assert.ok(
-      statuses().some((text) => /Loading garden arrangement/.test(text)),
-      `statuses: ${statuses()}`,
-    );
-    await seedbed.release();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.equal(canvasBeds().length, 1, 'the day is drawn');
-  },
-);
+test('opening a garden shows the loading message until its day is read, also while its seedbed is read', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  const seedbed = held();
+  await open({
+    historyEvents: [record('earlier', earlier, garden), record('latest', today, garden)],
+    seedbedLoad: () => seedbed.wait(),
+  });
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.ok(reads().work > 0, 'the work answered');
+  assert.doesNotMatch(document.body.textContent, /No completed garden state/);
+  assert.ok(
+    statuses().some((text) => /Loading garden arrangement/.test(text)),
+    `statuses: ${statuses()}`,
+  );
+  await seedbed.release();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(canvasBeds().length, 1, 'the day is drawn');
+});
 
-test(
-  'Discard changes and reload gardens reads the work, the seedbed and the recorded garden again',
-  { todo: 'red: the workspace mounted again finds the store’s copies and reads nothing (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: TODAY });
-    await open({ historyEvents: [record('earlier', earlier, garden)] });
-    await editDraft();
-    f().failing('saveDraft', { code: '42501' });
-    await move(75);
-    assert.ok(alerts().some((text) => text.includes('not saved')));
-    // Meanwhile another tab records today, with the bed moved.
-    f().historyEvents.push(madeElsewhere());
-    const before = reads();
-    await click('Discard changes and reload gardens');
-    for (let turn = 0; turn < 10; turn++) await act(async () => {});
-    assert.equal(reads().work, before.work + 1, 'the work is read again');
-    assert.equal(reads().seedbed, before.seedbed + 1, 'the seedbed is read again');
-    await switchPage('inspect');
-    assert.equal(canvasBeds()[0].xCm, 50, 'today shows the other tab’s record');
-  },
-);
+test('Discard changes and reload gardens reads the work, the seedbed and the recorded garden again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  await open({ historyEvents: [record('earlier', earlier, garden)] });
+  await editDraft();
+  f().failing('saveDraft', { code: '42501' });
+  await move(75);
+  assert.ok(alerts().some((text) => text.includes('not saved')));
+  // Meanwhile another tab records today, with the bed moved.
+  f().historyEvents.push(madeElsewhere());
+  const before = reads();
+  await click('Discard changes and reload gardens');
+  for (let turn = 0; turn < 10; turn++) await act(async () => {});
+  assert.equal(reads().work, before.work + 1, 'the work is read again');
+  assert.equal(reads().seedbed, before.seedbed + 1, 'the seedbed is read again');
+  await switchPage('inspect');
+  assert.equal(canvasBeds()[0].xCm, 50, 'today shows the other tab’s record');
+});
 
-test(
-  'after a first load that failed, a focus that reads the work draws the day',
-  { todo: 'red: the work shows, and the day stays the starting one (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: TODAY });
-    await open({ historyEvents: [record('latest', today, garden)], timelineLoad: offlineOnce() });
-    assert.ok(alerts().some((text) => /Could not connect/.test(text)));
-    laterThanFresh(t);
-    await focusWindow();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.deepEqual(alerts(), []);
-    assert.equal(canvasBeds().length, 1, 'today is drawn');
-    assert.ok(button('Add composter'), 'with its record controls');
-  },
-);
+test('after a first load that failed, a focus that reads the work draws the day', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  await open({ historyEvents: [record('latest', today, garden)], timelineLoad: offlineOnce() });
+  assert.ok(alerts().some((text) => /Could not connect/.test(text)));
+  laterThanFresh(t);
+  await focusWindow();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.deepEqual(alerts(), []);
+  assert.equal(canvasBeds().length, 1, 'today is drawn');
+  assert.ok(button('Add composter'), 'with its record controls');
+});
 
-test(
-  'a failed read the workspace asked for does not come back over a read that answered after it',
-  { todo: 'red: the failure takes its time once both reads answered (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: TODAY });
-    const seedbed = held();
-    await open({
-      historyEvents: [record('latest', today, garden)],
-      timelineLoad: offlineOnce(),
-      seedbedLoad: () => seedbed.wait(),
-    });
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.ok(
-      alerts().some((text) => /Could not connect/.test(text)),
-      'the first read failed',
-    );
-    t.mock.timers.setTime(Date.now() + 5);
-    await focusWindow();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.deepEqual(alerts(), [], 'the read on focus answered');
-    t.mock.timers.setTime(Date.now() + 5);
-    await seedbed.release();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.deepEqual(alerts(), [], 'and the failure stays hidden');
-  },
-);
+test('a failed read the workspace asked for does not come back over a read that answered after it', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  const seedbed = held();
+  await open({
+    historyEvents: [record('latest', today, garden)],
+    timelineLoad: offlineOnce(),
+    seedbedLoad: () => seedbed.wait(),
+  });
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.ok(
+    alerts().some((text) => /Could not connect/.test(text)),
+    'the first read failed',
+  );
+  t.mock.timers.setTime(Date.now() + 5);
+  await focusWindow();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.deepEqual(alerts(), [], 'the read on focus answered');
+  t.mock.timers.setTime(Date.now() + 5);
+  await seedbed.release();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.deepEqual(alerts(), [], 'and the failure stays hidden');
+});
 
 test('Refresh in the calendar keeps an earlier day on screen and reads its record again', async (t) => {
   await openWithRecords(t);
