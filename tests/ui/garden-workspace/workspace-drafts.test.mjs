@@ -12,6 +12,7 @@ import {
   act,
   click,
   draft,
+  editDraft,
   f,
   GardensWorkspace,
   h,
@@ -34,6 +35,8 @@ const laterThanFresh = (t) => t.mock.timers.setTime(Date.now() + MINUTE_MS + 1);
 const chooser = () => visible('section[aria-labelledby="garden-draft-heading"]')[0];
 
 const listed = () => [...document.getElementById('garden-draft-choice').options].map((option) => option.textContent);
+
+const heading = () => visible('[data-page-header] h1')[0].textContent;
 
 async function openDrafts(t, options = {}) {
   t.mock.timers.enable({ apis: ['Date'], now: TODAY });
@@ -60,6 +63,31 @@ test('a draft renamed in another tab shows renamed in the list after a focus, on
     listed().some((text) => text.includes('Late autumn')),
     listed().join(', '),
   );
+});
+
+test('a draft closed in another tab leaves the open list after a focus, once the list is a minute old', async (t) => {
+  await openDrafts(t);
+  f().drafts[1].closedAt = '2026-12-09T00:00:00Z';
+  laterThanFresh(t);
+  await focusWindow();
+  assert.ok(!listed().some((text) => text.includes('Autumn')), listed().join(', '));
+  await click('Closed drafts');
+  assert.ok(
+    listed().some((text) => text.includes('Autumn')),
+    listed().join(', '),
+  );
+});
+
+test('the open draft closed in another tab stays in the editor after a focus', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: TODAY });
+  await open({ drafts: [draft(), draft('draft-b', 'Autumn')] });
+  await editDraft('draft-b');
+  const before = f().draftListReads;
+  f().drafts[1].closedAt = '2026-12-09T00:00:00Z';
+  laterThanFresh(t);
+  await focusWindow();
+  assert.equal(f().draftListReads, before + 1);
+  assert.match(heading(), /Autumn/);
 });
 
 test('a failed read of the drafts says why in the language the person switches to', async (t) => {
