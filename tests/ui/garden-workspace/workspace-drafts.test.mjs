@@ -146,39 +146,35 @@ test("a draft's address opens that draft once the store's own read on a focus an
   assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
 });
 
-test(
-  "a draft copied while the list's first read is still running shows in the list",
-  { todo: 'red: a copy made during the first read is lost (Stage 6)' },
-  async () => {
-    const first = held();
-    let reads = 0;
-    await open({
-      historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
-      drafts: [draft()],
-      draftListLoad: async () => {
-        if (reads++ > 0) return;
-        // The first read answers with the drafts as they were when it started, before the copy.
-        const started = structuredClone(f().drafts);
-        await first.gate;
-        const now = f().drafts;
-        f().drafts = started;
-        setTimeout(() => {
-          if (f().drafts === started) f().drafts = now;
-        }, 0);
-      },
-    });
-    await inspectAction('New draft from this version');
-    await change(field('Draft name'), 'From history');
-    await submit();
-    await first.release();
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
-    await click('Choose draft');
-    assert.ok(
-      listed().some((text) => text.includes('From history')),
-      listed().join(', '),
-    );
-  },
-);
+test("a draft copied while the list's first read is still running shows in the list", async () => {
+  const first = held();
+  let reads = 0;
+  await open({
+    historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
+    drafts: [draft()],
+    draftListLoad: async () => {
+      if (reads++ > 0) return;
+      // The first read answers with the drafts as they were when it started, before the copy.
+      const started = structuredClone(f().drafts);
+      await first.gate;
+      const now = f().drafts;
+      f().drafts = started;
+      setTimeout(() => {
+        if (f().drafts === started) f().drafts = now;
+      }, 0);
+    },
+  });
+  await inspectAction('New draft from this version');
+  await change(field('Draft name'), 'From history');
+  await submit();
+  await first.release();
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+  await click('Choose draft');
+  assert.ok(
+    listed().some((text) => text.includes('From history')),
+    listed().join(', '),
+  );
+});
 
 test(
   'Try again after a failed read of the drafts says it is loading while it reads',

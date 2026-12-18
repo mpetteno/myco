@@ -21,6 +21,9 @@ export type Failure = { readonly error: DataError; readonly at: number };
  * replaces this one answers for it.
  */
 export function readNow(client: QueryClient, copy: InvalidateQueryFilters, first: boolean): Promise<void> {
+  // The store replaces a read in flight only once the copy has data: before that, its answer may
+  // be older than a save made meanwhile, so a later read stops it first.
+  if (!first) void client.cancelQueries(copy);
   return client.invalidateQueries(copy, { throwOnError: true, cancelRefetch: !first }).catch(unlessReplaced);
 }
 
