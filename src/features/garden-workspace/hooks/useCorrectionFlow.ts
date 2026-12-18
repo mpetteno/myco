@@ -25,7 +25,7 @@ export type CorrectionFlow = {
 export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
   const { t } = useI18n();
   const { metadata, correctionRef, corrector, editor, request, run, guarded, correctionUnsaved } = ws;
-  const { setCorrection, restartCorrection, send } = ws;
+  const { correctionOpened, send } = ws;
 
   useWorkspaceBeforeSignOut(async () => {
     if (correctionRef.current) {
@@ -62,8 +62,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
     guarded(async () => {
       const { event } = selection;
       onStart?.();
-      restartCorrection();
-      setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
+      correctionOpened(event);
       send({ type: 'correctionStarted', inspection: selection });
     });
   }
@@ -91,8 +90,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
         const old = correctionRef.current!;
         void run(async () => {
           const event = await loadRecord(metadata.id, old.event.id);
-          restartCorrection();
-          setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
+          correctionOpened(event);
         });
       });
     } else if (ws.selectedDraft())

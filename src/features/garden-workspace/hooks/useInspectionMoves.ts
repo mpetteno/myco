@@ -96,7 +96,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
   function showResult(selection: GardenInspection, surface?: WorkspaceAction['surface']) {
     if (surface === 'phone') return;
     if (surface === 'full') {
-      ws.setFullSelection((current) => current && { ...current, value: selection });
+      ws.fullSelectionShows(selection);
     } else {
       replace();
       send({ type: 'resultShown', inspection: selection });

@@ -31,7 +31,7 @@ export function WorkspaceFullOverlay({ screen, form }: Props) {
               label={t('workspace.backWork')}
               onClick={() => {
                 if (inline === 'full') screen.request(() => screen.send({ type: 'dialogClosed' }));
-                else screen.setFullSelection(undefined);
+                else screen.fullSelectionClosed();
               }}
             />
           }

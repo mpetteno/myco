@@ -55,7 +55,7 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
     // The dialog shows why it was not saved.
     if (sent?.status === 'busy') throw dataError('workspace.busy');
     if (sent?.status === 'failed') throw sent.failure;
-    if (action.surface === 'full') ws.setFullRevision((value) => value + 1);
+    if (action.surface === 'full') ws.fullWorkChanged();
     send({ type: 'dialogClosed' });
     if (opened.draft) choice.reviewRequestedPlan(opened.draft);
     void refresh.refresh('keepDay');

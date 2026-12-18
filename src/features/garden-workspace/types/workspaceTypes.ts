@@ -4,7 +4,7 @@
  * can be put together without importing each other.
  */
 
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { RefObject } from 'react';
 
 import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
@@ -36,8 +36,6 @@ export type WorkspaceProps = GardenEditorActions & {
   fullCalendar: { active: boolean; onBack: () => void; onShowGarden: () => void; backLabel: string };
   onOpenCalendar: () => void;
 };
-
-type Setter<Value> = Dispatch<SetStateAction<Value>>;
 
 export type NotesLocation = {
   target?: NoteTarget;
@@ -184,7 +182,8 @@ export type WorkspaceDraft = {
 
 export type WorkspaceCorrection = {
   correction: GardenCorrection | undefined;
-  setCorrection: Setter<GardenCorrection | undefined>;
+  /** Starts a correction of `event`, with nothing changed yet. */
+  correctionOpened: (event: GardenCorrection['event']) => void;
   /** The correction of the last render, emptied at once when the correction ends. */
   correctionRef: RefObject<GardenCorrection | undefined>;
   corrector: RefObject<HistoryDraftBridge | null>;
@@ -192,8 +191,6 @@ export type WorkspaceCorrection = {
   correctionUnsaved: () => boolean;
   isCorrectionDirty: () => boolean;
   setCorrectionValid: (valid: boolean) => void;
-  /** Starts a correction with nothing changed yet. */
-  restartCorrection: () => void;
   clearCorrection: () => void;
   correctionSaved: (current: SavedGarden) => void;
 };
@@ -232,10 +229,14 @@ export type WorkspaceFull = {
   fullOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
   fullVisit: boolean;
+  /** Counts the changes made to the work from the full calendar, so it reads the work again. */
   fullRevision: number;
-  setFullRevision: Setter<number>;
+  /** The work was changed from the full calendar. */
+  fullWorkChanged: () => void;
   fullSelection: FullSelection | undefined;
-  setFullSelection: Setter<FullSelection | undefined>;
+  /** The selected activity shows `value`, what a dialog saved, when one is selected. */
+  fullSelectionShows: (value: GardenInspection) => void;
+  fullSelectionClosed: () => void;
   openFullCalendar: () => void;
   closeFullCalendar: () => void;
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */

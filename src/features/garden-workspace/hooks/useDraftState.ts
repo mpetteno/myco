@@ -153,9 +153,11 @@ export function useCorrection(): WorkspaceCorrection {
   function setCorrectionValid(valid: boolean) {
     correctionValid.current = valid;
   }
-  function restartCorrection() {
+  // A correction of `event` starts with nothing changed, under a key of its own, so its editor starts afresh.
+  function correctionOpened(event: GardenCorrection['event']) {
     correctionDirty.current = false;
     correctionValid.current = true;
+    setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
   }
   function clearCorrection() {
     setCorrection(undefined);
@@ -169,13 +171,12 @@ export function useCorrection(): WorkspaceCorrection {
 
   return {
     correction,
-    setCorrection,
+    correctionOpened,
     correctionRef,
     corrector,
     correctionUnsaved,
     isCorrectionDirty,
     setCorrectionValid,
-    restartCorrection,
     clearCorrection,
     correctionSaved,
   };

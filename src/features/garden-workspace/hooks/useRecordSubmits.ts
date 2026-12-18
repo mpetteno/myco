@@ -102,7 +102,7 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
       send: async ([requestId]) => {
         if (!record) return;
         await deleteRecord(current.id, record.id, version, requestId);
-        if (action.surface === 'full') ws.setFullSelection(undefined);
+        if (action.surface === 'full') ws.fullSelectionClosed();
         // A refresh may have landed during the delete: start from the events stored now, not those of the submit.
         ws.eventRemoved(record.id);
         if (action.surface !== 'full') showDate(action.date, ws.eventsNow());

@@ -136,7 +136,6 @@ const rawSetterFiles = {
   'src/features/calendar/hooks/useWorkLoad.ts': 1,
   'src/features/catalogue/plants/hooks/useCropLoad.ts': 1,
   'src/features/catalogue/plants/utils/draftEdits.ts': 1,
-  'src/features/garden-workspace/types/workspaceTypes.ts': 3,
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
   'src/features/layout-editor/bed/hooks/useBedLeave.ts': 2,
@@ -166,10 +165,8 @@ const hooksWithSetters = [
   'src/features/catalogue/reference/hooks/useCalendarFilters.ts useCalendarFilters: setMonth, setAnnual, setSearch, setActivity, setGardenOnly',
   'src/features/catalogue/reference/hooks/useReferenceListState.ts useReferenceListState: setSearch, setMessage',
   'src/features/drafts/hooks/useDraftPickerView.ts useDraftPickerView: setChoice',
-  'src/features/garden-workspace/hooks/useDraftState.ts useCorrection: setCorrection',
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
   'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',
-  'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useFullCalendar: setFullRevision, setFullSelection',
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts useAreaCanvasScene: setTransient',
   'src/features/layout-editor/bed/hooks/useAreaSelection.ts useAreaSelection: setSelectedId, setResizingId',
   'src/features/layout-editor/bed/hooks/useBedEditor.ts useBedEditor: setError',
@@ -316,21 +313,3 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
-
-test(
-  "the workspace's correction and full calendar offer named updates in place of their setters",
-  { todo: 'red: the correction and the full calendar hand out their setters (Stage 6)' },
-  () => {
-    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
-    const { [types]: _, ...rest } = rawSetterFiles;
-    assert.deepEqual(rawSetterTypes(), rest);
-    const gone = [
-      'src/features/garden-workspace/hooks/useDraftState.ts useCorrection: ',
-      'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useFullCalendar: ',
-    ];
-    assert.deepEqual(
-      settersHandedOut(),
-      hooksWithSetters.filter((entry) => !gone.some((start) => entry.startsWith(start))),
-    );
-  },
-);
