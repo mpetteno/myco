@@ -325,3 +325,17 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  "the workspace's navigation model replaces the setters of the page, the phone screens and the dialogs",
+  { todo: "red: the workspace's page, phone screens and dialogs are kept in setters (Stage 6)" },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 26 });
+    const replaced = [' useWorkspaceView: ', ' usePhoneWorkspace: ', ' useWorkspaceDialogs: '];
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters.filter((entry) => !replaced.some((hook) => entry.includes(hook))),
+    );
+  },
+);
