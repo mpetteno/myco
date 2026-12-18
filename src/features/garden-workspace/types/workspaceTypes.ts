@@ -133,11 +133,13 @@ export type WorkspaceWork = {
 
 export type WorkspaceDraftList = {
   drafts: readonly GardenDraftSummary[];
+  /** A read of the list has answered, whoever asked for it. */
+  answered: boolean;
   /** The list has answered, and the draft to open again has opened or said why not. */
   loaded: boolean;
   /** Why the list could not be read, worded; empty when nothing is to be said. */
   draftListError: string;
-  /** The draft that was open when the workspace was last left, opened again once the list loads. */
+  /** The draft that was open when the workspace was last left, opened again on the list's first answer. */
   restoreDraftId: string | undefined;
   /** No draft opens again by itself from now on: one has opened, or the list's first answer came. */
   restoreDone: () => void;

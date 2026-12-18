@@ -64,6 +64,7 @@ export function useDraftList(gardenId: string, restoredDraftId: string | undefin
 
   return {
     drafts: list.data ?? NO_DRAFTS,
+    answered: list.data !== undefined,
     loaded: list.data !== undefined && restoreDraftId === undefined,
     draftListError: failure ? errorText(failure, t) : '',
     restoreDraftId,

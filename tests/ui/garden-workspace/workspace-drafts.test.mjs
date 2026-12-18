@@ -73,40 +73,32 @@ test('a failed read of the drafts says why in the language the person switches t
   assert.match(chooser().querySelector('[role="alert"]').textContent, /Connessione non riuscita/);
 });
 
-test(
-  "a draft's address opens that draft once Try again answers after the list's first read failed",
-  { todo: 'red: a failed first read of the list ends the restore (Stage 6)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-b');
-    await open({
-      drafts: [draft(), draft('draft-b', 'Autumn')],
-      draftListLoad: async () => {
-        throw Error('Could not load drafts');
-      },
-    });
-    assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
-    f().draftListLoad = undefined;
-    await click('Try again');
-    assert.match(visible('[data-page-header] h1')[0].textContent, /Autumn/);
-    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
-  },
-);
+test("a draft's address opens that draft once Try again answers after the list's first read failed", async () => {
+  startAt('/g/garden-a/drafts/draft-b');
+  await open({
+    drafts: [draft(), draft('draft-b', 'Autumn')],
+    draftListLoad: async () => {
+      throw Error('Could not load drafts');
+    },
+  });
+  assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
+  f().draftListLoad = undefined;
+  await click('Try again');
+  assert.match(visible('[data-page-header] h1')[0].textContent, /Autumn/);
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
+});
 
-test(
-  "a draft's address opens that draft once the store's own read on a focus answers after the first read failed",
-  { todo: 'red: only an asked read restores the draft (Stage 6)' },
-  async () => {
-    startAt('/g/garden-a/drafts/draft-b');
-    await open({
-      drafts: [draft(), draft('draft-b', 'Autumn')],
-      draftListLoad: async () => {
-        throw Error('Could not load drafts');
-      },
-    });
-    assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
-    f().draftListLoad = undefined;
-    await focusWindow();
-    assert.match(visible('[data-page-header] h1')[0].textContent, /Autumn/);
-    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
-  },
-);
+test("a draft's address opens that draft once the store's own read on a focus answers after the first read failed", async () => {
+  startAt('/g/garden-a/drafts/draft-b');
+  await open({
+    drafts: [draft(), draft('draft-b', 'Autumn')],
+    draftListLoad: async () => {
+      throw Error('Could not load drafts');
+    },
+  });
+  assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
+  f().draftListLoad = undefined;
+  await focusWindow();
+  assert.match(visible('[data-page-header] h1')[0].textContent, /Autumn/);
+  assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
+});

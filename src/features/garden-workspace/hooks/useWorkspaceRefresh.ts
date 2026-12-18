@@ -39,6 +39,7 @@ export type WorkspaceRefresh = {
 /** Reads the workspace's data when the garden opens, and on request. */
 export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
   const { props, metadata, phone, pendingEvents, pendingAt, reading, inspection, isAlive, fail } = ws;
+  const { answered, restoreDraftId } = ws;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
   const refreshGeneration = useRef(0);
@@ -46,28 +47,32 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   // The reads of the work a refresh is waiting for: each shows the work it brings itself.
   const asked = useRef(0);
 
-  // Reads the list again; while a draft is still to open again, the read that answers opens it,
-  // unless the person opened one meanwhile, or the list says why not.
-  async function readDraftList(first: boolean) {
-    const summaries = await ws.readDrafts(first);
-    if (!isAlive() || ws.restoreDraftId === undefined) return;
-    if (summaries) {
-      const restored = ws.selectedDraft()
-        ? undefined
-        : await rememberedDraft(summaries, { draftId: ws.restoreDraftId, gardenId: metadata.id });
-      if (!isAlive()) return;
-      if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
-      else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
-    }
+  // The draft the tab remembered opens on the list's first answer, whoever read it: the first
+  // load, Try again, a refresh, or the store on a focus. A failed read is no answer, and a draft
+  // the person opens meanwhile wins; the list says why the remembered one did not open.
+  async function restoreDraft(summaries: readonly GardenDraftSummary[], draftId: string) {
+    const restored = ws.selectedDraft()
+      ? undefined
+      : await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
+    if (!isAlive()) return;
+    if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
+    else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
     // Only the first answer restores: a later one must not open it over the person's choice.
     ws.restoreDone();
   }
+  // Runs once an answer comes: the draft to open stays the same until the restore ends it.
+  const restoreOnAnswer = useEffectEvent(() => {
+    if (ws.restoreDraftId !== undefined) void restoreDraft(ws.drafts, ws.restoreDraftId);
+  });
+  useEffect(() => {
+    if (answered && restoreDraftId !== undefined) restoreOnAnswer();
+  }, [answered, restoreDraftId]);
 
   // The first load shows the day the workspace starts on; a refresh does what its mode says.
   async function read(mode: RefreshMode | 'first') {
     const id = ++refreshGeneration.current;
     const inspectionRequest = ws.inspectionRequest();
-    void readDraftList(mode === 'first');
+    void ws.readDrafts(mode === 'first');
     asked.current++;
     const events = await ws.reads.readWork(mode === 'first');
     asked.current--;
@@ -132,7 +137,14 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     };
   }, [props.garden.id]);
 
-  return { refresh, refreshing, refreshDraftList: () => readDraftList(false), refreshPhone: () => void refresh() };
+  return {
+    refresh,
+    refreshing,
+    refreshDraftList: async () => {
+      await ws.readDrafts(false);
+    },
+    refreshPhone: () => void refresh(),
+  };
 }
 
 // Reads the drafts of `gardenId` and shows them, while `current` says the answer is still
