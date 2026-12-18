@@ -76,10 +76,8 @@ export function useWorkspaceSaves(
         forgetToken(key);
         if (!isAlive()) return;
         const stillInspecting = inspected === ws.inspectionRequest();
-        if (stillInspecting) {
-          ws.setInspection({ kind: 'recorded', date: event.date, event });
-          ws.setActivityReturn(undefined);
-        }
+        if (stillInspecting)
+          ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: event.date, event } });
         setEvents((previous) => [
           ...previous.filter((item) => item.id !== event.id),
           {
@@ -115,7 +113,7 @@ export function useWorkspaceSaves(
           showResult({ kind: 'recorded', date, event });
           const { phoneInspection } = ws;
           if (phoneInspection?.composterId && !composters.some((bin) => bin.id === phoneInspection.composterId))
-            ws.setPhoneInspection(undefined);
+            ws.send({ type: 'phoneInspectionClosed' });
         }
         setEvents((previous) => [...previous.filter((item) => item.id !== event.id), { ...event, deleted: false }]);
         void refresh({ updateInspection: false });

@@ -124,8 +124,6 @@ const testSeams = [
 // which the planner takes up in Stage 6. A value added in one change and used in the next goes
 // here for that time. Stage 6 empties this list.
 const builtAhead = [
-  'src/features/garden-workspace/utils/workspaceModel.ts startingModel',
-  'src/features/garden-workspace/utils/workspaceModel.ts workspaceReducer',
   'src/features/records/api/draftRepository.ts loadDraftActivities',
   'src/features/records/api/draftRepository.ts saveDraftActivities',
 ];

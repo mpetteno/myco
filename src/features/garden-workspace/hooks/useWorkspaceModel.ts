@@ -1,0 +1,38 @@
+/*
+ * The navigation model of the garden workspace, held with useReducer: the page, Actual state's
+ * view and inspection, the draft picker, the phone's screens, the dialogs and the questions. It
+ * starts at the page, view and draft the address names for this garden; under an address that
+ * names none, as the catalogue's or a calendar's, at the page the person came from, and else at
+ * the garden's first. The moves send events; see utils/workspaceModel.ts.
+ */
+
+import { useReducer, useState } from 'react';
+
+import type { WorkspaceEvent, WorkspaceModel } from '@/features/garden-workspace/types/workspaceModel';
+import type { WorkspaceNavigation } from '@/features/garden-workspace/types/workspaceTypes';
+import { startingModel, startingView, workspaceReducer } from '@/features/garden-workspace/utils/workspaceModel';
+import { useLatest } from '@/shared/hooks/useLatest';
+import { useAddress } from '@/shared/navigation/AddressProvider';
+import { dayKey } from '@/shared/units/days';
+
+const reduce: (model: WorkspaceModel, event: WorkspaceEvent) => WorkspaceModel = workspaceReducer;
+
+/** Where the workspace of one garden stands, and how to move it. */
+export function useWorkspaceModel(gardenId: string, phone: boolean): WorkspaceNavigation {
+  const { place, previous } = useAddress();
+  const [initialView] = useState(() => startingView(place, previous, gardenId));
+  const [model, send] = useReducer(reduce, initialView, (view) => startingModel(view, { phone, today: dayKey() }));
+  const [phoneVisited, setPhoneVisited] = useState(phone);
+  if (phone && !phoneVisited) setPhoneVisited(true);
+  const latest = useLatest(model);
+  const inspectionRef = useLatest(model.inspection);
+  return {
+    ...model,
+    initialView,
+    phone,
+    phoneVisited,
+    send,
+    inspectionRef,
+    pickerBed: () => latest.current.pickerBedId,
+  };
+}

@@ -251,8 +251,8 @@ export function viewForInspection(inspection: GardenInspection): GardenWorkspace
     : 'layout';
 }
 
-/** The bed an inspection is about, when it is about one area or one plant outcome. */
-export function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
+// The bed an inspection is about, when it is about one area or one plant outcome.
+function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
   const bedId = inspectedBedId(inspection);
   return bedId ? inspectionDocument(inspection)?.beds.find((bed) => bed.id === bedId) : undefined;
 }

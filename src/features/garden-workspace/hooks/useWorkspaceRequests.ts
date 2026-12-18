@@ -11,9 +11,9 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { useDraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type {
   FullSelection,
-  WorkspaceDialogs,
   WorkspaceFull,
   WorkspaceHistory,
+  WorkspaceNavigation,
   WorkspaceProps,
   WorkspaceRequests,
 } from '@/features/garden-workspace/types/workspaceTypes';
@@ -25,7 +25,7 @@ import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
-  Pick<WorkspaceDialogs, 'setAction'> & { phone: boolean; metadata: SavedGarden };
+  Pick<WorkspaceNavigation, 'send'> & { phone: boolean; metadata: SavedGarden };
 
 /** The requests of the workspace of one garden. */
 export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
@@ -100,10 +100,7 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 }
 
 /** The full calendar, which the app opens and closes. */
-export function useFullCalendar(
-  props: WorkspaceProps,
-  { phone, metadata, isAlive, setAction }: FullUse,
-): WorkspaceFull {
+export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAlive, send }: FullUse): WorkspaceFull {
   const [fullVisit, setFullVisit] = useState(false);
   const [fullRevision, setFullRevision] = useState(0);
   const [fullSelection, setFullSelection] = useState<FullSelection>();
@@ -112,7 +109,7 @@ export function useFullCalendar(
   const fullGeneration = useRef(0);
 
   if (useChanged([fullOpen]) && !fullOpen) {
-    setAction((current) => (current?.surface === 'full' ? undefined : current));
+    send({ type: 'fullCalendarClosed' });
     setFullSelection(undefined);
   }
   useEffect(

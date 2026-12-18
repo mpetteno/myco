@@ -15,7 +15,7 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
   function cancel() {
     screen.leaveCorrection(() => {
       screen.clearCorrection();
-      screen.setPage('inspect');
+      screen.send({ type: 'correctionEditorClosed' });
     });
   }
   const session: GardenSession = {

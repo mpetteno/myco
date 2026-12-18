@@ -41,7 +41,7 @@ type Saves = {
 
 /** Opens and saves the dialogs. */
 export function useActionSubmit(ws: Workspace, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
-  const { action, metadata, setAction } = ws;
+  const { action, metadata, send } = ws;
 
   async function submit({ details, event, target, actual }: TimelineSubmission) {
     if (!action) return;
@@ -80,7 +80,7 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
     }
     for (const prefix of ['', 'draft:', 'event:']) ws.forgetToken(prefix + requestKey);
     if (action.surface === 'full') ws.setFullRevision((value) => value + 1);
-    setAction(undefined);
+    send({ type: 'dialogClosed' });
     if (created) choice.reviewRequestedPlan(created);
     void refresh.refresh({ updateInspection: false });
   }
@@ -108,15 +108,18 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
     const task = selection.kind === 'planned' ? selection.task : undefined;
     const record = selection.kind === 'recorded' ? selection.event : undefined;
     const document = inspectionDocument(selection) ?? { name: garden.name, dimensions: garden.dimensions, beds: [] };
-    setAction({
-      kind,
-      garden: { ...garden, ...document },
-      title: record?.title ?? task?.title ?? garden.name,
-      date: kind === 'done' ? dayKey() : (record?.date ?? task?.plannedDate ?? selection.date),
-      notes: record?.notes ?? task?.notes,
-      record,
-      task,
-      surface,
+    send({
+      type: 'dialogOpened',
+      action: {
+        kind,
+        garden: { ...garden, ...document },
+        title: record?.title ?? task?.title ?? garden.name,
+        date: kind === 'done' ? dayKey() : (record?.date ?? task?.plannedDate ?? selection.date),
+        notes: record?.notes ?? task?.notes,
+        record,
+        task,
+        surface,
+      },
     });
   }
 

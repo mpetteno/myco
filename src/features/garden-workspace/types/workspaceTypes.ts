@@ -12,13 +12,12 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
-import type { ActivityReturn, PhoneInspection, StartingView, WorkspaceAction } from './workspaceModel';
+import type { StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
 export type WorkspaceProps = GardenEditorActions & {
   garden: SavedGarden;
@@ -55,34 +54,18 @@ export type WorkspaceNotes = {
   openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
 };
 
-export type WorkspacePhone = {
+/** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
+export type WorkspaceNavigation = WorkspaceModel & {
+  /** Where the workspace starts, as the address says, read once when it opens. */
+  initialView: StartingView | undefined;
   phone: boolean;
   /** The phone layout was shown once: its screens stay mounted from then on. */
   phoneVisited: boolean;
-  phoneInspection: PhoneInspection | undefined;
-  setPhoneInspection: Setter<PhoneInspection | undefined>;
-  phoneBedEdit: BedFocus | undefined;
-  setPhoneBedEdit: Setter<BedFocus | undefined>;
-  bedDraftError: string | undefined;
-  setBedDraftError: Setter<string | undefined>;
-};
-
-export type WorkspaceView = {
-  /** Where the workspace starts, as the address says, read once when it opens. */
-  initialView: StartingView | undefined;
-  page: GardenWorkspacePage;
-  setPage: Setter<GardenWorkspacePage>;
-  gardenView: GardenWorkspaceView;
-  setGardenView: Setter<GardenWorkspaceView>;
-  inspection: GardenInspection;
-  setInspection: Setter<GardenInspection>;
+  send: (event: WorkspaceEvent) => void;
   /** The inspection of the last render, for a request that ends later. */
   inspectionRef: RefObject<GardenInspection>;
-  /** The calendar day an activity was opened from, to go back to. */
-  activityReturn: ActivityReturn | undefined;
-  setActivityReturn: Setter<ActivityReturn | undefined>;
-  inspectionBed: BedFocus | undefined;
-  setInspectionBed: Setter<BedFocus | undefined>;
+  /** The bed the next draft chosen in the picker opens on, as last shown: for a request that ends later. */
+  pickerBed: () => string | undefined;
 };
 
 export type WorkspaceActual = {
@@ -146,9 +129,6 @@ export type WorkspaceDraft = {
   /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
   selectedDraft: () => GardenDraft | undefined;
   setSelectedDraft: (value: GardenDraft | undefined) => void;
-  /** The bed the next draft chosen in the picker opens on. */
-  pickerBed: () => string | undefined;
-  setPickerBed: (bedId: string | undefined) => void;
 };
 
 export type WorkspaceCorrection = {
@@ -189,23 +169,6 @@ export type WorkspaceRequests = {
   run: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export type WorkspaceDialogs = {
-  action: WorkspaceAction | undefined;
-  setAction: Setter<WorkspaceAction | undefined>;
-  chooserOpen: boolean;
-  setChooserOpen: Setter<boolean>;
-  draftActionsOpen: boolean;
-  setDraftActionsOpen: Setter<boolean>;
-  inspectionCalendar: boolean;
-  setInspectionCalendar: Setter<boolean>;
-  /** Asks whether to give up a correction; `run` goes on once it is. */
-  discard: { run: () => void } | undefined;
-  setDiscard: Setter<{ run: () => void } | undefined>;
-  /** A plan asked for from the full calendar, waiting for a draft to be chosen. */
-  requestedPlan: { date: string; title?: string } | undefined;
-  setRequestedPlan: Setter<{ date: string; title?: string } | undefined>;
-};
-
 export type FullSelection = { garden: SavedGarden; value: GardenInspection; entry: WorkEntry };
 
 export type WorkspaceFull = {
@@ -237,15 +200,13 @@ export type WorkspaceState = {
   /** The signed-in user's id, read from the session. */
   userId: string;
 } & WorkspaceNotes &
-  WorkspacePhone &
-  WorkspaceView &
+  WorkspaceNavigation &
   WorkspaceActual &
   WorkspaceWork &
   WorkspaceDraftList &
   WorkspaceDraft &
   WorkspaceCorrection &
   WorkspaceRequests &
-  WorkspaceDialogs &
   WorkspaceFull &
   WorkspaceHistory;
 

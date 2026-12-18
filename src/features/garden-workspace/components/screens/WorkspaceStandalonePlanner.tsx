@@ -37,7 +37,7 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
             back={
               <BackButton
                 label={t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft')}
-                onClick={() => screen.request(() => screen.setAction(undefined))}
+                onClick={() => screen.request(() => screen.send({ type: 'dialogClosed' }))}
               />
             }
             actions={

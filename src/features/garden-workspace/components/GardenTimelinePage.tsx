@@ -31,7 +31,9 @@ export function GardenTimelinePage(props: WorkspaceProps) {
       }}
     />
   ) : null;
-  const planPrompt = screen.requestedPlan && <PlanDraftPrompt onCancel={() => screen.setRequestedPlan(undefined)} />;
+  const planPrompt = screen.requestedPlan && (
+    <PlanDraftPrompt onCancel={() => screen.send({ type: 'requestedPlanCancelled' })} />
+  );
 
   return (
     <WorkspacePageContext value={{ ...screen.workspacePage, feedback, planPrompt }}>
@@ -75,10 +77,10 @@ export function GardenTimelinePage(props: WorkspaceProps) {
           <DiscardSheet
             onDiscard={() => {
               const next = discard.run;
-              screen.setDiscard(undefined);
+              screen.send({ type: 'discardAnswered' });
               next();
             }}
-            onStay={() => screen.setDiscard(undefined)}
+            onStay={() => screen.send({ type: 'discardAnswered' })}
           />
         )}
       </div>

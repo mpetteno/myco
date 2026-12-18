@@ -27,7 +27,7 @@ export type CorrectionFlow = {
 export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
   const { t } = useI18n();
   const { metadata, correctionRef, corrector, editor, request, run, guarded, correctionUnsaved } = ws;
-  const { setCorrection, restartCorrection } = ws;
+  const { setCorrection, restartCorrection, send } = ws;
 
   useWorkspaceBeforeSignOut(async () => {
     if (correctionRef.current) {
@@ -40,7 +40,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
 
   function leaveCorrection(next: () => void) {
     request(() => {
-      if (correctionRef.current && correctionUnsaved()) ws.setDiscard({ run: next });
+      if (correctionRef.current && correctionUnsaved()) send({ type: 'discardAsked', run: next });
       else next();
     });
   }
@@ -51,10 +51,8 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
       const { event } = selection;
       onStart?.();
       restartCorrection();
-      ws.setInspection(selection);
-      ws.setActivityReturn(undefined);
       setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
-      ws.setPage('drafts');
+      send({ type: 'correctionStarted', inspection: selection });
     });
   }
 
@@ -67,12 +65,9 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
           const event = correctionRef.current?.event;
           const current = corrector.current?.getCurrent();
           if (event && current)
-            ws.setAction({
-              kind: 'correct',
-              garden: current,
-              date: event.date,
-              title: event.title,
-              notes: event.notes,
+            send({
+              type: 'dialogOpened',
+              action: { kind: 'correct', garden: current, date: event.date, title: event.title, notes: event.notes },
             });
         }),
     );
@@ -98,7 +93,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
         ws.setSelectedDraft(undefined);
         ws.setDraft(undefined);
         ws.setBedToOpen(undefined);
-        ws.setChooserOpen(true);
+        send({ type: 'draftClosedElsewhere' });
         ws.setDrafts((previous) =>
           previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)),
         );

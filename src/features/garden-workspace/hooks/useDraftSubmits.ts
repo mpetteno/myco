@@ -53,9 +53,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
       token(requestKey),
     );
     ws.adoptDraft(value, ws.pickerBed());
-    ws.setPickerBed(undefined);
-    ws.setChooserOpen(false);
-    ws.setPage('drafts');
+    ws.send({ type: 'draftCopied' });
     return value;
   }
 

@@ -32,11 +32,11 @@ export function WorkspaceInspection({ screen, form }: Props) {
           }}
           navigation={{
             bedFocus: screen.inspectionBed,
-            onBedFocus: screen.setInspectionBed,
+            onBedFocus: (bed) => screen.send({ type: 'bedFocused', bed }),
             onDrafts: () => screen.openDrafts(),
             settings: screen.settings,
             onAction: (kind, value) => {
-              if (kind === 'revise') screen.setInspectionCalendar(true);
+              if (kind === 'revise') screen.send({ type: 'inspectionCalendarOpened' });
               screen.handleSelection(kind, value, 'inspection');
             },
           }}
@@ -72,7 +72,7 @@ export function WorkspaceInspection({ screen, form }: Props) {
                 origin,
               ),
             directId: phone ? phoneInspection?.composterId : undefined,
-            onCloseDirect: () => screen.setPhoneInspection(undefined),
+            onCloseDirect: () => screen.send({ type: 'phoneInspectionClosed' }),
           }}
           onNotes={
             !workError || phoneScreen

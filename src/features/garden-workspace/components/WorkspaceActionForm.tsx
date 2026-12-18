@@ -20,7 +20,7 @@ export function WorkspaceActionForm({ screen }: Props) {
         manualTitle={action.manualTitle}
         manualDate={action.manualDate}
         showHeading={!standalonePlanner}
-        onClose={() => screen.setAction(undefined)}
+        onClose={() => screen.send({ type: 'dialogClosed' })}
         onDraftChanged={(value) => screen.adoptDraft(value, action.bedId ?? bedToOpen?.id)}
         onUnplanned={(id) => {
           screen.setTasks((previous) => previous.filter((task) => task.id !== id));
@@ -30,7 +30,7 @@ export function WorkspaceActionForm({ screen }: Props) {
           const ids = new Set(scheduled.map((value) => value.id));
           screen.setTasks((previous) => [...previous.filter((value) => !ids.has(value.id)), ...scheduled]);
           if (action.surface === 'full') screen.setFullRevision((value) => value + 1);
-          if (close) screen.setAction(undefined);
+          if (close) screen.send({ type: 'dialogClosed' });
           // Work recorded from the plan changes what Actual state shows, so its view is read again.
           void screen.refresh({ updateInspection: scheduled.some((task) => task.status === 'completed') });
         }}
@@ -53,7 +53,7 @@ export function WorkspaceActionForm({ screen }: Props) {
       start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
       task={action.task}
       inline={!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind)}
-      onClose={() => screen.setAction(undefined)}
+      onClose={() => screen.send({ type: 'dialogClosed' })}
       onSubmit={screen.submit}
     />
   );

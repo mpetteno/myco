@@ -17,12 +17,13 @@ import { useCorrectionFlow } from './useCorrectionFlow';
 import type { CorrectionFlow } from './useCorrectionFlow';
 import { useDraftChoice } from './useDraftChoice';
 import type { DraftChoice } from './useDraftChoice';
-import { useCorrection, useDraftList, useDraftSelection, useWorkspaceDialogs } from './useDraftState';
+import { useCorrection, useDraftList, useDraftSelection } from './useDraftState';
 import { useDraftSubmits } from './useDraftSubmits';
 import { useEditorReturn } from './useEditorReturn';
 import { useInspectionMoves } from './useInspectionMoves';
 import type { InspectionMoves } from './useInspectionMoves';
 import { useRecordSubmits } from './useRecordSubmits';
+import { useWorkspaceModel } from './useWorkspaceModel';
 import { useWorkspaceMoves } from './useWorkspaceMoves';
 import type { WorkspaceMoves } from './useWorkspaceMoves';
 import { useWorkspaceRefresh } from './useWorkspaceRefresh';
@@ -32,13 +33,7 @@ import { useWorkspaceSaves } from './useWorkspaceSaves';
 import type { WorkspaceSaves } from './useWorkspaceSaves';
 import { useWorkspaceScreens } from './useWorkspaceScreens';
 import type { WorkspaceScreens } from './useWorkspaceScreens';
-import {
-  useActualState,
-  usePhoneWorkspace,
-  useWorkspaceNotes,
-  useWorkspaceView,
-  useWorkspaceWork,
-} from './useWorkspaceState';
+import { useActualState, useWorkspaceNotes, useWorkspaceWork } from './useWorkspaceState';
 import { useWorkspaceSteps } from './useWorkspaceSteps';
 import type { WorkspacePage } from './workspacePageContext';
 
@@ -63,29 +58,26 @@ export type WorkspaceScreen = Workspace &
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const phone = usePhoneLayout();
   const userId = useSignedInUser().id;
-  const view = useWorkspaceView(props.garden.id);
+  const navigation = useWorkspaceModel(props.garden.id, phone);
   const actual = useActualState(props.garden);
   const work = useWorkspaceWork();
   const requests = useWorkspaceRequests(props.garden.id);
-  const dialogs = useWorkspaceDialogs();
   const state: WorkspaceState = {
     props,
     userId,
     ...useWorkspaceNotes(),
-    ...view,
-    ...usePhoneWorkspace(phone, view.initialView),
+    ...navigation,
     ...actual,
     ...work,
-    ...useDraftList(view.initialView?.draftId),
+    ...useDraftList(navigation.initialView?.draftId),
     ...useDraftSelection(),
     ...useCorrection(),
     ...requests,
-    ...dialogs,
     ...useFullCalendar(props, {
       phone,
       metadata: actual.metadata,
       isAlive: requests.isAlive,
-      setAction: dialogs.setAction,
+      send: navigation.send,
     }),
     ...useWorkspaceHistory(actual.metadata.id, work.events, work.today),
   };
@@ -149,13 +141,9 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     changeGardenView: inspectionMoves.changeGardenView,
     backFromPhoneDraft: moves.backFromPhoneDraft,
     beginPlan: (bedId) => choice.beginDraft('plan', { bedId }),
-    openDraftPicker: (bedId) => {
-      ws.setPickerBed(bedId);
-      ws.setBedDraftError(undefined);
-      ws.setChooserOpen(true);
-    },
-    openDraftActions: () => ws.setDraftActionsOpen(true),
-    closePhoneInspection: () => ws.request(() => ws.setPhoneInspection(undefined)),
+    openDraftPicker: (bedId) => ws.send({ type: 'pickerOpened', bedId }),
+    openDraftActions: () => ws.send({ type: 'draftActionsOpened' }),
+    closePhoneInspection: () => ws.request(() => ws.send({ type: 'phoneInspectionClosed' })),
     openNotes: ws.openNotes,
   };
 
