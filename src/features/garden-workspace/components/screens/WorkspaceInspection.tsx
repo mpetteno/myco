@@ -54,7 +54,7 @@ export function WorkspaceInspection({ screen, form }: Props) {
           onSaveAdjustment: screen.saveSeedbedAdjustment,
         }}
         records={{
-          currentLayoutId: screen.currentEvent?.id,
+          currentLayout: screen.currentEvent ?? undefined,
           onPlantOutcome:
             workLoaded && !workError && currentInspection
               ? (bedId, details) => screen.savePlantOutcome(currentInspection, bedId, details)

@@ -145,7 +145,7 @@ const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, event: { 
 const scope = (values = {}) => ({
   today,
   loading: false,
-  currentLayoutId: 'record-1',
+  currentLayout: { id: 'record-1' },
   inBed: false,
   showingSeedbed: false,
   calendarOpen: false,
@@ -188,7 +188,7 @@ test('a record of today that is not the current layout takes no changes', () => 
 });
 
 test('a garden with no record yet shows the current scene today, without fills or plant outcomes', () => {
-  const offered = access({ kind: 'empty', date: today }, { currentLayoutId: undefined });
+  const offered = access({ kind: 'empty', date: today }, { currentLayout: undefined });
   assert.equal(offered.currentScene, true);
   assert.equal(offered.canRecordFill, false);
   assert.equal(offered.recordOutcome, undefined);

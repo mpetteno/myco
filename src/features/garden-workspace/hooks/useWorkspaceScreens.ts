@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
+import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
 import { combineWork } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { noteTargets } from '@/domain/notes/noteModel';
@@ -80,11 +80,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
       }),
     [actualGarden, seedbedEvents, today, display, t],
   );
-  const currentRecap =
-    actualRecord &&
-    currentEvent &&
-    actualRecord.id === currentEvent.id &&
-    actualRecord.eventVersion === currentEvent.eventVersion;
+  const currentRecap = sameRecord(actualRecord, currentEvent);
   const statistics = useMemo(
     () => lifecycleStatistics(today, events, seedbedEvents ?? [], tasks),
     [today, events, seedbedEvents, tasks],
@@ -95,9 +91,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     [today, inspection.date, events, seedbedEvents, tasks, statistics],
   );
   const currentInspection =
-    inspection.kind === 'recorded' && inspection.event.eventVersion === currentEvent?.eventVersion
-      ? inspection.event
-      : undefined;
+    inspection.kind === 'recorded' && sameRecord(inspection.event, currentEvent) ? inspection.event : undefined;
 
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
@@ -132,7 +126,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     viewingCurrentLayout:
       page === 'inspect' &&
       inspection.kind === 'recorded' &&
-      inspection.event.id === currentEvent?.id &&
+      sameRecord(inspection.event, currentEvent) &&
       inspection.date === today,
   };
 }

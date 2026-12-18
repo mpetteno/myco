@@ -12,7 +12,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useRef, useState } from 'react';
 
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
+import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -198,5 +198,5 @@ function eventsShape(events: readonly WorkEvent[] | undefined) {
 // The asked read's failure, when it read the latest record.
 function askedOf(failure: RecordFailure | undefined, latest: WorkEvent | null): Failure | undefined {
   if (!failure || !latest) return undefined;
-  return failure.recordId === latest.id && failure.version === (latest.eventVersion ?? 1) ? failure : undefined;
+  return sameRecord({ id: failure.recordId, eventVersion: failure.version }, latest) ? failure : undefined;
 }

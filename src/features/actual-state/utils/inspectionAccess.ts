@@ -4,6 +4,8 @@
  * or a day from it is under review. See docs/history.md.
  */
 
+import { sameRecord } from '@/domain/activities/gardenTimeline';
+import type { RecordVersion } from '@/domain/activities/gardenTimeline';
 import type { OpenItemNotes } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
@@ -32,7 +34,8 @@ type AccessScope = {
   /** The day it is, from the shared clock. */
   readonly today: string;
   readonly loading: boolean;
-  readonly currentLayoutId?: string;
+  /** The latest record, which the current scene shows. */
+  readonly currentLayout?: RecordVersion;
   readonly inBed: boolean;
   readonly showingSeedbed: boolean;
   readonly calendarOpen: boolean;
@@ -45,11 +48,11 @@ type AccessScope = {
 
 /** Works out which changes the inspected day allows. */
 export function inspectionAccess(inspection: GardenInspection, scope: AccessScope): InspectionAccess {
-  const { loading, currentLayoutId, calendarOpen, calendarReviewing, onNotes } = scope;
+  const { loading, currentLayout, calendarOpen, calendarReviewing, onNotes } = scope;
   const today = inspection.date === scope.today;
   const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
-  const canRecordFill = !!recorded && recorded.id === currentLayoutId && today;
-  const currentScene = !loading && (canRecordFill || (!currentLayoutId && inspection.kind === 'empty' && today));
+  const canRecordFill = sameRecord(recorded, currentLayout) && today;
+  const currentScene = !loading && (canRecordFill || (!currentLayout && inspection.kind === 'empty' && today));
   const quiet = !calendarOpen && !calendarReviewing;
   const openNotes = currentScene && quiet ? onNotes : undefined;
   const seedbedNotes = today && !calendarReviewing ? onNotes : undefined;
