@@ -25,5 +25,11 @@ export function useWorkspaceNotes(): WorkspaceNotes {
     if (origin.isConnected && !origin.closest('[hidden], [inert]')) origin.focus({ preventScroll: true });
   }, [notes]);
 
-  return { notes, setNotes, externalNoteRevision, setExternalNoteRevision, openNotes };
+  return {
+    notes,
+    externalNoteRevision,
+    openNotes,
+    closeNotes: () => setNotes(undefined),
+    noteChanged: () => setExternalNoteRevision((value) => value + 1),
+  };
 }

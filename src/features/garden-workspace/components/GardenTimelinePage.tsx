@@ -56,9 +56,9 @@ export function GardenTimelinePage(props: WorkspaceProps) {
             }}
             opening={notes}
             display={{ phone }}
-            onClose={() => screen.setNotes(undefined)}
+            onClose={screen.closeNotes}
             events={{
-              onChange: phone ? () => screen.setExternalNoteRevision((value) => value + 1) : undefined,
+              onChange: phone ? screen.noteChanged : undefined,
               onChooseGardens: screen.chooseGardens,
             }}
           />

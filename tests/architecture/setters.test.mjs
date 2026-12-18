@@ -136,7 +136,7 @@ const rawSetterFiles = {
   'src/features/calendar/hooks/useWorkLoad.ts': 1,
   'src/features/catalogue/plants/hooks/useCropLoad.ts': 1,
   'src/features/catalogue/plants/utils/draftEdits.ts': 1,
-  'src/features/garden-workspace/types/workspaceTypes.ts': 5,
+  'src/features/garden-workspace/types/workspaceTypes.ts': 3,
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
   'src/features/layout-editor/bed/hooks/useBedLeave.ts': 2,
@@ -170,7 +170,6 @@ const hooksWithSetters = [
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
   'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',
   'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useFullCalendar: setFullRevision, setFullSelection',
-  'src/features/garden-workspace/hooks/useWorkspaceState.ts useWorkspaceNotes: setNotes, setExternalNoteRevision',
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts useAreaCanvasScene: setTransient',
   'src/features/layout-editor/bed/hooks/useAreaSelection.ts useAreaSelection: setSelectedId, setResizingId',
   'src/features/layout-editor/bed/hooks/useBedEditor.ts useBedEditor: setError',
@@ -317,17 +316,3 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
-
-test(
-  'the notes panel offers named actions in place of its setters',
-  { todo: 'red: the notes panel hands out its setters (Stage 6)' },
-  () => {
-    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
-    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 3 });
-    const notes = 'src/features/garden-workspace/hooks/useWorkspaceState.ts useWorkspaceNotes: ';
-    assert.deepEqual(
-      settersHandedOut(),
-      hooksWithSetters.filter((entry) => !entry.startsWith(notes)),
-    );
-  },
-);

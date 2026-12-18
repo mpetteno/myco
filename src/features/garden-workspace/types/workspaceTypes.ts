@@ -48,11 +48,13 @@ export type NotesLocation = {
 
 export type WorkspaceNotes = {
   notes: NotesLocation | undefined;
-  setNotes: Setter<NotesLocation | undefined>;
+  /** Counts the notes changed in the panel, for the phone's own lists of notes to read again. */
   externalNoteRevision: number;
-  setExternalNoteRevision: Setter<number>;
   /** Opens the notes. Closing them gives the focus back to `origin`, or to what had it. */
   openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
+  closeNotes: () => void;
+  /** A note was changed in the panel. */
+  noteChanged: () => void;
 };
 
 /** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
