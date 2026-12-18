@@ -161,14 +161,12 @@ const handGuards = [
   'src/features/gardens/hooks/useGardenMembers.ts',
   'src/features/gardens/hooks/useGardens.ts',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
-  'src/features/notes/hooks/useNoteForm.ts',
   'src/features/planning/components/PlanDraftStatus.tsx',
   'src/features/planning/hooks/useDraftSave.ts',
   'src/features/planning/hooks/useRecording.ts',
   'src/features/planning/hooks/useScheduledEdits.ts',
   'src/features/planning/hooks/useScheduling.ts',
   'src/features/planning/hooks/useUnplan.ts',
-  'src/features/seedbed/hooks/useAdjustmentSave.ts',
   'src/shared/navigation/WorkspaceNavigation.tsx',
 ];
 
@@ -367,19 +365,3 @@ test('every named exception says why, and still draws a button of its own', () =
     );
   }
 });
-
-test(
-  "the workspace's saves, the seedbed loss and the note save through useSave",
-  { todo: 'red: the workspace, the seedbed loss form and the note form guard their saves by hand (Stage 6)' },
-  () => {
-    const moved = [
-      'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
-      'src/features/notes/hooks/useNoteForm.ts',
-      'src/features/seedbed/hooks/useAdjustmentSave.ts',
-    ];
-    assert.deepEqual(
-      found.handGuards,
-      handGuards.filter((path) => !moved.includes(path)),
-    );
-  },
-);

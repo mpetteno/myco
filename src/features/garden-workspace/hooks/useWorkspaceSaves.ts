@@ -55,14 +55,21 @@ export function useWorkspaceSaves(
     save: ({ gardenId, draft }, [requestId]) => saveDraft(gardenId, draft, requestId),
   });
 
-  const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (requestId, details) => {
+  const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (details) => {
     const inspected = ws.inspectionRequest();
-    const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
-    // The same checks as the other record saves: the workspace is still open, and on the same inspection.
-    if (!isAlive()) return;
-    tasksSaved([completed]);
-    if (inspected === ws.inspectionRequest()) showResult({ kind: 'seedbed', date: details.date, task: completed });
-    void refresh('keepDay');
+    const sent = await sendChange({
+      key: JSON.stringify(['seedbed adjustment', metadata.id, details]),
+      send: async ([requestId]) => {
+        const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
+        // The same checks as the other record saves: the workspace is still open, and on the same inspection.
+        if (!isAlive()) return;
+        tasksSaved([completed]);
+        if (inspected === ws.inspectionRequest()) showResult({ kind: 'seedbed', date: details.date, task: completed });
+        void refresh('keepDay');
+      },
+    });
+    if (sent.status === 'busy') throw dataError('workspace.busy');
+    if (sent.status === 'failed') throw sent.failure;
   };
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {

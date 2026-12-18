@@ -43,7 +43,6 @@ const leftOut = [
   'src/features/notes/components/GardenNotes.tsx',
   'src/features/notes/components/NoteForm.tsx',
   'src/features/notes/components/PhoneNotesPage.tsx',
-  'src/features/notes/hooks/useNoteForm.ts',
   'src/features/planning/components/ReviewSchedule.tsx',
   'src/features/planning/hooks/useDraftSave.ts',
   'src/features/planning/hooks/usePlanRows.ts',
@@ -53,7 +52,6 @@ const leftOut = [
   'src/features/planning/hooks/useScheduling.ts',
   'src/features/planning/hooks/useScopeEdits.ts',
   'src/features/planning/hooks/useUnplan.ts',
-  'src/features/seedbed/hooks/useAdjustmentSave.ts',
   'src/shared/navigation/WorkspaceNavigation.tsx',
 ];
 
@@ -136,20 +134,3 @@ test('the check finds an opt-out line, and one that gives no reason', () => {
     },
   );
 });
-
-test(
-  "the workspace's saves, the seedbed loss and the note form are compiled",
-  { todo: 'red: they guard their saves with a try and finally (Stage 6)' },
-  () => {
-    const compiled = [
-      'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
-      'src/features/garden-workspace/hooks/useWorkspaceSaves.ts',
-      'src/features/notes/hooks/useNoteForm.ts',
-      'src/features/seedbed/hooks/useAdjustmentSave.ts',
-    ];
-    assert.deepEqual(
-      compilerOptOuts().files,
-      leftOut.filter((path) => !compiled.includes(path)),
-    );
-  },
-);

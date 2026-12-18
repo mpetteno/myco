@@ -11,4 +11,5 @@ export type SeedbedAdjustmentDetails = {
   notes: string;
 };
 
-export type SaveSeedbedAdjustment = (requestId: string, details: SeedbedAdjustmentDetails) => Promise<void>;
+/** Saves the adjustment with its own request id, kept until it is saved; rejects with why it was not. */
+export type SaveSeedbedAdjustment = (details: SeedbedAdjustmentDetails) => Promise<void>;

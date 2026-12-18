@@ -1,7 +1,8 @@
 /*
- * The fields of a note being written and its save. A note needs text and a day that is not in
- * the future. A save that is tried again sends the same request id until a field changes.
- * See docs/saved-gardens.md, "Garden Notes".
+ * The fields of a note being written and its save, through useSave. A note needs text and a
+ * day that is not in the future. A save tried again with the same fields, even from a new
+ * form after a lost answer, sends the same note id and request id; an edit made after a lost
+ * answer keeps the form's note id. See docs/saved-gardens.md, "Garden Notes".
  */
 
 import { useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import type { FormEvent, RefObject } from 'react';
 
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
-import { toDataError } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -69,61 +70,66 @@ export type NoteFormDraft = {
   readonly form: RefObject<HTMLFormElement | null>;
 };
 
+// What a note says, as it is sent: its photo is sent apart.
+type NoteFields = {
+  readonly target: NoteTarget;
+  readonly date: string;
+  readonly body: string;
+  readonly category: NoteCategory | null;
+};
+
 export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, events }: NoteFormOptions): NoteFormDraft {
-  // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
-  'use no memo';
   const today = useToday();
   const [target, setTarget] = useState(initialTarget);
   const [date, setDate] = useState(note?.date ?? today);
   const [body, setBody] = useState(note?.body ?? '');
   const [category, setCategory] = useState<NoteCategory | ''>(note?.category ?? '');
   const photo = usePhotoDraft();
-  const [error, setError] = useState<TranslationKey>();
-  const [id] = useState(() => note?.id ?? crypto.randomUUID());
-  const requestId = useRef<string>(undefined);
-  const saving = useRef(false);
+  const [invalid, setInvalid] = useState<TranslationKey>();
+  // A new note's id once this form has sent it: an edit after a lost answer is the same note.
+  const sentAs = useRef<string>(undefined);
+  const saving = useSave<NoteFields, void>({
+    name: 'note',
+    // A new note's id, then the request's; a note that exists keeps its own id.
+    requestIds: 2,
+    key: (fields) => JSON.stringify([gardenId, note?.id, note?.version, fields, photoKey(photo.value)]),
+    save: async (fields, [newId, requestId]) => {
+      events.onPending(true);
+      const id = note?.id ?? sentAs.current ?? newId;
+      sentAs.current = id;
+      const photoPath = await photo.resolve((imageId, file) => stageNoteImage(gardenId, imageId, file));
+      const path = photoPath === undefined ? (note?.imagePath ?? null) : photoPath;
+      await saveNote(gardenId, { id, ...fields, imagePath: path }, note?.version ?? null, requestId);
+    },
+  });
   const form = useFormLeave({ dirty: dirty || pending, pending, submit, discard: events.onDiscard });
+  const failure = saving.failure && (saving.failure.messageKey ?? 'notes.saveFailed');
 
   function change() {
     events.onDirty();
-    requestId.current = undefined;
-    setError(undefined);
+    setInvalid(undefined);
+    saving.clear();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current || pending || photo.blocked) return false;
+    if (pending || photo.blocked) return false;
     const trimmed = body.trim();
     if (!trimmed) {
-      setError('notes.bodyRequired');
+      setInvalid('notes.bodyRequired');
       return false;
     }
     if (!parseDay(date) || date > today) {
-      setError('notes.invalidDate');
+      setInvalid('notes.invalidDate');
       return false;
     }
-    const token = (requestId.current ??= crypto.randomUUID());
-    saving.current = true;
-    events.onPending(true);
-    setError(undefined);
-    try {
-      const photoPath = await photo.resolve((imageId, file) => stageNoteImage(gardenId, imageId, file));
-      const path = photoPath === undefined ? (note?.imagePath ?? null) : photoPath;
-      await saveNote(
-        gardenId,
-        { id, target, date, body: trimmed, category: category || null, imagePath: path },
-        note?.version ?? null,
-        token,
-      );
-      events.onSaved();
-      return true;
-    } catch (problem) {
-      setError(toDataError(problem).messageKey ?? 'notes.saveFailed');
-      return false;
-    } finally {
-      saving.current = false;
-      events.onPending(false);
-    }
+    setInvalid(undefined);
+    const outcome = await saving.run({ target, date, body: trimmed, category: category || null });
+    // A press while the note saves changes nothing: the save that runs answers for both.
+    if (outcome.status === 'busy') return false;
+    if (outcome.status === 'saved') events.onSaved();
+    events.onPending(false);
+    return outcome.status === 'saved';
   }
 
   return {
@@ -151,9 +157,15 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
       },
     },
     photo,
-    error,
+    error: invalid ?? failure,
     today,
     submit,
     form,
   };
+}
+
+// The chosen photo, as part of what names a save: kept, removed, or the file chosen.
+function photoKey(value: File | null | undefined) {
+  if (value === undefined) return 'kept';
+  return value === null ? 'removed' : [value.name, value.size, value.lastModified, value.type];
 }
