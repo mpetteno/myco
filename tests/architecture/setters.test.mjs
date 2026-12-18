@@ -316,3 +316,21 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  "the workspace's correction and full calendar offer named updates in place of their setters",
+  { todo: 'red: the correction and the full calendar hand out their setters (Stage 6)' },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    const { [types]: _, ...rest } = rawSetterFiles;
+    assert.deepEqual(rawSetterTypes(), rest);
+    const gone = [
+      'src/features/garden-workspace/hooks/useDraftState.ts useCorrection: ',
+      'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useFullCalendar: ',
+    ];
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters.filter((entry) => !gone.some((start) => entry.startsWith(start))),
+    );
+  },
+);
