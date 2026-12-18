@@ -5,14 +5,15 @@
  * answers. A press that comes while a save runs is answered "busy", which is not a success.
  * The ids are kept with the person's store of loaded data, not with the screen: a form closed
  * after a lost answer and filled in again sends the same request, and signing out drops them.
- * See docs/code-style.md, "State".
+ * A refusal, which wrote nothing, drops them too: the next run is a new request. See
+ * docs/code-style.md, "State".
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { useRef } from 'react';
 
-import { toDataError } from '@/shared/errors/dataError';
+import { mayHaveWritten, toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 
 /** How a run ended: saved with what the save returned, failed, or refused because a save was running. */
@@ -46,14 +47,17 @@ export type Save<Input, Result> = {
   readonly failure: DataError | undefined;
   /** Forgets the failure. */
   readonly clear: () => void;
+  /** Drops the ids kept for `input`: its next run is a new request. */
+  readonly forget: (input: Input) => void;
 };
 
 const busy = { status: 'busy' } as const;
 
 const noIds: readonly string[] = [];
 
-// The ids of each request not yet answered with a success, by the save's name and its key, in
-// each person's store: the app makes one store for each signed-in person.
+// The ids of each request that may have been written and was not answered with a success, by
+// the save's name and its key, in each person's store: the app makes one store for each
+// signed-in person.
 const keptIds = new WeakMap<QueryClient, Map<string, readonly string[]>>();
 
 /** The save of a screen: see the top of this file. */
@@ -81,10 +85,15 @@ export function useSave<Input, Result>({
     if (!count) return save(input, noIds);
     const kept = keptIds.get(client) ?? new Map<string, readonly string[]>();
     keptIds.set(client, kept);
-    const request = JSON.stringify([name, key(input)]);
+    const request = requestOf(input);
     const ids = kept.get(request) ?? Array.from({ length: count }, () => crypto.randomUUID());
     kept.set(request, ids);
-    const result = await save(input, ids);
+    const result = await save(input, ids).catch((problem: unknown) => {
+      const failure = toDataError(problem);
+      // A refusal wrote nothing, so its ids can never be replayed: the next run is a new request.
+      if (!mayHaveWritten(failure)) kept.delete(request);
+      throw failure;
+    });
     kept.delete(request);
     return result;
   }
@@ -98,7 +107,13 @@ export function useSave<Input, Result>({
     running.current = false;
     return outcome;
   }
-  return { run, pending: mutation.isPending, failure: mutation.error ?? undefined, clear: mutation.reset };
+  function requestOf(input: Input) {
+    return JSON.stringify([name, key(input)]);
+  }
+  function forget(input: Input) {
+    keptIds.get(client)?.delete(requestOf(input));
+  }
+  return { run, pending: mutation.isPending, failure: mutation.error ?? undefined, clear: mutation.reset, forget };
 }
 
 function asJson(input: unknown): string {

@@ -78,53 +78,45 @@ test('a note whose answer was lost and then edited stays the same note, sent as 
   assert.equal(second.note.body, 'Aphids on the broad beans');
 });
 
-test(
-  'a note with a photo whose answer was lost, written again in a new form with the same photo, is one note',
-  { todo: 'red: the photo is staged at a new path (Stage 6)' },
-  async () => {
-    await open();
-    await click('Notes');
-    await writeNote('Aphids on the beans');
-    await pick(photo());
-    f().losing('saveNote');
-    await submit();
-    await click('Back to notes');
-    await click('Discard and leave');
-    await writeNote('Aphids on the beans');
-    await pick(photo());
-    await submit();
-    const [first, second] = f().noteWrites;
-    assert.equal(second.note.imagePath, first.note.imagePath);
-    assert.equal(second.requestId, first.requestId);
-    assert.equal(currentForm(), null, 'the form closed as saved');
-    assert.equal(f().notes.length, 1);
-  },
-);
+test('a note with a photo whose answer was lost, written again in a new form with the same photo, is one note', async () => {
+  await open();
+  await click('Notes');
+  await writeNote('Aphids on the beans');
+  await pick(photo());
+  f().losing('saveNote');
+  await submit();
+  await click('Back to notes');
+  await click('Discard and leave');
+  await writeNote('Aphids on the beans');
+  await pick(photo());
+  await submit();
+  const [first, second] = f().noteWrites;
+  assert.equal(second.note.imagePath, first.note.imagePath);
+  assert.equal(second.requestId, first.requestId);
+  assert.ok(!currentForm(), 'the form closed as saved');
+  assert.equal(f().notes.length, 1);
+});
 
-test(
-  'a note that never reached the database, then edited and saved, leaves its first words to a new note',
-  { todo: "red: the first words keep the saved note's id (Stage 6)" },
-  async () => {
-    await open();
-    await click('Notes');
-    await writeNote('Aphids on the beans');
-    await pick(photo());
-    let uploads = 0;
-    f().photoUpload = () => {
-      uploads += 1;
-      if (uploads === 1) throw noConnection;
-    };
-    await submit();
-    assert.equal(f().notes?.length ?? 0, 0, 'nothing was written');
-    await change(text(), 'Aphids on the broad beans');
-    await submit();
-    assert.equal(f().notes.length, 1);
-    await writeNote('Aphids on the beans');
-    await pick(photo());
-    await submit();
-    assert.equal(currentForm(), null, 'the form closed as saved');
-    assert.equal(f().notes.length, 2);
-    const ids = f().noteWrites.map((write) => write.note.id);
-    assert.notEqual(ids.at(-1), ids[0]);
-  },
-);
+test('a note that never reached the database, then edited and saved, leaves its first words to a new note', async () => {
+  await open();
+  await click('Notes');
+  await writeNote('Aphids on the beans');
+  await pick(photo());
+  let uploads = 0;
+  f().photoUpload = () => {
+    uploads += 1;
+    if (uploads === 1) throw noConnection;
+  };
+  await submit();
+  assert.equal(f().notes?.length ?? 0, 0, 'nothing was written');
+  await change(text(), 'Aphids on the broad beans');
+  await submit();
+  assert.equal(f().notes.length, 1);
+  await writeNote('Aphids on the beans');
+  await pick(photo());
+  await submit();
+  assert.ok(!currentForm(), 'the form closed as saved');
+  assert.equal(f().notes.length, 2);
+  const ids = f().noteWrites.map((write) => write.note.id);
+  assert.notEqual(ids.at(-1), ids[0]);
+});
