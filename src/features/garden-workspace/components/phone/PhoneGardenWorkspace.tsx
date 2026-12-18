@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { WorkEntry } from '@/domain/activities/workModel';
 import { usePhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
 import type {
   PhoneActions,
@@ -14,7 +15,9 @@ import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
+import { Button } from '@/shared/ui/Button';
 
+import { PhoneActivityList } from './PhoneActivityList';
 import { PhoneAgendaTab } from './PhoneAgendaTab';
 import { PhoneDetailScreen } from './PhoneDetailScreen';
 import { PhoneGardenActionsSheet } from './PhoneGardenActionsSheet';
@@ -23,7 +26,6 @@ import { PhoneNoteOverlay } from './PhoneNoteOverlay';
 import { PhoneNoteSaved } from './PhoneNoteSaved';
 import { PhoneNotesTab } from './PhoneNotesTab';
 import { PhoneRecapTab } from './PhoneRecapTab';
-import { PhoneRecentWork } from './PhoneRecentWork';
 import { PhoneRetry } from './PhoneRetry';
 import { PhoneTabBar } from './PhoneTabBar';
 
@@ -33,6 +35,12 @@ type Props = {
   status: PhoneStatus;
   work: PhoneWork;
   actions: PhoneActions;
+};
+
+type RecentWorkProps = {
+  entries: readonly WorkEntry[];
+  onOpen: (entry: WorkEntry) => void;
+  onShowCompleted: () => void;
 };
 
 export function PhoneGardenWorkspace({ display, place, status, work, actions }: Props) {
@@ -183,6 +191,30 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
       )}
       {settingsOpen && visible && (
         <GardenSettingsPanel phone settings={place.settings} saving={settingsSave} onClose={closeSettings} />
+      )}
+    </section>
+  );
+}
+
+// The last three activities done, on the recap.
+function PhoneRecentWork({ entries, onOpen, onShowCompleted }: RecentWorkProps) {
+  const { t } = useI18n();
+  const recent = entries
+    .filter((item) => item.status === 'completed')
+    .slice(-3)
+    .reverse();
+  return (
+    <section className="space-y-2">
+      <h2 className="text-base font-semibold">{t('phone.recentWork')}</h2>
+      {recent.length > 0 ? (
+        <>
+          <PhoneActivityList entries={recent} onOpen={onOpen} />
+          <Button variant="secondary" onClick={onShowCompleted}>
+            {t('phone.viewCompleted')}
+          </Button>
+        </>
+      ) : (
+        <p className="text-sm">{t('phone.noCompletedWork')}</p>
       )}
     </section>
   );
