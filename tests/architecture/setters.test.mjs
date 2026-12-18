@@ -317,3 +317,17 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  'the notes panel offers named actions in place of its setters',
+  { todo: 'red: the notes panel hands out its setters (Stage 6)' },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 3 });
+    const notes = 'src/features/garden-workspace/hooks/useWorkspaceState.ts useWorkspaceNotes: ';
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters.filter((entry) => !entry.startsWith(notes)),
+    );
+  },
+);
