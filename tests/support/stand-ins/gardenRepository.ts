@@ -52,11 +52,10 @@ export const deleteGarden: typeof Real.deleteGarden = async (garden) => {
   data.gardens = data.gardens?.filter((item) => item.id !== garden.id);
 };
 
-export const saveGardenName: typeof Real.saveGardenName = async (current, name) => ({
-  ...current,
-  name,
-  version: current.version + 1,
-});
+export const saveGardenName: typeof Real.saveGardenName = async (current, name) => {
+  await passGate(fixture().gardenRename, wordedBy(gardenTexts));
+  return { ...current, name, version: current.version + 1 };
+};
 
 export const saveGardenLocation: typeof Real.saveGardenLocation = async (current, location) => ({
   ...current,

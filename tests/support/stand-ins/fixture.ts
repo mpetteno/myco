@@ -58,6 +58,8 @@ export type StandInFixture = {
   /** Every garden `deleteGarden` was asked to delete. */
   gardenDeletions?: FixtureGarden[];
   gardenDelete?: Gate;
+  /** Held or refused before `saveGardenName` answers. */
+  gardenRename?: Gate;
   /** The regions `loadCoveredRegions` leaves out: none, so every supported region is covered. */
   uncoveredRegions?: string[];
 
