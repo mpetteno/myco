@@ -97,6 +97,8 @@ the note and optionally take or choose a photo. Use **Edit note** or
 was removed.
 
 The browser stages uploads with `stage_note_photo` before attaching them to a
-saved note. Access ends when the note no longer refers to the image. Unattached and retired uploads are
+saved note. A note sent again after a lost answer, with the same words and
+photo, even from a new form, is the same request: the database answers it
+with what it wrote, and the photo keeps its path. Access ends when the note no longer refers to the image. Unattached and retired uploads are
 collected asynchronously. The same [cleanup job](deployment.md#photo-cleanup)
 also handles photos in the separate catalogue bucket.

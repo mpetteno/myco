@@ -264,7 +264,7 @@ without the person knowing.
   as someone else, drops everything the last person loaded. The screens
   before the workspace get a store of their own, which holds no data: their
   saves run through `useSave`, which needs one, and keeps its request ids
-  with it until a save succeeds.
+  with it until a save succeeds or is refused.
 - **Keys and queries** of an area live in its `api/queries.ts`. A key starts
   with `garden` or `catalogue`; a hook of the area reads the query, and a
   key a save marks, or a read or a write of the store names, is one of

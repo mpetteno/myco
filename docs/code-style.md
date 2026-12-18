@@ -452,7 +452,8 @@ lists what breaks them.
    name and a key that is the arguments unless the caller names one, with
    the person's store rather than the screen, so a form closed after a lost
    answer and filled in again sends the same request, and signing out drops
-   them; it holds the failure as a `DataError`, which the screen words while
+   them; a refusal, which wrote nothing, drops them too (`mayHaveWritten`
+   in `shared/errors/dataError.ts`); it holds the failure as a `DataError`, which the screen words while
    rendering; and it answers only once the reads it marked were read again,
    so the next save starts from the new version. A key names what the save
    sends, not the screen's copy of it: the target's id and version and the
