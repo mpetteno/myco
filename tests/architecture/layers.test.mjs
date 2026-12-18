@@ -260,3 +260,16 @@ test('the area check reads the area from the path and finds the areas in a cycle
   assert.deepEqual(areasInCycles(edges), ['b', 'c']);
   assert.deepEqual(pairsOnCycle(edges), ['b > c', 'c > b']);
 });
+
+test(
+  'after move M2 the workspace is out of the knot, and 20 pairs lie on a circle',
+  { todo: 'red: the garden settings and the editor header types still live in the workspace (Stage 6)' },
+  () => {
+    const edges = areaEdges();
+    const withoutWorkspace = (list) => list.filter((area) => area !== 'garden-workspace');
+    assert.deepEqual(edges['actual-state'], withoutWorkspace(areaImports['actual-state']));
+    assert.deepEqual(edges['layout-editor'], withoutWorkspace(areaImports['layout-editor']));
+    assert.deepEqual(areasInCycles(edges), withoutWorkspace(knot));
+    assert.equal(pairsOnCycle(edges).length, 20);
+  },
+);

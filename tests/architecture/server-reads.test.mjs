@@ -112,3 +112,15 @@ test('the checks catch a component that imports a repository, an error table or 
     'src/features/planning/hooks/useToday.ts',
   ]);
 });
+
+test(
+  'the garden settings save through their hook, so their section imports no data module',
+  { todo: 'red: the settings section saves the name and the location itself (Stage 6)' },
+  () => {
+    const section = (path) => path.endsWith('/GardenSettingsSection.tsx');
+    assert.deepEqual(
+      repositoryImports(),
+      componentsThatImportData.filter((path) => !section(path)),
+    );
+  },
+);

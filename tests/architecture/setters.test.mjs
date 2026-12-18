@@ -326,3 +326,18 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  'the editors own the settings save, and neither takes its pending flag through a setter',
+  { todo: 'red: the settings panel copies its pending flag into two editors (Stage 6)' },
+  () => {
+    const editor = 'src/features/layout-editor/garden/types/gardenEditor.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [editor]: 1 });
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters
+        .filter((entry) => !entry.includes(' useInspectionPage: '))
+        .map((entry) => entry.replace('useGardenEditor: setSettingsPending, ', 'useGardenEditor: ')),
+    );
+  },
+);
