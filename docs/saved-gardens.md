@@ -13,7 +13,10 @@ remembered or it is no longer accessible, the most recently updated accessible
 garden. An address naming a garden that was deleted or is not shared with the
 person says so and offers their gardens. The address also names the page and
 the open draft (`/g/<garden>/drafts/<draft>`); a draft that is closed or gone
-opens the list of drafts with a line saying which.
+opens the list of drafts with a line saying which. Opening another garden from
+the picker adds a history entry: the browser's Back returns to the garden
+before, once the open garden's draft is saved and its forms and any correction
+in progress are asked about, and Forward goes on again.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
 location. It stores no layout. The create form makes the garden's id and sends

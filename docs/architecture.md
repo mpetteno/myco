@@ -25,7 +25,7 @@ The table names the hooks of the other screens.
 | Area of the app | Screens start at | Rules and saved data | Backend access |
 | --- | --- | --- | --- |
 | Startup and account | `main.tsx` mounts `app/App.tsx` inside `app/shell/WorkspaceShell.tsx`, under `features/account/components/AuthServiceProvider.tsx`, which supplies the account service and the one session built from it (`shared/account/sessionStore.ts`). `App.tsx` reads the session with `useSession()` and shows sign-in, a password change or the gardens. Any screen reads the signed-in user with `useSignedInUser()` (`shared/account/SessionProvider.tsx`); no component takes the user as a prop. `features/account/components/AuthShell.tsx` is the frame of the sign-in screens. | `shared/account/appUser.ts` | `features/account/api/authRepository.ts`, behind `features/account/types/authPort.ts` |
-| Gardens and navigation | `app/shell/GardensWorkspace.tsx` shows the open garden, the garden picker or the catalogue. `app/shell/useWorkspaceDestination.ts` reads which screen is open from the address and gives the way back from it. `features/gardens/hooks/useGardens.ts` holds the gardens and the open one, and `features/gardens/components/GardensPicker.tsx` lists them. `features/gardens/utils/workspaceSession.ts` remembers the open garden in the tab. `shared/navigation` holds the address (see "Addresses") and provides the menu and contextual Back. | `domain/gardens` | `features/gardens/api/gardenRepository.ts`, `sharingRepository.ts`. `features/gardens/hooks/useGardenPersistence.ts` gives a garden editor its `utils/GardenSaveQueue.ts`, which sends the saves one at a time. |
+| Gardens and navigation | `app/shell/GardensWorkspace.tsx` shows the open garden, the garden picker or the catalogue. `app/shell/useWorkspaceDestination.ts` reads which screen is open from the address, gives the way back from it, and holds what the garden list shows (`openList`, `closeList`). `features/gardens/hooks/useGardens.ts` holds the gardens and the open one, and `features/gardens/components/GardensPicker.tsx` lists them in a sheet of its own, with the save that opens one and the save that makes one. The shell hands the garden's workspace its actions as one value (`ShellActions`) and the full calendar's frame as another. `features/gardens/utils/workspaceSession.ts` remembers the open garden in the tab. `shared/navigation` holds the address (see "Addresses") and provides the menu and contextual Back. | `domain/gardens` | `features/gardens/api/gardenRepository.ts`, `sharingRepository.ts`. `features/gardens/hooks/useGardenPersistence.ts` gives a garden editor its `utils/GardenSaveQueue.ts`, which sends the saves one at a time. |
 | Garden workspace (old shape) | `features/garden-workspace/components/GardenTimelinePage.tsx` switches between Actual state and Drafts and draws what they share. Its screens are in `components/screens/`: `WorkspaceInspection.tsx` with `WorkspaceInspectionCalendar.tsx`, `WorkspaceDrafts.tsx` with `WorkspaceDraftEditor.tsx` and `WorkspaceCorrectionEditor.tsx`, `WorkspaceFullCalendar.tsx` with `WorkspaceFullOverlay.tsx`, `WorkspaceStandalonePlanner.tsx`. `components/header/WorkspacePageHeader.tsx` is the header of every garden screen: `hooks/useWorkspaceHeader.ts` works out its view (title, line under it, way back, controls) from the page and what the screen asks, and `PhoneWorkspaceHeader.tsx` or `WideWorkspaceHeader.tsx` places it; a bed opened from a phone's recap is the phone layout without controls. On a phone, `components/phone/WorkspacePhoneRecap.tsx` shows `PhoneGardenWorkspace.tsx`, with Recap, Activities and Notes. Where the workspace stands (the page, the view of Actual state, the inspection, the open dialog, the phone's screen) is one model, `utils/workspaceModel.ts`: a reducer of named events that the moves and the screens send (`send`), with what each screen shows (`shown`), the address (`addressOf`) and what a move does before it goes (`leaveSteps`). Its tests are in `tests/unit/garden-workspace/`. `hooks/useWorkspaceController.ts` puts together the hooks that hold the workspace's state (`useWorkspaceModel.ts`, which keeps the model in `useReducer`, `useWorkspaceData.ts`, which reads the garden's work, seedbed and garden as last recorded from the store and offers the saves named updates of them, `useWorkspaceState.ts` for the notes, `useDraftState.ts`, `useWorkspaceRequests.ts`, which sends the workspace's changes one at a time), the steps every action is made of (`useWorkspaceSteps.ts`), the actions (`useInspectionMoves.ts`, `useWorkspaceMoves.ts`, `useWorkspaceRefresh.ts`, whose `refresh(mode)` reads the data again and says what becomes of the inspected day, `useDraftChoice.ts`, `useCorrectionFlow.ts`, `useActionSubmit.ts` with `useDraftSubmits.ts` and `useRecordSubmits.ts`, `useWorkspaceSaves.ts`) and what each screen shows (`useWorkspaceScreens.ts`). Their shared types are in `types/workspaceTypes.ts`. The steps, the actions and `useWorkspaceScreens.ts` each take a type of their own, `Parts`, so each file says what it reads: the steps' is picked from the state's type, and the controller hands them the state; the others' from the state's and the steps' types, and the controller hands each the same value of both. The controller gives `GardenTimelinePage.tsx` three values: what the page draws itself (`page`: the notes and the discard sheet), the values of its screens (`screens`) and the page the headers read (`header`, which also holds the notices: the error banner the page draws on a wide screen, and the prompt to choose a draft to plan in). Every screen reads a value of its own, in up to four parts (`model`, `shown`, `data`, `commands`), typed in `types/workspaceScreens.ts` (Actual state, the phone's screens, the full calendar, the planner alone, the open dialog and the page) and `types/draftScreens.ts` (the list of drafts, the two editors and a phone's sheet of draft actions), and built from the workspace's parts in `utils/workspaceScreens.ts` and `utils/draftScreens.ts`, where the model's raw events become commands named for what they do. A larger screen's data and commands are named types, as the props budget counts the members of a part typed in place; the planner's heading is a part of its own, as the React Compiler takes an object a ref is read from for a ref. The day Actual state shows is read through `hooks/useDayRead.ts`, which the inspection moves own: only the newest read's answer shows, and a save asks it whether the day moved on since the save started. Everything drawn takes its day from `shared/hooks/useToday.ts`, and a request works the day out when it starts; whether a record is the latest compares its id and version (`sameRecord`, `domain/activities/gardenTimeline.ts`). The four screens that draw a header (Actual state, the drafts list and the two editors) hand it `header` (`HeaderPage` in `types/workspaceHeader.ts`: data, commands and the notices, which `WorkspaceError.tsx` and `PlanDraftPrompt.tsx` draw). The page provides the menu's way to the calendar, after the workspace's own steps, through `shared/navigation/CalendarOpenerScope.ts`. | | The hooks call the repositories of the areas below. `useWorkspaceSaves.ts` saves the open draft. |
 | Actual state (old shape) | `features/actual-state/components/GardenInspectionPage.tsx` displays recorded or frozen snapshots, and `features/actual-state/hooks/useInspectionPage.ts` builds what it shows. `TimelineDialog.tsx` is the dialog that copies, renames, records or removes a draft, marks planned work done, revises or cancels it, and corrects or deletes a record. `PlantOutcomeForm.tsx` records a harvest, a picking or a plant's death. `TimelinePreview.tsx`, `GardenCalendar.tsx`. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | The repositories of `features/records`, in the row below. |
 | Records | No screen of its own: every area that shows or changes drafts, activities or records reads and writes them here. | `domain/records`, `domain/activities` | `features/records/api`: `recordRepository.ts` reads records and `recordCorrectionRepository.ts` corrects and deletes them; `draftRepository.ts` reads and saves drafts; `activityRepository.ts` reads activities and calls the functions that schedule, revise, cancel and complete them; `taskRepository.ts` reads the work of several gardens for the calendars; `recordingRepository.ts` records drafts and plant outcomes. `timelineErrors.ts`, `historyErrors.ts` and `taskErrors.ts` turn refusal codes into errors. `queries.ts` holds the keys and the queries of a garden's history, which `hooks/useGardenRecords.ts` reads, and of its work and its latest record, which the workspace reads (see "Loaded data"). `types/historyDraft.ts` is the record a correction starts from. |
@@ -198,16 +198,20 @@ shown in Actual state and the catalogue's section are not in the address.
 The open garden follows the address (`features/gardens/hooks/useGardens.ts`).
 The plain address opens the garden the tab had open last, else the first of
 the list, and is replaced by that garden's address. Choosing or creating a
-garden replaces the address too, and deleting or leaving the open one returns
-it to `/`. An address that names a garden the person cannot open opens no
+garden while one is open adds an entry, so Back returns to the garden before;
+with none open the new garden takes the entry's place. Deleting or leaving the
+open garden returns the address to `/`. An address that names a garden the person cannot open opens no
 other garden in its place: the gardens screen says so and offers the list
 (`app/shell/NoGardenStatus.tsx`), on a link and on a reload alike. An unknown
 address gets the same screen with "This page does not exist." `App.tsx` puts
 the address back to `/` when the person signs out, and leaves it alone while
 nobody is signed in, so a link opened signed out is still there after signing
-in. Back and Forward never change the open garden: leaving a garden needs the
-checks its list runs first (queued saves, a correction in progress), so an
-older entry that names another garden takes the open garden's address.
+in. A Back or Forward to an entry of another garden first takes the open
+garden's steps, as choosing from its list does (the forms, the draft's save, a
+correction in progress); the garden then hears the change from the store
+(`useAddressChange`) and opens that garden as a reload of its address does,
+on its calendar for a calendar's entry. Pages and drafts inside a garden still
+take the entry's place.
 
 Before the browser's Back or Forward leaves the entry shown, the store asks
 its leave check (`guardLeave`) and tells it the place the move goes to.
@@ -218,11 +222,15 @@ mounted behind another does not add), and one of them may hold the move too. The
 tells nobody, so the screen and the typed text stay; Save or Discard makes the
 move, Stay needs nothing more. Until a held move that is let through arrives,
 the person is still on the entry it leaves: an address that replaces the
-current one goes there, not to the entry the move lands on. The garden
-workspace has such a check: during a correction with changes, a move to the
-garden's calendar asks to discard the correction first and closes the
-correction's dialog with it, as the menu's Calendar does
-(`useCorrectionFlow.ts`). From the catalogue, both open the calendar over the
+current one goes there, not to the entry the move lands on. An address asked
+for while the store returns to the entry it holds the person on waits until
+they are back, and goes there; a move let through before then is made after
+it. The garden workspace has two such checks, through `browserLeave`: during
+a correction with changes, a move to the garden's calendar asks to discard the
+correction first and closes the correction's dialog with it, as the menu's
+Calendar does (`useCorrectionFlow.ts`); a move to another garden saves the
+open draft and gives up the correction, asking when it has changes
+(`useWorkspaceMoves.ts`, the `browserGarden` row of `leaveSteps`). From the catalogue, both open the calendar over the
 correction without asking. A Back on the screen asks through the same prompt
 first and then calls the store's `back()`, which is not asked again. A move
 that leaves the app or reloads the page is the browser's own warning
@@ -242,7 +250,9 @@ same entries, and Back on the screen names the one before. When the app was
 opened on the catalogue or a calendar, no entry of the app is behind it: Back
 on the screen then puts the garden in its place. A calendar's address shows
 the gardens while its garden is not open. The garden list has no address; when
-the person leaves it for another screen, Back shows it again.
+the person leaves it for another screen, Back shows it again, on the gardens
+or on the form for a new one as it was left. A Back or Forward that opens
+another garden leaves the list as it is.
 
 Inside a garden the address names the page, the open draft and, for Actual
 state, the seedbed view. The workspace starts from them (`startingView` in
