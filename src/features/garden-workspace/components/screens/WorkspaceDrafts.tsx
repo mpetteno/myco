@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { DraftPicker } from '@/features/drafts/components/DraftPicker';
 import { GardenDraftPage } from '@/features/drafts/components/GardenDraftPage';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
@@ -29,30 +30,32 @@ export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
         <div className="min-h-0 flex-1">
           <GardenDraftPage
             active={draftVisible && props.active !== false}
-            chooserOpen={chooserOpen}
-            userId={screen.userId}
+            choosing={!correction && (chooserOpen || !draft)}
+            correcting={!!correction}
             header={<WorkspacePageHeader draftPicker />}
-            list={{
-              drafts: screen.drafts,
-              loaded: screen.loaded,
-              error: screen.draftListError,
-              onRetry: () => void screen.refreshDraftList(),
-              closableIds: screen.closableDraftIds,
-            }}
-            selectedId={draft?.id}
-            correction={correction}
-            busy={screen.busy || !!screen.action}
-            form={screen.inline === 'picker' ? form : undefined}
-            actions={{
-              onSetClosed: screen.changeDraftClosed,
-              onChoose: screen.chooseDraft,
-              onNew: () => screen.beginCopy(),
-              newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
-            }}
-            selectionError={screen.bedDraftError ?? (screen.unopenedDraft && t(unopenedKeys[screen.unopenedDraft]))}
             editor={draft && <WorkspaceDraftEditor screen={screen} draft={draft} />}
             correctionEditor={correction && <WorkspaceCorrectionEditor screen={screen} correction={correction} />}
-          />
+          >
+            <DraftPicker
+              userId={screen.userId}
+              list={{
+                drafts: screen.drafts,
+                loaded: screen.loaded,
+                error: screen.draftListError,
+                onRetry: () => void screen.refreshDraftList(),
+                closableIds: screen.closableDraftIds,
+              }}
+              busy={screen.busy || !!screen.action}
+              form={screen.inline === 'picker' ? form : undefined}
+              actions={{
+                onSetClosed: screen.changeDraftClosed,
+                onChoose: screen.chooseDraft,
+                onNew: () => screen.beginCopy(),
+                newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
+              }}
+              selectionError={screen.bedDraftError ?? (screen.unopenedDraft && t(unopenedKeys[screen.unopenedDraft]))}
+            />
+          </GardenDraftPage>
         </div>
       </div>
     </FieldScope>
