@@ -1,7 +1,8 @@
 /*
  * The workspace's saves after a lost answer: the save reached the database, its answer did
  * not, and the person sends it again. The same request goes again, with its ids, and the
- * database answers it with what it wrote, so there is one row and no conflict.
+ * database answers it with what it wrote, so there is one row and no conflict. And the
+ * workspace's error, kept as the failure, worded in the language shown.
  */
 
 import assert from 'node:assert/strict';
@@ -23,13 +24,18 @@ import {
   f,
   field,
   garden,
+  GardensWorkspace,
+  h,
+  I18nProvider,
   inspectAction,
   move,
   open,
   record,
+  root,
   selectedPage,
   submit,
   switchPage,
+  visible,
 } from '../../support/ui/workspace.mjs';
 
 const noConnection = /Could not connect\. Check your connection and try again\./;
@@ -81,6 +87,25 @@ test('a correction whose answer was lost, sent again from its dialog, is one edi
   assert.equal(f().historyEvents.find((event) => event.id === first.eventId).eventVersion, 2);
 });
 
+test(
+  'a correction whose answer was lost, sent again after its dialog closed, is one edit and no conflict',
+  { todo: 'red: the dialog key changes with the dialog (Stage 6)' },
+  async () => {
+    await correctRecord();
+    f().losing('saveCorrection');
+    await submit();
+    assert.match(currentForm().textContent, noConnection);
+    await closeDialog();
+    await click('Save correction');
+    await submit();
+    const [first, second] = f().historyEdits;
+    assert.equal(f().historyEdits.length, 2);
+    assert.equal(second.requestId, first.requestId);
+    assert.equal(selectedPage(), 'inspect');
+    assert.equal(f().historyEvents.find((event) => event.id === first.eventId).eventVersion, 2);
+  },
+);
+
 test('work done whose answer was lost, sent again after its dialog closed, is one request', async () => {
   await open({ tasks: [structuredClone(care)] });
   await switchPage('inspect');
@@ -118,3 +143,24 @@ test('a plant outcome whose answer was lost, sent again, is one record', async (
   assert.equal(f().historyEvents.length, 2);
   assert.equal(f().historyEvents[1].plantOutcome.kind, 'dead');
 });
+
+test(
+  'a workspace error shown before a language switch shows in the new language',
+  { todo: 'red: the workspace keeps its error as English text (Stage 6)' },
+  async () => {
+    const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
+    await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+    f().failing('saveComposter');
+    await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 300, yCm: 300 }));
+    const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
+    assert.ok(
+      alerts().some((text) => noConnection.test(text)),
+      `in English: ${alerts()}`,
+    );
+    await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+    assert.ok(
+      alerts().some((text) => /Connessione non riuscita/.test(text)),
+      `in Italian: ${alerts()}`,
+    );
+  },
+);

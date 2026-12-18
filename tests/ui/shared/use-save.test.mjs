@@ -126,6 +126,59 @@ test('the ids are kept by key: a save under another key neither takes nor drops 
   assert.deepEqual(sent[2], sent[0]);
 });
 
+test(
+  'the ids outlive the screen: a screen opened again sends the same ids for the same save',
+  { todo: 'red: the ids are kept in the screen (Stage 6)' },
+  async () => {
+    const { sent, save } = flakySave();
+    const first = await mount({ name: 'note', save, requestIds: 1 });
+    assert.equal((await run(first, 'a')).status, 'failed');
+    const second = await mount({ name: 'note', save, requestIds: 1 });
+    assert.equal((await run(second, 'a')).status, 'saved');
+    assert.deepEqual(sent[1], sent[0]);
+  },
+);
+
+test('two saves of different names keep their ids apart', async () => {
+  const { sent, save } = flakySave(2);
+  const first = await mount({ name: 'note', save, requestIds: 1 });
+  assert.equal((await run(first, 'a')).status, 'failed');
+  const second = await mount({ name: 'loss', save, requestIds: 1 });
+  assert.equal((await run(second, 'a')).status, 'failed');
+  assert.notDeepEqual(sent[1], sent[0]);
+});
+
+test('the ids are the person’s: a new store of loaded data starts with none', async () => {
+  const { sent, save } = flakySave();
+  const first = await mount({ name: 'note', save, requestIds: 1 });
+  assert.equal((await run(first, 'a')).status, 'failed');
+  // Signing out drops the store; the next person gets a new one.
+  await page.unmount();
+  const second = await mount({ name: 'note', save, requestIds: 1 });
+  assert.equal((await run(second, 'a')).status, 'saved');
+  assert.notDeepEqual(sent[1], sent[0]);
+});
+
+test(
+  'a save can ask for as many ids as its input needs',
+  { todo: 'red: the count of ids is one number (Stage 6)' },
+  async () => {
+    const sent = [];
+    const screen = await mount({
+      name: 'copy',
+      save: async (input, ids) => sent.push(ids),
+      requestIds: (input) => input.length,
+    });
+    await run(screen, 'ab');
+    await run(screen, 'a');
+    assert.deepEqual(
+      sent.map((ids) => ids.length),
+      [2, 1],
+    );
+    assert.ok(sent.flat().every((id) => uuid.test(id)));
+  },
+);
+
 test('with no id declared the input passes through as it is, with no id', async () => {
   const { calls, save } = heldSave();
   const screen = await mount({ save });
