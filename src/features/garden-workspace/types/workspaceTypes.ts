@@ -20,20 +20,32 @@ import type { SaveOutcome } from '@/shared/hooks/useSave';
 
 import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
-export type WorkspaceProps = GardenEditorActions & {
+/** What the app's shell does for the garden: the editor's actions, and the moves to the gardens, the calendar and away. */
+export type ShellActions = GardenEditorActions & {
+  readonly onChooseGardens: () => void;
+  readonly onDeleteGarden: (current: SavedGarden) => Promise<void>;
+  /** The signed-in editor leaves the shared garden. */
+  readonly onLeaveGarden: (current: SavedGarden) => Promise<void>;
+  readonly onOpenCalendar: () => void;
+};
+
+/**
+ * The full calendar is the app's: whether it shows, and how to leave it. `onShowGarden` leaves
+ * it for the garden's pages, as a step begun there does.
+ */
+export type FullCalendarFrame = {
+  readonly active: boolean;
+  readonly onBack: () => void;
+  readonly onShowGarden: () => void;
+  readonly backLabel: string;
+};
+
+export type WorkspaceProps = {
   garden: SavedGarden;
   /** False while another screen covers the workspace. */
   active?: boolean;
-  onChooseGardens: () => void;
-  onDeleteGarden: (current: SavedGarden) => Promise<void>;
-  /** The signed-in editor leaves the shared garden. */
-  onLeaveGarden: (current: SavedGarden) => Promise<void>;
-  /**
-   * The full calendar is the app's: whether it shows, and how to leave it. `onShowGarden` leaves
-   * it for the garden's pages, as a step begun there does.
-   */
-  fullCalendar: { active: boolean; onBack: () => void; onShowGarden: () => void; backLabel: string };
-  onOpenCalendar: () => void;
+  shell: ShellActions;
+  fullCalendar: FullCalendarFrame;
 };
 
 export type NotesLocation = {

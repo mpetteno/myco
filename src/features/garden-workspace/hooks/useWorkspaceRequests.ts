@@ -98,7 +98,7 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
 
   function openFullCalendar() {
     setFullVisit(true);
-    props.onOpenCalendar();
+    props.shell.onOpenCalendar();
   }
 
   function closeFullCalendar() {

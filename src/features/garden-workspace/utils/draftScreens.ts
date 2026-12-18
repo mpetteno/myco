@@ -70,7 +70,7 @@ export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): Dr
       editorActions: {
         onSaved: parts.draftSaved,
         onReload: parts.reloadDraft,
-        onDiscardChanges: parts.props.onDiscardChanges,
+        onDiscardChanges: parts.props.shell.onDiscardChanges,
         onEditorContextChange: parts.reportEditorContext,
       },
     },

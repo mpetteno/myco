@@ -94,7 +94,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
   }
 
   function chooseGardens() {
-    leave('gardens', props.onChooseGardens);
+    leave('gardens', props.shell.onChooseGardens);
   }
 
   function planFromFull(date: string, title?: string) {

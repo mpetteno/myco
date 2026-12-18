@@ -4,6 +4,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
 import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
+import type { FullCalendarFrame, ShellActions } from '@/features/garden-workspace/types/workspaceTypes';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -45,25 +46,32 @@ export function GardensWorkspace() {
     if (store.gardens.some((item) => item.id !== garden.id)) openList();
     else closeList();
   }
+  const open = store.active;
+  const shell: ShellActions = {
+    onSaved: store.remember,
+    onReload: async () => {
+      if (open) await store.choose(open.id);
+    },
+    onDiscardChanges: store.retry,
+    onEditorContextChange: setEditorContext,
+    onChooseGardens: () => openList(),
+    onDeleteGarden: (garden) => closeActiveGarden(garden, store.remove),
+    onLeaveGarden: (garden) => closeActiveGarden(garden, store.leave),
+    onOpenCalendar: () => navigate('calendar'),
+  };
+  const fullCalendar: FullCalendarFrame = { active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel };
   return (
     <WorkspaceNavigation destination={destination} onNavigate={navigate} calendarAvailable={!!store.active && settled}>
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <KeptScreen shown={!catalogueOpen} prefix="hidden-gardens-" screen="gardens">
         <ScreenShownScope value={!catalogueOpen}>
-          {store.active && settled ? (
+          {open && settled ? (
             <GardenTimelinePage
-              key={`${store.active.id}:${store.editorVersion}`}
-              garden={store.active}
-              onEditorContextChange={setEditorContext}
-              onSaved={store.remember}
+              key={`${open.id}:${store.editorVersion}`}
+              garden={open}
               active={list === 'closed' && !catalogueOpen}
-              fullCalendar={{ active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel }}
-              onOpenCalendar={() => navigate('calendar')}
-              onChooseGardens={() => openList()}
-              onDeleteGarden={(garden) => closeActiveGarden(garden, store.remove)}
-              onLeaveGarden={(garden) => closeActiveGarden(garden, store.leave)}
-              onReload={() => store.choose(store.active!.id)}
-              onDiscardChanges={store.retry}
+              shell={shell}
+              fullCalendar={fullCalendar}
             />
           ) : (
             <AuthShell

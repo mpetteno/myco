@@ -107,28 +107,28 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });
   const saves = useWorkspaceSaves(ws, inspectionMoves, refresh);
   const screens = useWorkspaceScreens(ws);
-  const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.onEditorContextChange);
+  const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.shell.onEditorContextChange);
 
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,
     onSaved: (value) => {
       ws.settingsSaved(value);
-      props.onSaved(value);
+      props.shell.onSaved(value);
     },
     onDelete: async (value) => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
-      await props.onDeleteGarden(value);
+      await props.shell.onDeleteGarden(value);
     },
     onLeave: async (value) => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
-      await props.onLeaveGarden(value);
+      await props.shell.onLeaveGarden(value);
     },
     onReload: async () => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
-      await props.onReload();
+      await props.shell.onReload();
     },
   };
 
