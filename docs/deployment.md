@@ -52,6 +52,8 @@ Docker volumes: it survives `db:stop` and `db:start` and only `db:reset` wipes i
    on catalogue import (only local and dev allow it) and creates that confirmed
    catalogue administrator.
 5. `npm run dev`, open http://localhost:5173 and sign in as the administrator.
+   To use another port, set `MYCO_DEV_PORT` in the same file; the server then
+   takes that port or stops if it is busy.
    With the default password, the app asks for a new one before it opens; a
    password you configured is used as is.
 6. Sign up any further test accounts in the app; email confirmation is off.
