@@ -1,12 +1,13 @@
 /*
  * Puts the hooks of the garden workspace together: its state, the steps its actions are
- * made of, the actions and what each screen shows. GardenTimelinePage.tsx draws the result,
- * and the headers read part of it through workspacePageContext.ts.
+ * made of, the actions and what each screen shows. It hands GardenTimelinePage.tsx what the
+ * page draws itself, the values of its screens (utils/workspaceScreens.ts) and the page the
+ * headers read through workspacePageContext.ts.
  */
 
-import type { ScreenValues } from '@/features/garden-workspace/types/workspaceScreens';
+import type { PageScreen, ScreenValues } from '@/features/garden-workspace/types/workspaceScreens';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
-import { screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
+import { pageScreen, screenShown, screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
@@ -54,15 +55,19 @@ export type WorkspaceParts = Workspace &
     settings: GardenSettingsOptions;
     /** How the draft and correction editors say whether they show the garden or a bed. */
     reportEditorContext: (context: EditorContext) => void;
-    /** The value the headers read, without the markup the page adds to it. */
-    workspacePage: Omit<WorkspacePage, 'feedback' | 'planPrompt'>;
   };
 
-/** What the garden workspace shows and does, with the values its Actual state and phone screens read. */
-export type WorkspaceScreen = WorkspaceParts & { screenValues: ScreenValues };
+/** What the garden workspace page draws. */
+export type WorkspaceView = {
+  /** What the page draws itself, around its screens. */
+  readonly page: PageScreen;
+  readonly screens: ScreenValues;
+  /** The page the headers read, without the markup the page adds to it. */
+  readonly header: Omit<WorkspacePage, 'feedback' | 'planPrompt'>;
+};
 
 /** The workspace of one garden. */
-export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
+export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const phone = usePhoneLayout();
   const userId = useSignedInUser().id;
   const navigation = useWorkspaceModel(props.garden.id, phone);
@@ -125,7 +130,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     },
   };
 
-  const workspacePage: WorkspaceScreen['workspacePage'] = {
+  const header: WorkspaceView['header'] = {
     phone,
     today,
     page: ws.page,
@@ -167,7 +172,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     ...screens,
     settings,
     reportEditorContext,
-    workspacePage,
   };
-  return { ...parts, screenValues: screenValues(parts) };
+  const shown = screenShown(parts);
+  return { page: pageScreen(parts, shown), screens: screenValues(parts, shown), header };
 }

@@ -11,13 +11,14 @@ import type { RefObject } from 'react';
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { LifecycleStatistics, PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
 import type { TimelineSubmit } from '@/features/actual-state/types/timelineAction';
-import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type {
   CorrectionEditorScreen,
   DraftActionsScreen,
@@ -220,6 +221,52 @@ export type ActionFormScreen = {
   readonly shown: ScreenShown;
   readonly data: ActionFormData;
   readonly commands: ActionFormCommands;
+};
+
+/** What the workspace page draws itself, around its screens. */
+export type PageData = {
+  readonly garden: SavedGarden;
+  readonly draft: GardenDraft | undefined;
+  readonly correction: GardenCorrection | undefined;
+  /** Where the notes are open, while they are. */
+  readonly notes: NotesLocation | undefined;
+  readonly targets: readonly NoteTarget[];
+  /** The places of the notes cannot be listed: the garden as recorded is not known. */
+  readonly locationsUnavailable: boolean;
+  /** The phone recap was shown once: it stays mounted from then on. */
+  readonly phoneVisited: boolean;
+  readonly fullOpen: boolean;
+  /** The full calendar was opened once: it stays mounted from then on. */
+  readonly fullVisit: boolean;
+  /** The workspace's error, or nothing. */
+  readonly feedbackMessage: string | false | null;
+  /** A refresh is reading the work. */
+  readonly refreshing: boolean;
+};
+
+/** What the workspace page does itself. */
+export type PageCommands = {
+  /** Clears the error and reads everything again. */
+  readonly retry: () => void;
+  /** Gives up planning in a draft still to be chosen. */
+  readonly cancelPlanPrompt: () => void;
+  /** Gives up the correction's changes, and goes on with what asked. */
+  readonly discard: () => void;
+  /** Keeps the correction's changes. */
+  readonly stay: () => void;
+  readonly closeNotes: () => void;
+  readonly noteChanged: () => void;
+  readonly chooseGardens: () => void;
+  /** Reads again what the places of the notes are listed from. */
+  readonly retryLocations: () => void;
+};
+
+/** The workspace page: what it draws itself, around its screens. */
+export type PageScreen = {
+  readonly model: WorkspaceModel;
+  readonly shown: ScreenShown;
+  readonly data: PageData;
+  readonly commands: PageCommands;
 };
 
 /** The values of the screens above and of the drafts screens (types/draftScreens.ts). */

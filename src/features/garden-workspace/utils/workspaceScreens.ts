@@ -9,6 +9,7 @@ import type {
   ActionFormScreen,
   FullCalendarScreen,
   InspectionCommands,
+  PageScreen,
   InspectionData,
   PhoneRecapScreen,
   ScreenShown,
@@ -23,9 +24,52 @@ import {
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
 import { dayKey } from '@/shared/units/days';
 
+/** What shows, with the two facts around it that every screen reads. */
+export function screenShown(parts: WorkspaceParts): ScreenShown {
+  return { ...parts.shown, phone: parts.phone, active: parts.props.active !== false };
+}
+
+/** What the workspace page draws itself, around its screens. */
+export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScreen {
+  const { send, discard } = parts;
+  return {
+    model: parts.model,
+    shown,
+    data: {
+      garden: parts.metadata,
+      draft: parts.draft,
+      correction: parts.correction,
+      notes: parts.notes,
+      targets: parts.targets,
+      locationsUnavailable: parts.locationsUnavailable,
+      phoneVisited: parts.phoneVisited,
+      fullOpen: parts.fullOpen,
+      fullVisit: parts.fullVisit,
+      feedbackMessage: parts.feedbackMessage,
+      refreshing: parts.refreshing,
+    },
+    commands: {
+      retry: () => {
+        parts.clearError();
+        void parts.refresh(parts.viewingCurrentLayout ? 'todaysGarden' : 'readDayAgain');
+      },
+      cancelPlanPrompt: () => send({ type: 'requestedPlanCancelled' }),
+      discard: () => {
+        const next = discard?.run;
+        send({ type: 'discardAnswered' });
+        next?.();
+      },
+      stay: () => send({ type: 'discardAnswered' }),
+      closeNotes: parts.closeNotes,
+      noteChanged: parts.noteChanged,
+      chooseGardens: parts.chooseGardens,
+      retryLocations: parts.refreshPhone,
+    },
+  };
+}
+
 /** The values of the screens of the workspace. */
-export function screenValues(parts: WorkspaceParts): ScreenValues {
-  const shown: ScreenShown = { ...parts.shown, phone: parts.phone, active: parts.props.active !== false };
+export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenValues {
   const { metadata, busy, action, seedbedEvents, handleSelection } = parts;
   return {
     inspection: { model: parts.model, shown, data: inspectionData(parts), commands: inspectionCommands(parts) },
