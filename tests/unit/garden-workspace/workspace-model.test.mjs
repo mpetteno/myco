@@ -1,0 +1,470 @@
+/*
+ * The navigation model of the garden workspace, src/features/garden-workspace/utils/workspaceModel.ts:
+ * where the workspace starts, what each move changes, which screen shows and what the address says.
+ * Each case is a move the workspace makes today, written as the event it sends.
+ */
+
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+
+after(cleanupModules);
+
+const red = { todo: 'red: the workspace has no navigation model yet (Stage 6)' };
+let loading;
+
+// Loaded inside each test: until the module exists, each test fails on its own.
+const load = () => (loading ??= loadModule('src/features/garden-workspace/utils/workspaceModel.ts', 'workspace-model'));
+
+const today = '2026-12-18';
+const bed = (id) => ({ id, name: `Bed ${id}` });
+
+const recorded = (date, beds = [], event = {}) => ({
+  kind: 'recorded',
+  date,
+  event: { id: `record-${date}`, eventVersion: 1, date, document: { name: 'Garden', beds }, ...event },
+});
+
+const planned = (date, activityType, task = {}) => ({
+  kind: 'planned',
+  date,
+  task: { id: `task-${date}`, activityType, plannedDate: date, ...task },
+});
+
+const action = (kind, surface) => ({ kind, surface, garden: { id: 'g1' }, title: 'Draft', date: today });
+
+async function start(values = {}, { phone = false } = {}) {
+  const model = await load();
+  return { model, at: { ...model.startingModel(undefined, { phone, today }), ...values } };
+}
+
+const sendAll = (model, at, ...events) => events.reduce(model.workspaceReducer, at);
+
+test('a workspace starts on the page, view and draft its address names, else on the page before', red, async () => {
+  const model = await load();
+  const place = { screen: 'garden', gardenId: 'g1', page: 'drafts', view: 'layout', draftId: 'd1' };
+  const calendar = { screen: 'calendar', gardenId: 'g1' };
+  assert.deepEqual(model.startingView(place, undefined, 'g1'), { page: 'drafts', view: 'layout', draftId: 'd1' });
+  assert.deepEqual(model.startingView(calendar, place, 'g1'), { page: 'drafts', view: 'layout', draftId: 'd1' });
+  assert.equal(model.startingView(calendar, { ...place, gardenId: 'g2' }, 'g1'), undefined);
+  assert.equal(model.startingView(calendar, undefined, 'g1'), undefined);
+
+  const fresh = model.startingModel(undefined, { phone: false, today });
+  assert.equal(fresh.page, 'inspect');
+  assert.equal(fresh.gardenView, 'layout');
+  assert.deepEqual(fresh.inspection, { kind: 'empty', date: today });
+  assert.equal(fresh.chooserOpen, false);
+  assert.equal(fresh.action, undefined);
+  assert.equal(model.startingModel({ page: 'drafts', view: 'seedbed' }, { phone: false, today }).page, 'drafts');
+});
+
+test("on a phone the seedbed's address opens its screen, and any other starts on the recap", red, async () => {
+  const model = await load();
+  const seedbed = { page: 'inspect', view: 'seedbed' };
+  assert.deepEqual(model.startingModel(seedbed, { phone: true, today }).phoneInspection, {});
+  assert.equal(model.startingModel(seedbed, { phone: false, today }).phoneInspection, undefined);
+  assert.equal(
+    model.startingModel({ page: 'inspect', view: 'layout' }, { phone: true, today }).phoneInspection,
+    undefined,
+  );
+  assert.equal(
+    model.startingModel({ page: 'drafts', view: 'seedbed' }, { phone: true, today }).phoneInspection,
+    undefined,
+  );
+});
+
+test('the drafts opened from a bed open the picker on that bed, and leave the phone screens', red, async () => {
+  const { model, at } = await start({ phoneInspection: { bedId: 'b1' }, phoneBedEdit: bed('b2'), bedDraftError: 'x' });
+  const next = model.workspaceReducer(at, { type: 'draftsOpened', bedId: 'b1' });
+  assert.equal(next.page, 'drafts');
+  assert.equal(next.chooserOpen, true);
+  assert.equal(next.pickerBedId, 'b1');
+  assert.equal(next.phoneInspection, undefined);
+  assert.equal(next.phoneBedEdit, undefined);
+  assert.equal(next.bedDraftError, undefined);
+  assert.equal(model.workspaceReducer(at, { type: 'draftsOpened' }).pickerBedId, undefined);
+});
+
+test('a phone bed edited opens the draft on it when the draft has it, else the picker for it', red, async () => {
+  const { model, at } = await start({ gardenView: 'seedbed', phoneInspection: { bedId: 'b1' }, bedDraftError: 'x' });
+  const inDraft = model.workspaceReducer(at, { type: 'phoneBedEdited', bed: bed('b1'), inDraft: true });
+  assert.equal(inDraft.page, 'drafts');
+  assert.equal(inDraft.gardenView, 'layout');
+  assert.equal(inDraft.chooserOpen, false);
+  assert.equal(inDraft.pickerBedId, undefined);
+  assert.deepEqual(inDraft.phoneBedEdit, bed('b1'));
+  assert.equal(inDraft.phoneInspection, undefined);
+  assert.equal(inDraft.bedDraftError, undefined);
+  const elsewhere = model.workspaceReducer(at, { type: 'phoneBedEdited', bed: bed('b1'), inDraft: false });
+  assert.equal(elsewhere.chooserOpen, true);
+  assert.equal(elsewhere.pickerBedId, 'b1');
+});
+
+test(
+  'a draft without the phone bed keeps the picker open with the message; a draft chosen closes it',
+  red,
+  async () => {
+    const { model, at } = await start({
+      page: 'drafts',
+      chooserOpen: true,
+      pickerBedId: 'b1',
+      phoneBedEdit: bed('b1'),
+    });
+    const missing = model.workspaceReducer(at, { type: 'bedMissing', message: 'Bed b1 is not in this draft' });
+    assert.equal(missing.chooserOpen, true);
+    assert.equal(missing.pickerBedId, 'b1');
+    assert.equal(missing.bedDraftError, 'Bed b1 is not in this draft');
+    const chosen = model.workspaceReducer(missing, { type: 'draftChosen' });
+    assert.equal(chosen.chooserOpen, false);
+    assert.equal(chosen.pickerBedId, undefined);
+    assert.equal(chosen.bedDraftError, undefined);
+    assert.deepEqual(chosen.phoneBedEdit, bed('b1'));
+  },
+);
+
+test('back to the phone recap clears the picker, its bed, the phone bed and its message', red, async () => {
+  const { model, at } = await start(
+    { page: 'drafts', chooserOpen: true, pickerBedId: 'b1', phoneBedEdit: bed('b1'), bedDraftError: 'x' },
+    { phone: true },
+  );
+  const next = model.workspaceReducer(at, { type: 'phoneRecapReturned' });
+  assert.equal(next.page, 'inspect');
+  assert.equal(next.chooserOpen, false);
+  assert.equal(next.pickerBedId, undefined);
+  assert.equal(next.phoneBedEdit, undefined);
+  assert.equal(next.bedDraftError, undefined);
+});
+
+test("Actual state opened on a bed starts on today's empty inspection, in the layout", red, async () => {
+  const { model, at } = await start({
+    page: 'drafts',
+    gardenView: 'seedbed',
+    inspection: recorded('2026-11-02'),
+    chooserOpen: true,
+    pickerBedId: 'b2',
+    requestedPlan: { date: today },
+    phoneBedEdit: bed('b2'),
+    bedDraftError: 'x',
+  });
+  const onBed = model.workspaceReducer(at, { type: 'inspectPageShown', bed: bed('b1'), today });
+  assert.equal(onBed.page, 'inspect');
+  assert.equal(onBed.gardenView, 'layout');
+  assert.deepEqual(onBed.inspection, { kind: 'empty', date: today });
+  assert.deepEqual(onBed.inspectionBed, bed('b1'));
+  for (const name of ['pickerBedId', 'requestedPlan', 'phoneBedEdit', 'bedDraftError'])
+    assert.equal(onBed[name], undefined);
+  assert.equal(onBed.chooserOpen, false);
+  const plain = model.workspaceReducer(at, { type: 'inspectPageShown', today });
+  assert.equal(plain.gardenView, 'seedbed');
+  assert.deepEqual(plain.inspection, recorded('2026-11-02'));
+  assert.equal(plain.inspectionBed, undefined);
+});
+
+test("a dialog's result shows in Actual state, in its view and on its bed", red, async () => {
+  const { model, at } = await start({ page: 'drafts', activityReturn: { date: today, view: 'layout' } });
+  const sowing = model.workspaceReducer(at, { type: 'resultShown', inspection: planned(today, 'seedbed_sowing') });
+  assert.equal(sowing.page, 'inspect');
+  assert.equal(sowing.gardenView, 'seedbed');
+  assert.equal(sowing.activityReturn, undefined);
+  assert.equal(sowing.inspectionBed, undefined);
+  const outcome = recorded(today, [bed('b1'), bed('b2')], { plantOutcome: { groups: [] }, bedId: 'b2' });
+  const onBed = model.workspaceReducer(at, { type: 'resultShown', inspection: outcome });
+  assert.equal(onBed.gardenView, 'layout');
+  assert.deepEqual(onBed.inspectionBed, bed('b2'));
+  assert.deepEqual(onBed.inspection, outcome);
+});
+
+test('an activity opened from the calendar remembers the day once, and the way back restores it', red, async () => {
+  const day = recorded('2026-12-01', [bed('b1')]);
+  const { model, at } = await start({ gardenView: 'layout', inspection: day, inspectionBed: bed('b1') });
+  const sowing = planned('2026-12-05', 'seedbed_sowing');
+  const task = planned('2026-12-06', 'planting', { areaId: 'a1', bedId: 'b2', plannedSnapshot: { beds: [bed('b2')] } });
+  const first = model.workspaceReducer(at, {
+    type: 'activityShown',
+    inspection: sowing,
+    activity: 'seedbed_sowing',
+    fromCalendar: true,
+  });
+  assert.deepEqual(first.activityReturn, { date: '2026-12-01', view: 'layout', bed: bed('b1') });
+  assert.equal(first.gardenView, 'seedbed');
+  assert.equal(first.inspectionBed, undefined);
+  const second = model.workspaceReducer(first, {
+    type: 'activityShown',
+    inspection: task,
+    activity: 'planting',
+    fromCalendar: true,
+  });
+  assert.deepEqual(second.activityReturn, first.activityReturn);
+  assert.equal(second.gardenView, 'layout');
+  assert.deepEqual(second.inspectionBed, bed('b2'));
+  const back = model.workspaceReducer(second, { type: 'calendarDayReturned', inspection: day });
+  assert.equal(back.activityReturn, undefined);
+  assert.equal(back.gardenView, 'layout');
+  assert.deepEqual(back.inspectionBed, bed('b1'));
+  assert.deepEqual(back.inspection, day);
+  const elsewhere = model.workspaceReducer(first, { type: 'activityShown', inspection: task, activity: 'planting' });
+  assert.equal(elsewhere.activityReturn, undefined);
+});
+
+test('an activity keeps the bed it was opened on when its layout has it', red, async () => {
+  const { model, at } = await start();
+  const task = planned(today, 'planting', { plannedSnapshot: { beds: [bed('b1'), bed('b3')] } });
+  const kept = model.workspaceReducer(at, {
+    type: 'activityShown',
+    inspection: task,
+    activity: 'planting',
+    keepBedId: 'b3',
+  });
+  assert.deepEqual(kept.inspectionBed, bed('b3'));
+  const gone = model.workspaceReducer(at, {
+    type: 'activityShown',
+    inspection: task,
+    activity: 'planting',
+    keepBedId: 'b9',
+  });
+  assert.equal(gone.inspectionBed, undefined);
+});
+
+test('a record opened from the calendar shows in the layout, on the bed of the day it came from', red, async () => {
+  const { model, at } = await start({
+    gardenView: 'seedbed',
+    activityReturn: { date: today, view: 'seedbed', bed: bed('b1') },
+  });
+  const next = model.workspaceReducer(at, { type: 'calendarRecordShown', inspection: recorded(today) });
+  assert.equal(next.gardenView, 'layout');
+  assert.deepEqual(next.inspectionBed, bed('b1'));
+  assert.equal(next.activityReturn, undefined);
+});
+
+test('a day shown forgets the day to go back to; a read answered changes only the inspection', red, async () => {
+  const { model, at } = await start({ gardenView: 'seedbed', activityReturn: { date: today, view: 'layout' } });
+  const day = model.workspaceReducer(at, { type: 'dayShown', inspection: recorded('2026-12-02') });
+  assert.equal(day.activityReturn, undefined);
+  assert.equal(day.gardenView, 'seedbed');
+  const read = model.workspaceReducer(at, { type: 'inspected', inspection: recorded('2026-12-02') });
+  assert.deepEqual(read, { ...at, inspection: recorded('2026-12-02') });
+});
+
+test('the seedbed view drops the inspected bed; the layout keeps it', red, async () => {
+  const { model, at } = await start({ inspectionBed: bed('b1'), activityReturn: { date: today, view: 'layout' } });
+  const seedbed = model.workspaceReducer(at, { type: 'viewChanged', view: 'seedbed' });
+  assert.equal(seedbed.gardenView, 'seedbed');
+  assert.equal(seedbed.inspectionBed, undefined);
+  assert.equal(seedbed.activityReturn, undefined);
+  const layout = model.workspaceReducer({ ...at, gardenView: 'seedbed' }, { type: 'viewChanged', view: 'layout' });
+  assert.deepEqual(layout.inspectionBed, bed('b1'));
+});
+
+test("a phone's map opens on a bed and closes Actual state's calendar", red, async () => {
+  const { model, at } = await start({ inspectionCalendar: true }, { phone: true });
+  const next = model.workspaceReducer(at, { type: 'phoneMapOpened', view: 'layout', bedId: 'b1', bed: bed('b1') });
+  assert.deepEqual(next.phoneInspection, { bedId: 'b1' });
+  assert.deepEqual(next.inspectionBed, bed('b1'));
+  assert.equal(next.inspectionCalendar, false);
+  const seedbed = model.workspaceReducer(at, { type: 'phoneMapOpened', view: 'seedbed' });
+  assert.deepEqual(seedbed.phoneInspection, { bedId: undefined });
+  assert.equal(seedbed.gardenView, 'seedbed');
+});
+
+test("a phone's composter shows the garden as recorded today, with no bed and no day to go back to", red, async () => {
+  const { model, at } = await start(
+    {
+      gardenView: 'seedbed',
+      inspectionBed: bed('b1'),
+      inspectionCalendar: true,
+      activityReturn: { date: today, view: 'layout' },
+    },
+    { phone: true },
+  );
+  const latest = recorded(today);
+  const next = model.workspaceReducer(at, { type: 'phoneComposterOpened', composterId: 'c1', inspection: latest });
+  assert.deepEqual(next.phoneInspection, { composterId: 'c1' });
+  assert.deepEqual(next.inspection, latest);
+  assert.equal(next.gardenView, 'layout');
+  assert.equal(next.inspectionBed, undefined);
+  assert.equal(next.inspectionCalendar, false);
+  assert.equal(next.activityReturn, undefined);
+  assert.equal(model.workspaceReducer(next, { type: 'phoneInspectionClosed' }).phoneInspection, undefined);
+});
+
+test(
+  'a plan asked from the full calendar without a draft opens the picker, and the draft chosen plans it',
+  red,
+  async () => {
+    const { model, at } = await start({ pickerBedId: 'b1' });
+    const asked = model.workspaceReducer(at, { type: 'planRequested', date: '2026-12-20', title: 'Sow' });
+    assert.equal(asked.page, 'drafts');
+    assert.equal(asked.chooserOpen, true);
+    assert.equal(asked.pickerBedId, undefined);
+    assert.deepEqual(asked.requestedPlan, { date: '2026-12-20', title: 'Sow' });
+    const plan = action('plan');
+    const chosen = model.workspaceReducer(asked, { type: 'draftChosen', plan });
+    assert.equal(chosen.chooserOpen, false);
+    assert.equal(chosen.requestedPlan, undefined);
+    assert.deepEqual(chosen.action, plan);
+    assert.equal(model.workspaceReducer(asked, { type: 'requestedPlanCancelled' }).requestedPlan, undefined);
+    const copied = model.workspaceReducer(asked, { type: 'requestedPlanOpened', action: plan });
+    assert.deepEqual([copied.action, copied.requestedPlan], [plan, undefined]);
+  },
+);
+
+test('closing the full calendar closes its own dialog only', red, async () => {
+  const { model, at } = await start();
+  const full = { ...at, action: action('revise', 'full') };
+  assert.equal(model.workspaceReducer(full, { type: 'fullCalendarClosed' }).action, undefined);
+  const inspection = { ...at, action: action('revise', 'inspection') };
+  assert.deepEqual(model.workspaceReducer(inspection, { type: 'fullCalendarClosed' }), inspection);
+});
+
+test("closing Actual state's calendar closes the dialog opened on it, and no other", red, async () => {
+  const { model, at } = await start();
+  const opened = model.workspaceReducer(at, { type: 'inspectionCalendarOpened' });
+  assert.equal(opened.inspectionCalendar, true);
+  const onIt = model.workspaceReducer(
+    { ...opened, action: action('revise', 'inspection') },
+    { type: 'inspectionCalendarClosed' },
+  );
+  assert.equal(onIt.inspectionCalendar, false);
+  assert.equal(onIt.action, undefined);
+  const other = model.workspaceReducer(
+    { ...opened, action: action('rename', 'picker') },
+    { type: 'inspectionCalendarClosed' },
+  );
+  assert.deepEqual(other.action, action('rename', 'picker'));
+});
+
+test('a copy opens its dialog in the picker, a duplicate on the open draft', red, async () => {
+  const { model, at } = await start({ bedDraftError: 'x' });
+  const copy = model.workspaceReducer(at, { type: 'copyStarted', action: action('copy', 'picker'), inPicker: true });
+  assert.deepEqual([copy.page, copy.chooserOpen, copy.bedDraftError], ['drafts', true, undefined]);
+  assert.deepEqual(copy.action, action('copy', 'picker'));
+  const duplicate = model.workspaceReducer(at, { type: 'copyStarted', action: action('copy'), inPicker: false });
+  assert.deepEqual([duplicate.page, duplicate.chooserOpen], ['drafts', false]);
+  const saved = model.workspaceReducer({ ...copy, pickerBedId: 'b1' }, { type: 'draftCopied' });
+  assert.deepEqual([saved.page, saved.chooserOpen, saved.pickerBedId], ['drafts', false, undefined]);
+});
+
+test('a correction starts on the drafts page from its record, and its editor closes to Actual state', red, async () => {
+  const { model, at } = await start({ activityReturn: { date: today, view: 'layout' } });
+  const record = recorded('2026-12-03');
+  const started = model.workspaceReducer(at, { type: 'correctionStarted', inspection: record });
+  assert.deepEqual([started.page, started.activityReturn], ['drafts', undefined]);
+  assert.deepEqual(started.inspection, record);
+  assert.equal(model.workspaceReducer(started, { type: 'correctionEditorClosed' }).page, 'inspect');
+});
+
+test('the dialogs, the draft actions, the picker and the discard question open and close', red, async () => {
+  const { model, at } = await start({ bedDraftError: 'x' });
+  const run = () => {};
+  const steps = [
+    [{ type: 'dialogOpened', action: action('rename') }, { action: action('rename') }],
+    [{ type: 'dialogClosed' }, { action: undefined }],
+    [{ type: 'draftActionsOpened' }, { draftActionsOpen: true }],
+    [{ type: 'draftActionsClosed' }, { draftActionsOpen: false }],
+    [
+      { type: 'pickerOpened', bedId: 'b4' },
+      { chooserOpen: true, pickerBedId: 'b4', bedDraftError: undefined },
+    ],
+    [{ type: 'discardAsked', run }, { discard: { run } }],
+    [{ type: 'discardAnswered' }, { discard: undefined }],
+    [{ type: 'bedFocused', bed: bed('b5') }, { inspectionBed: bed('b5') }],
+  ];
+  let current = at;
+  for (const [event, changed] of steps) {
+    const next = model.workspaceReducer(current, event);
+    assert.deepEqual(next, { ...current, ...changed }, event.type);
+    current = next;
+  }
+  const closed = sendAll(model, { ...at, chooserOpen: false }, { type: 'draftClosedElsewhere' });
+  assert.equal(closed.chooserOpen, true);
+});
+
+test('the drafts page opened on a bed of the open draft closes the picker, in the layout', red, async () => {
+  const { model, at } = await start({ gardenView: 'seedbed', chooserOpen: true });
+  const next = model.workspaceReducer(at, { type: 'draftBedEntered' });
+  assert.deepEqual([next.page, next.gardenView, next.chooserOpen], ['drafts', 'layout', false]);
+});
+
+const around = {
+  phone: false,
+  active: true,
+  notes: false,
+  fullOpen: false,
+  busy: false,
+  draftId: 'd1',
+  correcting: false,
+};
+
+test(
+  "on a phone the recap shows on Actual state's page until a bed, the seedbed or a composter opens",
+  red,
+  async () => {
+    const { model, at } = await start({}, { phone: true });
+    const phone = { ...around, phone: true };
+    assert.equal(model.shown(at, phone).phoneVisible, true);
+    assert.equal(model.shown(at, phone).inspectionVisible, false);
+    const map = { ...at, phoneInspection: { bedId: 'b1' } };
+    assert.deepEqual([model.shown(map, phone).phoneVisible, model.shown(map, phone).inspectionVisible], [false, true]);
+    assert.equal(model.shown(at, { ...phone, notes: true }).phoneVisible, false);
+    assert.equal(model.shown(at, { ...phone, fullOpen: true }).phoneVisible, false);
+    assert.equal(model.shown(at, around).phoneVisible, false);
+    assert.equal(model.shown(at, around).inspectionVisible, true);
+  },
+);
+
+test('the notes and the full calendar cover the pages; the planner alone covers them too', red, async () => {
+  const { model, at } = await start({ page: 'drafts' });
+  assert.equal(model.shown(at, around).draftVisible, true);
+  assert.equal(model.shown(at, { ...around, notes: true }).draftVisible, false);
+  assert.equal(model.shown(at, { ...around, fullOpen: true }).draftVisible, false);
+  const planning = { ...at, action: action('plan') };
+  assert.equal(model.shown(planning, around).standalonePlanner, true);
+  assert.equal(model.shown(planning, around).draftVisible, false);
+  assert.equal(model.shown(planning, { ...around, draftId: undefined }).standalonePlanner, false);
+  const fromFull = { ...at, action: action('plan', 'full') };
+  assert.equal(model.shown(fromFull, around).standalonePlanner, false);
+  assert.equal(model.shown(fromFull, { ...around, fullOpen: true }).standalonePlanner, true);
+});
+
+test('the editor is active on the drafts page with nothing over it, and hidden under a dialog', red, async () => {
+  const { model, at } = await start({ page: 'drafts' });
+  assert.equal(model.shown(at, around).editorActive, true);
+  assert.equal(model.shown(at, around).editorHidden, false);
+  for (const covered of [{ chooserOpen: true }, { action: action('rename') }, { discard: { run() {} } }]) {
+    assert.equal(model.shown({ ...at, ...covered }, around).editorActive, false);
+    assert.equal(model.shown({ ...at, ...covered }, around).editorHidden, true);
+  }
+  for (const outside of [{ busy: true }, { correcting: true }, { active: false }, { notes: true }, { fullOpen: true }])
+    assert.equal(model.shown(at, { ...around, ...outside }).editorActive, false);
+  assert.equal(model.shown({ ...at, page: 'inspect' }, around).editorActive, false);
+});
+
+test('a copy, a rename and a revision show inside the screen they were opened on', red, async () => {
+  const { model, at } = await start();
+  assert.equal(model.shown({ ...at, action: action('copy', 'picker') }, around).inline, 'picker');
+  assert.equal(model.shown({ ...at, action: action('revise', 'inspection') }, around).inline, 'inspection');
+  assert.equal(model.shown({ ...at, action: action('done', 'inspection') }, around).inline, undefined);
+  assert.equal(model.shown({ ...at, action: action('rename') }, around).inline, undefined);
+});
+
+test("the editor underneath is the drafts page's layout with a draft or a correction and no picker", red, async () => {
+  const { model, at } = await start({ page: 'drafts' });
+  assert.equal(model.shown(at, around).editorUnderneath, true);
+  assert.equal(model.shown(at, { ...around, draftId: undefined }).editorUnderneath, false);
+  assert.equal(model.shown(at, { ...around, draftId: undefined, correcting: true }).editorUnderneath, true);
+  assert.equal(model.shown({ ...at, chooserOpen: true }, around).editorUnderneath, false);
+  assert.equal(model.shown({ ...at, gardenView: 'seedbed' }, around).editorUnderneath, false);
+});
+
+test("the address names the page, Actual state's view and the open draft", red, async () => {
+  const { model, at } = await start({ gardenView: 'seedbed' });
+  assert.deepEqual(model.addressOf(at, around), { page: 'inspect', view: 'seedbed', draftId: undefined });
+  const phone = { ...around, phone: true };
+  assert.deepEqual(model.addressOf(at, phone), { page: 'inspect', view: 'layout', draftId: undefined });
+  assert.equal(model.addressOf({ ...at, phoneInspection: {} }, phone).view, 'seedbed');
+  const drafts = { ...at, page: 'drafts' };
+  assert.deepEqual(model.addressOf(drafts, around), { page: 'drafts', view: 'layout', draftId: 'd1' });
+  assert.equal(model.addressOf({ ...drafts, chooserOpen: true }, around).draftId, undefined);
+  assert.equal(model.addressOf(drafts, { ...around, correcting: true }).draftId, undefined);
+});
