@@ -31,8 +31,8 @@ export type PlanDraftProps = {
   onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
 };
 
-/** A plan draft whose review has loaded, for the signed-in person. */
-export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string; userId: string };
+/** A plan draft whose review has loaded. */
+export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
 export type Removal = { row: PlannerRow; positionsOnly?: boolean };
@@ -53,11 +53,13 @@ export type Recording = { row?: PlannerRow; task: PlannedTask };
 
 type Setter<Value> = Dispatch<SetStateAction<Value>>;
 
-/** The props the hooks read. The values the plan was opened with are named `initial…` in usePlanRows. */
+/**
+ * The props the hooks read, with the signed-in person's id. The values the plan was opened with
+ * are named `initial…` in usePlanRows.
+ */
 export type PlanInputs = Pick<
   ReviewScheduleProps,
   | 'today'
-  | 'userId'
   | 'seedbedEvents'
   | 'bedId'
   | 'manualTitle'
@@ -66,7 +68,7 @@ export type PlanInputs = Pick<
   | 'onDraftChanged'
   | 'onUnplanned'
   | 'onSaved'
-> & { initialFocus?: string };
+> & { initialFocus?: string; userId: string };
 
 export type PlanRows = {
   context: ReviewContext;

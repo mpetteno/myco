@@ -9,6 +9,7 @@ import type { RefObject } from 'react';
 
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
 import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -51,7 +52,8 @@ export type PlanDraftScreen = Plan &
 /** The plan of a draft whose review has loaded. */
 export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScreen {
   const { t } = useI18n();
-  const { activityFocus: initialFocus, showHeading = true, onClose, ...given } = props;
+  const { activityFocus: initialFocus, showHeading = true, onClose, ...opened } = props;
+  const given = { ...opened, userId: useSignedInUser().id };
   const rows = usePlanRows({ ...given, initialFocus });
   const status = usePlanStatus();
   const progress = usePlanProgress();
