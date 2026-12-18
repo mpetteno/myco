@@ -91,3 +91,13 @@ test("the browser's move to the calendar gives up the correction and its dialog 
     ['correction', 'actualState', 'dialog', 'move'],
   ]);
 });
+
+test(
+  "the browser's move to another garden saves the draft, then gives up the correction, as choosing a garden does; the forms were asked already",
+  { todo: 'red: Back between gardens (Stage 6)' },
+  async () => {
+    const saving = ['saveDraft', 'move'];
+    const correcting = ['saveDraft', 'correction', 'move'];
+    assert.deepEqual(await rows('browserGarden'), [saving, saving, correcting, correcting]);
+  },
+);
