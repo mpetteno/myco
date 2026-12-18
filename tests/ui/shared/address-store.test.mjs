@@ -174,6 +174,35 @@ test(
   },
 );
 
+test(
+  'a held move let through leaves from the entry it was held on: a place taken meanwhile is put there',
+  { todo: 'red: a place taken while a held move is on its way lands on the entry the move reaches (Stage 6)' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    store.navigate(catalogue);
+    let held;
+    t.after(
+      store.guardLeave((go) => {
+        if (held) return true;
+        held = go;
+        return false;
+      }),
+    );
+    await moved(() => window.history.back());
+    await moved(() => {});
+    assert.equal(window.location.pathname, '/catalogue');
+    held();
+    store.navigate({ screen: 'calendar', gardenId: 'garden-a' }, 'replace');
+    await moved(() => {});
+    assert.equal(window.location.pathname, '/g/garden-a', 'the move arrives where it was going');
+    assert.deepEqual(store.getSnapshot(), garden);
+    await moved(() => window.history.forward());
+    assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the entry it left has the place taken');
+  },
+);
+
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
   t.after(stop);
