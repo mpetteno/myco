@@ -14,12 +14,14 @@ import {
   button,
   change,
   click,
+  day,
   editDraft,
   emulatePhone,
   f,
   garden,
   move,
   open,
+  record,
   submit,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -181,6 +183,32 @@ test('a failed rename says why, and the message is gone when Garden settings ope
   await click('Garden settings');
   assert.equal(document.querySelector('[role="alert"]'), null);
 });
+
+test(
+  'a rename that fails after Actual state closed Garden settings by itself leaves no message for the next opening',
+  { todo: 'red: a settings save that fails after its panel closed shows its message on the next opening (Stage 6)' },
+  async () => {
+    let load;
+    let fail;
+    await open({
+      historyEvents: [record('existing', day())],
+      timelineLoad: () => new Promise((resolve) => (load = resolve)),
+      gardenRename: () => new Promise((_resolve, reject) => (fail = reject)),
+    });
+    await click('Garden settings');
+    await click('Rename garden');
+    await change(nameField(), 'Orchard');
+    await submit();
+    await act(async () => load());
+    await act(tick);
+    assert.equal(nameField(), undefined, 'Actual state closed its panels when the recorded garden came');
+    await act(async () => fail(Error('Network failed')));
+    await act(tick);
+    await click('Garden settings');
+    const messages = visible('[role="alert"]').filter((item) => /Check your connection/.test(item.textContent));
+    assert.equal(messages.length, 0);
+  },
+);
 
 test("on a phone, the recap's Garden settings renames the garden", async (t) => {
   t.after(emulatePhone());
