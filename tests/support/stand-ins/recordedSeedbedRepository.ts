@@ -11,7 +11,7 @@ import type * as Real from '@/features/seedbed/api/recordedSeedbedRepository';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { wordedBy } from './failures';
-import { clone, fixture, passGate, refusal, standsInFor } from './fixture';
+import { answer, clone, fixture, passGate, refusal, standsInFor } from './fixture';
 import type { FixtureTask } from './fixture';
 
 // A failure as the real repository throws it.
@@ -33,6 +33,9 @@ export const loadRecordedSeedbed: typeof Real.loadRecordedSeedbed = async (garde
 export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = async (gardenId, requestId, details) => {
   const data = fixture();
   await passGate(data.adjustmentSave, timelineFailure);
+  // The database replays a request it knows: the adjustment's task has the request's id.
+  const replayed = data.tasks?.find((task) => task.id === requestId);
+  if (replayed) return clone(replayed);
   const plant = (data.seedbedEvents ?? [])
     .flatMap((event) => event.changes)
     .find((change) => plantSelectionKey(change.crop) === details.cropKey)?.crop;
@@ -69,6 +72,7 @@ export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = asyn
     ],
   });
   (data.tasks ??= []).push(task);
+  answer('saveSeedbedAdjustment', timelineFailure);
   return clone(task);
 };
 

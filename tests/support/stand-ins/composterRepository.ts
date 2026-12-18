@@ -10,7 +10,7 @@ import { historyTexts } from '@/features/records/api/historyErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { wordedBy } from './failures';
-import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
+import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 import { addRecord, recordedLayout } from './recordingRepository';
 
 // A failure as the real repository throws it.
@@ -67,6 +67,11 @@ export const recordFillReading: typeof Real.recordFillReading = async (
   const data = fixture();
   await passGate(data.fillSave, wordedBy(fillSaveTexts));
   logTo('fillWrites', { gardenId, binId, layout, expected, requestId, percent });
+  // The database replays a request it knows before it checks the latest reading.
+  const replayed = data.fillReadings?.find((item) => item.id === requestId);
+  if (replayed) return clone(replayed);
+  const latest = data.fillReadings?.find((item) => item.gardenId === gardenId && item.binId === binId);
+  if ((latest?.id ?? null) !== expected) throw wordedBy(fillSaveTexts)(refusal('40001'));
   const reading = {
     id: requestId,
     gardenId,
@@ -76,6 +81,7 @@ export const recordFillReading: typeof Real.recordFillReading = async (
     order: (data.fillReadings?.length ?? 0) + 1,
   };
   data.fillReadings = [reading, ...(data.fillReadings ?? [])];
+  answer('saveFillReading', wordedBy(fillSaveTexts));
   return clone(reading);
 };
 

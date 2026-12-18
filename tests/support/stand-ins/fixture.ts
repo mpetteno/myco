@@ -3,7 +3,9 @@
  * `globalThis.__fixture` before it renders. Each key is listed here with what reads it, so a
  * test fills a known shape and a stand-in reads nothing undeclared. A key left out means
  * "none" (no gardens, no drafts, no failure). A gate is awaited before a stand-in answers, so a
- * test can hold a request open or make it fail.
+ * test can hold a request open or make it fail. A save the test makes lose its answer is
+ * written, then fails as with no connection; sent again with the same request id, it is
+ * answered with what was written, as the database replays a request it knows.
  */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -26,6 +28,15 @@ import type { Mutable } from '@/shared/types/mutable';
 
 /** Awaited before a stand-in answers; a gate that throws makes the request fail. */
 export type Gate = () => unknown;
+
+/** The saves whose answer a test can lose (`losing` in fixtureBuilders.ts). */
+export type LosableRequest =
+  | 'recordCompletion'
+  | 'saveCorrection'
+  | 'saveFillReading'
+  | 'saveNote'
+  | 'saveOutcome'
+  | 'saveSeedbedAdjustment';
 
 /** A saved garden as `loadGarden` returns it. */
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
@@ -174,6 +185,9 @@ export type StandInFixture = {
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;
   photoUpload?: (file: File) => unknown;
+
+  /** The saves whose next answer is lost, once each, after they were written. */
+  lostAnswers?: LosableRequest[];
 };
 
 /** The fixture of the running test. Fails when the test set none. */
@@ -229,6 +243,19 @@ export const savedRevision = (
   current: { readonly id: string; readonly version: number } | undefined,
   id: string,
 ): { id: string; version: number } => ({ id: current?.id ?? id, version: (current?.version ?? 0) + 1 });
+
+/**
+ * Ends a save that was written: when the test made `request` lose its answer, the answer is
+ * lost this once, as with no connection, through the repository's `mapError`.
+ */
+export function answer(request: LosableRequest, mapError: (problem: unknown) => unknown): void {
+  const data = fixture();
+  const lost = data.lostAnswers ?? [];
+  const at = lost.indexOf(request);
+  if (at < 0) return;
+  data.lostAnswers = lost.filter((_, index) => index !== at);
+  throw mapError(offline);
+}
 
 /** Awaits `gate`; a failure comes out as the repository would throw it, through `mapError`. */
 export async function passGate(gate: Gate | undefined, mapError: (problem: unknown) => unknown): Promise<void> {

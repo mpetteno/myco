@@ -11,7 +11,7 @@ import type * as Real from '@/features/records/api/recordingRepository';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
 
 import { wordedBy } from './failures';
-import { clone, fixture, passGate, standsInFor } from './fixture';
+import { answer, clone, fixture, passGate, standsInFor } from './fixture';
 import type { FixtureEvent } from './fixture';
 
 // A failure as the real repository throws it.
@@ -35,6 +35,9 @@ export function addRecord(event: FixtureEvent): FixtureEvent {
 export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout, { bedId, outcome, title }, id) => {
   const data = fixture();
   await passGate(data.outcomeSave, timelineFailure);
+  // The database replays a request it knows: the record has the request's id.
+  const replayed = data.historyEvents?.find((event) => event.id === id);
+  if (replayed) return clone(replayed);
   const document = clone(layout.document);
   const bed = document.beds.find((item) => item.id === bedId);
   if (!bed) throw timelineFailure({ code: '22023' });
@@ -53,7 +56,7 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
       .filter((point) => !selected.has(point.positionId))
       .map((point) => point.positionId);
   const date = new Date().toLocaleDateString('sv-SE');
-  return addRecord({
+  const record = addRecord({
     id,
     title,
     document,
@@ -70,6 +73,8 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
     actorId: null,
     plantOutcome: { areaId: outcome.areaId, kind: outcome.kind, occurredOn: outcome.occurredOn, groups },
   });
+  answer('saveOutcome', timelineFailure);
+  return record;
 };
 
 export const recordDraft: typeof Real.recordDraft = async (source, details, { bedId, recordId: id }) => {

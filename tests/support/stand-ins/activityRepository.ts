@@ -15,7 +15,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 import { dayKey } from '@/shared/units/days';
 
 import { wordedBy } from './failures';
-import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
+import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 import type { FixtureEvent, FixtureTask } from './fixture';
 import { addSeedbedEvent } from './recordedSeedbedRepository';
 import { addRecord, isDraftVersionRecorded, recordedLayout } from './recordingRepository';
@@ -100,6 +100,7 @@ export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (c
   };
   logTo('reviseWrites', { current, batch, date, request });
   replaceTask(saved);
+  answer('recordCompletion', timelineFailure);
   return clone(saved);
 };
 
@@ -107,7 +108,11 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
   const actual = result?.actual;
   const data = fixture();
   await passGate(data.completionSave, timelineFailure);
+  // The database replays a request it knows: the task as that request left it.
+  const replayed = (data.completionWrites ?? []).some((write) => write.request === request);
   logTo('completionWrites', clone({ current, details, request, actual }));
+  const done = data.tasks?.find((task) => task.id === current.id);
+  if (replayed && done) return clone(done);
   const seedbed = isSeedbedPlanType(current.activityType);
   const sowing = current.activityType === 'seedbed_sowing';
   const event = {
@@ -171,6 +176,7 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
       : {}),
   } as FixtureTask;
   replaceTask(saved);
+  answer('recordCompletion', timelineFailure);
   return clone(saved);
 };
 

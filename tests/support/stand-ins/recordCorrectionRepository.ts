@@ -1,8 +1,9 @@
 /*
  * The stand-in for recordCorrectionRepository in the UI tests: an edit or a deletion is logged in
  * `historyEdits` or `historyDeletes`, applied to `historyEvents`, and refused as a conflict,
- * through the app's own history errors, when the record's version moved on. A deletion first
- * awaits the `historyDelete` gate.
+ * through the app's own history errors, when the record's version moved on. An edit sent again
+ * with its request id is answered with the record it made. A deletion first awaits the
+ * `historyDelete` gate.
  */
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -10,7 +11,7 @@ import { historyTexts } from '@/features/records/api/historyErrors';
 import type * as Real from '@/features/records/api/recordCorrectionRepository';
 
 import { wordedBy } from './failures';
-import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
+import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 
 // A failure as the real repository throws it.
 const historyFailure = wordedBy(historyTexts);
@@ -29,8 +30,11 @@ export const deleteRecord: typeof Real.deleteRecord = async (gardenId, eventId, 
 export const saveRecord: typeof Real.saveRecord = async (gardenId, draft, change, requestId) => {
   const { eventId, document, details } = change;
   const data = fixture();
+  // The database replays a request it knows before it checks the version.
+  const replayed = (data.historyEdits ?? []).some((edit) => edit.requestId === requestId);
   logTo('historyEdits', clone({ gardenId, draft, document, details: { ...details }, eventId, requestId }));
   const stored = data.historyEvents?.find((item) => item.id === eventId);
+  if (replayed && stored) return clone(stored);
   if (stored && (stored.eventVersion ?? 1) !== (draft.event?.eventVersion ?? 1)) throw stale();
   const event = {
     ...draft.event,
@@ -47,6 +51,7 @@ export const saveRecord: typeof Real.saveRecord = async (gardenId, draft, change
     document: clone(document),
   } as GardenEventSnapshot;
   data.historyEvents = [...(data.historyEvents ?? []).filter((item) => item.id !== eventId), event];
+  answer('saveCorrection', historyFailure);
   return event;
 };
 
