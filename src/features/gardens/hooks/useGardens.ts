@@ -52,8 +52,6 @@ export type GardenList = {
 };
 
 export function useGardens(ownerId: string): GardenList {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
   const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
@@ -93,24 +91,23 @@ export function useGardens(ownerId: string): GardenList {
   useEffect(() => {
     let alive = true;
     const read = ++latestList.current;
-    void (async () => {
-      try {
-        const wanted = wantedGarden(latestPlace.current);
-        const { list, garden } = await openFirstGarden(ownerId, deleted.current, wanted);
-        if (alive) {
-          if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
-          const opened = garden && !deleted.current.has(garden.id) ? garden : null;
-          openId.current = opened?.id;
-          setActive(opened);
-          // The plain address becomes the address of the garden it opened.
-          if (opened && latestPlace.current.screen === 'start') navigate(firstPage(opened.id), 'replace');
-        }
-      } catch (problem) {
-        if (alive) setFailure(toDataError(problem));
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
+    openFirstGarden(ownerId, deleted.current, wantedGarden(latestPlace.current)).then(
+      ({ list, garden }) => {
+        if (!alive) return;
+        if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
+        const opened = garden && !deleted.current.has(garden.id) ? garden : null;
+        openId.current = opened?.id;
+        setActive(opened);
+        setLoading(false);
+        // The plain address becomes the address of the garden it opened.
+        if (opened && latestPlace.current.screen === 'start') navigate(firstPage(opened.id), 'replace');
+      },
+      (problem: unknown) => {
+        if (!alive) return;
+        setFailure(toDataError(problem));
+        setLoading(false);
+      },
+    );
     return () => {
       alive = false;
     };

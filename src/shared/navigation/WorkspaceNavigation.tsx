@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
+import { dataError, errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -29,16 +31,12 @@ export function WorkspaceNavigation({
   children: ReactNode;
   calendarAvailable?: boolean;
 }) {
-  // The React Compiler cannot compile this: a `try` with `finally` and a `try` without `catch`.
-  'use no memo';
   const { t } = useI18n();
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
   const applyingIntent = useRef(false);
   // What the person asked to do. The forms inside `within` are asked about first; without it, all of them.
   const [intent, setIntent] = useState<{ action: () => void; within?: Element | null }>();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   // The forms already saved or discarded while this leave is asked, by guard key.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
   const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
@@ -47,6 +45,11 @@ export function WorkspaceNavigation({
   // without the workspace rendering again.
   const registered = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.list);
   const guard = nextGuard(askedGuards(registered, intent?.within), answered);
+  // The answer to the prompt that runs: Save or Discard, then the next form or the move.
+  const leaving = useSave<{ save: boolean }, void>({ name: 'leave prompt', save: ({ save }) => answer(save) });
+  const saving = leaving.pending;
+  const error = leaving.failure ? errorText(leaving.failure, t) : '';
+  const clearFailure = leaving.clear;
   const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
     signOutChecks.current.push(callback);
     return () => {
@@ -70,12 +73,12 @@ export function WorkspaceNavigation({
   const request = useCallback(
     (action: () => void, within?: Element | null) => {
       if (askedGuards(guards.list(), within).length && !applyingIntent.current) {
-        setError('');
+        clearFailure();
         setAnswered(noneAnswered);
         setIntent({ action, within });
       } else action();
     },
-    [guards],
+    [guards, clearFailure],
   );
   // The browser's Back or Forward: a form with changes is asked about first, and the move waits
   // for the leave prompt; then the screens' checks, the last added first, and one may hold it.
@@ -100,36 +103,40 @@ export function WorkspaceNavigation({
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   }, [destination]);
+  // Save or Discard on the prompt, unless the form asked about cannot be answered yet.
+  function leave({ save }: { save: boolean }) {
+    const asked = nextGuard(askedGuards(guards.list(), intent?.within), answered);
+    if (!intent || asked?.pending || (save && asked?.saveUnavailable)) return;
+    void leaving.run({ save });
+  }
   // Saves or discards the form asked about, then asks about the next one, or leaves when none is left.
-  async function leave({ save }: { save: boolean }) {
-    const guard = nextGuard(askedGuards(guards.list(), intent?.within), answered);
-    if (!intent || saving || guard?.pending || (save && guard?.saveUnavailable)) return;
-    setSaving(true);
-    setError('');
-    try {
-      if (save && guard && !(await guard.save())) {
-        setError(t('translation.leaveFailed'));
-        return;
-      }
-      if (!save) guard?.discard();
-      const nowAnswered = guard ? new Set(answered).add(guard.key) : answered;
-      if (nextGuard(askedGuards(guards.list(), intent.within), nowAnswered)) {
-        setAnswered(nowAnswered);
-        return;
-      }
-      const action = intent.action;
-      setIntent(undefined);
-      applyingIntent.current = true;
-      try {
-        action();
-      } finally {
-        applyingIntent.current = false;
-      }
-    } catch {
-      setError(t('translation.saveFailed'));
-    } finally {
-      setSaving(false);
+  async function answer(save: boolean) {
+    if (!intent) return;
+    const asked = nextGuard(askedGuards(guards.list(), intent.within), answered);
+    if (save && asked && !(await asked.save().catch(saveFailed))) throw dataError('translation.leaveFailed');
+    if (!save) asked?.discard();
+    const nowAnswered = asked ? new Set(answered).add(asked.key) : answered;
+    if (nextGuard(askedGuards(guards.list(), intent.within), nowAnswered)) {
+      setAnswered(nowAnswered);
+      return;
     }
+    setIntent(undefined);
+    apply(intent.action);
+  }
+  // Runs the action the person asked for: a request it makes is not asked about again.
+  function apply(action: () => void) {
+    applyingIntent.current = true;
+    try {
+      action();
+    } catch {
+      applyingIntent.current = false;
+      saveFailed();
+    }
+    applyingIntent.current = false;
+  }
+  function stay() {
+    clearFailure();
+    setIntent(undefined);
   }
   const navigation: Navigation = {
     destination,
@@ -151,20 +158,20 @@ export function WorkspaceNavigation({
     <WorkspaceNavigationContext value={navigation}>
       <WorkspaceHelp>{children}</WorkspaceHelp>
       {intent && (
-        <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>
+        <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={stay}>
           <div className="space-y-3">
             <p>{guard?.saveUnavailable ?? guard?.help ?? t('translation.leaveHelp')}</p>
             {error && <StatusText alert>{error}</StatusText>}
             <Button
               disabled={saving || guard?.pending || !!guard?.saveUnavailable}
-              onClick={() => void leave({ save: true })}
+              onClick={() => leave({ save: true })}
             >
               {t('translation.saveLeave')}
             </Button>
-            <Button variant="danger" disabled={saving || guard?.pending} onClick={() => void leave({ save: false })}>
+            <Button variant="danger" disabled={saving || guard?.pending} onClick={() => leave({ save: false })}>
               {t('translation.discardLeave')}
             </Button>
-            <Button variant="secondary" disabled={saving} onClick={() => setIntent(undefined)}>
+            <Button variant="secondary" disabled={saving} onClick={stay}>
               {t('translation.stay')}
             </Button>
           </div>
@@ -175,3 +182,8 @@ export function WorkspaceNavigation({
 }
 
 const subscribeToNothing = () => () => {};
+
+// A form's save that threw, or the move that followed, which the prompt words as a failed save.
+function saveFailed(): never {
+  throw dataError('translation.saveFailed');
+}

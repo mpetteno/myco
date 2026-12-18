@@ -155,7 +155,6 @@ const handGuards = [
   'src/features/composters/components/ComposterForm.tsx',
   'src/features/composters/hooks/useFillReadings.ts',
   'src/features/gardens/hooks/useGardenMembers.ts',
-  'src/features/gardens/hooks/useGardens.ts',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
   'src/features/planning/components/PlanDraftStatus.tsx',
   'src/features/planning/hooks/useDraftSave.ts',
@@ -163,7 +162,6 @@ const handGuards = [
   'src/features/planning/hooks/useScheduledEdits.ts',
   'src/features/planning/hooks/useScheduling.ts',
   'src/features/planning/hooks/useUnplan.ts',
-  'src/shared/navigation/WorkspaceNavigation.tsx',
 ];
 
 // What a `finally` of a save guard does, as a statement or a promise's `.finally()`: it calls a
