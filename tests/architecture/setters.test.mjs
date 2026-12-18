@@ -322,3 +322,20 @@ test("the checks catch React's qualified setter, a function of its shape, one in
     ['src/features/x/hooks/usePanel.ts usePanel: setOpen', 'src/features/x/hooks/usePanel.ts useOuter: setTitle'],
   );
 });
+
+test(
+  "the workspace's data from queries replaces the setters of the recorded garden, the work and the refresh",
+  { todo: 'red: the workspace keeps its work, its seedbed and the recorded garden in setters (Stage 6)' },
+  () => {
+    const types = 'src/features/garden-workspace/types/workspaceTypes.ts';
+    assert.deepEqual(rawSetterTypes(), { ...rawSetterFiles, [types]: 14 });
+    const replaced = [' useActualState: ', ' useWorkspaceWork: '];
+    const requests = 'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useWorkspaceRequests: ';
+    assert.deepEqual(
+      settersHandedOut(),
+      hooksWithSetters
+        .filter((entry) => !replaced.some((hook) => entry.includes(hook)))
+        .map((entry) => (entry.startsWith(requests) ? `${requests}setReading, setError` : entry)),
+    );
+  },
+);

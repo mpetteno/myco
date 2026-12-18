@@ -139,3 +139,15 @@ test('the check finds an opt-out line, and one that gives no reason', () => {
     },
   );
 });
+
+test(
+  "the workspace's refresh is compiled",
+  { todo: 'red: the workspace refresh calls a function above its declaration (Stage 6)' },
+  () => {
+    const refresh = 'src/features/garden-workspace/hooks/useWorkspaceRefresh.ts';
+    assert.deepEqual(
+      compilerOptOuts().files,
+      leftOut.filter((path) => path !== refresh),
+    );
+  },
+);
