@@ -10,6 +10,7 @@ import type { RefObject } from 'react';
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
 import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
+import { errorText } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -21,6 +22,7 @@ import { useDraftSave } from './useDraftSave';
 import type { DraftSave } from './useDraftSave';
 import { usePlannerFocus } from './usePlannerFocus';
 import { usePlanRows } from './usePlanRows';
+import { usePlanRunner } from './usePlanRunner';
 import { usePlanCards, usePlanProgress, usePlanStatus } from './usePlanState';
 import { usePlanRowsView, usePlanTransplantView } from './usePlanView';
 import { useRecording } from './useRecording';
@@ -43,6 +45,10 @@ export type PlanDraftScreen = Plan &
     planner: Planner;
     showHeading: boolean;
     refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
+    /** The failure of the last request, or what the plan last refused, in the language shown. */
+    error: string;
+    /** What the plan says of the activity it last scheduled or recorded, in the language shown. */
+    activityNotice: string;
     /** The rows differ from the saved ones. */
     edited: boolean;
     unsavedCalendarEdit: boolean;
@@ -55,10 +61,11 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const { activityFocus: initialFocus, showHeading = true, onClose, ...opened } = props;
   const given = { ...opened, userId: useSignedInUser().id };
   const rows = usePlanRows({ ...given, initialFocus });
+  const runner = usePlanRunner();
   const status = usePlanStatus();
   const progress = usePlanProgress();
   const cards = usePlanCards({ ...given, initialRows: rows.initialRows, initialFocus });
-  const state = { ...given, onClose, initialFocus, ...rows, ...status, ...progress, ...cards };
+  const state = { ...given, onClose, initialFocus, ...rows, ...runner, ...status, ...progress, ...cards };
   const rowsView = usePlanRowsView(state);
   const viewed = { ...state, ...rowsView, ...usePlanTransplantView({ ...state, ...rowsView }) };
   const plan: Plan = { ...viewed, ...usePlannerFocus(viewed) };
@@ -85,9 +92,11 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
   const saveUnavailable = saveBlocker && t(saveBlocker);
+  // A read after a change, such as the review after Record done, leaves nothing to save.
+  const changing = plan.pending && !plan.reading;
   const form = useFormLeave({
-    dirty: edited || plan.needsDraftSave || plan.pending || unsavedCalendarEdit,
-    pending: plan.pending,
+    dirty: edited || plan.needsDraftSave || changing || unsavedCalendarEdit,
+    pending: changing,
     submit: () => draftSave.savePlan(),
     discard: onClose,
     saveUnavailable,
@@ -100,6 +109,8 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
     planner,
     showHeading,
     refreshSavedPlan: refresh.refreshSavedPlan,
+    error: plan.failure ? errorText(plan.failure, t) : '',
+    activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     edited,
     unsavedCalendarEdit,
     form,

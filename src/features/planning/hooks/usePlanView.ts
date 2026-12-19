@@ -38,6 +38,7 @@ import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
+import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type {
   PlanCards,
   PlanInputs,
@@ -52,7 +53,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAmendmentHistory } from './useAmendmentHistory';
 
-type PlanState = PlanInputs & PlanRows & PlanStatus & PlanProgress & PlanCards;
+type PlanState = PlanInputs & PlanRows & Pick<PlanRunner, 'pending'> & PlanStatus & PlanProgress & PlanCards;
 
 /** The rows as the planner shows them. With a focus, the rows of the other activities are hidden but still count. */
 export function usePlanRowsView(plan: PlanState): PlanRowsView {

@@ -17,7 +17,7 @@ export type RowEdits = Pick<
 
 /** Edits the rows. */
 export function useRowEdits(plan: Plan): RowEdits {
-  const { setRows, setInitialRows, setSaved, setError, setActivityStatus, setUnplannedTitle } = plan;
+  const { setRows, setInitialRows, setSaved, clearFailure, setActivityStatus, setUnplannedTitle } = plan;
   const { initialRows, hiddenRows, visibleRows, allRows, visibleIds, cardForItem, sowingCardForItem } = plan;
   const { stagedRemovals, setStagedRemovals, openPlannerActivity, focusAfterUpdate } = plan;
 
@@ -35,7 +35,7 @@ export function useRowEdits(plan: Plan): RowEdits {
   const addRow = (row: PlannerRow) => setRows((current) => [...current, row]);
   function changeRow(id: string, change: Partial<PlannerRow>) {
     setSaved(false);
-    setActivityStatus('');
+    setActivityStatus(undefined);
     setUnplannedTitle('');
     const cut = visibleRows.find((row) => row.id === id && row.cutParentId);
     const hidden =
@@ -76,7 +76,7 @@ export function useRowEdits(plan: Plan): RowEdits {
       row.id === id && date && !row.plannedDate ? { ...row, plannedDate: date } : row;
     if (date) {
       setSaved(false);
-      setActivityStatus('');
+      setActivityStatus(undefined);
       setUnplannedTitle('');
     }
     if (parent) {
@@ -93,11 +93,11 @@ export function useRowEdits(plan: Plan): RowEdits {
 
   function stageRemoval(row: PlannerRow, { positionsOnly = false }: { positionsOnly?: boolean } = {}) {
     setSaved(false);
-    setActivityStatus('');
+    setActivityStatus(undefined);
     focusAfterUpdate(plan.removalReviewId);
     setStagedRemovals((current) => [...current, { row, positionsOnly }]);
     setRows((current) => current.filter((value) => value.id !== row.id));
-    setError('');
+    clearFailure();
   }
 
   function undoRemoval(id: string) {
@@ -107,7 +107,7 @@ export function useRowEdits(plan: Plan): RowEdits {
     focusAfterUpdate(row.id);
     setStagedRemovals((current) => current.filter((value) => value.row.id !== id));
     setRows((current) => [...current, row]);
-    setError('');
+    clearFailure();
   }
 
   return { clearTransplantDay, addRow, changeRow, revealActivity, stageRemoval, undoRemoval };

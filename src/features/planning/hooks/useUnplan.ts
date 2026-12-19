@@ -13,11 +13,11 @@ import { draftRowKey, savedRow, sowingCrop } from '@/domain/activities/plannerRo
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { loadOwnPlannedTask } from '@/features/planning/api/plannedTaskRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
-import { loadActivity, unplanDraftActivity } from '@/features/records/api/activityRepository';
-import { dataError, errorText, toDataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { unplanDraftActivity } from '@/features/records/api/activityRepository';
+import { dataError } from '@/shared/errors/dataError';
 
 type Restoring = {
   task: PlannedTask;
@@ -30,96 +30,82 @@ type Restoring = {
 
 /** Brings scheduled activities back into the plan. */
 export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
-  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
-  'use no memo';
-  const { t } = useI18n();
-  const { userId, source, review, context, garden, proposals, rows, isSaving, setSaving, setPending, setError } = plan;
+  const { userId, source, review, context, garden, proposals, rows } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
-    if (isSaving() || plan.unplanDisabled || !source.draftId) return;
-    setPending(true);
-    setError('');
-    plan.setUnplannedTitle('');
-    plan.setActivityStatus('');
-    setSaving(true);
-    try {
-      const task = await loadActivity(scheduled.id);
-      if (task?.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw dataError('timeline.plannedActivityChanged');
-      }
-      const nextReview = {
-        ...review,
-        related: review.related.filter((row) => row.id !== task.id),
-        transplantReservations: review.transplantReservations.filter((row) => row.id !== task.id),
-      };
-      const savedGarden = source.garden;
-      const nextContext = { ...context, review: nextReview, proposals: activitySuggestions(savedGarden, nextReview) };
-      const suggestion =
-        task.greenManureCut || task.transplantBatch || task.sowingBatchId
-          ? undefined
-          : nextContext.proposals.find((proposal) =>
-              matchesActivityScope(proposal, {
-                type: task.activityType,
-                bedId: task.bedId,
-                areaId: task.areaId,
-                seedbedPlan: task.seedbedPlan,
-              }),
-            );
-      const bed = garden.beds.find((bed) => bed.id === task.bedId);
-      const scope =
-        suggestion ??
-        (task.greenManureCut
-          ? task
-          : { bedId: bed?.id, areaId: bed && scopeAreas(bed).includes(task.areaId ?? '') ? task.areaId : undefined });
-      const savedRows = readDraftPlan(userId, source);
-      const restoredCut =
-        suggestion && greenManureArea(garden, suggestion)
-          ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === task.id)
-          : undefined;
-      const restored = restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut });
-      const restoredRows = [restored];
-      const entries = restoredRows.map(savedRow);
-      const crop = suggestion && sowingCrop(suggestion);
-      const replaced = new Set(entries.map(draftRowKey));
-      if (crop && savedGarden.seedbed?.links.some((link) => link.cropKey === crop && link.sowingManagedInPlanner)) {
-        for (const proposal of proposals.filter((proposal) => sowingCrop(proposal) === crop))
-          replaced.add(`activity:${activityKey(proposal)}`);
-        for (const row of rows.filter((row) => row.suggestion && sowingCrop(row.suggestion) === crop))
-          replaced.add(draftRowKey(savedRow(row)));
-      }
-      const keep = (row: SavedPlanRow) => row.id !== restored.id && !replaced.has(draftRowKey(row));
-      const cached = savedRows.filter(keep);
-      // Keep the editable details before releasing the calendar slot. While the task is still planned,
-      // its cached row stays hidden, so a failed request or a reload cannot duplicate it.
-      try {
-        writeDraftPlan(userId, source, [...cached, ...entries]);
-      } catch {
-        throw dataError('timeline.draftPlanStorageFailed');
-      }
-      await unplanDraftActivity(source, task);
-      plan.setContext(nextContext);
-      const restoredPlan = [
-        ...rows.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))),
-        ...restoredRows,
-      ];
-      const newPositions = plan.missingPositionRows(restoredPlan, nextContext);
-      plan.setRows([...restoredPlan, ...newPositions]);
-      plan.setInitialRows((current) => [
-        ...current.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))),
-        ...restoredRows,
-        ...newPositions,
-      ]);
-      plan.setUnplannedTitle(scheduled.title);
-      plan.setSaved(false);
-      plan.focusAfterUpdate(restored.id);
-      plan.onUnplanned(task.id);
-    } catch (problem) {
-      const failure = toDataError(problem);
-      setError(errorText(failure, t));
-    } finally {
-      setSaving(false);
-      setPending(false);
+    if (plan.unplanDisabled || !source.draftId) return;
+    await plan.run(() => {
+      plan.setUnplannedTitle('');
+      plan.setActivityStatus(undefined);
+      return sendUnplan(scheduled);
+    });
+  }
+
+  async function sendUnplan(scheduled: RelatedActivity) {
+    const task = await loadOwnPlannedTask(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
+    const nextReview = {
+      ...review,
+      related: review.related.filter((row) => row.id !== task.id),
+      transplantReservations: review.transplantReservations.filter((row) => row.id !== task.id),
+    };
+    const savedGarden = source.garden;
+    const nextContext = { ...context, review: nextReview, proposals: activitySuggestions(savedGarden, nextReview) };
+    const suggestion =
+      task.greenManureCut || task.transplantBatch || task.sowingBatchId
+        ? undefined
+        : nextContext.proposals.find((proposal) =>
+            matchesActivityScope(proposal, {
+              type: task.activityType,
+              bedId: task.bedId,
+              areaId: task.areaId,
+              seedbedPlan: task.seedbedPlan,
+            }),
+          );
+    const bed = garden.beds.find((bed) => bed.id === task.bedId);
+    const scope =
+      suggestion ??
+      (task.greenManureCut
+        ? task
+        : { bedId: bed?.id, areaId: bed && scopeAreas(bed).includes(task.areaId ?? '') ? task.areaId : undefined });
+    const savedRows = readDraftPlan(userId, source);
+    const restoredCut =
+      suggestion && greenManureArea(garden, suggestion)
+        ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === task.id)
+        : undefined;
+    const restored = restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut });
+    const restoredRows = [restored];
+    const entries = restoredRows.map(savedRow);
+    const crop = suggestion && sowingCrop(suggestion);
+    const replaced = new Set(entries.map(draftRowKey));
+    if (crop && savedGarden.seedbed?.links.some((link) => link.cropKey === crop && link.sowingManagedInPlanner)) {
+      for (const proposal of proposals.filter((proposal) => sowingCrop(proposal) === crop))
+        replaced.add(`activity:${activityKey(proposal)}`);
+      for (const row of rows.filter((row) => row.suggestion && sowingCrop(row.suggestion) === crop))
+        replaced.add(draftRowKey(savedRow(row)));
     }
+    const keep = (row: SavedPlanRow) => row.id !== restored.id && !replaced.has(draftRowKey(row));
+    const cached = savedRows.filter(keep);
+    // Keep the editable details before releasing the calendar slot. While the task is still planned,
+    // its cached row stays hidden, so a failed request or a reload cannot duplicate it.
+    try {
+      writeDraftPlan(userId, source, [...cached, ...entries]);
+    } catch {
+      throw dataError('timeline.draftPlanStorageFailed');
+    }
+    await unplanDraftActivity(source, task);
+    plan.setContext(nextContext);
+    const restoredPlan = [...rows.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))), ...restoredRows];
+    const newPositions = plan.missingPositionRows(restoredPlan, nextContext);
+    plan.setRows([...restoredPlan, ...newPositions]);
+    plan.setInitialRows((current) => [
+      ...current.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))),
+      ...restoredRows,
+      ...newPositions,
+    ]);
+    plan.setUnplannedTitle(scheduled.title);
+    plan.setSaved(false);
+    plan.focusAfterUpdate(restored.id);
+    plan.onUnplanned(task.id);
   }
 
   return { unplan };

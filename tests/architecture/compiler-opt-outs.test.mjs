@@ -43,14 +43,9 @@ const leftOut = [
   'src/features/notes/components/NoteForm.tsx',
   'src/features/notes/components/PhoneNotesPage.tsx',
   'src/features/planning/components/ReviewSchedule.tsx',
-  'src/features/planning/hooks/useDraftSave.ts',
   'src/features/planning/hooks/usePlanRows.ts',
   'src/features/planning/hooks/usePlannerFocus.ts',
-  'src/features/planning/hooks/useRecording.ts',
-  'src/features/planning/hooks/useScheduledEdits.ts',
-  'src/features/planning/hooks/useScheduling.ts',
   'src/features/planning/hooks/useScopeEdits.ts',
-  'src/features/planning/hooks/useUnplan.ts',
 ];
 
 /** The opt-out lines of the app, as the `files` they are in, and those with no reason above them, as `path:line`. */

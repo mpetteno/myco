@@ -9,10 +9,9 @@ import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
+import { loadOwnPlannedTask } from '@/features/planning/api/plannedTaskRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
-import { loadActivity, scheduleDraftActivities } from '@/features/records/api/activityRepository';
-import { dataError, errorText } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { scheduleDraftActivities } from '@/features/records/api/activityRepository';
 
 import type { Planner } from './plannerContext';
 import type { CalendarRows } from './useCalendarRows';
@@ -21,19 +20,16 @@ export type Scheduling = Pick<Planner, 'schedule' | 'recordRow' | 'recordSchedul
 
 /** Schedules rows, and starts recording one. */
 export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
-  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
-  'use no memo';
-  const { t } = useI18n();
-  const { source, review, garden, today, isSaving, setSaving, disabled, needsDraftSave, setPending, setError } = plan;
+  const { source, review, garden, today, disabled, needsDraftSave } = plan;
   const { rowPayload, invalidActivity, reportRowProblem } = calendar;
 
   async function schedule(selected: readonly PlannerRow[], { close = false }: { close?: boolean } = {}) {
-    if (isSaving() || disabled || needsDraftSave || !selected.length) return;
+    if (disabled || needsDraftSave || !selected.length) return;
     const batchIds = new Set(selected.map((row) => row.id));
     for (const row of orderDraftActivities(selected, rowActivity)) {
       const problem = invalidActivity(row, batchIds);
       if (problem) {
-        reportRowProblem(row, t(problem));
+        reportRowProblem(row, problem);
         return;
       }
     }
@@ -47,28 +43,20 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       ordered.map((row) => row.id),
       payload,
     ]);
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
+    await plan.run(async () => {
       const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
       calendar.adoptTasks(ordered, scheduled, { close });
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      setSaving(false);
-      setPending(false);
-    }
+    });
   }
 
   function recordRow(row: PlannerRow) {
-    if (isSaving() || disabled || needsDraftSave) return;
+    if (disabled || needsDraftSave) return;
     const problem = invalidActivity({ ...row, plannedDate: today }, new Set(), { record: true });
     if (problem) {
-      reportRowProblem(row, t(problem));
+      reportRowProblem(row, problem);
       return;
     }
-    setError('');
+    plan.clearFailure();
     const payload = rowPayload(row);
     plan.setRecording({
       row,
@@ -93,22 +81,11 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
   }
 
   async function recordScheduled(scheduled: RelatedActivity) {
-    if (isSaving() || disabled || needsDraftSave) return;
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
-      const task = await loadActivity(scheduled.id);
-      if (task.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw dataError('timeline.plannedActivityChanged');
-      }
+    if (disabled || needsDraftSave) return;
+    await plan.run(async () => {
+      const task = await loadOwnPlannedTask(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
       plan.setRecording({ task: { ...task, title: scheduled.title } });
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      setSaving(false);
-      setPending(false);
-    }
+    });
   }
 
   return { schedule, recordRow, recordScheduled };

@@ -4,6 +4,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { PlanItemCard } from './PlanItemCard';
@@ -22,8 +23,8 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     timingFor,
     newDatedSowing,
     activeSowings,
-    setActiveSowings,
-    setError,
+    showSowing,
+    fail,
     changeRow,
     showNewSowing,
   } = usePlanner();
@@ -46,12 +47,12 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
   const title = line ? `${t('timeline.seedbed_sowing')} · ${display.plant(line.crop)}` : t('timeline.seedbed_sowing');
   const assignDate = (id: string, date: string) => {
     changeRow(id, { plannedDate: date });
-    setActiveSowings((current) => ({ ...current, [card.id]: id }));
+    showSowing(card.id, id);
   };
   const addDate = (date: string) => {
     if (!line) return;
     if (!reference.loaded && line.sources.length) {
-      setError(t('seedbed.loadingSurvival'));
+      fail(dataError('seedbed.loadingSurvival'));
       return;
     }
     const sources = line.sources.map((source) => {
@@ -84,7 +85,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
         disabled={disabled}
         timing={item?.kind === 'draft' ? timingFor(item.row) : undefined}
         actions={{
-          onSelect: (id) => setActiveSowings((current) => ({ ...current, [card.id]: id })),
+          onSelect: (id) => showSowing(card.id, id),
           onDate: assignDate,
           onAdd: addDate,
         }}

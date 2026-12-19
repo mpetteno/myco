@@ -5,83 +5,43 @@
  */
 
 import type { PlannerRow } from '@/domain/activities/plannerRows';
+import { loadOwnPlannedTransplant } from '@/features/planning/api/plannedTaskRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
-import { loadActivity, reviseTransplantBatch } from '@/features/records/api/activityRepository';
-import { dataError, errorText } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { reviseTransplantBatch } from '@/features/records/api/activityRepository';
 
 import type { Planner } from './plannerContext';
 import type { CalendarRows } from './useCalendarRows';
 
-export type ScheduledEdits = Pick<
-  Planner,
-  'beginScheduledEdit' | 'clearScheduledEdit' | 'saveScheduledEdit' | 'linkSowing'
->;
+export type ScheduledEdits = Pick<Planner, 'beginScheduledEdit' | 'saveScheduledEdit' | 'linkSowing'>;
 
 // What changes the rows, for a sowing linked to a transplant that is not scheduled yet.
 type RowChanges = Pick<Planner, 'changeRow' | 'showNewSowing'>;
 
 /** Edits scheduled transplants. */
 export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowChanges): ScheduledEdits {
-  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
-  'use no memo';
-  const { t } = useI18n();
-  const { source, garden, isSaving, setSaving, disabled, needsDraftSave, setPending, setError, setScheduledEdits } =
-    plan;
-
-  function clearScheduledEdit(id: string) {
-    setScheduledEdits((current) => {
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
-  }
+  const { source, garden, disabled, needsDraftSave } = plan;
+  const owner = { gardenId: garden.id, draftId: source.draftId };
 
   async function beginScheduledEdit(id: string) {
-    if (isSaving() || disabled || needsDraftSave) return;
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
-      const task = await loadActivity(id);
-      if (
-        task.status !== 'planned' ||
-        task.gardenId !== garden.id ||
-        task.sourceDraftId !== source.draftId ||
-        !task.transplantBatch
-      ) {
-        throw dataError('timeline.plannedActivityChanged');
-      }
-      const batch = task.transplantBatch;
-      setScheduledEdits((current) => ({ ...current, [id]: { task, batch } }));
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      setSaving(false);
-      setPending(false);
-    }
+    if (disabled || needsDraftSave) return;
+    await plan.run(async () => {
+      const task = await loadOwnPlannedTransplant(id, owner);
+      plan.openScheduledEdit(id, { task, batch: task.transplantBatch });
+    });
   }
 
   async function saveScheduledEdit(id: string) {
     const edit = plan.scheduledEdits[id];
-    if (!edit || isSaving() || disabled || needsDraftSave) return;
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
-      const key = JSON.stringify(['revise-transplant-batch', id, edit.task.version, edit.batch]);
+    if (!edit || disabled || needsDraftSave) return;
+    const key = JSON.stringify(['revise-transplant-batch', id, edit.task.version, edit.batch]);
+    await plan.run(async () => {
       const saved = await plan.request(key, (id) =>
         reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, id),
       );
-      clearScheduledEdit(id);
+      plan.clearScheduledEdit(id);
       calendar.adoptTasks([], [saved], { close: false });
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      setSaving(false);
-      setPending(false);
-    }
+    });
   }
 
   async function linkSowing(entry: TransplantDay, sowingId?: string, newSowing?: PlannerRow) {
@@ -90,36 +50,17 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       if (newSowing) rows.showNewSowing(newSowing);
       return;
     }
-    if (isSaving() || disabled || needsDraftSave) return;
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
-      const task = await loadActivity(entry.id);
-      if (
-        task.status !== 'planned' ||
-        task.gardenId !== garden.id ||
-        task.sourceDraftId !== source.draftId ||
-        !task.transplantBatch
-      ) {
-        throw dataError('timeline.plannedActivityChanged');
-      }
-      const batch = {
-        ...task.transplantBatch,
-        seedbedCount: task.transplantBatch.seedbedCount,
-        sowingBatchId: sowingId,
-      };
+    if (disabled || needsDraftSave) return;
+    await plan.run(async () => {
+      const task = await loadOwnPlannedTransplant(entry.id, owner);
+      const batch = { ...task.transplantBatch, sowingBatchId: sowingId };
+      // The key names the version read, so the request after a change elsewhere is a new one.
       const key = JSON.stringify(['link-sowing', task.id, task.version, batch]);
       const updated = await plan.request(key, (id) => reviseTransplantBatch(task, batch, task.plannedDate, id));
       calendar.adoptTasks([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      setSaving(false);
-      setPending(false);
-    }
+    });
   }
 
-  return { beginScheduledEdit, clearScheduledEdit, saveScheduledEdit, linkSowing };
+  return { beginScheduledEdit, saveScheduledEdit, linkSowing };
 }

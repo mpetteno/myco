@@ -6,7 +6,6 @@
  */
 
 import { createContext, useContext } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 
 import type { ActivityReview, RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -87,15 +86,18 @@ export type Planner = {
   // What the cards remember between renders.
   /** The sowing shown in each sowing card, by card id. */
   activeSowings: Readonly<Record<string, string>>;
-  setActiveSowings: Dispatch<SetStateAction<Record<string, string>>>;
+  showSowing: (card: string, sowing: string) => void;
   /** The day shown in each transplant card, by card id. */
   transplantDays: Readonly<Record<string, string>>;
-  setTransplantDays: Dispatch<SetStateAction<Record<string, string>>>;
+  showTransplantDay: (card: string, day: string) => void;
   scheduledEdits: Readonly<Record<string, ScheduledTransplantEdit>>;
-  setScheduledEdits: Dispatch<SetStateAction<Record<string, ScheduledTransplantEdit>>>;
+  /** Changes the positions of a scheduled transplant being edited, before they are saved. */
+  changeScheduledBatch: (id: string, batch: TransplantBatch) => void;
+  clearScheduledEdit: (id: string) => void;
 
   // Changes to the rows.
-  setError: Dispatch<SetStateAction<string>>;
+  /** Shows why the plan cannot go on, as the failure of a request shows. */
+  fail: (problem: unknown) => void;
   changeRow: (id: string, change: Partial<PlannerRow>) => void;
   /** Adds a row as it is given. */
   addRow: (row: PlannerRow) => void;
@@ -117,7 +119,6 @@ export type Planner = {
   recordScheduled: (scheduled: RelatedActivity) => Promise<void>;
   unplan: (scheduled: RelatedActivity) => Promise<void>;
   beginScheduledEdit: (id: string) => Promise<void>;
-  clearScheduledEdit: (id: string) => void;
   saveScheduledEdit: (id: string) => Promise<void>;
 };
 

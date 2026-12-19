@@ -154,6 +154,10 @@ const rows = {
     loadDraftActivities: (m) => m.loadDraftActivities('draft-a'),
     saveDraftActivities: (m) => m.saveDraftActivities(draft, undefined, [], 'request-a'),
   },
+  plannedTaskRepository: {
+    loadOwnPlannedTask: (m) => m.loadOwnPlannedTask('task-a', { gardenId: 'garden-a', draftId: 'draft-a' }),
+    loadOwnPlannedTransplant: (m) => m.loadOwnPlannedTransplant('task-a', { gardenId: 'garden-a', draftId: 'draft-a' }),
+  },
   recordCorrectionRepository: {
     saveRecord: (m) =>
       m.saveRecord('garden-a', { kind: 'layout' }, { eventId: 'record-b', document, details }, 'request-a'),

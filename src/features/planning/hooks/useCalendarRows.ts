@@ -20,8 +20,8 @@ import {
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
+import { dataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type CalendarRows = {
   rowPayload: (row: PlannerRow, batchIds?: ReadonlySet<string>) => ScheduleRow;
@@ -31,8 +31,8 @@ export type CalendarRows = {
     batchIds: ReadonlySet<string>,
     options?: { record?: boolean },
   ) => TranslationKey | undefined;
-  /** Marks the row, shows the message and opens the row on its first invalid field. */
-  reportRowProblem: (row: PlannerRow, message: string) => void;
+  /** Marks the row, says why it stopped the plan, and opens the row on its first invalid field. */
+  reportRowProblem: (row: PlannerRow, problem: TranslationKey) => void;
   /** Takes the tasks the calendar saved for `selected` into the review, drops their rows, and returns the new context. */
   adoptTasks: (
     selected: readonly PlannerRow[],
@@ -43,9 +43,8 @@ export type CalendarRows = {
 
 /** Checks and sends rows to the calendar, and adopts what it saved. */
 export function useCalendarRows(plan: Plan): CalendarRows {
-  const { t } = useI18n();
   const { userId, source, review, context, garden, initialRows, editableRows, visibleRows, positionPlans } = plan;
-  const { setRows, setInitialRows, setError, setActivityStatus, focusAfterUpdate } = plan;
+  const { setRows, setInitialRows, fail, setActivityStatus, focusAfterUpdate } = plan;
 
   function rowPayload(row: PlannerRow, batchIds?: ReadonlySet<string>) {
     return scheduleRowOf(row, positionPlans.get(row.id), batchIds);
@@ -67,9 +66,9 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     });
   }
 
-  function reportRowProblem(row: PlannerRow, message: string) {
+  function reportRowProblem(row: PlannerRow, problem: TranslationKey) {
     plan.setInvalidRows(new Set([row.id]));
-    setError(message);
+    fail(dataError(problem));
     const invalid = document.getElementById(row.id)?.querySelector(':invalid');
     const details = invalid?.closest('details');
     if (details) details.open = true;
@@ -123,11 +122,10 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     plan.setUnplannedTitle('');
     if (!close && tasks.length === 1) {
       focusAfterUpdate(tasks[0].id);
-      setActivityStatus(
-        t(tasks[0].status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved', {
-          activity: tasks[0].title,
-        }),
-      );
+      setActivityStatus({
+        key: tasks[0].status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved',
+        activity: tasks[0].title,
+      });
     }
     let stored = true;
     try {
@@ -135,7 +133,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
       writeDraftPlan(userId, source, [...cached, ...promotedCuts.map(savedRow)]);
     } catch {
       stored = false;
-      setError(t('timeline.draftPlanStorageFailed'));
+      fail(dataError('timeline.draftPlanStorageFailed'));
       if (promotedCuts.length)
         setInitialRows(remainingBaseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)));
     }

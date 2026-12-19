@@ -24,8 +24,7 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
-import { errorText } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dataError } from '@/shared/errors/dataError';
 
 type ManualRows = {
   nextSource: DraftSource;
@@ -43,9 +42,8 @@ export type DraftRefresh = {
 
 /** Rebuilds the plan after a save. */
 export function useDraftRefresh(plan: Plan): DraftRefresh {
-  const { t } = useI18n();
   const { userId, initialRows, proposals, seedbedChanges, savedSeedbedLinks, newRow } = plan;
-  const { setRows, setContext, setSeedbedChanges, setInitialRows, setSaved, setError } = plan;
+  const { setRows, setContext, setSeedbedChanges, setInitialRows, setSaved, fail } = plan;
 
   async function refreshPlan({ source: nextSource, keepSowings, removedKeys, editedRows, focus }: RefreshContext) {
     const nextReview = await reviewDraftActivities(nextSource);
@@ -150,11 +148,11 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
       plan.setRemovedLocalBatches(new Set());
       setInitialRows(nextRows);
       setSaved(true);
-      setError('');
+      plan.clearFailure();
       return true;
     } catch (problem) {
       setInitialRows(suggestions.map((item) => item.baseline));
-      setError(errorText(problem, t));
+      fail(problem);
       return false;
     }
   }
@@ -163,7 +161,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
     try {
       return await refreshPlan(next);
     } catch {
-      setError(t('timeline.sowingRemovalRefreshFailed'));
+      fail(dataError('timeline.sowingRemovalRefreshFailed'));
       return false;
     }
   }

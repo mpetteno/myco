@@ -1,16 +1,17 @@
 /*
- * The state of a plan draft besides its rows: how its requests stand, what waits before the
- * plan can go on, and what its cards show. Each hook holds one of the three; nothing here
- * reads the rows.
+ * The state of a plan draft besides its rows and its requests (usePlanRunner.ts): what the last
+ * change left to say, what waits before the plan can go on, and what its cards show. Each hook
+ * holds one of the three; nothing here reads the rows.
  */
 
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { draftActivityBed } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type {
   PlanCards,
+  PlanNotice,
   PlanProgress,
   PlanStatus,
   Recording,
@@ -22,37 +23,13 @@ import type { ScheduledTransplantEdit } from './plannerContext';
 
 type Opened = { initialRows: readonly PlannerRow[]; initialFocus?: string; manualTitle?: string; manualDate?: string };
 
-/** Whether a request runs, and what the last one left to say. */
+/** What the last change left to say. */
 export function usePlanStatus(): PlanStatus {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [unplannedTitle, setUnplannedTitle] = useState('');
   const [invalidRows, setInvalidRows] = useState<ReadonlySet<string>>(new Set());
-  const [activityStatus, setActivityStatus] = useState('');
-  // The id of each request not yet answered, by its key; a new key never takes another's id.
-  const requestIds = useRef(new Map<string, string>());
-  const saving = useRef(false);
-
-  function isSaving() {
-    return saving.current;
-  }
-  function setSaving(running: boolean) {
-    saving.current = running;
-  }
-  async function request<T>(key: string, run: (id: string) => Promise<T>): Promise<T> {
-    const id = requestIds.current.get(key) ?? crypto.randomUUID();
-    requestIds.current.set(key, id);
-    const answer = await run(id);
-    requestIds.current.delete(key);
-    return answer;
-  }
-
+  const [activityStatus, setActivityStatus] = useState<PlanNotice>();
   return {
-    pending,
-    setPending,
-    error,
-    setError,
     saved,
     setSaved,
     activityStatus,
@@ -61,9 +38,6 @@ export function usePlanStatus(): PlanStatus {
     setUnplannedTitle,
     invalidRows,
     setInvalidRows,
-    isSaving,
-    setSaving,
-    request,
   };
 }
 
@@ -100,11 +74,15 @@ export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDat
   const removalReviewId = useId();
   return {
     transplantDays,
-    setTransplantDays,
+    showTransplantDay: (card, day) => setTransplantDays((current) => ({ ...current, [card]: day })),
     activeSowings,
-    setActiveSowings,
+    showSowing: (card, sowing) => setActiveSowings((current) => ({ ...current, [card]: sowing })),
     scheduledEdits,
-    setScheduledEdits,
+    openScheduledEdit: (id, edit) => setScheduledEdits((current) => ({ ...current, [id]: edit })),
+    changeScheduledBatch: (id, batch) =>
+      setScheduledEdits((current) => ({ ...current, [id]: { ...current[id], batch } })),
+    clearScheduledEdit: (id) =>
+      setScheduledEdits((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== id))),
     initiallyOpenBed,
     removalReviewId,
   };

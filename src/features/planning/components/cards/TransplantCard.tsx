@@ -37,7 +37,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     positionPlans,
     transplantTimingActivity,
     transplantDays,
-    setTransplantDays,
+    showTransplantDay,
     scheduledEdits,
     changeRow,
     addRow,
@@ -88,7 +88,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       const undated = dates.find((entry) => entry.status === 'draft' && !entry.date);
       if (undated) changeRow(undated.id, { plannedDate: day });
     }
-    setTransplantDays((current) => ({ ...current, [card.id]: day }));
+    showTransplantDay(card.id, day);
   }
   function updateDraft(batch: TransplantBatch) {
     if (currentDraft && !batch.positions.length) clearTransplantDay(currentDraft);
@@ -202,8 +202,7 @@ function transplantActions(
     onDraftNotes: (notes) => currentDraft && changeRow(currentDraft.id, { notes }),
     onEdit: (id) => void planner.beginScheduledEdit(id),
     onCancelEdit: planner.clearScheduledEdit,
-    onChangeEdit: (id, batch) =>
-      planner.setScheduledEdits((current) => ({ ...current, [id]: { ...current[id], batch } })),
+    onChangeEdit: planner.changeScheduledBatch,
     onSave: (id) => void planner.saveScheduledEdit(id),
     onSchedule: () => currentDraft && void planner.schedule([currentDraft]),
     onRecord: (entry) => {

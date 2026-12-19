@@ -14,6 +14,7 @@ export * as composterRepository from '@/features/composters/api/composterReposit
 export * as gardenRepository from '@/features/gardens/api/gardenRepository';
 export * as sharingRepository from '@/features/gardens/api/sharingRepository';
 export * as noteRepository from '@/features/notes/api/noteRepository';
+export * as plannedTaskRepository from '@/features/planning/api/plannedTaskRepository';
 export * as activityRepository from '@/features/records/api/activityRepository';
 export * as draftRepository from '@/features/records/api/draftRepository';
 export * as recordCorrectionRepository from '@/features/records/api/recordCorrectionRepository';

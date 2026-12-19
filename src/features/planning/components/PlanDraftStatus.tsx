@@ -29,9 +29,9 @@ export function PlanDraftStatus({ screen }: { screen: PlanDraftScreen }) {
           {t('timeline.sowingRemovalSaved')}
         </p>
       )}
-      {screen.activityStatus && (
+      {screen.activityNotice && (
         <p role="status" className="text-sm">
-          {screen.activityStatus}
+          {screen.activityNotice}
         </p>
       )}
       {screen.unplannedTitle && (
@@ -45,10 +45,7 @@ export function PlanDraftStatus({ screen }: { screen: PlanDraftScreen }) {
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => {
-              screen.setPending(true);
-              void screen.refreshSavedPlan(refreshContext).finally(() => screen.setPending(false));
-            }}
+            onClick={() => void screen.run(() => screen.refreshSavedPlan(refreshContext))}
           >
             {t('timeline.refresh')}
           </Button>
@@ -60,11 +57,7 @@ export function PlanDraftStatus({ screen }: { screen: PlanDraftScreen }) {
           width="auto"
           variant="secondary"
           disabled={pending}
-          onClick={() => {
-            screen.setError('');
-            screen.setPending(true);
-            void screen.refreshAfterRecording().finally(() => screen.setPending(false));
-          }}
+          onClick={() => void screen.refreshAfterRecording()}
         >
           {t('timeline.refresh')}
         </Button>

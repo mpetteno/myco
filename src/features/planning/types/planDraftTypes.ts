@@ -17,7 +17,8 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import type { Planner } from '@/features/planning/hooks/plannerContext';
+import type { Planner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
+import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 
 /** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
 export type RecordDialogProps = {
@@ -61,6 +62,12 @@ export type RefreshContext = {
   editedRows: readonly PlannerRow[];
   /** The area whose planting row takes the focus once the plan is rebuilt, after a planting-method change. */
   focus?: Pick<PlannerRow, 'bedId' | 'areaId'>;
+};
+
+/** What the plan says of the activity it last scheduled or recorded, worded where it shows. */
+export type PlanNotice = {
+  key: 'timeline.activityRecorded' | 'timeline.activityScheduleSaved';
+  activity: string;
 };
 
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */
@@ -121,27 +128,16 @@ export type PlanRows = {
   ) => void;
 };
 
+/** What the last change left to say, besides its failure (usePlanRunner.ts). */
 export type PlanStatus = {
-  pending: boolean;
-  setPending: Setter<boolean>;
-  error: string;
-  setError: Setter<string>;
   saved: boolean;
   setSaved: Setter<boolean>;
-  activityStatus: string;
-  setActivityStatus: Setter<string>;
+  activityStatus: PlanNotice | undefined;
+  setActivityStatus: Setter<PlanNotice | undefined>;
   unplannedTitle: string;
   setUnplannedTitle: Setter<string>;
   invalidRows: ReadonlySet<string>;
   setInvalidRows: Setter<ReadonlySet<string>>;
-  /** Whether a request is running. It is known at once, where `pending` only shows from the next render. */
-  isSaving: () => boolean;
-  setSaving: (running: boolean) => void;
-  /**
-   * Runs a request with its id: the same id for every try of one key until it succeeds, whatever ran
-   * in between, so the database recognises a retry as the same request.
-   */
-  request: <T>(key: string, run: (id: string) => Promise<T>) => Promise<T>;
 };
 
 export type PlanProgress = {
@@ -160,8 +156,16 @@ export type PlanProgress = {
 
 export type PlanCards = Pick<
   Planner,
-  'activeSowings' | 'setActiveSowings' | 'transplantDays' | 'setTransplantDays' | 'scheduledEdits' | 'setScheduledEdits'
+  | 'activeSowings'
+  | 'showSowing'
+  | 'transplantDays'
+  | 'showTransplantDay'
+  | 'scheduledEdits'
+  | 'changeScheduledBatch'
+  | 'clearScheduledEdit'
 > & {
+  /** Opens the positions of a scheduled transplant for editing, as loaded. */
+  openScheduledEdit: (id: string, edit: ScheduledTransplantEdit) => void;
   initiallyOpenBed: string | null | undefined;
   removalReviewId: string;
 };
@@ -214,6 +218,7 @@ export type PlanTransplantView = Pick<
 /** The props, the state and what is derived from it, before the focus is known. */
 export type PlanViewed = PlanInputs &
   PlanRows &
+  PlanRunner &
   PlanStatus &
   PlanProgress &
   PlanCards &

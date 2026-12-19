@@ -16,8 +16,7 @@ import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { saveDraft } from '@/features/records/api/draftRepository';
-import { errorText, validationError, toDataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { validationError } from '@/shared/errors/dataError';
 
 import type { DraftRefresh } from './useDraftRefresh';
 
@@ -32,81 +31,70 @@ export type DraftSave = {
 
 /** Saves the draft behind the plan, then rebuilds the plan from it. */
 export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): DraftSave {
-  // The React Compiler cannot compile this: a `try` with `finally` and a `throw` inside `try`.
-  'use no memo';
-  const { t } = useI18n();
-  const { source, review, garden, context, stagedRemovals, editableRows, seedbedEdited, isSaving, setSaving } = plan;
-  const { setPending, setError, setRows, setInitialRows, setStagedRemovals, setSaved } = plan;
+  const { source, review, garden, context, stagedRemovals, editableRows, seedbedEdited } = plan;
+  const { setRows, setInitialRows, setStagedRemovals, setSaved } = plan;
 
-  async function savePlan(seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) {
-    if (isSaving() || plan.refreshContext || plan.reviewRefreshNeeded || !source.draftId) return false;
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
-      const removals = stagedRemovals.flatMap(({ row, positionsOnly }) =>
-        !positionsOnly && isSeedbedPlanType(row.activityType) && row.seedbedPlan?.length
-          ? [{ activityType: row.activityType, seedbedPlan: row.seedbedPlan }]
-          : [],
-      );
-      const keepSowings =
-        !!seedbedOverride || seedbedEdited || removals.some((row) => row.activityType === 'transplant');
-      const current = documentOf(source.garden);
-      // The removals are checked against the seedbed being saved, the edited one, or the recorded garden.
-      const edited = seedbedOverride ? { ...garden, seedbed: seedbedOverride } : garden;
-      const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
-      const planting = removals.length ? removeDraftPlanting(preview, removals) : preview;
-      const edits = stagedRemovals.flatMap(({ row }) =>
-        isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
-      );
-      const document = undoDraftActivityChanges(planting, review.base, edits);
-      const removedKeys = new Set([
-        ...plan.removedLocalBatches,
-        ...stagedRemovals.map(({ row }) => draftRowKey(savedRow(row))),
-      ]);
-      if (sameDocument(document, current)) {
-        const nextRows = stagedRemovals.some((removal) => removal.positionsOnly)
-          ? [...editableRows, ...plan.missingPositionRows(editableRows, context)]
-          : editableRows;
-        plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
-        setRows(nextRows);
-        setInitialRows(nextRows);
-        plan.setSeedbedChanges(new Map());
-        plan.setRemovedLocalBatches(new Set());
-        setStagedRemovals([]);
-        setSaved(true);
-        return true;
-      }
-      const problem = validationError((check) => validateGarden(document, check));
-      if (problem) throw problem;
-      const key = JSON.stringify(['save-draft-plan', source.version, document]);
-      const draft = { id: source.draftId, currentVersion: source.version, title: source.title, document };
-      const saved = await plan.request(key, (id) => saveDraft(garden.id, draft, id));
-      const nextSource = {
-        draftId: saved.id,
-        title: saved.title,
-        version: saved.version,
-        garden: { ...garden, ...saved.document, version: saved.version },
-      };
-      plan.onDraftChanged(saved);
+  function savePlan(seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) {
+    const { draftId } = source;
+    if (plan.refreshContext || plan.reviewRefreshNeeded || !draftId) return Promise.resolve(false);
+    return plan.run(() => sendPlan(draftId, seedbedOverride, focus));
+  }
+
+  async function sendPlan(draftId: string, seedbedOverride: DraftSeedbed | undefined, focus: RefreshContext['focus']) {
+    const removals = stagedRemovals.flatMap(({ row, positionsOnly }) =>
+      !positionsOnly && isSeedbedPlanType(row.activityType) && row.seedbedPlan?.length
+        ? [{ activityType: row.activityType, seedbedPlan: row.seedbedPlan }]
+        : [],
+    );
+    const keepSowings = !!seedbedOverride || seedbedEdited || removals.some((row) => row.activityType === 'transplant');
+    const current = documentOf(source.garden);
+    // The removals are checked against the seedbed being saved, the edited one, or the recorded garden.
+    const edited = seedbedOverride ? { ...garden, seedbed: seedbedOverride } : garden;
+    const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
+    const planting = removals.length ? removeDraftPlanting(preview, removals) : preview;
+    const edits = stagedRemovals.flatMap(({ row }) =>
+      isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
+    );
+    const document = undoDraftActivityChanges(planting, review.base, edits);
+    const removedKeys = new Set([
+      ...plan.removedLocalBatches,
+      ...stagedRemovals.map(({ row }) => draftRowKey(savedRow(row))),
+    ]);
+    if (sameDocument(document, current)) {
+      const nextRows = stagedRemovals.some((removal) => removal.positionsOnly)
+        ? [...editableRows, ...plan.missingPositionRows(editableRows, context)]
+        : editableRows;
+      plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
+      setRows(nextRows);
+      setInitialRows(nextRows);
+      plan.setSeedbedChanges(new Map());
+      plan.setRemovedLocalBatches(new Set());
       setStagedRemovals([]);
-      const next = {
-        source: nextSource,
-        keepSowings,
-        removedKeys,
-        editedRows: seedbedEdited ? plan.baseRows : editableRows,
-        focus,
-      };
-      plan.setRefreshContext(next);
-      return await refreshSavedPlan(next);
-    } catch (problem) {
-      const failure = toDataError(problem);
-      setError(errorText(failure, t));
-      return false;
-    } finally {
-      setSaving(false);
-      setPending(false);
+      setSaved(true);
+      return true;
     }
+    const problem = validationError((check) => validateGarden(document, check));
+    if (problem) throw problem;
+    const key = JSON.stringify(['save-draft-plan', source.version, document]);
+    const draft = { id: draftId, currentVersion: source.version, title: source.title, document };
+    const saved = await plan.request(key, (id) => saveDraft(garden.id, draft, id));
+    const nextSource = {
+      draftId: saved.id,
+      title: saved.title,
+      version: saved.version,
+      garden: { ...garden, ...saved.document, version: saved.version },
+    };
+    plan.onDraftChanged(saved);
+    setStagedRemovals([]);
+    const next = {
+      source: nextSource,
+      keepSowings,
+      removedKeys,
+      editedRows: seedbedEdited ? plan.baseRows : editableRows,
+      focus,
+    };
+    plan.setRefreshContext(next);
+    return await refreshSavedPlan(next);
   }
 
   function chooseEstablishment(scope: Suggestion, method: 'direct' | 'transplant') {

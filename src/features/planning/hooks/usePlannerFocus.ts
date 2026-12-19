@@ -13,7 +13,7 @@ import type { PlannerFocus, PlanViewed } from '@/features/planning/types/planDra
 export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
   // The React Compiler cannot compile this: it uses a function above its declaration.
   'use no memo';
-  const { sowingCardForItem, cardForItem, setActiveSowings, setTransplantDays } = plan;
+  const { sowingCardForItem, cardForItem, showSowing, showTransplantDay } = plan;
   const { initialFocus, initialRows, rows, review, recording } = plan;
   const activityFocusAfterUpdate = useRef<string>(undefined);
   // Effect events read the latest render, so the effects below run on their own triggers only.
@@ -32,7 +32,7 @@ export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
   function openPlannerActivity(id: string) {
     const sowing = sowingCardForItem.get(id);
     if (sowing) {
-      setActiveSowings((current) => ({ ...current, [sowing.id]: id }));
+      showSowing(sowing.id, id);
       focusDraftActivity(sowing.id);
       return;
     }
@@ -43,7 +43,7 @@ export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
     }
     const item = card.items.find((item) => item.id === id);
     const date = item?.kind === 'draft' ? item.row.plannedDate : item?.row.date;
-    if (date) setTransplantDays((current) => ({ ...current, [card.id]: date }));
+    if (date) showTransplantDay(card.id, date);
     focusDraftActivity(card.id);
   }
 
