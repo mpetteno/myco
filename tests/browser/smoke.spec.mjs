@@ -67,6 +67,34 @@ test("a draft's layout work is scheduled on the chosen day", async ({ page, acco
   ).toBeVisible();
 });
 
+test.fail("red: a long activity title wraps inside the draft calendar's day (Stage 6)", async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  const title = 'Layout work for the long north bed beside the hedge, with its paths, edging and the new gate';
+  await page.getByRole('region', { name: 'Undated' }).getByRole('button', { name: 'Layout work' }).click();
+  const card = page.getByRole('group', { name: 'Layout work' });
+  await card.getByText('Title, notes and instructions').click();
+  await card.getByLabel('Title').fill(title);
+  await card.getByRole('button', { name: new RegExp(`^${today()}`) }).click();
+  await page.getByRole('group', { name: title }).getByRole('button', { name: 'Schedule', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText(`“${title}” was scheduled.`);
+
+  const link = page.getByRole('region', { name: 'Draft calendar' }).getByRole('button', { name: title, exact: true });
+  const sides = await link.evaluate((button) => {
+    const own = button.getBoundingClientRect(),
+      day = button.closest('li').getBoundingClientRect();
+    return {
+      inside: own.right <= day.right,
+      lines: Math.round(own.height / parseFloat(getComputedStyle(button).lineHeight)),
+    };
+  });
+  expect(sides.inside).toBe(true);
+  expect(sides.lines).toBeGreaterThan(1);
+});
+
 test('recorded layout work puts the bed in the actual state', async ({ page, account }) => {
   await signIn(page, account);
   await createGarden(page);

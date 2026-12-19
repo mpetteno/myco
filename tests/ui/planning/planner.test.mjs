@@ -1081,6 +1081,48 @@ test('after recording from the plan, a new proposal for the same place gets its 
   assert.ok(activityRow('Layout work'), 'the new proposal has its row');
 });
 
+test(
+  "after Record done the bed groups follow the plan's new review, as they do when the plan opens again",
+  { todo: 'red: the list and the calendar read the review of the plan, not the one it opened with (Stage 6)' },
+  async () => {
+    const [herbs] = garden.beds;
+    const old = { id: 'bed-old', name: 'Old bed', xCm: 200, yCm: 200, widthCm: 100, lengthCm: 100 };
+    // The record has the herbs elsewhere and a bed the draft takes away; work in that bed was done.
+    await open({
+      historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...herbs, xCm: 50 }, old] })],
+      tasks: [
+        {
+          id: 'water-old',
+          gardenId: garden.id,
+          sourceDraftId: 'draft-a',
+          plannedSourceVersion: 1,
+          activityType: 'care',
+          bedId: old.id,
+          order: 1,
+          title: 'Water old bed',
+          notes: '',
+          version: 1,
+          status: 'completed',
+          plannedDate: '2026-01-02',
+          completedDate: '2026-01-02',
+        },
+      ],
+    });
+    const groups = () => activityGroups().map((group) => group.querySelector('summary').textContent);
+    await editDraft();
+    await click('Plan draft');
+    const row = activityRow('Layout work');
+    await choosePlanDate(row, day());
+    await act(async () => rowButton(row, 'Record done').click());
+    await act(async () => field('I confirm').click());
+    await click('Record done');
+    const recorded = groups();
+    await click('Back to draft');
+    await click('Plan draft');
+    assert.deepEqual(recorded, groups());
+  },
+);
+
 test('a failed planting-method save leaves no focus behind for the next save', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(withManualSowing(transplantReadinessFixture()));
