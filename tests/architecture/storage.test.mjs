@@ -1,7 +1,7 @@
 /*
  * What the browser keeps between visits goes through one typed module per concern: the
- * theme, the open garden of this tab, the stored planner rows. No other file touches
- * local or session storage, or listens for its changes.
+ * theme and the open garden of this tab. No other file touches local or session storage,
+ * or listens for its changes.
  * See docs/code-style.md, "State".
  */
 

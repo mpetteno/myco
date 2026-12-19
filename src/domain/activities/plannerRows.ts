@@ -1,8 +1,8 @@
 /*
  * The rows of the plan screen before they are scheduled: a proposal the gardener has
  * touched, or an activity added by hand. A row keeps the proposal it answers, so it is
- * found again when the draft changes. What the browser keeps of a row leaves the proposal
- * out, because the next review supplies it again, and names it by its activity key.
+ * found again when the draft changes. What is saved of a row with the draft leaves the
+ * proposal out, because the next review supplies it again, and names it by its activity key.
  * See docs/activities.md, "Schedule a draft".
  */
 
@@ -30,7 +30,7 @@ export type PlannerRow = ScheduleRow & {
   readonly cutParentId?: string;
 };
 
-/** What the browser keeps of a row. `sowingPlan` holds the seedbed lines of a sowing batch only. */
+/** What is saved of a row with the draft. `sowingPlan` holds the seedbed lines of a sowing batch only. */
 export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
   readonly id: string;
   readonly transplantCropKey?: string;

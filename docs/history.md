@@ -127,7 +127,7 @@ or loss at specific positions, use the
 Use **Record this draft without scheduling** in the draft picker to record the
 saved draft as a whole garden or a selected bed. Choose today or an earlier
 date; the database enforces the same limit. The record keeps source draft provenance. Whole-garden
-recording clears the local unscheduled planner review for that draft.
+recording empties the planner's saved rows for that draft.
 
 ## Seedbed
 

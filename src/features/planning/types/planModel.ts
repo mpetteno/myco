@@ -91,9 +91,9 @@ export type PlanResult =
     }
   | { readonly type: 'reviewReadFailed' }
   | { readonly type: 'refreshStarted'; readonly refresh: RefreshContext }
-  // The draft did not change, so only the rows were kept.
+  // The draft did not change, so only the rows were saved.
   | { readonly type: 'draftKept'; readonly rows: readonly PlannerRow[] }
-  // The plan was rebuilt from a saved draft. `baseline` is given when the rows could not be kept in the browser.
+  // The plan was rebuilt from a saved draft. `baseline` is given when the rows could not be saved.
   | {
       readonly type: 'planRefreshed';
       readonly context: ReviewContext;

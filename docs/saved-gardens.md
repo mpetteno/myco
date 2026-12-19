@@ -51,8 +51,8 @@ Dated records are created through explicit recording.
 
 Unsaved editor changes stay in memory. An unload warning can protect some
 navigation, but termination or mobile suspension can still lose an unsaved
-edit. The draft activity planner separately stores unscheduled work review in
-browser storage. See [work planning](activities.md#schedule-a-draft).
+edit. The draft activity planner saves its rows, unscheduled work included,
+with the draft in Supabase. See [work planning](activities.md#schedule-a-draft).
 The [workflow guide](data-lifecycle.md) lists which other actions save to
 Supabase and which stay in the current workspace or browser.
 

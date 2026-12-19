@@ -1,6 +1,6 @@
 /*
  * The rows of a plan draft rebuilt after the draft was saved, from the review of the saved
- * version. Each new proposal keeps the row edited for it, or the details kept in this browser.
+ * version. Each new proposal keeps the row edited for it, or the details saved with the draft.
  * A row added by hand stays while its place exists and its seedbed still matches. With
  * `keepSowings` (the seedbed or a transplant changed), a sowing is matched by its crop, so
  * its row survives the seedbed's new lines and takes them. useDraftRefresh.ts reads the review and keeps the result.
@@ -19,7 +19,7 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { RefreshContext, ReviewContext } from '@/features/planning/types/planDraftTypes';
 
-/** What the rows are rebuilt from: the plan before the save, the next review and the rows kept in this browser. */
+/** What the rows are rebuilt from: the plan before the save, the next review and the rows saved with the draft. */
 export type RefreshInputs = {
   readonly refresh: RefreshContext;
   /** The review context of the saved version. */
@@ -30,12 +30,12 @@ export type RefreshInputs = {
   readonly seedbedChanges: ReadonlyMap<string, SeedbedChange>;
   readonly savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
   readonly activityFocus: string | undefined;
-  /** The rows kept in this browser for the saved version, less those a removal took away. */
+  /** The rows saved with the draft, as the saved version still uses them, less those a removal took away. */
   readonly cached: readonly SavedPlanRow[];
   readonly newRow: (suggestion: Suggestion, options: { automatic: boolean }, current: ReviewContext) => PlannerRow;
 };
 
-/** The rebuilt rows, and the baseline they are compared with when they cannot be kept in this browser. */
+/** The rebuilt rows, and the baseline they are compared with when they could not be saved. */
 export type RefreshedPlan = { readonly rows: PlannerRow[]; readonly baseline: PlannerRow[] };
 
 type RefreshedSuggestion = {

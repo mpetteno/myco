@@ -191,8 +191,10 @@ the draft's current version, while the draft is open and that version is not
 recorded as a whole (P4514); recording the whole draft empties the list. The
 table checks the rows with the schedule's types and field limits, at most 500
 rows and 5 MB, and answers 23514; a row's date and title may still be empty.
-The app does not read the table yet: the planner keeps its rows in the browser
-until the planner step of Stage 6 (`docs/follow-ups.md`).
+The planner reads the list with the draft's review when it opens and saves it
+whole at the list's version: another tab or member's save since answers
+40001, and so does a draft saved elsewhere since, as `private.draft_scene`
+refuses it. The planner tells the two apart by reading the list's version.
 
 ### Safe retries and conflicts
 

@@ -1,6 +1,6 @@
 /*
  * Rebuilds the rows of a plan draft after the draft was saved. The review is asked again, and
- * the rows are rebuilt from it (utils/refreshedPlan.ts), then kept in this browser.
+ * the rows are rebuilt from it (utils/refreshedPlan.ts), then saved with the draft.
  */
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';

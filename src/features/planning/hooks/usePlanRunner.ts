@@ -53,7 +53,7 @@ export function usePlanRunner(): PlanRunner {
   const runs = useSave<PlanRun, boolean>({
     name,
     save: async ({ operation, read = false }) => {
-      // A read follows a change, whose failure (a row this browser could not keep) stays shown.
+      // A read follows a change, whose failure (rows that could not be saved) stays shown.
       if (!read) setFailure(undefined);
       setReading(read);
       return (await operation()) !== false;

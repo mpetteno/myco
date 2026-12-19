@@ -185,7 +185,7 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
  * Identifies a proposal across reviews: its type, its place, its crops, and for each change the bed
  * and area it touches, whether it adds or removes them, and the crops or mulch it puts in place.
  * Never their values, so a new spacing, depth or seed count keeps the key. The planner saves its
- * unscheduled rows in the browser under this key.
+ * unscheduled rows with the draft under this key.
  */
 export function activityKey(row: Suggestion): string {
   const crops = row.transplantCropKey
