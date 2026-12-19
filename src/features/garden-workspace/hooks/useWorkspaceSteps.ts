@@ -6,17 +6,33 @@
  */
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
 import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'action'
+  | 'clearCorrection'
+  | 'clearError'
+  | 'correctionRef'
+  | 'correctionUnsaved'
+  | 'draftListed'
+  | 'draftOpened'
+  | 'editor'
+  | 'reportUnopenedDraft'
+  | 'restoreDone'
+  | 'run'
+  | 'send'
+>;
+
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
-export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
+export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
-  const { editor, run, setError, setDraft, setBedToOpen, setEditorRevision, setDrafts } = ws;
+  const { editor, run, clearError } = ws;
 
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
@@ -41,6 +57,17 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
 
   function leave(move: LeaveMove, then: () => void | Promise<void> = () => {}) {
     void follow(leaveSteps(move, { dialog: !!ws.action, correction: !!ws.correctionRef.current }), then);
+  }
+
+  function browserLeave(move: LeaveMove, go: () => void): boolean {
+    let checking = true;
+    let passed = false;
+    leave(move, () => {
+      if (checking) passed = true;
+      else go();
+    });
+    checking = false;
+    return passed;
   }
 
   // Takes the first of `steps`, and the rest once it is done: at once, after a question, or
@@ -81,22 +108,13 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
   }
 
   function adoptDraft(value: GardenDraft, bedId?: string) {
-    setError('');
+    clearError();
     // Any draft opened replaces the one the tab remembered.
-    ws.setRestoreDraftId(undefined);
+    ws.restoreDone();
     ws.reportUnopenedDraft();
-    ws.setSelectedDraft(value);
-    setDraft(value);
-    setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);
-    setEditorRevision((previous) => previous + 1);
-    setDrafts((previous) => [
-      ...previous.filter((item) => item.id !== value.id),
-      withListedCreator(
-        value,
-        previous.find((item) => item.id === value.id),
-      ),
-    ]);
+    ws.draftOpened(value, bedId);
+    ws.draftListed(value);
   }
 
-  return { request, guarded, leave, flushDraft, adoptDraft };
+  return { request, guarded, leave, browserLeave, flushDraft, adoptDraft };
 }

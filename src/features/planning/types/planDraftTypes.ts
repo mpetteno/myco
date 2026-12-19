@@ -19,7 +19,6 @@ import type { Planner } from '@/features/planning/hooks/plannerContext';
 
 export type PlanDraftProps = {
   source: DraftSource;
-  userId: string;
   activityFocus?: string;
   seedbedEvents?: readonly SeedbedEvent[];
   bedId?: string;
@@ -54,11 +53,13 @@ export type Recording = { row?: PlannerRow; task: PlannedTask };
 
 type Setter<Value> = Dispatch<SetStateAction<Value>>;
 
-/** The props the hooks read. The values the plan was opened with are named `initial…` in usePlanRows. */
+/**
+ * The props the hooks read, with the signed-in person's id. The values the plan was opened with
+ * are named `initial…` in usePlanRows.
+ */
 export type PlanInputs = Pick<
   ReviewScheduleProps,
   | 'today'
-  | 'userId'
   | 'seedbedEvents'
   | 'bedId'
   | 'manualTitle'
@@ -67,7 +68,7 @@ export type PlanInputs = Pick<
   | 'onDraftChanged'
   | 'onUnplanned'
   | 'onSaved'
-> & { initialFocus?: string };
+> & { initialFocus?: string; userId: string };
 
 export type PlanRows = {
   context: ReviewContext;

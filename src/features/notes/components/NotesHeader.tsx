@@ -2,8 +2,7 @@ import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
 import type { Screen } from '@/features/notes/types/gardenNotes';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -43,15 +42,12 @@ export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChoo
       }
       actions={
         phone ? (
-          <>
-            <ThemeToggle />
-            <WorkspaceNav
-              phoneMenu
-              onChooseGardens={onChooseGardens}
-              disabled={pending}
-              beforeNavigate={screenOpen ? notes.beforeMenu : undefined}
-            />
-          </>
+          <HeaderMenu
+            phoneMenu
+            onChooseGardens={onChooseGardens}
+            disabled={pending}
+            beforeNavigate={screenOpen ? notes.beforeMenu : undefined}
+          />
         ) : (
           !form && (
             <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>

@@ -305,7 +305,6 @@ test('global Account checks protect an invalid bed draft and wait for the garden
         createElement(Probe),
         createElement(GardenPage, {
           garden,
-          pickerOpen: false,
           actions: {
             onSaved() {},
             onReload: async () => {},

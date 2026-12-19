@@ -5,12 +5,11 @@ import { catalogueGroups, catalogueSectionIds, sectionLabel } from '@/features/c
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
@@ -62,15 +61,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
     <EditorScreen
       toolbar={null}
       header={
-        <PageHeader
-          back={<BackButton {...back} />}
-          actions={
-            <>
-              <ThemeToggle />
-              <WorkspaceNav />
-            </>
-          }
-        >
+        <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu />}>
           <PageTitle title={t('catalogue.title')} subtitle={t(label)} />
         </PageHeader>
       }

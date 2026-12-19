@@ -17,6 +17,7 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
   const user = useSignedInUser();
   const language = useUserLanguage();
   const signOut = useSave<void, void>({
+    name: 'sign out',
     save: async () => {
       // What still has to be saved or finished first, in the reader's language.
       const problem = await beforeSignOut?.();

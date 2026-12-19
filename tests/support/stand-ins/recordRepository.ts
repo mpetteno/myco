@@ -1,7 +1,8 @@
 /*
  * The stand-in for recordRepository in the UI tests: the records are the fixture's
  * `historyEvents`; `historyLoad` and `suggestionHistoryLoad` answer instead when a test needs
- * to hold a read or fail it, and `suggestionReads` counts the reads of advice history.
+ * to hold a read or fail it; `suggestionReads` counts the reads of advice history and
+ * `recordReads` the reads of one record.
  */
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -20,6 +21,7 @@ export const loadRecords: typeof Real.loadRecords = async () => {
 
 export const loadRecord: typeof Real.loadRecord = async (_gardenId, id) => {
   const data = fixture();
+  data.recordReads = (data.recordReads ?? 0) + 1;
   if (data.historyLoad) return (await data.historyLoad(id)) as GardenEventSnapshot;
   const event = data.historyEvents?.find((item) => item.id === id);
   if (!event) throw dataErrorOfKind('gone', historyTexts);

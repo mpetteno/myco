@@ -1,12 +1,13 @@
 /*
  * One builder for the fixture of each screen the UI tests mount. A builder lists the keys its
  * screen's stand-ins read, refuses any other key (so a misspelt key fails the test instead of
- * being ignored), and adds `failing(request)`, which makes one backend request fail. The
+ * being ignored), and adds `failing(request)`, which makes one backend request fail, and
+ * `losing(request)`, which makes the next answer to a save lost after it was written. The
  * harnesses put what a builder returns in `globalThis.__fixture`; the keys are described in
  * fixture.ts.
  */
 
-import type { Gate, StandInFixture } from './fixture.ts';
+import type { Gate, LosableRequest, StandInFixture } from './fixture.ts';
 import { offline } from './fixture.ts';
 
 // The keys of each group of stand-ins, as fixture.ts groups them.
@@ -57,6 +58,8 @@ const recordKeys = [
   'draftActivities',
   'tasks',
   'timelineLoad',
+  'workReads',
+  'draftListReads',
   'planSave',
   'planWrites',
   'scheduleRequests',
@@ -71,12 +74,14 @@ const recordKeys = [
   'historyLoad',
   'suggestionHistoryLoad',
   'suggestionReads',
+  'recordReads',
   'historyEdits',
   'historyDeletes',
   'historyDelete',
   'outcomeSave',
   'seedbedEvents',
   'seedbedLoad',
+  'seedbedReads',
   'adjustmentSave',
   'composterSave',
   'fillReadings',
@@ -137,6 +142,8 @@ export type FixtureRequest = keyof typeof requestGates;
 export type Fixture<Values> = Values & {
   /** Makes `request` fail with `problem`, by default as with no connection. Returns the same fixture. */
   failing(request: FixtureRequest, problem?: unknown): Fixture<Values>;
+  /** Makes the next answer to `request` lost once it was written, as with no connection. Returns the same fixture. */
+  losing(request: LosableRequest): Fixture<Values>;
 };
 
 /** What the catalogue harness's own stand-ins read: the gardens store and the garden page's mounts. */
@@ -190,6 +197,14 @@ function builder<Values extends object = StandInFixture>(name: string, keys: rea
             throw problem;
           },
         });
+      },
+    });
+    Object.defineProperty(fixture, 'losing', {
+      configurable: true,
+      enumerable: false,
+      value(request: LosableRequest) {
+        const lost = (fixture as { lostAnswers?: LosableRequest[] }).lostAnswers ?? [];
+        return Object.assign(fixture, { lostAnswers: [...lost, request] });
       },
     });
     return fixture;

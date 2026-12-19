@@ -13,7 +13,6 @@ export type CalendarSource = {
   readonly entries: readonly WorkEntry[];
   readonly events: readonly WorkEvent[];
   readonly garden: GardenSummary;
-  readonly userId: string;
   /** The bed the calendar is limited to, when Actual state shows one bed. */
   readonly bedId?: string;
 };

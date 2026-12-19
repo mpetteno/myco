@@ -26,6 +26,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
   const { members, loading, loaded, error } = list;
   // The change, then the list read again: both are part of the save, so a failed read shows too.
   const access = useSave<AccessChange, void>({
+    name: 'garden sharing',
     save: async (wanted) => {
       if ('email' in wanted) {
         await shareGarden(gardenId, wanted.email);

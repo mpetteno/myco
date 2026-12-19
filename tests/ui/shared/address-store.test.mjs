@@ -195,6 +195,99 @@ test('a held move let through leaves from the entry it was held on: a place take
   assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the entry it left has the place taken');
 });
 
+test('a held move let through before the person is back on the entry it left is made once they are', async (t) => {
+  const { store, heard, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  t.after(
+    store.guardLeave((go) => {
+      // Steps that end within the same task, as a save with nothing to send.
+      void Promise.resolve().then(go);
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/g/garden-a', 'the move is made');
+  assert.deepEqual(store.getSnapshot(), garden);
+  assert.equal(heard.count, 3, 'and heard once');
+});
+
+test('a place taken on the way back to the entry a held move left is put there, and the entry the move went to keeps its own', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  const calendar = { screen: 'calendar', gardenId: 'garden-a' };
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let held;
+  t.after(
+    store.guardLeave((go) => {
+      if (held) return true;
+      held = go;
+      // A screen that changes its place as the move is held, before the browser is back.
+      queueMicrotask(() => store.navigate(calendar, 'replace'));
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the place is on the entry the person is back on');
+  assert.deepEqual(store.getSnapshot(), calendar);
+  await moved(() => held());
+  assert.equal(window.location.pathname, '/g/garden-a', 'the entry the move went to keeps its place');
+  assert.deepEqual(store.getSnapshot(), garden);
+});
+
+test('a held move let through after the person went to another place is dropped: it went from the entry it left', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let held;
+  t.after(
+    store.guardLeave((go) => {
+      if (held) return true;
+      held = go;
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/catalogue');
+  // The person chooses another garden while the held move's steps run.
+  const other = { screen: 'garden', gardenId: 'garden-c', page: 'inspect', view: 'layout' };
+  store.navigate(other);
+  await moved(() => held());
+  assert.equal(window.location.pathname, '/g/garden-c', 'the person stays where they went');
+  assert.deepEqual(store.getSnapshot(), other);
+});
+
+test('a place a check asks for as it holds the move goes on the entry the move left, and the entry it went to keeps its own', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  const other = { screen: 'garden', gardenId: 'garden-b', page: 'inspect', view: 'layout' };
+  let asked = false;
+  t.after(
+    store.guardLeave(() => {
+      if (asked) return true;
+      asked = true;
+      // A screen kept behind another shows itself again in place of the move.
+      store.navigate(other, 'replace');
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/g/garden-b', 'the place is on the entry the person is back on');
+  assert.deepEqual(store.getSnapshot(), other);
+  await moved(() => window.history.back());
+  assert.equal(window.location.pathname, '/g/garden-a', 'the entry the move went to keeps its place');
+});
+
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
   t.after(stop);

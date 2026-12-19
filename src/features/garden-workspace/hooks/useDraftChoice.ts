@@ -4,14 +4,14 @@
  * plan asked for before a draft was chosen opens once one is.
  */
 
-import { documentOf, latestRecorded, withListedCreator } from '@/domain/activities/gardenTimeline';
+import { documentOf, latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
@@ -19,6 +19,24 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { dayKey } from '@/shared/units/days';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'bedOpened'
+  | 'draftListed'
+  | 'drafts'
+  | 'editor'
+  | 'events'
+  | 'metadata'
+  | 'openDraftGone'
+  | 'phoneBedEdit'
+  | 'pickerBed'
+  | 'requestedPlan'
+  | 'selectedDraft'
+  | 'send'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft' | 'guarded'>;
 
 /** Where a dialog on the open draft starts: its day (today by default), bed, title and focus. */
 export type DraftStart = {
@@ -45,12 +63,11 @@ export type DraftChoice = {
 };
 
 /** Chooses and starts drafts. */
-export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): DraftChoice {
+export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();
   const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, send } = ws;
-  const { setBedToOpen, setDrafts } = ws;
 
   // The plan asked for before a draft was chosen, opened in `value`.
   function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
@@ -82,7 +99,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const bedId = pickerBed();
       if (bedId) {
         const document = editor.current?.getCurrent() ?? selected.document;
-        if (document.beds.some((bed) => bed.id === bedId)) setBedToOpen({ id: bedId });
+        if (document.beds.some((bed) => bed.id === bedId)) ws.bedOpened(bedId);
         else if (phoneBedEdit?.id === bedId) return missingBed('phone.draftMissingBed', phoneBedEdit.name);
       }
       send({ type: 'draftChosen' });
@@ -93,7 +110,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
     guarded(async () => {
       const value = await loadDraft(id);
       if (value.closedAt) {
-        setDrafts((previous) => previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)));
+        ws.draftListed(value);
         throw dataError('workspace.draftReopenRequired');
       }
       if (
@@ -113,19 +130,15 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       const current = closed && selected?.id === target.id ? selected : target;
       const updated = await setDraftClosed(current, closed);
       if (closed && ws.selectedDraft()?.id === updated.id) {
-        ws.setSelectedDraft(undefined);
-        ws.setDraft(undefined);
-        setBedToOpen(undefined);
+        ws.openDraftGone();
       }
-      setDrafts((previous) =>
-        previous.map((item) => (item.id === updated.id ? withListedCreator(updated, item) : item)),
-      );
-      void refresh({ updateInspection: false });
+      ws.draftListed(updated);
+      void refresh('keepDay');
     });
   }
 
   async function initialDocument(): Promise<GardenDocument> {
-    const current = latestRecorded(ws.events);
+    const current = latestRecorded(ws.events, dayKey());
     return current
       ? (await loadRecord(metadata.id, current.id)).document
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };

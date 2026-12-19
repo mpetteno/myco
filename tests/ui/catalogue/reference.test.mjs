@@ -10,7 +10,7 @@ import { act, createElement, createRoot, readAgain, root, setRoot, unmount } fro
 const {
   ReferenceCataloguePanel,
   GrowingCalendar,
-  GardenCreateForm,
+  CreateFormWithSave,
   GardenLocationForm,
   I18nProvider,
   gardenErrors,
@@ -162,7 +162,7 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
 
 test('garden creation requires a region, retains an optional city and saves without a lookup', async () => {
   const created = [];
-  await open(GardenCreateForm, { onCreate: async (document) => created.push(document) }, {});
+  await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
   await change('new-garden-name', 'Garden');
   await change('new-garden-width', '100');
   await change('new-garden-length', '100');
@@ -194,7 +194,7 @@ test('garden creation requires a region, retains an optional city and saves with
 
 test('Create garden shows each error under its field and focuses the first of them', async () => {
   const created = [];
-  await open(GardenCreateForm, { onCreate: async (document) => created.push(document) }, {});
+  await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
   // A name of spaces passes the browser's own check; only the form refuses it.
   await change('new-garden-name', '   ');
   await change('new-garden-width', '100');
@@ -250,7 +250,7 @@ async function openCovering(covered, Component, props) {
 
 test('only the regions with a planting calendar are offered for a new garden', async () => {
   const created = [];
-  await openCovering(['IT-21', 'IT-25'], GardenCreateForm, { onCreate: async (document) => created.push(document) });
+  await openCovering(['IT-21', 'IT-25'], CreateFormWithSave, { onCreate: async (document) => created.push(document) });
   assert.deepEqual(offered(), ['IT-21', 'IT-25']);
   await change('new-garden-name', 'Garden');
   await change('new-garden-width', '100');
@@ -278,7 +278,7 @@ test('a region the database refuses is named as the reason', async () => {
     { message: 'Choose a supported garden region', code: '23514' },
     gardenErrors.gardenLocationTexts,
   );
-  await open(GardenCreateForm, { onCreate: async () => Promise.reject(refused) }, {});
+  await open(CreateFormWithSave, { onCreate: async () => Promise.reject(refused) }, {});
   await change('new-garden-name', 'Garden');
   await change('new-garden-width', '100');
   await change('new-garden-length', '100');

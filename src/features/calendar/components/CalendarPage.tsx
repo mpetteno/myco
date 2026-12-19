@@ -7,14 +7,13 @@ import { GrowingCalendar } from '@/features/catalogue/reference/components/Growi
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
-import { FieldScope } from '@/shared/ui/FieldScope';
+import { KeptScreen } from '@/shared/ui/KeptScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
@@ -78,15 +77,7 @@ export function CalendarPage({
         <EditorScreen
           toolbar={null}
           header={
-            <PageHeader
-              back={<BackButton {...back} />}
-              actions={
-                <>
-                  <ThemeToggle />
-                  <WorkspaceNav />
-                </>
-              }
-            >
+            <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu />}>
               <PageTitle
                 title={t('editor.calendar')}
                 subtitle={
@@ -101,37 +92,32 @@ export function CalendarPage({
           <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className={phone ? 'phone-content space-y-6' : 'mx-auto max-w-5xl space-y-4 p-4 sm:p-6'}>
               {views}
-              <FieldScope prefix={view === 'work' ? '' : 'hidden-work-'}>
-                <div hidden={view !== 'work'} inert={view !== 'work'}>
-                  <WorkCalendar
-                    garden={garden}
-                    userId={userId}
-                    planRequest={planRequest}
-                    visible={active && !covered && view === 'work'}
-                    onOpenSync={owner ? () => setSyncGardenId(garden.id) : undefined}
-                    timeline={timeline}
-                  />
-                </div>
-              </FieldScope>
-              <FieldScope prefix={view === 'seasonal' ? '' : 'hidden-seasonal-'}>
-                <div hidden={view !== 'seasonal'} inert={view !== 'seasonal'}>
-                  <PageBackScope
-                    register={register}
-                    enabled={active && !covered && view === 'seasonal'}
-                    defaultLabel={t('calendar.backSeasonal')}
-                  >
-                    {seasonalVisited && (
-                      <GrowingCalendar
-                        garden={garden}
-                        onPlan={(title) => {
-                          setView('work');
-                          setPlanRequest((previous) => ({ title, revision: (previous?.revision ?? 0) + 1 }));
-                        }}
-                      />
-                    )}
-                  </PageBackScope>
-                </div>
-              </FieldScope>
+              <KeptScreen shown={view === 'work'} prefix="hidden-work-">
+                <WorkCalendar
+                  garden={garden}
+                  planRequest={planRequest}
+                  visible={active && !covered && view === 'work'}
+                  onOpenSync={owner ? () => setSyncGardenId(garden.id) : undefined}
+                  timeline={timeline}
+                />
+              </KeptScreen>
+              <KeptScreen shown={view === 'seasonal'} prefix="hidden-seasonal-">
+                <PageBackScope
+                  register={register}
+                  enabled={active && !covered && view === 'seasonal'}
+                  defaultLabel={t('calendar.backSeasonal')}
+                >
+                  {seasonalVisited && (
+                    <GrowingCalendar
+                      garden={garden}
+                      onPlan={(title) => {
+                        setView('work');
+                        setPlanRequest((previous) => ({ title, revision: (previous?.revision ?? 0) + 1 }));
+                      }}
+                    />
+                  )}
+                </PageBackScope>
+              </KeptScreen>
             </div>
           </div>
         </EditorScreen>

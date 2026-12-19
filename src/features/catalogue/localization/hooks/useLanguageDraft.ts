@@ -63,6 +63,7 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
   const [blank, setBlank] = useState(false);
   // A saved translation is read again with the rest of the catalogue, while the form is still busy.
   const save = useSave({
+    name: 'catalogue translations',
     save: (changes: readonly TranslationChange[]) => saveEntryTranslations(entry, changes),
     marks: () => [catalogueKey],
   });

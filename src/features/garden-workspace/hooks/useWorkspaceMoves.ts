@@ -6,12 +6,31 @@
  */
 
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import type { GardenWorkspacePage } from '@/shared/navigation/address';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
+import { firstPage } from '@/shared/navigation/address';
+import type { GardenWorkspacePage, Place } from '@/shared/navigation/address';
+import { useAddress } from '@/shared/navigation/AddressProvider';
+import { useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 import { dayKey } from '@/shared/units/days';
 
 import type { DraftChoice } from './useDraftChoice';
 import type { InspectionMoves } from './useInspectionMoves';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'bedOpened'
+  | 'clearError'
+  | 'editor'
+  | 'gardenView'
+  | 'leaveFullCalendar'
+  | 'openFullCalendar'
+  | 'page'
+  | 'props'
+  | 'selectedDraft'
+  | 'send'
+> &
+  Pick<WorkspaceSteps, 'browserLeave' | 'guarded' | 'leave'>;
 
 export type WorkspaceMoves = {
   /** Opens the list of drafts. With a bed, the chosen draft opens on that bed. */
@@ -29,8 +48,22 @@ export type WorkspaceMoves = {
 type Moves = { inspection: InspectionMoves; choice: DraftChoice };
 
 /** Moves between screens. */
-export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves): WorkspaceMoves {
-  const { props, editor, guarded, leave, send, setBedToOpen } = ws;
+export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): WorkspaceMoves {
+  const { props, editor, guarded, leave, send, bedOpened } = ws;
+
+  const address = useAddress();
+  const otherGarden = (to: Place) =>
+    (to.screen === 'garden' || to.screen === 'calendar') && to.gardenId !== props.garden.id;
+  // The browser's Back or Forward to an entry of another garden takes this garden's steps first, as its list does.
+  // Behind the catalogue the steps could not ask: this garden shows again, in the entry the move left.
+  useWorkspaceLeaveCheck(
+    (to, go) => !otherGarden(to) || ws.browserLeave('browserGarden', go),
+    (to) => {
+      if (!otherGarden(to)) return true;
+      address.navigate(firstPage(props.garden.id), 'replace');
+      return false;
+    },
+  );
 
   function openDrafts(bedId?: string) {
     send({ type: 'draftsOpened', bedId });
@@ -40,14 +73,14 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves):
     guarded(async () => {
       const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
       const inDraft = !!current?.beds.some((item) => item.id === bed.id);
-      setBedToOpen(inDraft ? { id: bed.id } : undefined);
+      bedOpened(inDraft ? bed.id : undefined);
       send({ type: 'phoneBedEdited', bed, inDraft });
     });
   }
 
   function returnToPhoneRecap() {
-    setBedToOpen(undefined);
-    ws.setError('');
+    bedOpened();
+    ws.clearError();
     send({ type: 'phoneRecapReturned' });
   }
 
@@ -61,7 +94,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves):
         const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
         if (bed && current?.beds.some((value) => value.id === bed.id)) {
           const enterDraftBed = () => {
-            setBedToOpen({ id: bed.id });
+            bedOpened(bed.id);
             send({ type: 'draftBedEntered' });
           };
           const editingBedId = editor.current?.getEditingBedId?.();
@@ -78,7 +111,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice }: Moves):
   }
 
   function chooseGardens() {
-    leave('gardens', props.onChooseGardens);
+    leave('gardens', props.shell.onChooseGardens);
   }
 
   function planFromFull(date: string, title?: string) {

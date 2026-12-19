@@ -1,64 +1,59 @@
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
-import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
+import type { DraftEditorScreen } from '@/features/garden-workspace/types/draftScreens';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
-type Props = { screen: WorkspaceScreen; draft: GardenDraft };
+type Props = DraftEditorScreen & { header: HeaderPage; draft: GardenDraft };
 
 /** The open draft in the layout editor, with its history and the advice on its plan. */
-export function WorkspaceDraftEditor({ screen, draft }: Props) {
-  const { props, metadata, today, workLoaded, seedbedEvents, tasks } = screen;
+export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: Props) {
   const session: GardenSession = {
-    renderHeader: renderWorkspaceHeader,
-    settings: screen.settings,
-    bridge: screen.editor,
+    renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
+    settings: commands.settings,
+    bridge: commands.bridge,
     draftHistory: {
-      loadLayouts: screen.requestHistory,
       render: (scope, onClose, onSelectArea) => (
         <DraftHistoryPanel
           onSelectArea={onSelectArea}
           scope={scope}
-          layouts={screen.draftHistory}
-          today={today}
+          layouts={data.layouts}
+          today={data.today}
           onClose={onClose}
-          work={{ items: workLoaded ? screen.entries : undefined, error: screen.workError }}
-          seedbed={{ items: seedbedEvents, error: screen.seedbedError }}
-          refresh={{ refreshing: screen.refreshing, onRefresh: () => void screen.refresh({ updateInspection: false }) }}
+          work={data.work}
+          seedbed={data.seedbed}
+          refresh={{ refreshing: data.refreshing, onRefresh: commands.refreshWork }}
         />
       ),
     },
-    busy: screen.busy,
-    historyRevision: screen.historyRevision,
-    save: screen.draftSave,
-    onSaveError: screen.onSaveError,
-    bedToOpen: screen.bedToOpen,
-    phoneBedOrigin: screen.phoneBedEdit?.id,
-    onReturnToBedRecap: screen.returnToPhoneRecap,
+    busy: data.busy,
+    historyRevision: data.historyRevision,
+    save: commands.save,
+    onSaveError: commands.onSaveError,
+    bedToOpen: data.bedToOpen,
+    phoneBedOrigin: data.phoneBedOrigin,
+    onReturnToBedRecap: commands.returnToBedRecap,
     advice: {
       draftId: draft.id,
       title: draft.title,
-      seedbedEvents,
+      seedbedEvents: data.seedbed.items,
       reviewRevision: JSON.stringify(
-        tasks.filter((task) => task.sourceDraftId === draft.id).map((task) => [task.id, task.status, task.version]),
+        data.tasks
+          .filter((task) => task.sourceDraftId === draft.id)
+          .map((task) => [task.id, task.status, task.version]),
       ),
-      onPlanActivity: (key) => screen.beginDraft('plan', { activityFocus: key }),
+      onPlanActivity: commands.planActivity,
     },
   };
   return (
     <GardenEditor
-      key={`${draft.id}:${screen.editorRevision}`}
-      garden={{ ...metadata, ...draft.document, version: draft.version }}
+      key={`${draft.id}:${data.editorRevision}`}
+      garden={{ ...data.garden, ...draft.document, version: draft.version }}
       session={session}
-      active={screen.editorActive}
-      pickerOpen={props.pickerOpen || screen.editorHidden}
-      actions={{
-        onSaved: screen.draftSaved,
-        onReload: screen.reloadDraft,
-        onDiscardChanges: props.onDiscardChanges,
-        onEditorContextChange: screen.reportEditorContext,
-      }}
+      active={shown.editorActive}
+      actions={commands.editorActions}
     />
   );
 }

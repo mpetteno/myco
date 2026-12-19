@@ -116,6 +116,16 @@ export function toDataError(problem: unknown, texts: ErrorTexts = {}): DataError
 }
 
 /**
+ * Whether what failed may still have been written: no answer came, or one that is not the
+ * database's (a gateway's error, with no code). A refusal of the database, or of the app before
+ * it sent, wrote nothing: the database runs each call whole or not at all.
+ */
+export function mayHaveWritten(failure: DataError): boolean {
+  if (failure.kind === 'offline') return true;
+  return failure.kind === 'unknown' && !errorCodeOf(failure.cause);
+}
+
+/**
  * A failure the app read out of an answer that did come: no row where one was asked for
  * (`gone`), an update that changed none (`conflict`). Worded as toDataError words that kind.
  */

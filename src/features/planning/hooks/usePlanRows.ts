@@ -30,7 +30,12 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { PlanRows, ReviewContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import type {
+  PlanInputs,
+  PlanRows,
+  ReviewContext,
+  ReviewScheduleProps,
+} from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -44,9 +49,10 @@ type Opening = {
   newRow: PlanRows['newRow'];
 } & Pick<ReviewScheduleProps, 'bedId' | 'manualTitle' | 'manualDate'>;
 
-type Opened = Pick<ReviewScheduleProps, 'source' | 'review' | 'userId' | 'bedId' | 'manualTitle' | 'manualDate'> & {
-  initialFocus?: string;
-};
+type Opened = Pick<ReviewScheduleProps, 'source' | 'review' | 'bedId' | 'manualTitle' | 'manualDate'> &
+  Pick<PlanInputs, 'userId'> & {
+    initialFocus?: string;
+  };
 
 /** The rows of the plan and the draft they belong to. */
 export function usePlanRows({

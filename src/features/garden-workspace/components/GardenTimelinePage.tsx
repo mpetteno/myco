@@ -1,89 +1,111 @@
 import { useWorkspaceController } from '@/features/garden-workspace/hooks/useWorkspaceController';
-import { WorkspacePageContext } from '@/features/garden-workspace/hooks/workspacePageContext';
 import type { WorkspaceProps } from '@/features/garden-workspace/types/workspaceTypes';
 import { GardenNotes } from '@/features/notes/components/GardenNotes';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { CalendarOpenerScope } from '@/shared/navigation/CalendarOpenerScope';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
 
-import { DiscardSheet } from './DiscardSheet';
 import { DraftActionsSheet } from './DraftActionsSheet';
 import { WorkspacePhoneRecap } from './phone/WorkspacePhoneRecap';
-import { PlanDraftPrompt } from './PlanDraftPrompt';
 import { WorkspaceDrafts } from './screens/WorkspaceDrafts';
 import { WorkspaceFullCalendar } from './screens/WorkspaceFullCalendar';
 import { WorkspaceInspection } from './screens/WorkspaceInspection';
 import { WorkspaceStandalonePlanner } from './screens/WorkspaceStandalonePlanner';
-import { TimelineFeedback } from './TimelineFeedback';
 import { WorkspaceActionForm } from './WorkspaceActionForm';
+import { WorkspaceError } from './WorkspaceError';
+
+type DiscardProps = {
+  /** Runs once the changes have been given up. */
+  onDiscard: () => void;
+  onStay: () => void;
+};
 
 /** The workspace of one garden: Actual state, Drafts, the notes and the full calendar. */
 export function GardenTimelinePage(props: WorkspaceProps) {
-  const screen = useWorkspaceController(props);
+  const { page, screens, header } = useWorkspaceController(props);
   const viewport = useVisualViewport();
-  const { phone, action, draft, notes, metadata, discard, standalonePlanner, feedbackMessage } = screen;
-  const form = action && <WorkspaceActionForm screen={screen} />;
-  const feedback = feedbackMessage ? (
-    <TimelineFeedback
-      message={feedbackMessage}
-      refreshing={screen.refreshing}
-      onRefresh={() => {
-        screen.setError('');
-        void screen.refresh({ inspectCurrentLayout: screen.viewingCurrentLayout });
-      }}
-    />
-  ) : null;
-  const planPrompt = screen.requestedPlan && (
-    <PlanDraftPrompt onCancel={() => screen.send({ type: 'requestedPlanCancelled' })} />
-  );
+  const { model, shown, data, commands } = page;
+  const { phone } = shown;
+  const { action, discard } = model;
+  const { draft, notes, garden } = data;
+  const form = action && <WorkspaceActionForm {...screens.actionForm} />;
 
   return (
-    <WorkspacePageContext value={{ ...screen.workspacePage, feedback, planPrompt }}>
+    <CalendarOpenerScope value={commands.openCalendar}>
       <div
         style={{ height: viewport.heightPx, ...(phone ? { position: 'relative', top: viewport.topPx } : {}) }}
         className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
       >
-        {!phone && feedback}
-        {(phone || screen.phoneVisited) && <WorkspacePhoneRecap screen={screen} />}
-        {(!phone || screen.phoneInspection) && <WorkspaceInspection screen={screen} form={form} />}
+        {!phone && <WorkspaceError notices={header.notices} />}
+        {(phone || data.phoneVisited) && <WorkspacePhoneRecap {...screens.phoneRecap} />}
+        {(!phone || model.phoneInspection) && (
+          <WorkspaceInspection {...screens.inspection} header={header} form={form} />
+        )}
         {notes && (
           <GardenNotes
-            key={metadata.id}
+            key={garden.id}
             garden={{
-              id: metadata.id,
-              name: metadata.name,
-              targets: screen.targets,
-              locationsUnavailable: phone && screen.locationsUnavailable,
-              onRetryLocations: screen.refreshPhone,
+              id: garden.id,
+              name: garden.name,
+              targets: data.targets,
+              locationsUnavailable: phone && data.locationsUnavailable,
+              onRetryLocations: commands.retryLocations,
             }}
             opening={notes}
             display={{ phone }}
-            onClose={() => screen.setNotes(undefined)}
+            onClose={commands.closeNotes}
             events={{
-              onChange: phone ? () => screen.setExternalNoteRevision((value) => value + 1) : undefined,
-              onChooseGardens: screen.chooseGardens,
+              onChange: phone ? commands.noteChanged : undefined,
+              onChooseGardens: commands.chooseGardens,
             }}
           />
         )}
-        <WorkspaceDrafts screen={screen} form={form} planPrompt={planPrompt} />
-        {(screen.fullOpen || screen.fullVisit) && <WorkspaceFullCalendar screen={screen} form={form} />}
-        {screen.draftVisible && !screen.correction && draft && screen.draftActionsOpen && (
-          <DraftActionsSheet screen={screen} draft={draft} />
+        <WorkspaceDrafts
+          {...screens.drafts}
+          header={header}
+          draftEditor={screens.draftEditor}
+          correctionEditor={screens.correctionEditor}
+          form={form}
+        />
+        {(data.fullOpen || data.fullVisit) && (
+          <WorkspaceFullCalendar {...screens.fullCalendar} fullSelection={screens.fullSelection} form={form} />
         )}
-        {standalonePlanner && action && draft ? (
-          <WorkspaceStandalonePlanner screen={screen} action={action} draft={draft} form={form} feedback={feedback} />
+        {shown.draftVisible && !data.correction && draft && model.draftActionsOpen && (
+          <DraftActionsSheet {...screens.draftActions} draft={draft} />
+        )}
+        {shown.standalonePlanner && action && draft ? (
+          <WorkspaceStandalonePlanner
+            {...screens.standalonePlanner}
+            action={action}
+            draft={draft}
+            form={form}
+            notices={header.notices}
+          />
         ) : (
-          action && !screen.inline && form
+          action && !shown.inline && form
         )}
-        {discard && (
-          <DiscardSheet
-            onDiscard={() => {
-              const next = discard.run;
-              screen.send({ type: 'discardAnswered' });
-              next();
-            }}
-            onStay={() => screen.send({ type: 'discardAnswered' })}
-          />
-        )}
+        {discard && <DiscardSheet onDiscard={commands.discard} onStay={commands.stay} />}
       </div>
-    </WorkspacePageContext>
+    </CalendarOpenerScope>
+  );
+}
+
+// Asks whether to give up the changes of a correction.
+function DiscardSheet({ onDiscard, onStay }: DiscardProps) {
+  const { t } = useI18n();
+  return (
+    <Sheet title={t('timeline.discardTitle')} onClose={onStay}>
+      <div className="space-y-3">
+        <p>{t('timeline.discardHelp')}</p>
+        <Button variant="danger" onClick={onDiscard}>
+          {t('timeline.discard')}
+        </Button>
+        <Button variant="secondary" onClick={onStay}>
+          {t('timeline.stay')}
+        </Button>
+      </div>
+    </Sheet>
   );
 }

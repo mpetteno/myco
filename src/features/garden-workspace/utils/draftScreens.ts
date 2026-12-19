@@ -1,0 +1,114 @@
+/*
+ * The values the drafts screens read, built from the parts of the workspace. See
+ * types/draftScreens.ts.
+ */
+
+import type { WorkspaceParts } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type {
+  CorrectionEditorScreen,
+  DraftActionsScreen,
+  DraftEditorScreen,
+  DraftsScreen,
+} from '@/features/garden-workspace/types/draftScreens';
+import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
+
+/** Drafts: the list, and which editor shows in its place. */
+export function draftsScreen(parts: WorkspaceParts, shown: ScreenShown): DraftsScreen {
+  return {
+    model: parts.model,
+    shown,
+    data: {
+      draft: parts.draft,
+      correction: parts.correction,
+      drafts: parts.drafts,
+      loaded: parts.loaded,
+      listError: parts.draftListError,
+      closableIds: parts.closableDraftIds,
+      pending: parts.busy || !!parts.action,
+      unopenedDraft: parts.unopenedDraft,
+    },
+    commands: {
+      retryList: () => void parts.refreshDraftList(),
+      setClosed: parts.changeDraftClosed,
+      choose: parts.chooseDraft,
+      newDraft: () => parts.beginCopy(),
+    },
+  };
+}
+
+/** The open draft's editor. */
+export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): DraftEditorScreen {
+  const { metadata, workLoaded } = parts;
+  return {
+    shown,
+    data: {
+      garden: metadata,
+      today: parts.today,
+      layouts: {
+        gardenId: metadata.id,
+        shown: shown.draftVisible && !parts.chooserOpen && !parts.correction,
+        markedAt: parts.recordsMarkedAt,
+      },
+      work: { items: workLoaded ? parts.entries : undefined, error: parts.workError },
+      seedbed: { items: parts.seedbedEvents, error: parts.seedbedError },
+      tasks: parts.tasks,
+      refreshing: parts.refreshing,
+      busy: parts.busy,
+      historyRevision: parts.historyRevision,
+      editorRevision: parts.editorRevision,
+      bedToOpen: parts.bedToOpen,
+      phoneBedOrigin: parts.phoneBedEdit?.id,
+    },
+    commands: {
+      settings: parts.settings,
+      bridge: parts.editor,
+      save: parts.draftSave,
+      onSaveError: parts.onSaveError,
+      returnToBedRecap: parts.returnToPhoneRecap,
+      planActivity: (key) => parts.beginDraft('plan', { activityFocus: key }),
+      refreshWork: () => void parts.refresh('keepDay'),
+      editorActions: {
+        onSaved: parts.draftSaved,
+        onReload: parts.reloadDraft,
+        onDiscardChanges: parts.props.shell.onDiscardChanges,
+        onEditorContextChange: parts.reportEditorContext,
+      },
+    },
+  };
+}
+
+/** The correction's editor. */
+export function correctionEditorScreen(parts: WorkspaceParts, shown: ScreenShown): CorrectionEditorScreen {
+  const cancel = () => parts.leave('correctionClosed');
+  return {
+    model: parts.model,
+    shown,
+    data: { garden: parts.metadata, busy: parts.busy },
+    commands: {
+      cancel,
+      review: parts.reviewCorrection,
+      bridge: parts.corrector,
+      validityChanged: parts.setCorrectionValid,
+      hasLocalChanges: parts.isCorrectionDirty,
+      editorActions: {
+        onSaved: parts.correctionSaved,
+        onReload: parts.reloadDraft,
+        onDiscardChanges: cancel,
+        onEditorContextChange: parts.reportEditorContext,
+      },
+    },
+  };
+}
+
+/** A phone's sheet of the open draft's actions. */
+export function draftActionsScreen(parts: WorkspaceParts): DraftActionsScreen {
+  return {
+    data: { busy: parts.busy, closableIds: parts.closableDraftIds },
+    commands: {
+      close: () => parts.send({ type: 'draftActionsClosed' }),
+      duplicate: () => parts.beginCopy(undefined, { duplicate: true }),
+      begin: (kind) => parts.beginDraft(kind),
+      setClosed: parts.changeDraftClosed,
+    },
+  };
+}

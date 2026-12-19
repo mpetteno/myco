@@ -6,6 +6,12 @@ import type { Bed, BedBounds } from '@/domain/layout/bed';
 /** Records loaded for the panel; `items` is undefined until they arrive. */
 export type LoadedRecords<T> = { items?: readonly T[]; error: boolean };
 
+/**
+ * Whose recorded layouts the panel reads, whether the screen it is drawn in shows (it reads
+ * nothing while hidden), and when the layouts were last marked out of date.
+ */
+export type LayoutsRead = { gardenId: string; shown: boolean; markedAt: number };
+
 /** Whether the work and the seedbed are being reloaded, and how to reload them. */
 export type HistoryRefresh = { refreshing: boolean; onRefresh: () => void };
 

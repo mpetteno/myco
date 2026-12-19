@@ -1,34 +1,23 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
-import { FieldScope } from '@/shared/ui/FieldScope';
+import { KeptScreen } from '@/shared/ui/KeptScreen';
 
-import { DraftPicker } from './DraftPicker';
-import type { PickerProps } from './DraftPicker';
-
-type Props = PickerProps & {
-  selectedId?: string;
+type Props = {
   active: boolean;
-  chooserOpen: boolean;
+  /** The picker shows in place of the editor. */
+  choosing: boolean;
+  /** A recorded layout is corrected: its editor shows in place of the draft's. */
+  correcting: boolean;
   header: ReactNode;
-  correction?: GardenCorrection;
   editor: ReactNode;
   correctionEditor?: ReactNode;
+  /** The draft picker. */
+  children: ReactNode;
 };
 
-export function GardenDraftPage({
-  active,
-  chooserOpen,
-  header,
-  correction,
-  editor,
-  correctionEditor,
-  selectedId,
-  ...picker
-}: Props) {
-  const choosing = !correction && (chooserOpen || !selectedId);
-  const hidden = choosing || !!correction;
+export function GardenDraftPage({ active, choosing, correcting, header, editor, correctionEditor, children }: Props) {
+  const hidden = choosing || correcting;
   const screen = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!active) return;
@@ -46,16 +35,14 @@ export function GardenDraftPage({
         <>
           {header}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <DraftPicker {...picker} />
+            {children}
           </div>
         </>
       )}
-      <FieldScope prefix={hidden ? 'hidden-named-draft-' : ''}>
-        <div hidden={hidden} inert={hidden} className="min-h-0 flex-1">
-          {editor}
-        </div>
-      </FieldScope>
-      {correction && <div className="min-h-0 flex-1">{correctionEditor}</div>}
+      <KeptScreen shown={!hidden} prefix="hidden-named-draft-" className="min-h-0 flex-1">
+        {editor}
+      </KeptScreen>
+      {correcting && <div className="min-h-0 flex-1">{correctionEditor}</div>}
     </section>
   );
 }

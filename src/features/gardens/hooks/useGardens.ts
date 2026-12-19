@@ -2,18 +2,25 @@
  * The gardens a person can open and the one open now. The open garden is the one the address
  * names (see docs/architecture.md, "Addresses"). The plain address opens the garden this tab
  * had open last, or else the most recently updated one, and becomes that garden's address. An
- * address naming a garden the person cannot open opens none, and says so. Once a garden is
- * open, Back and Forward do not change it: an older entry that names another garden takes the
- * open garden's address, since leaving a garden needs the checks its list runs first. A garden deleted
- * or left is remembered here so that a slower response cannot bring it back, and of two list
- * reads only the later one started is kept.
+ * address naming a garden the person cannot open opens none, and says so. Choosing or creating
+ * a garden while one is open adds an entry, so Back returns to it; with none open the new
+ * garden takes the entry's place. A Back or Forward to an entry of another garden, which the
+ * open garden's workspace lets through once its steps are done, opens that garden as a reload
+ * of its address does: no garden is open while it is read. A garden chosen or made while a
+ * load runs stays open, and the load's answer is dropped. A garden deleted or left is
+ * remembered here so that a slower response cannot bring it back, and of two list reads only
+ * the later one started is kept. A garden
+ * opened again, from the list, by Back or by Reload after a conflict, drops what the store kept
+ * of it, so its workspace reads it afresh.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
+import { gardenKey } from '@/features/gardens/api/queries';
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import type { DataError } from '@/shared/errors/dataError';
@@ -23,7 +30,7 @@ import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { firstPage } from '@/shared/navigation/address';
 import type { Place } from '@/shared/navigation/address';
-import { useAddress } from '@/shared/navigation/AddressProvider';
+import { useAddress, useAddressChange } from '@/shared/navigation/AddressProvider';
 
 // Which garden a load opens: the one the address names, none for an address the app does not
 // know, else the tab's last garden.
@@ -49,8 +56,6 @@ export type GardenList = {
 };
 
 export function useGardens(ownerId: string): GardenList {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
   const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
@@ -59,13 +64,17 @@ export function useGardens(ownerId: string): GardenList {
   const error = failure ? errorText(failure, t) : '';
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
+  const client = useQueryClient();
   const { place, navigate } = useAddress();
   const latestPlace = useLatest(place);
   const deleted = useRef(new Set<string>());
-  // The garden this hook opened last, known before React shows it.
-  const openId = useRef<string>(undefined);
+  // The garden whose address the hook answered last: the one it opened, or the one the address
+  // named and it could not open. Known before React shows it, as an address change re-renders at once.
+  const answered = useRef(addressedGarden(place));
   // Only the latest list read started may replace the list: an older one that answers later is dropped.
   const latestList = useRef(0);
+  // The gardens opened by a choice or a creation, counted: a load started before one keeps only its list.
+  const openings = useRef(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
   if (useChanged([ownerId, attempt])) {
     setLoading(true);
@@ -86,27 +95,39 @@ export function useGardens(ownerId: string): GardenList {
     if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
   }, []);
 
+  // Back or Forward reached an entry that names another garden: it opens as on a reload of its
+  // address, its data read afresh, on its calendar for a calendar's entry.
+  useAddressChange((reached) => {
+    const addressed = addressedGarden(reached);
+    if (addressed === undefined || addressed === answered.current) return;
+    answered.current = addressed;
+    client.removeQueries({ queryKey: gardenKey(addressed) });
+    setActive(null);
+    setAttempt((value) => value + 1);
+  });
+
   useEffect(() => {
     let alive = true;
     const read = ++latestList.current;
-    void (async () => {
-      try {
-        const wanted = wantedGarden(latestPlace.current);
-        const { list, garden } = await openFirstGarden(ownerId, deleted.current, wanted);
-        if (alive) {
-          if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
-          const opened = garden && !deleted.current.has(garden.id) ? garden : null;
-          openId.current = opened?.id;
-          setActive(opened);
-          // The plain address becomes the address of the garden it opened.
-          if (opened && latestPlace.current.screen === 'start') navigate(firstPage(opened.id), 'replace');
-        }
-      } catch (problem) {
-        if (alive) setFailure(toDataError(problem));
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
+    const opening = openings.current;
+    openFirstGarden(ownerId, deleted.current, wantedGarden(latestPlace.current)).then(
+      ({ list, garden }) => {
+        if (!alive) return;
+        if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
+        setLoading(false);
+        if (opening !== openings.current) return;
+        const opened = garden && !deleted.current.has(garden.id) ? garden : null;
+        answered.current = opened?.id ?? addressedGarden(latestPlace.current);
+        setActive(opened);
+        // The plain address becomes the address of the garden it opened.
+        if (opened && latestPlace.current.screen === 'start') navigate(firstPage(opened.id), 'replace');
+      },
+      (problem: unknown) => {
+        if (!alive) return;
+        setLoading(false);
+        if (opening === openings.current) setFailure(toDataError(problem));
+      },
+    );
     return () => {
       alive = false;
     };
@@ -116,24 +137,23 @@ export function useGardens(ownerId: string): GardenList {
     if (!loading && !failure) writeActiveGarden(ownerId, active?.id ?? null);
   }, [ownerId, active?.id, loading, failure]);
 
-  // Back or Forward reached an entry that names another garden than the open one: the open
-  // garden stays, and the entry takes its address, on the calendar if it was a calendar's.
-  useEffect(() => {
-    const id = openId.current;
-    const addressed = addressedGarden(place);
-    if (id === undefined || addressed === undefined || addressed === id) return;
-    navigate(place.screen === 'calendar' ? { screen: 'calendar', gardenId: id } : firstPage(id), 'replace');
-  }, [place, navigate]);
-
-  // Opens `garden` and puts its address where the current one is, unless the address already names it.
+  // Opens `garden` and goes to its address, unless the address already names it: a new entry
+  // when another garden was open, else in the place of the current one.
   function open(garden: SavedGarden) {
     remember(garden);
-    openId.current = garden.id;
+    openings.current += 1;
+    answered.current = garden.id;
     setActive(garden);
-    if (addressedGarden(place) !== garden.id) navigate(firstPage(garden.id), 'replace');
+    // A load still running, or one that failed, gives way to the garden opened.
+    setLoading(false);
+    setFailure(undefined);
+    if (addressedGarden(place) !== garden.id) navigate(firstPage(garden.id), active ? 'push' : 'replace');
   }
   async function choose(id: string) {
-    open(await loadGarden(id));
+    const garden = await loadGarden(id);
+    // A garden opened again reads its data afresh: what was kept of it goes first.
+    client.removeQueries({ queryKey: gardenKey(id) });
+    open(garden);
     setEditorVersion((value) => value + 1);
   }
   async function create(document: GardenDocument, id: string) {
@@ -143,7 +163,7 @@ export function useGardens(ownerId: string): GardenList {
     deleted.current.add(garden.id);
     setGardens((current) => current.filter((item) => item.id !== garden.id));
     if (active?.id !== garden.id) return;
-    openId.current = undefined;
+    answered.current = undefined;
     setActive(null);
     navigate({ screen: 'start' }, 'replace');
   }

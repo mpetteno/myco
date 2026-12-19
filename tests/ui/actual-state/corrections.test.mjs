@@ -13,6 +13,7 @@ import {
   editDraft,
   f,
   field,
+  garden,
   inspectAction,
   move,
   open,
@@ -143,6 +144,38 @@ test("the browser's Forward to the calendar asks before giving up a changed corr
   assert.equal(selectedPage(), 'inspect');
 });
 
+// Waits, a turn at a time, until `done` holds.
+async function until(done) {
+  for (let turn = 0; turn < 30 && !done(); turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 1)));
+}
+
+test("the browser's Back to another garden asks before giving up a changed correction, and Keep editing keeps it", async () => {
+  const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
+  await act(async () => row.click());
+  await inspectAction('Correct record');
+  await move(125);
+  const correcting = window.location.pathname;
+  // The move is held while the open garden's steps run: the question waits on the entry left.
+  const asked = () => window.location.pathname === correcting && !!button('Discard changes');
+  await travel(() => window.history.back());
+  await until(asked);
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
+  await click('Keep editing');
+  assert.ok(visible('[data-editor-mode="correction"]')[0]);
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+  assert.equal(window.location.pathname, correcting);
+  await travel(() => window.history.back());
+  await until(asked);
+  await travel(() => button('Discard changes').click());
+  await until(() => !!button('Choose garden. Current garden: Garden.'));
+  assert.equal(window.location.pathname, '/g/garden-a');
+  assert.equal(visible('[data-editor-mode="correction"]').length, 0);
+  assert.ok(button('Choose garden. Current garden: Garden.'));
+});
+
 test("the browser's Forward to the calendar ends an unchanged correction, as the menu's Calendar does", async () => {
   await open();
   await calendarAhead();
@@ -236,4 +269,27 @@ test('a correction refuses a day after today', async (t) => {
       .join(' '),
     /today or an earlier date/,
   );
+});
+
+// What Actual state offers, by the names a person reads.
+const offered = () => visible('button').map((item) => (item.getAttribute('aria-label') || item.textContent).trim());
+
+test("a correction of today's record keeps its note and composter actions while the work is read again", async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 10, 12, 0) });
+  await open({ historyEvents: [record('latest', '2026-12-10', garden)] });
+  assert.ok(offered().includes('Add note') && offered().includes('Add composter'), offered().join(', '));
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Save correction');
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  f().timelineLoad = () => gate;
+  await submit();
+  const during = offered();
+  await act(async () => release());
+  f().timelineLoad = undefined;
+  assert.ok(during.includes('Add note'), during.join(', '));
+  assert.ok(during.includes('Add composter'), during.join(', '));
 });

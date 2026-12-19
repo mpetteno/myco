@@ -383,17 +383,18 @@ export async function openPageAlone(options = {}) {
           { destination: 'gardens', onNavigate: () => {} },
           h(GardenTimelinePage, {
             garden: shown,
-            onSaved: (value) => {
-              f().metadata = value;
+            shell: {
+              onSaved: (value) => {
+                f().metadata = value;
+              },
+              onChooseGardens: () => {},
+              onDeleteGarden: async () => {},
+              onLeaveGarden: async () => {},
+              onOpenCalendar: () => assert.fail('This page has no full calendar'),
+              onReload: async () => {},
+              onDiscardChanges: () => {},
             },
-            onChooseGardens: () => {},
-            onDeleteGarden: async () => {},
-            onLeaveGarden: async () => {},
-            pickerOpen: false,
             fullCalendar: { active: false, onBack: () => {}, onShowGarden: () => {}, backLabel: 'Back' },
-            onOpenCalendar: () => assert.fail('This page has no full calendar'),
-            onReload: async () => {},
-            onDiscardChanges: () => {},
           }),
         ),
       ),

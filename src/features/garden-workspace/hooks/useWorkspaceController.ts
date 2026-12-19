@@ -1,14 +1,19 @@
 /*
  * Puts the hooks of the garden workspace together: its state, the steps its actions are
- * made of, the actions and what each screen shows. GardenTimelinePage.tsx draws the result,
- * and the headers read part of it through workspacePageContext.ts.
+ * made of, the actions and what each screen shows. It hands GardenTimelinePage.tsx what the
+ * page draws itself, the values of its screens and the page the headers read, all built in
+ * utils/workspaceScreens.ts.
  */
 
-import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
+import type { PageScreen, ScreenValues } from '@/features/garden-workspace/types/workspaceScreens';
+import type { WorkspaceProps, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
+import { headerPage, pageScreen, screenShown, screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useToday } from '@/shared/hooks/useToday';
 import type { EditorContext } from '@/shared/navigation/address';
 
 import { useActionSubmit } from './useActionSubmit';
@@ -23,6 +28,7 @@ import { useEditorReturn } from './useEditorReturn';
 import { useInspectionMoves } from './useInspectionMoves';
 import type { InspectionMoves } from './useInspectionMoves';
 import { useRecordSubmits } from './useRecordSubmits';
+import { useWorkspaceData } from './useWorkspaceData';
 import { useWorkspaceModel } from './useWorkspaceModel';
 import { useWorkspaceMoves } from './useWorkspaceMoves';
 import type { WorkspaceMoves } from './useWorkspaceMoves';
@@ -33,12 +39,12 @@ import { useWorkspaceSaves } from './useWorkspaceSaves';
 import type { WorkspaceSaves } from './useWorkspaceSaves';
 import { useWorkspaceScreens } from './useWorkspaceScreens';
 import type { WorkspaceScreens } from './useWorkspaceScreens';
-import { useActualState, useWorkspaceNotes, useWorkspaceWork } from './useWorkspaceState';
+import { useWorkspaceNotes } from './useWorkspaceState';
 import { useWorkspaceSteps } from './useWorkspaceSteps';
-import type { WorkspacePage } from './workspacePageContext';
 
-/** What the garden workspace shows and does. */
-export type WorkspaceScreen = Workspace &
+/** The parts of the garden workspace, put together. */
+export type WorkspaceParts = WorkspaceState &
+  WorkspaceSteps &
   InspectionMoves &
   WorkspaceRefresh &
   DraftChoice &
@@ -50,38 +56,46 @@ export type WorkspaceScreen = Workspace &
     settings: GardenSettingsOptions;
     /** How the draft and correction editors say whether they show the garden or a bed. */
     reportEditorContext: (context: EditorContext) => void;
-    /** The value the headers read, without the markup the page adds to it. */
-    workspacePage: Omit<WorkspacePage, 'feedback' | 'planPrompt'>;
   };
 
+/** What the garden workspace page draws. */
+export type WorkspaceView = {
+  /** What the page draws itself, around its screens. */
+  readonly page: PageScreen;
+  readonly screens: ScreenValues;
+  /** The page the headers read, which the page hands to the screens that draw one. */
+  readonly header: HeaderPage;
+};
+
 /** The workspace of one garden. */
-export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
+export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const phone = usePhoneLayout();
   const userId = useSignedInUser().id;
   const navigation = useWorkspaceModel(props.garden.id, phone);
-  const actual = useActualState(props.garden);
-  const work = useWorkspaceWork();
+  const today = useToday();
+  const data = useWorkspaceData(props.garden, today);
   const requests = useWorkspaceRequests(props.garden.id);
   const state: WorkspaceState = {
     props,
     userId,
     ...useWorkspaceNotes(),
     ...navigation,
-    ...actual,
-    ...work,
-    ...useDraftList(navigation.initialView?.draftId),
+    ...data,
+    today,
+    ...useDraftList(props.garden.id, navigation.initialView?.draftId),
     ...useDraftSelection(),
     ...useCorrection(),
     ...requests,
     ...useFullCalendar(props, {
       phone,
-      metadata: actual.metadata,
+      metadata: data.metadata,
       isAlive: requests.isAlive,
       send: navigation.send,
     }),
-    ...useWorkspaceHistory(actual.metadata.id, work.events, work.today),
+    ...useWorkspaceHistory(data.events),
   };
-  const ws: Workspace = { ...state, ...useWorkspaceSteps(state) };
+  // One value of the state and the steps: each hook below reads the parts its type names.
+  const ws = { ...state, ...useWorkspaceSteps(state) };
 
   const inspectionMoves = useInspectionMoves(ws);
   const refresh = useWorkspaceRefresh(ws, inspectionMoves);
@@ -93,61 +107,32 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });
   const saves = useWorkspaceSaves(ws, inspectionMoves, refresh);
   const screens = useWorkspaceScreens(ws);
-  const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.onEditorContextChange);
+  const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.shell.onEditorContextChange);
 
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,
     onSaved: (value) => {
-      ws.setMetadata(value);
-      props.onSaved(value);
+      ws.settingsSaved(value);
+      props.shell.onSaved(value);
     },
     onDelete: async (value) => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
-      await props.onDeleteGarden(value);
+      await props.shell.onDeleteGarden(value);
     },
     onLeave: async (value) => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
-      await props.onLeaveGarden(value);
+      await props.shell.onLeaveGarden(value);
     },
     onReload: async () => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
       await ws.flushDraft();
-      await props.onReload();
+      await props.shell.onReload();
     },
   };
 
-  const workspacePage: WorkspaceScreen['workspacePage'] = {
-    phone,
-    page: ws.page,
-    gardenView: ws.gardenView,
-    metadata: ws.metadata,
-    inspection: ws.inspection,
-    phoneInspection: ws.phoneInspection,
-    phoneBedEdit: ws.phoneBedEdit,
-    draft: ws.draft,
-    correction: ws.correction,
-    acting: !!ws.action,
-    chooserOpen: ws.chooserOpen,
-    busy: ws.busy,
-    reading: ws.reading,
-    workLoaded: ws.workLoaded,
-    workError: ws.workError,
-    request: ws.request,
-    chooseGardens: moves.chooseGardens,
-    openCalendarFromMenu: moves.openCalendarFromMenu,
-    changePage: moves.changePage,
-    changeGardenView: inspectionMoves.changeGardenView,
-    backFromPhoneDraft: moves.backFromPhoneDraft,
-    beginPlan: (bedId) => choice.beginDraft('plan', { bedId }),
-    openDraftPicker: (bedId) => ws.send({ type: 'pickerOpened', bedId }),
-    openDraftActions: () => ws.send({ type: 'draftActionsOpened' }),
-    closePhoneInspection: () => ws.request(() => ws.send({ type: 'phoneInspectionClosed' })),
-    openNotes: ws.openNotes,
-  };
-
-  return {
+  const parts: WorkspaceParts = {
     ...ws,
     ...inspectionMoves,
     ...refresh,
@@ -159,6 +144,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     ...screens,
     settings,
     reportEditorContext,
-    workspacePage,
   };
+  const shown = screenShown(parts);
+  return { page: pageScreen(parts, shown), screens: screenValues(parts, shown), header: headerPage(parts, shown) };
 }

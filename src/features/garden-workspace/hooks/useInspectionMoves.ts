@@ -8,14 +8,41 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceAction, WorkspaceEvent } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { viewForInspection } from '@/features/garden-workspace/utils/workspaceModel';
 import { readDate } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { parseDay } from '@/shared/units/days';
 
+import { useDayRead } from './useDayRead';
+import type { DayRead } from './useDayRead';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'action'
+  | 'activityReturn'
+  | 'actualGarden'
+  | 'actualRecord'
+  | 'clearError'
+  | 'events'
+  | 'fail'
+  | 'fullSelectionShows'
+  | 'gardenView'
+  | 'inspection'
+  | 'inspectionCalendar'
+  | 'isAlive'
+  | 'metadata'
+  | 'page'
+  | 'send'
+  | 'today'
+> &
+  Pick<WorkspaceSteps, 'request'>;
+
 export type InspectionMoves = {
+  /** The read of the day shown: whether it runs, and whether another started since a mark. */
+  dayRead: DayRead;
   /** Reads an inspection and shows it, as the event `shownAs` makes of it (only the inspection by default). */
   inspect: (
     operation: () => Promise<GardenInspection>,
@@ -40,22 +67,14 @@ export type InspectionMoves = {
 };
 
 /** Moves within Actual state. */
-export function useInspectionMoves(ws: Workspace): InspectionMoves {
+export function useInspectionMoves(ws: Parts): InspectionMoves {
   const { metadata, events, inspection, gardenView, activityReturn, action, request, send } = ws;
-  const { setReading, setError } = ws;
+  const { clearError } = ws;
+  const { run, replace, ...dayRead } = useDayRead(metadata.id, ws.isAlive);
 
-  async function inspect(operation: () => Promise<GardenInspection>, shownAs = inspected) {
-    const id = ws.nextInspectionRequest();
-    setReading(true);
-    setError('');
-    try {
-      const next = await operation();
-      if (ws.isAlive() && id === ws.inspectionRequest()) send(shownAs(next));
-    } catch (problem) {
-      if (ws.isAlive() && id === ws.inspectionRequest()) ws.fail(problem);
-    } finally {
-      if (ws.isAlive() && id === ws.inspectionRequest()) setReading(false);
-    }
+  function inspect(operation: () => Promise<GardenInspection>, shownAs = inspected) {
+    clearError();
+    return run(operation, (next) => send(shownAs(next)), ws.fail);
   }
 
   function showDate(date: string, values = events) {
@@ -99,10 +118,9 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
   function showResult(selection: GardenInspection, surface?: WorkspaceAction['surface']) {
     if (surface === 'phone') return;
     if (surface === 'full') {
-      ws.setFullSelection((current) => current && { ...current, value: selection });
+      ws.fullSelectionShows(selection);
     } else {
-      ws.nextInspectionRequest();
-      setReading(false);
+      replace();
       send({ type: 'resultShown', inspection: selection });
     }
   }
@@ -124,13 +142,12 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
   function openPhoneComposter(id: string) {
     const { actualRecord } = ws;
     if (!actualRecord?.document.composters?.some((bin) => bin.id === id)) return;
-    ws.nextInspectionRequest();
-    setReading(false);
-    setError('');
+    replace();
+    clearError();
     send({
       type: 'phoneComposterOpened',
       composterId: id,
-      inspection: { kind: 'recorded', date: ws.today, event: actualRecord },
+      inspection: { kind: 'recorded', date: ws.today, event: actualRecord, latestOfDay: true },
     });
   }
 
@@ -145,6 +162,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
   }
 
   return {
+    dayRead,
     inspect,
     showDate,
     openActivity,

@@ -1,8 +1,8 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { draftBedAreas } from '@/features/drafts/hooks/draftHistory';
-import type { DraftHistory, DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { BedHistoryScope, HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
+import { draftBedAreas, useDraftHistory } from '@/features/drafts/hooks/draftHistory';
+import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
+import type { BedHistoryScope, HistoryRefresh, LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import { BedAreaScopeField } from '@/features/layout-editor/bed/components/inspector/BedAreaScopeField';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
@@ -17,7 +17,8 @@ import { WorkHistory } from './WorkHistory';
 type Props = {
   scope: DraftHistoryScope;
   today: string;
-  layouts: DraftHistory;
+  /** The recorded layouts the panel reads while it is open. */
+  layouts: LayoutsRead;
   work: LoadedRecords<WorkEntry>;
   seedbed: LoadedRecords<SeedbedEvent>;
   refresh: HistoryRefresh;
@@ -31,7 +32,8 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
   const bed = bedScope?.bed;
   const parts = bedScope?.parts;
   const areaId = bedScope?.selected?.area.id;
-  const ground = layouts.ground;
+  const history = useDraftHistory(layouts, today);
+  const ground = history.ground;
   const title = bed?.name ?? t(scope.kind === 'seedbed' ? 'draftHistory.seedbed' : 'draftHistory.garden');
   const names = new Map(ground?.latest?.document.beds.map((item) => [item.id, item.name]));
   return (
@@ -58,8 +60,8 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
             <section className="space-y-3">
               <HistoryLoad
                 waiting={!ground}
-                retry={layouts.retry}
-                error={layouts.error ? t('draftHistory.loadLayoutError') : undefined}
+                retry={history.retry}
+                error={history.error ? t('draftHistory.loadLayoutError') : undefined}
               />
               {ground && <GroundHistory ground={ground} bedScope={bedScope} />}
             </section>

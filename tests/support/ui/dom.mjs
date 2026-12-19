@@ -225,8 +225,10 @@ afterEach(async () => {
   await unmount();
   window.localStorage.clear();
   window.sessionStorage.clear();
-  // The next test starts at the app's plain address. The entries behind stay: jsdom cannot drop them.
-  window.history.replaceState(null, '', '/');
+  // The next test starts at the app's plain address, on a new last entry: the entries an earlier
+  // test left ahead of it (after a Back) go, so an entry the next test adds is one more. The
+  // entries behind stay: jsdom cannot drop them.
+  window.history.pushState(null, '', '/');
   // A screen that reached Supabase without a stand-in would otherwise show a lost connection.
   const unstubbed = globalThis.__mycoUnstubbedCalls ?? [];
   globalThis.__mycoUnstubbedCalls = [];

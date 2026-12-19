@@ -35,6 +35,7 @@ export function AuthScreen() {
   const signingUp = mode === 'signup';
   // Signs in, or signs up and answers whether the address must be confirmed first.
   const access = useSave<AuthMode, boolean>({
+    name: 'sign in',
     save: async (asked) => {
       if (asked === 'signin') {
         await auth.signIn(email.trim(), password);

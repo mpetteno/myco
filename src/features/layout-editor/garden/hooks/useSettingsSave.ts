@@ -46,6 +46,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
   const [answering, setAnswering] = useState(false);
   const [failure, setFailure] = useState<DataError>();
   const saving = useSave<() => Promise<SavedGarden>, void>({
+    name: 'garden settings',
     save: async (action) => settings?.onSaved(await action()),
   });
   const mounted = useRef(true);

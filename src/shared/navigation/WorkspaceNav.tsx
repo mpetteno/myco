@@ -32,11 +32,10 @@ export function WorkspaceNav({
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const { navigation, help, currentPanel, goTo, openCalendar, openHelp } = useWorkspaceMenuActions(
+  const { navigation, help, currentPanel, calendarOffered, goTo, openCalendar, openHelp } = useWorkspaceMenuActions(
     { ...options, phoneMenu },
     menu,
   );
-  const { onOpenCalendar } = options;
   // Account is offered to whoever is signed in and past the forced password change. To anyone
   // else, outside the workspace, the menu is there only for Help on a phone.
   const session = useSession();
@@ -84,7 +83,7 @@ export function WorkspaceNav({
                   {destination === 'gardens' ? t('workspace.gardens') : t('catalogue.title')}
                 </Button>
               ))}
-            {(onOpenCalendar || navigation?.calendarAvailable) && (
+            {calendarOffered && (
               <Button
                 variant="secondary"
                 disabled={calendarDisabled}

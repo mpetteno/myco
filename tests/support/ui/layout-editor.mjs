@@ -176,7 +176,6 @@ export async function openBed(currentBed = bed, options = {}) {
       updatedAt: '2026-01-01',
       location,
     },
-    pickerOpen: false,
     actions: {
       onSaved: () => {},
       onReload: onReload ?? (async () => {}),

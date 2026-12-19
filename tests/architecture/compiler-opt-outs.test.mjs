@@ -38,15 +38,10 @@ const leftOut = [
   'src/features/drafts/hooks/useDraftPickerView.ts',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/hooks/useDraftChoice.ts',
-  'src/features/garden-workspace/hooks/useWorkspaceRefresh.ts',
-  'src/features/garden-workspace/hooks/useWorkspaceRequests.ts',
-  'src/features/garden-workspace/hooks/useWorkspaceSaves.ts',
-  'src/features/gardens/hooks/useGardens.ts',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts',
   'src/features/notes/components/GardenNotes.tsx',
   'src/features/notes/components/NoteForm.tsx',
   'src/features/notes/components/PhoneNotesPage.tsx',
-  'src/features/notes/hooks/useNoteForm.ts',
   'src/features/planning/components/ReviewSchedule.tsx',
   'src/features/planning/hooks/useDraftSave.ts',
   'src/features/planning/hooks/usePlanRows.ts',
@@ -56,8 +51,6 @@ const leftOut = [
   'src/features/planning/hooks/useScheduling.ts',
   'src/features/planning/hooks/useScopeEdits.ts',
   'src/features/planning/hooks/useUnplan.ts',
-  'src/features/seedbed/hooks/useAdjustmentSave.ts',
-  'src/shared/navigation/WorkspaceNavigation.tsx',
 ];
 
 /** The opt-out lines of the app, as the `files` they are in, and those with no reason above them, as `path:line`. */

@@ -21,7 +21,6 @@ export type GardenSession = HistoryEditorOptions & {
   settings?: GardenSettingsOptions;
   hasLocalChanges?: () => boolean;
   draftHistory?: {
-    loadLayouts: () => void;
     render: (scope: DraftHistoryScope, onClose: () => void, onSelectArea?: (id: string | null) => void) => ReactNode;
   };
   busy?: boolean;

@@ -1,28 +1,29 @@
 import type { ReactNode } from 'react';
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
+import type { WorkspaceNotices } from '@/features/garden-workspace/types/workspaceHeader';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
+import type { StandalonePlannerScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
-type Props = {
-  screen: WorkspaceScreen;
+type Props = StandalonePlannerScreen & {
   action: WorkspaceAction;
   draft: GardenDraft;
   form: ReactNode;
-  feedback: ReactNode;
+  /** A phone shows the workspace's error above the planner. */
+  notices: WorkspaceNotices;
 };
 
 /** The plan of the open draft, filling the workspace. */
-export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedback }: Props) {
+export function WorkspaceStandalonePlanner({ shown, data, commands, heading, action, draft, form, notices }: Props) {
   const { t } = useI18n();
-  const { phone, plannerHeading } = screen;
+  const { phone } = shown;
   return (
     <div
       data-workspace-screen="draft-planner"
@@ -31,24 +32,19 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
       <EditorScreen
         scroll
         toolbar={null}
-        feedback={phone ? feedback : undefined}
+        feedback={phone ? <WorkspaceError notices={notices} /> : undefined}
         header={
           <PageHeader
             back={
               <BackButton
                 label={t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft')}
-                onClick={() => screen.request(() => screen.send({ type: 'dialogClosed' }))}
+                onClick={commands.close}
               />
             }
-            actions={
-              <>
-                <ThemeToggle />
-                <WorkspaceNav onOpenCalendar={screen.openCalendarFromMenu} calendarDisabled={screen.busy} />
-              </>
-            }
+            actions={<HeaderMenu calendarDisabled={data.busy} />}
           >
             <PageTitle
-              ref={plannerHeading}
+              ref={heading}
               title={t('timeline.plan')}
               subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
                 .filter(Boolean)

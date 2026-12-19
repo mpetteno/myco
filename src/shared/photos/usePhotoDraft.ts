@@ -1,8 +1,8 @@
 /*
  * The photo of a form until the form is saved. On save the caller passes its upload to
  * `resolve`, which prepares the file once and keeps the id it gave it, so a save that is tried
- * again uploads to the same path. A photo the browser cannot prepare is the app's error, in
- * its own words.
+ * again uploads to the same path; a caller whose ids outlive the form names the id itself. A
+ * photo the browser cannot prepare is the app's error, in its own words.
  */
 
 import { useRef, useState } from 'react';
@@ -19,8 +19,8 @@ export type PhotoDraft = {
   setBlocked: Dispatch<SetStateAction<boolean>>;
   dirty: boolean;
   change: (next?: File | null) => void;
-  /** Prepares the chosen photo once and uploads it; resolves to what `upload` returns. */
-  resolve: (upload: (id: string, file: File) => Promise<string>) => Promise<string | null | undefined>;
+  /** Prepares the chosen photo once and uploads it as `id`, or the id it gave it; resolves to what `upload` returns. */
+  resolve: (upload: (id: string, file: File) => Promise<string>, id?: string) => Promise<string | null | undefined>;
 };
 
 export function usePhotoDraft(): PhotoDraft {
@@ -33,7 +33,7 @@ export function usePhotoDraft(): PhotoDraft {
     setValue(next);
   }
 
-  async function resolve(upload: (id: string, file: File) => Promise<string>) {
+  async function resolve(upload: (id: string, file: File) => Promise<string>, id?: string) {
     if (value == null) return value;
     if (!prepared.current) {
       try {
@@ -42,7 +42,7 @@ export function usePhotoDraft(): PhotoDraft {
         throw dataError('notes.imagePreparationFailed');
       }
     }
-    return upload(prepared.current.id, prepared.current.file);
+    return upload(id ?? prepared.current.id, prepared.current.file);
   }
 
   return { value, blocked, setBlocked, dirty: value !== undefined, change, resolve };

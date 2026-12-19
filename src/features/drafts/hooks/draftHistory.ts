@@ -5,7 +5,7 @@
  * work is matched by bed id. See docs/history.md, "Drafts: design and schedule".
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry } from '@/domain/activities/workModel';
@@ -18,8 +18,8 @@ import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import type { BedAreas } from '@/features/drafts/types/historyPanel';
-import { loadRecords } from '@/features/records/api/recordRepository';
+import type { BedAreas, LayoutsRead } from '@/features/drafts/types/historyPanel';
+import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 
 export type DraftHistoryScope =
   | { kind: 'garden' }
@@ -44,12 +44,10 @@ export type GroundSummary = {
   mulch: readonly (MulchArea & { bedId: string })[];
 };
 
-export function useDraftHistory(gardenId: string, revision: string, enabled: boolean, today: string): DraftHistory {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; snapshots?: readonly GardenEventSnapshot[] }>();
-  const key = JSON.stringify([gardenId, revision, attempt]);
-
-  const snapshots = result?.key === key ? result.snapshots : undefined;
+/** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
+export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
+  const records = useGardenRecords(shown ? gardenId : undefined, markedAt);
+  const snapshots = records.events;
   const ground = useMemo(() => {
     if (!snapshots) return undefined;
     try {
@@ -64,22 +62,7 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
       return undefined;
     }
   }, [snapshots, today]);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void loadRecords(gardenId).then(
-      (snapshots) => {
-        if (active) setResult({ key, snapshots });
-      },
-      () => {
-        if (active) setResult({ key });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [enabled, gardenId, key]);
-  return { ground, error: result?.key === key && !ground, retry: () => setAttempt((value) => value + 1) };
+  return { ground, error: records.error || (snapshots !== undefined && !ground), retry: records.retry };
 }
 
 export function describeGround(

@@ -9,16 +9,17 @@ import { useState } from 'react';
 
 import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { DraftPickerView } from '@/features/drafts/types/draftPicker';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function useDraftPickerView(
-  userId: string,
   drafts: readonly GardenDraftSummary[],
   closableIds: ReadonlySet<string>,
 ): DraftPickerView {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();
+  const userId = useSignedInUser().id;
   const [activeAuthor, setActiveAuthor] = useState(userId);
   const [closedAuthor, setClosedAuthor] = useState('all');
   const [choice, setChoice] = useState<string>();

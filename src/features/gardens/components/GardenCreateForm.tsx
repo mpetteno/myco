@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
-import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
+import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { errorText } from '@/shared/errors/dataError';
-import { useSave } from '@/shared/hooks/useSave';
+import type { Save } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -25,15 +25,13 @@ const blankFields = { name: '', width: '', length: '' };
 // What is wrong, by the field it is shown under; `form` is for what no single field explains.
 type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
 
-export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
+/** The form for a new garden. `create` is the creation's save, which the list that shows the form owns. */
+export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) {
   const { t } = useI18n();
   const [location, setLocation] = useState<GardenLocation>();
   const [{ name, width, length }, setFields] = useState(blankFields);
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
   const [discards, setDiscards] = useState(0);
-  const create = useSave<{ document: GardenDocument; id: string }, void>({
-    save: ({ document, id }) => onCreate(document, id),
-  });
   const pending = create.pending;
   const [problems, setProblems] = useState<Problems>({});
   // Leaving the form with something typed, or closing the sheet it is in, asks first.

@@ -27,7 +27,6 @@ export type GardenEditorInput = {
   readonly active: boolean;
   readonly renderHeader: EditorHeaderRenderer;
   readonly garden: SavedGarden;
-  readonly pickerOpen: boolean;
   readonly actions: GardenEditorActions;
 };
 

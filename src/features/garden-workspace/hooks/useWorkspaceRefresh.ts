@@ -1,158 +1,176 @@
 /*
- * Loads what the garden workspace shows: the drafts, the tasks and records, the seedbed
- * events and the garden as last recorded. A refresh started later wins, and the draft that
- * was open when the tab was left opens again once the first list read succeeds, unless another
- * draft was opened first.
+ * The reads the garden workspace asks for: when a garden opens, and on a refresh. Each reads the
+ * drafts, the work, the seedbed and the garden as last recorded again, and its mode says what
+ * becomes of the inspected day. Only the refresh started last says when reading ends, and the
+ * draft that was open when the tab was left opens again once the first list read succeeds,
+ * unless another draft was opened first. When a read the store made on its own brings newer
+ * work, the inspected day follows it quietly, and the work shows with it: nothing shows that the
+ * read runs, and a failure shows nothing. A click or a refresh meanwhile shows what it reads, and
+ * the work held follows once it ends; after a failure, the next read of the work tries again.
  */
 
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import { readDate, readTask } from '@/features/garden-workspace/utils/workspaceReads';
-import { loadGardensWork } from '@/features/records/api/activityRepository';
-import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
-import { loadRecord } from '@/features/records/api/recordRepository';
-import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
-import { errorText, toDataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { WorkEvent } from '@/domain/activities/workModel';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
+import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
+import { loadDraft } from '@/features/records/api/draftRepository';
 import { dayKey } from '@/shared/units/days';
 
 import type { InspectionMoves } from './useInspectionMoves';
 
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'answered'
+  | 'drafts'
+  | 'fail'
+  | 'inspection'
+  | 'inspectionRef'
+  | 'isAlive'
+  | 'metadata'
+  | 'pendingAt'
+  | 'pendingEvents'
+  | 'phone'
+  | 'props'
+  | 'readDrafts'
+  | 'reads'
+  | 'reportUnopenedDraft'
+  | 'restoreDone'
+  | 'restoreDraftId'
+  | 'selectedDraft'
+  | 'send'
+  | 'showStoredWork'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft'>;
+
+/**
+ * What a refresh does to the inspected day: `keepDay` leaves it as it is; `readDayAgain` reads
+ * it again, as its record, its task or its day; `todaysGarden` shows the garden as recorded today.
+ */
+export type RefreshMode = 'keepDay' | 'readDayAgain' | 'todaysGarden';
+
 export type WorkspaceRefresh = {
-  /** Loads the work again. Without `updateInspection` the inspection stays as it is. */
-  refresh: (options?: {
-    initial?: boolean;
-    updateInspection?: boolean;
-    inspectCurrentLayout?: boolean;
-  }) => Promise<void>;
+  /** Reads the work, the seedbed and the garden as last recorded again; `mode` says what becomes of the inspected day. */
+  refresh: (mode?: RefreshMode) => Promise<void>;
+  /** A refresh is reading the work. */
+  refreshing: boolean;
   refreshDraftList: () => Promise<void>;
-  /** Loads the work and the garden as recorded again, for the phone recap. */
+  /** Reads the work and the garden as recorded again, for the phone recap. */
   refreshPhone: () => void;
 };
 
-/** Loads the workspace's data, now and on request. */
-export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: InspectionMoves): WorkspaceRefresh {
-  // The React Compiler cannot compile this: it uses a function above its declaration.
-  'use no memo';
-  const { t } = useI18n();
-  const { props, metadata, events, workLoaded, workError, phone, actualAttempt, isAlive, fail } = ws;
+/** Reads the workspace's data when the garden opens, and on request. */
+export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: InspectionMoves): WorkspaceRefresh {
+  const { props, metadata, phone, pendingEvents, pendingAt, inspection, isAlive, fail } = ws;
+  const { reading } = dayRead;
+  const { answered, restoreDraftId } = ws;
+  // The first load starts with the workspace.
+  const [refreshing, setRefreshing] = useState(true);
   const refreshGeneration = useRef(0);
-  const draftListGeneration = useRef(0);
+  const followGeneration = useRef(0);
+  // The reads of the work a refresh is waiting for: each shows the work it brings itself.
+  const asked = useRef(0);
+
+  // The draft the tab remembered opens on the list's first answer, whoever read it: the first
+  // load, Try again, a refresh, or the store on a focus. A failed read is no answer, and a draft
+  // the person opens meanwhile wins; the list says why the remembered one did not open.
+  async function restoreDraft(summaries: readonly GardenDraftSummary[], draftId: string) {
+    const restored = ws.selectedDraft()
+      ? undefined
+      : await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
+    if (!isAlive()) return;
+    if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
+    else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
+    // Only the first answer restores: a later one must not open it over the person's choice.
+    ws.restoreDone();
+  }
+  // Runs once an answer comes: the draft to open stays the same until the restore ends it.
+  const restoreOnAnswer = useEffectEvent(() => {
+    if (ws.restoreDraftId !== undefined) void restoreDraft(ws.drafts, ws.restoreDraftId);
+  });
+  useEffect(() => {
+    if (answered && restoreDraftId !== undefined) restoreOnAnswer();
+  }, [answered, restoreDraftId]);
+
+  // The first load shows the day the workspace starts on; a refresh does what its mode says.
+  async function read(mode: RefreshMode | 'first') {
+    const id = ++refreshGeneration.current;
+    const day = dayRead.mark();
+    void ws.readDrafts(mode === 'first');
+    asked.current++;
+    const events = await ws.reads.readWork(mode === 'first');
+    asked.current--;
+    if (!isAlive() || id !== refreshGeneration.current) return;
+    setRefreshing(false);
+    if (!events) return;
+    ws.showStoredWork();
+    // Every read of the work reads the recorded garden again, so a failed read is retried by any of them.
+    void ws.reads.readLatestRecord(events, mode === 'first').then((problem) => {
+      if (problem && isAlive() && !phone) fail(problem);
+    });
+    if (mode === 'keepDay' || dayRead.movedSince(day)) return;
+    if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, dayKey(), events));
+    const selected = ws.inspectionRef.current;
+    const again = mode === 'first' ? undefined : readAgain(metadata.id, selected, events);
+    if (again) void inspect(again);
+    else showDate(selected.date, events);
+  }
+
+  function refresh(mode: RefreshMode = 'readDayAgain') {
+    setRefreshing(true);
+    return read(mode);
+  }
+
+  // The inspected day follows the newer work, unless another read of the day or of the work runs:
+  // the work stays held until it ends. The work shows with the day's answer, while nothing else
+  // was inspected; a failure, or another inspection meanwhile, leaves it held.
+  function followWork(stored: readonly WorkEvent[]) {
+    const id = ++followGeneration.current;
+    if (asked.current > 0 || refreshing || reading) return;
+    const selected = ws.inspectionRef.current;
+    const mark = dayRead.mark();
+    const day = readFollowing(metadata.id, selected, stored)();
+    void Promise.all([day, ws.reads.fetchLatestRecord(stored)]).then(
+      ([next]) => {
+        if (!isAlive() || id !== followGeneration.current) return;
+        if (dayRead.movedSince(mark) || selected !== ws.inspectionRef.current) return;
+        ws.send({ type: 'inspected', inspection: next });
+        ws.showStoredWork();
+      },
+      () => {},
+    );
+  }
+
+  const follow = useEffectEvent(() => {
+    if (ws.pendingEvents) followWork(ws.pendingEvents);
+  });
+  // Held work follows when the store reads it, and again once a refresh, a read of the day or
+  // another inspection has ended.
+  useEffect(() => {
+    if (pendingEvents) follow();
+  }, [pendingEvents, pendingAt, refreshing, reading, inspection]);
 
   // The first load of a garden runs with that render's workspace; only the garden starts it.
-  const loadGarden = useEffectEvent(() => void refresh({ initial: true }));
+  const firstLoad = useEffectEvent(() => void read('first'));
   useEffect(() => {
-    loadGarden();
+    firstLoad();
     // The counters are refs that live as long as the workspace: bumping them drops late answers.
-    const counters = [refreshGeneration, draftListGeneration];
+    const counters = [refreshGeneration, followGeneration];
     return () => {
       for (const counter of counters) counter.current++;
     };
   }, [props.garden.id]);
 
-  async function refreshDraftList() {
-    const id = ++draftListGeneration.current;
-    ws.setDraftListError('');
-    try {
-      const summaries = await listDrafts(metadata.id);
-      if (!isAlive() || id !== draftListGeneration.current) return;
-      // A draft opened meanwhile wins over the one the tab remembered.
-      const draftId = ws.selectedDraft() ? undefined : ws.restoreDraftId;
-      const restored = await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
-      if (!isAlive() || id !== draftListGeneration.current) return;
-      ws.setDrafts(summaries);
-      // A draft the person opened meanwhile stays. Else the asked one opens, or the list says why not.
-      if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
-      else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
-      ws.setRestoreDraftId(undefined);
-      ws.setLoaded(true);
-    } catch (problem) {
-      if (!isAlive() || id !== draftListGeneration.current) return;
-      const failure = toDataError(problem);
-      ws.setDraftListError(errorText(failure, t));
-      // Only the first read restores: a later one must not open it over the person's choice.
-      ws.setRestoreDraftId(undefined);
-    }
-  }
-
-  async function refresh({
-    initial = false,
-    updateInspection = true,
-    inspectCurrentLayout = false,
-  }: { initial?: boolean; updateInspection?: boolean; inspectCurrentLayout?: boolean } = {}) {
-    const id = ++refreshGeneration.current;
-    const inspectionRequest = ws.inspectionRequest();
-    ws.setRefreshing(true);
-    void refreshDraftList();
-    const [work, seedbed] = await Promise.allSettled([
-      loadGardensWork([metadata.id]),
-      loadRecordedSeedbed(metadata.id),
-    ]);
-    if (!isAlive() || id !== refreshGeneration.current) return;
-    ws.setRefreshing(false);
-    if (seedbed.status === 'fulfilled') ws.setSeedbedEvents(seedbed.value);
-    ws.setSeedbedError(seedbed.status === 'rejected');
-    ws.setWorkLoaded(true);
-    // The failure keeps its own message: a later action clears the shared error, not this one.
-    ws.setWorkFailure(work.status === 'rejected' ? errorText(work.reason, t) : '');
-    if (work.status === 'rejected') return;
-    ws.setTasks(work.value.tasks);
-    ws.setEvents(work.value.events);
-    // Every refresh reads the recorded garden again, so a failed read is retried by any of them.
-    ws.setActualAttempt((value) => value + 1);
-    if (!updateInspection || inspectionRequest !== ws.inspectionRequest()) return;
-    const selected = ws.inspectionRef.current;
-    if (inspectCurrentLayout) await inspect(() => readDate(metadata.id, dayKey(), work.value.events));
-    else if (initial || selected.kind === 'empty') showDate(selected.date, work.value.events);
-    else if (
-      selected.kind === 'recorded' &&
-      work.value.events.some((value) => value.id === selected.event.id && !value.deleted)
-    ) {
-      void inspect(async () => ({ ...selected, event: await loadRecord(metadata.id, selected.event.id) }));
-    } else if (selected.kind === 'planned' || selected.kind === 'seedbed') void inspect(() => readTask(selected.task));
-    else showDate(selected.date, work.value.events);
-  }
-
-  const currentEvent = latestRecorded(events);
-  // Read once when a load of the recorded garden starts; only the values listed below start one,
-  // and every successful refresh bumps the attempt.
-  const actualContext = useEffectEvent(() => ({
-    eventId: currentEvent?.id,
-    ws,
-    fail,
-  }));
-  useEffect(() => {
-    if (!workLoaded || workError) return;
-    let cancelled = false;
-    const { eventId, ws: workspace, fail: report } = actualContext();
-    const actual = eventId ? loadRecord(metadata.id, eventId) : Promise.resolve(undefined);
-    void actual
-      .then((event) => {
-        if (cancelled) return;
-        const document = event?.document ?? { dimensions: metadata.dimensions, beds: [] };
-        const recorded = { ...metadata, ...document, name: metadata.name };
-        workspace.setActualGarden(recorded);
-        workspace.setActualRecord(event);
-        workspace.setActualReadError(false);
-      })
-      .catch((problem) => {
-        if (cancelled) return;
-        workspace.setActualReadError(true);
-        if (!phone) report(problem);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [currentEvent?.id, currentEvent?.eventVersion, metadata, workLoaded, workError, actualAttempt, phone]);
-
-  function refreshPhone() {
-    void refresh();
-  }
-
-  return { refresh, refreshDraftList, refreshPhone };
+  return {
+    refresh,
+    refreshing,
+    refreshDraftList: async () => {
+      await ws.readDrafts(false);
+    },
+    refreshPhone: () => void refresh(),
+  };
 }
 
 // The draft the address named, or the tab remembered, when it is still open and in this

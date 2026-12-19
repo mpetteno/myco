@@ -17,17 +17,15 @@ export type GardenEditorProps = {
   session: GardenSession;
   active?: boolean;
   garden: SavedGarden;
-  pickerOpen: boolean;
   actions: GardenEditorActions;
 };
 
-export function GardenEditor({ session, active = true, garden, pickerOpen, actions }: GardenEditorProps) {
+export function GardenEditor({ session, active = true, garden, actions }: GardenEditorProps) {
   const editor = useGardenEditor({
     session,
     renderHeader: session.renderHeader,
     active,
     garden,
-    pickerOpen,
     actions,
   });
   const { layout, persistence, view, handlers, flags, shownSelection } = editor;

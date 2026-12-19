@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { inspectionKey } from '@/features/actual-state/utils/gardenInspection';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
-import { dayKey } from '@/shared/units/days';
+import { useToday } from '@/shared/hooks/useToday';
 
 import { ReadOnlyBed } from './ReadOnlyBed';
 
@@ -19,13 +20,14 @@ export function InspectedBed({ view, bed, document, sidebarActions }: Props) {
   const { scene, props } = view;
   const { inspection, screen, calendar, records } = props;
   const { bedTools, openNotes } = scene;
+  const today = useToday();
   return (
     <ReadOnlyBed
-      key={inspection.kind === 'recorded' && inspection.date === dayKey() ? bed.id : scene.bedKey}
+      key={inspection.kind === 'recorded' && inspection.date === today ? bed.id : scene.bedKey}
       bed={bed}
       transplant={scene.transplant}
       areaId={scene.areaId}
-      layoutKey={scene.key}
+      layoutKey={inspectionKey(inspection)}
       onPlantOutcome={scene.recordOutcome}
       outcomeDisabled={screen.busy}
       onReloadPlants={records.onReloadPlants}

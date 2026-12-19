@@ -11,8 +11,7 @@ import { detailSubject } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
@@ -50,17 +49,7 @@ export function PhoneDetailScreen({ nav, place, status, work, actions, savedNoti
             disabled={recordPending}
           />
         }
-        actions={
-          <>
-            <ThemeToggle />
-            <WorkspaceNav
-              phoneMenu
-              onChooseGardens={actions.onChooseGarden}
-              onOpenCalendar={actions.onCalendar}
-              disabled={recordPending}
-            />
-          </>
-        }
+        actions={<HeaderMenu phoneMenu onChooseGardens={actions.onChooseGarden} disabled={recordPending} />}
       >
         <PageTitle ref={nav.refs.detailHeading} title={bed?.name ?? entry?.title ?? t('phone.activities')} />
       </PageHeader>

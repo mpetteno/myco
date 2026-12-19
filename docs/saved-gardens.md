@@ -13,7 +13,12 @@ remembered or it is no longer accessible, the most recently updated accessible
 garden. An address naming a garden that was deleted or is not shared with the
 person says so and offers their gardens. The address also names the page and
 the open draft (`/g/<garden>/drafts/<draft>`); a draft that is closed or gone
-opens the list of drafts with a line saying which.
+opens the list of drafts with a line saying which. Opening another garden from
+the picker adds a history entry: the browser's Back returns to the garden
+before, once the open garden's draft is saved and its forms and any correction
+in progress are asked about, and Forward goes on again. From the catalogue,
+which cannot show those questions, such a Back shows the open garden again
+first.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
 location. It stores no layout. The create form makes the garden's id and sends
@@ -97,6 +102,8 @@ the note and optionally take or choose a photo. Use **Edit note** or
 was removed.
 
 The browser stages uploads with `stage_note_photo` before attaching them to a
-saved note. Access ends when the note no longer refers to the image. Unattached and retired uploads are
+saved note. A note sent again after a lost answer, with the same words and
+photo, even from a new form, is the same request: the database answers it
+with what it wrote, and the photo keeps its path. Access ends when the note no longer refers to the image. Unattached and retired uploads are
 collected asynchronously. The same [cleanup job](deployment.md#photo-cleanup)
 also handles photos in the separate catalogue bucket.

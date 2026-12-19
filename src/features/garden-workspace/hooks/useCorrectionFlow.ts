@@ -5,14 +5,31 @@
  * the garden's calendar gives the correction up as the menu's Calendar does.
  */
 
-import { withListedCreator } from '@/domain/activities/gardenTimeline';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import { DataError } from '@/shared/errors/dataError';
+import { DataError, dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut, useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'correctionOpened'
+  | 'correctionRef'
+  | 'correctionUnsaved'
+  | 'corrector'
+  | 'draftListed'
+  | 'editor'
+  | 'fail'
+  | 'metadata'
+  | 'openDraftGone'
+  | 'run'
+  | 'selectedDraft'
+  | 'send'
+> &
+  Pick<WorkspaceSteps, 'adoptDraft' | 'browserLeave' | 'guarded' | 'leave' | 'request'>;
 
 export type CorrectionFlow = {
   /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
@@ -23,10 +40,10 @@ export type CorrectionFlow = {
 };
 
 /** Corrects recorded layouts. */
-export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
+export function useCorrectionFlow(ws: Parts): CorrectionFlow {
   const { t } = useI18n();
   const { metadata, correctionRef, corrector, editor, request, run, guarded, correctionUnsaved } = ws;
-  const { setCorrection, restartCorrection, send } = ws;
+  const { correctionOpened, send } = ws;
 
   useWorkspaceBeforeSignOut(async () => {
     if (correctionRef.current) {
@@ -40,14 +57,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
   // The browser's move to this garden's calendar waits while a changed correction is asked about.
   useWorkspaceLeaveCheck((to, go) => {
     if (to.screen !== 'calendar' || to.gardenId !== metadata.id || !correctionRef.current) return true;
-    let checking = true;
-    let passed = false;
-    ws.leave('browserCalendar', () => {
-      if (checking) passed = true;
-      else go();
-    });
-    checking = false;
-    return passed;
+    return ws.browserLeave('browserCalendar', go);
   });
 
   // Runs `next` once a correction with changes has been given up, or at once when there is none.
@@ -63,8 +73,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
     guarded(async () => {
       const { event } = selection;
       onStart?.();
-      restartCorrection();
-      setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
+      correctionOpened(event);
       send({ type: 'correctionStarted', inspection: selection });
     });
   }
@@ -92,8 +101,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
         const old = correctionRef.current!;
         void run(async () => {
           const event = await loadRecord(metadata.id, old.event.id);
-          restartCorrection();
-          setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
+          correctionOpened(event);
         });
       });
     } else if (ws.selectedDraft())
@@ -103,14 +111,10 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
           ws.adoptDraft(value);
           return;
         }
-        ws.setSelectedDraft(undefined);
-        ws.setDraft(undefined);
-        ws.setBedToOpen(undefined);
+        ws.openDraftGone();
         send({ type: 'draftClosedElsewhere' });
-        ws.setDrafts((previous) =>
-          previous.map((item) => (item.id === value.id ? withListedCreator(value, item) : item)),
-        );
-        ws.setError(t('workspace.draftReopenRequired'));
+        ws.draftListed(value);
+        ws.fail(dataError('workspace.draftReopenRequired'));
       });
   }
 

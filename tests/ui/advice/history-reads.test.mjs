@@ -1,13 +1,27 @@
 /*
  * When the advice reads the garden's history again. The history is one shared query: a window
- * focus reads it only once it is a minute old, and a screen hidden behind the catalogue reads
- * nothing until it is shown again.
+ * focus reads it only once it is a minute old, a screen hidden behind the catalogue reads
+ * nothing until it is shown again, and a corrected record reads it again once.
  */
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { act, adviceReferences, click, clickBack, editDraft, f, garden, open } from '../../support/ui/workspace.mjs';
+import {
+  act,
+  adviceReferences,
+  change,
+  click,
+  clickBack,
+  editDraft,
+  f,
+  field,
+  garden,
+  inspectAction,
+  open,
+  submit,
+  switchPage,
+} from '../../support/ui/workspace.mjs';
 
 const MINUTE_MS = 60_000;
 
@@ -57,4 +71,15 @@ test('with the catalogue open over the garden a focus reads nothing, and Back re
   assert.equal(f().suggestionReads, reads + 1, 'shown again, it catches up');
   await focusWindow();
   assert.equal(f().suggestionReads, reads + 1, 'and is fresh again');
+});
+
+test('a record corrected from the inspected garden reads the history of the bed again once', async (t) => {
+  const reads = await openBedWithAdvice(t);
+  await switchPage('inspect');
+  await inspectAction('Correct record');
+  await click('Save correction');
+  await change(field('Title'), 'Corrected layout');
+  await submit();
+  await editDraft();
+  assert.equal(f().suggestionReads, reads + 1);
 });

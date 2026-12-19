@@ -136,7 +136,6 @@ const rawSetterFiles = {
   'src/features/calendar/hooks/useWorkLoad.ts': 1,
   'src/features/catalogue/plants/hooks/useCropLoad.ts': 1,
   'src/features/catalogue/plants/utils/draftEdits.ts': 1,
-  'src/features/garden-workspace/types/workspaceTypes.ts': 26,
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
   'src/features/layout-editor/bed/hooks/useBedLeave.ts': 2,
@@ -151,7 +150,6 @@ const rawSetterFiles = {
 };
 
 const hooksWithSetters = [
-  'src/app/shell/useWorkspaceDestination.ts useWorkspaceDestination: setPicking',
   'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
   'src/features/actual-state/hooks/useBedCamera.ts useBedCamera: setPanning',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',
@@ -166,16 +164,8 @@ const hooksWithSetters = [
   'src/features/catalogue/reference/hooks/useCalendarFilters.ts useCalendarFilters: setMonth, setAnnual, setSearch, setActivity, setGardenOnly',
   'src/features/catalogue/reference/hooks/useReferenceListState.ts useReferenceListState: setSearch, setMessage',
   'src/features/drafts/hooks/useDraftPickerView.ts useDraftPickerView: setChoice',
-  'src/features/garden-workspace/hooks/useDraftState.ts useDraftList: setDrafts, setLoaded, setDraftListError, setRestoreDraftId',
-  'src/features/garden-workspace/hooks/useDraftState.ts useDraftSelection: setDraft, setBedToOpen, setEditorRevision',
-  'src/features/garden-workspace/hooks/useDraftState.ts useCorrection: setCorrection',
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
   'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',
-  'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useWorkspaceRequests: setReading, setRefreshing, setError',
-  'src/features/garden-workspace/hooks/useWorkspaceRequests.ts useFullCalendar: setFullRevision, setFullSelection',
-  'src/features/garden-workspace/hooks/useWorkspaceState.ts useWorkspaceNotes: setNotes, setExternalNoteRevision',
-  'src/features/garden-workspace/hooks/useWorkspaceState.ts useActualState: setMetadata, setActualGarden, setActualRecord, setActualReadError, setActualAttempt',
-  'src/features/garden-workspace/hooks/useWorkspaceState.ts useWorkspaceWork: setTasks, setEvents, setSeedbedEvents, setSeedbedError, setWorkLoaded, setWorkFailure',
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts useAreaCanvasScene: setTransient',
   'src/features/layout-editor/bed/hooks/useAreaSelection.ts useAreaSelection: setSelectedId, setResizingId',
   'src/features/layout-editor/bed/hooks/useBedEditor.ts useBedEditor: setError',

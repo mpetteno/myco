@@ -143,8 +143,9 @@ const handlers = { onSaveComposters: () => {}, onPlantOutcome: () => {}, onNotes
 const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, event: { id, eventVersion: 1 } });
 
 const scope = (values = {}) => ({
+  today,
   loading: false,
-  currentLayoutId: 'record-1',
+  currentLayout: { id: 'record-1' },
   inBed: false,
   showingSeedbed: false,
   calendarOpen: false,
@@ -187,7 +188,7 @@ test('a record of today that is not the current layout takes no changes', () => 
 });
 
 test('a garden with no record yet shows the current scene today, without fills or plant outcomes', () => {
-  const offered = access({ kind: 'empty', date: today }, { currentLayoutId: undefined });
+  const offered = access({ kind: 'empty', date: today }, { currentLayout: undefined });
   assert.equal(offered.currentScene, true);
   assert.equal(offered.canRecordFill, false);
   assert.equal(offered.recordOutcome, undefined);
@@ -240,7 +241,12 @@ const outcomeRecord = (date, bedId = 'bed-a') => ({
 });
 
 const focus = (inspection, values = {}) =>
-  rules.inspectionFocus(inspection, { bedFocus: { id: 'bed-a', name: 'Bed A' }, calendarOpen: false, ...values });
+  rules.inspectionFocus(inspection, {
+    bedFocus: { id: 'bed-a', name: 'Bed A' },
+    calendarOpen: false,
+    today,
+    ...values,
+  });
 
 test('a planned activity opens its area, keyed by its version, the area and the bed', () => {
   const inFocus = focus({ kind: 'planned', date: today, task: task() });

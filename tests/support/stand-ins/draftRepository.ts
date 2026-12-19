@@ -22,7 +22,9 @@ import { isDraftVersionRecorded } from './recordingRepository';
 const timelineFailure = wordedBy(timelineTexts);
 
 export const listDrafts: typeof Real.listDrafts = async () => {
-  await passGate(fixture().draftListLoad, timelineFailure);
+  const data = fixture();
+  data.draftListReads = (data.draftListReads ?? 0) + 1;
+  await passGate(data.draftListLoad, timelineFailure);
   const drafts = clone(fixture().drafts ?? []);
   if (!fixture().draftLabelsMissing) return drafts;
   return drafts.map((draft) => ({ ...alone(draft), creatorLabelMissing: true }));

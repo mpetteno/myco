@@ -33,7 +33,7 @@ import { useGardenView } from './useGardenView';
 import { useSettingsSave } from './useSettingsSave';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
-  const { session, active, garden, pickerOpen, actions } = input;
+  const { session, active, garden, actions } = input;
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
@@ -102,7 +102,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
 
   if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
   const shortcutsEnabled =
-    active && !help?.open && !editingBed && canEdit && (view.panel === null || flags.summaryOpen) && !pickerOpen;
+    active && !help?.open && !editingBed && canEdit && (view.panel === null || flags.summaryOpen);
   const clipboard = useBedClipboard({
     selectedBed: editingBed ?? layout.beds.find((bed) => bed.id === view.selectedBedId),
     onPaste: layout.pasteBed,
@@ -127,10 +127,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   useEffect(() => {
     onSaveError?.(persistence.status.state === 'error' ? errorText(persistence.status.error, t) : null);
   }, [persistence.status, onSaveError, t]);
-  const loadHistoryLayouts = session.draftHistory?.loadLayouts;
-  useEffect(() => {
-    if (view.historyOpen) loadHistoryLayouts?.();
-  }, [view.historyOpen, loadHistoryLayouts]);
   useImperativeHandle(session.bridge, () => ({
     beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
     getCurrent: persistence.getCurrent,

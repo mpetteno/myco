@@ -5,9 +5,8 @@
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { dayKey } from '@/shared/units/days';
 
-import { inspectionKey } from './gardenInspection';
+import { sceneKey } from './gardenInspection';
 import type { BedFocus, GardenInspection } from './gardenInspection';
 
 /** The parts of an inspected day the page reads. */
@@ -32,9 +31,10 @@ export function inspectionFocus(
     bedFocus,
     calendarOpen,
     seedbedEvents,
-  }: { bedFocus?: BedFocus; calendarOpen: boolean; seedbedEvents?: readonly SeedbedEvent[] },
+    today,
+  }: { bedFocus?: BedFocus; calendarOpen: boolean; seedbedEvents?: readonly SeedbedEvent[]; today: string },
 ): InspectionFocus {
-  const key = inspectionKey(inspection);
+  const key = sceneKey(inspection);
   const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
   const outcome =
     inspection.kind === 'recorded' && inspection.event.bedId === bedFocus?.id
@@ -44,7 +44,7 @@ export function inspectionFocus(
   return {
     key,
     task,
-    reviewingOutcome: !!outcome && (calendarOpen || inspection.date !== dayKey()),
+    reviewingOutcome: !!outcome && (calendarOpen || inspection.date !== today),
     areaId,
     bedKey: `${key}:${areaId ?? ''}:${bedFocus?.id ?? ''}`,
     sowingPlan:

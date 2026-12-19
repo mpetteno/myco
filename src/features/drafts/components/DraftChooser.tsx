@@ -1,14 +1,16 @@
 import { formatDraftDate } from '@/domain/activities/gardenTimeline';
 import type { DraftPickerActions, DraftPickerView } from '@/features/drafts/types/draftPicker';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { SelectField } from '@/shared/ui/SelectField';
 
-type Props = { view: DraftPickerView; userId: string; busy: boolean; actions: DraftPickerActions };
+type Props = { view: DraftPickerView; busy: boolean; actions: DraftPickerActions };
 
-export function DraftChooser({ view, userId, busy, actions }: Props) {
+export function DraftChooser({ view, busy, actions }: Props) {
   const { t, locale } = useI18n();
+  const userId = useSignedInUser().id;
   const { closed, author, options, chosen, authorLabel } = view;
   const { onChoose, onSetClosed } = actions;
   return (

@@ -160,10 +160,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the value up in a table. [lint: `no-nested-ternary`]
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
-  (`refresh({ inspectCurrentLayout: true })`), or there are two functions with
-  two names. A flag passed alone (`setOpen(true)`) and the value of a setter
-  that names its target (`onSetClosed(draft, true)`) are already named by the
-  function. [`named-flags.test.mjs`]
+  (`saveComposters(bins, change, { inBanner: true })`), or there are two
+  functions with two names. A flag passed alone (`setOpen(true)`) and the
+  value of a setter that names its target (`onSetClosed(draft, true)`) are
+  already named by the function. [`named-flags.test.mjs`]
 - Write the return type of every exported function and hook, so what a caller
   gets is read from the first line and a change to it shows in review. Give a
   return type that does not fit on that line a name beside the function
@@ -402,6 +402,11 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   shorter. Two files keep a button of their own for
   good, each named in the check with its reason: the menu button
   (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
+- A page header that ends with the theme chip and the menu draws
+  `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
+  sign-in shell, whose menu is optional; a phone's full sheet, whose menu
+  comes from its scope; and the wide workspace header, which moves the chip
+  into the menu on a narrow window.
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).
@@ -448,13 +453,23 @@ lists what breaks them.
    date; it does not patch copies by hand. `useSave`
    (`shared/hooks/useSave.ts`) is that mutation. It answers a press made
    while a save runs with "busy", which is not a success; it keeps the
-   request ids a call asks for until the call succeeds, by a key that is the
-   arguments unless the caller names one; it holds the failure as a
-   `DataError`, which the screen words while rendering; and it answers only
-   once the reads it marked were read again, so the next save starts from
-   the new version. A form that keeps its own id, as Create garden does,
-   asks for none. The open garden document is the
-   exception: it saves through `features/gardens/utils/GardenSaveQueue.ts`.
+   request ids a call asks for until the call succeeds, under the save's
+   name and a key that is the arguments unless the caller names one, with
+   the person's store rather than the screen, so a form closed after a lost
+   answer and filled in again sends the same request, and signing out drops
+   them; a refusal, which wrote nothing, drops them too (`mayHaveWritten`
+   in `shared/errors/dataError.ts`); it holds the failure as a `DataError`, which the screen words while
+   rendering; and it answers only once the reads it marked were read again,
+   so the next save starts from the new version. A key names what the save
+   sends, not the screen's copy of it: the target's id and version and the
+   details, and the document where one is sent, because the database
+   refuses an id sent again with other content. A form that keeps its own
+   id, as Create garden does, asks for none. The garden workspace sends its
+   changes (the dialogs, a plant outcome, the composters, a seedbed loss)
+   one at a time through one `useSave`, so a press during any of them is
+   answered "Another change is still being saved". The open garden document
+   is the exception: it saves through
+   `features/gardens/utils/GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open
    document, is the editor's own state: copied once from loaded data, reset
    with `key` when another thing opens, and saved through one path. Its copy

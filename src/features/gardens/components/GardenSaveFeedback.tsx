@@ -19,6 +19,7 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
   const [error, setError] = useState('');
   // Reloads the saved garden, or sends the changes again. The answer is what a retry could not save.
   const action = useSave<boolean, string>({
+    name: 'garden save retry',
     save: async (reload) => {
       if (!reload) return (await onRetry()) ?? '';
       await onReload();

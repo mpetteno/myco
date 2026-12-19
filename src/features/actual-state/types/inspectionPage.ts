@@ -5,6 +5,7 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 
+import type { RecordVersion } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { OpenItemNotes } from '@/domain/notes/noteModel';
@@ -62,7 +63,7 @@ export type InspectionSeedbed = {
 /** Plant records: outcomes, statistics and the record the garden is in today. */
 export type InspectionRecords = {
   /** The record of the garden as it is now; only it takes new outcomes and composter fills. */
-  readonly currentLayoutId?: string;
+  readonly currentLayout?: RecordVersion;
   readonly onPlantOutcome?: SavePlantOutcome;
   readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
   readonly onReloadPlants?: () => void;

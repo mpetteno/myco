@@ -93,3 +93,29 @@ test('a loss form left open through midnight accepts the new day', async (t) => 
   await change(field('Date'), '2026-03-11');
   assert.equal(field('Date').validity.rangeOverflow, false);
 });
+
+test('a seedbed loss whose answer was lost, its form closed and filled in again, is one loss', async () => {
+  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await switchPage('inspect');
+  await switchView('seedbed');
+  const fillIn = async () => {
+    await click('Record loss or discard');
+    await change(field('Date'), '2026-03-14');
+    await change(field('Activity'), 'seedbed_loss');
+    await change(field('Crop'), plant.id);
+    await change(field('Lost'), '2');
+  };
+  await fillIn();
+  f().losing('saveSeedbedAdjustment');
+  await submit();
+  assert.match(currentForm().textContent, /Could not connect\. Check your connection and try again\./);
+  assert.equal(f().seedbedEvents.length, 2, 'the loss was written');
+  await click('Close');
+  await click('Discard and leave');
+  assert.equal(currentForm(), undefined);
+  await fillIn();
+  await submit();
+  assert.equal(currentForm(), undefined, 'saved and closed');
+  assert.equal(f().seedbedEvents.length, 2);
+  assert.equal(f().tasks.length, 1);
+});

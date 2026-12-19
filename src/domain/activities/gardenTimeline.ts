@@ -6,7 +6,6 @@
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { compareEvents } from '@/domain/records/gardenHistory';
-import { dayKey } from '@/shared/units/days';
 
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
@@ -51,6 +50,9 @@ export type PlannedTask = GardenTask & {
   readonly sowingBatchId?: string;
 };
 
+/** A record as the workspace tells it apart: its id and its version (a record with none is at its first). */
+export type RecordVersion = { readonly id: string; readonly eventVersion?: number };
+
 /**
  * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
  * creator fields only with the list, so a draft replacing its list entry keeps them from it.
@@ -82,9 +84,13 @@ export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
   JSON.stringify(documentOf({ ...a, composters: a.composters ?? [] })) ===
   JSON.stringify(documentOf({ ...b, composters: b.composters ?? [] }));
 
+/** Whether `a` and `b` are the same record at the same version. */
+export const sameRecord = (a: RecordVersion | null | undefined, b: RecordVersion | null | undefined): boolean =>
+  !!a && !!b && a.id === b.id && (a.eventVersion ?? 1) === (b.eventVersion ?? 1);
+
 export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
   events: readonly T[],
-  date = dayKey(),
+  date: string,
 ): T | null =>
   [...events]
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)

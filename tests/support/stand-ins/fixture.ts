@@ -3,7 +3,10 @@
  * `globalThis.__fixture` before it renders. Each key is listed here with what reads it, so a
  * test fills a known shape and a stand-in reads nothing undeclared. A key left out means
  * "none" (no gardens, no drafts, no failure). A gate is awaited before a stand-in answers, so a
- * test can hold a request open or make it fail.
+ * test can hold a request open or make it fail. A save the test makes lose its answer is
+ * written, then fails as with no connection; sent again with the same request id, it is
+ * answered with what was written, as the database replays a request it knows: the last request
+ * that wrote the row, with the same content (`replayed`).
  */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -26,6 +29,15 @@ import type { Mutable } from '@/shared/types/mutable';
 
 /** Awaited before a stand-in answers; a gate that throws makes the request fail. */
 export type Gate = () => unknown;
+
+/** The saves whose answer a test can lose (`losing` in fixtureBuilders.ts). */
+export type LosableRequest =
+  | 'recordCompletion'
+  | 'saveCorrection'
+  | 'saveFillReading'
+  | 'saveNote'
+  | 'saveOutcome'
+  | 'saveSeedbedAdjustment';
 
 /** A saved garden as `loadGarden` returns it. */
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
@@ -109,6 +121,8 @@ export type StandInFixture = {
   // recordRepository, recordCorrectionRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
+  /** The reads of the draft list (`listDrafts`), counted by the stand-in. */
+  draftListReads?: number;
   /** The creator labels are missing from the draft list, as when their request fails. */
   draftLabelsMissing?: boolean;
   draftSave?: Gate;
@@ -117,6 +131,8 @@ export type StandInFixture = {
   draftActivities?: Record<string, DraftActivities>;
   tasks?: FixtureTask[];
   timelineLoad?: Gate;
+  /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
+  workReads?: number;
   planSave?: Gate;
   planWrites?: Record<string, unknown>[];
   /** The request id of every schedule asked for, refused or not, recording included. */
@@ -133,12 +149,16 @@ export type StandInFixture = {
   historyLoad?: (id: string) => unknown;
   suggestionHistoryLoad?: () => unknown;
   suggestionReads?: number;
+  /** The reads of one record (`loadRecord`), counted by the stand-in. */
+  recordReads?: number;
   historyEdits?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
   historyDelete?: Gate;
   outcomeSave?: Gate;
   seedbedEvents?: (Mutable<SeedbedEvent> & { gardenId?: string })[];
   seedbedLoad?: Gate;
+  /** The reads of the seedbed (`loadRecordedSeedbed`), counted by the stand-in. */
+  seedbedReads?: number;
   adjustmentSave?: Gate;
   composterSave?: Gate;
   fillReadings?: (FillReading & { gardenId: string; binId: string })[];
@@ -168,6 +188,11 @@ export type StandInFixture = {
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;
   photoUpload?: (file: File) => unknown;
+
+  /** The saves whose next answer is lost, once each, after they were written. */
+  lostAnswers?: LosableRequest[];
+  /** The last request that wrote each row, by `replayed`'s row name, with its content. */
+  lastRequests?: Record<string, { readonly requestId: string; readonly content: string }>;
 };
 
 /** The fixture of the running test. Fails when the test set none. */
@@ -223,6 +248,43 @@ export const savedRevision = (
   current: { readonly id: string; readonly version: number } | undefined,
   id: string,
 ): { id: string; version: number } => ({ id: current?.id ?? id, version: (current?.version ?? 0) + 1 });
+
+/**
+ * Whether `requestId` is the last request that wrote `row`, as the database's `private.replayed`
+ * asks before any other check: with the same `content` it is a replay, answered with what was
+ * written; with other content it is refused as a request already used (22023), through the
+ * repository's `mapError`. A request that was refused wrote nothing, so it is never replayed.
+ */
+export function replayed(
+  row: string,
+  requestId: string,
+  content: unknown,
+  mapError: (problem: unknown) => unknown,
+): boolean {
+  const last = fixture().lastRequests?.[row];
+  if (last?.requestId !== requestId) return false;
+  if (last.content !== JSON.stringify(content)) throw mapError(refusal('22023'));
+  return true;
+}
+
+/** Records `requestId` as the last request that wrote `row`, with its content. */
+export function wroteRow(row: string, requestId: string, content: unknown): void {
+  const data = fixture();
+  data.lastRequests = { ...data.lastRequests, [row]: { requestId, content: JSON.stringify(content) } };
+}
+
+/**
+ * Ends a save that was written: when the test made `request` lose its answer, the answer is
+ * lost this once, as with no connection, through the repository's `mapError`.
+ */
+export function answer(request: LosableRequest, mapError: (problem: unknown) => unknown): void {
+  const data = fixture();
+  const lost = data.lostAnswers ?? [];
+  const at = lost.indexOf(request);
+  if (at < 0) return;
+  data.lostAnswers = lost.filter((_, index) => index !== at);
+  throw mapError(offline);
+}
 
 /** Awaits `gate`; a failure comes out as the repository would throw it, through `mapError`. */
 export async function passGate(gate: Gate | undefined, mapError: (problem: unknown) => unknown): Promise<void> {

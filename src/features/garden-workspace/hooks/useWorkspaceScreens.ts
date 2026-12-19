@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
+import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
 import { combineWork } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { noteTargets } from '@/domain/notes/noteModel';
@@ -18,13 +18,47 @@ import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
-import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { addressOf, shown } from '@/features/garden-workspace/utils/workspaceModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
-import { dayKey } from '@/shared/units/days';
+
+// The parts of the workspace this hook reads.
+type Parts = Pick<
+  WorkspaceState,
+  | 'action'
+  | 'actualGarden'
+  | 'actualReadError'
+  | 'actualRecord'
+  | 'busy'
+  | 'chooserOpen'
+  | 'correction'
+  | 'discard'
+  | 'draft'
+  | 'draftError'
+  | 'error'
+  | 'events'
+  | 'fullOpen'
+  | 'gardenView'
+  | 'inspection'
+  | 'notes'
+  | 'page'
+  | 'phone'
+  | 'phoneInspection'
+  | 'props'
+  | 'restoreDraftId'
+  | 'seedbedError'
+  | 'seedbedEvents'
+  | 'tasks'
+  | 'today'
+  | 'workError'
+  | 'workFailure'
+  | 'workLoaded'
+>;
 
 export type WorkspaceScreens = WorkspaceShown & {
+  /** What shows, as one value. */
+  shown: WorkspaceShown;
   closableDraftIds: ReadonlySet<string>;
   currentEvent: WorkEvent | null;
   entries: readonly WorkEntry[];
@@ -42,7 +76,7 @@ export type WorkspaceScreens = WorkspaceShown & {
 };
 
 /** What each screen shows. */
-export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
+export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const { t } = useI18n();
   const display = useCatalogueText();
   const plannerHeading = useRef<HTMLHeadingElement>(null);
@@ -70,7 +104,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
         closableDraftIds.add(task.sourceDraftId);
     }
   }
-  const currentEvent = latestRecorded(events);
+  const currentEvent = latestRecorded(events, today);
   const entries = useMemo(() => combineWork(tasks, events, today), [tasks, events, today]);
   const targets = useMemo(
     () =>
@@ -81,11 +115,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
       }),
     [actualGarden, seedbedEvents, today, display, t],
   );
-  const currentRecap =
-    actualRecord &&
-    currentEvent &&
-    actualRecord.id === currentEvent.id &&
-    actualRecord.eventVersion === currentEvent.eventVersion;
+  const currentRecap = sameRecord(actualRecord, currentEvent);
   const statistics = useMemo(
     () => lifecycleStatistics(today, events, seedbedEvents ?? [], tasks),
     [today, events, seedbedEvents, tasks],
@@ -96,21 +126,21 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     [today, inspection.date, events, seedbedEvents, tasks, statistics],
   );
   const currentInspection =
-    inspection.kind === 'recorded' && inspection.event.eventVersion === currentEvent?.eventVersion
-      ? inspection.event
-      : undefined;
+    inspection.kind === 'recorded' && sameRecord(inspection.event, currentEvent) ? inspection.event : undefined;
 
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
   const { standalonePlanner } = screen;
   // The address of this garden follows the page, the open draft and the view of Actual state,
-  // in the same history entry. It waits while the draft the address names is still being opened.
+  // in the same history entry. It waits while the draft the address names is still being opened,
+  // until the person opens the picker or another page.
   const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;
   const { view, draftId } = address;
+  const waiting = page === 'drafts' && !ws.chooserOpen && restoreDraftId !== undefined;
   useEffect(() => {
-    if (!onGarden || (page === 'drafts' && restoreDraftId)) return;
+    if (!onGarden || waiting) return;
     navigate({ screen: 'garden', gardenId: props.garden.id, page, view, draftId }, 'replace');
-  }, [onGarden, place, navigate, props.garden.id, page, view, draftId, restoreDraftId]);
+  }, [onGarden, place, navigate, props.garden.id, page, view, draftId, waiting]);
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);
@@ -126,12 +156,13 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     currentInspection,
     locationsUnavailable,
     plannerHeading,
+    shown: screen,
     ...screen,
     feedbackMessage: ws.error || ws.workFailure || (!screen.editorActive && ws.draftError),
     viewingCurrentLayout:
       page === 'inspect' &&
       inspection.kind === 'recorded' &&
-      inspection.event.id === currentEvent?.id &&
-      inspection.date === dayKey(),
+      sameRecord(inspection.event, currentEvent) &&
+      inspection.date === today,
   };
 }

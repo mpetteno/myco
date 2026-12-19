@@ -1,16 +1,28 @@
 import type { ReactNode } from 'react';
 
+import { DraftPicker } from '@/features/drafts/components/DraftPicker';
 import { GardenDraftPage } from '@/features/drafts/components/GardenDraftPage';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
-import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import { PlanDraftPrompt } from '@/features/garden-workspace/components/PlanDraftPrompt';
+import type {
+  CorrectionEditorScreen,
+  DraftEditorScreen,
+  DraftsScreen,
+} from '@/features/garden-workspace/types/draftScreens';
+import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { FieldScope } from '@/shared/ui/FieldScope';
+import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { WorkspaceCorrectionEditor } from './WorkspaceCorrectionEditor';
 import { WorkspaceDraftEditor } from './WorkspaceDraftEditor';
 
-type Props = { screen: WorkspaceScreen; form: ReactNode; planPrompt: ReactNode };
+type Props = DraftsScreen & {
+  header: HeaderPage;
+  draftEditor: DraftEditorScreen;
+  correctionEditor: CorrectionEditorScreen;
+  form: ReactNode;
+};
 
 // What the list says when the draft an address named did not open.
 const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
@@ -19,42 +31,44 @@ const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
 };
 
 /** Drafts: the list of drafts, and the open draft or the correction of a record in the layout editor. */
-export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
+export function WorkspaceDrafts({ model, shown, data, commands, header, draftEditor, correctionEditor, form }: Props) {
   const { t } = useI18n();
-  const { draftVisible, props, chooserOpen, draft, correction, phone, phoneBedEdit } = screen;
+  const { chooserOpen, phoneBedEdit } = model;
+  const { draft, correction, unopenedDraft } = data;
   return (
-    <FieldScope prefix={draftVisible ? '' : 'hidden-editor-'}>
-      <div hidden={!draftVisible} inert={!draftVisible} className="flex min-h-0 flex-1 flex-col">
-        {!phone && planPrompt}
-        <div className="min-h-0 flex-1">
-          <GardenDraftPage
-            active={draftVisible && props.active !== false}
-            chooserOpen={chooserOpen}
-            userId={screen.userId}
-            header={<WorkspacePageHeader draftPicker />}
+    <KeptScreen shown={shown.draftVisible} prefix="hidden-editor-" className="flex min-h-0 flex-1 flex-col">
+      {!shown.phone && <PlanDraftPrompt notices={header.notices} />}
+      <div className="min-h-0 flex-1">
+        <GardenDraftPage
+          active={shown.draftVisible && shown.active}
+          choosing={!correction && (chooserOpen || !draft)}
+          correcting={!!correction}
+          header={<WorkspacePageHeader page={header} draftPicker />}
+          editor={draft && <WorkspaceDraftEditor {...draftEditor} header={header} draft={draft} />}
+          correctionEditor={
+            correction && <WorkspaceCorrectionEditor {...correctionEditor} header={header} correction={correction} />
+          }
+        >
+          <DraftPicker
             list={{
-              drafts: screen.drafts,
-              loaded: screen.loaded,
-              error: screen.draftListError,
-              onRetry: () => void screen.refreshDraftList(),
-              closableIds: screen.closableDraftIds,
+              drafts: data.drafts,
+              loaded: data.loaded,
+              error: data.listError,
+              onRetry: commands.retryList,
+              closableIds: data.closableIds,
             }}
-            selectedId={draft?.id}
-            correction={correction}
-            busy={screen.busy || !!screen.action}
-            form={screen.inline === 'picker' ? form : undefined}
+            busy={data.pending}
+            form={shown.inline === 'picker' ? form : undefined}
             actions={{
-              onSetClosed: screen.changeDraftClosed,
-              onChoose: screen.chooseDraft,
-              onNew: () => screen.beginCopy(),
+              onSetClosed: commands.setClosed,
+              onChoose: commands.choose,
+              onNew: commands.newDraft,
               newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
             }}
-            selectionError={screen.bedDraftError ?? (screen.unopenedDraft && t(unopenedKeys[screen.unopenedDraft]))}
-            editor={draft && <WorkspaceDraftEditor screen={screen} draft={draft} />}
-            correctionEditor={correction && <WorkspaceCorrectionEditor screen={screen} correction={correction} />}
+            selectionError={model.bedDraftError ?? (unopenedDraft && t(unopenedKeys[unopenedDraft]))}
           />
-        </div>
+        </GardenDraftPage>
       </div>
-    </FieldScope>
+    </KeptScreen>
   );
 }

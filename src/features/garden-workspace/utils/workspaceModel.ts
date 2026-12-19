@@ -207,6 +207,11 @@ const leaveTable: {
     ['correction', ['correction', 'actualState', 'dialog', 'move']],
     ['always', ['move']],
   ],
+  // As choosing a garden from its list, the forms asked already.
+  browserGarden: [
+    ['correction', ['saveDraft', 'correction', 'move']],
+    ['always', ['saveDraft', 'move']],
+  ],
 };
 
 /** Where this garden's workspace starts: the page the address names, else the page the person came from. */
