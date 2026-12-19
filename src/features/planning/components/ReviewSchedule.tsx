@@ -3,7 +3,6 @@ import { useRef } from 'react';
 import { isPreparationActivity } from '@/domain/activities/activityTitle';
 import { calendarItems } from '@/domain/activities/planCards';
 import { emptySeedbed, setManualSowing } from '@/domain/seedbed/seedbed';
-import { TimelineDialog } from '@/features/actual-state/components/TimelineDialog';
 import { PlannerContext } from '@/features/planning/hooks/plannerContext';
 import { usePlanDraftController } from '@/features/planning/hooks/usePlanDraftController';
 import type { ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
@@ -75,16 +74,14 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           onSave={(plant, count) => savePlan(setManualSowing(garden.seedbed ?? emptySeedbed, plant, count))}
         />
       </details>
-      {recording && (
-        <TimelineDialog
-          action="done"
-          garden={garden}
-          task={recording.task}
-          start={{ date: today, title: recording.task.title, notes: recording.task.notes }}
-          onClose={() => screen.setRecording(undefined)}
-          onSubmit={({ event, actual }) => screen.completeActivity(event, actual)}
-        />
-      )}
+      {recording &&
+        props.recordDialog({
+          garden,
+          task: recording.task,
+          date: today,
+          onClose: () => screen.setRecording(undefined),
+          onSubmit: screen.completeActivity,
+        })}
     </PlannerContext>
   );
 }

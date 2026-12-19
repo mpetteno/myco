@@ -1,6 +1,7 @@
 import { TimelineDialog } from '@/features/actual-state/components/TimelineDialog';
 import type { ActionFormScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { DraftActivityPlanner } from '@/features/planning/components/DraftActivityPlanner';
+import type { RecordDialogProps } from '@/features/planning/types/planDraftTypes';
 
 type Props = ActionFormScreen;
 
@@ -24,6 +25,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
         onDraftChanged={commands.draftChanged}
         onUnplanned={commands.unplanned}
         onSaved={commands.planSaved}
+        recordDialog={planRecordDialog}
       />
     );
   }
@@ -45,6 +47,20 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       inline={!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind)}
       onClose={commands.close}
       onSubmit={commands.submit}
+    />
+  );
+}
+
+// The planner's Record done opens the dialog that records the work everywhere else.
+function planRecordDialog({ garden, task, date, onClose, onSubmit }: RecordDialogProps) {
+  return (
+    <TimelineDialog
+      action="done"
+      garden={garden}
+      task={task}
+      start={{ date, title: task.title, notes: task.notes }}
+      onClose={onClose}
+      onSubmit={({ event, actual }) => onSubmit(event, actual)}
     />
   );
 }

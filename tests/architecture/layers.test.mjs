@@ -43,7 +43,7 @@ const areaImports = {
     'seedbed',
   ],
   'layout-editor': ['advice', 'catalogue', 'composters', 'drafts', 'gardens'],
-  planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'records', 'seedbed'],
+  planning: ['advice', 'calendar', 'catalogue', 'records', 'seedbed'],
   seedbed: ['catalogue', 'layout-editor', 'records'],
 };
 
@@ -53,7 +53,7 @@ const knot = ['actual-state', 'advice', 'calendar', 'composters', 'drafts', 'lay
 
 // How many pairs of the list above lie on a circle: the area imported can reach the one that
 // imports it. Each move of docs/follow-ups.md, "Stage 6. Rebuild", brings the number down.
-const pairsInCircles = 20;
+const pairsInCircles = 19;
 
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
@@ -217,7 +217,7 @@ test('the record repositories live in records, which imports no other area', () 
   const importers = Object.keys(edges).filter((area) => edges[area].includes('records'));
   assert.ok(importers.length > 0, 'No area imports from src/features/records.');
   assert.equal(edges.records, undefined, 'records reads and writes the saved garden: it imports no other area.');
-  for (const area of ['advice', 'calendar', 'composters', 'layout-editor', 'seedbed'])
+  for (const area of ['advice', 'calendar', 'composters', 'layout-editor', 'planning', 'seedbed'])
     assert.ok(!edges[area].includes('actual-state'), `${area} reaches the records through the Actual state screens.`);
 });
 

@@ -4,7 +4,7 @@
  * can be put together without importing each other.
  */
 
-import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -13,9 +13,22 @@ import type { PlanItem, PlannerRow } from '@/domain/activities/plannerRows';
 import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
 import type { TaskWork } from '@/domain/activities/taskWork';
-import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { Planner } from '@/features/planning/hooks/plannerContext';
+
+/** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
+export type RecordDialogProps = {
+  garden: SavedGarden;
+  task: PlannedTask;
+  /** The day the dialog starts on. */
+  date: string;
+  onClose: () => void;
+  /** Records the activity. A failure is thrown for the dialog to show. */
+  onSubmit: (details: GardenEventDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
+};
 
 export type PlanDraftProps = {
   source: DraftSource;
@@ -29,6 +42,8 @@ export type PlanDraftProps = {
   onDraftChanged: (draft: GardenDraft) => void;
   onUnplanned: (id: string) => void;
   onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+  /** Draws the record dialog of Record done: the workspace's, which records the work it shows. */
+  recordDialog: (recording: RecordDialogProps) => ReactNode;
 };
 
 /** A plan draft whose review has loaded. */
