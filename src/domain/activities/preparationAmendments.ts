@@ -6,7 +6,7 @@
  */
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
-import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '@/domain/advice/groundHistory';
+import { areaPlants, groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { MulchRole } from '@/domain/catalogue/mulchCatalogue';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
@@ -16,6 +16,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import { areaCm2, intersect } from '@/domain/layout/geometry';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -162,7 +163,7 @@ export function amendmentAdvice(
     const abundant = guidance.every(({ care }) => care?.organic_feed_level === 'abundant');
     const organic =
       guidance.every(({ care }) => care?.organic_feed_level === 'medium' || care?.organic_feed_level === 'abundant') &&
-      !history?.organicCover.some((bounds) => intersection(target.bounds, bounds));
+      !history?.organicCover.some((bounds) => intersect(target.bounds, bounds));
     return categories.flatMap((category) => {
       const explicit = guidance.every(({ care, categories }) =>
         care?.preparation_category_id ? care.preparation_category_id === category.id : categories.has(category.id),
@@ -177,7 +178,7 @@ export function amendmentAdvice(
     (a, b) =>
       Number(b.explicit) - Number(a.explicit) ||
       Number(b.abundant) - Number(a.abundant) ||
-      groundArea(b.target.bounds) - groundArea(a.target.bounds) ||
+      areaCm2(b.target.bounds) - areaCm2(a.target.bounds) ||
       (a.target.number ?? 0) - (b.target.number ?? 0) ||
       a.category.id.localeCompare(b.category.id),
   )[0];

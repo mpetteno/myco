@@ -13,6 +13,7 @@ import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import type { PatternPreview } from '@/domain/layout/patternGeometry';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import { plantLabel, plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -22,7 +23,7 @@ import { monthNumberOf } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { GroundObservation } from './groundHistory';
-import { areaPlants, groundArea, intersection, precedingCrops, subtract } from './groundHistory';
+import { areaPlants, precedingCrops } from './groundHistory';
 import { addPatternWarnings, evaluatePlants } from './suggestionReasons';
 import type { PrecedingEvidence, SuggestionReason, SuggestionScope } from './suggestionReasons';
 
@@ -155,9 +156,7 @@ function neighbourPlants(
     [bed],
   );
   return history
-    .filter(
-      (observation) => !observation.endedAt && neighboringGround.some((region) => intersection(observation, region)),
-    )
+    .filter((observation) => !observation.endedAt && neighboringGround.some((region) => intersect(observation, region)))
     .map((observation) => observation.crop);
 }
 
@@ -169,7 +168,7 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): Suggestio
   if (mixed && patternPreview?.error) notices.push({ code: 'suggestions.patternIncomplete' });
   if (mixed && !component) notices.push({ code: 'suggestions.componentMissing' });
   if (preceding?.unknownArea) notices.push({ code: 'suggestions.partialHistory' });
-  const targetSurface = scope.target.reduce((sum, region) => sum + groundArea(region), 0);
+  const targetSurface = scope.target.reduce((sum, region) => sum + areaCm2(region), 0);
   for (const { observation, overlap } of preceding?.crops ?? []) {
     notices.push({
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
@@ -221,6 +220,6 @@ function careReferences(
 // Whether the selected area, or else the bed, has ground left without mulch or green manure.
 function needsCover({ selected, plan, bed }: SuggestionScope): boolean {
   if (selected) return selected.mulch.length === 0 && selected.purpose !== 'green_manure';
-  const assigned = plan.areas.reduce((sum, area) => sum + groundArea(area), 0);
-  return assigned < groundArea(bed) || plan.areas.some((area) => !area.mulch.length && area.purpose !== 'green_manure');
+  const assigned = plan.areas.reduce((sum, area) => sum + areaCm2(area), 0);
+  return assigned < areaCm2(bed) || plan.areas.some((area) => !area.mulch.length && area.purpose !== 'green_manure');
 }

@@ -12,11 +12,12 @@ import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { everyValue } from '@/shared/types/everyValue';
 import { CM3_PER_LITRE } from '@/shared/units/volume';
 
-import { bedsOverlap, findFreePosition } from './bed';
+import { findFreePosition } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';
 import { GRID_SIZE_CM, snapToGridCm } from './garden';
 import type { GardenDimensions } from './garden';
+import { overlaps } from './geometry';
 
 export type ComposterShape =
   | { readonly shape: 'cube'; readonly sideCm: number }
@@ -74,7 +75,7 @@ export function getComposterMovePosition(
   const position = { xCm: snapToGridCm(proposed.xCm), yCm: snapToGridCm(proposed.yCm) };
   if (!validPosition(position, bounds.widthCm)) return null;
   const moved = { ...bounds, ...position };
-  return occupied.some((item) => item.id !== bounds.id && bedsOverlap(moved, item)) ? null : position;
+  return occupied.some((item) => item.id !== bounds.id && overlaps(moved, item)) ? null : position;
 }
 
 /** A free place inside the garden or, failing that, beside its top edge: right first, then left. */
@@ -196,7 +197,7 @@ export function validateComposters(
     )
       return t('composter.invalidDetails');
     const bounds = composterBounds(bin);
-    if (occupied.some((other) => bedsOverlap(bounds, other))) return t('composter.overlapsObject');
+    if (occupied.some((other) => overlaps(bounds, other))) return t('composter.overlapsObject');
     ids.add(bin.id);
     occupied.push(bounds);
   }

@@ -8,6 +8,7 @@
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
+import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import type { PatternRegion } from '@/domain/layout/patternGeometry';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -37,32 +38,6 @@ export function areaPlants(area: PlanArea): PlantSnapshot[] {
   if (area.kind !== 'broadcast') return [];
   return area.sowing.kind === 'crop' ? [area.sowing.crop] : area.sowing.mixture.components.map((c) => c.crop);
 }
-
-export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {
-  const xCm = Math.max(a.xCm, b.xCm),
-    yCm = Math.max(a.yCm, b.yCm);
-  const widthCm = Math.min(a.xCm + a.widthCm, b.xCm + b.widthCm) - xCm;
-  const lengthCm = Math.min(a.yCm + a.lengthCm, b.yCm + b.lengthCm) - yCm;
-  return widthCm > 0 && lengthCm > 0 ? { xCm, yCm, widthCm, lengthCm } : null;
-}
-
-export function subtract(a: BedBounds, b: BedBounds): BedBounds[] {
-  const hit = intersection(a, b);
-  if (!hit) return [a];
-  return [
-    { ...a, lengthCm: hit.yCm - a.yCm },
-    { ...a, yCm: hit.yCm + hit.lengthCm, lengthCm: a.yCm + a.lengthCm - hit.yCm - hit.lengthCm },
-    { xCm: a.xCm, yCm: hit.yCm, widthCm: hit.xCm - a.xCm, lengthCm: hit.lengthCm },
-    {
-      xCm: hit.xCm + hit.widthCm,
-      yCm: hit.yCm,
-      widthCm: a.xCm + a.widthCm - hit.xCm - hit.widthCm,
-      lengthCm: hit.lengthCm,
-    },
-  ].filter((r) => r.widthCm > 0 && r.lengthCm > 0);
-}
-
-export const groundArea = (bounds: BedBounds): number => bounds.widthCm * bounds.lengthCm;
 
 /**
  * Identity is crop + physical rectangle, never a bed or area ID. Checkpoints
@@ -110,15 +85,18 @@ export function precedingCrops(
       group: GroundObservation[] = [];
     while (i < ordered.length && ordered[i].eventId === first.eventId) group.push(ordered[i++]);
     for (const observation of group) {
-      const overlap = uncovered.reduce(
-        (sum, r) => sum + (intersection(r, observation) ? groundArea(intersection(r, observation)!) : 0),
-        0,
-      );
+      const overlap = uncovered.reduce((sum, r) => sum + sharedArea(r, observation), 0);
       if (overlap) result.push({ observation, overlap });
     }
     for (const observation of group) uncovered = uncovered.flatMap((r) => subtract(r, observation));
   }
-  return { crops: result, unknownArea: uncovered.reduce((sum, r) => sum + groundArea(r), 0) };
+  return { crops: result, unknownArea: uncovered.reduce((sum, r) => sum + areaCm2(r), 0) };
+}
+
+// The ground two rectangles share, in cm².
+function sharedArea(a: BedBounds, b: BedBounds): number {
+  const shared = intersect(a, b);
+  return shared ? areaCm2(shared) : 0;
 }
 
 // Every crop the event's garden holds, with its ground in garden coordinates.

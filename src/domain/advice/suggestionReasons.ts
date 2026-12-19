@@ -14,6 +14,7 @@ import { rotationAdvice } from '@/domain/catalogue/rotationRules';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import { intersect } from '@/domain/layout/geometry';
 import type { PatternPreview } from '@/domain/layout/patternGeometry';
 import { validateClearances } from '@/domain/layout/plantClearances';
 import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
@@ -23,7 +24,6 @@ import type { suggestionMessages } from '@/shared/i18n/messages/suggestionMessag
 import { shiftYears } from '@/shared/units/days';
 
 import type { GroundObservation } from './groundHistory';
-import { intersection } from './groundHistory';
 
 export type SuggestionReason = {
   readonly code: keyof typeof suggestionMessages;
@@ -186,7 +186,7 @@ function rotationIntervalReasons(
   const years = references ? (effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years ?? 0) : 0;
   if (years <= 0) return { observations, reasons };
   for (const observation of history) {
-    if (observation.crop.familyId !== plant.familyId || !target.some((region) => intersection(observation, region)))
+    if (observation.crop.familyId !== plant.familyId || !target.some((region) => intersect(observation, region)))
       continue;
     // A still-recorded crop has no known removal date. For a closed
     // observation use the next checkpoint as a conservative upper bound.

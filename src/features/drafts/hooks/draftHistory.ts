@@ -9,10 +9,11 @@ import { useMemo } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { groundHistory, intersection, precedingCrops, subtract } from '@/domain/advice/groundHistory';
+import { groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import { intersect, subtract } from '@/domain/layout/geometry';
 import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -65,7 +66,7 @@ export function describeGround(
   { includePrevious }: { includePrevious: boolean },
 ): GroundSummary {
   const beds = ground.latest?.document.beds ?? [];
-  const overlaps = (area: BedBounds) => bounds.some((target) => intersection(area, target));
+  const overlaps = (area: BedBounds) => bounds.some((target) => intersect(area, target));
   const mulch = beds.flatMap((bed) =>
     (savedMulchPlan(bed)?.areas ?? [])
       .filter((area) => overlaps({ ...area, xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm }))

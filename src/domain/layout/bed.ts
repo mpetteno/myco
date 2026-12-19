@@ -1,12 +1,14 @@
 /*
  * A bed: a named rectangle of the garden, in cm from the garden's top-left corner, with an
- * optional area plan. Overlap and free space are tested here for beds, areas and composters
- * alike: rectangles that only touch do not overlap, and the database judges beds the same way.
- * See docs/saved-gardens.md, "Garden identity and draft layouts".
+ * optional area plan, and the first free place for a new one. Overlap and fit are those of
+ * `geometry.ts`, for beds, areas and composters alike. See docs/saved-gardens.md, "Garden
+ * identity and draft layouts".
  */
 
 import type { BedAreaPlan } from './areaPlan';
 import type { GardenDimensions } from './garden';
+import { contains, overlaps } from './geometry';
+import type { PointCm, RectCm } from './geometry';
 
 export type BedPlans = { readonly areaPlan?: BedAreaPlan };
 
@@ -17,10 +19,8 @@ export type BedDetails = GardenDimensions & {
   readonly name: string;
 };
 
-export type BedBounds = GardenDimensions & {
-  readonly xCm: number;
-  readonly yCm: number;
-};
+/** A bed's rectangle; Stage 7 names it `RectCm` everywhere. */
+export type BedBounds = RectCm;
 
 export type Bed = BedDetails &
   BedBounds &
@@ -30,26 +30,15 @@ export type Bed = BedDetails &
 
 export type BedCopy = BedDetails & BedPlans;
 
-export type LayoutFootprint = BedBounds & { readonly id: string };
-
-export function isInsideGarden(bed: BedBounds, garden: GardenDimensions): boolean {
-  return (
-    bed.xCm >= 0 && bed.yCm >= 0 && bed.xCm <= garden.widthCm - bed.widthCm && bed.yCm <= garden.lengthCm - bed.lengthCm
-  );
-}
-
-export function bedsOverlap(a: BedBounds, b: BedBounds): boolean {
-  return (
-    a.xCm < b.xCm + b.widthCm && a.xCm + a.widthCm > b.xCm && a.yCm < b.yCm + b.lengthCm && a.yCm + a.lengthCm > b.yCm
-  );
-}
+/** The rectangle of a bed, an area or a composter, with its id. */
+export type LayoutFootprint = RectCm & { readonly id: string };
 
 /** The first free place for a rectangle, row by row from the top left; null when there is none. */
 export function findFreePosition(
   details: GardenDimensions,
   garden: GardenDimensions,
   beds: readonly BedBounds[],
-): { xCm: number; yCm: number } | null {
+): PointCm | null {
   // The first free position must start at the origin or at an existing bed's edge.
   // Checking those edges avoids scanning every 5 cm cell of a large garden.
   const xPositions = [...new Set([0, ...beds.map((bed) => bed.xCm + bed.widthCm)])].sort((a, b) => a - b);
@@ -58,7 +47,7 @@ export function findFreePosition(
   for (const yCm of yPositions) {
     for (const xCm of xPositions) {
       const candidate = { ...details, xCm, yCm };
-      if (isInsideGarden(candidate, garden) && !beds.some((bed) => bedsOverlap(candidate, bed))) {
+      if (contains(garden, candidate) && !beds.some((bed) => overlaps(candidate, bed))) {
         return { xCm, yCm };
       }
     }

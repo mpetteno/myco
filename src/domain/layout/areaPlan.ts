@@ -13,6 +13,7 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed, BedBounds } from './bed';
 import type { GardenDimensions } from './garden';
+import { contains } from './geometry';
 import type { BedMulchPlan, MulchLayer } from './mulchPlan';
 import type { ClearanceArea, PlantClearances } from './plantClearances';
 import type { PlantSnapshot, RowDirection } from './plantingPlan';
@@ -182,16 +183,7 @@ export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string): Be
 }
 
 export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions): boolean {
-  return (
-    !plan ||
-    plan.areas.every(
-      (area) =>
-        area.xCm >= 0 &&
-        area.yCm >= 0 &&
-        area.xCm + area.widthCm <= bed.widthCm &&
-        area.yCm + area.lengthCm <= bed.lengthCm,
-    )
-  );
+  return !plan || plan.areas.every((area) => contains(bed, area));
 }
 
 export function sowingQuantity(area: BroadcastArea): {

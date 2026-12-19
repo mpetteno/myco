@@ -1,6 +1,7 @@
 export * from '@/domain/advice/suggestionEngine';
 export { sortCandidates } from '@/domain/advice/suggestionCandidates';
 export * from '@/domain/advice/groundHistory';
+export { subtract } from '@/domain/layout/geometry';
 export * from '@/domain/advice/patternReplacement';
 export { previewAreaPlan } from '@/domain/layout/patternGeometry';
 export { seedbedWindow } from '@/domain/catalogue/plantingCalendar';

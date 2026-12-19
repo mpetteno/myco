@@ -9,11 +9,11 @@ import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { areasFit } from './areaPlan';
-import { bedsOverlap, isInsideGarden } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';
 import { GRID_SIZE_CM, snapToGridCm, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
+import { contains, overlaps } from './geometry';
 import { resizeBedContents } from './resizeBedContents';
 
 export const RESIZE_HANDLES = [
@@ -96,8 +96,8 @@ function handleOffset(handle: ResizeHandle, [startSide, endSide]: readonly [stri
 function bedResizeError(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): TranslationKey | null {
   const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm);
   if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
-  if (!isInsideGarden(bed, garden)) return 'editor.bedOutside';
+  if (!contains(garden, bed)) return 'editor.bedOutside';
   if (!areasFit(bed.areaPlan, bed)) return 'planting.validation.areaInside';
-  if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other))) return 'editor.bedOverlap';
+  if (beds.some((other) => other.id !== bed.id && overlaps(bed, other))) return 'editor.bedOverlap';
   return null;
 }

@@ -8,11 +8,11 @@
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed } from '@/domain/layout/bed';
-import { bedsOverlap, isInsideGarden } from '@/domain/layout/bed';
 import { validateComposters } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { contains, overlaps } from '@/domain/layout/geometry';
 import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { english } from '@/shared/i18n/i18n';
@@ -65,12 +65,11 @@ export function validateGarden(document: GardenDocument, t: Translator = english
       ![bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm) ||
       bed.widthCm < GRID_SIZE_CM ||
       bed.lengthCm < GRID_SIZE_CM ||
-      !isInsideGarden(bed, document.dimensions)
+      !contains(document.dimensions, bed)
     ) {
       return t('workspace.invalidBed');
     }
-    if (document.beds.some((other) => ids.has(other.id) && bedsOverlap(bed, other)))
-      return t('workspace.overlappingBeds');
+    if (document.beds.some((other) => ids.has(other.id) && overlaps(bed, other))) return t('workspace.overlappingBeds');
     if (bed.areaPlan !== undefined) {
       const invalid = validateAreaPlan(bed.areaPlan, bed, t);
       if (invalid) return invalid;

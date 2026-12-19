@@ -8,14 +8,14 @@
 import { plannedLayout, rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
 import type { GardenDimensions } from './garden';
+import { framePoint, rowFrame } from './geometry';
+import type { PointCm, RowFrame } from './geometry';
 import { effectiveClearances } from './plantClearances';
 import type { ClearanceSide } from './plantClearances';
 import { previewPlanting } from './plantingGeometry';
 import type { PlantingPreview } from './plantingGeometry';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
-
-type PointCm = { readonly xCm: number; readonly yCm: number };
 
 export type AreaMeasurement = {
   readonly id: string;
@@ -29,15 +29,6 @@ export type AreaMeasurement = {
 
 // With more gaps than this, only the first, the last, the smallest and the largest are shown.
 const MAX_GAPS_SHOWN = 4;
-
-// An area's extent along and across its rows, in cm on the bed.
-type AreaFrame = {
-  readonly alongWidth: boolean;
-  readonly alongOrigin: number;
-  readonly acrossOrigin: number;
-  readonly alongSize: number;
-  readonly acrossSize: number;
-};
 
 type AreaPoint = PlantingPreview['points'][number];
 
@@ -54,7 +45,7 @@ export function getAreaMeasurements(
   const index = rowAreas(plan).findIndex((row) => row.id === area.id);
   const points = preview.points.filter((point) => point.areaIndex === index);
   if (preview.error || !points.length) return [];
-  const frame = areaFrame(area);
+  const frame = rowFrame(area);
   const across = [...new Set(points.map((point) => (frame.alongWidth ? point.yCm : point.xCm)))].sort((a, b) => a - b);
   // The real index of each drawn row: a row waiting or cleared leaves a gap in the drawing, not in the pattern.
   const rowIndexAt = new Map(points.map((point) => [frame.alongWidth ? point.yCm : point.xCm, point.rowIndex]));
@@ -102,26 +93,10 @@ export function visibleAreaMeasurements(all: readonly AreaMeasurement[]): readon
   return [...borders, ...new Map([gaps[0], min, max, gaps.at(-1)!].map((item) => [item.id, item])).values()];
 }
 
-function areaFrame(area: PatternRowArea): AreaFrame {
-  const alongWidth = area.rowDirection === 'width';
-  return {
-    alongWidth,
-    alongOrigin: alongWidth ? area.xCm : area.yCm,
-    acrossOrigin: alongWidth ? area.yCm : area.xCm,
-    alongSize: alongWidth ? area.widthCm : area.lengthCm,
-    acrossSize: alongWidth ? area.lengthCm : area.widthCm,
-  };
-}
-
-// A position along and across the rows, in bed coordinates.
-function coords({ alongWidth }: AreaFrame, along: number, across: number): PointCm {
-  return alongWidth ? { xCm: along, yCm: across } : { xCm: across, yCm: along };
-}
-
 // From each edge to the nearest plants: across the rows at the area's middle, along them at the middle row.
 function borderMeasurements(
   area: PatternRowArea,
-  frame: AreaFrame,
+  frame: RowFrame,
   points: readonly AreaPoint[],
   across: readonly number[],
 ): AreaMeasurement[] {
@@ -133,26 +108,26 @@ function borderMeasurements(
   return [
     measurement({
       id: 'row-start',
-      start: coords(frame, centre, acrossOrigin),
-      end: coords(frame, centre, across[0]),
+      start: framePoint(frame, centre, acrossOrigin),
+      end: framePoint(frame, centre, across[0]),
       recommendedCm: alongWidth ? margins.top : margins.left,
     }),
     measurement({
       id: 'row-end',
-      start: coords(frame, centre, across.at(-1)!),
-      end: coords(frame, centre, acrossOrigin + acrossSize),
+      start: framePoint(frame, centre, across.at(-1)!),
+      end: framePoint(frame, centre, acrossOrigin + acrossSize),
       recommendedCm: alongWidth ? margins.bottom : margins.right,
     }),
     measurement({
       id: 'plant-start',
-      start: coords(frame, alongOrigin, midRow),
-      end: coords(frame, Math.min(...along), midRow),
+      start: framePoint(frame, alongOrigin, midRow),
+      end: framePoint(frame, Math.min(...along), midRow),
       recommendedCm: alongWidth ? margins.left : margins.top,
     }),
     measurement({
       id: 'plant-end',
-      start: coords(frame, Math.max(...along), midRow),
-      end: coords(frame, alongOrigin + alongSize, midRow),
+      start: framePoint(frame, Math.max(...along), midRow),
+      end: framePoint(frame, alongOrigin + alongSize, midRow),
       recommendedCm: alongWidth ? margins.right : margins.bottom,
     }),
   ];
@@ -161,7 +136,7 @@ function borderMeasurements(
 // The gap between each pair of neighbouring rows, against the crops in those rows.
 function rowGapMeasurements(
   area: PatternRowArea,
-  frame: AreaFrame,
+  frame: RowFrame,
   across: readonly number[],
   rowIndex: (position: number) => number,
 ): AreaMeasurement[] {
@@ -177,8 +152,8 @@ function rowGapMeasurements(
       measurement({
         id: `row-gap-${row}`,
         kind: 'row-gap',
-        start: coords(frame, centre, across[row - 1]),
-        end: coords(frame, centre, across[row]),
+        start: framePoint(frame, centre, across[row - 1]),
+        end: framePoint(frame, centre, across[row]),
         recommendedCm: recommended(adjacent.map((entry) => entry.crop.rowSpacingCm)),
       }),
     );

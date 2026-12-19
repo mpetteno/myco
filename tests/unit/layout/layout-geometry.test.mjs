@@ -11,9 +11,7 @@ import { after, test } from 'node:test';
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: one geometry module and the row maths split from the plants (Stage 6)' };
-
-const model = await loadModule('tests/unit/layout/layout-geometry-modules.ts', 'layout-geometry').catch(() => ({}));
+const model = await loadModule('tests/unit/layout/layout-geometry-modules.ts', 'layout-geometry');
 
 after(cleanupModules);
 
@@ -33,7 +31,7 @@ const area = {
   cropName: 'Lettuce',
 };
 
-test('rectangles overlap when they share ground; touching or apart they do not', todo, () => {
+test('rectangles overlap when they share ground; touching or apart they do not', () => {
   const a = rect(0, 0, 50, 50);
   assert.equal(model.overlaps(a, rect(25, 25, 50, 50)), true);
   assert.equal(model.overlaps(a, rect(10, 10, 5, 5)), true, 'one inside the other');
@@ -42,7 +40,7 @@ test('rectangles overlap when they share ground; touching or apart they do not',
   assert.equal(model.overlaps(a, rect(60, 0, 5, 5)), false);
 });
 
-test('the shared ground of two rectangles, and what is left of one once the other is taken out', todo, () => {
+test('the shared ground of two rectangles, and what is left of one once the other is taken out', () => {
   const a = rect(0, 0, 100, 100);
   assert.deepEqual(model.intersect(a, rect(50, 25, 100, 50)), rect(50, 25, 50, 50));
   assert.equal(model.intersect(a, rect(100, 0, 10, 10)), null, 'touching shares nothing');
@@ -57,7 +55,7 @@ test('the shared ground of two rectangles, and what is left of one once the othe
   assert.equal(model.areaCm2(rect(5, 5, 20, 30)), 600);
 });
 
-test('a rectangle fits a size from its corner, to the edge and no further', todo, () => {
+test('a rectangle fits a size from its corner, to the edge and no further', () => {
   const size = { widthCm: 100, lengthCm: 50 };
   assert.equal(model.contains(size, rect(0, 0, 100, 50)), true);
   assert.equal(model.contains(size, rect(95, 45, 5, 5)), true);
@@ -67,7 +65,7 @@ test('a rectangle fits a size from its corner, to the edge and no further', todo
   assert.equal(model.contains(size, rect(Number.MAX_SAFE_INTEGER, 0, 5, 5)), false, 'no sum past the safe integers');
 });
 
-test('a rectangle faces a side where it lies in front of it and the two share a stretch along it', todo, () => {
+test('a rectangle faces a side where it lies in front of it and the two share a stretch along it', () => {
   const bed = rect(100, 100, 50, 50);
   assert.deepEqual(model.facing(bed, rect(20, 120, 30, 100), 'left'), { gapCm: 50, start: 120, end: 150 });
   assert.deepEqual(model.facing(bed, rect(150, 90, 10, 20), 'right'), { gapCm: 0, start: 100, end: 110 });
@@ -78,7 +76,7 @@ test('a rectangle faces a side where it lies in front of it and the two share a 
   assert.equal(model.facing(bed, rect(200, 120, 10, 10), 'left'), null, 'it is on the other side');
 });
 
-test('the frame of an area runs along its rows and across them, both ways', todo, () => {
+test('the frame of an area runs along its rows and across them, both ways', () => {
   const alongLength = model.rowFrame(area);
   assert.deepEqual(alongLength, {
     alongWidth: false,
@@ -99,7 +97,7 @@ test('the frame of an area runs along its rows and across them, both ways', todo
   assert.deepEqual(model.framePoint(alongWidth, 50, 30), { xCm: 50, yCm: 30 });
 });
 
-test('the rows of an area lie across it inside its clearances, with no crop needed', todo, () => {
+test('the rows of an area lie across it inside its clearances, with no crop needed', () => {
   const positions = model.rowPositions(area);
   assert.deepEqual(positions.frame, model.rowFrame(area));
   assert.deepEqual([positions.rows, positions.rowStep, [0, 1, 2].map(positions.rowPosition)], [3, 30, [30, 60, 90]]);
@@ -113,13 +111,13 @@ test('the rows of an area lie across it inside its clearances, with no crop need
   assert.equal(model.rowPositions({ ...area, rowCount: 2 }).rows, 2);
 });
 
-test('plants spread over a stretch at their spacing on the grid, centred; none on a stretch too short', todo, () => {
+test('plants spread over a stretch at their spacing on the grid, centred; none on a stretch too short', () => {
   assert.deepEqual(model.spread(25, { start: 30, end: 210 }), { start: 35, end: 210, step: 25, count: 8 });
   assert.deepEqual(model.spread(12.5, { start: 0, end: 30 }), { start: 0, end: 30, step: 15, count: 3 });
   assert.equal(model.spread(25, { start: 30, end: 25 }).count, 0);
 });
 
-test('one crop is laid out as one spread over the rows, with the same value as before', todo, () => {
+test('one crop is laid out as one spread over the rows, with the same value as before', () => {
   const positions = model.rowPositions(area);
   const plants = model.spread(area.plantSpacingCm, positions.planted);
   const layout = model.balancedAreaLayout(area);
@@ -145,7 +143,7 @@ test('one crop is laid out as one spread over the rows, with the same value as b
   );
 });
 
-test('the rows of a mixed pattern carry only what its crops make of them', todo, () => {
+test('the rows of a mixed pattern carry only what its crops make of them', () => {
   for (const [kind, candidates, inRow] of [
     ['alternating', 15, null],
     ['in-row', 12, [6, 45]],

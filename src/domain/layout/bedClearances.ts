@@ -7,9 +7,12 @@
 
 import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';
+import { facing } from './geometry';
+import type { PointCm } from './geometry';
 import type { ClearanceSide } from './plantClearances';
 
-type PointCm = { readonly xCm: number; readonly yCm: number };
+// The sides a gap to another bed is looked for on, in the order the gaps are given.
+const GAP_SIDES = ['left', 'right', 'top', 'bottom'] as const satisfies readonly ClearanceSide[];
 
 export type BedClearance = {
   readonly side: ClearanceSide;
@@ -73,28 +76,16 @@ function borderClearances(bed: Bed, garden: GardenDimensions): BedClearance[] {
 }
 
 // The gaps between a bed and another that faces it, in the order left, right, top, bottom.
-// A side gap is measured only where the two beds face one another.
+// A side gap is measured only where the two beds face one another, at the middle of that stretch.
 function facingGaps(bed: Bed, other: Bed): { side: ClearanceSide; start: PointCm; end: PointCm }[] {
-  const rightCm = bed.xCm + bed.widthCm;
-  const bottomCm = bed.yCm + bed.lengthCm;
-  const otherRight = other.xCm + other.widthCm;
-  const otherBottom = other.yCm + other.lengthCm;
-  const sharedTop = Math.max(bed.yCm, other.yCm);
-  const sharedBottom = Math.min(bottomCm, otherBottom);
-  const sharedLeft = Math.max(bed.xCm, other.xCm);
-  const sharedRight = Math.min(rightCm, otherRight);
-  const gaps: { side: ClearanceSide; start: PointCm; end: PointCm }[] = [];
-  if (sharedTop < sharedBottom) {
-    const yCm = (sharedTop + sharedBottom) / 2;
-    if (otherRight <= bed.xCm) gaps.push({ side: 'left', start: { xCm: otherRight, yCm }, end: { xCm: bed.xCm, yCm } });
-    if (other.xCm >= rightCm) gaps.push({ side: 'right', start: { xCm: rightCm, yCm }, end: { xCm: other.xCm, yCm } });
-  }
-  if (sharedLeft < sharedRight) {
-    const xCm = (sharedLeft + sharedRight) / 2;
-    if (otherBottom <= bed.yCm)
-      gaps.push({ side: 'top', start: { xCm, yCm: otherBottom }, end: { xCm, yCm: bed.yCm } });
-    if (other.yCm >= bottomCm)
-      gaps.push({ side: 'bottom', start: { xCm, yCm: bottomCm }, end: { xCm, yCm: other.yCm } });
-  }
-  return gaps;
+  return GAP_SIDES.flatMap((side) => {
+    const faced = facing(bed, other, side);
+    if (!faced) return [];
+    const middle = (faced.start + faced.end) / 2;
+    const sideways = side === 'left' || side === 'right';
+    const edge = { left: bed.xCm, right: bed.xCm + bed.widthCm, top: bed.yCm, bottom: bed.yCm + bed.lengthCm }[side];
+    const [from, to] = side === 'left' || side === 'top' ? [edge - faced.gapCm, edge] : [edge, edge + faced.gapCm];
+    const point = (value: number): PointCm => (sideways ? { xCm: value, yCm: middle } : { xCm: middle, yCm: value });
+    return [{ side, start: point(from), end: point(to) }];
+  });
 }

@@ -9,7 +9,7 @@
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
-import { bedsOverlap, findFreePosition, isInsideGarden } from '@/domain/layout/bed';
+import { findFreePosition } from '@/domain/layout/bed';
 import type { Bed, BedBounds, BedCopy, BedDetails, BedPlanSave, LayoutFootprint } from '@/domain/layout/bed';
 import { getBedMovePosition } from '@/domain/layout/bedMovement';
 import type { BedPosition } from '@/domain/layout/bedMovement';
@@ -18,6 +18,7 @@ import { canResizeBed } from '@/domain/layout/bedResize';
 import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
 import type { ComposterDetails } from '@/domain/layout/composter';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { contains, overlaps } from '@/domain/layout/geometry';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
 import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -104,7 +105,7 @@ function withBeds(document: GardenDocument, beds: readonly Bed[]): GardenEditRes
 }
 
 function withDimensions(document: GardenDocument, dimensions: GardenDimensions, t: Translator): GardenEditResult {
-  if (document.beds.some((bed) => !isInsideGarden(bed, dimensions))) return { error: t('editor.outsideGarden') };
+  if (document.beds.some((bed) => !contains(dimensions, bed))) return { error: t('editor.outsideGarden') };
   return { document: { ...document, dimensions } };
 }
 
@@ -233,8 +234,8 @@ function resizedBeds(document: GardenDocument, bedId: string, bounds: BedBounds)
 
 // Why a bed with a new size cannot stand where it is in the garden, or null.
 function bedPlacementError(document: GardenDocument, bed: Bed, t: Translator): string | null {
-  if (!isInsideGarden(bed, document.dimensions)) return t('editor.bedOutside');
-  if (document.beds.some((item) => item.id !== bed.id && bedsOverlap(bed, item))) return t('editor.bedOverlap');
-  if (obstacles(document).some((item) => item.id !== bed.id && bedsOverlap(bed, item))) return t('composter.overlap');
+  if (!contains(document.dimensions, bed)) return t('editor.bedOutside');
+  if (document.beds.some((item) => item.id !== bed.id && overlaps(bed, item))) return t('editor.bedOverlap');
+  if (obstacles(document).some((item) => item.id !== bed.id && overlaps(bed, item))) return t('composter.overlap');
   return null;
 }

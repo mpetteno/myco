@@ -13,9 +13,9 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AREA_PLAN_FORMAT, areasFit, MAX_AREAS, MAX_SOWING_DENSITY, rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
-import { bedsOverlap } from './bed';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
+import { overlaps } from './geometry';
 import { MAX_MULCH_LAYERS, validateMulchPlan } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
@@ -175,7 +175,7 @@ function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t
     return t('planting.validation.areaFields');
   const use = validateAreaUse(area, t);
   if (use) return use;
-  if (checked.areas.some((other) => bedsOverlap(area, other))) return t('planting.validation.areaOverlap');
+  if (checked.areas.some((other) => overlaps(area, other))) return t('planting.validation.areaOverlap');
   return (
     validateAreaMulch(area, checked.layerIds, bed, t) ?? (area.kind === 'broadcast' ? validateSowing(area, t) : null)
   );

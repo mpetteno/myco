@@ -15,6 +15,7 @@ import { MAX_AREAS } from './areaPlan';
 import type { BedBounds } from './bed';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
+import { contains, overlaps } from './geometry';
 import { mulchEstimateSettings } from './mulchEstimate';
 
 /** Mulch is left open in a circle of this radius around every plant. */
@@ -70,7 +71,7 @@ function mulchAreaError(
     if (error) return error;
     layerIds.add(layer.id);
   }
-  if (areas.some((other) => other && ids.has(other.id) && overlap(area, other)))
+  if (areas.some((other) => other && ids.has(other.id) && overlaps(area, other)))
     return 'planting.validation.mulchOverlap';
   return null;
 }
@@ -123,25 +124,9 @@ function validMaterial(material: MulchType | undefined): material is MulchType {
   );
 }
 
-function overlap(area: BedBounds, other: BedBounds): boolean {
-  return (
-    area.xCm < other.xCm + other.widthCm &&
-    area.xCm + area.widthCm > other.xCm &&
-    area.yCm < other.yCm + other.lengthCm &&
-    area.yCm + area.lengthCm > other.yCm
-  );
-}
-
 function validId(id: unknown): boolean {
   return typeof id === 'string' && !!id.trim() && id.length <= MAX_ID_LENGTH;
 }
 
 const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =>
-  !plan ||
-  plan.areas.every(
-    (area) =>
-      area.xCm >= 0 &&
-      area.yCm >= 0 &&
-      area.xCm <= size.widthCm - area.widthCm &&
-      area.yCm <= size.lengthCm - area.lengthCm,
-  );
+  !plan || plan.areas.every((area) => contains(size, area));
