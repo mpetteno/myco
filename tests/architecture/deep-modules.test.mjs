@@ -109,3 +109,27 @@ test('the check catches alias, relative and renamed imports, and lets the module
     ],
   );
 });
+
+test(
+  'the check catches namespace, star, dynamic and suffixed imports, and names after a comment',
+  { todo: 'red: the check reads every form that reaches a part (Stage 6)' },
+  () => {
+    const files = {
+      'src/domain/a/deep.ts': "import { part } from './parts';",
+      'src/domain/a/parts.ts': 'export function part() {}',
+      'src/features/x/namespace.ts': "import * as parts from '@/domain/a/parts';",
+      'src/features/x/star.ts': "export * from '@/domain/a/parts';",
+      'src/features/x/named-star.ts': "export * as parts from '../../domain/a/parts';",
+      'src/features/x/dynamic.ts': "const { part } = await import('@/domain/a/parts');",
+      'src/features/x/suffixed.ts': "import { part } from '@/domain/a/parts.js';",
+      'src/features/x/commented.ts': "import {\n  other, // why\n  /* see */ part,\n} from '@/domain/a/parts';",
+    };
+    const modules = { 'src/domain/a/deep.ts': { 'src/domain/a/parts.ts': ['part'] } };
+    assert.deepEqual(
+      chainedImports(Object.keys(files), (path) => files[path], modules),
+      ['namespace', 'star', 'named-star', 'dynamic', 'suffixed', 'commented'].map(
+        (name) => `src/features/x/${name}.ts imports part, which only src/domain/a/deep.ts calls`,
+      ),
+    );
+  },
+);
