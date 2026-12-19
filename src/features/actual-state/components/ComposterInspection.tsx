@@ -1,5 +1,5 @@
 import type { Composter } from '@/domain/layout/composter';
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
@@ -8,14 +8,15 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
-type Props = { view: InspectionView; composter: Composter };
+type Props = { composter: Composter };
 
 /** The selected composter: its notes, its details, its fill on the day and the way to edit it. */
-export function ComposterInspection({ view, composter }: Props) {
+export function ComposterInspection({ composter }: Props) {
   const { t } = useI18n();
-  const { scene, props } = view;
-  const { inspection, screen, composters } = props;
-  const { recorded, openNotes, panels } = scene;
+  const scene = useInspectionShown();
+  const commands = useInspectionCommands();
+  const { inspection, screen, composters } = scene.props;
+  const { recorded, openNotes } = scene;
   const target = { kind: 'composter', id: composter.id, label: composter.name } as const;
   return (
     <EditorSidebar
@@ -23,7 +24,7 @@ export function ComposterInspection({ view, composter }: Props) {
       title={composter.name}
       phoneBackLabel={composters.directId ? t('phone.backToRecap') : undefined}
       focusTarget={gardenCanvasId}
-      onClose={composters.directId ? composters.onCloseDirect : () => panels.setPanel(undefined)}
+      onClose={commands.closeComposter}
     >
       {openNotes &&
         (screen.phone && composters.onNotes ? (
@@ -35,14 +36,7 @@ export function ComposterInspection({ view, composter }: Props) {
         ))}
       <ComposterDetails bin={composter} beds={scene.document?.beds ?? []} />
       {scene.saveComposters && (
-        <Button
-          variant="secondary"
-          disabled={screen.busy}
-          onClick={() => {
-            panels.setRemoveError(null);
-            panels.setPanel('edit-composter');
-          }}
-        >
+        <Button variant="secondary" disabled={screen.busy} onClick={commands.editComposter}>
           {t('composter.edit')}
         </Button>
       )}

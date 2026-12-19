@@ -10,6 +10,7 @@ import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useBedCamera } from '@/features/actual-state/hooks/useBedCamera';
 import { useOutcomeMode } from '@/features/actual-state/hooks/useOutcomeMode';
+import type { BedTool } from '@/features/actual-state/utils/inspectionPanels';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -21,8 +22,6 @@ import { RecordedAreaAside } from './RecordedAreaAside';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { RecordedBedCanvas } from './RecordedBedCanvas';
 import { RecordedBedPanel } from './RecordedBedPanel';
-
-export type BedTool = 'summary' | 'area';
 
 type BedWorkspaceInspector = {
   summary: ReactNode;

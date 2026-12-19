@@ -8,13 +8,10 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: the panels of Actual state change through one reducer (Stage 6)' };
-
-// Until the reducer exists, the tests below are todo and fail on its absence.
 const { inspectionPanelsReducer, inspectionPanelsStart } = await loadModule(
   'src/features/actual-state/utils/inspectionPanels.ts',
   'inspection-panels',
-).catch(() => ({}));
+);
 
 after(cleanupModules);
 
@@ -22,7 +19,7 @@ const apply = (state, ...events) => events.reduce(inspectionPanelsReducer, state
 
 const start = () => inspectionPanelsStart(undefined);
 
-test('the page opens with nothing open, and a composter from the phone recap opens with its panel', todo, () => {
+test('the page opens with nothing open, and a composter from the phone recap opens with its panel', () => {
   assert.deepEqual(start(), {
     panel: undefined,
     selected: null,
@@ -39,7 +36,7 @@ test('the page opens with nothing open, and a composter from the phone recap ope
   assert.equal(direct.panel, 'composter');
 });
 
-test('another inspection starts the panels afresh and keeps the bed tool and the new composter id', todo, () => {
+test('another inspection starts the panels afresh and keeps the bed tool and the new composter id', () => {
   const busy = apply(
     start(),
     { type: 'composterStarted', id: 'bin-new' },
@@ -59,7 +56,7 @@ test('another inspection starts the panels afresh and keeps the bed tool and the
   assert.equal(apply(busy, { type: 'sceneChanged', directComposterId: 'bin-b' }).panel, 'composter');
 });
 
-test('another bed starts its tool and its note area afresh', todo, () => {
+test('another bed starts its tool and its note area afresh', () => {
   const area = { kind: 'area', id: 'area-a', label: 'Area 1' };
   const shown = apply(
     start(),
@@ -74,7 +71,7 @@ test('another bed starts its tool and its note area afresh', todo, () => {
   assert.equal(apply(shown, { type: 'noteAreaChosen', key: 'bed-a', target: undefined }).noteArea, undefined);
 });
 
-test('a composter activated opens its panel; another selection closes a composter panel', todo, () => {
+test('a composter activated opens its panel; another selection closes a composter panel', () => {
   const opened = apply(start(), { type: 'objectSelected', id: 'bin-a', activate: true, opensComposter: true });
   assert.equal(opened.panel, 'composter');
   assert.equal(opened.selected, 'bin-a');
@@ -93,7 +90,7 @@ test('a composter activated opens its panel; another selection closes a composte
   assert.equal(settings.panel, 'settings');
 });
 
-test('the garden summary closes when a selection starts or ends, not when it moves', todo, () => {
+test('the garden summary closes when a selection starts or ends, not when it moves', () => {
   const summary = { ...start(), panel: 'summary' };
   const select = (state, id) => apply(state, { type: 'objectSelected', id, activate: false, opensComposter: false });
   assert.equal(select(summary, 'bed-a').panel, undefined);
@@ -101,7 +98,7 @@ test('the garden summary closes when a selection starts or ends, not when it mov
   assert.equal(select({ ...summary, selected: 'bed-a' }, null).panel, undefined);
 });
 
-test('Summary and Settings toggle; More, a bed opened and Close leave one panel or none', todo, () => {
+test('Summary and Settings toggle; More, a bed opened and Close leave one panel or none', () => {
   const summary = apply(start(), { type: 'summaryToggled' });
   assert.equal(summary.panel, 'summary');
   assert.equal(apply(summary, { type: 'summaryToggled' }).panel, undefined);
@@ -112,7 +109,7 @@ test('Summary and Settings toggle; More, a bed opened and Close leave one panel 
   assert.equal(apply(settings, { type: 'panelClosed' }).panel, undefined);
 });
 
-test('adding a composter takes its id as state, clears the selection and stops panning', todo, () => {
+test('adding a composter takes its id as state, clears the selection and stops panning', () => {
   const panning = apply(
     start(),
     { type: 'objectSelected', id: 'bed-a', activate: false, opensComposter: false },
@@ -125,7 +122,7 @@ test('adding a composter takes its id as state, clears the selection and stops p
   assert.equal(adding.panel, 'add-composter');
 });
 
-test('editing a composter clears its last refusal; a removal answer keeps the refusal or clears it', todo, () => {
+test('editing a composter clears its last refusal; a removal answer keeps the refusal or clears it', () => {
   const refused = apply(
     { ...start(), panel: 'composter', selected: 'bin-a' },
     { type: 'removeAnswered', error: 'Refused' },
@@ -143,7 +140,7 @@ test('editing a composter clears its last refusal; a removal answer keeps the re
   );
 });
 
-test('a camera move aims at the selection with the next revision; panning toggles', todo, () => {
+test('a camera move aims at the selection with the next revision; panning toggles', () => {
   const first = apply(
     start(),
     { type: 'objectSelected', id: 'bed-a', activate: false, opensComposter: false },
@@ -163,7 +160,7 @@ test('a camera move aims at the selection with the next revision; panning toggle
   assert.equal(apply(start(), { type: 'panToggled' }, { type: 'panToggled' }).panning, false);
 });
 
-test('a seedbed crop is chosen and cleared', todo, () => {
+test('a seedbed crop is chosen and cleared', () => {
   const chosen = apply(start(), { type: 'seedbedCropChosen', key: 'basil' });
   assert.equal(chosen.seedbedCrop, 'basil');
   assert.equal(apply(chosen, { type: 'seedbedCropChosen', key: undefined }).seedbedCrop, undefined);

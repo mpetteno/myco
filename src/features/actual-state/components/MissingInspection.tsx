@@ -1,4 +1,4 @@
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -7,12 +7,12 @@ import { Button } from '@/shared/ui/Button';
 
 import { InspectionSidebar } from './InspectionSidebar';
 
-type Props = { view: InspectionView; controls: InspectionControls };
+type Props = { controls: InspectionControls };
 
 /** What Actual state shows with nothing to draw: the record being read, a missing bed, or no record. */
-export function MissingInspection({ view, controls }: Props) {
+export function MissingInspection({ controls }: Props) {
   const { t } = useI18n();
-  const { inspection, screen, navigation } = view.props;
+  const { inspection, screen, navigation } = useInspectionShown().props;
   const { bedFocus } = navigation;
   return (
     <div className="flex min-h-0 flex-1">

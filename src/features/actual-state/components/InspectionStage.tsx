@@ -1,6 +1,6 @@
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { transplantSourceCounts } from '@/domain/activities/transplantPositions';
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
 import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
@@ -12,17 +12,18 @@ import { InspectionCanvas } from './InspectionCanvas';
 import { MissingInspection } from './MissingInspection';
 import { SeedbedStage } from './SeedbedStage';
 
-type Props = { view: InspectionView; controls: InspectionControls };
+type Props = { controls: InspectionControls };
 
 /** The main area of Actual state: the seedbed, completed work, or the garden or bed of the day. */
-export function InspectionStage({ view, controls }: Props) {
-  const { inspection } = view.props;
-  if (view.scene.showingSeedbed) return <SeedbedStage view={view} controls={controls} />;
+export function InspectionStage({ controls }: Props) {
+  const shown = useInspectionShown();
+  const { inspection } = shown.props;
+  if (shown.showingSeedbed) return <SeedbedStage controls={controls} />;
   if (inspection.kind === 'work') return <CompletedWork task={inspection.task} date={inspection.date} />;
   return (
-    <CropColorContext value={view.scene.colors}>
-      <TransplantNotice task={view.scene.task} transplanted={!!view.scene.transplant} />
-      <GardenStage view={view} controls={controls} />
+    <CropColorContext value={shown.colors}>
+      <TransplantNotice task={shown.task} transplanted={!!shown.transplant} />
+      <GardenStage controls={controls} />
     </CropColorContext>
   );
 }
@@ -50,9 +51,10 @@ function TransplantNotice({ task, transplanted }: { task?: PlannedTask; transpla
 }
 
 // A planned transplant's positions, the bed in focus, the garden, or why none of them can be shown.
-function GardenStage({ view, controls }: Props) {
+function GardenStage({ controls }: Props) {
   const { t } = useI18n();
-  const { scene, props } = view;
+  const scene = useInspectionShown();
+  const { props } = scene;
   if (scene.transplantPlan && scene.transplantLayout)
     return (
       <div className="min-h-0 overflow-y-auto p-4">
@@ -63,8 +65,8 @@ function GardenStage({ view, controls }: Props) {
       </div>
     );
   if (scene.bed && scene.document)
-    return <InspectedBed view={view} bed={scene.bed} document={scene.document} sidebarActions={controls.note} />;
+    return <InspectedBed bed={scene.bed} document={scene.document} sidebarActions={controls.note} />;
   if (scene.document && !props.navigation.bedFocus)
-    return <InspectionCanvas view={view} document={scene.document} controls={controls} />;
-  return <MissingInspection view={view} controls={controls} />;
+    return <InspectionCanvas document={scene.document} controls={controls} />;
+  return <MissingInspection controls={controls} />;
 }

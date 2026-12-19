@@ -1,17 +1,29 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
 import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
 import { GardenCanvas } from '@/features/layout-editor/garden/components/GardenCanvas';
 
-type Props = { view: InspectionView; document: GardenDocument; controls: InspectionControls };
+type Props = { document: GardenDocument; controls: InspectionControls };
+
+// The garden canvas of a record: read-only, but a bed opens and today's composters move.
+const readOnlyMode = {
+  showDimensions: true,
+  readOnly: true,
+  allowReadOnlyOpen: true,
+  allowReadOnlyComposterMove: true,
+};
 
 /** The garden as recorded on the day; on today's record its composters can be moved. */
-export function InspectionCanvas({ view, document, controls }: Props) {
-  const { scene, props, actions } = view;
+export function InspectionCanvas({ document, controls }: Props) {
+  const scene = useInspectionShown();
+  const commands = useInspectionCommands();
   const { panels } = scene;
-  const busy = props.screen.busy;
-  const canMove = scene.saveComposters && !busy && !view.settingsPending && !scene.composterFormOpen;
+  const busy = scene.props.screen.busy;
+  const canMove = scene.saveComposters && !busy && !scene.settingsPending && !scene.composterFormOpen;
+  const selection = { selectedId: panels.selected, onSelect: commands.selectGardenObject };
+  const camera = { command: panels.command, panning: panels.panning };
+  const handlers = { onMoveComposter: canMove ? commands.moveComposter : undefined, onEditBed: commands.inspectBed };
   return (
     <div className="flex min-h-0 flex-1">
       <CanvasNavigation
@@ -28,8 +40,8 @@ export function InspectionCanvas({ view, document, controls }: Props) {
         }
         composterSelected={!!scene.selectedComposter}
         panning={panels.panning}
-        onPan={() => panels.setPanning(!panels.panning)}
-        onCamera={actions.moveCamera}
+        onPan={commands.togglePan}
+        onCamera={commands.moveCamera}
       />
       <div className="min-w-0 flex-1">
         <GardenCanvas
@@ -37,13 +49,10 @@ export function InspectionCanvas({ view, document, controls }: Props) {
           dimensions={document.dimensions}
           beds={document.beds}
           composters={document.composters}
-          selection={{ selectedId: panels.selected, onSelect: actions.selectGardenObject }}
-          camera={{ command: panels.command, panning: panels.panning }}
-          handlers={{
-            onMoveComposter: canMove ? view.composterActions.move : undefined,
-            onEditBed: actions.inspectBed,
-          }}
-          mode={{ showDimensions: true, readOnly: true, allowReadOnlyOpen: true, allowReadOnlyComposterMove: true }}
+          selection={selection}
+          camera={camera}
+          handlers={handlers}
+          mode={readOnlyMode}
         />
       </div>
     </div>
