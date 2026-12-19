@@ -10,8 +10,7 @@ import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
-import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { validPlantPositionId } from '@/domain/layout/rowPattern';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
 export type TransplantSource = 'seedbed' | 'external';
@@ -26,23 +25,6 @@ export type TransplantBatch = {
 };
 
 export type TransplantArea = { readonly area: PatternRowArea; readonly points: readonly PatternPoint[] };
-
-export function isTransplantBatch(value: unknown): value is TransplantBatch {
-  if (!value || typeof value !== 'object') return false;
-  const batch = value as TransplantBatch;
-  return (
-    typeof batch.cropKey === 'string' &&
-    (batch.source === 'seedbed' || batch.source === 'external') &&
-    Array.isArray(batch.positions) &&
-    batch.positions.length <= MAX_PREVIEW_PLANTS &&
-    batch.positions.every(validPlantPositionId) &&
-    new Set(batch.positions).size === batch.positions.length &&
-    (batch.sowingBatchId === undefined || typeof batch.sowingBatchId === 'string') &&
-    Number.isSafeInteger(batch.seedbedCount) &&
-    batch.seedbedCount >= 0 &&
-    batch.seedbedCount <= batch.positions.length
-  );
-}
 
 export function transplantSourceCounts(
   batch: TransplantBatch,

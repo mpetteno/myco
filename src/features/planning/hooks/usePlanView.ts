@@ -16,7 +16,6 @@ import type { PlanCards, PlanInputs, PlanModelState, PlanViewState } from '@/fea
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAmendmentHistory } from './useAmendmentHistory';
-import { useSavedDraftPlan } from './useSavedDraftPlan';
 
 type PlanState = PlanInputs & PlanModelState & Pick<PlanRunner, 'pending'> & PlanCards;
 
@@ -27,7 +26,6 @@ export function usePlanView(plan: PlanState): PlanViewState {
   const reference = usePlanningReferences();
   const { garden, activityFocus, stagedRemovals } = plan;
   const transplantOptions = useMemo(() => transplantCandidates(garden.beds), [garden.beds]);
-  const stored = useSavedDraftPlan(plan.userId, plan.source);
   const view = planView({
     source: plan.source,
     review: plan.review,
@@ -37,8 +35,8 @@ export function usePlanView(plan: PlanState): PlanViewState {
     rows: plan.rows,
     removed: stagedRemovals.map(({ row }) => row),
     removedStoredKeys: plan.removedLocalBatches,
-    // The rows kept in this browser give the hidden rows their details, until Part 6p reads them elsewhere.
-    focus: activityFocus ? { defaults: plan.overviewDefaults, stored } : undefined,
+    // The rows saved with the draft give the hidden rows their details.
+    focus: activityFocus ? { defaults: plan.overviewDefaults, stored: plan.stored.rows } : undefined,
     references: { data: reference.references, loaded: reference.loaded },
     transplantOptions,
     today: plan.today,

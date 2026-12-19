@@ -25,6 +25,8 @@ export type PlanStatusPart = Pick<
   Pick<DraftSave, 'savePlan'> &
   Pick<ActivityRecording, 'refreshAfterRecording'> & {
     readonly error: string;
+    /** Reads the plan again, shown when another tab or member saved its rows since it opened. */
+    readonly reload: (() => void) | undefined;
     readonly activityNotice: string;
     readonly refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
   };

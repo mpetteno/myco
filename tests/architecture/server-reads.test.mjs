@@ -58,7 +58,6 @@ const componentsThatImportData = [
   'src/features/notes/components/NoteForm.tsx',
   'src/features/notes/components/NotePhoto.tsx',
   'src/features/notes/components/NotesFeed.tsx',
-  'src/features/planning/components/DraftActivityPlanner.tsx',
 ];
 
 // Where the reload policy is set: it tells the query library that the window has its focus back.

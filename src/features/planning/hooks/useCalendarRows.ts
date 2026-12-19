@@ -19,7 +19,6 @@ import {
 } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
-import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { dataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
@@ -38,12 +37,12 @@ export type CalendarRows = {
     selected: readonly PlannerRow[],
     tasks: readonly PlannedTask[],
     options: { close: boolean },
-  ) => ReviewContext;
+  ) => Promise<ReviewContext>;
 };
 
 /** Checks and sends rows to the calendar, and adopts what it saved. */
 export function useCalendarRows(plan: Plan): CalendarRows {
-  const { userId, source, garden, initialRows, editableRows, positionPlans, edit, fail, focusAfterUpdate } = plan;
+  const { source, garden, initialRows, editableRows, positionPlans, edit, fail, focusAfterUpdate } = plan;
 
   function rowPayload(row: PlannerRow, batchIds?: ReadonlySet<string>) {
     return scheduleRowOf(row, positionPlans.get(row.id), batchIds);
@@ -74,29 +73,30 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     plan.openPlannerActivity(row.id);
   }
 
-  function adoptTasks(
+  async function adoptTasks(
     selected: readonly PlannerRow[],
     tasks: readonly PlannedTask[],
     { close }: { close: boolean },
-  ): ReviewContext {
+  ): Promise<ReviewContext> {
     const { next, committed, promotedCuts, replaced } = adoption(plan, selected, tasks);
     const remaining = [...editableRows.filter((row) => !committed.has(row.id)), ...promotedCuts];
     const extraPositions = plan.missingPositionRows(remaining, next);
     const baseline = [...initialRows.filter((row) => !committed.has(row.id)), ...promotedCuts, ...extraPositions];
-    let stored = true;
-    try {
-      const cached = readDraftPlan(userId, source).filter((row) => !replaced.has(draftRowKey(row)));
-      writeDraftPlan(userId, source, [...cached, ...promotedCuts.map(savedRow)]);
-    } catch {
-      stored = false;
-    }
+    const kept = plan.stored.rows.filter((row) => !replaced.has(draftRowKey(row)));
+    let failure: unknown;
+    // The saved list changes only when a scheduled row or a promoted cut is in it.
+    if (kept.length < plan.stored.rows.length || promotedCuts.length)
+      await plan.storeRows(source, [...kept, ...promotedCuts.map(savedRow)]).catch((problem: unknown) => {
+        failure = problem;
+      });
+    const stored = failure === undefined;
     const [task] = tasks;
     const told = !close && tasks.length === 1;
     edit({
       type: 'tasksAdopted',
       context: next,
       rows: [...remaining, ...extraPositions],
-      // A cut not kept in this browser is not saved, so it does not count as such.
+      // A cut whose rows could not be saved is not saved, so it does not count as such.
       baseline: stored ? baseline : baseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)),
       notice: told
         ? {
@@ -106,7 +106,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
         : undefined,
     });
     if (told) focusAfterUpdate(task.id);
-    if (!stored) fail(dataError('timeline.draftPlanStorageFailed'));
+    if (!stored) fail(failure);
     plan.onSaved(tasks, close && stored);
     return next;
   }

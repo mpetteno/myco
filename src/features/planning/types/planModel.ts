@@ -15,6 +15,7 @@ import type {
   Removal,
   ReviewContext,
 } from '@/features/planning/types/planDraftTypes';
+import type { DraftActivities } from '@/features/records/api/draftRepository';
 
 /** What a plan draft holds between renders, besides its requests and what its cards show. */
 export type PlanModel = {
@@ -43,10 +44,12 @@ export type PlanModel = {
   readonly recording: Recording | undefined;
   /** The review could not be read after a record: it has to be refreshed by hand. */
   readonly reviewRefreshNeeded: boolean;
+  /** The rows saved with the draft, at the version a save sends back. */
+  readonly stored: DraftActivities;
 };
 
 /** What a plan opens with. */
-export type PlanOpening = Pick<PlanModel, 'context' | 'activityFocus' | 'initialRows' | 'overviewDefaults'>;
+export type PlanOpening = Pick<PlanModel, 'context' | 'activityFocus' | 'initialRows' | 'overviewDefaults' | 'stored'>;
 
 /** What the person changed in a plan draft. The hook that sends it works out from the view what it needs. */
 export type PlanEdit =
@@ -74,6 +77,7 @@ export type PlanEdit =
 /** What a request of the plan learned, or what it stopped at. */
 export type PlanResult =
   | { readonly type: 'noticesCleared' }
+  | { readonly type: 'rowsStored'; readonly stored: DraftActivities }
   | { readonly type: 'rowRefused'; readonly id: string }
   // The review was read again after a record. `reviewed` gives each earlier proposal, by key, the
   // proposal that replaces it; `added` are the rows of new proposals; `positions` the rows of every

@@ -51,6 +51,13 @@ export function PlanDraftStatus({ status }: { status: PlanStatusPart }) {
           </Button>
         </div>
       )}
+      {status.reload && (
+        <div className="inline-block">
+          <Button type="button" variant="secondary" disabled={pending} onClick={status.reload}>
+            {t('timeline.reloadPlan')}
+          </Button>
+        </div>
+      )}
       {reviewRefreshNeeded && (
         <Button
           type="button"

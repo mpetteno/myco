@@ -121,18 +121,16 @@ test('with other rows changed, the leave prompt during the read after Record don
   assert.equal(shown('[role="alert"]'), '');
 });
 
-test('a plan Record done could not keep in this browser says so after the review is read', async (t) => {
+test('a plan Record done whose rows could not be saved says so after the review is read', async () => {
   await open({ historyEvents: [] });
   await editDraft();
   await click('Plan draft');
-  const row = activityRow('Layout work');
-  await choosePlanDate(row, day());
-  await act(async () => rowButton(row, 'Record done').click());
+  await choosePlanDate(activityRow('Layout work'), day());
+  // The row is saved with the draft, so the record takes it out of the saved list.
+  await click('Save draft changes');
+  await act(async () => rowButton(activityRow('Layout work'), 'Record done').click());
   await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
-  for (const method of ['setItem', 'removeItem'])
-    t.mock.method(window.Storage.prototype, method, () => {
-      throw new Error('Quota exceeded');
-    });
+  f().failing('savePlanRows');
   await click('Record done');
-  assert.match(shown('[role="alert"]'), /This browser could not save your Plan edits/);
+  assert.match(shown('[role="alert"]'), /Check your connection/);
 });

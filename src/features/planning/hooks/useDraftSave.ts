@@ -49,7 +49,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
     if (sameDocument(document, current)) {
       const positionsOnly = stagedRemovals.some((removal) => removal.positionsOnly);
       const nextRows = [...editableRows, ...(positionsOnly ? plan.missingPositionRows(editableRows, context) : [])];
-      plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
+      await plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
       edit({ type: 'draftKept', rows: nextRows });
       return true;
     }

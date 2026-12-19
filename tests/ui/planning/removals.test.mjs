@@ -442,8 +442,9 @@ test('save and leave keeps draft dates and manual activities without scheduling 
   assert.equal(f().planWrites, undefined);
   assert.equal(f().draftWrites, undefined);
   assert.deepEqual(f().tasks, []);
+  const saved = f();
   await act(async () => root.unmount());
-  await open(fixture);
+  await open(saved);
   await editDraft();
   await click('Plan draft');
   const [manual, sowing] = planRows();

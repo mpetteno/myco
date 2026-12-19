@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
+import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
 import type { PlanView } from '@/domain/activities/planView';
 import type { TaskWork } from '@/domain/activities/taskWork';
@@ -19,6 +19,7 @@ import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { Planner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanEvent, PlanModel } from '@/features/planning/types/planModel';
+import type { DraftActivities } from '@/features/records/api/draftRepository';
 
 /** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
 export type RecordDialogProps = {
@@ -57,13 +58,21 @@ export type PlanDraftProps = {
   recordDialog: (recording: RecordDialogProps) => ReactNode;
 };
 
-/** A plan draft whose review has loaded. */
-export type ReviewScheduleProps = { draft: PlanDraftProps; review: ActivityReview; today: string };
+/** What a plan draft opens with: the draft's review and the plan's rows saved with it, read together. */
+export type PlanOpenedWith = {
+  readonly review: ActivityReview;
+  readonly stored: DraftActivities;
+  /** Reads both again and opens the plan anew, for rows another tab or member saved since. */
+  readonly reload: () => void;
+};
+
+/** A plan draft whose review and rows have loaded. */
+export type ReviewScheduleProps = { draft: PlanDraftProps; opened: PlanOpenedWith; today: string };
 
 /** The props as the plan's hooks read them: what it was opened for and what it tells, one by one. */
 export type PlanGiven = Pick<PlanDraftProps, 'source' | 'seedbedEvents' | 'recordDialog'> &
-  Omit<PlanOpenedFor, 'activityFocus'> & {
-    readonly review: ActivityReview;
+  Omit<PlanOpenedFor, 'activityFocus'> &
+  PlanOpenedWith & {
     readonly today: string;
     readonly onClose: PlanDraftEvents['close'];
     readonly onDraftChanged: PlanDraftEvents['draftChanged'];
@@ -128,13 +137,15 @@ export type PlanModelState = PlanModel & {
   newRow: (suggestion: Suggestion, options: { automatic: boolean }, current?: PlanContext) => PlannerRow;
   /** The position rows the review suggests that `current` does not hold yet. */
   missingPositionRows: (current: readonly PlannerRow[], next: ReviewContext) => PlannerRow[];
-  /** Keeps the rows in this browser. With a focus, the rows of the other activities stay as stored. */
+  /** Saves the rows with the draft. With a focus, the rows of the other activities stay as saved. */
   persistPlan: (
     nextSource: DraftSource,
     nextRows: readonly PlannerRow[],
     focus?: string,
     removedKeys?: ReadonlySet<string>,
-  ) => void;
+  ) => Promise<void>;
+  /** Saves `rows` as the draft's whole list, and keeps the list the save sends back. */
+  storeRows: (nextSource: DraftSource, rows: readonly SavedPlanRow[]) => Promise<void>;
 };
 
 export type PlanCards = Pick<

@@ -19,6 +19,7 @@ import type { PlanEdit, PlanEvent, PlanModel, PlanOpening, PlanResult } from '@/
 
 const results: ReadonlySet<PlanEvent['type']> = new Set<PlanResult['type']>([
   'noticesCleared',
+  'rowsStored',
   'rowRefused',
   'reviewRead',
   'reviewReadFailed',
@@ -91,6 +92,8 @@ function answeredPlan(model: PlanModel, event: PlanResult): PlanModel {
   switch (event.type) {
     case 'noticesCleared':
       return { ...model, unplannedTitle: '', activityStatus: undefined };
+    case 'rowsStored':
+      return { ...model, stored: event.stored };
     case 'rowRefused':
       return { ...model, invalidRows: new Set([event.id]) };
     case 'reviewRead':

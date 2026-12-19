@@ -144,6 +144,8 @@ export type StandInFixture = {
   reviseWrites?: Record<string, unknown>[];
   reviseSave?: Gate;
   unplanSave?: Gate;
+  /** Awaited by a save of a draft's planner rows. */
+  planRowsSave?: Gate;
   unplanResponse?: Gate;
   completionSave?: Gate;
   completionWrites?: Record<string, unknown>[];

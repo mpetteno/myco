@@ -40,7 +40,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, id),
       );
       plan.clearScheduledEdit(id);
-      calendar.adoptTasks([], [saved], { close: false });
+      await calendar.adoptTasks([], [saved], { close: false });
     });
   }
 
@@ -57,7 +57,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       // The key names the version read, so the request after a change elsewhere is a new one.
       const key = JSON.stringify(['link-sowing', task.id, task.version, batch]);
       const updated = await plan.request(key, (id) => reviseTransplantBatch(task, batch, task.plannedDate, id));
-      calendar.adoptTasks([], [updated], { close: false });
+      await calendar.adoptTasks([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
     });
   }

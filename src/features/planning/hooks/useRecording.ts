@@ -100,7 +100,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
           : completeActivity(task, details, id, { actual }),
       );
       edit({ type: 'recordingClosed' });
-      return calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
+      return await calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
     });
     // The record is saved: what follows is a read, which leaves nothing to save.
     if (adopted) await refreshAfterRecording(adopted);

@@ -120,13 +120,9 @@ const testSeams = [
   'src/features/layout-editor/mulch/utils/mulchRendering.ts paintMulch',
 ];
 
-// Values written ahead of the code that will use them: the planner-row reads and saves of Stage 4,
-// which the planner takes up in Stage 6. A value added in one change and used in the next goes
-// here for that time. Stage 6 empties this list.
-const builtAhead = [
-  'src/features/records/api/draftRepository.ts loadDraftActivities',
-  'src/features/records/api/draftRepository.ts saveDraftActivities',
-];
+// Values written ahead of the code that will use them. A value added in one change and used in the
+// next goes here for that time; the planner-row reads and saves of Stage 4 left it in part 6p.
+const builtAhead = [];
 
 test('every file under src is reachable from src/main.tsx', () => {
   assert.ok(existsSync(join(root, 'src/main.tsx')));

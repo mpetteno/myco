@@ -15,9 +15,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { loadOwnPlannedTask } from '@/features/planning/api/plannedTaskRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
-import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { unplanDraftActivity } from '@/features/records/api/activityRepository';
-import { dataError } from '@/shared/errors/dataError';
 
 type Restoring = {
   task: PlannedTask;
@@ -30,7 +28,7 @@ type Restoring = {
 
 /** Brings scheduled activities back into the plan. */
 export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
-  const { userId, source, garden, rows, edit } = plan;
+  const { source, garden, rows, edit } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
     if (plan.unplanDisabled || !source.draftId) return;
@@ -46,11 +44,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
     const keep = (row: SavedPlanRow) => row.id !== restored.id && !replaced.has(draftRowKey(row));
     // Keep the editable details before releasing the calendar slot. While the task is still planned,
     // its cached row stays hidden, so a failed request or a reload cannot duplicate it.
-    try {
-      writeDraftPlan(userId, source, [...savedRows.filter(keep), savedRow(restored)]);
-    } catch {
-      throw dataError('timeline.draftPlanStorageFailed');
-    }
+    await plan.storeRows(source, [...savedRows.filter(keep), savedRow(restored)]);
     await unplanDraftActivity(source, task);
     const restoredPlan = [...rows.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))), restored];
     edit({
@@ -71,7 +65,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
 // The review without the task, the row it comes back as, the green manure cut that comes back with
 // it, and the stored rows it replaces: the earlier row of a sowing planned in the planner included.
 function restoration(plan: Plan, task: PlannedTask, scheduled: RelatedActivity) {
-  const { userId, source, review, context, garden, proposals, rows } = plan;
+  const { source, review, context, garden, proposals, rows } = plan;
   const nextReview = {
     ...review,
     related: review.related.filter((row) => row.id !== task.id),
@@ -96,7 +90,7 @@ function restoration(plan: Plan, task: PlannedTask, scheduled: RelatedActivity) 
     (task.greenManureCut
       ? task
       : { bedId: bed?.id, areaId: bed && scopeAreas(bed).includes(task.areaId ?? '') ? task.areaId : undefined });
-  const savedRows = readDraftPlan(userId, source);
+  const savedRows = plan.stored.rows;
   const restoredCut =
     suggestion && greenManureArea(garden, suggestion)
       ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === task.id)

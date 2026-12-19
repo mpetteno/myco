@@ -31,15 +31,15 @@ import { useScopeEdits } from './useScopeEdits';
 import { useUnplan } from './useUnplan';
 
 /** The plan of a draft whose review has loaded. */
-export function usePlanDraftController({ draft, review, today }: ReviewScheduleProps): PlanDraftScreen {
+export function usePlanDraftController({ draft, opened, today }: ReviewScheduleProps): PlanDraftScreen {
   const { t } = useI18n();
   const { source, seedbedEvents, recordDialog, showHeading = true } = draft;
   const { activityFocus: initialFocus, ...openedFor } = draft.openedFor;
   const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
   const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
-  const given = { source, seedbedEvents, ...openedFor, ...told, review, today, userId: useSignedInUser().id };
-  const model = usePlanModel({ ...given, initialFocus });
+  const given = { source, seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
   const runner = usePlanRunner();
+  const model = usePlanModel({ ...given, initialFocus, request: runner.request });
   const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
   const state = { ...given, onClose, initialFocus, ...model, ...runner, ...cards };
   const viewed = { ...state, ...usePlanView(state) };
@@ -79,6 +79,7 @@ export function usePlanDraftController({ draft, review, today }: ReviewScheduleP
       savePlan: draftSave.savePlan,
       refreshSavedPlan: refresh.refreshSavedPlan,
       error,
+      reload: plan.failure?.messageKey === 'timeline.planRowsChanged' ? opened.reload : undefined,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
     list: { ...plan, documents: { garden, base } },

@@ -6,7 +6,6 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { draftRowKey, editableSavedRows } from '@/domain/activities/plannerRows';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
-import { readDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { refreshedPlan } from '@/features/planning/utils/refreshedPlan';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { dataError } from '@/shared/errors/dataError';
@@ -18,7 +17,7 @@ export type DraftRefresh = {
 
 /** Rebuilds the plan after a save. */
 export function useDraftRefresh(plan: Plan): DraftRefresh {
-  const { userId, edit, fail } = plan;
+  const { edit, fail } = plan;
 
   async function refreshPlan(refresh: RefreshContext) {
     const { source: nextSource, removedKeys, focus } = refresh;
@@ -36,9 +35,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
       seedbedChanges: plan.seedbedChanges,
       savedSeedbedLinks: plan.savedSeedbedLinks,
       activityFocus: plan.activityFocus,
-      cached: editableSavedRows(readDraftPlan(userId, nextSource), nextReview).filter(
-        (row) => !removedKeys.has(draftRowKey(row)),
-      ),
+      cached: editableSavedRows(plan.stored.rows, nextReview).filter((row) => !removedKeys.has(draftRowKey(row))),
       newRow: plan.newRow,
     });
     if (focus)
@@ -51,7 +48,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
         )?.id,
       );
     try {
-      plan.persistPlan(nextSource, rows);
+      await plan.persistPlan(nextSource, rows);
     } catch (problem) {
       edit({ type: 'planRefreshed', context: next, rows, baseline });
       fail(problem);

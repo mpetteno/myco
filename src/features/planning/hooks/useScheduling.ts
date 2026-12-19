@@ -45,7 +45,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     ]);
     await plan.run(async () => {
       const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
-      calendar.adoptTasks(ordered, scheduled, { close });
+      await calendar.adoptTasks(ordered, scheduled, { close });
     });
   }
 

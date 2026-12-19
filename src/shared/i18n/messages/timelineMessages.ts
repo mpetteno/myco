@@ -49,7 +49,6 @@ export const timelineMessages = {
     'Save your Plan edits as a draft or discard them before leaving. Schedule activities separately when they are ready.',
   'timeline.draftPlanRemovalLeaveHelp':
     'Save your Plan edits to apply the pending removals and keep the other activities as draft work.',
-  'timeline.draftPlanStorageFailed': 'This browser could not save your Plan edits. Your edits are still open.',
   'timeline.activityNoneSelected': 'No activities selected.',
   'timeline.activityDetails': 'Title, notes and instructions',
   'timeline.activityRemove': 'Remove from schedule',
@@ -192,6 +191,9 @@ export const timelineMessages = {
   'timeline.completed': 'Completed',
   'timeline.overdue': 'Overdue',
   'timeline.reload': 'Reload version',
+  'timeline.reloadPlan': 'Reload plan',
+  'timeline.planRowsChanged':
+    'Someone changed this plan since you opened it. Reload it to see their changes; what you changed here and did not save is lost.',
   'timeline.remove': 'Delete draft',
   'timeline.removeHelp': 'Delete this draft? Planned activities and completed records keep their snapshots.',
   'timeline.previousMonth': 'Previous work month',
@@ -261,8 +263,6 @@ export const italianTimelineMessages: Record<keyof typeof timelineMessages, stri
     'Salva le modifiche al piano come bozza o scartale prima di uscire. Programma le attività separatamente quando sono pronte.',
   'timeline.draftPlanRemovalLeaveHelp':
     'Salva le modifiche al piano per applicare le rimozioni in sospeso e mantenere le altre attività in bozza.',
-  'timeline.draftPlanStorageFailed':
-    'Questo browser non ha potuto salvare le modifiche al piano. Le modifiche sono ancora aperte.',
   'timeline.activityNoneSelected': 'Nessuna attività selezionata.',
   'timeline.activityDetails': 'Titolo, note e istruzioni',
   'timeline.activityRemove': 'Rimuovi dal programma',
@@ -409,6 +409,9 @@ export const italianTimelineMessages: Record<keyof typeof timelineMessages, stri
   'timeline.completed': 'Eseguito',
   'timeline.overdue': 'In ritardo',
   'timeline.reload': 'Ricarica versione',
+  'timeline.reloadPlan': 'Ricarica il piano',
+  'timeline.planRowsChanged':
+    "Qualcuno ha modificato questo piano dopo che l'hai aperto. Ricaricalo per vedere le sue modifiche; quello che hai cambiato qui senza salvare va perso.",
   'timeline.remove': 'Elimina bozza',
   'timeline.removeHelp':
     'Eliminare questa bozza? Le attività pianificate e le registrazioni conserveranno le proprie disposizioni.',

@@ -18,11 +18,7 @@ export function storageUses(files = sourceFiles(), read = readSource) {
 }
 
 // One module for each thing that is stored. A new concern gets a module of its own and a line here.
-const storageModules = [
-  'src/features/gardens/utils/workspaceSession.ts',
-  'src/features/planning/utils/draftPlanStorage.ts',
-  'src/shared/theme/theme.ts',
-];
+const storageModules = ['src/features/gardens/utils/workspaceSession.ts', 'src/shared/theme/theme.ts'];
 
 test('only the storage modules touch the browser storage', () => {
   assert.deepEqual(storageUses(), storageModules, 'Read and write what is stored through its module.');
