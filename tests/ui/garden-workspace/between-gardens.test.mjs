@@ -117,70 +117,58 @@ test(
   },
 );
 
-test(
-  'a garden chosen while Back reads the other one stays open when that read answers',
-  { todo: 'red: a late read after Back (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard, meadow] });
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    await click('Choose garden. Current garden: Orchard.');
-    await until(() => visible('dialog[open] button').some((item) => item.textContent.startsWith('Meadow')));
-    let release;
-    f().gardenListGate = new Promise((resolve) => (release = resolve));
-    await travel(() => window.history.back());
-    await until(() => path() === '/g/garden-a');
-    await pick('Meadow');
-    await until(() => opened('Meadow'));
-    await act(async () => release(structuredClone([garden, orchard, meadow])));
-    delete f().gardenListGate;
-    await until(() => !opened('Meadow'));
-    assert.equal(path(), '/g/garden-c');
-    assert.ok(opened('Meadow'), 'the garden chosen stays open');
-  },
-);
+test('a garden chosen while Back reads the other one stays open when that read answers', async () => {
+  await open({ gardens: [garden, orchard, meadow] });
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  await click('Choose garden. Current garden: Orchard.');
+  await until(() => visible('dialog[open] button').some((item) => item.textContent.startsWith('Meadow')));
+  let release;
+  f().gardenListGate = new Promise((resolve) => (release = resolve));
+  await travel(() => window.history.back());
+  await until(() => path() === '/g/garden-a');
+  await pick('Meadow');
+  await until(() => opened('Meadow'));
+  await act(async () => release(structuredClone([garden, orchard, meadow])));
+  delete f().gardenListGate;
+  await until(() => !opened('Meadow'));
+  assert.equal(path(), '/g/garden-c');
+  assert.ok(opened('Meadow'), 'the garden chosen stays open');
+});
 
-test(
-  "while Back opens another garden's calendar, the garden left is no longer open: the menu's Gardens stays on that address",
-  { todo: 'red: the garden left stays open during the read (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await goTo('Calendar');
-    await goTo('Gardens');
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    failListReads();
-    await travel(() => window.history.go(-2));
-    await until(() => path() === '/g/garden-a/calendar' && alert().length > 0);
-    assert.deepEqual(alert(), ['Could not connect. Check your connection and try again.']);
-    delete f().gardenListGate;
-    await goTo('Gardens');
-    await until(() => opened('Orchard'));
-    assert.equal(path(), '/g/garden-a/calendar', 'as on a reload of that address');
-    assert.ok(!opened('Orchard'), 'the garden left does not open again');
-  },
-);
+test("while Back opens another garden's calendar, the garden left is no longer open: the menu's Gardens stays on that address", async () => {
+  await open({ gardens: [garden, orchard] });
+  await goTo('Calendar');
+  await goTo('Gardens');
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  failListReads();
+  await travel(() => window.history.go(-2));
+  await until(() => path() === '/g/garden-a/calendar' && alert().length > 0);
+  assert.deepEqual(alert(), ['Could not connect. Check your connection and try again.']);
+  delete f().gardenListGate;
+  await goTo('Gardens');
+  await until(() => opened('Orchard'));
+  assert.equal(path(), '/g/garden-a/calendar', 'as on a reload of that address');
+  assert.ok(!opened('Orchard'), 'the garden left does not open again');
+});
 
-test(
-  'after Back to another garden whose read failed, a garden chosen from the list opens',
-  { todo: 'red: a choice after a failed read (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    await click('Choose garden. Current garden: Orchard.');
-    failListReads();
-    await travel(() => window.history.back());
-    await until(() => alert().length > 0);
-    delete f().gardenListGate;
-    await pick('Garden');
-    await until(() => opened('Garden'));
-    assert.equal(path(), '/g/garden-a');
-    assert.ok(opened('Garden'));
-    assert.ok(visible('[data-garden-page]')[0], "the garden's page shows");
-    assert.deepEqual(alert(), []);
-  },
-);
+test('after Back to another garden whose read failed, a garden chosen from the list opens', async () => {
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  await click('Choose garden. Current garden: Orchard.');
+  failListReads();
+  await travel(() => window.history.back());
+  await until(() => alert().length > 0);
+  delete f().gardenListGate;
+  await pick('Garden');
+  await until(() => opened('Garden'));
+  assert.equal(path(), '/g/garden-a');
+  assert.ok(opened('Garden'));
+  assert.ok(visible('[data-garden-page]')[0], "the garden's page shows");
+  assert.deepEqual(alert(), []);
+});
 
 test(
   'Back to another garden while the open one is still saving a change says to try again',
