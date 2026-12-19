@@ -1199,3 +1199,49 @@ test('a seed count field can be emptied while typing a new count', async (t) => 
   assert.equal(seeds().value, '12');
   assert.match(activityRow('Seedbed sowing').textContent, /12 seeds to sow/);
 });
+
+test(
+  'rows typed in the plan come back when it opens again, with nothing kept in this browser',
+  { todo: 'red: the planner rows are saved with the draft (Stage 6)' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    await open(withManualSowing(transplantReadinessFixture()));
+    await editDraft();
+    await click('Plan draft');
+    await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+    await change(activityRow('Seedbed sowing').querySelector('textarea'), 'Keep the tray indoors.');
+    await click('Save draft changes');
+    assert.match(currentForm().textContent, /Draft changes saved/);
+    const saved = Object.values(f().draftActivities ?? {}).flatMap((list) => list.rows);
+    assert.ok(saved.some((row) => row.plannedDate === '2026-03-20' && row.notes === 'Keep the tray indoors.'));
+    const fixture = f();
+    await act(async () => root.unmount());
+    window.localStorage.clear();
+    await open(fixture);
+    await editDraft();
+    await click('Plan draft');
+    const row = activityRow('Seedbed sowing');
+    assert.equal(planDay(row, '2026-03-20').getAttribute('aria-pressed'), 'true');
+    assert.equal(row.querySelector('textarea').value, 'Keep the tray indoors.');
+  },
+);
+
+test(
+  'saving the rows over a list another member saved says so and reloads the plan on request',
+  { todo: 'red: a stale list of planner rows is refused and the plan reloads (Stage 6)' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    await open(withManualSowing(transplantReadinessFixture()));
+    await editDraft();
+    await click('Plan draft');
+    await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+    // Another member saved the plan's rows since this one opened.
+    f().draftActivities = { [f().drafts[0].id]: { version: 4, rows: [] } };
+    await click('Save draft changes');
+    assert.match(currentForm().textContent, /Someone changed this/);
+    assert.doesNotMatch(currentForm().textContent, /Draft changes saved/);
+    await click('Reload plan');
+    assert.doesNotMatch(currentForm().textContent, /Someone changed this/);
+    assert.equal(planDay(activityRow('Seedbed sowing'), '2026-03-20').getAttribute('aria-pressed'), 'false');
+  },
+);
