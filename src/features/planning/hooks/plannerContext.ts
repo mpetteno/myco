@@ -79,7 +79,7 @@ export type Planner = {
   transplantPlans: ReadonlyMap<string, TransplantPlan>;
   manualTransplants: ReadonlySet<string>;
   windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  scopedTransplantOptions: (scope: Suggestion) => SeedbedPlanLine[];
+  scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedPlanLine[];
   transplantTimingActivity: (row: PlannerRow) => Suggestion;
   newDatedSowing: (line: SeedbedPlanLine, date?: string) => PlannerRow;
 

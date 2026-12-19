@@ -32,6 +32,7 @@ import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import { rowsReadyToSchedule, transplantPositionPlans } from '@/domain/activities/planPositions';
 import type { PositionPlan } from '@/domain/activities/planPositions';
 import { listedPlan, reviewedWork, sowingDate } from '@/domain/activities/planReview';
+import type { ReviewedWork } from '@/domain/activities/planReview';
 import { pairedCut, withDraftDetails } from '@/domain/activities/planRowFactory';
 import type { PlanContext, PlanLanguage } from '@/domain/activities/planRowFactory';
 import { planTimings } from '@/domain/activities/planTiming';
@@ -86,46 +87,50 @@ export type PlanViewInput = {
 
 /** What the plan of a draft shows. */
 export type PlanView = {
-  related: readonly RelatedActivity[];
-  relatedById: ReadonlyMap<string, RelatedActivity>;
-  completed: readonly RelatedActivity[];
-  cancelledCuts: ReadonlySet<RelatedActivity>;
-  seedbedLinks: ReadonlyMap<string, SeedbedLink>;
+  readonly related: readonly RelatedActivity[];
+  readonly relatedById: ReadonlyMap<string, RelatedActivity>;
+  readonly completed: readonly RelatedActivity[];
+  readonly cancelledCuts: ReadonlySet<RelatedActivity>;
+  readonly seedbedLinks: ReadonlyMap<string, SeedbedLink>;
   /** The edited rows, with the seedbed changes projected on them. */
-  editableRows: PlannerRow[];
+  readonly editableRows: readonly PlannerRow[];
   /** The rows of the activities the focus hides. */
-  hiddenRows: PlannerRow[];
+  readonly hiddenRows: readonly PlannerRow[];
   /** Every row, shown or hidden, before the cuts their sowings carry. */
-  baseRows: PlannerRow[];
+  readonly baseRows: readonly PlannerRow[];
   /** The rows shown, with the cuts of their sowings. */
-  visibleRows: PlannerRow[];
-  visibleIds: ReadonlySet<string>;
-  allRows: PlannerRow[];
-  positionPlans: ReadonlyMap<string, PositionPlan>;
-  amendmentScopes: ReadonlyMap<string, AmendmentScope>;
-  sowingCardForItem: ReadonlyMap<string, SowingCardGroup>;
-  cardForItem: ReadonlyMap<string, TransplantCardGroup>;
+  readonly visibleRows: readonly PlannerRow[];
+  readonly visibleIds: ReadonlySet<string>;
+  readonly allRows: readonly PlannerRow[];
+  readonly positionPlans: ReadonlyMap<string, PositionPlan>;
+  readonly amendmentScopes: ReadonlyMap<string, AmendmentScope>;
+  readonly sowingCardForItem: ReadonlyMap<string, SowingCardGroup>;
+  readonly cardForItem: ReadonlyMap<string, TransplantCardGroup>;
   /** Every group of the list, shown or not, which the counts read. */
-  groups: readonly PlanGroup[];
+  readonly groups: readonly PlanGroup[];
   /** The groups the list shows. */
-  shownGroups: readonly PlanGroup[];
+  readonly shownGroups: readonly PlanGroup[];
   /** What the draft calendar shows, with the day a draft row is suggested for when it has none. */
-  calendar: readonly { readonly item: PlanItem; readonly suggestedDay?: string }[];
-  scheduleRows: PlannerRow[];
-  transplantOptionsByLink: ReadonlyMap<string, SeedbedPlanLine>;
-  manualTransplants: ReadonlySet<string>;
-  amendmentTransplants: readonly (RelatedActivity | Suggestion)[];
-  sowings: readonly PlannedSowing[];
-  editableSowings: ReadonlyMap<string, PlannerRow>;
-  transplantPlans: ReadonlyMap<string, TransplantPlan>;
-  windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  scopedTransplantOptions: (scope: Suggestion) => SeedbedPlanLine[];
-  transplantTimingActivity: (row: PlannerRow) => Suggestion;
-  sowingDateForCut: (sowingId?: string) => string;
-  timingFor: (row: PlannerRow) => ActivityTiming | undefined;
+  readonly calendar: readonly { readonly item: PlanItem; readonly suggestedDay?: string }[];
+  readonly scheduleRows: readonly PlannerRow[];
+  readonly transplantOptionsByLink: ReadonlyMap<string, SeedbedPlanLine>;
+  readonly manualTransplants: ReadonlySet<string>;
+  readonly amendmentTransplants: readonly (RelatedActivity | Suggestion)[];
+  readonly sowings: readonly PlannedSowing[];
+  readonly editableSowings: ReadonlyMap<string, PlannerRow>;
+  readonly transplantPlans: ReadonlyMap<string, TransplantPlan>;
+  readonly windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
+  readonly scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedPlanLine[];
+  readonly transplantTimingActivity: (row: PlannerRow) => Suggestion;
+  readonly sowingDateForCut: (sowingId?: string) => string;
+  readonly timingFor: (row: PlannerRow) => ActivityTiming | undefined;
 };
 
-type PlannedRows = ReturnType<typeof plannedRows>;
+// The rows planView works out first, which the sowings and timings are read from.
+type PlannedRows = Pick<
+  PlanView,
+  'editableRows' | 'hiddenRows' | 'baseRows' | 'visibleRows' | 'visibleIds' | 'allRows' | 'positionPlans'
+> & { readonly work: ReviewedWork };
 
 /** Works out what the plan of a draft shows from what it holds: see the top of this file. */
 export function planView(input: PlanViewInput): PlanView {
@@ -178,7 +183,7 @@ export function planView(input: PlanViewInput): PlanView {
 
 // The rows with the seedbed changes projected on them, shown or hidden, with the cuts their
 // sowings carry and the positions of their transplants.
-function plannedRows(input: PlanViewInput) {
+function plannedRows(input: PlanViewInput): PlannedRows {
   const { source, review, garden } = input;
   const work = reviewedWork(review, source.version);
   const projectSeedbed = seedbedProjection(garden, input.seedbedChanges);

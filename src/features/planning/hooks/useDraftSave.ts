@@ -61,9 +61,8 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
       ...stagedRemovals.map(({ row }) => draftRowKey(savedRow(row))),
     ]);
     if (sameDocument(document, current)) {
-      const nextRows = stagedRemovals.some((removal) => removal.positionsOnly)
-        ? [...editableRows, ...plan.missingPositionRows(editableRows, context)]
-        : editableRows;
+      const positionsOnly = stagedRemovals.some((removal) => removal.positionsOnly);
+      const nextRows = [...editableRows, ...(positionsOnly ? plan.missingPositionRows(editableRows, context) : [])];
       plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
       setRows(nextRows);
       setInitialRows(nextRows);
