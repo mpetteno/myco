@@ -11,6 +11,8 @@ import { after, test } from 'node:test';
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
+const red = { todo: 'red: the review of part 6v (Stage 6)' };
+
 const model = await loadModule('tests/unit/layout/layout-geometry-modules.ts', 'layout-geometry');
 
 after(cleanupModules);
@@ -43,7 +45,8 @@ test('rectangles overlap when they share ground; touching or apart they do not',
 test('the shared ground of two rectangles, and what is left of one once the other is taken out', () => {
   const a = rect(0, 0, 100, 100);
   assert.deepEqual(model.intersect(a, rect(50, 25, 100, 50)), rect(50, 25, 50, 50));
-  assert.equal(model.intersect(a, rect(100, 0, 10, 10)), null, 'touching shares nothing');
+  assert.equal(model.intersect(a, rect(100, 0, 10, 10)), null, 'touching side by side shares nothing');
+  assert.equal(model.intersect(a, rect(0, 100, 100, 10)), null, 'touching top to bottom shares nothing');
   const left = model.subtract(a, rect(25, 25, 50, 50));
   assert.equal(
     left.reduce((sum, part) => sum + model.areaCm2(part), 0),
@@ -62,7 +65,13 @@ test('a rectangle fits a size from its corner, to the edge and no further', () =
   assert.equal(model.contains(size, rect(96, 0, 5, 5)), false);
   assert.equal(model.contains(size, rect(0, 46, 5, 5)), false);
   assert.equal(model.contains(size, rect(-5, 0, 5, 5)), false);
-  assert.equal(model.contains(size, rect(Number.MAX_SAFE_INTEGER, 0, 5, 5)), false, 'no sum past the safe integers');
+  assert.equal(model.contains(size, rect(0, -5, 5, 5)), false);
+  // 2^53 + 1 rounds to 2^53, so a sum would let this one in.
+  assert.equal(
+    model.contains({ widthCm: 2 ** 53, lengthCm: 10 }, rect(2 ** 53, 0, 1, 5)),
+    false,
+    'no sum past the safe integers',
+  );
 });
 
 test('a rectangle faces a side where it lies in front of it and the two share a stretch along it', () => {
@@ -117,30 +126,76 @@ test('plants spread over a stretch at their spacing on the grid, centred; none o
   assert.equal(model.spread(25, { start: 30, end: 25 }).count, 0);
 });
 
-test('one crop is laid out as one spread over the rows, with the same value as before', () => {
-  const positions = model.rowPositions(area);
-  const plants = model.spread(area.plantSpacingCm, positions.planted);
-  const layout = model.balancedAreaLayout(area);
-  assert.deepEqual(
-    [
-      layout.alongWidth,
-      layout.alongStart,
-      layout.alongEnd,
-      layout.columns,
-      layout.plantStep,
-      layout.rows,
-      layout.rowStep,
-    ],
-    [
-      positions.frame.alongWidth,
-      plants.start,
-      plants.end,
-      plants.count,
-      plants.step,
-      positions.rows,
-      positions.rowStep,
-    ],
-  );
+// A translator that shows the key and its values.
+const t = (key, params) => (params ? `${key}${JSON.stringify(params)}` : key);
+
+// The layout of one crop, with the positions of its first rows.
+function layoutOf(input) {
+  const layout = model.balancedAreaLayout(input, t);
+  return { ...layout, rowPosition: Array.from({ length: Math.min(layout.rows, 5) }, (_, i) => layout.rowPosition(i)) };
+}
+
+test('one crop is laid out with the values of the layout before the split', () => {
+  assert.deepEqual(layoutOf(area), {
+    alongWidth: false,
+    alongStart: 35,
+    alongEnd: 210,
+    columns: 8,
+    rows: 3,
+    rowPosition: [30, 60, 90],
+    plantStep: 25,
+    rowStep: 30,
+    error: null,
+  });
+  assert.deepEqual(layoutOf({ ...area, lengthCm: 15, rowCount: 2 }), {
+    alongWidth: false,
+    alongStart: 40,
+    alongEnd: 15,
+    columns: 0,
+    rows: 2,
+    rowPosition: [45, 75],
+    plantStep: 25,
+    rowStep: 30,
+    error: t('planting.validation.fit', { name: 'Lettuce', rows: t('planting.validation.withRows', { count: 2 }) }),
+  });
+});
+
+test('clearances off the grid, as a draft holds them while they are typed, are measured as before', red, () => {
+  // 100 - 15.3 - 84.7 is 0: room for one plant. Measured from the far end, it is just below 0.
+  const draft = {
+    ...area,
+    xCm: 0,
+    yCm: 0,
+    widthCm: 100,
+    lengthCm: 100,
+    rowDirection: 'width',
+    rowCount: 5,
+    plantSpacingCm: 30,
+    minimumClearanceCm: 15,
+    clearancesCm: { left: 15.3, right: 84.7 },
+  };
+  assert.deepEqual(layoutOf(draft), {
+    alongWidth: true,
+    alongStart: 15.3,
+    alongEnd: 15.3,
+    columns: 1,
+    rows: 5,
+    rowPosition: [15, 35, 50, 70, 85],
+    plantStep: 30,
+    rowStep: 15,
+    error: null,
+  });
+});
+
+test('a mixed row fits when one grid position does, whatever the first crop spacing rounds to', red, () => {
+  for (const kind of ['alternating', 'in-row']) {
+    // 30 cm along the rows less 15 cm each end: no room to spare, and a spacing that rounds to 0.
+    const area = patternArea(kind, { widthCm: 30, rowDirection: 'width', rowCount: null, clearancesCm: {} });
+    const [first, second] = area.pattern.entries;
+    const pattern = { ...area.pattern, entries: [{ ...first, plantSpacingCm: 5e-324 }, second] };
+    const { error } = model.layoutRowAreas([{ ...area, pattern }], (key) => key);
+    assert.equal(error, 'planting.validation.componentFit', kind);
+  }
 });
 
 test('the rows of a mixed pattern carry only what its crops make of them', () => {
