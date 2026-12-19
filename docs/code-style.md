@@ -535,6 +535,11 @@ lists what breaks them.
 Beside these:
 
 - A ref is not state; see the rule on refs above.
+- A press that asks another part to act is a call, not state: a value with
+  a revision that an effect replays runs again when that part is drawn
+  again. The camera handle (`features/canvas/utils/cameraHandle.ts`) is the
+  model: the screen makes it and presses it, and the canvas attaches while it
+  is drawn. [`camera-handle.test.mjs`]
 - A load has one status, `'loading' | 'ready' | 'failed'`, with its data or
   its failure, not several flags.
 - State holds a message key or a failure, not translated text; the text is
