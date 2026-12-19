@@ -7,12 +7,13 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { documentOf, sameDocument } from '@/domain/activities/gardenTimeline';
 import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
+import { plannedEstablishment } from '@/domain/activities/plannerSeedbed';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
+import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { saveDraft } from '@/features/records/api/draftRepository';
@@ -80,12 +81,11 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
     const cropKeys = plan.scopedTransplantOptions(scope).map((line) => plantSelectionKey(line.crop));
     if (!cropKeys.length) return;
     void savePlan(
-      setEstablishment(garden.seedbed ?? emptySeedbed, {
-        bedId: scope.bedId,
-        areaId: scope.areaId,
-        cropKeys,
-        method,
-      }),
+      plannedEstablishment(
+        garden.seedbed ?? emptySeedbed,
+        { bedId: scope.bedId, areaId: scope.areaId, cropKeys, method },
+        plan.baseRows,
+      ),
       { bedId: scope.bedId, areaId: scope.areaId },
     );
   }

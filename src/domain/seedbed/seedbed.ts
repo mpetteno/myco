@@ -38,8 +38,8 @@ export type ManualSowing = { readonly crop: SeedbedPlant; readonly seeds: number
 // Which row areas to count: the linked ones, or every one.
 type SeedbedScope = 'linked' | 'all';
 
-// How an area's crops start: sown in place, or transplanted from the seedbed.
-type Establishment = {
+/** How an area's crops start: sown in place, or transplanted from the seedbed. */
+export type Establishment = {
   readonly bedId: string;
   readonly areaId: string;
   readonly cropKeys: readonly string[];
