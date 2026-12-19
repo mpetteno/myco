@@ -71,7 +71,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           garden,
           task: recording.task,
           date: today,
-          onClose: () => screen.setRecording(undefined),
+          onClose: () => screen.edit({ type: 'recordingClosed' }),
           onSubmit: screen.completeActivity,
         })}
     </PlannerContext>

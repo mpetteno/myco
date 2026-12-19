@@ -43,7 +43,6 @@ const leftOut = [
   'src/features/notes/components/NoteForm.tsx',
   'src/features/notes/components/PhoneNotesPage.tsx',
   'src/features/planning/components/ReviewSchedule.tsx',
-  'src/features/planning/hooks/usePlanRows.ts',
   'src/features/planning/hooks/usePlannerFocus.ts',
   'src/features/planning/hooks/useScopeEdits.ts',
 ];

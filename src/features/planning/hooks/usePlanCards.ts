@@ -1,7 +1,7 @@
 /*
- * The state of a plan draft besides its rows and its requests (usePlanRunner.ts): what the last
- * change left to say, what waits before the plan can go on, and what its cards show. Each hook
- * holds one of the three; nothing here reads the rows.
+ * What the cards of a plan draft show: the day of each transplant card, the sowing of each
+ * sowing card, and the scheduled transplants being edited. It is not the plan
+ * (usePlanModel.ts): nothing here reads or changes the rows.
  */
 
 import { useId, useState } from 'react';
@@ -9,58 +9,11 @@ import { useId, useState } from 'react';
 import { draftActivityBed } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type {
-  PlanCards,
-  PlanNotice,
-  PlanProgress,
-  PlanStatus,
-  Recording,
-  RefreshContext,
-  Removal,
-} from '@/features/planning/types/planDraftTypes';
+import type { PlanCards } from '@/features/planning/types/planDraftTypes';
 
 import type { ScheduledTransplantEdit } from './plannerContext';
 
 type Opened = { initialRows: readonly PlannerRow[]; initialFocus?: string; manualTitle?: string; manualDate?: string };
-
-/** What the last change left to say. */
-export function usePlanStatus(): PlanStatus {
-  const [saved, setSaved] = useState(false);
-  const [unplannedTitle, setUnplannedTitle] = useState('');
-  const [invalidRows, setInvalidRows] = useState<ReadonlySet<string>>(new Set());
-  const [activityStatus, setActivityStatus] = useState<PlanNotice>();
-  return {
-    saved,
-    setSaved,
-    activityStatus,
-    setActivityStatus,
-    unplannedTitle,
-    setUnplannedTitle,
-    invalidRows,
-    setInvalidRows,
-  };
-}
-
-/** Removals waiting for the draft to be saved, a refresh that failed, and the activity being recorded. */
-export function usePlanProgress(): PlanProgress {
-  const [removedLocalBatches, setRemovedLocalBatches] = useState<ReadonlySet<string>>(new Set());
-  const [stagedRemovals, setStagedRemovals] = useState<readonly Removal[]>([]);
-  const [refreshContext, setRefreshContext] = useState<RefreshContext>();
-  const [recording, setRecording] = useState<Recording>();
-  const [reviewRefreshNeeded, setReviewRefreshNeeded] = useState(false);
-  return {
-    stagedRemovals,
-    setStagedRemovals,
-    removedLocalBatches,
-    setRemovedLocalBatches,
-    refreshContext,
-    setRefreshContext,
-    reviewRefreshNeeded,
-    setReviewRefreshNeeded,
-    recording,
-    setRecording,
-  };
-}
 
 /** What the cards show. The bed open at first is the one of the activity the plan was opened for, or added. */
 export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDate }: Opened): PlanCards {

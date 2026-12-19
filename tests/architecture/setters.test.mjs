@@ -144,7 +144,6 @@ const rawSetterFiles = {
   'src/features/layout-editor/garden/hooks/useGardenView.ts': 6,
   'src/features/layout-editor/garden/types/gardenEditor.ts': 1,
   'src/features/layout-editor/garden/utils/gardenViewActions.ts': 2,
-  'src/features/planning/types/planDraftTypes.ts': 15,
   'src/shared/photos/usePhotoDraft.ts': 1,
 };
 
@@ -175,9 +174,6 @@ const hooksWithSetters = [
   'src/features/layout-editor/garden/hooks/useGardenView.ts useGardenView: setSelectedBedId, setResizingBedId, setEditingBedId, setBedAdvice, setPanel, setHistoryOpen',
   'src/features/notes/hooks/useGardenNotes.ts useGardenNotes: setPending',
   'src/features/planning/hooks/useAmendmentAmount.ts useAmendmentAmount: setAdded',
-  'src/features/planning/hooks/usePlanRows.ts usePlanRows: setContext, setSeedbedChanges, setActivityFocus, setInitialRows, setRows, setOverviewDefaults',
-  'src/features/planning/hooks/usePlanState.ts usePlanStatus: setSaved, setActivityStatus, setUnplannedTitle, setInvalidRows',
-  'src/features/planning/hooks/usePlanState.ts usePlanProgress: setStagedRemovals, setRemovedLocalBatches, setRefreshContext, setReviewRefreshNeeded, setRecording',
   'src/shared/photos/usePhotoDraft.ts usePhotoDraft: setBlocked',
 ];
 

@@ -7,7 +7,6 @@
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
@@ -36,8 +35,7 @@ export type ActivityRecording = {
 
 /** Records activities as done, and follows the review. */
 export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecording {
-  const { source, review, context, garden, activityFocus } = plan;
-  const { setContext, setRows, setInitialRows, setReviewRefreshNeeded, newRow, missingPositionRows } = plan;
+  const { source, review, context, garden, edit, newRow, missingPositionRows } = plan;
 
   function refreshAfterRecording(previous: ReviewContext = context) {
     return plan.read(() => readReview(previous));
@@ -57,39 +55,20 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
           return sameScope.length === 1 ? [[key, sameScope[0]] as const] : [];
         }),
       );
-      const reviewedRows = (current: readonly PlannerRow[]) =>
-        current.flatMap((row) => {
-          if (!row.suggestion) return [row];
-          const suggestion = reviewedProposals.get(activityKey(row.suggestion));
-          if (!suggestion) return [];
-          return row.sowingBatchId
-            ? [{ ...row, suggestion }]
-            : [{ ...row, suggestion, seedbedPlan: suggestion.seedbedPlan }];
-        });
       const matched = new Set(reviewedProposals.values());
       const added = next.proposals
         .filter((proposal) => !matched.has(proposal))
         .map((proposal) => newRow(proposal, { automatic: true }, next));
-      // Use the same generated rows in the baseline and in the editable list.
-      setContext(next);
-      if (activityFocus)
-        plan.setOverviewDefaults(
-          (current) =>
-            new Map(
-              [...reviewedRows([...current.values()]), ...added].map(
-                (row) => [activityKey(row.suggestion!), row] as const,
-              ),
-            ),
-        );
-      const merge = (current: readonly PlannerRow[]) => {
-        const rows = activityFocus ? reviewedRows(current) : [...reviewedRows(current), ...added];
-        return [...rows, ...missingPositionRows(rows, next)];
-      };
-      setRows(merge);
-      setInitialRows(merge);
-      setReviewRefreshNeeded(false);
+      // The same generated rows go to the baseline and to the editable list.
+      edit({
+        type: 'reviewRead',
+        context: next,
+        reviewed: reviewedProposals,
+        added,
+        positions: missingPositionRows([], next),
+      });
     } catch {
-      setReviewRefreshNeeded(true);
+      edit({ type: 'reviewReadFailed' });
       plan.fail(dataError('timeline.activityReviewRefreshFailed'));
     }
   }
@@ -120,7 +99,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
           ? recordDraftActivity({ source, review }, { row: payload, details, actual }, id)
           : completeActivity(task, details, id, { actual }),
       );
-      plan.setRecording(undefined);
+      edit({ type: 'recordingClosed' });
       return calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
     });
     // The record is saved: what follows is a read, which leaves nothing to save.

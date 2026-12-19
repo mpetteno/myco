@@ -3,10 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-// Red until Part 6n writes the reducer: the file still runs while it is missing.
-const red = { todo: 'red: the plan draft as one reducer of named events (Stage 6)' };
-const reducer = await loadModule('src/features/planning/utils/planReducer.ts', 'plan-reducer').catch(() => ({}));
-const { openedPlan, planReducer } = reducer;
+const { openedPlan, planReducer } = await loadModule('src/features/planning/utils/planReducer.ts', 'plan-reducer');
 const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'plan-reducer-keys');
 after(cleanupModules);
 
@@ -42,7 +39,7 @@ const apply = (model, ...events) => events.reduce(planReducer, model);
 
 const ids = (rows) => rows.map((item) => item.id);
 
-test('a plan opens with its rows as the baseline and nothing to say', red, () => {
+test('a plan opens with its rows as the baseline and nothing to say', () => {
   const opened = openedPlan({ context, activityFocus: 'key', initialRows: [row('a')], overviewDefaults: new Map() });
   assert.deepEqual(ids(opened.rows), ['a']);
   assert.equal(opened.rows, opened.initialRows);
@@ -51,7 +48,7 @@ test('a plan opens with its rows as the baseline and nothing to say', red, () =>
   assert.equal(opened.seedbedChanges.size, 0);
 });
 
-test('a row change clears the notices, and a hidden activity joins the rows and the baseline once', red, () => {
+test('a row change clears the notices, and a hidden activity joins the rows and the baseline once', () => {
   const hidden = row('hidden', { title: 'Hidden' });
   const before = plan({ rows: [row('a')], saved: true, unplannedTitle: 'Old', activityStatus: { key: 'k' } });
   const changed = apply(
@@ -69,7 +66,7 @@ test('a row change clears the notices, and a hidden activity joins the rows and 
   assert.equal(changed.activityStatus, undefined);
 });
 
-test('a change to a green manure cut is copied onto the draft of its sowing', red, () => {
+test('a change to a green manure cut is copied onto the draft of its sowing', () => {
   const sowing = row('sowing', {
     activityType: 'planting',
     greenManureDraft: { profile: 'autumn', cutDate: '', cutDetails: {} },
@@ -90,7 +87,7 @@ test('a change to a green manure cut is copied onto the draft of its sowing', re
   assert.equal(changed.rows[0].greenManureDraft.profile, 'autumn');
 });
 
-test('a staged removal takes its row out until it is undone; an unknown undo changes nothing', red, () => {
+test('a staged removal takes its row out until it is undone; an unknown undo changes nothing', () => {
   const staged = apply(plan({ rows: [row('a'), row('b')], activityStatus: { key: 'k' } }), {
     type: 'removalStaged',
     removal: { row: row('a') },
@@ -104,7 +101,7 @@ test('a staged removal takes its row out until it is undone; an unknown undo cha
   assert.deepEqual(undone.stagedRemovals, []);
 });
 
-test('a transplant day kept in the browser stays off its card once dropped', red, () => {
+test('a transplant day kept in the browser stays off its card once dropped', () => {
   const kept = row('day', { activityType: 'transplant' });
   const dropped = apply(
     plan({ rows: [kept, row('fresh')], saved: true }),
@@ -116,7 +113,7 @@ test('a transplant day kept in the browser stays off its card once dropped', red
   assert.equal(dropped.saved, false);
 });
 
-test('a revealed activity brings its hidden row with the day asked for, and a date clears the notices', red, () => {
+test('a revealed activity brings its hidden row with the day asked for, and a date clears the notices', () => {
   const parent = row('hidden');
   const revealed = apply(plan({ saved: true }), {
     type: 'activityRevealed',
@@ -136,7 +133,7 @@ test('a revealed activity brings its hidden row with the day asked for, and a da
   assert.equal(shown.saved, true, 'opening a shown activity without a day changes nothing');
 });
 
-test('a transplant added by hand takes a link the draft lacks, keeps its own, and gives it back', red, () => {
+test('a transplant added by hand takes a link the draft lacks, keeps its own, and gives it back', () => {
   const other = { bedId: 'bed-a', areaId: 'area-b', cropKey: 'basil' };
   const chosen = apply(
     plan(),
@@ -151,36 +148,32 @@ test('a transplant added by hand takes a link the draft lacks, keeps its own, an
   assert.equal(planReducer(again, { type: 'manualTransplantReleased', id: 'second' }).seedbedChanges.size, 0);
 });
 
-test(
-  'the review read after a record keeps each row its proposal, adds new ones and the positions no row plans',
-  red,
-  () => {
-    const [kept, gone, fresh] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
-    const replacement = { ...kept, changes: [{ facet: 'bed' }] };
-    const position = { type: 'transplant', bedId: 'bed-a', transplantCropKey: 'basil' };
-    const batch = row('batch', { suggestion: kept, sowingBatchId: 'batch', seedbedPlan: ['own'] });
-    const read = apply(
-      plan({
-        rows: [row('a', { suggestion: kept }), row('b', { suggestion: gone }), batch, row('manual')],
-        reviewRefreshNeeded: true,
-      }),
-      {
-        type: 'reviewRead',
-        context: { ...context, proposals: [replacement, fresh, position] },
-        reviewed: new Map([[activityKey(kept), replacement]]),
-        added: [row('c', { suggestion: fresh })],
-        positions: [row('p', { suggestion: position }), row('q', { suggestion: replacement })],
-      },
-    );
-    assert.deepEqual(ids(read.rows), ['a', 'batch', 'manual', 'c', 'p']);
-    assert.equal(read.rows[0].suggestion, replacement);
-    assert.deepEqual(read.rows[1].seedbedPlan, ['own'], 'a sowing batch keeps its seed plan');
-    assert.deepEqual(ids(read.initialRows), ['c', 'p', 'q'], 'the empty baseline plans neither position');
-    assert.equal(read.reviewRefreshNeeded, false);
-  },
-);
+test('the review read after a record keeps each row its proposal, adds new ones and the positions no row plans', () => {
+  const [kept, gone, fresh] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
+  const replacement = { ...kept, changes: [{ facet: 'bed' }] };
+  const position = { type: 'transplant', bedId: 'bed-a', transplantCropKey: 'basil' };
+  const batch = row('batch', { suggestion: kept, sowingBatchId: 'batch', seedbedPlan: ['own'] });
+  const read = apply(
+    plan({
+      rows: [row('a', { suggestion: kept }), row('b', { suggestion: gone }), batch, row('manual')],
+      reviewRefreshNeeded: true,
+    }),
+    {
+      type: 'reviewRead',
+      context: { ...context, proposals: [replacement, fresh, position] },
+      reviewed: new Map([[activityKey(kept), replacement]]),
+      added: [row('c', { suggestion: fresh })],
+      positions: [row('p', { suggestion: position }), row('q', { suggestion: replacement })],
+    },
+  );
+  assert.deepEqual(ids(read.rows), ['a', 'batch', 'manual', 'c', 'p']);
+  assert.equal(read.rows[0].suggestion, replacement);
+  assert.deepEqual(read.rows[1].seedbedPlan, ['own'], 'a sowing batch keeps its seed plan');
+  assert.deepEqual(ids(read.initialRows), ['c', 'p', 'q'], 'the empty baseline plans neither position');
+  assert.equal(read.reviewRefreshNeeded, false);
+});
 
-test('with a focus, the review read adds no new rows but gives the hidden activities their defaults', red, () => {
+test('with a focus, the review read adds no new rows but gives the hidden activities their defaults', () => {
   const [kept, fresh] = [proposal('bed-a'), proposal('bed-c')];
   const read = apply(
     plan({
@@ -200,7 +193,7 @@ test('with a focus, the review read adds no new rows but gives the hidden activi
   assert.deepEqual([...read.overviewDefaults.keys()], [activityKey(kept), activityKey(fresh)]);
 });
 
-test('a refresh whose rows could not be kept keeps the removals and does not say saved', red, () => {
+test('a refresh whose rows could not be kept keeps the removals and does not say saved', () => {
   const started = apply(
     plan({
       stagedRemovals: [{ row: row('x') }],
@@ -223,7 +216,7 @@ test('a refresh whose rows could not be kept keeps the removals and does not say
   assert.equal(kept.removedLocalBatches.size, 0);
 });
 
-test('adopted tasks rebuild the plan, and keep the notice when they give none', red, () => {
+test('adopted tasks rebuild the plan, and keep the notice when they give none', () => {
   const before = plan({
     seedbedChanges: new Map([['k', {}]]),
     activityStatus: { key: 'earlier' },
@@ -239,7 +232,7 @@ test('adopted tasks rebuild the plan, and keep the notice when they give none', 
   assert.equal(told.activityStatus.key, 'now');
 });
 
-test('an unplanned activity comes back beside the seedbed changes, in place of the rows it covers', red, () => {
+test('an unplanned activity comes back beside the seedbed changes, in place of the rows it covers', () => {
   const covered = row('covered', { suggestion: proposal('bed-a') });
   const before = plan({
     rows: [row('restored'), covered, row('other')],
@@ -260,7 +253,7 @@ test('an unplanned activity comes back beside the seedbed changes, in place of t
   assert.equal(unplanned.unplannedTitle, 'Sow basil');
 });
 
-test('the draft kept as it was keeps the rows as the baseline and says saved', red, () => {
+test('the draft kept as it was keeps the rows as the baseline and says saved', () => {
   const kept = planReducer(plan({ stagedRemovals: [{ row: row('x') }], removedLocalBatches: new Set(['x']) }), {
     type: 'draftKept',
     rows: [row('a')],

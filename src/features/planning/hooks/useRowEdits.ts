@@ -4,7 +4,6 @@
  * change to a green manure cut is copied onto the sowing that plans it.
  */
 
-import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 
@@ -17,9 +16,8 @@ export type RowEdits = Pick<
 
 /** Edits the rows. */
 export function useRowEdits(plan: Plan): RowEdits {
-  const { setRows, setInitialRows, setSaved, clearFailure, setActivityStatus, setUnplannedTitle } = plan;
-  const { initialRows, hiddenRows, visibleRows, allRows, visibleIds, cardForItem, sowingCardForItem } = plan;
-  const { stagedRemovals, setStagedRemovals, openPlannerActivity, focusAfterUpdate } = plan;
+  const { edit, clearFailure, initialRows, hiddenRows, visibleRows, allRows, visibleIds } = plan;
+  const { cardForItem, sowingCardForItem, stagedRemovals, openPlannerActivity, focusAfterUpdate } = plan;
 
   // A suggested row stays, without its date and positions; a row added for this day goes.
   function clearTransplantDay(row: PlannerRow) {
@@ -27,44 +25,17 @@ export function useRowEdits(plan: Plan): RowEdits {
       changeRow(row.id, { plannedDate: '', transplantBatch: undefined });
       return;
     }
-    setRows((current) => current.filter((value) => value.id !== row.id));
-    if (initialRows.some((value) => value.id === row.id) || hiddenRows.some((value) => value.id === row.id))
-      plan.setRemovedLocalBatches((current) => new Set([...current, draftRowKey(savedRow(row))]));
-    setSaved(false);
+    const kept = (rows: readonly PlannerRow[]) => rows.some((value) => value.id === row.id);
+    edit({ type: 'rowDropped', row, stored: kept(initialRows) || kept(hiddenRows) });
   }
-  const addRow = (row: PlannerRow) => setRows((current) => [...current, row]);
+
   function changeRow(id: string, change: Partial<PlannerRow>) {
-    setSaved(false);
-    setActivityStatus(undefined);
-    setUnplannedTitle('');
     const cut = visibleRows.find((row) => row.id === id && row.cutParentId);
     const hidden =
       cardForItem.has(id) || sowingCardForItem.has(id) ? hiddenRows.find((row) => row.id === id) : undefined;
-    if (hidden) setInitialRows((current) => (current.some((row) => row.id === id) ? current : [...current, hidden]));
-    setRows((current) =>
-      hidden && !current.some((row) => row.id === id)
-        ? [...current, { ...hidden, ...change }]
-        : current.map((row) => {
-            if (row.id === id) return { ...row, ...change };
-            if (!cut || cut.cutParentId !== row.id || !row.greenManureDraft) return row;
-            const updated = { ...cut, ...change };
-            return {
-              ...row,
-              greenManureDraft: {
-                profile: row.greenManureDraft.profile,
-                cutDate: updated.plannedDate,
-                nextCropDate: updated.greenManureCut?.nextCropDate,
-                cutDetails: {
-                  title: updated.title,
-                  notes: updated.notes,
-                  workRecap: updated.workRecap,
-                  workItems: updated.workItems,
-                },
-              },
-            };
-          }),
-    );
+    edit({ type: 'rowChanged', id, change, hidden, cut });
   }
+
   function revealActivity(id: string, date?: string) {
     if (cardForItem.has(id) && (visibleIds.has(id) || plan.relatedById.has(id))) {
       openPlannerActivity(id);
@@ -72,43 +43,31 @@ export function useRowEdits(plan: Plan): RowEdits {
     }
     const hidden = allRows.find((row) => row.id === id && !visibleIds.has(id));
     const parent = hidden?.cutParentId ? hiddenRows.find((row) => row.id === hidden.cutParentId) : hidden;
-    const fillDate = (row: PlannerRow) =>
-      row.id === id && date && !row.plannedDate ? { ...row, plannedDate: date } : row;
-    if (date) {
-      setSaved(false);
-      setActivityStatus(undefined);
-      setUnplannedTitle('');
-    }
-    if (parent) {
-      focusAfterUpdate(id);
-      setRows((current) =>
-        current.some((row) => row.id === parent.id) ? current.map(fillDate) : [...current, fillDate(parent)],
-      );
-      setInitialRows((current) => (current.some((row) => row.id === parent.id) ? current : [...current, parent]));
-    } else {
-      if (date) setRows((current) => current.map(fillDate));
-      openPlannerActivity(id);
-    }
+    if (parent) focusAfterUpdate(id);
+    edit({ type: 'activityRevealed', id, parent, date });
+    if (!parent) openPlannerActivity(id);
   }
 
   function stageRemoval(row: PlannerRow, { positionsOnly = false }: { positionsOnly?: boolean } = {}) {
-    setSaved(false);
-    setActivityStatus(undefined);
     focusAfterUpdate(plan.removalReviewId);
-    setStagedRemovals((current) => [...current, { row, positionsOnly }]);
-    setRows((current) => current.filter((value) => value.id !== row.id));
+    edit({ type: 'removalStaged', removal: { row, positionsOnly } });
     clearFailure();
   }
 
   function undoRemoval(id: string) {
     const removal = stagedRemovals.find((value) => value.row.id === id);
     if (!removal) return;
-    const { row } = removal;
-    focusAfterUpdate(row.id);
-    setStagedRemovals((current) => current.filter((value) => value.row.id !== id));
-    setRows((current) => [...current, row]);
+    focusAfterUpdate(removal.row.id);
+    edit({ type: 'removalUndone', id });
     clearFailure();
   }
 
-  return { clearTransplantDay, addRow, changeRow, revealActivity, stageRemoval, undoRemoval };
+  return {
+    clearTransplantDay,
+    addRow: (row) => edit({ type: 'rowAdded', row }),
+    changeRow,
+    revealActivity,
+    stageRemoval,
+    undoRemoval,
+  };
 }

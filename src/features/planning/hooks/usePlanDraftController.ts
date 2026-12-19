@@ -20,10 +20,10 @@ import { useCalendarRows } from './useCalendarRows';
 import { useDraftRefresh } from './useDraftRefresh';
 import { useDraftSave } from './useDraftSave';
 import type { DraftSave } from './useDraftSave';
+import { usePlanCards } from './usePlanCards';
+import { usePlanModel } from './usePlanModel';
 import { usePlannerFocus } from './usePlannerFocus';
-import { usePlanRows } from './usePlanRows';
 import { usePlanRunner } from './usePlanRunner';
-import { usePlanCards, usePlanProgress, usePlanStatus } from './usePlanState';
 import { usePlanView } from './usePlanView';
 import { useRecording } from './useRecording';
 import type { ActivityRecording } from './useRecording';
@@ -60,12 +60,10 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const { t } = useI18n();
   const { activityFocus: initialFocus, showHeading = true, onClose, ...opened } = props;
   const given = { ...opened, userId: useSignedInUser().id };
-  const rows = usePlanRows({ ...given, initialFocus });
+  const model = usePlanModel({ ...given, initialFocus });
   const runner = usePlanRunner();
-  const status = usePlanStatus();
-  const progress = usePlanProgress();
-  const cards = usePlanCards({ ...given, initialRows: rows.initialRows, initialFocus });
-  const state = { ...given, onClose, initialFocus, ...rows, ...runner, ...status, ...progress, ...cards };
+  const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
+  const state = { ...given, onClose, initialFocus, ...model, ...runner, ...cards };
   const viewed = { ...state, ...usePlanView(state) };
   const plan: Plan = { ...viewed, ...usePlannerFocus(viewed) };
 

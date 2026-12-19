@@ -13,7 +13,6 @@ import type { ActivityType } from '@/domain/activities/workModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -29,7 +28,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();
-  const { garden, newRow, setRows, setSaved, setSeedbedChanges, savedSeedbedLinks, focusAfterUpdate } = plan;
+  const { garden, newRow, edit, focusAfterUpdate } = plan;
 
   function changeScope(row: PlannerRow, type: ActivityType, nextBedId: string, areaId?: string) {
     const scope = {
@@ -56,7 +55,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
   }
 
   function releaseManualTransplant(id: string) {
-    setSeedbedChanges((current) => new Map([...current].filter(([, change]) => change.manualTransplantId !== id)));
+    edit({ type: 'manualTransplantReleased', id });
   }
 
   function chooseManualTransplant(
@@ -66,16 +65,10 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
   ) {
     const cropKey = line && plantSelectionKey(line.crop);
     const destination = line?.sources[0];
-    setSeedbedChanges((current) => {
-      const next = new Map([...current].filter(([, change]) => change.manualTransplantId !== row.id));
-      if (destination && cropKey) {
-        const link = { bedId: destination.bedId, areaId: destination.areaId, cropKey };
-        const key = seedbedLinkKey(link);
-        const previous = current.get(key);
-        if (previous?.manualTransplantId === row.id) next.set(key, previous);
-        else if (!next.has(key) && !savedSeedbedLinks.has(key)) next.set(key, { link, manualTransplantId: row.id });
-      }
-      return next;
+    edit({
+      type: 'manualTransplantChosen',
+      id: row.id,
+      link: destination && cropKey ? { bedId: destination.bedId, areaId: destination.areaId, cropKey } : undefined,
     });
     const next = newRow(
       {
@@ -105,24 +98,21 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
 
   function showNewSowing(row: PlannerRow) {
     focusAfterUpdate(row.id);
-    setSaved(false);
-    setRows((current) => [...current, row]);
+    edit({ type: 'rowAdded', row });
   }
 
   function addActivity() {
-    setSaved(false);
     const row = newRow({ type: 'other', bedId: plan.bedId }, { automatic: false });
     focusAfterUpdate(row.id);
-    setRows((current) => [...current, row]);
+    edit({ type: 'rowAdded', row });
   }
 
   function planCutAgain(row: RelatedActivity, cut: NonNullable<RelatedActivity['greenManureCut']>) {
     const id = crypto.randomUUID();
-    setSaved(false);
     focusAfterUpdate(id);
-    setRows((current) => [
-      ...current,
-      {
+    edit({
+      type: 'rowAdded',
+      row: {
         id,
         bedId: row.bedId ?? '',
         areaId: row.areaId,
@@ -133,7 +123,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
         greenManureCut: cut,
         ...greenManureCutWork(cut.profile, t),
       },
-    ]);
+    });
   }
 
   return { changeScope, chooseManualTransplant, newDatedSowing, showNewSowing, planCutAgain, addActivity };

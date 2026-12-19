@@ -43,8 +43,7 @@ export type CalendarRows = {
 
 /** Checks and sends rows to the calendar, and adopts what it saved. */
 export function useCalendarRows(plan: Plan): CalendarRows {
-  const { userId, source, review, context, garden, initialRows, editableRows, visibleRows, positionPlans } = plan;
-  const { setRows, setInitialRows, fail, setActivityStatus, focusAfterUpdate } = plan;
+  const { userId, source, garden, initialRows, editableRows, positionPlans, edit, fail, focusAfterUpdate } = plan;
 
   function rowPayload(row: PlannerRow, batchIds?: ReadonlySet<string>) {
     return scheduleRowOf(row, positionPlans.get(row.id), batchIds);
@@ -67,7 +66,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
   }
 
   function reportRowProblem(row: PlannerRow, problem: TranslationKey) {
-    plan.setInvalidRows(new Set([row.id]));
+    edit({ type: 'rowRefused', id: row.id });
     fail(dataError(problem));
     const invalid = document.getElementById(row.id)?.querySelector(':invalid');
     const details = invalid?.closest('details');
@@ -80,66 +79,70 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     tasks: readonly PlannedTask[],
     { close }: { close: boolean },
   ): ReviewContext {
-    const committed = new Map(selected.map((row, index) => [row.id, tasks[index]]));
-    const updated = tasks.map(relatedActivity);
-    const updatedIds = new Set(updated.map((task) => task.id));
-    const nextReview = {
-      ...review,
-      related: [...review.related.filter((row) => !updatedIds.has(row.id)), ...updated],
-      transplantReservations: [
-        ...review.transplantReservations.filter((row) => !updatedIds.has(row.id)),
-        ...tasks
-          .filter((task) => task.activityType === 'transplant' && task.status === 'planned')
-          .map(reservationForTask),
-      ],
-    };
-    const promotedCuts = visibleRows.flatMap((row) => {
-      const parent = row.cutParentId ? committed.get(row.cutParentId) : undefined;
-      if (!parent || !row.greenManureCut || committed.has(row.id)) return [];
-      return [{ ...row, cutParentId: undefined, greenManureCut: { ...row.greenManureCut, sowingId: parent.id } }];
-    });
-    const replaced = new Set(selected.map((row) => draftRowKey(savedRow(row))));
-    const next = {
-      ...context,
-      review: nextReview,
-      proposals: activitySuggestions(garden, nextReview).filter(
-        (proposal) => isPositionSuggestion(proposal) || !replaced.has(`activity:${activityKey(proposal)}`),
-      ),
-    };
+    const { next, committed, promotedCuts, replaced } = adoption(plan, selected, tasks);
     const remaining = [...editableRows.filter((row) => !committed.has(row.id)), ...promotedCuts];
     const extraPositions = plan.missingPositionRows(remaining, next);
-    const remainingBaseline = [
-      ...initialRows.filter((row) => !committed.has(row.id)),
-      ...promotedCuts,
-      ...extraPositions,
-    ];
-    setRows([...remaining, ...extraPositions]);
-    plan.setSeedbedChanges(new Map());
-    setInitialRows(remainingBaseline);
-    plan.setContext(next);
-    plan.setInvalidRows(new Set());
-    plan.setSaved(false);
-    plan.setUnplannedTitle('');
-    if (!close && tasks.length === 1) {
-      focusAfterUpdate(tasks[0].id);
-      setActivityStatus({
-        key: tasks[0].status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved',
-        activity: tasks[0].title,
-      });
-    }
+    const baseline = [...initialRows.filter((row) => !committed.has(row.id)), ...promotedCuts, ...extraPositions];
     let stored = true;
     try {
       const cached = readDraftPlan(userId, source).filter((row) => !replaced.has(draftRowKey(row)));
       writeDraftPlan(userId, source, [...cached, ...promotedCuts.map(savedRow)]);
     } catch {
       stored = false;
-      fail(dataError('timeline.draftPlanStorageFailed'));
-      if (promotedCuts.length)
-        setInitialRows(remainingBaseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)));
     }
+    const [task] = tasks;
+    const told = !close && tasks.length === 1;
+    edit({
+      type: 'tasksAdopted',
+      context: next,
+      rows: [...remaining, ...extraPositions],
+      // A cut not kept in this browser is not saved, so it does not count as such.
+      baseline: stored ? baseline : baseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)),
+      notice: told
+        ? {
+            key: task.status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved',
+            activity: task.title,
+          }
+        : undefined,
+    });
+    if (told) focusAfterUpdate(task.id);
+    if (!stored) fail(dataError('timeline.draftPlanStorageFailed'));
     plan.onSaved(tasks, close && stored);
     return next;
   }
 
   return { rowPayload, invalidActivity, reportRowProblem, adoptTasks };
+}
+
+// What the calendar's tasks change in the plan: the review holds them, their rows leave, and a
+// green manure cut planned with a scheduled sowing now points at the sowing's task.
+function adoption(plan: Plan, selected: readonly PlannerRow[], tasks: readonly PlannedTask[]) {
+  const { review, context, garden, visibleRows } = plan;
+  const committed = new Map(selected.map((row, index) => [row.id, tasks[index]]));
+  const updated = tasks.map(relatedActivity);
+  const updatedIds = new Set(updated.map((task) => task.id));
+  const nextReview = {
+    ...review,
+    related: [...review.related.filter((row) => !updatedIds.has(row.id)), ...updated],
+    transplantReservations: [
+      ...review.transplantReservations.filter((row) => !updatedIds.has(row.id)),
+      ...tasks
+        .filter((task) => task.activityType === 'transplant' && task.status === 'planned')
+        .map(reservationForTask),
+    ],
+  };
+  const promotedCuts = visibleRows.flatMap((row) => {
+    const parent = row.cutParentId ? committed.get(row.cutParentId) : undefined;
+    if (!parent || !row.greenManureCut || committed.has(row.id)) return [];
+    return [{ ...row, cutParentId: undefined, greenManureCut: { ...row.greenManureCut, sowingId: parent.id } }];
+  });
+  const replaced = new Set(selected.map((row) => draftRowKey(savedRow(row))));
+  const next: ReviewContext = {
+    ...context,
+    review: nextReview,
+    proposals: activitySuggestions(garden, nextReview).filter(
+      (proposal) => isPositionSuggestion(proposal) || !replaced.has(`activity:${activityKey(proposal)}`),
+    ),
+  };
+  return { next, committed, promotedCuts, replaced };
 }

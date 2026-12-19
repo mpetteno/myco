@@ -12,20 +12,13 @@ import { usePlanningReferences } from '@/features/advice/hooks/usePlanningRefere
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
-import type {
-  PlanCards,
-  PlanInputs,
-  PlanProgress,
-  PlanRows,
-  PlanStatus,
-  PlanViewState,
-} from '@/features/planning/types/planDraftTypes';
+import type { PlanCards, PlanInputs, PlanModelState, PlanViewState } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAmendmentHistory } from './useAmendmentHistory';
 import { useSavedDraftPlan } from './useSavedDraftPlan';
 
-type PlanState = PlanInputs & PlanRows & Pick<PlanRunner, 'pending'> & PlanStatus & PlanProgress & PlanCards;
+type PlanState = PlanInputs & PlanModelState & Pick<PlanRunner, 'pending'> & PlanCards;
 
 /** The plan as the planner shows it. With a focus, the rows of the other activities are hidden but still count. */
 export function usePlanView(plan: PlanState): PlanViewState {

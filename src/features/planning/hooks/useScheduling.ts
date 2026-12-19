@@ -58,24 +58,27 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     }
     plan.clearFailure();
     const payload = rowPayload(row);
-    plan.setRecording({
-      row,
-      task: {
-        ...payload,
-        seedbedPlan: payload.transplantBatch
-          ? transplantBatchLines(payload.seedbedPlan, payload.transplantBatch)
-          : payload.seedbedPlan,
-        plannedSnapshot: payload.transplantBatch ? garden : undefined,
-        gardenId: garden.id,
-        id: row.id,
-        version: 0,
-        order: 0,
-        status: 'planned',
-        draftActivity: true,
-        greenManureCut: row.greenManureCut?.sowingId
-          ? { ...row.greenManureCut, sowingId: row.greenManureCut.sowingId }
-          : undefined,
-        greenManureSownOn: plan.sowingDateForCut(row.greenManureCut?.sowingId),
+    plan.edit({
+      type: 'recordingOpened',
+      recording: {
+        row,
+        task: {
+          ...payload,
+          seedbedPlan: payload.transplantBatch
+            ? transplantBatchLines(payload.seedbedPlan, payload.transplantBatch)
+            : payload.seedbedPlan,
+          plannedSnapshot: payload.transplantBatch ? garden : undefined,
+          gardenId: garden.id,
+          id: row.id,
+          version: 0,
+          order: 0,
+          status: 'planned',
+          draftActivity: true,
+          greenManureCut: row.greenManureCut?.sowingId
+            ? { ...row.greenManureCut, sowingId: row.greenManureCut.sowingId }
+            : undefined,
+          greenManureSownOn: plan.sowingDateForCut(row.greenManureCut?.sowingId),
+        },
       },
     });
   }
@@ -84,7 +87,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     if (disabled || needsDraftSave) return;
     await plan.run(async () => {
       const task = await loadOwnPlannedTask(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
-      plan.setRecording({ task: { ...task, title: scheduled.title } });
+      plan.edit({ type: 'recordingOpened', recording: { task: { ...task, title: scheduled.title } } });
     });
   }
 

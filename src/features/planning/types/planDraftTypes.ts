@@ -4,12 +4,11 @@
  * can be put together without importing each other.
  */
 
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { ReactNode } from 'react';
 
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
 import type { PlanView } from '@/domain/activities/planView';
 import type { TaskWork } from '@/domain/activities/taskWork';
@@ -19,6 +18,7 @@ import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedb
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { Planner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
+import type { PlanEvent, PlanModel } from '@/features/planning/types/planModel';
 
 /** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
 export type RecordDialogProps = {
@@ -73,11 +73,9 @@ export type PlanNotice = {
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */
 export type Recording = { row?: PlannerRow; task: PlannedTask };
 
-type Setter<Value> = Dispatch<SetStateAction<Value>>;
-
 /**
  * The props the hooks read, with the signed-in person's id. The values the plan was opened with
- * are named `initial…` in usePlanRows.
+ * are named `initial…` in usePlanModel.
  */
 export type PlanInputs = Pick<
   ReviewScheduleProps,
@@ -92,29 +90,17 @@ export type PlanInputs = Pick<
   | 'onSaved'
 > & { initialFocus?: string; userId: string };
 
-export type PlanRows = {
-  context: ReviewContext;
-  setContext: Setter<ReviewContext>;
+/** The plan's model (types/planModel.ts), the event that changes it, and what the hook holding it works out. */
+export type PlanModelState = PlanModel & {
   source: DraftSource;
   review: ActivityReview;
   proposals: readonly Suggestion[];
-  seedbedChanges: ReadonlyMap<string, SeedbedChange>;
-  setSeedbedChanges: Setter<ReadonlyMap<string, SeedbedChange>>;
   savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
   garden: Planner['garden'];
   seedbedEdited: boolean;
-  /** The activity the plan was opened for: the other rows stay hidden until it is scheduled. */
-  activityFocus: string | undefined;
-  setActivityFocus: Setter<string | undefined>;
   focusedProposals: readonly Suggestion[];
-  /** The rows as last saved, which tell an edited row from a saved one. */
-  initialRows: PlannerRow[];
-  setInitialRows: Setter<PlannerRow[]>;
-  rows: PlannerRow[];
-  setRows: Setter<PlannerRow[]>;
-  /** The generated rows of the activities hidden by the focus, by activity key. */
-  overviewDefaults: ReadonlyMap<string, PlannerRow>;
-  setOverviewDefaults: Setter<Map<string, PlannerRow>>;
+  /** Changes the plan by a named event. */
+  edit: (event: PlanEvent) => void;
   workFor: (suggestion: Suggestion, current?: PlanContext) => TaskWork;
   newRow: (suggestion: Suggestion, options: { automatic: boolean }, current?: PlanContext) => PlannerRow;
   /** The position rows the review suggests that `current` does not hold yet. */
@@ -126,32 +112,6 @@ export type PlanRows = {
     focus?: string,
     removedKeys?: ReadonlySet<string>,
   ) => void;
-};
-
-/** What the last change left to say, besides its failure (usePlanRunner.ts). */
-export type PlanStatus = {
-  saved: boolean;
-  setSaved: Setter<boolean>;
-  activityStatus: PlanNotice | undefined;
-  setActivityStatus: Setter<PlanNotice | undefined>;
-  unplannedTitle: string;
-  setUnplannedTitle: Setter<string>;
-  invalidRows: ReadonlySet<string>;
-  setInvalidRows: Setter<ReadonlySet<string>>;
-};
-
-export type PlanProgress = {
-  stagedRemovals: readonly Removal[];
-  setStagedRemovals: Setter<readonly Removal[]>;
-  /** Rows kept in this browser that a removal took away: the stored plan drops them on save. */
-  removedLocalBatches: ReadonlySet<string>;
-  setRemovedLocalBatches: Setter<ReadonlySet<string>>;
-  refreshContext: RefreshContext | undefined;
-  setRefreshContext: Setter<RefreshContext | undefined>;
-  reviewRefreshNeeded: boolean;
-  setReviewRefreshNeeded: Setter<boolean>;
-  recording: Recording | undefined;
-  setRecording: Setter<Recording | undefined>;
 };
 
 export type PlanCards = Pick<
@@ -187,7 +147,7 @@ export type PlanViewState = PlanView &
   };
 
 /** The props, the state and what is derived from it, before the focus is known. */
-export type PlanViewed = PlanInputs & PlanRows & PlanRunner & PlanStatus & PlanProgress & PlanCards & PlanViewState;
+export type PlanViewed = PlanInputs & PlanModelState & PlanRunner & PlanCards & PlanViewState;
 
 export type PlannerFocus = {
   openPlannerActivity: (id: string) => void;
