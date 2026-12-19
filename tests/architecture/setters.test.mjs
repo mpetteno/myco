@@ -150,7 +150,6 @@ const hooksWithSetters = [
   'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
   'src/features/actual-state/hooks/useBedCamera.ts useBedCamera: setPanning',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',
-  'src/features/actual-state/hooks/useDialogSave.ts useDialogSave: setError',
   'src/features/actual-state/hooks/useOutcomeMode.ts useOutcomeMode: setKind, setFields',
   'src/features/actual-state/hooks/usePlantPicking.ts usePlantPicking: setPlantArea, setPositions, setSelectedCropKey, setPositionList',
   'src/features/calendar/hooks/useCalendarSubscription.ts useCalendarSubscription: setFilters',

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -11,7 +11,8 @@ import type {
 } from '@/domain/records/plantOutcomes';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { errorText, toDataError } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -49,8 +50,6 @@ export function PlantOutcomeForm({
   onSave: (outcome: PlantOutcomeInput) => Promise<void>;
   onReload: () => void;
 }) {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();
@@ -63,44 +62,40 @@ export function PlantOutcomeForm({
     groups.set(key, group);
   }
 
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [conflict, setConflict] = useState(false);
-  const pending = useRef(false);
+  const outcome = useSave({ name: 'plant-outcome', save: (input: PlantOutcomeInput) => onSave(input) });
+  const saving = outcome.pending;
+  // What the checks before a save found, which the failure of a save replaces.
+  const [checkError, setCheckError] = useState('');
+  const error = checkError || (outcome.failure ? errorText(outcome.failure, t) : '');
+  // Positions another save changed: the form offers to read them again instead of saving.
+  const conflict = outcome.failure?.kind === 'conflict';
   const today = useToday();
   // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
   const dirty = saving || !blankFields(fields, today);
   const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });
   const label = t(outcomeActionLabels[kind]);
 
+  function refuse(key: 'plants.invalidDate' | 'plants.weightInvalid') {
+    outcome.clear();
+    setCheckError(t(key));
+    focusFirstInvalid(form.current);
+    return false;
+  }
+
   async function save() {
-    if (pending.current || conflict || !groups.size) return false;
-    if (!parseDay(fields.date) || fields.date > dayKey()) {
-      setError(t('plants.invalidDate'));
-      focusFirstInvalid(form.current);
-      return false;
-    }
+    if (conflict || !groups.size) return false;
+    if (!parseDay(fields.date) || fields.date > dayKey()) return refuse('plants.invalidDate');
     const selected = outcomeGroups(groups, fields.weights, kind);
-    if (!selected) {
-      setError(t('plants.weightInvalid'));
-      focusFirstInvalid(form.current);
-      return false;
-    }
-    pending.current = true;
-    setSaving(true);
-    setError('');
-    try {
-      await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
-      return true;
-    } catch (problem) {
-      const failure = toDataError(problem);
-      setError(errorText(failure, t));
-      setConflict(failure.kind === 'conflict');
-      return false;
-    } finally {
-      pending.current = false;
-      setSaving(false);
-    }
+    if (!selected) return refuse('plants.weightInvalid');
+    setCheckError('');
+    const saved = await outcome.run({
+      kind,
+      areaId: layout.area.id,
+      occurredOn: fields.date,
+      notes: fields.notes,
+      groups: selected,
+    });
+    return saved.status === 'saved';
   }
 
   return (

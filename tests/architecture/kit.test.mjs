@@ -139,8 +139,6 @@ const rawStatusLines = [
 
 // The files with a save guard written by hand: a `finally`, or a promise's `.finally()`, that sets a pending flag back.
 const handGuards = [
-  'src/features/actual-state/components/PlantOutcomeForm.tsx',
-  'src/features/actual-state/hooks/useDialogSave.ts',
   'src/features/calendar/hooks/useCalendarSubscription.ts',
   'src/features/calendar/hooks/useOpenEntry.ts',
   'src/features/calendar/hooks/useWorkLoad.ts',
