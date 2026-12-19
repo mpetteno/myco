@@ -6,10 +6,12 @@
 
 import { sameRecord } from '@/domain/activities/gardenTimeline';
 import type { RecordVersion } from '@/domain/activities/gardenTimeline';
-import type { OpenItemNotes } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
-import type { InspectionComposters } from '@/features/actual-state/types/inspectionPage';
+import type {
+  InspectionComposters,
+  OpenItemNotes,
+  SavePlantOutcome,
+} from '@/features/actual-state/types/inspectionPage';
 
 import type { GardenInspection } from './gardenInspection';
 

@@ -40,8 +40,6 @@ export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurred
   readonly groups: readonly PlantOutcomeGroup[];
 };
 
-export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
-
 /** The heaviest weight one crop of a record may carry, in grams. The database refuses more. */
 export const MAX_HARVEST_GRAMS = 1_000_000_000;
 

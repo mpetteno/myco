@@ -11,8 +11,8 @@ import type { TransplantArea } from '@/domain/activities/transplantPositions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { CropColorMap } from '@/domain/layout/cropColors';
-import type { NoteTarget, OpenItemNotes } from '@/domain/notes/noteModel';
-import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
@@ -25,6 +25,12 @@ import type { GardenSettingsOptions } from '@/features/layout-editor/garden/type
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
+
+/** Opens the notes of an item, or a new note on it; `origin` takes the focus back when they close. */
+export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
+
+/** Saves what happened to the plants of an area of a bed. */
+export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
 
 /** The screen the page sits in. */
 export type InspectionScreen = {

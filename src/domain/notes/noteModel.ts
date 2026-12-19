@@ -50,7 +50,6 @@ export type NoteTarget =
       readonly name?: string;
     };
 
-export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
 export const MAX_NOTE_LENGTH = 5000;
 

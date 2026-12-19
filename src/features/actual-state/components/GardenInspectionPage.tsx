@@ -1,4 +1,3 @@
-import type { OpenItemNotes } from '@/domain/notes/noteModel';
 import { wholeGarden } from '@/domain/notes/noteModel';
 import {
   InspectionCommandsContext,
@@ -14,6 +13,7 @@ import type {
   InspectionRecords,
   InspectionScreen,
   InspectionSeedbed,
+  OpenItemNotes,
 } from '@/features/actual-state/types/inspectionPage';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';

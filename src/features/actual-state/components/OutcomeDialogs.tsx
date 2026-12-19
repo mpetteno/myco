@@ -1,5 +1,5 @@
-import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
 import type { OutcomeMode } from '@/features/actual-state/hooks/useOutcomeMode';
+import type { SavePlantOutcome } from '@/features/actual-state/types/inspectionPage';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Sheet } from '@/shared/ui/Sheet';
