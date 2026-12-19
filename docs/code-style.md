@@ -255,7 +255,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   it reads and the actions it calls, not one value with everything the screen
   has. How state is shared is in [State](#state).
 - A ref is written only by the hook that creates it: the others call a
-  function it returns (`focusAfterUpdate` in the planner). [lint:
+  function it returns (`open` of the work calendar's `useOpenEntry`). [lint:
   `react/immutability` reports a write through a hook argument]
 - Do not read or write `ref.current` while a component renders: React may
   render without committing, and what is on screen would not follow the ref.
