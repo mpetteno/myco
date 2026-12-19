@@ -467,7 +467,10 @@ lists what breaks them.
    id, as Create garden does, asks for none. The garden workspace sends its
    changes (the dialogs, a plant outcome, the composters, a seedbed loss)
    one at a time through one `useSave`, so a press during any of them is
-   answered "Another change is still being saved". The open garden document
+   answered "Another change is still being saved". The plan of a draft runs
+   its requests one at a time through `usePlanRunner`, one `useSave`; a save
+   whose key names what the run first reads again (a task's version) takes
+   its ids from `sendWithKeptIds`, by the same rule. The open garden document
    is the exception: it saves through
    `features/gardens/utils/GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open
