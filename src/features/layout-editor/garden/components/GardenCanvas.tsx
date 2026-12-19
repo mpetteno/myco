@@ -32,18 +32,21 @@ const noCamera = {};
 
 const noMode = {};
 
+const noHandlers = {};
+
 type GardenCanvasProps = {
   dimensions: GardenDimensions;
   beds: readonly Bed[];
   composters?: readonly Composter[];
   selection: { selectedId: string | null; onSelect: SelectObject };
   camera?: { command?: CameraCommand; panning?: boolean };
-  handlers: {
+  /** What the drawing reports; a read-only drawing that opens nothing needs none. */
+  handlers?: {
     onMoveBed?: (bedId: string, position: BedPosition) => void;
     onResizeBed?: (bedId: string, bounds: BedBounds) => void;
     onResizeBlocked?: (message: string | null) => void;
     onMoveComposter?: (id: string, position: BedPosition) => void;
-    onEditBed: (id: string) => void;
+    onEditBed?: (id: string) => void;
   };
   mode?: {
     readOnly?: boolean;
@@ -63,7 +66,7 @@ type CanvasKeyScope = {
   bin: Composter | undefined;
   openable: Bed | undefined;
   onSelect: SelectObject;
-  onEditBed: (id: string) => void;
+  onEditBed?: (id: string) => void;
 };
 
 const arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
@@ -74,7 +77,7 @@ export function GardenCanvas({
   composters = noComposters,
   selection,
   camera: cameraInput = noCamera,
-  handlers,
+  handlers = noHandlers,
   mode = noMode,
 }: GardenCanvasProps) {
   const { selectedId, onSelect } = selection;
@@ -174,7 +177,7 @@ export function GardenCanvas({
                   selectedId,
                   onSelect: select,
                   onOpen: (id) => {
-                    if (canInteract()) onEditBed(id);
+                    if (canInteract()) onEditBed?.(id);
                   },
                 }}
                 scene={{ garden: dimensions, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg }}
@@ -261,7 +264,7 @@ function handleCanvasKey(event: KeyboardEvent<HTMLDivElement>, scope: CanvasKeyS
     onSelect(bin.id, { activate: true });
   } else if (event.key === 'Enter' && openable) {
     event.preventDefault();
-    scope.onEditBed(openable.id);
+    scope.onEditBed?.(openable.id);
   }
 }
 

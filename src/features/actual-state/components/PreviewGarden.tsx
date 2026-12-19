@@ -8,6 +8,8 @@ import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
+const readOnlyMode = { readOnly: true };
+
 export function PreviewGarden({
   document,
   day,
@@ -46,8 +48,7 @@ export function PreviewGarden({
             composters={document.composters}
             selection={{ selectedId: selected, onSelect: setSelected }}
             camera={{ command, panning }}
-            handlers={{ onEditBed: () => {} }}
-            mode={{ readOnly: true }}
+            mode={readOnlyMode}
           />
         </div>
       </div>

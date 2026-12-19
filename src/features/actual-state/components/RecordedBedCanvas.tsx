@@ -5,6 +5,7 @@ import type { Bed } from '@/domain/layout/bed';
 import type { BedCamera } from '@/features/actual-state/hooks/useBedCamera';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
+import type { AreaFocus } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 
 type Props = {
@@ -24,8 +25,12 @@ type Props = {
   children?: ReactNode;
 };
 
+const readOnlyMode = { readOnly: true };
+
 export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection, actions, children }: Props) {
   const { selectedId } = selection;
+  // A double tap on an area brings it into focus; the drawing changes nothing.
+  const handlers = { onOpenArea: (area: AreaFocus) => camera.move('focus', area.id) };
   return (
     <div className="flex min-h-0 flex-1">
       <CanvasNavigation
@@ -42,9 +47,9 @@ export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection
           bed={bed}
           plan={plan}
           selection={selection}
-          handlers={{ onBounds: () => {}, onOpenArea: (area) => camera.move('focus', area.id) }}
+          handlers={handlers}
           camera={{ command: camera.command, panning: camera.panning }}
-          mode={{ readOnly: true }}
+          mode={readOnlyMode}
           plantSelection={plantSelection}
         />
       </div>

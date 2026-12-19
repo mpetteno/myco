@@ -15,8 +15,8 @@ type Props = {
   phoneBackLabel?: string;
 };
 
-/** The panel of a bed's tools and summary. Closed on a wide screen it stays in place, hidden, and keeps what was typed in it. */
-export function BedInspectorPanel({ title, subtitle, open, focusTarget, onClose, children, phoneBackLabel }: Props) {
+/** The side panel of a bed's tools or summary, or of the garden's summary. Closed on a wide screen it stays in place, hidden, and keeps what was typed in it. */
+export function InspectorPanel({ title, subtitle, open, focusTarget, onClose, children, phoneBackLabel }: Props) {
   const phone = usePhoneLayout();
   const panel = (
     <EditorSidebar

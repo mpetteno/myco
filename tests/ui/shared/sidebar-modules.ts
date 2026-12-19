@@ -1,4 +1,4 @@
-export { BedInspectorPanel } from '@/features/layout-editor/bed/components/inspector/BedInspectorPanel';
+export { InspectorPanel } from '@/features/layout-editor/bed/components/inspector/InspectorPanel';
 export { EditorSidebar } from '@/shared/ui/EditorSidebar';
 export { SidebarPanel } from '@/shared/ui/SidebarPanel';
 export { SidebarSubtitle } from '@/shared/ui/SidebarSubtitle';

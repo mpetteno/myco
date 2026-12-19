@@ -18,8 +18,8 @@ import { BedAreaControls } from './BedAreaControls';
 import { BedAreaScopeField } from './BedAreaScopeField';
 import type { BedEditorTool } from './BedEditorToolbar';
 import { BedForm } from './BedForm';
-import { BedInspectorPanel } from './BedInspectorPanel';
 import { BedRecap } from './BedRecap';
+import { InspectorPanel } from './InspectorPanel';
 
 type BedEditorInspectorProps = {
   bed: Bed;
@@ -67,7 +67,7 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
     suggestions: t('editor.advice'),
   };
   return (
-    <BedInspectorPanel
+    <InspectorPanel
       title={titles[tool]}
       subtitle={tool === 'suggestions' ? bed.name : undefined}
       open={open}
@@ -138,6 +138,6 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
           </>
         )}
       </fieldset>
-    </BedInspectorPanel>
+    </InspectorPanel>
   );
 }

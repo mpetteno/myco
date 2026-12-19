@@ -2,20 +2,21 @@ import type Konva from 'konva';
 import { useMemo, useRef } from 'react';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
+import { areaMulchPlan } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
-import type {
-  AreaCanvasCamera,
-  AreaCanvasHandlers,
-  AreaCanvasMode,
-  AreaCanvasSelection,
-} from '@/features/layout-editor/area/types/areaCanvas';
 import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
+import { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
+import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
+import { AreaRowDistanceGuides } from '@/features/layout-editor/planting/components/AreaRowDistanceGuides';
+import { BedAreaBoundaryMarks } from '@/features/layout-editor/planting/components/BedAreaBoundaryMarks';
+import { PlantingMarks } from '@/features/layout-editor/planting/components/PlantingMarks';
 import { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
@@ -26,22 +27,51 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { AreaCanvasHeader } from './AreaCanvasHeader';
 import { AreaCanvasStage } from './AreaCanvasStage';
-import { AreaContentOverlay } from './AreaContentOverlay';
-import { AreaSurfaceOverlay } from './AreaSurfaceOverlay';
+import { AreaSurfaceMarks } from './AreaSurfaceMarks';
+
+/** An area opened from the drawing, and whether its planting or its mulch is meant. */
+export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };
+
+/** Which area is selected, and who hears a new selection. */
+export type AreaCanvasSelection = {
+  readonly selectedId: string | null;
+  readonly onSelect: (id: string | null, options?: { activate?: boolean }) => void;
+  /** Arrow keys move between areas even when the drawing is read-only. */
+  readonly keyboard?: boolean;
+};
+
+/** What the drawing reports: a moved or resized area, and an area opened with a double tap. A read-only drawing needs neither. */
+export type AreaCanvasHandlers = {
+  readonly onBounds?: (id: string, bounds: BedBounds) => void;
+  readonly onOpenArea?: (focus: AreaFocus) => void;
+};
+
+/** The last camera button pressed, and whether a drag pans the view instead of editing. */
+export type AreaCanvasCamera = {
+  readonly command?: CameraCommand;
+  readonly panning?: boolean;
+};
+
+/** Whether areas can be changed at all, and whether their resize handles show. */
+export type AreaCanvasMode = {
+  readonly readOnly?: boolean;
+  readonly resizing?: boolean;
+};
 
 type Props = {
   bed: Bed;
   plan: BedAreaPlan;
   selection: AreaCanvasSelection;
-  handlers: AreaCanvasHandlers;
+  handlers?: AreaCanvasHandlers;
   camera?: AreaCanvasCamera;
   mode?: AreaCanvasMode;
   plantSelection?: PlantCanvasSelection;
 };
 
+/** A bed's areas drawn on the canvas, with their plants, mulch and guides: edited, or read-only. */
 export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraInput, mode, plantSelection }: Props) {
   const { selectedId, onSelect, keyboard: keyboardSelection = false } = selection;
-  const { onBounds, onOpenArea } = handlers;
+  const { onBounds, onOpenArea } = handlers ?? {};
   const { command: cameraCommand, panning = false } = cameraInput ?? {};
   const { readOnly = false, resizing = false } = mode ?? {};
   const { t } = useI18n();
@@ -67,7 +97,7 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
     if (!plantSelection?.areaId && canInteract()) onSelect(id, { activate });
   };
   const commit = (id: string, bounds: BedBounds) => {
-    if (!camera.blocked.current && !panning && !readOnly) onBounds(id, bounds);
+    if (!camera.blocked.current && !panning && !readOnly) onBounds?.(id, bounds);
   };
   function tapCanvas(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     if (plantSelection?.areaId) {
@@ -77,6 +107,7 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
       if (id) plantSelection.onToggle(id);
     } else if (event.target === event.target.getStage()) select(null);
   }
+  const drawnBed = { ...bed, areaPlan: shown };
   function resizePreview(next: Bed) {
     const areas = resizePlanAreas(plan, next.id, next, bed);
     return areas && rectangles({ ...plan, areas }, t, display);
@@ -129,19 +160,47 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
                     },
               }}
               overlays={{
-                surface: <AreaSurfaceOverlay plan={shown} bed={bed} points={preview.points} view={view} dark={dark} />,
+                surface: (
+                  <>
+                    <AreaSurfaceMarks plan={shown} pixelsPerCm={view.pixelsPerCm} dark={dark} />
+                    <MulchMarks
+                      plan={areaMulchPlan(shown)}
+                      points={preview.points}
+                      bed={bed}
+                      pixelsPerCm={view.pixelsPerCm}
+                    />
+                    <GardenGrid
+                      widthCm={bed.widthCm}
+                      lengthCm={bed.lengthCm}
+                      pixelsPerCm={view.pixelsPerCm}
+                      dark={dark}
+                      surface="bed"
+                    />
+                  </>
+                ),
                 content: (
-                  <AreaContentOverlay
-                    bed={bed}
-                    plan={shown}
-                    preview={preview}
-                    view={view}
-                    dark={dark}
-                    selection={
-                      plantSelection?.areaId ? { areaIndex: index, positions: plantSelection.positions } : undefined
-                    }
-                    rowMeasurements={row ? measurements : null}
-                  />
+                  <>
+                    <BedAreaBoundaryMarks bed={drawnBed} pixelsPerCm={view.pixelsPerCm} dark={dark} />
+                    <PlantingMarks
+                      dark={dark}
+                      points={preview.points}
+                      rowGuides={preview.rowGuides}
+                      pixelsPerCm={view.pixelsPerCm}
+                      showRows
+                      selection={
+                        plantSelection?.areaId ? { areaIndex: index, positions: plantSelection.positions } : undefined
+                      }
+                    />
+                    {row && (
+                      <AreaRowDistanceGuides
+                        measurements={measurements}
+                        bed={bed}
+                        pixelsPerCm={view.pixelsPerCm}
+                        dark={dark}
+                        viewRotationDeg={view.rotationDeg}
+                      />
+                    )}
+                  </>
                 ),
               }}
             />

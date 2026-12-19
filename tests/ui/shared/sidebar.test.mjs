@@ -106,7 +106,7 @@ test('the bed inspector stays in place while closed on a wide screen, and keeps 
   showOn('wide');
   const inspector = (open) =>
     h(
-      m.BedInspectorPanel,
+      m.InspectorPanel,
       { title: 'Bed summary', open, focusTarget: 'opener', onClose() {} },
       h('input', { id: 'typed', defaultValue: '' }),
     );
@@ -133,7 +133,7 @@ test('on a phone the bed inspector is a page while open and is not there otherwi
   showOn('phone');
   const inspector = (open) =>
     h(
-      m.BedInspectorPanel,
+      m.InspectorPanel,
       {
         title: 'Bed summary',
         subtitle: 'Herbs',

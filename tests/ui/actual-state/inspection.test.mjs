@@ -97,7 +97,7 @@ test('inspection bed and area canvases remain read-only and cannot save or expos
   await click('Select fixture bed');
   await click('Inspect bed');
   assert.equal(canvasProps().mode.readOnly, true);
-  await act(async () => canvasProps().handlers.onBounds('missing', { xCm: 50 }));
+  assert.equal(canvasProps().handlers?.onBounds, undefined, 'a read-only bed takes no change of an area');
   assert.equal(f().draftWrites, undefined);
   assert.equal(button('Add area'), undefined);
   assert.equal(button('Undo'), undefined);

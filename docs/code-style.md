@@ -374,7 +374,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   screen on a wide window, a page on a phone. It is there while it is drawn;
   the screen that closes it stops drawing it. The bed inspector alone stays
   drawn while closed on a wide window, inside a hidden wrapper of its own,
-  so that what was typed in it stays (`BedInspectorPanel`). A panel that
+  so that what was typed in it stays (`InspectorPanel`). A panel that
   must stay a panel on a phone uses `SidebarPanel`. A screen that puts new
   content where the old was calls `scrollPanelTop(element)`, which shows the
   top of what scrolls around the element: the page, a sidebar, or a sheet

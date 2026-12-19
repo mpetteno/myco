@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { BedInspectorPanel } from '@/features/layout-editor/bed/components/inspector/BedInspectorPanel';
+import { InspectorPanel } from '@/features/layout-editor/bed/components/inspector/InspectorPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -20,7 +20,7 @@ export function RecordedBedPanel({ hidden, open, showingArea, onClose, onNotes, 
   const { t } = useI18n();
   return (
     <div hidden={hidden} inert={hidden} className={hidden ? 'hidden' : 'contents'}>
-      <BedInspectorPanel
+      <InspectorPanel
         title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')}
         open={hidden ? false : open}
         onClose={onClose}
@@ -32,7 +32,7 @@ export function RecordedBedPanel({ hidden, open, showingArea, onClose, onNotes, 
           </Button>
         )}
         {children}
-      </BedInspectorPanel>
+      </InspectorPanel>
     </div>
   );
 }
