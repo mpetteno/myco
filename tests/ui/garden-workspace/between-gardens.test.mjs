@@ -81,9 +81,11 @@ async function correctingOrchard() {
 test("from the catalogue over a garden, Back to another garden's entry shows the open garden again, with its correction", async () => {
   await correctingOrchard();
   await goTo('Catalogue');
+  const catalogueEntry = window.history.state.mycoIndex;
   await travel(() => window.history.go(-2));
-  await until(() => screen() === 'gardens');
+  await until(() => screen() === 'gardens' && window.history.state.mycoIndex === catalogueEntry);
   assert.equal(screen(), 'gardens');
+  assert.equal(window.history.state.mycoIndex, catalogueEntry, "on the catalogue's entry");
   assert.match(path(), /^\/g\/garden-b/);
   assert.ok(correcting(), 'the correction stays');
   assert.equal(canvasProps('garden').beds[0].xCm, 125);

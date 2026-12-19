@@ -10,7 +10,8 @@
  * store asks the leave check, if one is set, with the place the move goes to: a check that
  * holds the move gets the function that makes it later, and the store returns to the entry the
  * person was on without telling anyone; a place asked for on the way goes on that entry once
- * the person is back, and a move let through before then is made after it. Until a held move
+ * the person is back (so does one the check asks for as it holds the move), and a move let
+ * through before then is made after it. Until a held move
  * let through arrives, the person is still on that entry: a place that takes the entry's place
  * goes there. A held move let through once the person has gone on to a new entry is dropped.
  * Something shown over
@@ -213,19 +214,20 @@ function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => bo
     const back = returning;
     returning = undefined;
     if (back) return returned(back.next);
-    const index = entryIndex(window.history.state) ?? lastIndex + 1;
-    if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(index), '');
+    const index = numberedEntry(lastIndex + 1);
     const steps = index - lastIndex;
     const asked = passing !== false;
     passing = false;
     const leaves = window.location.pathname !== lastPath;
     const to = parseAddress(window.location.pathname);
     const from = lastIndex;
+    // While the move is asked about, the person is on the entry it left: a place asked for waits.
+    returning = {};
     if (steps !== 0 && !asked && !allows({ from, steps, leaves, to, go: () => go(steps, 'held', from) })) {
-      returning = {};
       window.history.go(-steps);
       return;
     }
+    returning = undefined;
     wentTo(index);
     arrived();
   }
@@ -242,10 +244,7 @@ function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => bo
     // A move the store made itself (its own Back, a held move let through, the return from a held one) is on its way.
     moving: () => passing !== false || !!returning,
     index: () => entryIndex(window.history.state) ?? lastIndex,
-    start() {
-      wentTo(entryIndex(window.history.state) ?? 0);
-      if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(lastIndex), '');
-    },
+    start: () => wentTo(numberedEntry(0)),
     wentTo,
   };
 }
@@ -298,6 +297,14 @@ function createLeaveCheck() {
       };
     },
   };
+}
+
+// The number of the current entry; one the store has not numbered yet gets `next`.
+function numberedEntry(next: number): number {
+  const known = entryIndex(window.history.state);
+  if (known !== undefined) return known;
+  window.history.replaceState(numbered(next), '');
+  return next;
 }
 
 // The number the store gave an entry, read from the entry's state.
