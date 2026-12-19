@@ -592,10 +592,7 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
     [replacement.plannedDate, replacement.title, replacement.notes],
     ['2026-03-25', 'Seedbed first batch', 'Keep the tray indoors.'],
   );
-  // Seed counts are compared in the todo test below.
-  const destinations = (plan) =>
-    plan.map((line) => [line.crop, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
-  assert.deepEqual(destinations(replacement.seedbedPlan), destinations(original.seedbedPlan));
+  assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
   assert.deepEqual(f().tasks[0], partner);
 });
 
