@@ -102,7 +102,7 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   listed in the test as a seam. [`reachable.test.mjs`]
 - An import inside a folder is relative; one that leaves the folder starts at
   `@/`, also between the type folders of one area
-  (`@/features/planning/hooks/usePlanRows`). Which layer may import which is in
+  (`@/features/planning/hooks/usePlanModel`). Which layer may import which is in
   [Architecture](architecture.md#layers). [lint; `layers.test.mjs`]
 - No two files import each other, directly or through a longer circle. Move
   what both need into a third file, or pass it in. [lint: `import/no-cycle`]
