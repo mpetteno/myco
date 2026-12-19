@@ -134,6 +134,8 @@ export type StandInFixture = {
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
   workReads?: number;
   planSave?: Gate;
+  /** Holds or fails each read of a draft's review (`reviewDraftActivities`). */
+  reviewRead?: Gate;
   planWrites?: Record<string, unknown>[];
   /** The request id of every schedule asked for, refused or not, recording included. */
   scheduleRequests?: string[];

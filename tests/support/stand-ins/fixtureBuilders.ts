@@ -61,6 +61,7 @@ const recordKeys = [
   'workReads',
   'draftListReads',
   'planSave',
+  'reviewRead',
   'planWrites',
   'scheduleRequests',
   'activityProposals',
