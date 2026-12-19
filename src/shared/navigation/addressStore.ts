@@ -12,7 +12,8 @@
  * person was on without telling anyone; a place asked for on the way goes on that entry once
  * the person is back, and a move let through before then is made after it. Until a held move
  * let through arrives, the person is still on that entry: a place that takes the entry's place
- * goes there. Something shown over
+ * goes there. A held move let through once the person has gone on to a new entry is dropped.
+ * Something shown over
  * the page, as a note on a phone, can add an entry without an address of its own, so that
  * Back closes it. The store never changes an address on its own.
  * This is the one file that touches the browser's history and location.
@@ -189,7 +190,8 @@ function createWaiting(tell: () => void): MoveEnds & { add: (place: () => void) 
 // as the one after the entry before it. A move that `allows` refuses is undone instead of
 // followed; `arrived` is called for a move that is followed, and `returned` once the person is
 // back on the entry an undone move left, with the move if it was let through. `go` makes a move without
-// asking, `index` is the number of the entry shown, `start` numbers the entry the store starts
+// asking (a held one, `from` the entry it left, is dropped once the person has gone on to another
+// entry), `index` is the number of the entry shown, `start` numbers the entry the store starts
 // on, `wentTo` records an entry the store went to by itself, and `leaving` says that a held
 // move let through is on its way from the entry shown.
 function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => boolean) {
@@ -199,12 +201,11 @@ function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => bo
   // On the way back to the entry a held move left: the address is not the place shown. A held
   // move let through on that way waits in it, to be made once the person is back.
   let returning: { next?: () => void } | undefined;
-  // The next move was asked about already, or needs no asking: the store's own, or a held one
-  // let through, which until it arrives leaves from the entry shown.
+  // The next move needs no asking: the store's own, or a held one let through, leaving from the entry shown.
   let passing: false | 'own' | 'held' = false;
-
-  function go(steps: number, how: 'own' | 'held' = 'own') {
-    if (returning) return void (returning.next = () => go(steps, how));
+  function go(steps: number, how: 'own' | 'held' = 'own', from?: number) {
+    if (returning) return void (returning.next = () => go(steps, how, from));
+    if (from !== undefined && from !== lastIndex) return;
     passing = how;
     window.history.go(steps);
   }
@@ -219,14 +220,19 @@ function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => bo
     passing = false;
     const leaves = window.location.pathname !== lastPath;
     const to = parseAddress(window.location.pathname);
-    if (steps !== 0 && !asked && !allows({ from: lastIndex, steps, leaves, to, go: () => go(steps, 'held') })) {
+    const from = lastIndex;
+    if (steps !== 0 && !asked && !allows({ from, steps, leaves, to, go: () => go(steps, 'held', from) })) {
       returning = {};
       window.history.go(-steps);
       return;
     }
+    wentTo(index);
+    arrived();
+  }
+  function wentTo(index: number) {
     lastIndex = index;
     lastPath = window.location.pathname;
-    arrived();
+    passing = false;
   }
   return {
     follow,
@@ -237,15 +243,10 @@ function createMoves({ arrived, returned }: MoveEnds, allows: (move: Move) => bo
     moving: () => passing !== false || !!returning,
     index: () => entryIndex(window.history.state) ?? lastIndex,
     start() {
-      lastPath = window.location.pathname;
-      lastIndex = entryIndex(window.history.state) ?? 0;
+      wentTo(entryIndex(window.history.state) ?? 0);
       if (entryIndex(window.history.state) === undefined) window.history.replaceState(numbered(lastIndex), '');
     },
-    wentTo(index: number) {
-      lastIndex = index;
-      lastPath = window.location.pathname;
-      passing = false;
-    },
+    wentTo,
   };
 }
 

@@ -240,33 +240,29 @@ test('a place taken on the way back to the entry a held move left is put there, 
   assert.deepEqual(store.getSnapshot(), garden);
 });
 
-test(
-  'a held move let through after the person went to another place is dropped: it went from the entry it left',
-  { todo: 'red: a held move let through after a new entry (Stage 6)' },
-  async (t) => {
-    const { store, stop } = await listening();
-    t.after(stop);
-    store.navigate(garden);
-    store.navigate(catalogue);
-    let held;
-    t.after(
-      store.guardLeave((go) => {
-        if (held) return true;
-        held = go;
-        return false;
-      }),
-    );
-    await moved(() => window.history.back());
-    await moved(() => {});
-    assert.equal(window.location.pathname, '/catalogue');
-    // The person chooses another garden while the held move's steps run.
-    const other = { screen: 'garden', gardenId: 'garden-c', page: 'inspect', view: 'layout' };
-    store.navigate(other);
-    await moved(() => held());
-    assert.equal(window.location.pathname, '/g/garden-c', 'the person stays where they went');
-    assert.deepEqual(store.getSnapshot(), other);
-  },
-);
+test('a held move let through after the person went to another place is dropped: it went from the entry it left', async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  store.navigate(catalogue);
+  let held;
+  t.after(
+    store.guardLeave((go) => {
+      if (held) return true;
+      held = go;
+      return false;
+    }),
+  );
+  await moved(() => window.history.back());
+  await moved(() => {});
+  assert.equal(window.location.pathname, '/catalogue');
+  // The person chooses another garden while the held move's steps run.
+  const other = { screen: 'garden', gardenId: 'garden-c', page: 'inspect', view: 'layout' };
+  store.navigate(other);
+  await moved(() => held());
+  assert.equal(window.location.pathname, '/g/garden-c', 'the person stays where they went');
+  assert.deepEqual(store.getSnapshot(), other);
+});
 
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
