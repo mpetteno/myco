@@ -9,6 +9,7 @@ import {
   agenda,
   button,
   calendar,
+  cameraMoves,
   canvasProps,
   change,
   click,
@@ -344,4 +345,18 @@ test('a planned sowing whose day could not be read in the garden view offers its
   assert.match(page, /This activity has no saved garden arrangement/);
   assert.doesNotMatch(page, /Planned quantities/);
   assert.equal(visible('button').filter((item) => item.textContent === 'Open drafts').length, 1);
+});
+
+test('Focus in the garden of Actual state centres on the bed or the composter picked, and on nothing without one', async () => {
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({ historyEvents: [record('with-bin', day(), { ...garden, composters: [bin] })] });
+  assert.equal(button('Focus bed').disabled, true, 'Focus waits for a pick');
+  await click('Select fixture bed');
+  await click('Focus bed');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: false }));
+  await click('Focus composter');
+  assert.deepEqual(cameraMoves('garden'), [
+    { action: 'focus', targetId: garden.beds[0].id },
+    { action: 'focus', targetId: bin.id },
+  ]);
 });

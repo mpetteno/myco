@@ -869,6 +869,7 @@ test('a canvas drawn again on the same handle starts fitted, and one back from z
   assert.deepEqual(cameraSnapshot(), fitted, 'a new canvas starts fitted');
   await act(async () => handle.zoomIn());
   const zoomed = cameraSnapshot();
+  assert.ok(zoomed.scale > fitted.scale, 'the canvas drawn again takes the moves');
   globalThis.__focusSize = { width: 0, height: 0 };
   await render();
   globalThis.__focusSize = { width: 1000, height: 600 };
