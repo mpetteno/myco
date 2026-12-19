@@ -74,8 +74,10 @@ export type PlanNotice = {
 export type Recording = { row?: PlannerRow; task: PlannedTask };
 
 /**
- * The props the hooks read, with the signed-in person's id. The values the plan was opened with
- * are named `initial…` in usePlanModel.
+ * The props the hooks read, with the signed-in person's id. usePlanModel keeps the source and
+ * review the plan was opened with under `opened`, and the activity it was opened for as
+ * `initialFocus`. Its `initialRows` are the baseline the rows are compared with, which a save, a
+ * refresh, an adoption, an unplan and the review read after a record each replace.
  */
 export type PlanInputs = Pick<
   ReviewScheduleProps,
