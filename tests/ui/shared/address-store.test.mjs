@@ -264,6 +264,34 @@ test('a held move let through after the person went to another place is dropped:
   assert.deepEqual(store.getSnapshot(), other);
 });
 
+test(
+  'a place a check asks for as it holds the move goes on the entry the move left, and the entry it went to keeps its own',
+  { todo: 'red: a place asked for inside the leave check (Stage 6)' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    store.navigate(catalogue);
+    const other = { screen: 'garden', gardenId: 'garden-b', page: 'inspect', view: 'layout' };
+    let asked = false;
+    t.after(
+      store.guardLeave(() => {
+        if (asked) return true;
+        asked = true;
+        // A screen kept behind another shows itself again in place of the move.
+        store.navigate(other, 'replace');
+        return false;
+      }),
+    );
+    await moved(() => window.history.back());
+    await moved(() => {});
+    assert.equal(window.location.pathname, '/g/garden-b', 'the place is on the entry the person is back on');
+    assert.deepEqual(store.getSnapshot(), other);
+    await moved(() => window.history.back());
+    assert.equal(window.location.pathname, '/g/garden-a', 'the entry the move went to keeps its place');
+  },
+);
+
 test('an entry without an address: Back asks its owner and closes it, and the address stays', async (t) => {
   const { store, heard, stop } = await listening();
   t.after(stop);
