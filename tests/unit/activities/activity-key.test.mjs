@@ -92,23 +92,19 @@ test('the proposals of one draft keep distinct keys', () => {
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test(
-  "a proposal's key names what its changes put in place, the bed they touch and whether they add or remove",
-  { todo: 'red: the activity key tells apart the crops, mulch and beds of one place (Stage 6)' },
-  () => {
-    const keys = [
-      planting(rows('basil', 30)),
-      planting(rows('leek', 30)),
-      planting(mixture),
-      planting(null, rows('artichoke', 30)),
-      mulch([layer('straw', 5)]),
-      mulch([layer('wood-chips', 5)]),
-      mulch([]),
-      wholeGarden('bed-a', bounds(100), bounds(120)),
-      wholeGarden('bed-b', bounds(100), bounds(120)),
-      wholeGarden('bed-a', null, bounds(120)),
-      wholeGarden('bed-a', bounds(100), null),
-    ].map(activityKey);
-    assert.equal(new Set(keys).size, keys.length);
-  },
-);
+test("a proposal's key names what its changes put in place, the bed they touch and whether they add or remove", () => {
+  const keys = [
+    planting(rows('basil', 30)),
+    planting(rows('leek', 30)),
+    planting(mixture),
+    planting(null, rows('artichoke', 30)),
+    mulch([layer('straw', 5)]),
+    mulch([layer('wood-chips', 5)]),
+    mulch([]),
+    wholeGarden('bed-a', bounds(100), bounds(120)),
+    wholeGarden('bed-b', bounds(100), bounds(120)),
+    wholeGarden('bed-a', null, bounds(120)),
+    wholeGarden('bed-a', bounds(100), null),
+  ].map(activityKey);
+  assert.equal(new Set(keys).size, keys.length);
+});

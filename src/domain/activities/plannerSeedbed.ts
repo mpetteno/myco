@@ -51,9 +51,9 @@ export function seedbedProjection(
 
 /**
  * The seedbed after the planner switches an area between sowing in place and transplanting. A crop
- * the plan sows by hand keeps its sowing managed in the planner, so the review's sowing for it
- * stays hidden: the "direct" step removes the area's links, and with them the mark, so a round
- * trip through the select would otherwise bring a second sowing of the crop.
+ * the plan sows by hand for this area keeps its sowing managed in the planner, so the review's
+ * sowing for it stays hidden: the "direct" step removes the area's links, and with them the mark,
+ * so a round trip through the select would otherwise bring a second sowing of the crop.
  */
 export function plannedEstablishment(
   seedbed: DraftSeedbed,
@@ -63,7 +63,9 @@ export function plannedEstablishment(
   const sownByHand = new Set(
     rows
       .filter((row) => !row.suggestion && row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
+      .flatMap((row) => row.seedbedPlan ?? [])
+      .filter((line) => line.sources.some(({ bedId, areaId }) => bedId === choice.bedId && areaId === choice.areaId))
+      .map((line) => plantSelectionKey(line.crop)),
   );
   const next = setEstablishment(seedbed, choice);
   return {

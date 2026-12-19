@@ -98,6 +98,9 @@ const activityPhase: Record<ActivityType, number> = {
   other: 7,
 };
 
+// Where a change's value keeps what it puts in place: the crops of a planting, the mulch's materials.
+const placedUnder: Partial<Record<ChangeFacet, string>> = { crop: 'crop', mulch: 'material' };
+
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
   activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedPlan'>,
@@ -179,18 +182,17 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
 }
 
 /**
- * Identifies a proposal across reviews: its type, its place, its crops and what its changes touch,
- * never their values, so a new spacing or seed count keeps the key. The planner saves its
+ * Identifies a proposal across reviews: its type, its place, its crops, and for each change the bed
+ * and area it touches, whether it adds or removes them, and the crops or mulch it puts in place.
+ * Never their values, so a new spacing, depth or seed count keeps the key. The planner saves its
  * unscheduled rows in the browser under this key.
  */
 export function activityKey(row: Suggestion): string {
   const crops = row.transplantCropKey
     ? [row.transplantCropKey]
     : distinctSorted((row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop)));
-  const facets = distinctSorted(
-    (row.changes ?? []).map((change) => JSON.stringify([change.facet, change.area, change.cropKey ?? null])),
-  );
-  return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, facets]);
+  const changes = distinctSorted((row.changes ?? []).map(changeKey));
+  return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, changes]);
 }
 
 export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
@@ -258,4 +260,24 @@ export function suggestionInstructions(
 
 function distinctSorted(values: readonly string[]): string[] {
   return [...new Set(values)].sort();
+}
+
+function changeKey({ facet, bed, area, cropKey, before, after }: ActivityChange): string {
+  const placed = placedUnder[facet];
+  const ids = placed ? distinctSorted(held(after, placed).flatMap(placedId)) : [];
+  return JSON.stringify([facet, bed, area, cropKey ?? null, before != null, after != null, ids]);
+}
+
+// Every value an area's value keeps under `name`, wherever its shape puts it.
+function held(value: unknown, name: string): unknown[] {
+  if (Array.isArray(value)) return value.flatMap((item) => held(item, name));
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.entries(value).flatMap(([key, inner]) => (key === name ? [inner] : held(inner, name)));
+}
+
+// The id of a crop or a mulch material, with its cultivar.
+function placedId(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null || !('id' in value) || typeof value.id !== 'string') return [];
+  const cultivarId = 'cultivarId' in value && typeof value.cultivarId === 'string' ? value.cultivarId : undefined;
+  return [plantSelectionKey({ id: value.id, cultivarId })];
 }

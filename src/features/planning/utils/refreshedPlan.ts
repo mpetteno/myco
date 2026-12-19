@@ -3,7 +3,7 @@
  * version. Each new proposal keeps the row edited for it, or the details kept in this browser.
  * A row added by hand stays while its place exists and its seedbed still matches. With
  * `keepSowings` (the seedbed or a transplant changed), a sowing is matched by its crop, so
- * its row survives the seedbed's new lines. useDraftRefresh.ts reads the review and keeps the result.
+ * its row survives the seedbed's new lines and takes them. useDraftRefresh.ts reads the review and keeps the result.
  */
 
 import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/draftActivityPlan';
@@ -126,10 +126,17 @@ function manualTransplantCover({ refresh, seedbedChanges, savedSeedbedLinks }: R
       : undefined;
 }
 
+// The key keeps a proposal through new values, so the row takes them unless they are the same.
+// A transplant keeps its own lines, which its card edits.
 function updatedRow(row: PlannerRow, proposal: Suggestion): PlannerRow {
-  return row.suggestion && activityKey(row.suggestion) === activityKey(proposal)
+  return row.suggestion && proposalValues(row.suggestion) === proposalValues(proposal)
     ? row
     : { ...row, suggestion: proposal, seedbedPlan: proposal.seedbedPlan };
+}
+
+function proposalValues(proposal: Suggestion): string {
+  const values = proposal.transplantCropKey ? [] : [proposal.changes, proposal.seedbedPlan];
+  return JSON.stringify([activityKey(proposal), ...values]);
 }
 
 // The rows added by hand that the saved version still has a place and a seedbed for.

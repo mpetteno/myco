@@ -42,19 +42,15 @@ function savedSeeds(keepSowings) {
 }
 
 for (const keepSowings of [true, false]) {
-  test(
-    `a sowing whose seeds changed takes the saved version's lines (keepSowings ${keepSowings})`,
-    { todo: "red: a refreshed row takes its proposal's new values (Stage 6)" },
-    () => {
-      const { rows, baseline } = refreshedPlan(savedSeeds(keepSowings));
-      assert.deepEqual(
-        rows.map((row) => row.seedbedPlan?.map((line) => line.planned)),
-        [[20]],
-      );
-      assert.deepEqual(
-        baseline.map((row) => row.seedbedPlan?.map((line) => line.planned)),
-        [[20]],
-      );
-    },
-  );
+  test(`a sowing whose seeds changed takes the saved version's lines (keepSowings ${keepSowings})`, () => {
+    const { rows, baseline } = refreshedPlan(savedSeeds(keepSowings));
+    assert.deepEqual(
+      rows.map((row) => row.seedbedPlan?.map((line) => line.planned)),
+      [[20]],
+    );
+    assert.deepEqual(
+      baseline.map((row) => row.seedbedPlan?.map((line) => line.planned)),
+      [[20]],
+    );
+  });
 }
