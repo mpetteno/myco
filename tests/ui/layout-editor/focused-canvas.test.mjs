@@ -200,6 +200,36 @@ function touch(type, points) {
   surface().dispatchEvent(event);
 }
 
+test('a tap right after a pinch selects nothing, and one after the click window selects', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    selections = [];
+  const props = { bed, plan: areaPlan(rows()), handlers: { onBounds() {} } };
+  const selection = { selectedId: null, onSelect: (id) => selections.push(id) };
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, selection })));
+  await act(async () =>
+    touch('touchstart', [
+      [200, 200],
+      [300, 200],
+    ]),
+  );
+  await act(async () =>
+    touch('touchmove', [
+      [180, 200],
+      [320, 200],
+    ]),
+  );
+  await act(async () => touch('touchend', []));
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  t.mock.timers.tick(300);
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  assert.deepEqual(selections, [], 'a tap within the click window after a gesture is part of it');
+  t.mock.timers.tick(100);
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  assert.deepEqual(selections, ['area-a']);
+});
+
 test('anchored zoom keeps the same point under the cursor at either bed rotation and clamps extreme wheel input', () => {
   for (const rotationDeg of [0, 90]) {
     const view = { xPx: 230, yPx: 80, pixelsPerCm: 2, rotationDeg },
