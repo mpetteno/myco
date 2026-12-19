@@ -3,7 +3,7 @@ import { groupStatus } from '@/domain/activities/planCards';
 import type { PlanGroup } from '@/domain/activities/planCards';
 import { companionCrop, itemActivity, rowActivity } from '@/domain/activities/plannerRows';
 import type { PlanItem } from '@/domain/activities/plannerRows';
-import type { PlanDraftScreen } from '@/features/planning/hooks/usePlanDraftController';
+import type { PlanListPart } from '@/features/planning/types/planScreen';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -13,6 +13,7 @@ import { SowingCard } from './cards/SowingCard';
 import { TransplantCard } from './cards/TransplantCard';
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
 import { DraftActivityGroups } from './DraftActivityGroups';
+import type { GroupReaders } from './DraftActivityGroups';
 
 const statusLabels = {
   scheduled: 'timeline.activityScheduled',
@@ -21,16 +22,25 @@ const statusLabels = {
 } as const satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** The activities of a plan draft by bed, each as its card. */
-export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {
+export function PlanActivityList({ list }: { list: PlanListPart }) {
   const { t } = useI18n();
-  const { positionPlans, reference } = screen;
+  const { positionPlans, reference } = list;
+  const readers: GroupReaders<PlanGroup> = {
+    activityFor: (item) =>
+      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemActivity(item),
+    statusFor: (item) => groupStatus(item, positionPlans),
+    cropFor: (item) =>
+      item.kind === 'transplant-card' || item.kind === 'sowing-card'
+        ? item.items.map((member) => companionCrop(itemActivity(member))).find(Boolean)
+        : companionCrop(itemActivity(item)),
+  };
   return (
     <>
-      {!screen.visibleRows.length && (
-        <p className="text-sm">{t(screen.staleFocus ? 'planning.staleActivity' : 'timeline.activityNoneSelected')}</p>
+      {!list.visibleRows.length && (
+        <p className="text-sm">{t(list.staleFocus ? 'planning.staleActivity' : 'timeline.activityNoneSelected')}</p>
       )}
       {reference.error &&
-        screen.editableRows.some(
+        list.editableRows.some(
           (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowActivity(row)),
         ) && (
           <div className="space-y-2">
@@ -43,19 +53,11 @@ export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {
           </div>
         )}
       <DraftActivityGroups
-        items={screen.shownGroups}
-        countItems={screen.groups}
-        activityFor={(item) =>
-          item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemActivity(item)
-        }
-        statusFor={(item) => groupStatus(item, positionPlans)}
-        cropFor={(item) =>
-          item.kind === 'transplant-card' || item.kind === 'sowing-card'
-            ? item.items.map((member) => companionCrop(itemActivity(member))).find(Boolean)
-            : companionCrop(itemActivity(item))
-        }
-        documents={{ garden: screen.garden, base: screen.review.base }}
-        initiallyOpenBed={screen.initiallyOpenBed}
+        items={list.shownGroups}
+        countItems={list.groups}
+        readers={readers}
+        documents={list.documents}
+        initiallyOpenBed={list.initiallyOpenBed}
         render={(item) => <PlanGroupCard item={item} />}
       />
     </>

@@ -31,24 +31,45 @@ export type RecordDialogProps = {
   onSubmit: (details: GardenEventDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
 };
 
+/** What a plan is opened for: one activity, one bed, or a new activity with its title and day. */
+export type PlanOpenedFor = {
+  readonly activityFocus?: string;
+  readonly bedId?: string;
+  readonly manualTitle?: string;
+  readonly manualDate?: string;
+};
+
+/** What the plan tells the screen it is drawn in. */
+export type PlanDraftEvents = {
+  readonly close: () => void;
+  readonly draftChanged: (draft: GardenDraft) => void;
+  readonly unplanned: (id: string) => void;
+  readonly planSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+};
+
 export type PlanDraftProps = {
   source: DraftSource;
-  activityFocus?: string;
+  openedFor: PlanOpenedFor;
   seedbedEvents?: readonly SeedbedEvent[];
-  bedId?: string;
-  manualTitle?: string;
-  manualDate?: string;
   showHeading?: boolean;
-  onClose: () => void;
-  onDraftChanged: (draft: GardenDraft) => void;
-  onUnplanned: (id: string) => void;
-  onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+  events: PlanDraftEvents;
   /** Draws the record dialog of Record done: the workspace's, which records the work it shows. */
   recordDialog: (recording: RecordDialogProps) => ReactNode;
 };
 
 /** A plan draft whose review has loaded. */
-export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string };
+export type ReviewScheduleProps = { draft: PlanDraftProps; review: ActivityReview; today: string };
+
+/** The props as the plan's hooks read them: what it was opened for and what it tells, one by one. */
+export type PlanGiven = Pick<PlanDraftProps, 'source' | 'seedbedEvents' | 'recordDialog'> &
+  Omit<PlanOpenedFor, 'activityFocus'> & {
+    readonly review: ActivityReview;
+    readonly today: string;
+    readonly onClose: PlanDraftEvents['close'];
+    readonly onDraftChanged: PlanDraftEvents['draftChanged'];
+    readonly onUnplanned: PlanDraftEvents['unplanned'];
+    readonly onSaved: PlanDraftEvents['planSaved'];
+  };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
 export type Removal = { row: PlannerRow; positionsOnly?: boolean };
@@ -80,7 +101,7 @@ export type Recording = { row?: PlannerRow; task: PlannedTask };
  * refresh, an adoption, an unplan and the review read after a record each replace.
  */
 export type PlanInputs = Pick<
-  ReviewScheduleProps,
+  PlanGiven,
   | 'today'
   | 'seedbedEvents'
   | 'bedId'

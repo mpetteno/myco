@@ -1,65 +1,43 @@
 /*
  * Puts the hooks of a plan draft together: its state, what is derived from it, and the
- * actions on it. The planner value the cards read (plannerContext.ts) and the screen of
- * ReviewSchedule.tsx are both taken from the result. The plan cannot be left with
- * unsaved changes without the leave prompt.
+ * actions on it. The planner value the cards read (plannerContext.ts) and the parts of
+ * ReviewSchedule.tsx's screen (types/planScreen.ts) are both taken from the result. The plan
+ * cannot be left with unsaved changes without the leave prompt.
  */
 
-import type { RefObject } from 'react';
-
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
-import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import type { Plan, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import type { PlanDraftScreen } from '@/features/planning/types/planScreen';
+import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import type { Planner } from './plannerContext';
 import { useCalendarRows } from './useCalendarRows';
 import { useDraftRefresh } from './useDraftRefresh';
 import { useDraftSave } from './useDraftSave';
-import type { DraftSave } from './useDraftSave';
 import { usePlanCards } from './usePlanCards';
 import { usePlanModel } from './usePlanModel';
 import { usePlannerFocus } from './usePlannerFocus';
 import { usePlanRunner } from './usePlanRunner';
 import { usePlanView } from './usePlanView';
 import { useRecording } from './useRecording';
-import type { ActivityRecording } from './useRecording';
 import { useRowEdits } from './useRowEdits';
-import type { RowEdits } from './useRowEdits';
 import { useScheduledEdits } from './useScheduledEdits';
 import { useScheduling } from './useScheduling';
 import { useScopeEdits } from './useScopeEdits';
-import type { ScopeEdits } from './useScopeEdits';
 import { useUnplan } from './useUnplan';
 
-/** What the screen of a plan draft shows and does. The planner part is what its cards read. */
-export type PlanDraftScreen = Plan &
-  Planner &
-  RowEdits &
-  ScopeEdits &
-  DraftSave &
-  ActivityRecording & {
-    planner: Planner;
-    showHeading: boolean;
-    refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
-    /** The failure of the last request, or what the plan last refused, in the language shown. */
-    error: string;
-    /** What the plan says of the activity it last scheduled or recorded, in the language shown. */
-    activityNotice: string;
-    /** The rows differ from the saved ones. */
-    edited: boolean;
-    unsavedCalendarEdit: boolean;
-    form: RefObject<HTMLFormElement | null>;
-  };
-
 /** The plan of a draft whose review has loaded. */
-export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScreen {
+export function usePlanDraftController({ draft, review, today }: ReviewScheduleProps): PlanDraftScreen {
   const { t } = useI18n();
-  const { activityFocus: initialFocus, showHeading = true, onClose, ...opened } = props;
-  const given = { ...opened, userId: useSignedInUser().id };
+  const { source, seedbedEvents, recordDialog, showHeading = true } = draft;
+  const { activityFocus: initialFocus, ...openedFor } = draft.openedFor;
+  const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
+  const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
+  const given = { source, seedbedEvents, ...openedFor, ...told, review, today, userId: useSignedInUser().id };
   const model = usePlanModel({ ...given, initialFocus });
   const runner = usePlanRunner();
   const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
@@ -88,30 +66,48 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const edited = rowsEdited(plan.editableRows, plan.initialRows) || plan.removedLocalBatches.size > 0;
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
-  const saveUnavailable = saveBlocker && t(saveBlocker);
-  // A read after a change, such as the review after Record done, leaves nothing to save; with
-  // other changes the prompt still waits for it, as no save can start before it ends.
-  const changing = plan.pending && !plan.reading;
-  const form = useFormLeave({
-    dirty: edited || plan.needsDraftSave || changing || unsavedCalendarEdit,
-    pending: plan.pending,
-    submit: () => draftSave.savePlan(),
-    discard: onClose,
-    saveUnavailable,
-    help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
-  });
-
+  const error = plan.failure ? errorText(plan.failure, t) : '';
+  const { garden, recording } = plan;
   return {
-    ...screen,
-    ...records,
     planner,
     showHeading,
-    refreshSavedPlan: refresh.refreshSavedPlan,
-    error: plan.failure ? errorText(plan.failure, t) : '',
-    activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
-    edited,
-    unsavedCalendarEdit,
-    form,
+    status: {
+      ...plan,
+      ...rowEdits,
+      ...records,
+      savePlan: draftSave.savePlan,
+      refreshSavedPlan: refresh.refreshSavedPlan,
+      error,
+      activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
+    },
+    list: { ...plan, documents: { garden, base: review.base } },
+    actions: { ...screen, edited, unsavedCalendarEdit },
+    calendar: {
+      today,
+      entries: plan.calendar.map(({ item, suggestedDay }) =>
+        planCalendarEntry(item, { garden, base: review.base, t }, suggestedDay),
+      ),
+      open: (id) => screen.revealActivity(id),
+    },
+    seedbed: { garden, disabled: plan.disabled, save: draftSave.savePlan },
+    listError: error && !plan.hasRemovals && !plan.refreshContext ? error : '',
+    record: recording && {
+      garden,
+      task: recording.task,
+      date: today,
+      onClose: () => plan.edit({ type: 'recordingClosed' }),
+      onSubmit: records.completeActivity,
+    },
+    leave: {
+      // A read after a change, such as the review after Record done, leaves nothing to save; with
+      // other changes the prompt still waits for it, as no save can start before it ends.
+      dirty: edited || plan.needsDraftSave || (plan.pending && !plan.reading) || unsavedCalendarEdit,
+      pending: plan.pending,
+      submit: () => draftSave.savePlan(),
+      discard: onClose,
+      saveUnavailable: saveBlocker && t(saveBlocker),
+      help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
+    },
   };
 }
 

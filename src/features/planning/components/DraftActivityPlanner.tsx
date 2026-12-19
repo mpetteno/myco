@@ -41,7 +41,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
       <RecordedPlan source={props.source} review={review} today={today} showHeading={props.showHeading !== false} />
     );
   }
-  if (review) return <ReviewSchedule {...props} review={review} today={today} />;
+  if (review) return <ReviewSchedule draft={props} review={review} today={today} />;
   return (
     <section className="space-y-3">
       {props.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
@@ -57,7 +57,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
             {t('timeline.refresh')}
           </Button>
         )}
-        <Button variant="danger" onClick={props.onClose}>
+        <Button variant="danger" onClick={props.events.close}>
           {t('timeline.cancel')}
         </Button>
       </div>

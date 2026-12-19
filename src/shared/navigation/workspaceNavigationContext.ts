@@ -44,8 +44,8 @@ export type ScreenLeaveCheck = (to: Place, go: () => void) => boolean;
 
 export const WorkspaceNavigationContext = createContext<Navigation | null>(null);
 
-// What a form tells the leave guard, so that leaving with changes asks to save, discard or stay.
-type FormLeave = {
+/** What a form tells the leave guard, so that leaving with changes asks to save, discard or stay. */
+export type FormLeave = {
   dirty: boolean;
   /** True while the form is saving. */
   pending?: boolean;

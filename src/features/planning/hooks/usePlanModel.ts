@@ -29,12 +29,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type {
-  PlanInputs,
-  PlanModelState,
-  ReviewContext,
-  ReviewScheduleProps,
-} from '@/features/planning/types/planDraftTypes';
+import type { PlanInputs, PlanModelState, ReviewContext, PlanGiven } from '@/features/planning/types/planDraftTypes';
 import type { PlanOpening } from '@/features/planning/types/planModel';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { openedPlan, planReducer } from '@/features/planning/utils/planReducer';
@@ -48,9 +43,9 @@ type Opening = {
   focusedProposals: readonly Suggestion[];
   activityFocus: string | undefined;
   newRow: (suggestion: Suggestion, options: { automatic: boolean }) => PlannerRow;
-} & Pick<ReviewScheduleProps, 'bedId' | 'manualTitle' | 'manualDate'>;
+} & Pick<PlanGiven, 'bedId' | 'manualTitle' | 'manualDate'>;
 
-type Opened = Pick<ReviewScheduleProps, 'source' | 'review' | 'bedId' | 'manualTitle' | 'manualDate'> &
+type Opened = Pick<PlanGiven, 'source' | 'review' | 'bedId' | 'manualTitle' | 'manualDate'> &
   Pick<PlanInputs, 'userId'> & {
     initialFocus?: string;
   };

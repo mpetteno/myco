@@ -4,10 +4,10 @@ import { emptySeedbed, setManualSowing } from '@/domain/seedbed/seedbed';
 import { PlannerContext } from '@/features/planning/hooks/plannerContext';
 import { usePlanDraftController } from '@/features/planning/hooks/usePlanDraftController';
 import type { ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
-import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { planColumns } from '@/features/planning/utils/planColumns';
 import { SeedbedPage } from '@/features/seedbed/components/SeedbedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { ErrorText } from '@/shared/ui/ErrorText';
 
 import { DraftCalendar } from './DraftCalendar';
@@ -17,34 +17,29 @@ import { PlanDraftStatus } from './PlanDraftStatus';
 
 /** The plan of a draft that has not been recorded: its rows, the calendar they go to and the seedbed behind them. */
 export function ReviewSchedule(props: ReviewScheduleProps) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
-  const screen = usePlanDraftController(props);
+  const { planner, status, list, actions, calendar, seedbed, listError, record, leave } = usePlanDraftController(props);
+  const form = useFormLeave(leave);
   const seedbedSection = useRef<HTMLDetailsElement>(null);
-  const { garden, review, today, error, recording, savePlan } = screen;
-  const calendarEntries = screen.calendar.map(({ item, suggestedDay }) =>
-    planCalendarEntry(item, { garden, base: review.base, t }, suggestedDay),
-  );
   return (
-    <PlannerContext value={screen.planner}>
+    <PlannerContext value={planner}>
       <form
         data-timeline-form
         noValidate
-        ref={screen.form}
+        ref={form}
         // Enter in a field would submit the plan and schedule every ready row: only the button schedules.
         onSubmit={(event) => event.preventDefault()}
         className="space-y-4"
       >
-        {screen.showHeading && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
-        <PlanDraftStatus screen={screen} />
+        {props.draft.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
+        <PlanDraftStatus status={status} />
         <div className={planColumns}>
-          <DraftCalendar today={today} entries={calendarEntries} onActivity={(id) => screen.revealActivity(id)} />
+          <DraftCalendar today={calendar.today} entries={calendar.entries} onActivity={calendar.open} />
           <section aria-label={t('planning.draftActivities')} className="min-w-0 space-y-4">
-            <PlanActivityList screen={screen} />
-            {error && !screen.hasRemovals && !screen.refreshContext && <ErrorText role="alert">{error}</ErrorText>}
+            <PlanActivityList list={list} />
+            {listError && <ErrorText role="alert">{listError}</ErrorText>}
             <PlanDraftActions
-              screen={screen}
+              actions={actions}
               onSeedbed={() => {
                 const section = seedbedSection.current;
                 if (!section) return;
@@ -60,20 +55,13 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           {t('timeline.seedbedPlanning')}
         </summary>
         <SeedbedPage
-          draft={garden}
-          location={garden.location}
-          disabled={screen.disabled}
-          onSave={(plant, count) => savePlan(setManualSowing(garden.seedbed ?? emptySeedbed, plant, count))}
+          draft={seedbed.garden}
+          location={seedbed.garden.location}
+          disabled={seedbed.disabled}
+          onSave={(plant, count) => seedbed.save(setManualSowing(seedbed.garden.seedbed ?? emptySeedbed, plant, count))}
         />
       </details>
-      {recording &&
-        props.recordDialog({
-          garden,
-          task: recording.task,
-          date: today,
-          onClose: () => screen.edit({ type: 'recordingClosed' }),
-          onSubmit: screen.completeActivity,
-        })}
+      {record && props.draft.recordDialog(record)}
     </PlannerContext>
   );
 }

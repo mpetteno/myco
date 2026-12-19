@@ -15,16 +15,10 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       <DraftActivityPlanner
         key={`${draft.id}:${action.garden.version}`}
         source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
-        activityFocus={action.activityFocus}
+        openedFor={action}
         seedbedEvents={seedbedEvents}
-        bedId={action.bedId}
-        manualTitle={action.manualTitle}
-        manualDate={action.manualDate}
         showHeading={!shown.standalonePlanner}
-        onClose={commands.close}
-        onDraftChanged={commands.draftChanged}
-        onUnplanned={commands.unplanned}
-        onSaved={commands.planSaved}
+        events={commands}
         recordDialog={planRecordDialog}
       />
     );
