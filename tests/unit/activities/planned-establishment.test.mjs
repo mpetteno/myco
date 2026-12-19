@@ -19,7 +19,7 @@ const handSowing = {
   notes: '',
   plannedDate: '2027-03-01',
   sowingBatchId: 'sowing',
-  seedbedPlan: [{ crop: basil, seeds: 10, sources: [] }],
+  seedbedPlan: [{ crop: basil, planned: 10, buffer: 0, sources: [{ ...area, count: 10 }] }],
 };
 
 const choice = (method) => ({ ...area, cropKeys: ['basil'], method });
@@ -41,3 +41,14 @@ test('a sowing by hand marks only the links of the area being switched', () => {
   const back = plannedEstablishment({ links: [other], manual: [] }, choice('transplant'), [handSowing]);
   assert.deepEqual(back.links, [other, managed]);
 });
+
+test(
+  'a sowing by hand for another area leaves the switched area to the review',
+  { todo: 'red: only a sowing for the switched area keeps it managed in the planner (Stage 6)' },
+  () => {
+    const elsewhere = { bedId: 'bed-b', areaId: 'area-b', count: 10 };
+    const sowing = { ...handSowing, seedbedPlan: [{ ...handSowing.seedbedPlan[0], sources: [elsewhere] }] };
+    const back = plannedEstablishment({ links: [], manual: [] }, choice('transplant'), [sowing]);
+    assert.deepEqual(back.links, [{ ...area, cropKey: 'basil', transplantOnly: true }]);
+  },
+);
