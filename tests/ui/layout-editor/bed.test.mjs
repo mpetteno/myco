@@ -203,7 +203,7 @@ test('desktop double-click opens any selected area in the shared editor', async 
   await choose('area-kind', 'broadcast');
   await type('broadcast-density', '10');
   await click('Add mulch layer');
-  assert.deepEqual(cameraMoves().at(-1), { action: 'focus', targetId: id });
+  assert.deepEqual(cameraMoves(), [{ action: 'focus', targetId: id }], 'the edits leave the camera alone');
   assert.equal(canvasProps().plan.areas[0].kind, 'broadcast');
 });
 
@@ -369,9 +369,7 @@ test('with a save conflict, the keyboard still selects areas on the drawing', as
   assert.equal(canvasProps().selection.keyboard, true, 'the arrow keys still move the selection');
 });
 
-const ownMovesTodo = { todo: 'red: the stand-in canvas lists only its own moves (Stage 6)' };
-
-test('a bed drawn again lists no camera move of the one before it', ownMovesTodo, async () => {
+test('a bed drawn again lists no camera move of the one before it', async () => {
   await openBed();
   await click('Zoom in');
   assert.deepEqual(cameraMoves(), [{ action: 'zoom-in' }]);
@@ -393,7 +391,7 @@ test('with a save conflict, every bed edit waits for Reload while the camera sti
   for (const label of ['Zoom in', 'Zoom out', 'Fit bed', 'Pan view'])
     assert.equal(button(label).disabled, false, label);
   await click('Zoom in');
-  assert.deepEqual(cameraMoves().at(-1), { action: 'zoom-in' });
+  assert.deepEqual(cameraMoves(), [{ action: 'zoom-in' }]);
   assert.equal(globalThis.__fixture.saves.length, saved, 'nothing more is sent');
 });
 

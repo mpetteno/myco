@@ -96,7 +96,7 @@ test('area focus, selection and edits survive opening History while area resize 
   assert.equal(canvasProps().mode.resizing, false);
   assert.equal(canvasProps().selection.selectedId, 'area-a');
   await act(async () => canvasProps().handlers.onOpenArea({ kind: 'planting', id: 'area-a' }));
-  assert.deepEqual(cameraMoves().at(-1), { action: 'focus', targetId: 'area-a' });
+  assert.deepEqual(cameraMoves(), [{ action: 'focus', targetId: 'area-a' }]);
   assert.equal(f().draftWrites, undefined);
 });
 
@@ -165,8 +165,8 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.equal(button('Calendar'), undefined);
   await click('Select fixture bed');
   await click('Focus bed');
-  assert.equal(cameraMoves('garden').at(-1)?.action, 'focus');
-  const moves = cameraMoves('garden').length;
+  const focused = [{ action: 'focus', targetId: canvasProps('garden').selection.selectedId }];
+  assert.deepEqual(cameraMoves('garden'), focused);
   assert.match(historyPanel().textContent, /Ground under this draft bed/);
   assert.ok(!canvasProps('garden').mode.readOnly);
   assert.equal(canvasProps('garden').beds[0].xCm, 150);
@@ -174,7 +174,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
   assert.equal(button('History').getAttribute('aria-pressed'), 'false');
-  assert.equal(cameraMoves('garden').length, moves, 'History moves no camera');
+  assert.deepEqual(cameraMoves('garden'), focused, 'History moves no camera, on the same drawing');
   assert.equal(f().draftWrites.length, writes);
   await click('Undo');
   assert.equal(canvasProps('garden').beds[0].xCm, 0);

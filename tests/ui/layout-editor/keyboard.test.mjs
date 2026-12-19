@@ -150,13 +150,13 @@ test('focused areas support copy/paste and the same undo/redo history as the bed
   await click('Edit bed');
   await openSelectedArea();
   await act(async () => canvasProps().handlers.onOpenArea({ kind: 'planting', id: 'area-a' }));
-  const moves = cameraMoves().length;
-  assert.deepEqual(cameraMoves().at(-1), { action: 'focus', targetId: 'area-a' });
+  const focused = [{ action: 'focus', targetId: 'area-a' }];
+  assert.deepEqual(cameraMoves(), focused);
   await key('c');
   await key('v');
   const id = selectedArea().id;
   assert.equal(canvasProps().selection.selectedId, id);
-  assert.equal(cameraMoves().length, moves, 'paste leaves the camera alone');
+  assert.deepEqual(cameraMoves(), focused, 'paste leaves the camera alone, on the same drawing');
   await key('z');
   assert.equal(canvasProps().plan.areas.length, 1);
   assert.ok(button('Back to garden'), 'removing the focused copy returns to the bed');

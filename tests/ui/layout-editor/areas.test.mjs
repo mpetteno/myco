@@ -136,17 +136,16 @@ test('inline area focus keeps the bed page, editable panels and autosave history
   await openBed();
   await click('Add area');
   const id = canvasProps().selection.selectedId;
-  const moves = cameraMoves().length;
   await click('Focus area');
   const canvas = document.querySelector('[data-testid="bed-canvas"]');
   assert.ok(button('Back to garden'));
   assert.equal(button('Close calendar'), undefined);
-  assert.deepEqual(cameraMoves().slice(moves), [{ action: 'focus', targetId: id }]);
+  const focus = { action: 'focus', targetId: id };
+  assert.deepEqual(cameraMoves(), [focus]);
   const writes = globalThis.__fixture.saves.length;
   await click('Zoom out');
-  assert.deepEqual(cameraMoves().at(-1), { action: 'zoom-out' });
   await click('Focus area');
-  assert.deepEqual(cameraMoves().at(-1), { action: 'focus', targetId: id });
+  assert.deepEqual(cameraMoves(), [focus, { action: 'zoom-out' }, focus]);
   assert.equal(
     document.getElementById('bed-inspector').closest('[hidden]'),
     null,

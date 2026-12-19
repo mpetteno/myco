@@ -559,23 +559,16 @@ test('garden and bed camera toolbars use the same visible controls and route to 
       return control.getAttribute('aria-label');
     });
   assert.deepEqual(controls('Garden view'), ['Zoom in', 'Zoom out', 'Fit garden', 'Focus bed', 'Pan view']);
-  const moves = cameraMoves().length;
   await click('Fit garden');
-  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'fit' });
+  assert.deepEqual(cameraMoves('garden'), [{ action: 'fit' }]);
   await click('Edit bed');
   assert.deepEqual(controls('Bed view'), ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']);
   await click('Zoom in');
   await click('Fit bed');
-  assert.deepEqual(
-    cameraMoves().slice(moves),
-    [{ action: 'zoom-in' }, { action: 'fit' }],
-    'each toolbar moves its own canvas',
-  );
+  assert.deepEqual(cameraMoves(), [{ action: 'zoom-in' }, { action: 'fit' }], 'each toolbar moves its own canvas');
 });
 
-const ownMovesTodo = { todo: 'red: the stand-in canvas lists only its own moves (Stage 6)' };
-
-test("a move that reaches a hidden garden drawing is not listed as the shown one's", ownMovesTodo, async () => {
+test("a move that reaches a hidden garden drawing is not listed as the shown one's", async () => {
   await open();
   await editDraft();
   const hidden = [...document.querySelectorAll('[hidden] button[aria-label="Fit garden"]')];

@@ -16,21 +16,21 @@ const gardenCanvas = join(directory, 'garden-canvas.mjs');
 const konva = join(directory, 'konva.mjs');
 
 // Each stand-in canvas attaches to the camera handle it is given, as the real canvas does, and
-// writes down the moves that reach it, for `cameraMoves`.
-const recorder = (drawing) => `useEffect(
-    () => props.camera?.handle?.attach((move) => (globalThis.__cameraMoves ??= { area: [], garden: [] }).${drawing}.push(move)),
-    [props.camera?.handle],
-  );`;
+// keeps the moves that reach it on its own element, for `cameraMoves`: a drawing drawn again
+// starts with none, and a hidden one keeps its own.
+const recorder = `const [moves] = useState(() => []);
+    useEffect(() => props.camera?.handle?.attach((move) => moves.push(move)), [props.camera?.handle]);`;
 
 writeFileSync(
   canvas,
-  `import { createElement, useEffect } from 'react';
+  `import { createElement, useEffect, useState } from 'react';
   import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
   export const BedPlantingMarks = () => null;
   export const AreaPlanCanvas = (props) => {
     globalThis.__areaCanvas = props;
-    ${recorder('area')}
+    ${recorder}
     return createElement('div', {
+      ref: (node) => { if (node) node.cameraMoves = moves; },
       'data-testid': 'bed-canvas',
       'data-editor-drawing': '',
       id: useScopedId('bed-area-canvas'),
@@ -41,14 +41,18 @@ writeFileSync(
 
 writeFileSync(
   gardenCanvas,
-  `import { createElement, useEffect } from 'react';
+  `import { createElement, useEffect, useState } from 'react';
   import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
   export const gardenCanvasId = 'garden-canvas';
   export const GardenCanvas = (props) => {
-    ${recorder('garden')}
+    ${recorder}
     return createElement('button', {
       id: useScopedId(gardenCanvasId),
-      ref: (node) => { if (node) node.fixtureProps = props; },
+      ref: (node) => {
+        if (!node) return;
+        node.fixtureProps = props;
+        node.cameraMoves = moves;
+      },
       'data-editor-drawing': '',
       disabled: !props.beds.length,
       onClick: () => props.selection.onSelect(props.beds[0].id, { activate: true }),
@@ -99,10 +103,19 @@ export function canvasProps(drawing = 'area') {
 }
 
 /**
- * The camera moves that reached a stand-in canvas, oldest first: the bed's area drawing's, or
- * with 'garden' the garden drawing's. A move pressed with no canvas attached is not among them.
+ * The camera moves that reached the stand-in drawing on screen since it was drawn, oldest first:
+ * the bed's area drawing's, or with 'garden' the garden drawing's. A move pressed with no
+ * drawing attached, or one a hidden drawing took, is not among them.
  */
-export const cameraMoves = (drawing = 'area') => globalThis.__cameraMoves?.[drawing] ?? [];
+export function cameraMoves(drawing = 'area') {
+  const shown =
+    drawing === 'area'
+      ? [...document.querySelectorAll('[data-testid="bed-canvas"]')]
+      : [...document.querySelectorAll('button')].filter((item) => item.textContent === 'Select fixture bed');
+  const drawn = shown.filter((item) => !item.closest('[hidden]'));
+  assert.equal(drawn.length, 1, `one ${drawing} drawing on screen`);
+  return drawn[0].cameraMoves;
+}
 
 /** A copy of the history records the editor stand-ins hold now, for `assertNoHistoryWrite`. */
 export const historySnapshot = () => structuredClone(globalThis.__fixture.historyEvents ?? []);

@@ -343,13 +343,11 @@ test('garden navigation controls focus the selection without writes and switch P
   await openBed();
   await click('Back to garden');
   const writes = globalThis.__fixture.saves.length;
-  const moves = cameraMoves('garden').length;
   await click('Focus bed');
-  assert.deepEqual(cameraMoves('garden').slice(moves), [{ action: 'focus', targetId: bed.id }]);
   await click('Zoom in');
-  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'zoom-in' });
   await click('Zoom out');
-  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'zoom-out' });
+  const moved = [{ action: 'focus', targetId: bed.id }, { action: 'zoom-in' }, { action: 'zoom-out' }];
+  assert.deepEqual(cameraMoves('garden'), moved);
   await click('Resize bed');
   assert.equal(canvasProps('garden').mode.resizing, true);
   await click('Pan view');
@@ -361,7 +359,7 @@ test('garden navigation controls focus the selection without writes and switch P
   await deselectBed();
   assert.equal(button('Focus bed').disabled, true);
   await click('Fit garden');
-  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'fit' });
+  assert.deepEqual(cameraMoves('garden'), [...moved, { action: 'fit' }], 'Pan and Resize move no camera');
   assert.equal(globalThis.__fixture.saves.length, writes);
 });
 

@@ -648,8 +648,9 @@ What the tests share lives in `tests/support/`:
   `canvasProps()` returns them: `canvasProps().selection.onSelect(id)` for
   the bed's area drawing, `canvasProps('garden')` for the garden drawing on
   screen. It also attaches to the camera handle it is given, as the real
-  canvas does, and writes down the moves that reach it: `cameraMoves()` lists
-  the area drawing's, `cameraMoves('garden')` the garden drawing's. Its build, `editor-modules.ts`, also mounts the garden editor as
+  canvas does, and keeps the moves that reach it from the time it is drawn:
+  `cameraMoves()` lists those of the area drawing on screen,
+  `cameraMoves('garden')` those of the garden drawing on screen. Its build, `editor-modules.ts`, also mounts the garden editor as
   the workspace does, under a plain header, through `garden-page.tsx`, which
   saves into the fixture's `saves`.
 - `async.mjs` holds `tick`, which waits for one turn of the event loop.
