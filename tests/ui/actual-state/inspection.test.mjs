@@ -57,6 +57,37 @@ test('Garden inspects and completes the chosen planned snapshot while retaining 
   assert.equal(canvasProps('garden').beds[0].xCm, 125);
 });
 
+test('Record done pressed twice while it saves records the work once', async () => {
+  await open();
+  await editDraft();
+  await plan();
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  let calls = 0;
+  let release;
+  f().completionSave = () => {
+    calls += 1;
+    return new Promise((resolve) => (release = resolve));
+  };
+  const form = document.querySelector('form[data-timeline-form]');
+  await act(async () => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  assert.equal(calls, 1, 'the second press waits for the first');
+  assert.equal(form.querySelector('fieldset').disabled, true, 'the fields wait while it saves');
+  await act(async () => release());
+  assert.equal(calls, 1);
+  assert.equal(f().tasks[0].status, 'completed');
+});
+
 test('inspection bed and area canvases remain read-only and cannot save or expose editor actions', async () => {
   const doc = {
     ...garden,
