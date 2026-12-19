@@ -68,6 +68,7 @@ export function usePlanDraftController({ draft, review, today }: ReviewScheduleP
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
   const error = plan.failure ? errorText(plan.failure, t) : '';
   const { garden, recording } = plan;
+  const { base } = plan.review;
   return {
     planner: { view: planner, actions: plannerActions(planner) },
     showHeading,
@@ -80,12 +81,12 @@ export function usePlanDraftController({ draft, review, today }: ReviewScheduleP
       error,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
-    list: { ...plan, documents: { garden, base: review.base } },
+    list: { ...plan, documents: { garden, base } },
     actions: { ...screen, edited, unsavedCalendarEdit },
     calendar: {
       today,
       entries: plan.calendar.map(({ item, suggestedDay }) =>
-        planCalendarEntry(item, { garden, base: review.base, t }, suggestedDay),
+        planCalendarEntry(item, { garden, base, t }, suggestedDay),
       ),
       open: (id) => screen.revealActivity(id),
     },

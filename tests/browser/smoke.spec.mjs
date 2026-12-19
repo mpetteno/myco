@@ -67,7 +67,7 @@ test("a draft's layout work is scheduled on the chosen day", async ({ page, acco
   ).toBeVisible();
 });
 
-test.fail("red: a long activity title wraps inside the draft calendar's day (Stage 6)", async ({ page, account }) => {
+test("a long activity title wraps inside the draft calendar's day", async ({ page, account }) => {
   await signIn(page, account);
   await createGarden(page);
   await newDraft(page);
@@ -83,16 +83,20 @@ test.fail("red: a long activity title wraps inside the draft calendar's day (Sta
   await expect(page.getByRole('status')).toHaveText(`“${title}” was scheduled.`);
 
   const link = page.getByRole('region', { name: 'Draft calendar' }).getByRole('button', { name: title, exact: true });
+  // Where the title sits in its day: inside it, on more than one line, its text in line with the place under it.
   const sides = await link.evaluate((button) => {
     const own = button.getBoundingClientRect(),
-      day = button.closest('li').getBoundingClientRect();
+      day = button.closest('li').getBoundingClientRect(),
+      place = document.getElementById(button.getAttribute('aria-describedby')).getBoundingClientRect(),
+      text = document.createRange();
+    text.selectNodeContents(button);
     return {
       inside: own.right <= day.right,
-      lines: Math.round(own.height / parseFloat(getComputedStyle(button).lineHeight)),
+      lines: Math.round(own.height / parseFloat(getComputedStyle(button).lineHeight)) > 1,
+      inLine: Math.round(text.getBoundingClientRect().left) === Math.round(place.left),
     };
   });
-  expect(sides.inside).toBe(true);
-  expect(sides.lines).toBeGreaterThan(1);
+  expect(sides).toEqual({ inside: true, lines: true, inLine: true });
 });
 
 test('recorded layout work puts the bed in the actual state', async ({ page, account }) => {

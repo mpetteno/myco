@@ -111,15 +111,19 @@ export function DraftCalendar({
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               {entry.activityId ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  className="font-medium wrap-anywhere"
-                  aria-describedby={`${entry.id}-calendar-scope`}
-                  onClick={() => entry.activityId && onActivity(entry.activityId)}
-                >
-                  {entry.title}
-                </Button>
+                // A link does not shrink: its box does, so a long title wraps inside the day, its text
+                // in line with the places under it.
+                <div className="-ms-2 min-w-0">
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="font-medium wrap-anywhere"
+                    aria-describedby={`${entry.id}-calendar-scope`}
+                    onClick={() => entry.activityId && onActivity(entry.activityId)}
+                  >
+                    {entry.title}
+                  </Button>
+                </div>
               ) : (
                 <p className="text-sm font-medium wrap-anywhere">{entry.title}</p>
               )}
