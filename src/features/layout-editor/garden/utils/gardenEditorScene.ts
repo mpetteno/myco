@@ -6,10 +6,9 @@
 
 import type { Bed } from '@/domain/layout/bed';
 import type { Composter } from '@/domain/layout/composter';
-import type { GardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
-import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
 import type { GardenEditorFlags } from '@/features/layout-editor/garden/types/gardenEditor';
+import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import type { DraftHistoryScope, GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
 /** The beds and composter in play this render, and the flags that follow from them. */
@@ -35,7 +34,7 @@ export function gardenEditorScene(
   const selectedBed = layout.beds.find((bed) => bed.id === selectedBedId);
   const shownSelection =
     !scopeBed || scopeBed === selectedBedId ? layout.beds.find((bed) => bed.id === selectedBedId) : undefined;
-  const canEditComposters = !scopeBed && !!session.correctingRecordedLayout && !persistence.status.conflict;
+  const canEditComposters = !scopeBed && !!session.correctingRecordedLayout && !persistence.locked;
   const bedActionsInSidebar = !!shownSelection && !scopeBed;
   const bedRecap = panel === 'bed-recap' ? layout.beds.find((bed) => bed.id === selectedBedId) : undefined;
   return {

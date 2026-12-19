@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useImperativeHandle, useState } from 'react';
 
 import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
-import { useGardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import { useBedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
@@ -27,7 +26,7 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { useUndoMessage } from '@/shared/ui/undoMessages';
 
 import { useGardenCanvasState } from './useGardenCanvasState';
-import { useGardenLayout } from './useGardenLayout';
+import { useGardenDocument } from './useGardenDocument';
 import { useGardenSignOutCheck } from './useGardenSignOutCheck';
 import { useGardenView } from './useGardenView';
 import { useSettingsSave } from './useSettingsSave';
@@ -43,25 +42,17 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const canvas = useGardenCanvasState(view.selectedBedId, view.resizingBedId);
   const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
   const [bedDraftValid, setBedDraftValid] = useState(true);
-  const persistence = useGardenPersistence(garden, actions.onSaved, session.save);
   // On another page or screen the editor is kept, hidden: its Undo message is not.
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   const undoMessage = useUndoMessage(!elsewhere);
   const canvasId = useScopedId(gardenCanvasId);
-  const layout = useGardenLayout(
-    {
-      name: garden.name,
-      dimensions: garden.dimensions,
-      beds: garden.beds,
-      seedbed: garden.seedbed,
-      composters: garden.composters,
-    },
+  const { layout, persistence } = useGardenDocument(garden, {
+    save: session.save,
+    onSaved: actions.onSaved,
     // Any change after a removal makes "Undo" mean something else, so its message goes.
-    (document) => {
-      undoMessage.dismiss();
-      persistence.enqueue(document);
-    },
-  );
+    onEdit: undoMessage.dismiss,
+    busy: !!session.busy,
+  });
   const cropColors = useGardenCropColors(layout.beds);
   const handlers = gardenViewActions({
     view,
@@ -95,10 +86,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     [onValidityChange],
   );
   useGardenSignOutCheck({ session, persistence, editingBed, bedDraftValid });
-  // Whether the layout may change now: a garden changed elsewhere locks it until Reload (the camera
-  // still moves), and leaving, a running workflow or a pending settings save hold it.
-  const locked = !!persistence.status.conflict;
-  const canEdit = !locked && !session.busy && !settingsPending;
+  // A pending settings save holds the layout too; the camera still moves.
+  const canEdit = persistence.canEdit && !settingsPending;
 
   if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
   const shortcutsEnabled =
@@ -165,7 +154,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     setAdviceSelection,
     onBedValidityChange,
     scopeBed,
-    locked,
+    locked: persistence.locked,
     canEdit,
     adviceSource,
     onGardenSettings:

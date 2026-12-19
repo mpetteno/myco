@@ -10,14 +10,12 @@ import { after, test } from 'node:test';
 import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: one garden document session (Stage 6)' };
-
 const {
   GardenDocumentSession,
   conflicted,
   DataError,
   english: t,
-} = await loadModule('tests/unit/gardens/document-session-modules.ts', 'document-session').catch(() => ({}));
+} = await loadModule('tests/unit/gardens/document-session-modules.ts', 'document-session');
 
 after(cleanupModules);
 
@@ -53,7 +51,7 @@ function session({ fail } = {}) {
 
 const rename = (name) => ({ kind: 'renamed', name });
 
-test('a change it takes is saved and shown, and Undo and Redo are saved too', todo, async () => {
+test('a change it takes is saved and shown, and Undo and Redo are saved too', async () => {
   const { made, sent, answered } = session();
   assert.deepEqual(made.edit(rename('Allotment'), context), { id: undefined });
   assert.equal(made.getSnapshot().document.name, 'Allotment');
@@ -76,7 +74,7 @@ test('a change it takes is saved and shown, and Undo and Redo are saved too', to
   assert.equal(made.getCurrent().version, 4);
 });
 
-test('a refused change, or one that changes nothing, sends nothing and keeps the history', todo, async () => {
+test('a refused change, or one that changes nothing, sends nothing and keeps the history', async () => {
   const { made, sent } = session();
   const before = made.getSnapshot();
   assert.deepEqual(made.edit(rename('  '), context), { error: t('editor.gardenNameInvalid') });
@@ -87,7 +85,7 @@ test('a refused change, or one that changes nothing, sends nothing and keeps the
   assert.equal(made.getSnapshot().canUndo, false);
 });
 
-test('a new bed comes back with its id, and each change it takes is told to the editor', todo, () => {
+test('a new bed comes back with its id, and each change it takes is told to the editor', () => {
   const edited = [];
   const made = new GardenDocumentSession(saved, {
     save: async (current) => current,
@@ -102,7 +100,7 @@ test('a new bed comes back with its id, and each change it takes is told to the 
   assert.deepEqual(edited, ['edit', 'edit']);
 });
 
-test('a failed save is the status, with its error; Retry sends the latest document again', todo, async () => {
+test('a failed save is the status, with its error; Retry sends the latest document again', async () => {
   let failing = true;
   const { made, sent } = session({ fail: () => (failing ? new Error('Offline') : undefined) });
   const seen = [];
@@ -111,7 +109,7 @@ test('a failed save is the status, with its error; Retry sends the latest docume
   await tick();
   const { status } = made.getSnapshot();
   assert.equal(status.state, 'error');
-  assert.equal(status.error.kind, 'network');
+  assert.equal(status.error.kind, 'offline');
   assert.equal(conflicted(status), false);
   made.edit(rename('Allotment 2'), context);
   await tick();
@@ -127,7 +125,7 @@ test('a failed save is the status, with its error; Retry sends the latest docume
   assert.deepEqual(steps, ['saving', 'error', 'saving', 'saved']);
 });
 
-test('a conflict locks the document: conflicted, and Retry is not what clears it', todo, async () => {
+test('a conflict locks the document: conflicted, and Retry is not what clears it', async () => {
   const { made } = session({ fail: () => new DataError('conflict', { message: 'Changed elsewhere' }) });
   made.edit(rename('Allotment'), context);
   await tick();
@@ -135,7 +133,7 @@ test('a conflict locks the document: conflicted, and Retry is not what clears it
   assert.deepEqual(Object.keys(made.getSnapshot().status).sort(), ['error', 'state']);
 });
 
-test('discard drops what a failed save left, and adopt takes a garden saved elsewhere', todo, async () => {
+test('discard drops what a failed save left, and adopt takes a garden saved elsewhere', async () => {
   const { made, sent } = session({ fail: () => new Error('Offline') });
   made.edit(rename('Allotment'), context);
   await tick();

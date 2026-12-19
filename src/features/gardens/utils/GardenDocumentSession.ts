@@ -1,0 +1,116 @@
+/*
+ * The garden document while one editor has it open: the document, its Undo history and its save
+ * queue in one place. Every change it takes is saved, Undo and Redo too; a refused change, or one
+ * that changes nothing, sends nothing and keeps the history. Its snapshot is one value, the same
+ * until something in it changes, so React reads it with useSyncExternalStore. See
+ * docs/saved-gardens.md, "Autosave and access".
+ */
+
+import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
+import { editGarden } from '@/domain/gardens/gardenEdits';
+import type { GardenChange, GardenEditContext } from '@/domain/gardens/gardenEdits';
+import { GardenSaveQueue } from '@/features/gardens/utils/GardenSaveQueue';
+import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
+import { recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
+import type { UndoHistory } from '@/shared/undo/undoHistory';
+
+/** The document shown, what Undo and Redo can do, and where its save stands. */
+export type GardenDocumentSnapshot = {
+  readonly document: GardenDocument;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly status: GardenSaveStatus;
+};
+
+/** What the session asks of its owner. */
+export type GardenDocumentCallbacks = {
+  readonly save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
+  readonly onSaved: (garden: SavedGarden) => void;
+  /** Told of each change the session takes, Undo and Redo too. */
+  readonly onEdit?: () => void;
+};
+
+/** A change taken, with the id of the bed or composter it added; or why it is refused. */
+export type GardenEditOutcome = { readonly id: string | undefined } | { readonly error: string };
+
+export class GardenDocumentSession {
+  private history: UndoHistory<GardenDocument>;
+  private readonly queue: GardenSaveQueue;
+  private snapshot: GardenDocumentSnapshot;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(
+    saved: SavedGarden,
+    private readonly callbacks: GardenDocumentCallbacks,
+  ) {
+    this.history = startHistory(documentOf(saved));
+    this.queue = new GardenSaveQueue(saved, callbacks.save, callbacks.onSaved);
+    this.snapshot = this.read();
+    this.queue.subscribe(() => this.publish());
+  }
+
+  getSnapshot = (): GardenDocumentSnapshot => this.snapshot;
+  getCurrent = (): SavedGarden => this.queue.getCurrent();
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** Makes one change on the latest document. */
+  edit = (change: GardenChange, context: GardenEditContext): GardenEditOutcome => {
+    const result = editGarden(this.history.present, change, context);
+    if ('error' in result) return result;
+    this.take(recorded(this.history, result.document));
+    return { id: result.id };
+  };
+
+  undo = (): void => this.take(undone(this.history));
+  redo = (): void => this.take(redone(this.history));
+
+  /** Sends what waits; it rejects with the failure, which the status also shows. */
+  flush = (): Promise<void> => this.queue.flush();
+  /** Sends what a failed save left waiting again; the status shows how it went. */
+  retry = (): Promise<void> => this.queue.flush().catch(() => {});
+  /** Drops what a failed save left waiting, so leaving no longer tries to send it. */
+  discard = (): void => this.queue.discard();
+  /** Takes the garden saved elsewhere as the one the next save starts from. */
+  adopt = (garden: SavedGarden): void => this.queue.adopt(garden);
+
+  private take(next: UndoHistory<GardenDocument> | null) {
+    if (!next) return;
+    this.history = next;
+    this.callbacks.onEdit?.();
+    this.queue.enqueue(next.present);
+    this.publish();
+  }
+
+  private read(): GardenDocumentSnapshot {
+    const { past, present, future } = this.history;
+    return {
+      document: present,
+      canUndo: past.length > 0,
+      canRedo: future.length > 0,
+      status: this.queue.getSnapshot(),
+    };
+  }
+
+  private publish() {
+    const next = this.read();
+    const shown = this.snapshot;
+    const same =
+      next.document === shown.document &&
+      next.canUndo === shown.canUndo &&
+      next.canRedo === shown.canRedo &&
+      next.status === shown.status;
+    if (same) return;
+    this.snapshot = next;
+    this.listeners.forEach((listener) => listener());
+  }
+}
+
+// The parts of a saved garden the editor changes: its place stays with the garden.
+function documentOf({ name, dimensions, beds, seedbed, composters }: SavedGarden): GardenDocument {
+  return { name, dimensions, beds, seedbed, composters };
+}

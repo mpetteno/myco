@@ -11,19 +11,26 @@ import type { DataError } from '@/shared/errors/dataError';
 
 type Save = (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
 
-export type GardenSaveStatus = {
-  state: 'saved' | 'saving' | 'error';
-  /** The failure of the last save, whole: its message key keeps its values. */
-  error?: DataError;
-  /** The garden changed elsewhere: the document cannot be saved over it. */
-  conflict: boolean;
-};
+/** Where the last document stands: saved, on its way, or failed with the error, whole (its
+ * message key keeps its values). */
+export type GardenSaveStatus =
+  | { readonly state: 'saved' }
+  | { readonly state: 'saving' }
+  | { readonly state: 'error'; readonly error: DataError };
+
+/** A save that failed: what the banner shows. */
+export type FailedGardenSave = Extract<GardenSaveStatus, { readonly state: 'error' }>;
+
+/** Whether the garden changed elsewhere, so the document cannot be saved over it until Reload. */
+export function conflicted(status: GardenSaveStatus): boolean {
+  return status.state === 'error' && status.error.kind === 'conflict';
+}
 
 export class GardenSaveQueue {
   private pending: GardenDocument | null = null;
   private running: Promise<void> | null = null;
   private listeners = new Set<() => void>();
-  private status: GardenSaveStatus = { state: 'saved', conflict: false };
+  private status: GardenSaveStatus = { state: 'saved' };
 
   constructor(
     private current: SavedGarden,
@@ -37,7 +44,7 @@ export class GardenSaveQueue {
     if (this.pending || this.running) throw new Error('Finish saving before refreshing the current garden.');
     this.current = garden;
     this.onSaved(garden);
-    this.notify({ state: 'saved', conflict: false });
+    this.notify({ state: 'saved' });
   };
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -58,13 +65,13 @@ export class GardenSaveQueue {
   /** Drops the document a failed save left waiting, so leaving no longer tries to send it. */
   discard = (): void => {
     this.pending = null;
-    if (!this.running) this.notify({ state: 'saved', conflict: false });
+    if (!this.running) this.notify({ state: 'saved' });
   };
 
   flush = (): Promise<void> => {
     if (this.running) return this.running;
     if (!this.pending) return Promise.resolve();
-    this.notify({ state: 'saving', conflict: false });
+    this.notify({ state: 'saving' });
     this.running = this.drain().finally(() => {
       this.running = null;
     });
@@ -81,10 +88,10 @@ export class GardenSaveQueue {
       } catch (problem) {
         this.pending ??= document;
         const error = toDataError(problem);
-        this.notify({ state: 'error', error, conflict: error.kind === 'conflict' });
+        this.notify({ state: 'error', error });
         throw error;
       }
     }
-    this.notify({ state: 'saved', conflict: false });
+    this.notify({ state: 'saved' });
   }
 }

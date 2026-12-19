@@ -35,7 +35,7 @@ type BedPageProps = {
 
 /** The bed editor: the bed's areas on a canvas, with its inspector, toolbar and header. */
 export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) {
-  const { gardenId, getCurrent, status, areaClipboard } = garden;
+  const { gardenId, getCurrent, status, locked, areaClipboard } = garden;
   const { active = true, workflowBusy = false, historyDraft = false, draftHistory, initialAdvice } = session;
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
@@ -68,9 +68,8 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
   });
   const { tool, inspectorOpen, editingArea } = tools;
   const toolDisabled = editor.leaving || workflowBusy;
-  // A garden changed elsewhere locks every edit until Reload; the camera keeps working.
-  const locked = !!status.conflict;
-  const canEdit = !toolDisabled && !locked;
+  // Leaving holds the bed too; the camera keeps working.
+  const canEdit = garden.canEdit && !editor.leaving;
   const shortcuts = useBedShortcuts({
     bed,
     editor,

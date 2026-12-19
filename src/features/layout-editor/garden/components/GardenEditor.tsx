@@ -29,17 +29,19 @@ export function GardenEditor({ session, active = true, garden, actions }: Garden
     actions,
   });
   const { layout, persistence, view, handlers, flags, shownSelection } = editor;
-  const feedback = (
-    <GardenSaveFeedback
-      status={persistence.status}
-      onRetry={persistence.beforeLeaving}
-      onReload={editor.actions.onReload}
-      onDiscardChanges={() => {
-        persistence.discard();
-        editor.actions.onDiscardChanges();
-      }}
-    />
-  );
+  const { status } = persistence;
+  const feedback =
+    status.state === 'error' ? (
+      <GardenSaveFeedback
+        status={status}
+        onRetry={() => void persistence.retry()}
+        onReload={editor.actions.onReload}
+        onDiscardChanges={() => {
+          persistence.discard();
+          editor.actions.onDiscardChanges();
+        }}
+      />
+    ) : null;
   if (editor.editingBed)
     return (
       <CropColorContext value={editor.cropColors}>

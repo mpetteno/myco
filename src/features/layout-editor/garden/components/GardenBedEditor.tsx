@@ -18,6 +18,8 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
         gardenId: garden.id,
         getCurrent: () => ({ ...persistence.getCurrent(), location: garden.location }),
         status: persistence.status,
+        locked: persistence.locked,
+        canEdit: persistence.canEdit,
         areaClipboard: editor.areaClipboard,
       }}
       session={{
@@ -28,7 +30,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
           source: editor.adviceSource,
           saving: !active || persistence.status.state === 'saving',
           saveFailed: persistence.status.state === 'error',
-          saveConflict: persistence.status.state === 'error' && persistence.status.conflict,
+          saveConflict: persistence.locked,
         },
         draftHistory: draftHistory && {
           open: view.historyOpen,

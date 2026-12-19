@@ -31,6 +31,10 @@ export type BedPageGarden = {
   gardenId: string;
   getCurrent: () => SavedGarden;
   status: GardenSaveStatus;
+  /** The garden changed elsewhere: every edit waits for Reload, while the camera still moves. */
+  locked: boolean;
+  /** Whether the garden may change now: not locked, and no workflow running. */
+  canEdit: boolean;
   areaClipboard: AreaClipboard;
 };
 

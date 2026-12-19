@@ -1,5 +1,5 @@
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
-import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
+import type { GardenLayout } from '@/features/layout-editor/garden/types/gardenLayout';
 import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Sheet } from '@/shared/ui/Sheet';

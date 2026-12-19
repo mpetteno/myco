@@ -7,9 +7,9 @@
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
-import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
 import type { GardenViewActions } from '@/features/layout-editor/garden/types/gardenEditor';
+import type { GardenLayout } from '@/features/layout-editor/garden/types/gardenLayout';
 
 /** The state the actions change. */
 export type ViewActionScope = {
