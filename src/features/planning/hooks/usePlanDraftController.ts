@@ -33,11 +33,12 @@ import { useUnplan } from './useUnplan';
 /** The plan of a draft whose review has loaded. */
 export function usePlanDraftController({ draft, opened, today }: ReviewScheduleProps): PlanDraftScreen {
   const { t } = useI18n();
-  const { source, seedbedEvents, recordDialog, showHeading = true } = draft;
+  // The draft's source is the one the review and rows were read for (`opened`), which a reload moves on.
+  const { seedbedEvents, recordDialog, showHeading = true } = draft;
   const { activityFocus: initialFocus, ...openedFor } = draft.openedFor;
   const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
   const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
-  const given = { source, seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
+  const given = { seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
   const runner = usePlanRunner();
   const model = usePlanModel({ ...given, initialFocus, request: runner.request });
   const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
@@ -79,7 +80,7 @@ export function usePlanDraftController({ draft, opened, today }: ReviewScheduleP
       savePlan: draftSave.savePlan,
       refreshSavedPlan: refresh.refreshSavedPlan,
       error,
-      reload: plan.failure?.messageKey === 'timeline.planRowsChanged' ? opened.reload : undefined,
+      reload: plan.failure?.messageKey === 'timeline.planRowsChanged' ? () => opened.reload(plan.source) : undefined,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
     list: { ...plan, documents: { garden, base } },

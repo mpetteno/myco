@@ -1258,44 +1258,36 @@ test('Reload plan shows the rows another member saved, and the plan saves over t
   assert.ok(list.rows.some((row) => row.plannedDate === '2026-03-22' && row.notes === 'Water from below.'));
 });
 
-test(
-  'after the plan saved the draft, Reload plan reads the draft as saved and the plan saves again',
-  { todo: 'red: after the plan saved the draft, Reload plan reads the draft as saved (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    await open(withManualSowing(transplantReadinessFixture()));
-    await editDraft();
-    await click('Plan draft');
-    await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from schedule').click());
-    // Another member saved the plan's rows since this one opened.
-    f().draftActivities = { [f().drafts[0].id]: { version: 4, rows: [] } };
-    await click('Save draft changes');
-    assert.equal(f().drafts[0].version, 2, 'the draft was saved');
-    assert.match(currentForm().textContent, /Someone changed this plan/);
-    await click('Reload plan');
-    await click('Add activity');
-    await choosePlanDate(planRows()[0], '2026-03-20');
-    await click('Save draft changes');
-    assert.match(currentForm().textContent, /Draft changes saved/);
-    assert.doesNotMatch(currentForm().textContent, /Someone changed this/);
-    assert.equal(f().draftActivities[f().drafts[0].id].version, 5);
-  },
-);
+test('after the plan saved the draft, Reload plan reads the draft as saved and the plan saves again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from schedule').click());
+  // Another member saved the plan's rows since this one opened.
+  f().draftActivities = { [f().drafts[0].id]: { version: 4, rows: [] } };
+  await click('Save draft changes');
+  assert.equal(f().drafts[0].version, 2, 'the draft was saved');
+  assert.match(currentForm().textContent, /Someone changed this plan/);
+  await click('Reload plan');
+  await click('Add activity');
+  await choosePlanDate(planRows()[0], '2026-03-20');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Draft changes saved/);
+  assert.doesNotMatch(currentForm().textContent, /Someone changed this/);
+  assert.equal(f().draftActivities[f().drafts[0].id].version, 5);
+});
 
-test(
-  'saving the rows of a draft another tab saved does not offer to reload the plan',
-  { todo: 'red: saving the rows of a draft another tab saved does not offer to reload the plan (Stage 6)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    await open(withManualSowing(transplantReadinessFixture()));
-    await editDraft();
-    await click('Plan draft');
-    // Another tab saved the draft; the plan's rows are as they were read.
-    f().drafts[0].version += 1;
-    await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
-    await click('Save draft changes');
-    assert.match(currentForm().textContent, /Someone changed this\. Reload and try again\./);
-    assert.doesNotMatch(currentForm().textContent, /Someone changed this plan/);
-    assert.equal(button('Reload plan'), undefined);
-  },
-);
+test('saving the rows of a draft another tab saved does not offer to reload the plan', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  // Another tab saved the draft; the plan's rows are as they were read.
+  f().drafts[0].version += 1;
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Someone changed this\. Reload and try again\./);
+  assert.doesNotMatch(currentForm().textContent, /Someone changed this plan/);
+  assert.equal(button('Reload plan'), undefined);
+});

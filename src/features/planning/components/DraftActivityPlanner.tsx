@@ -11,13 +11,17 @@ import { ReviewSchedule } from './ReviewSchedule';
 export function DraftActivityPlanner(props: PlanDraftProps) {
   const { t } = useI18n();
   const today = useToday();
-  const { opened, error, readAgain } = useDraftPlanReading(props.source);
-  const review = opened?.review;
-  const plan = opened && { ...opened, reload: readAgain };
+  const { opened, error, readAgain, readAt } = useDraftPlanReading(props.source);
+  const plan = opened && { ...opened, reload: readAt };
 
-  if (review?.recorded) {
+  if (opened?.review.recorded) {
     return (
-      <RecordedPlan source={props.source} review={review} today={today} showHeading={props.showHeading !== false} />
+      <RecordedPlan
+        source={opened.source}
+        review={opened.review}
+        today={today}
+        showHeading={props.showHeading !== false}
+      />
     );
   }
   if (plan) return <ReviewSchedule draft={props} opened={plan} today={today} />;

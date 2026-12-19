@@ -58,12 +58,14 @@ export type PlanDraftProps = {
   recordDialog: (recording: RecordDialogProps) => ReactNode;
 };
 
-/** What a plan draft opens with: the draft's review and the plan's rows saved with it, read together. */
+/** What a plan draft opens with: the draft's review and the plan's rows saved with it, read together, for `source`. */
 export type PlanOpenedWith = {
+  /** The draft both were read for: the one the plan opened for, or the one it showed at a reload. */
+  readonly source: DraftSource;
   readonly review: ActivityReview;
   readonly stored: DraftActivities;
-  /** Reads both again and opens the plan anew, for rows another tab or member saved since. */
-  readonly reload: () => void;
+  /** Reads both again for `source`, the draft the plan shows now, and opens the plan anew, for rows another tab or member saved since. */
+  readonly reload: (source: DraftSource) => void;
 };
 
 /** A plan draft whose review and rows have loaded. */

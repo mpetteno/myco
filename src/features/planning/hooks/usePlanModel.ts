@@ -34,7 +34,7 @@ import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanModelState, ReviewContext, PlanGiven } from '@/features/planning/types/planDraftTypes';
 import type { PlanOpening } from '@/features/planning/types/planModel';
 import { openedPlan, planReducer } from '@/features/planning/utils/planReducer';
-import { saveDraftActivities } from '@/features/records/api/draftRepository';
+import { loadDraftActivities, saveDraftActivities } from '@/features/records/api/draftRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -92,7 +92,8 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
       .map((proposal) => newRow(proposal, { automatic: true }, next));
   }
 
-  // A refusal because another tab or member saved the list since it was read says so, to reload.
+  // The list and the draft refuse with the same conflict. Only a list another tab or member saved
+  // since it was read says so, to reload the plan; a draft saved elsewhere reads as any conflict.
   async function storeRows(nextSource: DraftSource, rows: readonly SavedPlanRow[]) {
     const { draftId } = nextSource;
     if (!draftId) return;
@@ -102,9 +103,15 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
       const stored = await request(key, (id) => saveDraftActivities(draft, model.stored.version, rows, id));
       edit({ type: 'rowsStored', stored });
     } catch (problem) {
-      if (toDataError(problem).kind === 'conflict') throw dataError('timeline.planRowsChanged', { kind: 'conflict' });
+      if (toDataError(problem).kind === 'conflict' && (await listChanged(draftId)))
+        throw dataError('timeline.planRowsChanged', { kind: 'conflict' });
       throw problem;
     }
+  }
+
+  async function listChanged(draftId: string) {
+    const current = await loadDraftActivities(draftId).catch(() => undefined);
+    return current !== undefined && current.version !== model.stored.version;
   }
 
   async function persistPlan(
