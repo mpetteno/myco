@@ -7,9 +7,10 @@ import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { keyedByText } from '@/shared/ui/listKeys';
-import { dayInMonth, formatDay, monthOf } from '@/shared/units/days';
+import { dayInMonth, entriesByDate, formatDay, monthOf } from '@/shared/units/days';
 
 import { focusDraftActivity } from './DraftActivityGroups';
 
@@ -63,17 +64,8 @@ export function DraftCalendar({
 }) {
   const { t, locale } = useI18n();
   const [selectedDay, setDay] = useState<string>();
-  const byDay = new Map<string, DraftCalendarEntry[]>();
-  const undated: DraftCalendarEntry[] = [];
-  for (const entry of entries) {
-    if (!entry.date) {
-      undated.push(entry);
-      continue;
-    }
-    const sameDay = byDay.get(entry.date);
-    if (sameDay) sameDay.push(entry);
-    else byDay.set(entry.date, [entry]);
-  }
+  const byDay = entriesByDate(entries);
+  const undated = entries.filter((entry) => !entry.date);
   const dates = [...byDay.keys()].sort();
   const day = selectedDay ?? dates.find((date) => date >= today) ?? dates.at(-1) ?? today;
   const agenda = byDay.get(day) ?? [];
@@ -119,14 +111,15 @@ export function DraftCalendar({
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               {entry.activityId ? (
-                <button
+                <Button
                   type="button"
-                  className="min-h-11 cursor-pointer rounded-sm text-left text-sm font-medium wrap-anywhere underline underline-offset-4 focus-visible:outline-2"
+                  variant="link"
+                  className="font-medium wrap-anywhere"
                   aria-describedby={`${entry.id}-calendar-scope`}
-                  onClick={() => onActivity(entry.activityId!)}
+                  onClick={() => entry.activityId && onActivity(entry.activityId)}
                 >
                   {entry.title}
-                </button>
+                </Button>
               ) : (
                 <p className="text-sm font-medium wrap-anywhere">{entry.title}</p>
               )}

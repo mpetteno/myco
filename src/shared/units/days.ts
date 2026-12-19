@@ -132,6 +132,20 @@ export function formatDayRange(start: string, end: string, locale: string): stri
 /** Whether a date falls on a Saturday or a Sunday, in UTC. */
 export const isWeekend = (date: Date): boolean => date.getUTCDay() === SUNDAY || date.getUTCDay() === SATURDAY;
 
+/** Entries grouped by their day, each day's in the order given; entries without a day are left out. */
+export function entriesByDate<Entry extends { readonly date?: string }>(
+  entries: readonly Entry[],
+): Map<string, Entry[]> {
+  const byDate = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    if (!entry.date) continue;
+    const sameDay = byDate.get(entry.date);
+    if (sameDay) sameDay.push(entry);
+    else byDate.set(entry.date, [entry]);
+  }
+  return byDate;
+}
+
 function dayFormat(locale: string, style: DayStyle): Intl.DateTimeFormat {
   const key = `${locale} ${style}`;
   let format = dayFormats.get(key);

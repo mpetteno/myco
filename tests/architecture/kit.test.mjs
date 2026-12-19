@@ -41,7 +41,6 @@ const rawButtons = [
   'src/features/layout-editor/camera/components/CanvasControl.tsx',
   'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
   'src/features/layout-editor/planting/components/CropSearchField.tsx',
-  'src/features/planning/components/DraftCalendar.tsx',
   'src/features/planning/components/cards/SowingDateCard.tsx',
   'src/features/planning/components/timing/DateChoice.tsx',
   'src/features/planning/components/work/PositionPoint.tsx',

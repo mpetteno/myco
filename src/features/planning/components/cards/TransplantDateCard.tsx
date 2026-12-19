@@ -8,9 +8,8 @@ import type {
   TransplantPositions,
   TransplantSelection,
 } from '@/features/planning/types/transplantDays';
-import { daysByDate } from '@/features/planning/utils/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { formatDay } from '@/shared/units/days';
+import { entriesByDate, formatDay } from '@/shared/units/days';
 
 import { TransplantBatchForm } from './TransplantBatchForm';
 import { TransplantDayCalendar } from './TransplantDayCalendar';
@@ -38,7 +37,7 @@ export function TransplantDateCard({
 }: Props) {
   const { t, locale } = useI18n();
   const { day, dates, timing } = calendar;
-  const occurrences = (daysByDate(dates).get(day) ?? []).filter((entry) => entry.status !== 'draft');
+  const occurrences = (entriesByDate(dates).get(day) ?? []).filter((entry) => entry.status !== 'draft');
   const activeScheduled = occurrences.find((entry) => entry.id === selection.editing?.id);
   const canDraft = !occurrences.some((entry) => entry.status === 'planned');
   return (
