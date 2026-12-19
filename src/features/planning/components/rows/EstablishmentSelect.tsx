@@ -1,5 +1,5 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
 
@@ -13,7 +13,7 @@ type Props = {
 /** Switches an area between sowing in place and transplanting. */
 export function EstablishmentSelect({ scope, method, disabled }: Props) {
   const { t } = useI18n();
-  const { chooseEstablishment } = usePlanner();
+  const { chooseEstablishment } = usePlannerActions();
   return (
     <label className="block text-sm">
       {t('timeline.plantingMethod')}

@@ -11,7 +11,7 @@ import { ActivityDateAdvice } from '@/features/planning/components/timing/Activi
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { warningText } from '@/shared/ui/classNames';
@@ -57,8 +57,8 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
     scopedTransplantOptions,
     transplantTimingActivity,
     positionPlans,
-    changeRow,
-  } = usePlanner();
+  } = usePlannerView();
+  const { changeRow } = usePlannerActions();
   const activity = rowActivity(row);
   const amendmentScope = amendmentScopes.get(row.id);
   const greenArea = greenManureArea(garden, activity);

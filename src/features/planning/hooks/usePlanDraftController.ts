@@ -14,7 +14,7 @@ import { errorText } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { Planner } from './plannerContext';
+import type { Planner, PlannerActions } from './plannerContext';
 import { useCalendarRows } from './useCalendarRows';
 import { useDraftRefresh } from './useDraftRefresh';
 import { useDraftSave } from './useDraftSave';
@@ -69,7 +69,7 @@ export function usePlanDraftController({ draft, review, today }: ReviewScheduleP
   const error = plan.failure ? errorText(plan.failure, t) : '';
   const { garden, recording } = plan;
   return {
-    planner,
+    planner: { view: planner, actions: plannerActions(planner) },
     showHeading,
     status: {
       ...plan,
@@ -108,6 +108,34 @@ export function usePlanDraftController({ draft, review, today }: ReviewScheduleP
       saveUnavailable: saveBlocker && t(saveBlocker),
       help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
     },
+  };
+}
+
+// What the cards do, apart from what they show.
+function plannerActions(planner: Planner): PlannerActions {
+  return {
+    showSowing: planner.showSowing,
+    showTransplantDay: planner.showTransplantDay,
+    changeScheduledBatch: planner.changeScheduledBatch,
+    clearScheduledEdit: planner.clearScheduledEdit,
+    fail: planner.fail,
+    changeRow: planner.changeRow,
+    addRow: planner.addRow,
+    clearTransplantDay: planner.clearTransplantDay,
+    changeScope: planner.changeScope,
+    chooseEstablishment: planner.chooseEstablishment,
+    chooseManualTransplant: planner.chooseManualTransplant,
+    stageRemoval: planner.stageRemoval,
+    planCutAgain: planner.planCutAgain,
+    revealActivity: planner.revealActivity,
+    showNewSowing: planner.showNewSowing,
+    linkSowing: planner.linkSowing,
+    schedule: planner.schedule,
+    recordRow: planner.recordRow,
+    recordScheduled: planner.recordScheduled,
+    unplan: planner.unplan,
+    beginScheduledEdit: planner.beginScheduledEdit,
+    saveScheduledEdit: planner.saveScheduledEdit,
   };
 }
 

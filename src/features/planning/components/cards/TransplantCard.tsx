@@ -8,7 +8,7 @@ import { DraftActivityDisclosure } from '@/features/planning/components/DraftAct
 import { EstablishmentSelect } from '@/features/planning/components/rows/EstablishmentSelect';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import type { Planner } from '@/features/planning/hooks/plannerContext';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { warningText } from '@/shared/ui/classNames';
@@ -20,7 +20,8 @@ import { TransplantDaySowing } from './TransplantDaySowing';
 /** An area's transplants of one crop as a card: its days, the positions each one takes and the sowing behind them. */
 export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const { t } = useI18n();
-  const planner = usePlanner();
+  // The card reads most of what the planner shows and does.
+  const planner: Planner = { ...usePlannerView(), ...usePlannerActions() };
   const {
     review,
     garden,

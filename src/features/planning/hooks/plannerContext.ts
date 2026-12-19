@@ -1,7 +1,8 @@
 /*
- * What the cards of the plan draft share: its rows, what the review and the seedbed say
- * about them, and the actions that change them. usePlanDraftController.ts builds the value on
- * every render; a card reads it with `usePlanner`, so nothing here is memoized or kept
+ * What the cards of the plan draft share, in two values: what they show (`PlannerView`: the
+ * rows, what the review and the seedbed say about them, where the planner stands) and what they
+ * do (`PlannerActions`). usePlanDraftController.ts builds both on every render; a card reads
+ * them with `usePlannerView` and `usePlannerActions`, so nothing here is memoized or kept
  * between renders.
  */
 
@@ -32,7 +33,8 @@ import type { AmendmentHistoryState } from './useAmendmentHistory';
 /** A transplant already on the calendar whose positions are being changed, before it is saved. */
 export type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
 
-export type Planner = {
+/** What the cards show. */
+export type PlannerView = {
   // What is being planned, and what is known around it.
   source: DraftSource;
   review: ActivityReview;
@@ -86,11 +88,16 @@ export type Planner = {
   // What the cards remember between renders.
   /** The sowing shown in each sowing card, by card id. */
   activeSowings: Readonly<Record<string, string>>;
-  showSowing: (card: string, sowing: string) => void;
   /** The day shown in each transplant card, by card id. */
   transplantDays: Readonly<Record<string, string>>;
-  showTransplantDay: (card: string, day: string) => void;
   scheduledEdits: Readonly<Record<string, ScheduledTransplantEdit>>;
+};
+
+/** What the cards do. */
+export type PlannerActions = {
+  // What the cards remember between renders.
+  showSowing: (card: string, sowing: string) => void;
+  showTransplantDay: (card: string, day: string) => void;
   /** Changes the positions of a scheduled transplant being edited, before they are saved. */
   changeScheduledBatch: (id: string, batch: TransplantBatch) => void;
   clearScheduledEdit: (id: string) => void;
@@ -122,11 +129,22 @@ export type Planner = {
   saveScheduledEdit: (id: string) => Promise<void>;
 };
 
-export const PlannerContext = createContext<Planner | null>(null);
+export type Planner = PlannerView & PlannerActions;
 
-/** The plan draft a card belongs to. A card is only ever rendered inside one, so a missing planner is a bug. */
-export function usePlanner(): Planner {
-  const planner = useContext(PlannerContext);
-  if (!planner) throw new Error('usePlanner: no plan draft above this component');
-  return planner;
+export const PlannerViewContext = createContext<PlannerView | null>(null);
+
+export const PlannerActionsContext = createContext<PlannerActions | null>(null);
+
+/** What the plan draft a card belongs to shows. A card is only ever rendered inside one, so a missing planner is a bug. */
+export function usePlannerView(): PlannerView {
+  const view = useContext(PlannerViewContext);
+  if (!view) throw new Error('usePlannerView: no plan draft above this component');
+  return view;
+}
+
+/** What the plan draft a card belongs to does. */
+export function usePlannerActions(): PlannerActions {
+  const actions = useContext(PlannerActionsContext);
+  if (!actions) throw new Error('usePlannerActions: no plan draft above this component');
+  return actions;
 }

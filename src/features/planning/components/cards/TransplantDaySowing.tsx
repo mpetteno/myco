@@ -9,7 +9,7 @@ import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -28,19 +28,8 @@ type Props = {
 /** The sowing behind one day of a transplant card: when to sow, the sowing it is linked to, and planning a new one. */
 export function TransplantDaySowing({ entry, line, count }: Props) {
   const { t, locale } = useI18n();
-  const {
-    garden,
-    today,
-    reference,
-    disabled,
-    needsDraftSave,
-    baseRows,
-    sowings,
-    newDatedSowing,
-    changeRow,
-    revealActivity,
-    linkSowing,
-  } = usePlanner();
+  const { garden, today, reference, disabled, needsDraftSave, baseRows, sowings, newDatedSowing } = usePlannerView();
+  const { changeRow, revealActivity, linkSowing } = usePlannerActions();
   const [window] = sowingWindowsForTransplant(entry.date, [line], reference.references);
   const estimate =
     reference.loaded && window?.window

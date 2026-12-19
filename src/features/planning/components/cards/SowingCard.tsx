@@ -3,7 +3,7 @@ import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -15,19 +15,8 @@ import { SowingDateCard } from './SowingDateCard';
 export function SowingCard({ card }: { card: SowingCardGroup }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const {
-    today,
-    seedbedEvents,
-    reference,
-    disabled,
-    timingFor,
-    newDatedSowing,
-    activeSowings,
-    showSowing,
-    fail,
-    changeRow,
-    showNewSowing,
-  } = usePlanner();
+  const { today, seedbedEvents, reference, disabled, timingFor, newDatedSowing, activeSowings } = usePlannerView();
+  const { showSowing, fail, changeRow, showNewSowing } = usePlannerActions();
   const dates = card.items.map<SowingDate>((item) => {
     const event = item.kind === 'completed' ? seedbedEvents?.find((event) => event.taskId === item.id) : undefined;
     return {

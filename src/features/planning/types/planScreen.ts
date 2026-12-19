@@ -6,7 +6,7 @@
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { DraftCalendarEntry } from '@/features/planning/components/DraftCalendar';
-import type { Planner } from '@/features/planning/hooks/plannerContext';
+import type { PlannerActions, PlannerView } from '@/features/planning/hooks/plannerContext';
 import type { DraftSave } from '@/features/planning/hooks/useDraftSave';
 import type { ActivityRecording } from '@/features/planning/hooks/useRecording';
 import type { RowEdits } from '@/features/planning/hooks/useRowEdits';
@@ -59,7 +59,7 @@ export type PlanActionsPart = Pick<
 > &
   Pick<ScopeEdits, 'addActivity'> &
   Pick<DraftSave, 'savePlan'> &
-  Pick<Planner, 'schedule'> & {
+  Pick<PlannerActions, 'schedule'> & {
     /** The rows differ from the saved ones. */
     readonly edited: boolean;
     readonly unsavedCalendarEdit: boolean;
@@ -80,8 +80,8 @@ export type PlanSeedbedPart = {
 };
 
 export type PlanDraftScreen = {
-  /** What the cards read. */
-  readonly planner: Planner;
+  /** What the cards read: what they show, and what they do. */
+  readonly planner: { readonly view: PlannerView; readonly actions: PlannerActions };
   readonly showHeading: boolean;
   readonly status: PlanStatusPart;
   readonly list: PlanListPart;

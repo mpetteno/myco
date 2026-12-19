@@ -8,14 +8,15 @@ import {
   seedbedLinkKey,
   seedbedRecommendation,
 } from '@/domain/seedbed/seedbed';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { CountField } from '@/shared/ui/CountField';
 
 /** The seeds a sowing takes: a count per destination area, or one quantity for a sowing with no destination. */
 export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
-  const { review, garden, reference, changeRow } = usePlanner();
+  const { review, garden, reference } = usePlannerView();
+  const { changeRow } = usePlannerActions();
   const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
   return (
     <>
