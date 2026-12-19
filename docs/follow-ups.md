@@ -693,11 +693,12 @@ On the branch `stage/6r-inspection-body` (19 December); each new behaviour start
 
 Choices made on the way, which stay:
 
-- **The body takes slots, not options** (question 6r-1): the page's bed and garden carry notes, outcomes and composters, the preview's do not, so each fills the bed, the garden and the missing frame with its own, and the body holds only what both draw.
-- **The outcome mode lives in the page's shell** (question 6r-2): the preview never records, so `useRecordedBed` has no outcome and `useInspectedBed` adds it.
-- **One wording for a day with nothing to draw** (question 6r-3): the page and the preview both say there is no completed garden state, the preview's wording; a bed read on a day before any record no longer says the bed is not in the layout.
-- **The flag is `canEditLayout`** (question 6r-4), the name the renames table below gives, not `ownGarden`.
-- **A recorded transplant says its positions are the planned arrangement** (question 6r-5), in the body, for the page and the preview alike.
+- **The planned sowing is one rule** (question 6r-1): `plannedSowing`, read in the four places; the union stays, since a `sowing` kind would join 23 checks of `planned` in 14 files, and a missed one would drop Done or Reschedule from a sowing.
+- **The preview says what the page says** (question 6r-2): a recorded transplant says its positions are the planned arrangement in both.
+- **The body takes slots, not options** (question 6r-3): the bed, the garden and the page's frame for the missing message, since the page's bed and garden carry notes, outcomes and composters the preview has not; the body holds only what both draw.
+- **The outcome is a reducer behind one hook** (question 6r-4): `outcomeReducer` in `utils`, unit tested, as in parts 6n and 6q. Its mode lives in the page's shell only: the preview never records, so `useRecordedBed` has no outcome and `useInspectedBed` adds it.
+- **The camera is the area `canvas`** (question 6r-5): `features/canvas`, which imports no other area.
+- Besides the questions: the flag is `canEditLayout`, the name the renames table below gives, not the plan's `ownGarden`; and the page and the preview say the same of a day with nothing to draw, the preview's wording (a bed read on a day before any record no longer says the bed is not in the layout).
 
 The review of the part (19 December; four readers, each finding checked by a second reader, 7 agents) confirmed that the page drew a planned sowing's seedbed lines in the garden view, where it had said the day was being read and, after a failed read, offered the drafts; and that the React Compiler no longer kept a bed's planting while the camera or the area picked changed, nor the outcome's picked area while the form was typed in, though the comments said it did (drawing a bed's plants takes about 18 ms for 20,000). Each is fixed from a failing test; the compiler's tests compile each hook with the app's settings and read the cache check in front of the call. A finding that the architecture guide's row ended in a bare file name was refuted: the fragment was older than the part.
 
