@@ -3,8 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-// Red until Part 6m writes the module: it loads inside the tests, so the file still runs.
-const planModule = () => loadModule('src/domain/activities/planView.ts', 'plan-view');
+const { planView } = await loadModule('src/domain/activities/planView.ts', 'plan-view');
 const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'plan-view-keys');
 after(cleanupModules);
 
@@ -24,8 +23,8 @@ const row = (id, details = {}) => ({
   ...details,
 });
 
-const view = async (details = {}) =>
-  (await planModule()).planView({
+const view = (details = {}) =>
+  planView({
     source,
     review,
     proposals: [],
@@ -41,81 +40,69 @@ const view = async (details = {}) =>
     ...details,
   });
 
-test(
-  'without a focus every row is shown, and a dated one is ready for the calendar',
-  { todo: 'red: one call builds the planner view (Stage 6)' },
-  async () => {
-    const plan = await view({ rows: [row('dated', { plannedDate: '2026-04-10' }), row('undated')] });
-    assert.deepEqual(plan.hiddenRows, []);
-    assert.deepEqual([...plan.visibleIds], ['dated', 'undated']);
-    assert.deepEqual(
-      plan.scheduleRows.map((item) => item.id),
-      ['dated', 'undated'],
-    );
-    assert.deepEqual(
-      plan.shownGroups.map((group) => group.id),
-      ['dated', 'undated'],
-    );
-    assert.deepEqual(
-      plan.calendar.map(({ item }) => item.id),
-      ['dated', 'undated'],
-    );
-  },
-);
+test('without a focus every row is shown, and a dated one is ready for the calendar', () => {
+  const plan = view({ rows: [row('dated', { plannedDate: '2026-04-10' }), row('undated')] });
+  assert.deepEqual(plan.hiddenRows, []);
+  assert.deepEqual([...plan.visibleIds], ['dated', 'undated']);
+  assert.deepEqual(
+    plan.scheduleRows.map((item) => item.id),
+    ['dated', 'undated'],
+  );
+  assert.deepEqual(
+    plan.shownGroups.map((group) => group.id),
+    ['dated', 'undated'],
+  );
+  assert.deepEqual(
+    plan.calendar.map(({ item }) => item.id),
+    ['dated', 'undated'],
+  );
+});
 
-test(
-  'with a focus, the other activities are hidden rows that still count, and an edited one is not doubled',
-  { todo: 'red: one call builds the planner view (Stage 6)' },
-  async () => {
-    const [focused, other, edited] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
-    const defaults = new Map([
-      [activityKey(other), row('other', { suggestion: other, bedId: 'bed-b' })],
-      [activityKey(edited), row('edited-default', { suggestion: edited, bedId: 'bed-c' })],
-    ]);
-    const plan = await view({
-      proposals: [focused, other, edited],
-      rows: [row('focused', { suggestion: focused, bedId: 'bed-a' }), row('edited', { suggestion: edited })],
-      focus: { activity: activityKey(focused), defaults, stored: [] },
-    });
-    assert.deepEqual(
-      plan.hiddenRows.map((item) => item.id),
-      ['other'],
-    );
-    assert.deepEqual([...plan.visibleIds], ['focused', 'edited']);
-    assert.deepEqual(
-      plan.baseRows.map((item) => item.id),
-      ['focused', 'edited', 'other'],
-    );
-    assert.deepEqual(
-      plan.groups.map((group) => group.id),
-      ['focused', 'edited', 'other'],
-      'the counts read every group',
-    );
-    assert.deepEqual(
-      plan.shownGroups.map((group) => group.id),
-      ['focused', 'edited'],
-    );
-  },
-);
+test('with a focus, the other activities are hidden rows that still count, and an edited one is not doubled', () => {
+  const [focused, other, edited] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
+  const defaults = new Map([
+    [activityKey(other), row('other', { suggestion: other, bedId: 'bed-b' })],
+    [activityKey(edited), row('edited-default', { suggestion: edited, bedId: 'bed-c' })],
+  ]);
+  const plan = view({
+    proposals: [focused, other, edited],
+    rows: [row('focused', { suggestion: focused, bedId: 'bed-a' }), row('edited', { suggestion: edited })],
+    focus: { defaults, stored: [] },
+  });
+  assert.deepEqual(
+    plan.hiddenRows.map((item) => item.id),
+    ['other'],
+  );
+  assert.deepEqual([...plan.visibleIds], ['focused', 'edited']);
+  assert.deepEqual(
+    plan.baseRows.map((item) => item.id),
+    ['focused', 'edited', 'other'],
+  );
+  assert.deepEqual(
+    plan.groups.map((group) => group.id),
+    ['focused', 'edited', 'other'],
+    'the counts read every group',
+  );
+  assert.deepEqual(
+    plan.shownGroups.map((group) => group.id),
+    ['focused', 'edited'],
+  );
+});
 
-test(
-  'a green manure sowing shows its cut beside it, in the list and on the calendar',
-  { todo: 'red: one call builds the planner view (Stage 6)' },
-  async () => {
-    const sowing = row('sowing', {
-      activityType: 'planting',
-      plannedDate: '2026-04-10',
-      greenManureDraft: { profile: 'autumn', cutDate: '2026-09-01', nextCropDate: '2026-10-01', cutDetails: {} },
-    });
-    const plan = await view({ rows: [sowing] });
-    assert.deepEqual(
-      plan.visibleRows.map((item) => item.id),
-      ['sowing', 'sowing-cut'],
-    );
-    assert.deepEqual(
-      plan.calendar.map(({ item }) => item.id),
-      ['sowing', 'sowing-cut'],
-    );
-    assert.equal(plan.sowingDateForCut('sowing'), '2026-04-10');
-  },
-);
+test('a green manure sowing shows its cut beside it, in the list and on the calendar', () => {
+  const sowing = row('sowing', {
+    activityType: 'planting',
+    plannedDate: '2026-04-10',
+    greenManureDraft: { profile: 'autumn', cutDate: '2026-09-01', nextCropDate: '2026-10-01', cutDetails: {} },
+  });
+  const plan = view({ rows: [sowing] });
+  assert.deepEqual(
+    plan.visibleRows.map((item) => item.id),
+    ['sowing', 'sowing-cut'],
+  );
+  assert.deepEqual(
+    plan.calendar.map(({ item }) => item.id),
+    ['sowing', 'sowing-cut'],
+  );
+  assert.equal(plan.sowingDateForCut('sowing'), '2026-04-10');
+});

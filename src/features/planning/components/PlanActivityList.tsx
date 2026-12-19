@@ -1,5 +1,5 @@
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
-import { groupedPlanItems, groupStatus, visibleGroups } from '@/domain/activities/planCards';
+import { groupStatus } from '@/domain/activities/planCards';
 import type { PlanGroup } from '@/domain/activities/planCards';
 import { companionCrop, itemActivity, rowActivity } from '@/domain/activities/plannerRows';
 import type { PlanItem } from '@/domain/activities/plannerRows';
@@ -23,9 +23,7 @@ const statusLabels = {
 /** The activities of a plan draft by bed, each as its card. */
 export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {
   const { t } = useI18n();
-  const { planItems, cardForItem, sowingCardForItem, positionPlans, reference } = screen;
-  const groupedItems = groupedPlanItems(planItems, { transplants: cardForItem, sowings: sowingCardForItem });
-  const visibleItems = visibleGroups(groupedItems, screen.visibleIds);
+  const { positionPlans, reference } = screen;
   return (
     <>
       {!screen.visibleRows.length && (
@@ -45,8 +43,8 @@ export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {
           </div>
         )}
       <DraftActivityGroups
-        items={visibleItems}
-        countItems={groupedItems}
+        items={screen.shownGroups}
+        countItems={screen.groups}
         activityFor={(item) =>
           item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemActivity(item)
         }

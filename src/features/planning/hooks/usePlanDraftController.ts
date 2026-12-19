@@ -24,7 +24,7 @@ import { usePlannerFocus } from './usePlannerFocus';
 import { usePlanRows } from './usePlanRows';
 import { usePlanRunner } from './usePlanRunner';
 import { usePlanCards, usePlanProgress, usePlanStatus } from './usePlanState';
-import { usePlanRowsView, usePlanTransplantView } from './usePlanView';
+import { usePlanView } from './usePlanView';
 import { useRecording } from './useRecording';
 import type { ActivityRecording } from './useRecording';
 import { useRowEdits } from './useRowEdits';
@@ -66,8 +66,7 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const progress = usePlanProgress();
   const cards = usePlanCards({ ...given, initialRows: rows.initialRows, initialFocus });
   const state = { ...given, onClose, initialFocus, ...rows, ...runner, ...status, ...progress, ...cards };
-  const rowsView = usePlanRowsView(state);
-  const viewed = { ...state, ...rowsView, ...usePlanTransplantView({ ...state, ...rowsView }) };
+  const viewed = { ...state, ...usePlanView(state) };
   const plan: Plan = { ...viewed, ...usePlannerFocus(viewed) };
 
   const rowEdits = useRowEdits(plan);

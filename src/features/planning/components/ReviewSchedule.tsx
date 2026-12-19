@@ -1,7 +1,5 @@
 import { useRef } from 'react';
 
-import { isPreparationActivity } from '@/domain/activities/activityTitle';
-import { calendarItems } from '@/domain/activities/planCards';
 import { emptySeedbed, setManualSowing } from '@/domain/seedbed/seedbed';
 import { PlannerContext } from '@/features/planning/hooks/plannerContext';
 import { usePlanDraftController } from '@/features/planning/hooks/usePlanDraftController';
@@ -24,15 +22,9 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
   const { t } = useI18n();
   const screen = usePlanDraftController(props);
   const seedbedSection = useRef<HTMLDetailsElement>(null);
-  const { garden, review, today, cardForItem, error, recording, savePlan } = screen;
-  const calendarEntries = calendarItems(screen.planItems, cardForItem, screen.positionPlans).map((item) =>
-    planCalendarEntry(
-      item,
-      { garden, base: review.base, t },
-      item.kind === 'draft' && !cardForItem.has(item.id) && !isPreparationActivity(item.row.activityType)
-        ? screen.timingFor(item.row)?.suggestedDay
-        : undefined,
-    ),
+  const { garden, review, today, error, recording, savePlan } = screen;
+  const calendarEntries = screen.calendar.map(({ item, suggestedDay }) =>
+    planCalendarEntry(item, { garden, base: review.base, t }, suggestedDay),
   );
   return (
     <PlannerContext value={screen.planner}>

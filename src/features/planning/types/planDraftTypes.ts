@@ -8,10 +8,10 @@ import type { Dispatch, ReactNode, SetStateAction } from 'react';
 
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { SowingCardGroup, TransplantCardGroup } from '@/domain/activities/planCards';
-import type { PlanItem, PlannerRow } from '@/domain/activities/plannerRows';
+import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
+import type { PlanView } from '@/domain/activities/planView';
 import type { TaskWork } from '@/domain/activities/taskWork';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
@@ -170,60 +170,24 @@ export type PlanCards = Pick<
   removalReviewId: string;
 };
 
-export type PlanRowsView = Pick<
-  Planner,
-  | 'reference'
-  | 'hasRemovals'
-  | 'needsDraftSave'
-  | 'disabled'
-  | 'unplanDisabled'
-  | 'related'
-  | 'relatedById'
-  | 'completed'
-  | 'seedbedLinks'
-  | 'positionPlans'
-  | 'amendmentScopes'
-  | 'amendmentCatalogue'
-  | 'amendmentHistory'
-  | 'visibleIds'
-  | 'cancelledCuts'
-> & {
-  staleFocus: boolean;
-  editableRows: PlannerRow[];
-  hiddenRows: PlannerRow[];
-  baseRows: PlannerRow[];
-  visibleRows: PlannerRow[];
-  allRows: PlannerRow[];
-  planItems: readonly PlanItem[];
-  sowingCardForItem: ReadonlyMap<string, SowingCardGroup>;
-  cardForItem: ReadonlyMap<string, TransplantCardGroup>;
-  scheduleRows: PlannerRow[];
-};
-
-export type PlanTransplantView = Pick<
-  Planner,
-  | 'transplantOptionsByLink'
-  | 'scopedTransplantOptions'
-  | 'manualTransplants'
-  | 'transplantTimingActivity'
-  | 'amendmentTransplants'
-  | 'sowings'
-  | 'editableSowings'
-  | 'transplantPlans'
-  | 'windowsBySowing'
-  | 'sowingDateForCut'
-  | 'timingFor'
->;
+/** What the plan shows, worked out on every render by usePlanView: the view of planView and where the planner stands. */
+export type PlanViewState = PlanView &
+  Pick<
+    Planner,
+    | 'reference'
+    | 'amendmentCatalogue'
+    | 'amendmentHistory'
+    | 'hasRemovals'
+    | 'needsDraftSave'
+    | 'disabled'
+    | 'unplanDisabled'
+  > & {
+    /** The plan was opened for an activity the review no longer proposes. */
+    staleFocus: boolean;
+  };
 
 /** The props, the state and what is derived from it, before the focus is known. */
-export type PlanViewed = PlanInputs &
-  PlanRows &
-  PlanRunner &
-  PlanStatus &
-  PlanProgress &
-  PlanCards &
-  PlanRowsView &
-  PlanTransplantView;
+export type PlanViewed = PlanInputs & PlanRows & PlanRunner & PlanStatus & PlanProgress & PlanCards & PlanViewState;
 
 export type PlannerFocus = {
   openPlannerActivity: (id: string) => void;
