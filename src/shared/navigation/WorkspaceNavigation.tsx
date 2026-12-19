@@ -49,7 +49,6 @@ export function WorkspaceNavigation({
   const leaving = useSave<{ save: boolean }, void>({ name: 'leave prompt', save: ({ save }) => answer(save) });
   const saving = leaving.pending;
   const error = leaving.failure ? errorText(leaving.failure, t) : '';
-  const clearFailure = leaving.clear;
   const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
     signOutChecks.current.push(callback);
     return () => {
@@ -70,16 +69,15 @@ export function WorkspaceNavigation({
     }
     return null;
   }
-  const request = useCallback(
-    (action: () => void, within?: Element | null) => {
-      if (askedGuards(guards.list(), within).length && !applyingIntent.current) {
-        clearFailure();
-        setAnswered(noneAnswered);
-        setIntent({ action, within });
-      } else action();
-    },
-    [guards, clearFailure],
-  );
+  // A move that would ask while the prompt saves is dropped: the prompt goes on with the move it was asked for.
+  function request(action: () => void, within?: Element | null) {
+    if (askedGuards(guards.list(), within).length && !applyingIntent.current) {
+      if (saving) return;
+      leaving.clear();
+      setAnswered(noneAnswered);
+      setIntent({ action, within });
+    } else action();
+  }
   // The browser's Back or Forward: a form with changes is asked about first, and the move waits
   // for the leave prompt; then the screens' checks, the last added first, and one may hold it.
   useLeaveCheck((go, to) => {
@@ -135,7 +133,7 @@ export function WorkspaceNavigation({
     applyingIntent.current = false;
   }
   function stay() {
-    clearFailure();
+    leaving.clear();
     setIntent(undefined);
   }
   const navigation: Navigation = {
