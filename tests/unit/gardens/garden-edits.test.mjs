@@ -83,10 +83,16 @@ test('a bed saved with a new size and name keeps its place, and one that would o
   );
 });
 
-test('a bed dragged onto another stops beside it, and a resize over it gives the same document back', () => {
+test('a bed dragged to a free place goes there, and one dragged onto another stays where it was', () => {
   const two = garden({ beds: [bed(), bed({ id: 'bed-b', name: 'Bed B', xCm: 300 })] });
-  const moved = edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 280, yCm: 100 } }).document;
-  assert.equal(moved.beds[0].xCm + moved.beds[0].widthCm <= 300, true, 'it stops before the neighbour');
+  const free = edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 0, yCm: 50 } }).document;
+  assert.deepEqual([free.beds[0].xCm, free.beds[0].yCm], [0, 50]);
+  const blocked = edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 280, yCm: 100 } }).document;
+  assert.deepEqual([blocked.beds[0].xCm, blocked.beds[0].yCm], [100, 100]);
+});
+
+test('a resize over a neighbour gives the same document back', () => {
+  const two = garden({ beds: [bed(), bed({ id: 'bed-b', name: 'Bed B', xCm: 300 })] });
   const resized = edit(two, {
     kind: 'bed-resized',
     bedId: 'bed-a',
@@ -117,10 +123,30 @@ test('a bed removed takes its seedbed links with it', () => {
   assert.deepEqual(document.seedbed.links, []);
 });
 
-test('a pasted bed takes the next id and a free place', () => {
+test('a pasted bed takes the next id and a free place, and a full garden refuses it', () => {
   const pasted = edit(garden(), { kind: 'bed-pasted', copied: { name: 'Bed A', widthCm: 100, lengthCm: 200 } });
   assert.equal(pasted.id, 'new-1');
-  assert.equal(pasted.document.beds.length, 2);
+  const [first, copy] = pasted.document.beds;
+  assert.equal(copy.id, 'new-1');
+  const apart =
+    copy.xCm + copy.widthCm <= first.xCm ||
+    first.xCm + first.widthCm <= copy.xCm ||
+    copy.yCm + copy.lengthCm <= first.yCm ||
+    first.yCm + first.lengthCm <= copy.yCm;
+  assert.ok(apart, 'the copy does not overlap the bed');
+  const full = garden({ dimensions: { widthCm: 100, lengthCm: 200 }, beds: [bed({ xCm: 0, yCm: 0 })] });
+  assert.deepEqual(edit(full, { kind: 'bed-pasted', copied: { name: 'Bed A', widthCm: 100, lengthCm: 200 } }), {
+    error: t('editor.noBedSpace'),
+  });
+});
+
+test('a bed may not grow onto a composter', () => {
+  const bin = { id: 'bin-a', name: 'Bin', shape: 'cube', sideCm: 60, xCm: 220, yCm: 100 };
+  const withBin = garden({ composters: [bin] });
+  assert.deepEqual(
+    edit(withBin, { kind: 'bed-saved', bedId: 'bed-a', details: { name: 'Bed A', widthCm: 150, lengthCm: 200 } }),
+    { error: t('composter.overlap') },
+  );
 });
 
 test('a garden name is trimmed, and an empty or overlong one is refused', () => {

@@ -281,6 +281,23 @@ test('garden and bed actions stay separate and Help and Account live in the app 
   assert.match(document.querySelector('[role="status"]').textContent, /Added/);
 });
 
+test('a paste with no free space left adds no bed and says so', async () => {
+  await openBed();
+  await click('Back to garden');
+  await click('More bed actions');
+  await click('Copy bed');
+  const full = () => document.body.textContent.includes('No free space fits this copy.');
+  for (let pastes = 0; pastes < 30 && !full(); pastes += 1) {
+    await deselectBed();
+    await click('Paste bed');
+  }
+  assert.ok(full(), 'the message shows once no copy fits');
+  const beds = canvasProps('garden').beds.length;
+  await deselectBed();
+  await click('Paste bed');
+  assert.equal(canvasProps('garden').beds.length, beds);
+});
+
 test('global Account checks protect an invalid bed draft and wait for the garden save queue', async () => {
   await openBed();
   await act(async () => root.unmount());

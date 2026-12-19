@@ -125,12 +125,15 @@ test('a failed save is the status, with its error; Retry sends the latest docume
   assert.deepEqual(steps, ['saving', 'error', 'saving', 'saved']);
 });
 
-test('a conflict locks the document: conflicted, and Retry is not what clears it', async () => {
-  const { made } = session({ fail: () => new DataError('conflict', { message: 'Changed elsewhere' }) });
+test('a conflict is read from the error, and Retry sends again without clearing it', async () => {
+  const { made, sent } = session({ fail: () => new DataError('conflict', { message: 'Changed elsewhere' }) });
   made.edit(rename('Allotment'), context);
   await tick();
   assert.equal(conflicted(made.getSnapshot().status), true);
   assert.deepEqual(Object.keys(made.getSnapshot().status).sort(), ['error', 'state']);
+  await made.retry();
+  assert.equal(sent.length, 2);
+  assert.equal(conflicted(made.getSnapshot().status), true, 'only Reload clears it');
 });
 
 test('discard drops what a failed save left, and adopt takes a garden saved elsewhere', async () => {
