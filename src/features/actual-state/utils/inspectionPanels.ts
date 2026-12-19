@@ -90,7 +90,14 @@ export function inspectionPanelsReducer(state: InspectionPanels, event: Inspecti
     case 'panelClosed':
       return { ...state, panel: undefined };
     case 'composterStarted':
-      return { ...state, newComposterId: event.id, selected: null, panning: false, panel: 'add-composter' };
+      return {
+        ...state,
+        newComposterId: event.id,
+        selected: null,
+        panning: false,
+        removeError: null,
+        panel: 'add-composter',
+      };
     case 'composterEditStarted':
       return { ...state, removeError: null, panel: 'edit-composter' };
     case 'editorClosed':
@@ -102,14 +109,7 @@ export function inspectionPanelsReducer(state: InspectionPanels, event: Inspecti
     case 'panToggled':
       return { ...state, panning: !state.panning };
     case 'cameraMoved':
-      return {
-        ...state,
-        command: {
-          action: event.action,
-          targetId: state.selected ?? undefined,
-          revision: (state.command?.revision ?? 0) + 1,
-        },
-      };
+      return { ...state, command: cameraCommand(state, event.action) };
     case 'bedToolShown':
       return { ...state, bedTool: { key: event.key, tool: event.tool, open: event.open } };
     case 'bedToolCleared':
@@ -117,6 +117,11 @@ export function inspectionPanelsReducer(state: InspectionPanels, event: Inspecti
     case 'noteAreaChosen':
       return { ...state, noteArea: event.target ? { key: event.key, target: event.target } : undefined };
   }
+}
+
+// A camera move aims at the selection, with the next revision so the same move runs again.
+function cameraCommand(state: InspectionPanels, action: CameraCommand['action']): CameraCommand {
+  return { action, targetId: state.selected ?? undefined, revision: (state.command?.revision ?? 0) + 1 };
 }
 
 // What another inspection starts afresh: all but the bed's tool and the new composter's id.

@@ -140,18 +140,14 @@ test('editing a composter clears its last refusal; a removal answer keeps the re
   );
 });
 
-test(
-  'adding a composter after a refused removal shows no refusal',
-  { todo: 'red: a new composter starts without the last refusal (Stage 6)' },
-  () => {
-    const refused = apply(
-      { ...start(), panel: 'edit-composter', selected: 'bin-a' },
-      { type: 'removeAnswered', error: 'Refused' },
-      { type: 'editorClosed', editing: true },
-    );
-    assert.equal(apply(refused, { type: 'composterStarted', id: 'bin-b' }).removeError, null);
-  },
-);
+test('adding a composter after a refused removal shows no refusal', () => {
+  const refused = apply(
+    { ...start(), panel: 'edit-composter', selected: 'bin-a' },
+    { type: 'removeAnswered', error: 'Refused' },
+    { type: 'editorClosed', editing: true },
+  );
+  assert.equal(apply(refused, { type: 'composterStarted', id: 'bin-b' }).removeError, null);
+});
 
 test('a camera move aims at the selection with the next revision; panning toggles', () => {
   const first = apply(
