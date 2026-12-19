@@ -101,6 +101,10 @@ test('a green manure sowing shows its cut beside it, in the list and on the cale
     ['sowing', 'sowing-cut'],
   );
   assert.deepEqual(
+    plan.shownGroups.map((group) => group.id),
+    ['sowing', 'sowing-cut'],
+  );
+  assert.deepEqual(
     plan.calendar.map(({ item }) => item.id),
     ['sowing', 'sowing-cut'],
   );
