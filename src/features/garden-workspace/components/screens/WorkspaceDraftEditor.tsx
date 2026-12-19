@@ -11,6 +11,7 @@ type Props = DraftEditorScreen & { header: HeaderPage; draft: GardenDraft };
 /** The open draft in the layout editor, with its history and the advice on its plan. */
 export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: Props) {
   const session: GardenSession = {
+    kind: 'draft',
     renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
     settings: commands.settings,
     bridge: commands.bridge,

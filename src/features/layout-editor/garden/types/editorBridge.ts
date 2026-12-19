@@ -4,8 +4,6 @@
  * cannot, or null) and reads or replaces the garden the editor holds.
  */
 
-import type { Ref } from 'react';
-
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 
 export type HistoryDraftBridge = {
@@ -13,11 +11,4 @@ export type HistoryDraftBridge = {
   getCurrent: () => SavedGarden;
   getEditingBedId?: () => string | null;
   adopt?: (garden: SavedGarden) => void;
-};
-
-export type HistoryEditorOptions = {
-  bedId?: string;
-  bridge: Ref<HistoryDraftBridge>;
-  /** Hears whether an open bed's draft can be saved; only a correction needs it. */
-  onValidityChange?: (valid: boolean) => void;
 };

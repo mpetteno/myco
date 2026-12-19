@@ -20,7 +20,7 @@ export type GardenSignOutScope = {
 export function useGardenSignOutCheck({ session, persistence, editingBed, bedDraftValid }: GardenSignOutScope): void {
   const { t } = useI18n();
   useWorkspaceBeforeSignOut(async () => {
-    if (session.hasLocalChanges?.()) return t('timeline.discardHelp');
+    if (session.kind === 'correction' && session.hasLocalChanges()) return t('timeline.discardHelp');
     if (editingBed && !bedDraftValid) return t('editor.finishAreaSignout');
     return persistence.beforeLeaving();
   });

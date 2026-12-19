@@ -8,9 +8,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
-import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { EditorHeaderContext, EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
+import type { GardenEditorInput } from '@/features/layout-editor/garden/types/gardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { draftSaveTexts } from '@/features/records/api/timelineErrors';
 import { dataErrorOfKind } from '@/shared/errors/dataError';
@@ -54,10 +54,11 @@ function PlainHeader({ context }: { context: EditorHeaderContext }) {
 
 const plainHeader: EditorHeaderRenderer = (context) => <PlainHeader context={context} />;
 
-export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
+export function TestGardenPage(props: Omit<GardenEditorInput, 'session'>) {
   const navigation = useWorkspaceNavigation();
   const bridge = useRef<HistoryDraftBridge>(null);
   const [session] = useState<GardenSession>(() => ({
+    kind: 'draft',
     bridge,
     renderHeader: plainHeader,
     save: async (current, document) => {

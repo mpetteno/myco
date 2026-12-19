@@ -257,8 +257,9 @@ export type WorkspaceFull = {
 
 export type WorkspaceHistory = {
   historyRevision: string;
-  draftError: string | null;
-  onSaveError: (value: string | null) => void;
+  /** The failure of the draft's save, which the workspace words while the editor is not shown. */
+  draftError: DataError | null;
+  onSaveError: (failure: DataError | null) => void;
 };
 
 /** The props, the state and the requests of the workspace. */

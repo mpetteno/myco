@@ -139,10 +139,6 @@ const rawSetterFiles = {
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
   'src/features/layout-editor/bed/hooks/useBedLeave.ts': 2,
   'src/features/layout-editor/bed/hooks/usePlanAutoSave.ts': 1,
-  'src/features/layout-editor/garden/hooks/useGardenCanvasState.ts': 2,
-  'src/features/layout-editor/garden/hooks/useGardenView.ts': 6,
-  'src/features/layout-editor/garden/types/gardenEditor.ts': 1,
-  'src/features/layout-editor/garden/utils/gardenViewActions.ts': 2,
   'src/shared/photos/usePhotoDraft.ts': 1,
 };
 
@@ -163,9 +159,6 @@ const hooksWithSetters = [
   'src/features/layout-editor/bed/hooks/useBedEditor.ts useBedEditor: setError',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts useBedLeave: setConfirmLeave',
   'src/features/layout-editor/bed/hooks/useBedPageTools.ts useBedPageTools: setAdviceView',
-  'src/features/layout-editor/garden/hooks/useGardenCanvasState.ts useGardenCanvasState: setPanning, setResizeError',
-  'src/features/layout-editor/garden/hooks/useGardenEditor.ts useGardenEditor: setAdviceSelection',
-  'src/features/layout-editor/garden/hooks/useGardenView.ts useGardenView: setSelectedBedId, setResizingBedId, setEditingBedId, setBedAdvice, setPanel, setHistoryOpen',
   'src/features/notes/hooks/useGardenNotes.ts useGardenNotes: setPending',
   'src/features/planning/hooks/useAmendmentAmount.ts useAmendmentAmount: setAdded',
   'src/shared/photos/usePhotoDraft.ts usePhotoDraft: setBlocked',

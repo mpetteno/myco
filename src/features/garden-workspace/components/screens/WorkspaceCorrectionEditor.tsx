@@ -14,9 +14,9 @@ export function WorkspaceCorrectionEditor({ model, shown, data, commands, header
   const { t } = useI18n();
   const { busy } = data;
   const session: GardenSession = {
+    kind: 'correction',
     renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
     busy,
-    correctingRecordedLayout: true,
     primaryAction: (
       <Button disabled={busy || !!model.action} onClick={commands.review}>
         {t('timeline.saveCorrection')}

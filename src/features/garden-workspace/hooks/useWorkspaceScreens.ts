@@ -20,6 +20,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { addressOf, shown } from '@/features/garden-workspace/utils/workspaceModel';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 
@@ -158,7 +159,8 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     plannerHeading,
     shown: screen,
     ...screen,
-    feedbackMessage: ws.error || ws.workFailure || (!screen.editorActive && ws.draftError),
+    feedbackMessage:
+      ws.error || ws.workFailure || (!screen.editorActive && ws.draftError && errorText(ws.draftError, t)),
     viewingCurrentLayout:
       page === 'inspect' &&
       inspection.kind === 'recorded' &&

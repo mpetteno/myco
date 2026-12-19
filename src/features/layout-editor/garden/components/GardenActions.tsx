@@ -1,7 +1,6 @@
 import type { Bed } from '@/domain/layout/bed';
 import { BedTouchActions } from '@/features/layout-editor/bed/components/BedTouchActions';
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
-import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -19,21 +18,20 @@ type GardenActionsProps = {
   /** Whether the garden changed elsewhere: the bed's actions wait for Reload, which stays offered. */
   locked: boolean;
   actions: GardenPanelActions;
-  onPanelChange: (panel: GardenPanel | null) => void;
+  onClose: () => void;
 };
 
 /** The More sheet: reload the version, then the selected bed's actions. */
-export function GardenActions({ selected, clipboard, bedScope, locked, actions, onPanelChange }: GardenActionsProps) {
+export function GardenActions({ selected, clipboard, bedScope, locked, actions, onClose }: GardenActionsProps) {
   const { t } = useI18n();
   const { onReloadVersion } = actions;
-  const close = () => onPanelChange(null);
   return (
     <div className="space-y-5">
       {onReloadVersion && (
         <Button
           variant="secondary"
           onClick={() => {
-            close();
+            onClose();
             onReloadVersion();
           }}
         >
@@ -50,7 +48,7 @@ export function GardenActions({ selected, clipboard, bedScope, locked, actions, 
               hidePaste
               onEdit={() => actions.onEditBed(selected.id)}
               onDelete={actions.onDelete}
-              onClose={close}
+              onClose={onClose}
             />
           </fieldset>
         </section>

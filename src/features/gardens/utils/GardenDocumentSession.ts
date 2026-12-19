@@ -28,6 +28,8 @@ export type GardenDocumentCallbacks = {
   readonly onSaved: (garden: SavedGarden) => void;
   /** Told of each change the session takes, Undo and Redo too. */
   readonly onEdit?: () => void;
+  /** Told each time the save's status changes. */
+  readonly onStatus?: (status: GardenSaveStatus) => void;
 };
 
 /** A change taken, with the id of the bed or composter it added; or why it is refused. */
@@ -38,6 +40,7 @@ export class GardenDocumentSession {
   private readonly queue: GardenSaveQueue;
   private snapshot: GardenDocumentSnapshot;
   private readonly listeners = new Set<() => void>();
+  private reported: GardenSaveStatus = { state: 'saved' };
 
   constructor(
     saved: SavedGarden,
@@ -46,7 +49,10 @@ export class GardenDocumentSession {
     this.history = startHistory(documentOf(saved));
     this.queue = new GardenSaveQueue(saved, callbacks.save, callbacks.onSaved);
     this.snapshot = this.read();
-    this.queue.subscribe(() => this.publish());
+    this.queue.subscribe(() => {
+      this.publish();
+      this.report();
+    });
   }
 
   getSnapshot = (): GardenDocumentSnapshot => this.snapshot;
@@ -84,6 +90,15 @@ export class GardenDocumentSession {
     this.callbacks.onEdit?.();
     this.queue.enqueue(next.present);
     this.publish();
+  }
+
+  // Tells the owner a status that differs from the last one told.
+  private report() {
+    const status = this.queue.getSnapshot();
+    const failure = (value: GardenSaveStatus) => (value.state === 'error' ? value.error : undefined);
+    if (status.state === this.reported.state && failure(status) === failure(this.reported)) return;
+    this.reported = status;
+    this.callbacks.onStatus?.(status);
   }
 
   private read(): GardenDocumentSnapshot {

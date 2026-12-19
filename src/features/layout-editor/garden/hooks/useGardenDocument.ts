@@ -2,8 +2,9 @@
  * The garden document of one mounted editor, as React state: its session (the document, its
  * Undo history and its save queue) is made once, with the first render's garden, so another
  * garden needs a remount or adopt; the callbacks are read from the latest render. Each named
- * edit goes through the session, so every change it takes is saved. While a save is waiting or
- * failed the browser warns before unload. See docs/saved-gardens.md, "Autosave and access".
+ * edit goes through the session, so every change it takes is saved. The owner hears each status of
+ * the save as it changes, and a saved one once the editor goes. While a save is waiting or failed
+ * the browser warns before unload. See docs/saved-gardens.md, "Autosave and access".
  */
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -13,6 +14,7 @@ import type { GardenChange } from '@/domain/gardens/gardenEdits';
 import { GardenDocumentSession } from '@/features/gardens/utils/GardenDocumentSession';
 import type { GardenDocumentSnapshot } from '@/features/gardens/utils/GardenDocumentSession';
 import { conflicted } from '@/features/gardens/utils/GardenSaveQueue';
+import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import { errorText } from '@/shared/errors/dataError';
 import { useLatest } from '@/shared/hooks/useLatest';
@@ -25,6 +27,8 @@ export type GardenDocumentOptions = {
   readonly onSaved: (garden: SavedGarden) => void;
   /** Told of each change taken, Undo and Redo too. */
   readonly onEdit: () => void;
+  /** Told each time the save's status changes, and that the garden is saved once the editor goes. */
+  readonly onStatus?: (status: GardenSaveStatus) => void;
   readonly busy: boolean;
 };
 
@@ -40,6 +44,7 @@ export function useGardenDocument(garden: SavedGarden, options: GardenDocumentOp
         save: (current, document) => latest.current.save(current, document),
         onSaved: (saved) => latest.current.onSaved(saved),
         onEdit: () => latest.current.onEdit(),
+        onStatus: (status) => latest.current.onStatus?.(status),
       }),
   );
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
@@ -53,6 +58,8 @@ export function useGardenDocument(garden: SavedGarden, options: GardenDocumentOp
     window.addEventListener('beforeunload', beforeUnload);
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [session]);
+  // An editor that goes leaves no failure behind it.
+  useEffect(() => () => latest.current.onStatus?.({ state: 'saved' }), [latest]);
 
   async function beforeLeaving(): Promise<string | null> {
     try {

@@ -8,15 +8,16 @@ type Props = { editor: GardenEditorModel; bed: Bed; feedback: ReactNode };
 
 /** The garden editor with one bed open in the bed editor. */
 export function GardenBedEditor({ editor, bed, feedback }: Props) {
-  const { session, persistence, layout, view, handlers, garden, active } = editor;
-  const { advice, draftHistory } = session;
+  const { session, draft, correction, persistence, layout, view, send, handlers, garden, active } = editor;
+  const draftHistory = draft?.draftHistory;
+  const fromRecap = draft?.phoneBedOrigin === bed.id;
   return (
     <BedPage
       key={bed.id}
       bed={bed}
       garden={{
         gardenId: garden.id,
-        getCurrent: () => ({ ...persistence.getCurrent(), location: garden.location }),
+        getCurrent: editor.savedGarden,
         status: persistence.status,
         locked: persistence.locked,
         canEdit: persistence.canEdit,
@@ -25,33 +26,28 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       session={{
         active,
         initialAdvice: view.bedAdvice,
-        planning: advice && {
-          session: advice,
-          source: editor.adviceSource,
-          saving: !active || persistence.status.state === 'saving',
-          saveFailed: persistence.status.state === 'error',
-          saveConflict: persistence.locked,
-        },
+        planning: editor.advicePlanning,
         draftHistory: draftHistory && {
           open: view.historyOpen,
-          render: (scope, onSelectArea) => draftHistory.render(scope, () => view.setHistoryOpen(false), onSelectArea),
-          onToggle: handlers.toggleHistory,
-          onClose: () => view.setHistoryOpen(false),
+          render: (scope, onSelectArea) =>
+            draftHistory.render(scope, () => send({ type: 'historyClosed' }), onSelectArea),
+          onToggle: () => send({ type: 'historyToggled' }),
+          onClose: () => send({ type: 'historyClosed' }),
         },
         workflowBusy: session.busy,
-        workflowActions: session.secondaryAction ? (
+        workflowActions: correction ? (
           <>
-            {session.primaryAction}
-            {session.secondaryAction}
+            {correction.primaryAction}
+            {correction.secondaryAction}
           </>
         ) : undefined,
-        historyRevision: session.historyRevision,
-        historyDraft: !!session.hasLocalChanges,
-        returnToBedRecap: session.phoneBedOrigin === bed.id,
+        historyRevision: draft?.historyRevision,
+        historyDraft: !!correction,
+        returnToBedRecap: fromRecap,
       }}
       frame={{
         feedback,
-        renderHeader: editor.renderHeader,
+        renderHeader: session.renderHeader,
         onEditorContextChange: editor.actions.onEditorContextChange,
         onValidityChange: editor.onBedValidityChange,
       }}
@@ -61,10 +57,8 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
         onPosition: (position) => layout.positionBed(bed.id, position),
         beforeLeaving: persistence.beforeLeaving,
         onBack: () => {
-          view.setEditingBedId(null);
-          if (view.bedAdvice) view.setPanel('advice');
-          view.setBedAdvice(undefined);
-          if (session.phoneBedOrigin === bed.id) session.onReturnToBedRecap?.();
+          send({ type: 'bedClosed' });
+          if (fromRecap) draft?.onReturnToBedRecap?.();
         },
         onDelete: () => handlers.removeBed(bed.id),
         onCopy: editor.clipboard.copy,

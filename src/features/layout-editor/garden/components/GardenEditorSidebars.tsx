@@ -16,37 +16,27 @@ type Props = { editor: GardenEditorModel };
 /** The side panels beside the garden canvas: summary, advice, settings, new bed, composters and history. */
 export function GardenEditorSidebars({ editor }: Props) {
   const { t } = useI18n();
-  const { layout, view, flags, session, garden, scopeBed, selectedComposter } = editor;
-  const close = () => view.setPanel(null);
+  const { layout, view, send, flags, draft, garden, scopeBed, selectedComposter, advicePlanning } = editor;
+  const close = () => send({ type: 'panelClosed' });
   // Someone who may not edit composters reads one in a panel, on a phone too.
   const ComposterPanel = flags.canEditComposters ? EditorSidebar : SidebarPanel;
-  const advice = session.advice;
   return (
     <>
       {flags.summaryOpen && <GardenSummaryPanel garden={layout} bed={editor.bedRecap} onClose={close} />}
-      {flags.adviceOpen && advice && (
+      {flags.adviceOpen && advicePlanning && (
         <GardenAdvice
           garden={{ ...layout, location: garden.location }}
-          scope={{ gardenId: garden.id, revision: session.historyRevision ?? '' }}
-          selectedBedId={view.selectedBedId}
-          selection={editor.adviceSelection}
-          draft={{
-            session: advice,
-            source: editor.adviceSource,
-            saving: !editor.active || editor.persistence.status.state === 'saving',
-            saveFailed: editor.persistence.status.state === 'error',
-            saveConflict: editor.persistence.locked,
-          }}
+          scope={{ gardenId: garden.id, revision: draft?.historyRevision ?? '' }}
+          selectedBedId={view.selectedId}
+          selection={view.adviceSelection}
+          draft={advicePlanning}
           onClose={close}
-          onOpenBed={(id, areaId, date) => {
-            editor.setAdviceSelection({ bedId: id, areaId, date });
-            editor.handlers.showBed(id, { areaId, date });
-          }}
+          onOpenBed={(id, areaId, date) => send({ type: 'bedShown', id, advice: { areaId, date } })}
         />
       )}
       {flags.settingsOpen && (
         <GardenSettingsPanel
-          settings={session.settings}
+          settings={draft?.settings}
           size={
             !scopeBed && !editor.locked ? { dimensions: layout.dimensions, onApply: layout.applyDimensions } : undefined
           }
@@ -65,12 +55,7 @@ export function GardenEditorSidebars({ editor }: Props) {
             <BedForm
               showHeading={false}
               onSave={(details) => {
-                const error = layout.saveBed(details, undefined, (id) => {
-                  view.setSelectedBedId(id);
-                  view.setResizingBedId(id);
-                });
-                if (!error) view.setPanel(null);
-                return error;
+                return layout.saveBed(details, undefined, (id) => send({ type: 'bedAdded', id }));
               }}
             />
           </fieldset>
@@ -85,12 +70,7 @@ export function GardenEditorSidebars({ editor }: Props) {
         >
           <ComposterForm
             beds={layout.beds}
-            onSave={(details) =>
-              layout.saveComposter(details, undefined, (id) => {
-                view.setSelectedBedId(id);
-                view.setPanel('composter');
-              })
-            }
+            onSave={(details) => layout.saveComposter(details, undefined, (id) => send({ type: 'composterAdded', id }))}
           />
         </EditorSidebar>
       )}
@@ -109,7 +89,7 @@ export function GardenEditorSidebars({ editor }: Props) {
               onSave={(details) => layout.saveComposter(details, selectedComposter.id)}
               onRemove={() => {
                 layout.deleteComposter(selectedComposter.id);
-                editor.handlers.selectBed(null);
+                editor.handlers.select(null);
               }}
             />
           ) : (
@@ -117,7 +97,7 @@ export function GardenEditorSidebars({ editor }: Props) {
           )}
         </ComposterPanel>
       )}
-      {view.historyOpen && session.draftHistory?.render(editor.historyScope, () => view.setHistoryOpen(false))}
+      {view.historyOpen && draft?.draftHistory?.render(editor.historyScope, () => send({ type: 'historyClosed' }))}
     </>
   );
 }

@@ -1,20 +1,25 @@
 /*
- * The garden editor's controller: the layout and its save queue, the view state, the ways out,
- * the clipboards and shortcuts, and what the editor tells its screen (save errors, validity,
- * the editor context). The editor's parts only draw the model it returns.
+ * The garden editor's controller: the layout and its save queue, the view as one reducer, the
+ * ways out, the clipboards and shortcuts, and what the editor tells its screen (each status of a
+ * draft's save, validity, the editor context). The saved garden, the advice planning value and
+ * the selected bed are built here once. The editor's parts only draw the model it returns.
  */
 
-import { useCallback, useEffect, useImperativeHandle, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useReducer, useState } from 'react';
 
-import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
+import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import { useBedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
+import type { GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
+import type { DraftGardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { gardenEditorScene } from '@/features/layout-editor/garden/utils/gardenEditorScene';
+import { gardenViewReducer, startGardenView } from '@/features/layout-editor/garden/utils/gardenView';
 import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -25,22 +30,22 @@ import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationC
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { useUndoMessage } from '@/shared/ui/undoMessages';
 
-import { useGardenCanvasState } from './useGardenCanvasState';
 import { useGardenDocument } from './useGardenDocument';
 import { useGardenSignOutCheck } from './useGardenSignOutCheck';
-import { useGardenView } from './useGardenView';
 import { useSettingsSave } from './useSettingsSave';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
-  const { session, active, garden, actions } = input;
+  const { session, active = true, garden, actions } = input;
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
-  const { bedId: scopeBed, bedToOpen, onValidityChange, onSaveError } = session;
-  const view = useGardenView(scopeBed ?? bedToOpen?.id ?? null);
-  const canvas = useGardenCanvasState(view.selectedBedId, view.resizingBedId);
-  const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
+  const draft = session.kind === 'draft' ? session : undefined;
+  const correction = session.kind === 'correction' ? session : undefined;
+  const scopeBed = correction?.bedId;
+  const bedToOpen = draft?.bedToOpen;
+  const [view, send] = useReducer(gardenViewReducer, scopeBed ?? bedToOpen?.id ?? null, startGardenView);
+  const camera = useCameraHandle();
   const [bedDraftValid, setBedDraftValid] = useState(true);
   // On another page or screen the editor is kept, hidden: its Undo message is not.
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
@@ -51,15 +56,15 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     onSaved: actions.onSaved,
     // Any change after a removal makes "Undo" mean something else, so its message goes.
     onEdit: undoMessage.dismiss,
+    // The workspace words a draft's failed save among its own messages.
+    onStatus: (status) => draft?.onSaveError?.(status.state === 'error' ? status.error : null),
     busy: !!session.busy,
   });
   const cropColors = useGardenCropColors(layout.beds);
   const handlers = gardenViewActions({
-    view,
+    send,
     layout,
     scopeBed,
-    setPanning: canvas.setPanning,
-    setAdviceSelection,
     onBedRemoved: (id) =>
       undoMessage.show({
         text: t('editor.bedRemoved'),
@@ -72,11 +77,12 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const scene = gardenEditorScene(view, layout, session, persistence);
   const { editingBed, flags } = scene;
   const settingsSave = useSettingsSave({
-    settings: session.settings,
+    settings: draft?.settings,
     open: flags.settingsOpen,
-    onClose: () => view.setPanel(null),
+    onClose: () => send({ type: 'panelClosed' }),
   });
   const settingsPending = settingsSave.pending;
+  const onValidityChange = correction?.onValidityChange;
   // Only the validity callback is a dependency: the rest of the session does not change this handler.
   const onBedValidityChange = useCallback(
     (valid: boolean) => {
@@ -89,13 +95,13 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   // A pending settings save holds the layout too; the camera still moves.
   const canEdit = persistence.canEdit && !settingsPending;
 
-  if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
+  if (useChanged([active, navigation?.destination]) && elsewhere) send({ type: 'hidden' });
   const shortcutsEnabled =
     active && !help?.open && !editingBed && canEdit && (view.panel === null || flags.summaryOpen);
   const clipboard = useBedClipboard({
-    selectedBed: editingBed ?? layout.beds.find((bed) => bed.id === view.selectedBedId),
+    selectedBed: editingBed ?? scene.selectedBed,
     onPaste: layout.pasteBed,
-    onSelect: handlers.selectBed,
+    onSelect: handlers.select,
     enabled: shortcutsEnabled && !scopeBed,
   });
   const areaClipboard = useAreaClipboard();
@@ -110,12 +116,9 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
 
   if (useChanged([bedToOpen]) && bedToOpen && !scopeBed) {
     if (bedToOpen.id !== view.editingBedId && layout.beds.some((bed) => bed.id === bedToOpen.id))
-      handlers.showBed(bedToOpen.id);
+      send({ type: 'bedShown', id: bedToOpen.id });
   }
 
-  useEffect(() => {
-    onSaveError?.(persistence.status.state === 'error' ? errorText(persistence.status.error, t) : null);
-  }, [persistence.status, onSaveError, t]);
   useImperativeHandle(session.bridge, () => ({
     beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
     getCurrent: persistence.getCurrent,
@@ -127,38 +130,62 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     if (active && !editingBed) onEditorContextChange?.('garden');
   }, [active, editingBed, onEditorContextChange]);
 
-  const advice = session.advice;
-  const adviceSource =
-    advice && active && persistence.status.state === 'saved'
-      ? {
-          draftId: advice.draftId,
-          title: advice.title,
-          version: persistence.getCurrent().version,
-          garden: { ...persistence.getCurrent(), location: garden.location },
-        }
-      : undefined;
+  const savedGarden = (): SavedGarden => ({ ...persistence.getCurrent(), location: garden.location });
   return {
     ...input,
     ...scene,
+    active,
+    draft,
+    correction,
     phone,
     layout,
     persistence,
     cropColors,
     view,
-    canvas,
+    send,
+    camera,
     clipboard,
     areaClipboard,
     settingsSave,
     settingsPending,
-    adviceSelection,
-    setAdviceSelection,
     onBedValidityChange,
     scopeBed,
     locked: persistence.locked,
     canEdit,
-    adviceSource,
+    savedGarden,
+    advicePlanning: draft && advicePlanning(draft, active, persistence, savedGarden),
     onGardenSettings:
-      session.settings || (session.hasLocalChanges && !scopeBed) ? () => handlers.openPanel('settings') : undefined,
+      draft?.settings || (correction && !scopeBed)
+        ? () => send({ type: 'panelToggled', panel: 'settings' })
+        : undefined,
     handlers,
+  };
+}
+
+// The draft the advice plans into, with its saved garden once nothing waits to be saved, and
+// why upcoming work waits.
+function advicePlanning(
+  draft: DraftGardenSession,
+  active: boolean,
+  persistence: GardenPersistence,
+  savedGarden: () => SavedGarden,
+): AdviceDraft | undefined {
+  const { advice } = draft;
+  if (!advice) return undefined;
+  const { state } = persistence.status;
+  return {
+    session: advice,
+    source:
+      active && state === 'saved'
+        ? {
+            draftId: advice.draftId,
+            title: advice.title,
+            version: persistence.getCurrent().version,
+            garden: savedGarden(),
+          }
+        : undefined,
+    saving: !active || state === 'saving',
+    saveFailed: state === 'error',
+    saveConflict: persistence.locked,
   };
 }

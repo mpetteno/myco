@@ -147,12 +147,12 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   };
 }
 
-/** The events' revision the upcoming work reads its review at, and the editor's save error. */
+/** The events' revision the upcoming work reads its review at, and the failure of the draft's save. */
 export function useWorkspaceHistory(events: readonly WorkEvent[]): WorkspaceHistory {
-  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<DataError | null>(null);
   // The upcoming work reads its review itself, again when the events change (until it moves onto
   // a query); the History panel reads the records, which the workspace marks (useWorkspaceData.ts).
   const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
-  const onSaveError = useCallback((value: string | null) => setDraftError(value), []);
+  const onSaveError = useCallback((failure: DataError | null) => setDraftError(failure), []);
   return { historyRevision, draftError, onSaveError };
 }
