@@ -165,4 +165,11 @@ test('the owner hears each status of the save as it changes, and nothing while i
   failing = false;
   await made.retry();
   assert.deepEqual(heard, ['saving', 'error', 'saving', 'saved']);
+  made.adopt({ ...saved, version: 9 });
+  made.discard();
+  assert.deepEqual(
+    heard,
+    ['saving', 'error', 'saving', 'saved'],
+    'a garden adopted or discarded while saved stays saved',
+  );
 });

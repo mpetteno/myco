@@ -105,6 +105,8 @@ test('a bed opened without advice closes the panel and ends a resize; closing it
     ['bed-b', 'bed-b', null, null, undefined],
   );
   assert.equal(viewAfter([{ type: 'bedClosed' }], shown).panel, null);
+  const editing = viewAfter([{ type: 'bedShown', id: 'bed-b' }], viewAfter([pick('bed-a'), { type: 'resizeToggled' }]));
+  assert.equal(editing.resizingId, null, 'a resize running when the bed opens ends');
 });
 
 test('a bed removed drops the selection, the panel and the open bed; restoring selects it again', () => {
@@ -113,6 +115,12 @@ test('a bed removed drops the selection, the panel and the open bed; restoring s
     [removed.selectedId, removed.resizingId, removed.panel, removed.editingBedId],
     [null, null, null, null],
   );
+  const open = viewAfter([
+    { type: 'bedShown', id: 'bed-a' },
+    { type: 'panelToggled', panel: 'actions' },
+  ]);
+  const gone = viewAfter([{ type: 'bedRemoved' }], open);
+  assert.deepEqual([gone.panel, gone.editingBedId], [null, null], 'removed while open, with its sheet open');
   const recap = viewAfter([{ type: 'panelToggled', panel: 'recap' }], removed);
   const restored = viewAfter([{ type: 'bedRestored', id: 'bed-a' }], recap);
   assert.deepEqual([restored.selectedId, restored.panel], ['bed-a', 'recap'], 'the panel open since stays');
@@ -134,7 +142,9 @@ test('a new bed is selected for resizing and its panel closes; a new composter o
 test('a panel toggles, closes the history and ends a resize; Add drops the selection and stops panning', () => {
   const busy = viewAfter([pick('bed-a'), { type: 'resizeToggled' }, { type: 'historyToggled' }]);
   const summary = viewAfter([{ type: 'panelToggled', panel: 'bed-recap' }], busy);
-  assert.deepEqual([summary.panel, summary.historyOpen, summary.resizingId], ['bed-recap', false, null]);
+  assert.deepEqual([summary.panel, summary.historyOpen], ['bed-recap', false]);
+  const resizing = viewAfter([pick('bed-a'), { type: 'resizeToggled' }]);
+  assert.equal(viewAfter([{ type: 'panelToggled', panel: 'bed-recap' }], resizing).resizingId, null, 'a resize ends');
   assert.equal(
     viewAfter([{ type: 'panelToggled', panel: 'bed-recap' }], summary).panel,
     null,
@@ -157,12 +167,26 @@ test('Resize toggles on the selected bed, closing the panel and the history and 
     ['bed-a', null, false, false],
   );
   assert.equal(viewAfter([{ type: 'resizeToggled' }], resizing).resizingId, null);
+  const summary = viewAfter([{ type: 'resizeToggled' }], busy);
+  assert.deepEqual([summary.resizingId, summary.panel], ['bed-a', null], 'the open panel closes');
 });
 
 test('History opening closes the panel and ends a resize; closing it keeps them', () => {
   const busy = viewAfter([pick('bed-a'), { type: 'resizeToggled' }]);
+  assert.equal(viewAfter([{ type: 'historyToggled' }], busy).resizingId, null, 'a resize ends');
   const open = viewAfter([{ type: 'historyToggled' }], viewAfter([{ type: 'panelToggled', panel: 'settings' }], busy));
-  assert.deepEqual([open.historyOpen, open.panel, open.resizingId], [true, null, null]);
+  assert.deepEqual([open.historyOpen, open.panel], [true, null]);
+  // In the bed page the history stays open while the bed closes and Advice opens again.
+  const advice = viewAfter([
+    { type: 'bedShown', id: 'bed-a', advice: { date: '2026-04-01' } },
+    { type: 'historyToggled' },
+    { type: 'bedClosed' },
+  ]);
+  assert.deepEqual([advice.historyOpen, advice.panel], [true, 'advice']);
+  for (const event of [{ type: 'historyToggled' }, { type: 'historyClosed' }]) {
+    const closed = viewAfter([event], advice);
+    assert.deepEqual([closed.historyOpen, closed.panel], [false, 'advice'], `${event.type} keeps the panel`);
+  }
   const resized = viewAfter([{ type: 'resizeToggled' }], viewAfter([pick('bed-a')], open));
   assert.equal(resized.historyOpen, false, 'Resize closes it');
   const again = viewAfter([{ type: 'historyToggled' }], busy);
