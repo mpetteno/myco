@@ -713,7 +713,7 @@ On the branch `stage/6s-camera-handle` (19 December); each new behaviour started
 | A camera handle (`features/canvas/utils/cameraHandle.ts`): `fit()`, `focus(id)`, `zoomIn()`, `zoomOut()`, and `attach`, which the canvas drawn calls; a move goes to the canvas attached at that moment, so a canvas drawn again starts fitted and nothing replays | [Follow the code](architecture.md#follow-the-code) |
 | The five owners (Actual state's garden, the recorded bed of the page and of the preview, the preview's garden, the garden editor and the bed editor) each make one handle (`useCameraHandle`, or `useCanvasCamera` with a plain pan flag) and hand `CanvasNavigation` the camera and the id Focus centres on; the command with its revision, `useBedCamera` and the Actual state reducer's `command` and `cameraMoved` are gone | [Follow the code](architecture.md#follow-the-code) |
 | `usePlanCamera` returns `PlanCameraState`, whose `canInteract()` and `canCommit()` replace two refs and the rule for reading them; the click window is `CLICK_WINDOW_MS`, written once | [Follow the code](architecture.md#follow-the-code) |
-| The stand-in canvases attach a recorder to the handle they are given, and `cameraMoves()` lists the moves that reached them | [Verify changes](architecture.md#verify-changes) |
+| The stand-in canvases attach to the handle they are given, and `cameraMoves()` lists the moves the drawing on screen took since it was drawn | [Verify changes](architecture.md#verify-changes) |
 
 Choices made on the way, which stay:
 
@@ -723,6 +723,10 @@ Choices made on the way, which stay:
 - **The stand-ins attach a recorder** (question 6s-4), and the tests read the moves; the tests of the real canvases drive a handle.
 - **The garden editor keeps `setPanning`** (question 6s-5) until its view reducer (part 6u).
 - Besides the questions: a move pressed before the canvas has a size, or with no canvas attached, is dropped, since every move is a press; Actual state's handle is carried in its commands; the garden editor's Focus centres on the bed shown or the composter, as before.
+
+The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) found nothing the app does differently. It confirmed that the stand-in canvases of the tests kept every move in one list, never cleared and shared with hidden drawings, so a check could pass on another test's move (the suite runs in random order), on a hidden drawing's, or after the owner was drawn again; and that no test said where Actual state's Focus centres, once the reducer's camera went. Each is fixed from a failing test: a stand-in keeps the moves since it was drawn on its own element, and the checks compare the whole list; a guard test presses Focus on a bed and on a composter. Refuted: that the code-style rule names a check the wrong way (other rules name their model's test too), that a tap after a mouse pan needs a guard (a mouse pan needs Pan on, which already refuses a click), and two comments.
+
+The browser check (the preview of a record's garden and of a transplant's bed, Actual state's garden and bed, and the garden and bed editors, each with zoom, Fit, Focus, the wheel, a pan with a click during it, a double tap after Fit, leaving and coming back; a composter dragged on Actual state's garden) gave the same page and the same camera, step by step, on part 6r and on this part: 624 lines and 90 camera readings. A canvas left and opened again starts fitted on both. Desktop Chromium cannot pinch; the UI tests cover the pinch and the click after it.
 
 ### The five screens
 
