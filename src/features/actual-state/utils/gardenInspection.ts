@@ -33,10 +33,15 @@ export type GardenInspection =
 
 export type GardenCorrection = { key: string; event: GardenEventSnapshot; task?: PlannedTask };
 
+/** The garden an inspection draws: a record's, or the plan's for planned work in the garden. */
 export function inspectionDocument(inspection: GardenInspection): GardenDocument | undefined {
   if (inspection.kind === 'recorded') return inspection.event.document;
-  if (inspection.kind === 'planned' && inspection.task.activityType !== 'seedbed_sowing')
-    return inspection.task.plannedSnapshot;
+  if (inspection.kind === 'planned' && !plannedSowing(inspection)) return inspection.task.plannedSnapshot;
+}
+
+/** A planned seedbed sowing: planned work with no garden to draw, shown as its seedbed lines. */
+export function plannedSowing(inspection: GardenInspection): PlannedTask | undefined {
+  if (inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing') return inspection.task;
 }
 
 /** What the page starts afresh on: the record or activity shown, or the scene a record took the place of. */

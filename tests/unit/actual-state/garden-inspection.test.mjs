@@ -8,13 +8,10 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: a planned seedbed sowing is told apart by one rule (Stage 6)' };
-
-// Until the rule exists, the tests below are todo and fail on its absence.
 const { inspectionDocument, plannedSowing } = await loadModule(
   'src/features/actual-state/utils/gardenInspection.ts',
   'garden-inspection',
-).catch(() => ({}));
+);
 
 after(cleanupModules);
 
@@ -33,14 +30,14 @@ const task = (values = {}) => ({
   ...values,
 });
 
-test('a planned seedbed sowing is the sowing of its inspection, and has no garden to draw', todo, () => {
+test('a planned seedbed sowing is the sowing of its inspection, and has no garden to draw', () => {
   const sowing = task();
   const inspection = { kind: 'planned', date: '2026-04-02', task: sowing };
   assert.equal(plannedSowing(inspection), sowing);
   assert.equal(inspectionDocument(inspection), undefined);
 });
 
-test('other planned work, a record and the seedbed work done are no planned sowing', todo, () => {
+test('other planned work, a record and the seedbed work done are no planned sowing', () => {
   const transplant = task({ activityType: 'transplant' });
   assert.equal(plannedSowing({ kind: 'planned', date: '2026-04-02', task: transplant }), undefined);
   assert.equal(inspectionDocument({ kind: 'planned', date: '2026-04-02', task: transplant }), garden);

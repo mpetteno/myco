@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { inspectionDocument, inspectionKey } from '@/features/actual-state/utils/gardenInspection';
+import { inspectionDocument, inspectionKey, plannedSowing } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
@@ -33,8 +33,7 @@ export function TimelinePreview({
   const scopedBedId = bedId ?? previewBedId(inspection, activity);
   const bed = document?.beds.find((item) => item.id === scopedBedId);
   const title = previewTitle(inspection);
-  const sowing =
-    inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
+  const sowing = plannedSowing(inspection);
   const transplant =
     inspection.kind === 'recorded'
       ? seedbedEvents?.find((event) => event.layoutEventId === inspection.event.id)

@@ -6,7 +6,7 @@
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
-import { sceneKey } from './gardenInspection';
+import { plannedSowing, sceneKey } from './gardenInspection';
 import type { BedFocus, GardenInspection } from './gardenInspection';
 
 /** The parts of an inspected day the page reads. */
@@ -47,8 +47,7 @@ export function inspectionFocus(
     reviewingOutcome: !!outcome && (calendarOpen || inspection.date !== today),
     areaId,
     bedKey: `${key}:${areaId ?? ''}:${bedFocus?.id ?? ''}`,
-    sowingPlan:
-      inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined,
+    sowingPlan: plannedSowing(inspection),
     seedbedSelection: inspection.kind === 'seedbed' ? inspection.task : undefined,
     transplant:
       inspection.kind === 'recorded'
