@@ -230,8 +230,8 @@ tells nobody, so the screen and the typed text stay; Save or Discard makes the
 move, Stay needs nothing more. Until a held move that is let through arrives,
 the person is still on the entry it leaves: an address that replaces the
 current one goes there, not to the entry the move lands on. An address asked
-for while the store returns to the entry it holds the person on waits until
-they are back, and goes there; a move let through before then is made after
+for while the store asks its check, or returns to the entry it holds the person
+on, waits until they are back, and goes there; a move let through before then is made after
 it, and one let through after the person has gone on to a new entry is
 dropped. The garden workspace has two such checks, through `browserLeave`: during
 a correction with changes, a move to the garden's calendar asks to discard the
