@@ -301,6 +301,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   counts), and their list only gets shorter. In such a function a
   hand-written memo is the only memo. [`compiler-opt-outs.test.mjs`,
   `test-loader.test.mjs`]
+- The compiler keeps a value only between hook calls: a costly value read after
+  a hook call is made after it. It keeps a lookup apart from what reads it only
+  when it knows the reads change nothing: a `Map` or `Set` made in the
+  component, read directly rather than through a function of the component's
+  own. [`tests/unit/actual-state/kept-reads.test.mjs` reads the compiled cache
+  checks of two such values]
 - What a memo made, or a hook returned, is not changed afterwards: compiled,
   a `Map` or a list built inside a memo is made once and kept. A container
   that fills over time is state, a ref, or made whole by a function outside
