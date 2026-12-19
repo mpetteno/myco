@@ -24,7 +24,7 @@ import { GardenCreateForm } from './GardenCreateForm';
 type GardensPickerProps = {
   gardens: readonly GardenSummary[];
   currentId?: string;
-  /** What the list shows: the gardens, or the form for a new one (with no gardens, always the form). */
+  /** What the list shows: the gardens, or the form for a new one. */
   list: 'gardens' | 'newGarden';
   /** Shows the gardens or the form, or closes the list. */
   onList: (next: 'gardens' | 'newGarden' | 'closed') => void;
@@ -36,12 +36,15 @@ type GardensPickerProps = {
   withoutCalendars?: ReactNode;
 };
 
-// The read of the list that opening it starts, and Refresh starts again.
-type ListRead = { readonly status: 'reading' | 'read' } | { readonly status: 'failed'; readonly failure: DataError };
+// The read of the list that opening it starts, and Refresh starts again; once the list shows,
+// the read's failure, until a choice or a new garden starts.
+type ListRead = { readonly status: 'reading' } | { readonly status: 'shown'; readonly failure?: DataError };
 
 /**
  * The person's gardens in a sheet, to open one or to make one. The sheet is titled for what it
  * shows, fills a phone's screen on the form, and stays open while a garden is opened or made.
+ * The line under the gardens says the last thing that failed there, a choice or the list's read:
+ * Refresh, a choice and a new garden each start without it.
  */
 export function GardensPicker({
   gardens,
@@ -57,16 +60,27 @@ export function GardensPicker({
   const userId = useSignedInUser().id;
   // With no region covered by the planting calendar, the database refuses every new garden.
   const noRegion = useCoveredRegions().none;
-  const creating = (list === 'newGarden' || gardens.length === 0) && !noRegion;
-  const choosing = useSave<string, void>({ name: 'garden choice', save: onChoose });
+  const creating = list === 'newGarden' && !noRegion;
+  const [read, setRead] = useState<ListRead>({ status: 'reading' });
+  const [attempt, setAttempt] = useState(0);
+  const shownWithout = () => setRead((current) => (current.status === 'shown' ? { status: 'shown' } : current));
+  const choosing = useSave<string, void>({
+    name: 'garden choice',
+    save: (id) => {
+      shownWithout();
+      return onChoose(id);
+    },
+  });
   const create = useSave<NewGarden, void>({
     name: 'garden creation',
-    save: ({ document, id }) => onCreate(document, id),
+    save: ({ document, id }) => {
+      shownWithout();
+      choosing.clear();
+      return onCreate(document, id);
+    },
   });
   // A garden is being opened or made.
   const pending = choosing.pending || create.pending;
-  const [read, setRead] = useState<ListRead>({ status: 'reading' });
-  const [attempt, setAttempt] = useState(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
   if (useChanged([attempt])) setRead({ status: 'reading' });
   const refresh = useEffectEvent(() => onRefresh());
@@ -74,18 +88,23 @@ export function GardensPicker({
     let alive = true;
     refresh().then(
       () => {
-        if (alive) setRead({ status: 'read' });
+        if (alive) setRead({ status: 'shown' });
       },
       (problem: unknown) => {
-        if (alive) setRead({ status: 'failed', failure: toDataError(problem) });
+        if (alive) setRead({ status: 'shown', failure: toDataError(problem) });
       },
     );
     return () => {
       alive = false;
     };
   }, [attempt]);
-  const failure = choosing.failure ?? (read.status === 'failed' ? read.failure : undefined);
+  const failure = choosing.failure ?? (read.status === 'shown' ? read.failure : undefined);
   const error = failure ? errorText(failure, t) : '';
+  // Refresh reads the list again, and drops what a choice said.
+  function readAgain() {
+    choosing.clear();
+    setAttempt((value) => value + 1);
+  }
   let content: ReactNode;
   if (read.status === 'reading') content = <StatusText>{t('workspace.refreshingGardens')}</StatusText>;
   else if (creating)
@@ -120,7 +139,7 @@ export function GardensPicker({
             {t('workspace.createAnotherGarden')}
           </Button>
         )}
-        <Button variant="secondary" disabled={pending} onClick={() => setAttempt((value) => value + 1)}>
+        <Button variant="secondary" disabled={pending} onClick={readAgain}>
           {t('workspace.refreshGardens')}
         </Button>
       </div>

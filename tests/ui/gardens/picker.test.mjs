@@ -50,52 +50,40 @@ async function openList() {
   await settle();
 }
 
-test(
-  'Refresh clears a failed choice, and a failed Refresh then says its own reason',
-  { todo: 'red: the picker says the last failure (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await openList();
-    f().deniedGardenId = orchard.id;
-    await pick('Orchard');
-    assert.deepEqual(lines(), ['This is no longer available, or your access to the garden was removed.']);
-    await refresh();
-    assert.deepEqual(lines(), []);
-    await pick('Orchard');
-    await refresh(true);
-    assert.deepEqual(lines(), [connection]);
-  },
-);
+test('Refresh clears a failed choice, and a failed Refresh then says its own reason', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  f().deniedGardenId = orchard.id;
+  await pick('Orchard');
+  assert.deepEqual(lines(), ['This is no longer available, or your access to the garden was removed.']);
+  await refresh();
+  assert.deepEqual(lines(), []);
+  await pick('Orchard');
+  await refresh(true);
+  assert.deepEqual(lines(), [connection]);
+});
 
-test(
-  'a new garden started after a failed Refresh says only what fails in its form',
-  { todo: 'red: the picker says the last failure (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await openList();
-    await refresh(true);
-    assert.deepEqual(lines(), [connection]);
-    await click('Create another garden');
-    await change(document.getElementById('new-garden-name'), 'Roof');
-    await change(document.getElementById('new-garden-width'), '300');
-    await change(document.getElementById('new-garden-length'), '400');
-    await change(document.getElementById('garden-location-region'), 'IT-25');
-    // The stand-in refuses every new garden.
-    await act(async () => document.getElementById('new-garden-name').form.requestSubmit());
-    await settle();
-    assert.deepEqual(lines(), [connection], 'one line, the form’s own');
-  },
-);
+test('a new garden started after a failed Refresh says only what fails in its form', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  await refresh(true);
+  assert.deepEqual(lines(), [connection]);
+  await click('Create another garden');
+  await change(document.getElementById('new-garden-name'), 'Roof');
+  await change(document.getElementById('new-garden-width'), '300');
+  await change(document.getElementById('new-garden-length'), '400');
+  await change(document.getElementById('garden-location-region'), 'IT-25');
+  // The stand-in refuses every new garden.
+  await act(async () => document.getElementById('new-garden-name').form.requestSubmit());
+  await settle();
+  assert.deepEqual(lines(), [connection], 'one line, the form’s own');
+});
 
-test(
-  'a list opened on its gardens stays on them when its read finds none',
-  { todo: 'red: the picker opens on what it was opened on (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden] });
-    f().gardens = [];
-    await openList();
-    assert.equal(title(), 'Your gardens');
-    assert.ok(button('Refresh gardens'));
-    assert.ok(button('Create another garden'));
-  },
-);
+test('a list opened on its gardens stays on them when its read finds none', async () => {
+  await open({ gardens: [garden] });
+  f().gardens = [];
+  await openList();
+  assert.equal(title(), 'Your gardens');
+  assert.ok(button('Refresh gardens'));
+  assert.ok(button('Create another garden'));
+});

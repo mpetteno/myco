@@ -39,6 +39,8 @@ export function GardensWorkspace() {
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
   const backLabel = t(backLabelKey(behind, !!store.active, editorContext));
+  // The list opens on the form for a new garden while there is none to choose.
+  const showList = () => openList(store.gardens.length === 0 ? 'newGarden' : 'gardens');
 
   // After the open garden is deleted or left: the list if other gardens remain, else the empty start.
   async function closeActiveGarden(garden: SavedGarden, close: (garden: SavedGarden) => Promise<void>) {
@@ -54,7 +56,7 @@ export function GardensWorkspace() {
     },
     onDiscardChanges: store.retry,
     onEditorContextChange: setEditorContext,
-    onChooseGardens: () => openList(),
+    onChooseGardens: showList,
     onDeleteGarden: (garden) => closeActiveGarden(garden, store.remove),
     onLeaveGarden: (garden) => closeActiveGarden(garden, store.leave),
     onOpenCalendar: () => navigate('calendar'),
@@ -80,12 +82,12 @@ export function GardensWorkspace() {
                 phone
                   ? {
                       label: t('catalogue.backToGardens'),
-                      onClick: () => openList(),
+                      onClick: showList,
                       disabled: store.loading || !!store.error,
                     }
                   : undefined
               }
-              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? () => openList() : undefined} />}
+              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? showList : undefined} />}
             >
               <NoGardenStatus
                 loading={store.loading}
@@ -93,7 +95,7 @@ export function GardensWorkspace() {
                 hasGardens={store.gardens.length > 0}
                 missing={store.missing}
                 onRetry={store.retry}
-                onChoose={() => openList()}
+                onChoose={showList}
                 onCreate={() => openList('newGarden')}
               />
             </AuthShell>
