@@ -143,7 +143,7 @@ test('Plan shows saved titles as written and the place of a scheduled task separ
         ...scoped,
         id: 'saved-draft',
         activityType: 'planting',
-        activityKey: JSON.stringify(['planting', bed.id, area.id, null, null]),
+        activityKey: JSON.stringify(['planting', bed.id, area.id, [], []]),
         title: 'Planting · Area 1',
       },
       {

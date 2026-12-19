@@ -9,27 +9,23 @@ after(cleanupModules);
 const crop = (after) => ({ facet: 'crop', bed: 'bed-a', area: 'area-a', before: null, after });
 const planting = (after) => ({ type: 'planting', bedId: 'bed-a', areaId: 'area-a', changes: [crop(after)] });
 
-const line = (seeds, count) => ({
+const line = (planned, count) => ({
   crop: { id: 'basil', name: 'Basil' },
-  seeds,
+  planned,
   buffer: 0.2,
   sources: [{ bedId: 'bed-a', areaId: 'area-a', count }],
 });
 
-test(
-  'a proposal keeps its key when the values of its layout change',
-  { todo: 'red: the activity key follows the place, not the layout values (Stage 6)' },
-  () => {
-    assert.equal(
-      activityKey(planting({ pattern: { kind: 'single', plantSpacingCm: 30 } })),
-      activityKey(planting({ pattern: { kind: 'single', plantSpacingCm: 40 } })),
-    );
-    assert.equal(
-      activityKey({ type: 'seedbed_sowing', seedbedPlan: [line(10, 8)] }),
-      activityKey({ type: 'seedbed_sowing', seedbedPlan: [line(14, 12)] }),
-    );
-  },
-);
+test('a proposal keeps its key when the values of its layout change', () => {
+  assert.equal(
+    activityKey(planting({ pattern: { kind: 'single', plantSpacingCm: 30 } })),
+    activityKey(planting({ pattern: { kind: 'single', plantSpacingCm: 40 } })),
+  );
+  assert.equal(
+    activityKey({ type: 'seedbed_sowing', seedbedPlan: [line(10, 8)] }),
+    activityKey({ type: 'seedbed_sowing', seedbedPlan: [line(14, 12)] }),
+  );
+});
 
 test('the proposals of one draft keep distinct keys', () => {
   const keys = [

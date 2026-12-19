@@ -178,10 +178,19 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }
 
-/** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
+/**
+ * Identifies a proposal across reviews: its type, its place, its crops and what its changes touch,
+ * never their values, so a new spacing or seed count keeps the key. The planner saves its
+ * unscheduled rows in the browser under this key.
+ */
 export function activityKey(row: Suggestion): string {
-  if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
-  return JSON.stringify([row.type, row.bedId, row.areaId, row.changes, row.seedbedPlan]);
+  const crops = row.transplantCropKey
+    ? [row.transplantCropKey]
+    : distinctSorted((row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop)));
+  const facets = distinctSorted(
+    (row.changes ?? []).map((change) => JSON.stringify([change.facet, change.area, change.cropKey ?? null])),
+  );
+  return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, facets]);
 }
 
 export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
@@ -245,4 +254,8 @@ export function suggestionInstructions(
     return t('timeline.clearMulch');
   }
   return undefined;
+}
+
+function distinctSorted(values: readonly string[]): string[] {
+  return [...new Set(values)].sort();
 }

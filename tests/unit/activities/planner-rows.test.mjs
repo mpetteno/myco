@@ -11,8 +11,8 @@ after(cleanupModules);
 
 const leek = { id: 'leek', name: 'Leek' };
 
-const line = (plant, bedId = 'bed', areaId = 'rows') => ({
-  plant,
+const line = (crop, bedId = 'bed', areaId = 'rows') => ({
+  crop,
   planned: 6,
   buffer: 0,
   sources: [{ bedId, areaId, count: 6 }],
