@@ -1,23 +1,24 @@
-import type { PlantPicking } from '@/features/actual-state/hooks/usePlantPicking';
+import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 
-type Props = { picking: PlantPicking; disabled?: boolean };
+type Props = { outcome: PlantOutcome; disabled?: boolean };
 
-export function OutcomeCropShortcuts({ picking, disabled }: Props) {
+/** Picks or drops every plant of one crop of the picked area. */
+export function OutcomeCropShortcuts({ outcome, disabled }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { crops, selectedCrop, selectedCropKey, positionSet, setPositions } = picking;
+  const { crops, selectedCrop, cropKey, positionSet } = outcome;
   return (
     <>
       <SelectField
         id="bed-selection-crop"
         label={t('editor.crop')}
-        value={selectedCrop ? selectedCropKey : ''}
+        value={selectedCrop ? cropKey : ''}
         disabled={disabled}
-        onChange={(event) => picking.setSelectedCropKey(event.target.value)}
+        onChange={(event) => outcome.chooseCrop(event.target.value)}
       >
         <option value="">{t('editor.chooseCrop')}</option>
         {[...crops].map(([key, { crop: plant }]) => (
@@ -31,9 +32,7 @@ export function OutcomeCropShortcuts({ picking, disabled }: Props) {
         variant="secondary"
         className="px-2!"
         disabled={disabled || !selectedCrop || selectedCrop.positions.every((id) => positionSet.has(id))}
-        onClick={() =>
-          selectedCrop && setPositions((previous) => [...new Set([...previous, ...selectedCrop.positions])])
-        }
+        onClick={() => selectedCrop && outcome.addPositions(selectedCrop.positions)}
       >
         {t('plants.selectCrop')}
       </Button>
@@ -42,11 +41,7 @@ export function OutcomeCropShortcuts({ picking, disabled }: Props) {
         variant="secondary"
         className="px-2!"
         disabled={disabled || !selectedCrop?.positions.some((id) => positionSet.has(id))}
-        onClick={() => {
-          if (!selectedCrop) return;
-          const cropPositions = new Set(selectedCrop.positions);
-          setPositions((previous) => previous.filter((id) => !cropPositions.has(id)));
-        }}
+        onClick={() => selectedCrop && outcome.removePositions(selectedCrop.positions)}
       >
         {t('plants.deselectCrop')}
       </Button>

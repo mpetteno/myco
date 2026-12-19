@@ -19,9 +19,9 @@ type Props = {
   camera: BedCamera;
   plantSelection?: PlantCanvasSelection;
   /** Controls below the camera buttons; nothing is drawn for them when absent. */
-  actions: ReactNode;
+  actions?: ReactNode;
   /** A side panel shown right of the canvas. */
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection, actions, children }: Props) {

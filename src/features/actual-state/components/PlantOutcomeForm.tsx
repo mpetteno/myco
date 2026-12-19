@@ -10,6 +10,7 @@ import type {
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { OutcomeFields } from '@/features/actual-state/utils/plantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -28,8 +29,6 @@ export const outcomeActionLabels = {
   harvested: 'plants.markHarvested',
   dead: 'plants.markDead',
 } as const;
-
-export type OutcomeFields = { date: string; notes: string; weights: Record<string, string> };
 
 export function PlantOutcomeForm({
   kind,

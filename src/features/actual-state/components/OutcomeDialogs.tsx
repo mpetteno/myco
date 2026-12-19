@@ -1,4 +1,4 @@
-import type { OutcomeMode } from '@/features/actual-state/hooks/useOutcomeMode';
+import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
 import type { SavePlantOutcome } from '@/features/actual-state/types/inspectionPage';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -8,39 +8,37 @@ import { PlantOutcomeForm } from './PlantOutcomeForm';
 
 type Props = {
   bedId: string;
-  outcome: OutcomeMode;
+  outcome: PlantOutcome;
   onPlantOutcome?: SavePlantOutcome;
   onReloadPlants?: () => void;
 };
 
 export function OutcomeDialogs({ bedId, outcome, onPlantOutcome, onReloadPlants }: Props) {
   const { t } = useI18n();
-  const { mode, picking, kind } = outcome;
-  const { plantLayout } = picking;
+  const { mode, kind, layout } = outcome;
   return (
     <>
-      {mode && picking.positionList && plantLayout && (
-        <Sheet title={t('plants.selectByRow')} onClose={() => picking.setPositionList(false)} full>
+      {mode && outcome.positionList && layout && (
+        <Sheet title={t('plants.selectByRow')} onClose={() => outcome.showPositionList(false)} full>
           <TransplantPositionPicker
-            layout={plantLayout}
-            selected={picking.positions}
-            selectable={picking.selectablePositions}
-            onChange={picking.setPositions}
+            layout={layout}
+            selected={outcome.positions}
+            selectable={outcome.selectable}
+            onChange={outcome.choosePositions}
             heading={t('plants.selectPositions')}
           />
         </Sheet>
       )}
-      {mode && kind && plantLayout && onPlantOutcome && (
+      {mode && kind && layout && onPlantOutcome && (
         <PlantOutcomeForm
           kind={kind}
-          layout={plantLayout}
-          positions={picking.positionSet}
+          layout={layout}
+          positions={outcome.positionSet}
           fields={outcome.fields}
-          onFields={outcome.setFields}
-          onClose={() => outcome.setKind(undefined)}
+          onFields={outcome.changeFields}
+          onClose={() => outcome.chooseKind(undefined)}
           onReload={() => {
-            outcome.setKind(undefined);
-            picking.setPositions([]);
+            outcome.reload();
             onReloadPlants?.();
           }}
           onSave={async (saved) => {

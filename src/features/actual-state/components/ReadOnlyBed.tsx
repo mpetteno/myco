@@ -1,207 +1,50 @@
-import type { ReactNode } from 'react';
-import { useMemo, useState } from 'react';
+/*
+ * A recorded bed in the calendar's preview: the bed drawn read-only (useRecordedBed), with the
+ * area aside below it, where an area is picked and its details read. The page's bed, with its
+ * panel, its notes and its outcomes, is InspectedBed.
+ */
 
-import { emptyAreaPlan, rowAreas } from '@/domain/layout/areaPlan';
+import { useState } from 'react';
+
 import type { Bed } from '@/domain/layout/bed';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
-import { areaNoteTarget } from '@/domain/notes/noteModel';
-import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { useBedCamera } from '@/features/actual-state/hooks/useBedCamera';
-import { useOutcomeMode } from '@/features/actual-state/hooks/useOutcomeMode';
-import type { OpenItemNotes, SavePlantOutcome } from '@/features/actual-state/types/inspectionPage';
-import type { BedTool } from '@/features/actual-state/utils/inspectionPanels';
-import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useScopedId } from '@/shared/ui/FieldScope';
+import { useRecordedBed } from '@/features/actual-state/hooks/useRecordedBed';
 
-import { OutcomeDialogs } from './OutcomeDialogs';
-import { OutcomePlantTools } from './OutcomePlantTools';
 import { RecordedAreaAside } from './RecordedAreaAside';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { RecordedBedCanvas } from './RecordedBedCanvas';
-import { RecordedBedPanel } from './RecordedBedPanel';
-
-type BedWorkspaceInspector = {
-  summary: ReactNode;
-  tool: BedTool;
-  open?: boolean;
-  calendarOpen: boolean;
-  reviewing: boolean;
-  onSelectArea: (id: string | null) => void;
-  onAreaSelection?: (target?: NoteTarget) => void;
-  onAreaNotes?: OpenItemNotes;
-  notesDisabled?: boolean;
-  sidebarActions?: ReactNode;
-  areaStatistics?: (areaId: string) => ReactNode;
-  onHide: () => void;
-};
 
 type Props = {
   bed: Bed;
+  /** The seedbed record of a recorded transplant, whose changes the areas show. */
   transplant?: SeedbedEvent;
+  /** The area the bed opens on. */
   areaId?: string;
-  inspector?: BedWorkspaceInspector;
-  onPlantOutcome?: SavePlantOutcome;
-  outcomeDisabled?: boolean;
-  layoutKey?: string;
-  onReloadPlants?: () => void;
 };
 
-export function ReadOnlyBed({
-  bed,
-  transplant,
-  areaId,
-  inspector,
-  onPlantOutcome,
-  outcomeDisabled,
-  layoutKey,
-  onReloadPlants,
-}: Props) {
-  const { t } = useI18n();
-  const plantToolsId = useScopedId('bed-plant-selection');
-  const display = useCatalogueText();
-  const camera = useBedCamera();
-  const [selected, setSelected] = useState<string | null>(() =>
-    areaId && bed.areaPlan?.areas.some((area) => area.id === areaId) ? areaId : null,
-  );
+/** A recorded bed, read-only, with its areas' details. */
+export function ReadOnlyBed({ bed, transplant, areaId }: Props) {
+  const recorded = useRecordedBed(bed, areaId, transplant);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const plan = useMemo(() => bed.areaPlan ?? emptyAreaPlan(), [bed.areaPlan]);
-  const rows = useMemo(() => rowAreas(bed.areaPlan), [bed]);
-  const preview = useMemo(
-    () => (bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : undefined),
-    [rows, bed],
-  );
-  const outcome = useOutcomeMode({
-    bed,
-    layoutKey,
-    enabled: !!onPlantOutcome,
-    onArea: (id) => {
-      setSelected(id ?? null);
-      if (id) camera.move('focus', id);
-    },
-  });
-  const areas = plan.areas;
-  const area = areas.find((item) => item.id === selected);
-  const index = rows.findIndex((item) => item.id === area?.id);
-  const { mode } = outcome;
-
-  function startPlantSelection() {
-    if (!mode) camera.setPanning(false);
-    outcome.toggle(selected && preview?.counts[index]?.plants ? selected : undefined);
-  }
 
   function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
-    if (inspector?.reviewing) return;
-    if (mode) {
-      if (!activate) setSelected(id);
-      else if (id && preview?.counts[rows.findIndex((item) => item.id === id)]?.plants) outcome.changeArea(id);
-      return;
-    }
-    setSelected(id);
-    const current = areas.find((item) => item.id === id);
-    inspector?.onAreaSelection?.(current ? areaNoteTarget(bed, current, display.area(current, t)) : undefined);
-    if (!activate) return;
-    if (inspector) inspector.onSelectArea(id);
-    else if (id !== null) setDetailsOpen(true);
+    recorded.select(id);
+    if (activate && id !== null) setDetailsOpen(true);
   }
 
-  const details = area && (
-    <>
-      <RecordedAreaDetails
-        area={area}
-        counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
-        transplants={areaTransplants(transplant, bed.id, area.id)}
-      />
-      {inspector?.areaStatistics?.(area.id)}
-    </>
-  );
-  const showingArea = inspector?.tool === 'area' && !!area;
-  const selectPlants = onPlantOutcome && (
-    <CanvasControl
-      icon="select-plants"
-      label={t('plants.selectPlants')}
-      pressed={mode}
-      aria-expanded={mode}
-      aria-controls={mode ? plantToolsId : undefined}
-      disabled={outcomeDisabled || (!preview?.points.length && !mode)}
-      onClick={startPlantSelection}
-    />
-  );
-  const sidebarActions = (selectPlants || (!mode && inspector?.sidebarActions)) && (
-    <>
-      {selectPlants}
-      {!mode && inspector?.sidebarActions}
-    </>
-  );
+  const selection = { selectedId: recorded.selectedId, keyboard: false, onSelect: selectArea };
   return (
-    <div
-      inert={inspector?.reviewing}
-      className={`flex min-h-0 min-w-0 flex-1 flex-col ${inspector ? 'relative lg:flex-row' : ''}`}
-    >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <RecordedBedCanvas
-          bed={bed}
-          plan={plan}
-          selection={{ selectedId: selected, keyboard: !!inspector, onSelect: selectArea }}
-          camera={camera}
-          plantSelection={outcome.plantSelection}
-          actions={sidebarActions}
-        >
-          {mode && (
-            <OutcomePlantTools
-              id={plantToolsId}
-              picking={outcome.picking}
-              disabled={outcomeDisabled}
-              onAction={outcome.setKind}
-              onChangeArea={() => outcome.changeArea()}
-            />
-          )}
-        </RecordedBedCanvas>
-        {outcome.savedOutcome && !mode && (
-          <p role="status" className="px-3 py-1 text-sm">
-            {t('plants.outcomeSaved')}
-          </p>
-        )}
-      </div>
-      <OutcomeDialogs
-        bedId={bed.id}
-        outcome={outcome}
-        onPlantOutcome={onPlantOutcome}
-        onReloadPlants={onReloadPlants}
-      />
-      {inspector ? (
-        <RecordedBedPanel
-          hidden={inspector.calendarOpen || mode}
-          open={inspector.open}
-          showingArea={showingArea}
-          onClose={inspector.onHide}
-          onNotes={
-            showingArea && inspector.onAreaNotes
-              ? () => inspector.onAreaNotes?.(areaNoteTarget(bed, area, display.area(area, t)))
-              : undefined
-          }
-          notesDisabled={inspector.notesDisabled}
-        >
-          {showingArea ? details : inspector.summary}
-        </RecordedBedPanel>
-      ) : (
-        <RecordedAreaAside
-          areas={areas}
-          selectedId={area?.id}
-          open={detailsOpen}
-          onToggle={() => setDetailsOpen(!detailsOpen)}
-          onSelect={(id) => selectArea(id)}
-        >
-          {details}
-        </RecordedAreaAside>
-      )}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <RecordedBedCanvas bed={bed} plan={recorded.plan} selection={selection} camera={recorded.camera} />
+      <RecordedAreaAside
+        areas={recorded.plan.areas}
+        selectedId={recorded.area?.id}
+        open={detailsOpen}
+        onToggle={() => setDetailsOpen(!detailsOpen)}
+        onSelect={(id) => selectArea(id)}
+      >
+        {recorded.details && <RecordedAreaDetails {...recorded.details} />}
+      </RecordedAreaAside>
     </div>
   );
-}
-
-// The plants a recorded transplant set in one area of this bed.
-function areaTransplants(transplant: SeedbedEvent | undefined, bedId: string, areaId: string) {
-  return transplant?.changes.filter((change) => change.area?.bedId === bedId && change.area.areaId === areaId);
 }
