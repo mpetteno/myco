@@ -1,9 +1,10 @@
 /*
  * Which workspace screen is showing (gardens, catalogue or calendar), as the address says, and
  * the way back from it. Going to a screen adds a history entry, so Back on the screen and the
- * browser's Back return through the same entries. A calendar's address shows the gardens
- * while no garden is open. The garden list is not in the address: when the person leaves it
- * for another screen, Back shows it again.
+ * browser's Back return through the same entries; Back on the screen to another garden's entry
+ * shows the open garden in its place. A calendar's address shows the gardens while no garden
+ * is open. The garden list is not in the address: when the person leaves it for another
+ * screen, Back shows it again.
  * See docs/architecture.md, "Addresses".
  */
 

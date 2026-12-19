@@ -16,7 +16,9 @@ the open draft (`/g/<garden>/drafts/<draft>`); a draft that is closed or gone
 opens the list of drafts with a line saying which. Opening another garden from
 the picker adds a history entry: the browser's Back returns to the garden
 before, once the open garden's draft is saved and its forms and any correction
-in progress are asked about, and Forward goes on again.
+in progress are asked about, and Forward goes on again. From the catalogue,
+which cannot show those questions, such a Back shows the open garden again
+first.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
 location. It stores no layout. The create form makes the garden's id and sends
