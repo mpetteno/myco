@@ -97,8 +97,8 @@ Valid draft changes autosave quietly to `garden_drafts` through
 opens a review of suggested work. Give each activity an independent date and
 add manual work where needed. Activities can target the garden, a bed, or a
 single area. **Schedule activities** freezes the reviewed revision and the
-change each activity will apply. Until then, **Save draft changes** keeps the
-unscheduled work review in this browser. Later edits or deletion of the draft
+change each activity will apply. Until then, **Save draft changes** saves the
+unscheduled work review with the draft. Later edits or deletion of the draft
 leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
 
 Use **Close draft** in the picker once the draft has completed work and no

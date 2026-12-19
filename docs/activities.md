@@ -8,8 +8,8 @@ fields and Undo. See [Garden and Drafts](history.md) for history and storage.
 
 Opening **Plan draft** or **Advice → Upcoming work** requests a review of the
 saved draft and computes suggestions. The review creates no activities. Saving the
-unscheduled review uses this browser. Scheduling writes activities to the shared
-calendar. Recording writes completed work and any dated changes. See
+unscheduled review stores it with the draft, for every member of the garden.
+Scheduling writes activities to the shared calendar. Recording writes completed work and any dated changes. See
 [What Myco calculates and saves](data-lifecycle.md).
 
 ## Schedule a draft
@@ -27,9 +27,11 @@ Choose a date and use **Schedule** to save one activity, or **Schedule activitie
 to save the draft’s activities together. **Record done** confirms one finished
 activity directly from the draft, including any actual seedbed quantities. Review
 its instructions, remove work you want to defer, or add an activity for the whole
-garden, a bed, or an area. **Save draft changes** and **Save and leave** keep
-unscheduled dates, notes, and manual activities in this browser and apply confirmed
-editor removals to the saved draft.
+garden, a bed, or an area. **Save draft changes** and **Save and leave** save
+unscheduled dates, notes, and manual activities with the draft, so every member of
+the garden sees them on any device, and apply confirmed editor removals to the
+saved draft. If another member saved the plan since you opened it, saving says so
+and offers **Reload plan**, which shows their changes in place of your unsaved ones.
 
 Open an activity card to see its dates and controls. For a row-area transplant,
 open the crop’s card, choose a day on its calendar, and select positions on the
@@ -50,7 +52,7 @@ the confirmed plants, and the seedbed balance reflects home-grown seedlings only
 
 Already scheduled work appears in Plan when reopened. **Unplan** takes an
 activity off the calendar and returns it to the editable list with its previous
-date, title, notes, and checklist saved in this browser. The draft's layout and
+date, title, notes, and checklist saved with the draft. The draft's layout and
 seedbed edits stay in place, and linked work remains scheduled independently.
 Unplan works on every card while seedbed changes are unsaved, and waits while a
 removal from the draft is unsaved.

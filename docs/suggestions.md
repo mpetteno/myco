@@ -36,7 +36,7 @@ creates no scheduled or completed work.
 
 **Use in this area** and **Replace this crop** change the working draft and
 use normal autosave. In **Plan draft**, saved unscheduled planner entries
-stay in this browser. **Schedule activities** writes reviewed work to the
+are saved with the draft. **Schedule activities** writes reviewed work to the
 calendar, and **Record done** saves completed work. See
 [What Myco calculates and saves](data-lifecycle.md).
 
