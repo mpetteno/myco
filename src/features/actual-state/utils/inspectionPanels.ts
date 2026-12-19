@@ -1,12 +1,12 @@
 /*
  * The panels of the Actual state page, as one reducer: the side panel or sheet that is open,
- * the selected bed or composter, the camera, the seedbed crop, and the tool and note area of the
- * inspected bed. Each change is a named event. Another inspection starts the panels afresh
- * (`sceneChanged`), and another bed its tool (`bedChanged`); the page sends both while drawing.
+ * the selected bed or composter, whether the garden's canvas pans, the seedbed crop, and the
+ * tool and note area of the inspected bed; the camera's moves go through the page's handle.
+ * Each change is a named event. Another inspection starts the panels afresh (`sceneChanged`),
+ * and another bed its tool (`bedChanged`); the page sends both while drawing.
  */
 
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 
 /** The side panel or sheet the page shows. */
 export type InspectionPanel = 'summary' | 'settings' | 'more' | 'composter' | 'add-composter' | 'edit-composter';
@@ -22,7 +22,7 @@ export type InspectionPanels = {
   readonly seedbedCrop: string | undefined;
   /** Why the last removal of a composter was refused. */
   readonly removeError: string | null;
-  readonly command: CameraCommand | undefined;
+  /** A drag on the garden's canvas pans the view. */
   readonly panning: boolean;
   /** The id a composter being added will get. */
   readonly newComposterId: string | null;
@@ -52,7 +52,6 @@ export type InspectionPanelsEvent =
   | { readonly type: 'removeAnswered'; readonly error: string | null }
   | { readonly type: 'seedbedCropChosen'; readonly key: string | undefined }
   | { readonly type: 'panToggled' }
-  | { readonly type: 'cameraMoved'; readonly action: CameraCommand['action'] }
   | { readonly type: 'bedToolShown'; readonly key: string; readonly tool: BedTool; readonly open: boolean }
   | { readonly type: 'bedToolCleared' }
   | { readonly type: 'noteAreaChosen'; readonly key: string; readonly target: NoteTarget | undefined };
@@ -108,8 +107,6 @@ export function inspectionPanelsReducer(state: InspectionPanels, event: Inspecti
       return { ...state, seedbedCrop: event.key };
     case 'panToggled':
       return { ...state, panning: !state.panning };
-    case 'cameraMoved':
-      return { ...state, command: cameraCommand(state, event.action) };
     case 'bedToolShown':
       return { ...state, bedTool: { key: event.key, tool: event.tool, open: event.open } };
     case 'bedToolCleared':
@@ -119,11 +116,6 @@ export function inspectionPanelsReducer(state: InspectionPanels, event: Inspecti
   }
 }
 
-// A camera move aims at the selection, with the next revision so the same move runs again.
-function cameraCommand(state: InspectionPanels, action: CameraCommand['action']): CameraCommand {
-  return { action, targetId: state.selected ?? undefined, revision: (state.command?.revision ?? 0) + 1 };
-}
-
 // What another inspection starts afresh: all but the bed's tool and the new composter's id.
 function freshScene(directComposterId: string | undefined) {
   return {
@@ -131,7 +123,6 @@ function freshScene(directComposterId: string | undefined) {
     selected: directComposterId ?? null,
     seedbedCrop: undefined,
     removeError: null,
-    command: undefined,
     panning: false,
   };
 }

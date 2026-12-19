@@ -9,8 +9,8 @@ import { composterBounds } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
+import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import { getLayoutBounds } from '@/features/canvas/utils/gardenViewport';
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import { ComposterDrawing } from '@/features/composters/components/ComposterDrawing';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
@@ -39,7 +39,8 @@ type GardenCanvasProps = {
   beds: readonly Bed[];
   composters?: readonly Composter[];
   selection: { selectedId: string | null; onSelect: SelectObject };
-  camera?: { command?: CameraCommand; panning?: boolean };
+  /** The screen's camera handle, when it has camera controls, and whether a drag pans. */
+  camera?: { handle?: CameraHandle; panning?: boolean };
   /** What the drawing reports; a read-only drawing that opens nothing needs none. */
   handlers?: {
     onMoveBed?: (bedId: string, position: BedPosition) => void;
@@ -81,7 +82,7 @@ export function GardenCanvas({
   mode = noMode,
 }: GardenCanvasProps) {
   const { selectedId, onSelect } = selection;
-  const { command: cameraCommand, panning = false } = cameraInput;
+  const { handle, panning = false } = cameraInput;
   const { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed } = handlers;
   const { readOnly = false, allowReadOnlyOpen = false, allowReadOnlyComposterMove = false } = mode;
   const { showDimensions = false, resizing = false, editableBedId } = mode;
@@ -98,10 +99,9 @@ export function GardenCanvas({
   const camera = usePlanCamera(
     { element: ref, stage },
     { dimensions, targets: occupied, size: sizePx, layoutBounds },
-    { command: cameraCommand, panning },
+    { handle, panning },
   );
-  const { view } = camera;
-  const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
+  const { view, canInteract, canCommit } = camera;
   const select = (id: string | null, activate = true) => {
     if (canInteract()) onSelect(id, { activate });
   };
@@ -186,10 +186,10 @@ export function GardenCanvas({
                   editableBedId,
                   resizeEnabled: resizing,
                   onMove: (id, position) => {
-                    if (!readOnly && !panning && !camera.blocked.current) onMoveBed?.(id, position);
+                    if (!readOnly && canCommit()) onMoveBed?.(id, position);
                   },
                   onResize: (id, bounds) => {
-                    if (!readOnly && !panning && !camera.blocked.current) onResizeBed?.(id, bounds);
+                    if (!readOnly && canCommit()) onResizeBed?.(id, bounds);
                   },
                   onResizeBlocked,
                 }}
@@ -205,7 +205,7 @@ export function GardenCanvas({
                   movable={canMoveComposter}
                   onSelect={(activate) => select(item.id, activate)}
                   onMove={(position) => {
-                    if (canMoveComposter && !camera.blocked.current) onMoveComposter?.(item.id, position);
+                    if (canMoveComposter && canCommit()) onMoveComposter?.(item.id, position);
                   }}
                 />
               ))}

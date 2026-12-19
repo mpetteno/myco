@@ -22,14 +22,15 @@ export function InspectionCanvas({ document, controls }: Props) {
   const busy = scene.props.screen.busy;
   const canMove = scene.saveComposters && !busy && !scene.settingsPending && !scene.composterFormOpen;
   const selection = { selectedId: panels.selected, onSelect: commands.selectGardenObject };
-  const camera = { command: panels.command, panning: panels.panning };
+  const camera = { handle: commands.camera, panning: panels.panning, togglePan: commands.togglePan };
   const handlers = { onMoveComposter: canMove ? commands.moveComposter : undefined, onEditBed: commands.inspectBed };
   return (
     <div className="flex min-h-0 flex-1">
       <CanvasNavigation
         scope="Garden"
         disabled={false}
-        selected={!!scene.selectedBed || !!scene.selectedComposter}
+        camera={camera}
+        focusId={scene.selectedBed?.id ?? scene.selectedComposter?.id}
         actions={
           (controls.note || controls.composter) && (
             <>
@@ -39,9 +40,6 @@ export function InspectionCanvas({ document, controls }: Props) {
           )
         }
         composterSelected={!!scene.selectedComposter}
-        panning={panels.panning}
-        onPan={commands.togglePan}
-        onCamera={commands.moveCamera}
       />
       <div className="min-w-0 flex-1">
         <GardenCanvas

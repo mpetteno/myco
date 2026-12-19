@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
+import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -8,25 +8,17 @@ import { CanvasControl } from './CanvasControl';
 
 type Props = {
   scope: 'Bed' | 'Garden';
-  selected: boolean;
+  camera: CanvasCamera;
+  /** What Focus centres on: the selected bed, area or composter; Focus is off without one. */
+  focusId: string | undefined;
   composterSelected?: boolean;
-  panning: boolean;
   disabled: boolean;
-  onCamera: (action: CameraCommand['action']) => void;
-  onPan: () => void;
   actions?: ReactNode;
 };
 
-export function CanvasNavigation({
-  scope,
-  selected,
-  composterSelected,
-  panning,
-  disabled,
-  onCamera,
-  onPan,
-  actions,
-}: Props) {
+/** The camera buttons beside a canvas (zoom, Fit, Focus, Pan), with the canvas's own tools below. */
+export function CanvasNavigation({ scope, camera, focusId, composterSelected, disabled, actions }: Props) {
+  const { handle, panning, togglePan } = camera;
   const { t } = useI18n();
   const garden = scope === 'Garden';
   const fit = t(garden ? 'editor.fitGarden' : 'editor.fitBed');
@@ -37,21 +29,22 @@ export function CanvasNavigation({
       className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
       <nav aria-label={t(garden ? 'editor.gardenView' : 'editor.bedView')} className="flex min-h-0 flex-col gap-0.5">
+        <CanvasControl icon="zoom-in" label={t('editor.zoomIn')} disabled={disabled} onClick={handle.zoomIn} />
+        <CanvasControl icon="zoom-out" label={t('editor.zoomOut')} disabled={disabled} onClick={handle.zoomOut} />
+        <CanvasControl icon="fit" label={fit} disabled={disabled} onClick={handle.fit} />
         <CanvasControl
-          icon="zoom-in"
-          label={t('editor.zoomIn')}
-          disabled={disabled}
-          onClick={() => onCamera('zoom-in')}
+          icon="focus"
+          label={focus}
+          disabled={disabled || !focusId}
+          onClick={() => handle.focus(focusId)}
         />
         <CanvasControl
-          icon="zoom-out"
-          label={t('editor.zoomOut')}
+          icon="pan"
+          label={t('editor.panView')}
+          pressed={panning}
           disabled={disabled}
-          onClick={() => onCamera('zoom-out')}
+          onClick={togglePan}
         />
-        <CanvasControl icon="fit" label={fit} disabled={disabled} onClick={() => onCamera('fit')} />
-        <CanvasControl icon="focus" label={focus} disabled={disabled || !selected} onClick={() => onCamera('focus')} />
-        <CanvasControl icon="pan" label={t('editor.panView')} pressed={panning} disabled={disabled} onClick={onPan} />
       </nav>
       {actions && (
         <div className="mt-1 flex min-h-0 flex-col border-t border-stone-200 pt-1 dark:border-stone-800">{actions}</div>

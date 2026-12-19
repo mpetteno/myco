@@ -1,8 +1,9 @@
 /*
  * The camera of a plan canvas and the gestures that move it: wheel and pinch zoom, pan by mouse
- * or touch, and the fit, focus and zoom commands. A gesture cancels any drag on the canvas; the
- * caller must not commit geometry while `blocked` is set, nor act on a click before
- * `suppressClickUntil`. See docs/areas.md, "Editor".
+ * or touch, and the moves of the screen's camera handle, which the canvas takes while it is
+ * drawn. A gesture cancels any drag on the canvas; the canvas commits geometry only when
+ * `canCommit()`, and acts on a click only when `canInteract()`, which a click right after a
+ * gesture is not. See docs/areas.md, "Editor".
  */
 
 import type Konva from 'konva';
@@ -11,11 +12,16 @@ import type { RefObject } from 'react';
 
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import type { CameraHandle, CameraMove } from '@/features/canvas/utils/cameraHandle';
 import { getGardenViewport } from '@/features/canvas/utils/gardenViewport';
 import { fitBoundsCamera, panCamera, zoomCamera } from '@/features/canvas/utils/planCamera';
-import type { PlanCamera, CameraCommand, CanvasPoint, CanvasSize } from '@/features/canvas/utils/planCamera';
+import type { PlanCamera, CanvasPoint, CanvasSize } from '@/features/canvas/utils/planCamera';
 
 type CameraState = { view: PlanCamera; size: CanvasSize };
+
+// How long after a gesture ends a click still belongs to it.
+const CLICK_WINDOW_MS = 350;
+
 type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };
 
 // What the gestures read between renders.
@@ -42,11 +48,20 @@ export type CameraScene = {
   readonly layoutBounds?: BedBounds;
 };
 
-/** How the camera is driven: the last command, whether a drag pans, and whether gestures are on. */
+/** How the camera is driven: the screen's handle, when it has camera controls, and whether a drag pans. */
 export type CameraControl = {
-  readonly command: CameraCommand | undefined;
+  readonly handle: CameraHandle | undefined;
   readonly panning: boolean;
-  readonly enabled?: boolean;
+};
+
+/** What a canvas draws with, and what it asks before it acts on a click or commits a drag. */
+export type PlanCameraState = {
+  readonly view: PlanCamera | null;
+  readonly gesturing: boolean;
+  /** False while panning, during a gesture and for a moment after one. */
+  readonly canInteract: () => boolean;
+  /** False while panning and during a gesture. */
+  readonly canCommit: () => boolean;
 };
 
 // What every gesture handler works with.
@@ -65,17 +80,13 @@ type GestureScope = {
 export function usePlanCamera(
   { element, stage }: CameraSurface,
   { dimensions, targets, size, layoutBounds }: CameraScene,
-  { command, panning, enabled = true }: CameraControl,
-): { view: PlanCamera | null; gesturing: boolean; blocked: RefObject<boolean>; suppressClickUntil: RefObject<number> } {
+  { handle, panning }: CameraControl,
+): PlanCameraState {
   const fit = dimensions ? getGardenViewport(dimensions, size, layoutBounds) : null;
-  const ready = !!fit;
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [gesturing, setGesturing] = useState(false);
   const blocked = useRef(false);
   const suppressClickUntil = useRef(0);
-  // Each command applies once. A canvas that mounts again, or comes back from zero size, keeps
-  // its view instead of replaying the last command; the one present at mount is already spent.
-  const applied = useRef(command?.revision);
   // Preserve the viewed world point when the available canvas changes size.
   const view = camera
     ? panCamera(camera.view, { x: (size.width - camera.size.width) / 2, y: (size.height - camera.size.height) / 2 })
@@ -90,34 +101,40 @@ export function usePlanCamera(
     current.current.view = next;
     setCamera(next ? { view: next, size: current.current.size } : null);
   }
-  useEffect(() => {
-    const { view, fit, size, targets } = current.current;
-    if (!command || !fit || !view || command.revision === applied.current) return;
-    applied.current = command.revision;
-    if (command.action === 'fit') {
-      update(null);
-      return;
-    }
-    if (command.action === 'focus') {
-      const target = targets.find((item) => item.id === command.targetId);
-      if (target) update(fitBoundsCamera(target, size, view, fit.pixelsPerCm));
-    } else
-      update(
-        zoomCamera(
-          view,
-          { x: size.width / 2, y: size.height / 2 },
-          command.action === 'zoom-in' ? 1.25 : 0.8,
-          fit.pixelsPerCm,
-        ),
-      );
-  }, [command, ready]);
+  // While drawn, the canvas takes the handle's moves; one drawn again starts fitted.
+  useEffect(
+    () =>
+      handle?.attach((move) => {
+        const next = movedCamera(current.current, move);
+        if (next !== undefined) update(next);
+      }),
+    [handle],
+  );
 
   useEffect(() => {
     const surface = element.current;
-    if (!enabled || !surface) return;
+    if (!surface) return;
     return listenToGestures({ surface, stage, current, blocked, suppressClickUntil, update, setGesturing, panning });
-  }, [element, stage, panning, enabled]);
-  return { view, gesturing, blocked, suppressClickUntil };
+  }, [element, stage, panning]);
+  return {
+    view,
+    gesturing,
+    canInteract: () => !panning && !blocked.current && Date.now() >= suppressClickUntil.current,
+    canCommit: () => !panning && !blocked.current,
+  };
+}
+
+// Where a move of the handle takes the camera: null fits the plan, undefined leaves the camera
+// where it is (before the canvas has a size, or when the object to centre on is not drawn).
+function movedCamera({ view, fit, size, targets }: CameraNow, move: CameraMove): PlanCamera | null | undefined {
+  if (!fit || !view) return undefined;
+  if (move.action === 'fit') return null;
+  if (move.action === 'focus') {
+    const target = targets.find((item) => item.id === move.targetId);
+    return target && fitBoundsCamera(target, size, view, fit.pixelsPerCm);
+  }
+  const zoom = move.action === 'zoom-in' ? 1.25 : 0.8;
+  return zoomCamera(view, { x: size.width / 2, y: size.height / 2 }, zoom, fit.pixelsPerCm);
 }
 
 // Adds the wheel, touch and mouse listeners; the cleanup removes them and ends any gesture.
@@ -159,7 +176,7 @@ function canvasPoint(surface: HTMLDivElement, client: { clientX: number; clientY
 // A gesture starts: geometry commits stop, a click right after is ignored and any drag is cancelled.
 function stopEditing({ stage, blocked, suppressClickUntil, setGesturing }: GestureScope): void {
   blocked.current = true;
-  suppressClickUntil.current = Date.now() + 350;
+  suppressClickUntil.current = Date.now() + CLICK_WINDOW_MS;
   // stopDrag fires dragend, so block geometry commits before cancelling it.
   stage.current?.find((node: Konva.Node) => node.draggable()).forEach((node) => node.stopDrag());
   setGesturing(true);
@@ -229,7 +246,7 @@ function touchHandlers(
       event.preventDefault();
       event.stopPropagation();
       gesture = touches(event);
-      suppressClickUntil.current = Date.now() + 350;
+      suppressClickUntil.current = Date.now() + CLICK_WINDOW_MS;
       if (!event.touches.length) {
         blocked.current = false;
         setGesturing(false);
@@ -277,7 +294,7 @@ function mouseHandlers(scope: GestureScope): {
       mouse = null;
       blocked.current = false;
       setGesturing(false);
-      suppressClickUntil.current = Date.now() + 350;
+      suppressClickUntil.current = Date.now() + CLICK_WINDOW_MS;
     },
   };
 }

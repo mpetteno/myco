@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
+import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { AreaFocus } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
@@ -29,20 +29,27 @@ type Props = {
 /** The bed's areas on the canvas, with the toolbar that moves the camera and adds or resizes areas. */
 export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Props) {
   const { t } = useI18n();
-  const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
+  const handle = useCameraHandle();
   const [panning, setPanning] = useState(false);
   const { draft } = editor;
-  function moveCamera(action: CameraCommand['action'], areaId?: string) {
-    const targetId = areaId ?? draft.selectedId ?? undefined;
-    setCameraCommand((previous) => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
-  }
+  // Pan stops resizing, and Add area and Resize stop the pan.
+  const camera = {
+    handle,
+    panning,
+    togglePan: () => {
+      setPanning(!panning);
+      editor.setResizing(false);
+    },
+  };
   function focusArea(focus: AreaFocus) {
-    moveCamera('focus', focus.id);
+    handle.focus(focus.id);
   }
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <BedCanvasToolbar
-        state={{ selected: !!draft.selected, resizing: editor.resizing, panning, settingsOpen: tools.settingsOpen }}
+        camera={camera}
+        focusId={draft.selected?.id}
+        state={{ resizing: editor.resizing, settingsOpen: tools.settingsOpen }}
         access={{
           disabled: editor.leaving,
           editDisabled: tools.disabled,
@@ -54,11 +61,6 @@ export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Prop
             tools.onAddArea();
           },
           onSettings: tools.onSettings,
-          onCamera: moveCamera,
-          onPan: () => {
-            setPanning(!panning);
-            editor.setResizing(false);
-          },
           onResize: () => {
             tools.onCloseHistory?.();
             setPanning(false);
@@ -72,7 +74,7 @@ export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Prop
           plan={draft.plan}
           selection={{ selectedId: draft.selectedId, onSelect: onSelectArea, keyboard: true }}
           handlers={{ onBounds: draft.bounds, onOpenArea: focusArea }}
-          camera={{ command: cameraCommand, panning }}
+          camera={camera}
           mode={{ resizing: editor.resizing && !locked, readOnly: locked }}
         />
         {!draft.plan.areas.length && (

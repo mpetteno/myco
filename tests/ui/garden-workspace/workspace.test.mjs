@@ -11,6 +11,7 @@ import {
   announced,
   button,
   calendar,
+  cameraMoves,
   canvasProps,
   change,
   chooser,
@@ -558,14 +559,18 @@ test('garden and bed camera toolbars use the same visible controls and route to 
       return control.getAttribute('aria-label');
     });
   assert.deepEqual(controls('Garden view'), ['Zoom in', 'Zoom out', 'Fit garden', 'Focus bed', 'Pan view']);
+  const moves = cameraMoves().length;
   await click('Fit garden');
-  assert.equal(canvasProps('garden').camera.command.action, 'fit');
+  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'fit' });
   await click('Edit bed');
   assert.deepEqual(controls('Bed view'), ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']);
   await click('Zoom in');
-  assert.equal(canvasProps().camera.command.action, 'zoom-in');
   await click('Fit bed');
-  assert.equal(canvasProps().camera.command.action, 'fit');
+  assert.deepEqual(
+    cameraMoves().slice(moves),
+    [{ action: 'zoom-in' }, { action: 'fit' }],
+    'each toolbar moves its own canvas',
+  );
 });
 
 test('desktop opens the right selection panel from the left toolbar and hides the tool in historical layouts', async () => {

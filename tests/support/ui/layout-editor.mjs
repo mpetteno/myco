@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 
-import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
+import { cameraMoves, canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { straw, chips } from '../fixtures/mulch.mjs';
 import { patternArea } from '../fixtures/patterns.mjs';
 import { bed, snapshot } from '../fixtures/planting.mjs';
@@ -17,7 +17,7 @@ import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
 import { act, createElement, createRoot as createReactRoot, disclosureNote, queries, root, setRoot } from './dom.mjs';
 
-export { act, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
+export { act, cameraMoves, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
 export const {
   DeleteGardenDialog,

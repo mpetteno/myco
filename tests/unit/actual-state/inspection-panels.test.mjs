@@ -1,6 +1,6 @@
 /*
- * The panels of the Actual state page as one reducer: what is open, what is selected, the
- * camera, the seedbed crop and the tool of the inspected bed, each changed by a named event.
+ * The panels of the Actual state page as one reducer: what is open, what is selected, whether a
+ * drag pans, the seedbed crop and the tool of the inspected bed, each changed by a named event.
  */
 
 import assert from 'node:assert/strict';
@@ -25,7 +25,6 @@ test('the page opens with nothing open, and a composter from the phone recap ope
     selected: null,
     seedbedCrop: undefined,
     removeError: null,
-    command: undefined,
     panning: false,
     newComposterId: null,
     bedTool: undefined,
@@ -44,7 +43,6 @@ test('another inspection starts the panels afresh and keeps the bed tool and the
     { type: 'seedbedCropChosen', key: 'basil' },
     { type: 'removeAnswered', error: 'Refused' },
     { type: 'panToggled' },
-    { type: 'cameraMoved', action: 'fit' },
     { type: 'bedToolShown', key: 'bed-a', tool: 'area', open: true },
   );
   const next = apply(busy, { type: 'sceneChanged', directComposterId: undefined });
@@ -149,22 +147,7 @@ test('adding a composter after a refused removal shows no refusal', () => {
   assert.equal(apply(refused, { type: 'composterStarted', id: 'bin-b' }).removeError, null);
 });
 
-test('a camera move aims at the selection with the next revision; panning toggles', () => {
-  const first = apply(
-    start(),
-    { type: 'objectSelected', id: 'bed-a', activate: false, opensComposter: false },
-    { type: 'cameraMoved', action: 'focus' },
-  );
-  assert.deepEqual(first.command, { action: 'focus', targetId: 'bed-a', revision: 1 });
-  const second = apply(
-    first,
-    { type: 'objectSelected', id: null, activate: false, opensComposter: false },
-    {
-      type: 'cameraMoved',
-      action: 'fit',
-    },
-  );
-  assert.deepEqual(second.command, { action: 'fit', targetId: undefined, revision: 2 });
+test('panning toggles', () => {
   assert.equal(apply(start(), { type: 'panToggled' }).panning, true);
   assert.equal(apply(start(), { type: 'panToggled' }, { type: 'panToggled' }).panning, false);
 });

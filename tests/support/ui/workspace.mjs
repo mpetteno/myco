@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 
-import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
+import { cameraMoves, canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { crop } from '../fixtures/advice.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
 import { account, signedIn } from '../session.mjs';
@@ -25,7 +25,7 @@ import {
   travel,
 } from './dom.mjs';
 
-export { act, announced, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
+export { act, announced, cameraMoves, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
 
 globalThis.ResizeObserver = class {
   observe() {}

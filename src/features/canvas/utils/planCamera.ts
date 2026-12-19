@@ -9,7 +9,6 @@ import type { BedBounds } from '@/domain/layout/bed';
 export type CanvasSize = { width: number; height: number };
 export type CanvasPoint = { x: number; y: number };
 export type PlanCamera = { xPx: number; yPx: number; pixelsPerCm: number; rotationDeg: 0 | 90 };
-export type CameraCommand = { action: 'fit' | 'focus' | 'zoom-in' | 'zoom-out'; targetId?: string; revision: number };
 
 /** Zooms about `anchor`, between half and 32 times `fitScale`, the scale at which the plan fits. */
 export function zoomCamera(view: PlanCamera, anchor: CanvasPoint, factor: number, fitScale: number): PlanCamera {

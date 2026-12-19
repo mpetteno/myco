@@ -13,19 +13,22 @@ type Props = { editor: GardenEditorModel; feedback: ReactNode };
 export function GardenEditorCanvas({ editor, feedback }: Props) {
   const { t } = useI18n();
   const { layout, view, canvas, handlers, flags, shownSelection, scopeBed, clipboard, session } = editor;
+  const camera = {
+    handle: canvas.camera,
+    panning: canvas.panning,
+    togglePan: () => {
+      canvas.setPanning(!canvas.panning);
+      view.setResizingBedId(null);
+    },
+  };
   return (
     <div inert={session.busy || editor.settingsPending} className="flex min-h-0 min-w-0 flex-1">
       <CanvasNavigation
         scope="Garden"
-        selected={!!shownSelection || !!editor.selectedComposter}
+        camera={camera}
+        focusId={shownSelection?.id ?? editor.selectedComposter?.id}
         composterSelected={!!editor.selectedComposter}
-        panning={canvas.panning}
         disabled={false}
-        onCamera={canvas.moveCamera}
-        onPan={() => {
-          canvas.setPanning(!canvas.panning);
-          view.setResizingBedId(null);
-        }}
         actions={
           <GardenBedTools
             selection={{
@@ -83,7 +86,7 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
           beds={layout.beds}
           composters={layout.composters}
           selection={{ selectedId: view.selectedBedId, onSelect: handlers.selectObject }}
-          camera={{ command: canvas.cameraCommand, panning: canvas.panning }}
+          camera={camera}
           handlers={{
             onMoveBed: (id, position) => {
               if (!scopeBed || scopeBed === id) layout.moveBed(id, position);

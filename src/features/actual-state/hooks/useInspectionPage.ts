@@ -18,6 +18,7 @@ import type { InspectionCommands } from '@/features/actual-state/utils/inspectio
 import { inspectionFocus } from '@/features/actual-state/utils/inspectionFocus';
 import { inspectionPanelsReducer, inspectionPanelsStart } from '@/features/actual-state/utils/inspectionPanels';
 import type { InspectionPanels } from '@/features/actual-state/utils/inspectionPanels';
+import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useChanged } from '@/shared/hooks/useChanged';
@@ -36,6 +37,7 @@ export function useInspectionPage(props: InspectionProps): InspectionPage {
   const today = useToday();
   const wide = useWideLayout();
   const [panels, send] = useReducer(inspectionPanelsReducer, composters.directId, inspectionPanelsStart);
+  const camera = useCameraHandle();
   const document = inspectionDocument(inspection);
   const calendarOpen = !!calendar.panel;
   const focus = inspectionFocus(inspection, {
@@ -108,7 +110,7 @@ export function useInspectionPage(props: InspectionProps): InspectionPage {
     settingsOpen,
     settingsPending: settingsSave.pending,
   };
-  return { shown, commands: inspectionCommands(shown, send, { t, settingsSave }) };
+  return { shown, commands: inspectionCommands(shown, send, { t, settingsSave, camera }) };
 }
 
 // The tool of the bed in focus: the one chosen for it, else its area when an outcome is reviewed,

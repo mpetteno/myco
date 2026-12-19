@@ -8,11 +8,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: one camera handle for the canvases (Stage 6)' };
-
-const { cameraHandle } = await loadModule('src/features/canvas/utils/cameraHandle.ts', 'camera-handle').catch(
-  () => ({}),
-);
+const { cameraHandle } = await loadModule('src/features/canvas/utils/cameraHandle.ts', 'camera-handle');
 
 after(cleanupModules);
 
@@ -24,7 +20,7 @@ function attached() {
   return { handle, moves };
 }
 
-test('each move reaches the canvas attached, with what it centres on', todo, () => {
+test('each move reaches the canvas attached, with what it centres on', () => {
   const { handle, moves } = attached();
   handle.zoomIn();
   handle.zoomOut();
@@ -40,7 +36,7 @@ test('each move reaches the canvas attached, with what it centres on', todo, () 
   ]);
 });
 
-test('a move with no canvas attached is dropped, and a canvas attached later gets nothing', todo, () => {
+test('a move with no canvas attached is dropped, and a canvas attached later gets nothing', () => {
   const handle = cameraHandle();
   handle.focus('bed-a');
   const moves = [];
@@ -50,7 +46,7 @@ test('a move with no canvas attached is dropped, and a canvas attached later get
   assert.deepEqual(moves, [{ action: 'fit' }]);
 });
 
-test('a canvas that detaches gets no more moves, and the next one attached gets them', todo, () => {
+test('a canvas that detaches gets no more moves, and the next one attached gets them', () => {
   const handle = cameraHandle();
   const moves = [];
   const detach = handle.attach((move) => moves.push(move));
@@ -63,7 +59,7 @@ test('a canvas that detaches gets no more moves, and the next one attached gets 
   assert.deepEqual(next, [{ action: 'zoom-out' }]);
 });
 
-test('an older canvas detaching after a newer one attached leaves the newer one attached', todo, () => {
+test('an older canvas detaching after a newer one attached leaves the newer one attached', () => {
   const handle = cameraHandle();
   const older = [];
   const detachOlder = handle.attach((move) => older.push(move));

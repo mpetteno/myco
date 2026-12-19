@@ -40,7 +40,7 @@ export function useInspectedBed(bed: Bed): InspectedBedState {
     enabled: !!scene.recordOutcome,
     onArea: (id) => {
       recorded.select(id ?? null);
-      if (id) recorded.camera.move('focus', id);
+      if (id) recorded.camera.handle.focus(id);
     },
   });
 
@@ -58,7 +58,7 @@ export function useInspectedBed(bed: Bed): InspectedBedState {
   }
 
   function togglePlantSelection() {
-    if (!outcome.mode) recorded.camera.setPanning(false);
+    if (!outcome.mode) recorded.stopPanning();
     const { selectedId } = recorded;
     outcome.toggle(selectedId && recorded.hasPlants(selectedId) ? selectedId : undefined);
   }

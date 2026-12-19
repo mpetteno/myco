@@ -7,7 +7,7 @@ import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
+import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
 import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
@@ -46,9 +46,9 @@ export type AreaCanvasHandlers = {
   readonly onOpenArea?: (focus: AreaFocus) => void;
 };
 
-/** The last camera button pressed, and whether a drag pans the view instead of editing. */
+/** The screen's camera handle, when it has camera controls, and whether a drag pans the view instead of editing. */
 export type AreaCanvasCamera = {
-  readonly command?: CameraCommand;
+  readonly handle?: CameraHandle;
   readonly panning?: boolean;
 };
 
@@ -72,7 +72,7 @@ type Props = {
 export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraInput, mode, plantSelection }: Props) {
   const { selectedId, onSelect, keyboard: keyboardSelection = false } = selection;
   const { onBounds, onOpenArea } = handlers ?? {};
-  const { command: cameraCommand, panning = false } = cameraInput ?? {};
+  const { handle, panning = false } = cameraInput ?? {};
   const { readOnly = false, resizing = false } = mode ?? {};
   const { t } = useI18n();
   const canvasId = useScopedId('bed-area-canvas');
@@ -83,7 +83,7 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
   const camera = usePlanCamera(
     { element: ref, stage },
     { dimensions: bed, targets: plan.areas, size: sizePx },
-    { command: cameraCommand, panning },
+    { handle, panning },
   );
   const view = camera.view;
   const { setTransient, shown, preview, selected, index, row, measurements } = useAreaCanvasScene(
@@ -92,12 +92,12 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
   );
   const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
   const keyboardEnabled = !readOnly || keyboardSelection;
-  const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
+  const { canInteract, canCommit } = camera;
   const select = (id: string | null, activate = true) => {
     if (!plantSelection?.areaId && canInteract()) onSelect(id, { activate });
   };
   const commit = (id: string, bounds: BedBounds) => {
-    if (!camera.blocked.current && !panning && !readOnly) onBounds?.(id, bounds);
+    if (canCommit() && !readOnly) onBounds?.(id, bounds);
   };
   function tapCanvas(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     if (plantSelection?.areaId) {

@@ -1,39 +1,38 @@
 import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
+import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
-  /** Whether an area is selected and resized, the canvas pans, and the bed settings are open. */
-  state: { selected: boolean; resizing: boolean; panning: boolean; settingsOpen: boolean };
+  camera: CanvasCamera;
+  /** The selected area, which Focus centres on and Resize resizes. */
+  focusId: string | undefined;
+  /** Whether the selected area is resized and the bed settings are open. */
+  state: { resizing: boolean; settingsOpen: boolean };
   /** disabled stops the camera and resizing; editDisabled stops every edit; canAdd lets an area be added. */
   access: { disabled: boolean; editDisabled: boolean; canAdd: boolean };
   actions: {
     onAdd: () => void;
     onSettings: () => void;
-    onCamera: (action: CameraCommand['action']) => void;
-    onPan: () => void;
     onResize: () => void;
   };
 };
 
 /** The bed canvas's camera controls, with adding an area, resizing it, and the bed settings. */
-export function BedCanvasToolbar({ state, access, actions }: Props) {
-  const { selected, resizing, panning, settingsOpen } = state;
+export function BedCanvasToolbar({ camera, focusId, state, access, actions }: Props) {
+  const { resizing, settingsOpen } = state;
   const { disabled, editDisabled, canAdd } = access;
-  const { onAdd, onSettings, onCamera, onPan, onResize } = actions;
+  const { onAdd, onSettings, onResize } = actions;
   const { t } = useI18n();
   const settingsId = useScopedId('bed-tool-bed');
   const inspectorId = useScopedId('bed-inspector');
   return (
     <CanvasNavigation
       scope="Bed"
-      selected={selected}
-      panning={panning}
+      camera={camera}
+      focusId={focusId}
       disabled={disabled}
-      onCamera={onCamera}
-      onPan={onPan}
       actions={
         <>
           <CanvasControl icon="add" label={t('editor.addArea')} disabled={editDisabled || !canAdd} onClick={onAdd} />
@@ -41,7 +40,7 @@ export function BedCanvasToolbar({ state, access, actions }: Props) {
             icon={resizing ? 'done' : 'resize'}
             label={t(resizing ? 'editor.doneResizing' : 'editor.resizeArea')}
             pressed={resizing}
-            disabled={disabled || editDisabled || !selected}
+            disabled={disabled || editDisabled || !focusId}
             onClick={onResize}
           />
           <CanvasControl

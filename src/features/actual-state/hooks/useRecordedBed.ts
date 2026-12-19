@@ -13,9 +13,8 @@ import type { Bed } from '@/domain/layout/bed';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import type { SeedbedChange, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-
-import type { BedCamera } from './useBedCamera';
-import { useBedCamera } from './useBedCamera';
+import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
+import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 
 /** The details of the picked area, as `RecordedAreaDetails` draws them. */
 export type RecordedAreaShown = {
@@ -26,7 +25,9 @@ export type RecordedAreaShown = {
 
 /** One recorded bed, read-only. */
 export type RecordedBed = {
-  readonly camera: BedCamera;
+  readonly camera: CanvasCamera;
+  /** Turns pan off, as picking plants does. */
+  readonly stopPanning: () => void;
   readonly plan: BedAreaPlan;
   readonly selectedId: string | null;
   readonly area: PlanArea | undefined;
@@ -41,7 +42,8 @@ export type RecordedBed = {
 
 /** Holds one recorded bed, opened on `areaId` when the bed has it. */
 export function useRecordedBed(bed: Bed, areaId: string | undefined, transplant?: SeedbedEvent): RecordedBed {
-  const camera = useBedCamera();
+  const handle = useCameraHandle();
+  const [panning, setPanning] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     areaId && bed.areaPlan?.areas.some((area) => area.id === areaId) ? areaId : null,
   );
@@ -54,7 +56,8 @@ export function useRecordedBed(bed: Bed, areaId: string | undefined, transplant?
   const counts = new Map(rows.map((row, index) => [row.id, planting?.counts[index]]));
   const area = plan.areas.find((item) => item.id === selectedId);
   return {
-    camera,
+    camera: { handle, panning, togglePan: () => setPanning(!panning) },
+    stopPanning: () => setPanning(false),
     plan,
     selectedId,
     area,

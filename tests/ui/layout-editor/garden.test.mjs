@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  cameraMoves,
   canvasProps,
   GardenPage,
   WorkspaceNavigation,
@@ -342,12 +343,13 @@ test('garden navigation controls focus the selection without writes and switch P
   await openBed();
   await click('Back to garden');
   const writes = globalThis.__fixture.saves.length;
+  const moves = cameraMoves('garden').length;
   await click('Focus bed');
-  assert.deepEqual(canvasProps('garden').camera.command, { action: 'focus', targetId: bed.id, revision: 1 });
+  assert.deepEqual(cameraMoves('garden').slice(moves), [{ action: 'focus', targetId: bed.id }]);
   await click('Zoom in');
-  assert.equal(canvasProps('garden').camera.command.action, 'zoom-in');
+  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'zoom-in' });
   await click('Zoom out');
-  assert.equal(canvasProps('garden').camera.command.action, 'zoom-out');
+  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'zoom-out' });
   await click('Resize bed');
   assert.equal(canvasProps('garden').mode.resizing, true);
   await click('Pan view');
@@ -359,7 +361,7 @@ test('garden navigation controls focus the selection without writes and switch P
   await deselectBed();
   assert.equal(button('Focus bed').disabled, true);
   await click('Fit garden');
-  assert.equal(canvasProps('garden').camera.command.action, 'fit');
+  assert.deepEqual(cameraMoves('garden').at(-1), { action: 'fit' });
   assert.equal(globalThis.__fixture.saves.length, writes);
 });
 

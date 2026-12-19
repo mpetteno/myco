@@ -1,7 +1,8 @@
 /*
  * What the Actual state page does on a click: open and close its panels, select and inspect
- * garden objects, steer the camera, and add, move, edit or remove composters on today's record.
- * Each command sends the panels' events; none hands out a setter.
+ * garden objects, pan the garden's canvas, and add, move, edit or remove composters on today's
+ * record. Each command sends the panels' events; none hands out a setter. The camera's moves go
+ * through the page's handle, which the commands carry.
  */
 
 import type { ComponentProps, Dispatch } from 'react';
@@ -11,7 +12,7 @@ import { composterBounds, getComposterMovePosition, saveComposterInLayout } from
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { InspectionNavigation, InspectionShown } from '@/features/actual-state/types/inspectionPage';
 import type { BedTool, InspectionPanelsEvent } from '@/features/actual-state/utils/inspectionPanels';
-import type { CameraCommand } from '@/features/canvas/utils/planCamera';
+import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { ComposterForm } from '@/features/composters/components/ComposterForm';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -34,7 +35,8 @@ export type InspectionCommands = {
   readonly selectBedArea: (id: string | null) => void;
   readonly showBedTool: (state: { tool: BedTool; open: boolean }) => void;
   readonly selectNoteArea: (target: NoteTarget | undefined) => void;
-  readonly moveCamera: (action: CameraCommand['action']) => void;
+  /** Moves the garden canvas's camera. */
+  readonly camera: CameraHandle;
   readonly togglePan: () => void;
   readonly chooseSeedbedCrop: (key: string | undefined) => void;
   readonly startComposter: () => void;
@@ -58,13 +60,18 @@ type Send = Dispatch<InspectionPanelsEvent>;
 export function inspectionCommands(
   shown: InspectionShown,
   send: Send,
-  { t, settingsSave }: { readonly t: Translator; readonly settingsSave: SettingsSave },
+  {
+    t,
+    settingsSave,
+    camera,
+  }: { readonly t: Translator; readonly settingsSave: SettingsSave; readonly camera: CameraHandle },
 ): InspectionCommands {
   return {
     ...panelCommands(shown, send),
     ...gardenCommands(shown, send),
     ...composterCommands(shown, send, t),
     settingsSave,
+    camera,
   };
 }
 
@@ -136,7 +143,6 @@ function gardenCommands(shown: InspectionShown, send: Send) {
     },
     showBedTool: showBedTool(shown, send),
     selectNoteArea: (target) => send({ type: 'noteAreaChosen', key: bedKey, target }),
-    moveCamera: (action) => send({ type: 'cameraMoved', action }),
     togglePan: () => send({ type: 'panToggled' }),
     chooseSeedbedCrop: (key) => send({ type: 'seedbedCropChosen', key }),
   } satisfies Partial<InspectionCommands>;

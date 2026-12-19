@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import { classHidden } from '../../support/ui/dom.mjs';
 import {
+  cameraMoves,
   canvasProps,
   BedForm,
   BedShape,
@@ -202,7 +203,7 @@ test('desktop double-click opens any selected area in the shared editor', async 
   await choose('area-kind', 'broadcast');
   await type('broadcast-density', '10');
   await click('Add mulch layer');
-  assert.equal(canvasProps().camera.command.targetId, id);
+  assert.deepEqual(cameraMoves().at(-1), { action: 'focus', targetId: id });
   assert.equal(canvasProps().plan.areas[0].kind, 'broadcast');
 });
 
@@ -381,7 +382,7 @@ test('with a save conflict, every bed edit waits for Reload while the camera sti
   for (const label of ['Zoom in', 'Zoom out', 'Fit bed', 'Pan view'])
     assert.equal(button(label).disabled, false, label);
   await click('Zoom in');
-  assert.equal(canvasProps().camera.command.action, 'zoom-in');
+  assert.deepEqual(cameraMoves().at(-1), { action: 'zoom-in' });
   assert.equal(globalThis.__fixture.saves.length, saved, 'nothing more is sent');
 });
 
