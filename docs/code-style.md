@@ -510,8 +510,10 @@ lists what breaks them.
    take it as a prop.
 8. **Interface state stays as low as it can.** For one component, `useState`.
    For values that change together, or that several handlers change, one
-   reducer with named events: a pure function, tested without rendering. Move
-   state down again when one child is its only user.
+   reducer with named events: a pure function, tested without rendering
+   (the garden editor's view, `layout-editor/garden/utils/gardenView.ts`
+   [`garden-view.test.mjs`]). An event that changes nothing gives the same
+   state back. Move state down again when one child is its only user.
    [lint: `react-budgets/max-use-state`]
 9. **Lifted state has one owner.** The closest common parent owns it and
    passes down values and actions named for what they do, never a setter. A
