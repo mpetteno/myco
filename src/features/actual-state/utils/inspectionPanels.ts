@@ -6,7 +6,7 @@
  */
 
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 
 /** The side panel or sheet the page shows. */
 export type InspectionPanel = 'summary' | 'settings' | 'more' | 'composter' | 'add-composter' | 'edit-composter';

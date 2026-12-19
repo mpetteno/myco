@@ -43,7 +43,7 @@ const entry = join(directory, 'entry.ts');
 
 writeFileSync(
   entry,
-  `export * from ${JSON.stringify(resolve('src/features/layout-editor/camera/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
+  `export * from ${JSON.stringify(resolve('src/features/canvas/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
 );
 
 const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(entry, 'canvas', {

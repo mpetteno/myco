@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

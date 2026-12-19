@@ -2,7 +2,7 @@ import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
-import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
+import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 import { AreaRowDistanceGuides } from '@/features/layout-editor/planting/components/AreaRowDistanceGuides';
 import { BedAreaBoundaryMarks } from '@/features/layout-editor/planting/components/BedAreaBoundaryMarks';
 import { PlantingMarks } from '@/features/layout-editor/planting/components/PlantingMarks';

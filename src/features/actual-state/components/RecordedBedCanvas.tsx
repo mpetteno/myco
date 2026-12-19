@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { BedCamera } from '@/features/actual-state/hooks/useBedCamera';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 
 type Props = {

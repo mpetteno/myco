@@ -16,7 +16,7 @@ import type {
   OpenItemNotes,
 } from '@/features/actual-state/types/inspectionPage';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
+import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
 import { useToday } from '@/shared/hooks/useToday';

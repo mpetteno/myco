@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The camera command, pan mode and refused-resize message of the garden canvas. */

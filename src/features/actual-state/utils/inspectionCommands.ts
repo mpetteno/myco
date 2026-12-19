@@ -11,8 +11,8 @@ import { composterBounds, getComposterMovePosition, saveComposterInLayout } from
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { InspectionNavigation, InspectionShown } from '@/features/actual-state/types/inspectionPage';
 import type { BedTool, InspectionPanelsEvent } from '@/features/actual-state/utils/inspectionPanels';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import type { ComposterForm } from '@/features/composters/components/ComposterForm';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type { Translator } from '@/shared/i18n/i18n';
 

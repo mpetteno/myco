@@ -11,14 +11,9 @@ import type { RefObject } from 'react';
 
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import { fitBoundsCamera, panCamera, zoomCamera } from '@/features/layout-editor/camera/utils/planCamera';
-import type {
-  PlanCamera,
-  CameraCommand,
-  CanvasPoint,
-  CanvasSize,
-} from '@/features/layout-editor/camera/utils/planCamera';
-import { getGardenViewport } from '@/features/layout-editor/garden/utils/gardenViewport';
+import { getGardenViewport } from '@/features/canvas/utils/gardenViewport';
+import { fitBoundsCamera, panCamera, zoomCamera } from '@/features/canvas/utils/planCamera';
+import type { PlanCamera, CameraCommand, CanvasPoint, CanvasSize } from '@/features/canvas/utils/planCamera';
 
 type CameraState = { view: PlanCamera; size: CanvasSize };
 type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };

@@ -5,6 +5,7 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
+import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
 import type {
@@ -15,7 +16,6 @@ import type {
 } from '@/features/layout-editor/area/types/areaCanvas';
 import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
-import { usePlanCamera } from '@/features/layout-editor/camera/hooks/usePlanCamera';
 import { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';

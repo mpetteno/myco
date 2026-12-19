@@ -2,7 +2,7 @@ import { areaMulchPlan } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
-import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
+import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 import { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
 import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
 

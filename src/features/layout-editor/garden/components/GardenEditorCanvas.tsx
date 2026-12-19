@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

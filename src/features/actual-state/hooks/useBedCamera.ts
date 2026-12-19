@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 
 /** Pan mode and the last camera command, with the ways to change them. */
 export type BedCamera = {

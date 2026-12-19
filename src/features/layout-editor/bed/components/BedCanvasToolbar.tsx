@@ -1,6 +1,6 @@
-import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import { CanvasControl } from '@/features/canvas/components/CanvasControl';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 

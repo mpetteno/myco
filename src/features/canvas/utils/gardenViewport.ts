@@ -7,7 +7,7 @@
 
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
+import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 
 type ViewportSizePx = { width: number; height: number };
 

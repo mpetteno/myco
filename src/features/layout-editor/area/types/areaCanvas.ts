@@ -4,7 +4,7 @@
  */
 
 import type { BedBounds } from '@/domain/layout/bed';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 
 /** An area opened from the drawing, and whether its planting or its mulch is meant. */
 export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };

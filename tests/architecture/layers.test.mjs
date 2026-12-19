@@ -21,13 +21,14 @@ const forbidden = {
 };
 
 // Which feature area imports which, as measured when the areas were formed. The
-// list may only shrink. account, catalogue, gardens, guide, notes and records
-// import no other area.
+// list may only shrink. account, canvas, catalogue, gardens, guide, notes and
+// records import no other area; the pairs to canvas came with the camera when
+// it left the layout editor (move M6).
 const areaImports = {
-  'actual-state': ['calendar', 'catalogue', 'composters', 'layout-editor', 'notes', 'planning', 'seedbed'],
+  'actual-state': ['calendar', 'canvas', 'catalogue', 'composters', 'layout-editor', 'notes', 'planning', 'seedbed'],
   advice: ['catalogue', 'layout-editor', 'planning', 'records'],
   calendar: ['catalogue', 'gardens', 'planning', 'records'],
-  composters: ['layout-editor', 'records'],
+  composters: ['canvas', 'records'],
   drafts: ['actual-state', 'catalogue', 'layout-editor', 'records', 'seedbed'],
   'garden-workspace': [
     'actual-state',
@@ -42,18 +43,18 @@ const areaImports = {
     'records',
     'seedbed',
   ],
-  'layout-editor': ['advice', 'catalogue', 'composters', 'gardens'],
+  'layout-editor': ['advice', 'canvas', 'catalogue', 'composters', 'gardens'],
   planning: ['advice', 'calendar', 'catalogue', 'records', 'seedbed'],
   seedbed: ['catalogue', 'layout-editor', 'records'],
 };
 
 // The areas that still import each other in a circle, because a screen of one
 // shows parts of another. The aim is an empty list: see docs/follow-ups.md.
-const knot = ['advice', 'calendar', 'composters', 'layout-editor', 'planning', 'seedbed'];
+const knot = ['advice', 'calendar', 'layout-editor', 'planning', 'seedbed'];
 
 // How many pairs of the list above lie on a circle: the area imported can reach the one that
 // imports it. Each move of docs/follow-ups.md, "Stage 6. Rebuild", brings the number down.
-const pairsInCircles = 10;
+const pairsInCircles = 8;
 
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
@@ -221,17 +222,13 @@ test('the record repositories live in records, which imports no other area', () 
     assert.ok(!edges[area].includes('actual-state'), `${area} reaches the records through the Actual state screens.`);
 });
 
-test(
-  'the camera and the garden viewport form an area of their own, which imports no other',
-  { todo: 'red: the camera and the garden viewport move into features/canvas (Stage 6)' },
-  () => {
-    const edges = areaEdges();
-    assert.ok(sources(join(root, 'src/features/canvas')).length > 0, 'The camera lives in src/features/canvas.');
-    assert.equal(edges.canvas, undefined, 'The canvas area imports no other area.');
-    assert.ok(!edges.composters.includes('layout-editor'), 'A composter is drawn without the layout editor.');
-    assert.ok(!areasInCycles(edges).includes('composters'), 'composters leaves the knot.');
-  },
-);
+test('the camera and the garden viewport form an area of their own, which imports no other', () => {
+  const edges = areaEdges();
+  assert.ok(sources(join(root, 'src/features/canvas')).length > 0, 'The camera lives in src/features/canvas.');
+  assert.equal(edges.canvas, undefined, 'The canvas area imports no other area.');
+  assert.ok(!edges.composters.includes('layout-editor'), 'A composter is drawn without the layout editor.');
+  assert.ok(!areasInCycles(edges).includes('composters'), 'composters leaves the knot.');
+});
 
 test('the pairs of areas that lie on a circle only get fewer', () => {
   assert.equal(

@@ -1,7 +1,7 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import { GardenCanvas } from '@/features/layout-editor/garden/components/GardenCanvas';
 
 type Props = { document: GardenDocument; controls: InspectionControls };

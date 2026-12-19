@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
+import type { CameraCommand } from '@/features/canvas/utils/planCamera';
 import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
