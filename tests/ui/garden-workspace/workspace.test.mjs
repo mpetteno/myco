@@ -573,6 +573,17 @@ test('garden and bed camera toolbars use the same visible controls and route to 
   );
 });
 
+const ownMovesTodo = { todo: 'red: the stand-in canvas lists only its own moves (Stage 6)' };
+
+test("a move that reaches a hidden garden drawing is not listed as the shown one's", ownMovesTodo, async () => {
+  await open();
+  await editDraft();
+  const hidden = [...document.querySelectorAll('[hidden] button[aria-label="Fit garden"]')];
+  assert.equal(hidden.length, 1, "Actual state's Fit garden is mounted, hidden");
+  await act(async () => hidden[0].click());
+  assert.deepEqual(cameraMoves('garden'), []);
+});
+
 test('desktop opens the right selection panel from the left toolbar and hides the tool in historical layouts', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const otherArea = patternArea('single', {

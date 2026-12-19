@@ -369,6 +369,17 @@ test('with a save conflict, the keyboard still selects areas on the drawing', as
   assert.equal(canvasProps().selection.keyboard, true, 'the arrow keys still move the selection');
 });
 
+const ownMovesTodo = { todo: 'red: the stand-in canvas lists only its own moves (Stage 6)' };
+
+test('a bed drawn again lists no camera move of the one before it', ownMovesTodo, async () => {
+  await openBed();
+  await click('Zoom in');
+  assert.deepEqual(cameraMoves(), [{ action: 'zoom-in' }]);
+  await click('Back to garden');
+  await click('Edit bed');
+  assert.deepEqual(cameraMoves(), [], 'the bed is drawn again and has moved nothing');
+});
+
 test('with a save conflict, every bed edit waits for Reload while the camera still moves', async () => {
   await openBed();
   globalThis.__fixture.gardenConflict = true;
