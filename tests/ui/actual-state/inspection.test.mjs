@@ -333,23 +333,15 @@ async function sowingInGardenView(historyLoad) {
   return page.textContent.replace(visible('aside[aria-label="Calendar"]')[0]?.textContent ?? '', '');
 }
 
-test(
-  'a planned sowing shown in the garden view says its day is read, not its seedbed lines',
-  { todo: 'red: the page draws the sowing in the seedbed view only (Stage 6)' },
-  async () => {
-    const page = await sowingInGardenView(() => new Promise(() => {}));
-    assert.ok(visible('[role="status"]').some((item) => /Loading garden arrangement/.test(item.textContent)));
-    assert.doesNotMatch(page, /Planned quantities/);
-  },
-);
+test('a planned sowing shown in the garden view says its day is read, not its seedbed lines', async () => {
+  const page = await sowingInGardenView(() => new Promise(() => {}));
+  assert.ok(visible('[role="status"]').some((item) => /Loading garden arrangement/.test(item.textContent)));
+  assert.doesNotMatch(page, /Planned quantities/);
+});
 
-test(
-  'a planned sowing whose day could not be read in the garden view offers its drafts',
-  { todo: 'red: the page draws the sowing in the seedbed view only (Stage 6)' },
-  async () => {
-    const page = await sowingInGardenView(() => Promise.reject(new Error('offline')));
-    assert.match(page, /This activity has no saved garden arrangement/);
-    assert.doesNotMatch(page, /Planned quantities/);
-    assert.equal(visible('button').filter((item) => item.textContent === 'Open drafts').length, 1);
-  },
-);
+test('a planned sowing whose day could not be read in the garden view offers its drafts', async () => {
+  const page = await sowingInGardenView(() => Promise.reject(new Error('offline')));
+  assert.match(page, /This activity has no saved garden arrangement/);
+  assert.doesNotMatch(page, /Planned quantities/);
+  assert.equal(visible('button').filter((item) => item.textContent === 'Open drafts').length, 1);
+});

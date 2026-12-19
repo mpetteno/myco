@@ -1,9 +1,10 @@
 /*
  * The read-only body of one inspected day, as Actual state and the calendar's preview draw it:
- * completed work, a planned sowing's seedbed lines, what a transplant placed, a planned
- * transplant's positions, the bed or the garden, or why none of them can be drawn. The page and
- * the preview fill the two slots, the bed and the garden, with their own: the page's carry
- * notes, outcomes and composters the preview has not.
+ * completed work, a planned sowing's seedbed lines (the preview's: the page draws them in its
+ * seedbed view), what a transplant placed, a planned transplant's positions, the bed or the
+ * garden, or why none of them can be drawn. The page and the preview fill the two slots, the bed
+ * and the garden, with their own: the page's carry notes, outcomes and composters the preview
+ * has not.
  */
 
 import type { ReactNode } from 'react';
