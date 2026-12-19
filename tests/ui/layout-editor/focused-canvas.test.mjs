@@ -75,6 +75,12 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
+const handleTodo = { todo: 'red: one camera handle for the canvases (Stage 6)' };
+
+const { cameraHandle } = await loadModule('src/features/canvas/utils/cameraHandle.ts', 'camera-handle-ui').catch(
+  () => ({}),
+);
+
 // What the stand-in canvas parts left on globalThis, put back so no test reads another's.
 afterEach(() => {
   for (const name of [
@@ -873,6 +879,40 @@ test('a camera command is applied once: a canvas that mounts again, or comes bac
   assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size does not zoom again');
   await unmount();
 });
+
+test(
+  'a canvas drawn again on the same handle starts fitted, and one back from zero size keeps its view',
+  handleTodo,
+  async () => {
+    globalThis.__focusSize = { width: 1000, height: 600 };
+    const handle = cameraHandle();
+    const props = {
+      dimensions: { widthCm: 1000, lengthCm: 500 },
+      handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
+      beds: [bed],
+      selection: { selectedId: bed.id, onSelect() {} },
+      camera: { handle },
+    };
+    const render = () => act(async () => root.render(createElement(GardenCanvas, props)));
+    let root = createRoot(document.getElementById('root'));
+    await render();
+    const fitted = cameraSnapshot();
+    await act(async () => handle.focus(bed.id));
+    assert.ok(cameraSnapshot().scale > fitted.scale);
+    await unmount();
+    root = createRoot(document.getElementById('root'));
+    await render();
+    assert.deepEqual(cameraSnapshot(), fitted, 'a new canvas starts fitted');
+    await act(async () => handle.zoomIn());
+    const zoomed = cameraSnapshot();
+    globalThis.__focusSize = { width: 0, height: 0 };
+    await render();
+    globalThis.__focusSize = { width: 1000, height: 600 };
+    await render();
+    assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size keeps the view');
+    await unmount();
+  },
+);
 
 test('Zoom in after Focus on a small bed in a large garden makes the plan larger', async () => {
   globalThis.__focusSize = { width: 1000, height: 600 };
