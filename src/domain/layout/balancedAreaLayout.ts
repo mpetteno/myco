@@ -37,18 +37,24 @@ export type RowLayoutArea = RowArea & {
 /** A stretch along a row, in cm on the bed. */
 export type Stretch = { readonly start: number; readonly end: number };
 
+/** A stretch along a row by where it starts and how long it is, in cm on the bed. */
+export type Span = { readonly start: number; readonly lengthCm: number };
+
 /** Where the rows of an area lie across it, and the stretch of a row its plants may take. */
 export type RowPositions = {
   readonly frame: RowFrame;
   readonly rows: number;
   /** The most rows the area holds across its clearances, one to a grid step. */
   readonly maxRows: number;
+  /** The most plants a row holds inside its clearances, one to a grid step. */
+  readonly maxColumns: number;
   readonly rowPosition: (index: number) => number;
   readonly rowStep: number;
   /** The whole row, its clearances included. */
   readonly row: Stretch;
-  /** The part of the row inside its clearances. */
-  readonly planted: Stretch;
+  /** The part of the row inside its clearances: the row's length less the two, as a draft's
+   * clearances off the grid were always measured. */
+  readonly planted: Span;
 };
 
 /** Plants spread over a stretch: the first and the last, the step between them and how many. */
@@ -79,7 +85,8 @@ export function rowPositions(area: RowArea): RowPositions {
     alongFar = alongWidth ? margins.right : margins.bottom;
   const acrossNear = alongWidth ? margins.top : margins.left,
     acrossFar = alongWidth ? margins.bottom : margins.right;
-  const acrossSpan = acrossSize - acrossNear - acrossFar;
+  const alongSpan = alongSize - alongNear - alongFar,
+    acrossSpan = acrossSize - acrossNear - acrossFar;
   const targetRowStep = ceilToGridCm(area.rowSpacingCm);
   const rows = area.rowCount ?? Math.max(0, Math.floor(acrossSpan / targetRowStep) + 1);
   // Keep the chosen spacing until a border reaches the saved plant minimum.
@@ -89,19 +96,20 @@ export function rowPositions(area: RowArea): RowPositions {
     frame,
     rows,
     maxRows: Math.max(0, Math.floor(acrossSpan / GRID_SIZE_CM) + 1),
+    maxColumns: Math.max(0, Math.floor(alongSpan / GRID_SIZE_CM) + 1),
     rowPosition: (index) =>
       rowStart + (rows > 1 ? Math.round((index * (rowSpan / GRID_SIZE_CM)) / (rows - 1)) * GRID_SIZE_CM : 0),
     rowStep: rows > 1 ? Math.floor(rowSpan / (rows - 1) / GRID_SIZE_CM) * GRID_SIZE_CM : targetRowStep,
     row: { start: alongOrigin, end: alongOrigin + alongSize },
-    planted: { start: alongOrigin + alongNear, end: alongOrigin + alongSize - alongFar },
+    planted: { start: alongOrigin + alongNear, lengthCm: alongSpan },
   };
 }
 
 /** Plants at a spacing, rounded up to the grid, over a stretch: as many as fit, centred. */
-export function spread(spacingCm: number, { start, end }: Stretch): Spread {
+export function spread(spacingCm: number, { start, lengthCm }: Span): Spread {
   const step = ceilToGridCm(spacingCm),
-    count = Math.max(0, Math.floor((end - start) / step) + 1);
-  const first = start + centredOffsetCm(end - start - (count - 1) * step);
+    count = Math.max(0, Math.floor(lengthCm / step) + 1);
+  const first = start + centredOffsetCm(lengthCm - (count - 1) * step);
   return { start: first, end: first + (count - 1) * step, step, count };
 }
 

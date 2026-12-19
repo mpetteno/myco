@@ -88,8 +88,10 @@ function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayou
       ? band({ ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) }, positions)
       : null;
   const { frame, rows, rowPosition } = positions;
-  // The first crop's plants fit along a row exactly when any crop's do: the stretch is the same.
-  const fitError = rowFitError({ ...area, cropName: first.crop.name }, positions, bands[0].count, t);
+  // One crop fits when its plants do; a mixed row when one grid position does, each crop's own
+  // plants being the component check below.
+  const plantsAlong = area.pattern.kind === 'single' ? bands[0].count : positions.maxColumns;
+  const fitError = rowFitError({ ...area, cropName: first.crop.name }, positions, plantsAlong, t);
   const mixedError =
     area.pattern.kind !== 'single' &&
     (!rows ||

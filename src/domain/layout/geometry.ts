@@ -32,7 +32,7 @@ export type RowFrame = {
 
 // For each side: the axis it lies across, the size on that axis, the axis along it, and whether
 // it is the near side of the axis.
-const SIDES = {
+const sides = {
   left: { axis: 'xCm', size: 'widthCm', along: 'yCm', alongSize: 'lengthCm', near: true },
   right: { axis: 'xCm', size: 'widthCm', along: 'yCm', alongSize: 'lengthCm', near: false },
   top: { axis: 'yCm', size: 'lengthCm', along: 'xCm', alongSize: 'widthCm', near: true },
@@ -85,7 +85,7 @@ export const areaCm2 = (rect: RectCm): number => rect.widthCm * rect.lengthCm;
 
 /** How `other` faces one side of `rect`: in front of it, touching or further, and sharing a stretch of it; null otherwise. */
 export function facing(rect: RectCm, other: RectCm, side: ClearanceSide): Facing | null {
-  const { axis, size, along, alongSize, near } = SIDES[side];
+  const { axis, size, along, alongSize, near } = sides[side];
   const gapCm = near ? rect[axis] - other[axis] - other[size] : other[axis] - rect[axis] - rect[size];
   const start = Math.max(rect[along], other[along]);
   const end = Math.min(rect[along] + rect[alongSize], other[along] + other[alongSize]);

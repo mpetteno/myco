@@ -61,7 +61,7 @@ export type GardenViewEvent =
   | { readonly type: 'hidden' };
 
 // What makes two views the same.
-const VIEW_KEYS = [
+const viewKeys = [
   'selectedId',
   'resizingId',
   'editingBedId',
@@ -202,5 +202,5 @@ function toggledPanel(state: GardenViewState, panel: GardenPanel): GardenViewSta
 
 // Whether two views show the same.
 function sameView(a: GardenViewState, b: GardenViewState): boolean {
-  return VIEW_KEYS.every((key) => a[key] === b[key]);
+  return viewKeys.every((key) => a[key] === b[key]);
 }

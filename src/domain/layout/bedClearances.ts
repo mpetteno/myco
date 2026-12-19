@@ -12,7 +12,7 @@ import type { PointCm } from './geometry';
 import type { ClearanceSide } from './plantClearances';
 
 // The sides a gap to another bed is looked for on, in the order the gaps are given.
-const GAP_SIDES = ['left', 'right', 'top', 'bottom'] as const satisfies readonly ClearanceSide[];
+const gapSides = ['left', 'right', 'top', 'bottom'] as const satisfies readonly ClearanceSide[];
 
 export type BedClearance = {
   readonly side: ClearanceSide;
@@ -78,7 +78,7 @@ function borderClearances(bed: Bed, garden: GardenDimensions): BedClearance[] {
 // The gaps between a bed and another that faces it, in the order left, right, top, bottom.
 // A side gap is measured only where the two beds face one another, at the middle of that stretch.
 function facingGaps(bed: Bed, other: Bed): { side: ClearanceSide; start: PointCm; end: PointCm }[] {
-  return GAP_SIDES.flatMap((side) => {
+  return gapSides.flatMap((side) => {
     const faced = facing(bed, other, side);
     if (!faced) return [];
     const middle = (faced.start + faced.end) / 2;

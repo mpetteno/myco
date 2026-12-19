@@ -11,8 +11,6 @@ import { after, test } from 'node:test';
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const red = { todo: 'red: the review of part 6v (Stage 6)' };
-
 const model = await loadModule('tests/unit/layout/layout-geometry-modules.ts', 'layout-geometry');
 
 after(cleanupModules);
@@ -114,16 +112,18 @@ test('the rows of an area lie across it inside its clearances, with no crop need
     [positions.row, positions.planted],
     [
       { start: 20, end: 220 },
-      { start: 30, end: 210 },
+      { start: 30, lengthCm: 180 },
     ],
   );
+  // One to a grid step: 80 cm across the clearances, 180 cm along.
+  assert.deepEqual([positions.maxRows, positions.maxColumns], [17, 37]);
   assert.equal(model.rowPositions({ ...area, rowCount: 2 }).rows, 2);
 });
 
 test('plants spread over a stretch at their spacing on the grid, centred; none on a stretch too short', () => {
-  assert.deepEqual(model.spread(25, { start: 30, end: 210 }), { start: 35, end: 210, step: 25, count: 8 });
-  assert.deepEqual(model.spread(12.5, { start: 0, end: 30 }), { start: 0, end: 30, step: 15, count: 3 });
-  assert.equal(model.spread(25, { start: 30, end: 25 }).count, 0);
+  assert.deepEqual(model.spread(25, { start: 30, lengthCm: 180 }), { start: 35, end: 210, step: 25, count: 8 });
+  assert.deepEqual(model.spread(12.5, { start: 0, lengthCm: 30 }), { start: 0, end: 30, step: 15, count: 3 });
+  assert.equal(model.spread(25, { start: 30, lengthCm: -5 }).count, 0);
 });
 
 // A translator that shows the key and its values.
@@ -160,7 +160,7 @@ test('one crop is laid out with the values of the layout before the split', () =
   });
 });
 
-test('clearances off the grid, as a draft holds them while they are typed, are measured as before', red, () => {
+test('clearances off the grid, as a draft holds them while they are typed, are measured as before', () => {
   // 100 - 15.3 - 84.7 is 0: room for one plant. Measured from the far end, it is just below 0.
   const draft = {
     ...area,
@@ -187,7 +187,7 @@ test('clearances off the grid, as a draft holds them while they are typed, are m
   });
 });
 
-test('a mixed row fits when one grid position does, whatever the first crop spacing rounds to', red, () => {
+test('a mixed row fits when one grid position does, whatever the first crop spacing rounds to', () => {
   for (const kind of ['alternating', 'in-row']) {
     // 30 cm along the rows less 15 cm each end: no room to spare, and a spacing that rounds to 0.
     const area = patternArea(kind, { widthCm: 30, rowDirection: 'width', rowCount: null, clearancesCm: {} });
