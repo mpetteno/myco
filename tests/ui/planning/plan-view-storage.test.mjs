@@ -4,6 +4,8 @@ import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
 
 const entry = join(directory, 'plan-view-storage.ts');
@@ -19,6 +21,8 @@ writeFileSync(
 );
 
 const { usePlanView, writeDraftPlan, activityKey, I18nProvider } = await loadModule(entry, 'plan-view-storage', {
+  // The view reads the references and catalogue names: those reads are answered "none".
+  plugins: [standInPlugin(['translationRepository', 'catalogueRepository', 'referenceRepository'])],
   external: ['react', 'react/jsx-runtime', 'react-dom'],
 });
 
@@ -62,28 +66,25 @@ const plan = {
 
 const stored = row('other-stored', { activityKey: activityKey(other), bedId: 'bed-b', plannedDate: '2026-04-20' });
 
-test(
-  'under a focus, the hidden activities follow what this browser keeps, as soon as it changes',
-  { todo: 'red: the planner view reads the saved rows on each change, not once per input (Stage 6)' },
-  async () => {
-    writeDraftPlan('owner', source, [stored]);
-    let view;
-    function Probe() {
-      view = usePlanView(plan);
-      return null;
-    }
-    const root = setRoot(createRoot(document.getElementById('root')));
-    await act(async () => root.render(createElement(I18nProvider, { locale: 'en' }, createElement(Probe))));
-    assert.deepEqual(
-      view.hiddenRows.map((hidden) => [hidden.id, hidden.plannedDate]),
-      [['other-stored', '2026-04-20']],
-    );
-    // What an unplan writes before its request, which may then fail and change nothing the view reads.
-    await act(async () => writeDraftPlan('owner', source, []));
-    assert.deepEqual(
-      view.hiddenRows.map((hidden) => [hidden.id, hidden.plannedDate]),
-      [['other', '']],
-    );
-    await unmount();
-  },
-);
+test('under a focus, the hidden activities follow what this browser keeps, as soon as it changes', async () => {
+  globalThis.__fixture = catalogueFixture({});
+  writeDraftPlan('owner', source, [stored]);
+  let view;
+  function Probe() {
+    view = usePlanView(plan);
+    return null;
+  }
+  const root = setRoot(createRoot(document.getElementById('root')));
+  await act(async () => root.render(createElement(I18nProvider, { locale: 'en' }, createElement(Probe))));
+  assert.deepEqual(
+    view.hiddenRows.map((hidden) => [hidden.id, hidden.plannedDate]),
+    [['other-stored', '2026-04-20']],
+  );
+  // What an unplan writes before its request, which may then fail and change nothing the view reads.
+  await act(async () => writeDraftPlan('owner', source, []));
+  assert.deepEqual(
+    view.hiddenRows.map((hidden) => [hidden.id, hidden.plannedDate]),
+    [['other', '']],
+  );
+  await unmount();
+});

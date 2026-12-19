@@ -1,7 +1,8 @@
 /*
  * The unscheduled planner rows of a draft, kept in this browser's local storage under the
  * account, garden and draft. Stored text is not trusted: a row that fails the shape check is
- * dropped when read. Nothing here reaches the database or another device.
+ * dropped when read. Nothing here reaches the database or another device. A write tells the
+ * parts that read the rows as they draw (`useSavedDraftPlan`) to draw again.
  * See docs/activities.md, "Schedule a draft".
  */
 
@@ -13,11 +14,25 @@ import { activityTypes } from '@/domain/activities/workModel';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { parseDay } from '@/shared/units/days';
 
+// Who is told that a draft's rows were written.
+const readers = new Set<() => void>();
+
 export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow[] {
+  return parsedDraftPlan(savedDraftPlanText(userId, source));
+}
+
+/** The stored text of a draft's rows, as it stands: the same text while nothing is written. */
+export function savedDraftPlanText(userId: string, source: DraftSource): string | null {
   try {
-    const saved: unknown = JSON.parse(
-      window.localStorage.getItem(storageKey(userId, source.garden.id, source.draftId)) ?? '[]',
-    );
+    return window.localStorage.getItem(storageKey(userId, source.garden.id, source.draftId));
+  } catch {
+    return null;
+  }
+}
+
+export function parsedDraftPlan(text: string | null): SavedPlanRow[] {
+  try {
+    const saved: unknown = JSON.parse(text ?? '[]');
     return Array.isArray(saved)
       ? saved.filter(isPlanRow).map((row) => ({
           id: row.id,
@@ -48,6 +63,7 @@ export function writeDraftPlan(userId: string, source: DraftSource, rows: readon
   const key = storageKey(userId, source.garden.id, source.draftId);
   if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));
   else window.localStorage.removeItem(key);
+  tellReaders();
 }
 
 export function clearDraftPlan(userId: string, gardenId: string, draftId: string): void {
@@ -56,6 +72,18 @@ export function clearDraftPlan(userId: string, gardenId: string, draftId: string
   } catch {
     /* The recorded draft is read-only in Plan even if browser storage is unavailable. */
   }
+  tellReaders();
+}
+
+export function subscribeDraftPlans(reader: () => void): () => void {
+  readers.add(reader);
+  return () => {
+    readers.delete(reader);
+  };
+}
+
+function tellReaders() {
+  for (const reader of readers) reader();
 }
 
 function storageKey(userId: string, gardenId: string, draftId?: string) {
