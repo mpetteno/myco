@@ -131,7 +131,7 @@ test('editing a composter clears its last refusal; a removal answer keeps the re
   const editing = apply(refused, { type: 'composterEditStarted' });
   assert.equal(editing.panel, 'edit-composter');
   assert.equal(editing.removeError, null);
-  assert.equal(apply(editing, { type: 'removeAnswered', error: null }).removeError, null);
+  assert.equal(apply(refused, { type: 'removeAnswered', error: null }).removeError, null, 'a retry clears the refusal');
   // Closing the editor goes back to the composter it edited, or to nothing after adding one.
   assert.equal(apply(editing, { type: 'editorClosed', editing: true }).panel, 'composter');
   assert.equal(
@@ -139,6 +139,19 @@ test('editing a composter clears its last refusal; a removal answer keeps the re
     undefined,
   );
 });
+
+test(
+  'adding a composter after a refused removal shows no refusal',
+  { todo: 'red: a new composter starts without the last refusal (Stage 6)' },
+  () => {
+    const refused = apply(
+      { ...start(), panel: 'edit-composter', selected: 'bin-a' },
+      { type: 'removeAnswered', error: 'Refused' },
+      { type: 'editorClosed', editing: true },
+    );
+    assert.equal(apply(refused, { type: 'composterStarted', id: 'bin-b' }).removeError, null);
+  },
+);
 
 test('a camera move aims at the selection with the next revision; panning toggles', () => {
   const first = apply(
