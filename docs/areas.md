@@ -33,7 +33,10 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
 - `areaPlan.ts` is the model: the plan, its areas and what each
   holds.
 - `patternLayout.ts` lays out the rows of an area and counts its
-  plants before any point is built.
+  plants before any point is built. Where the rows lie comes from
+  `rowPositions` (`balancedAreaLayout.ts`), whatever grows in them; each crop
+  is then one `spread` of its plants along the rows, so one crop and a mixed
+  pattern share the same row maths.
 - `areaPlanValidation.ts` holds `validateAreaPlan`, the one check
   a plan passes to be saved. It checks the plan's fields, each area and what it
   holds, then asks the layout whether the rows fit. Every crop a plan holds, in

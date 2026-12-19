@@ -96,6 +96,9 @@ or field IDs.
    follow the database migrations: `layout` (the garden document: beds, areas,
    planting, mulch, composters), `catalogue`, `records`,
    `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
+   Rectangles and points in centimetres, and the frame along and across an
+   area's rows, are in one module, `layout/geometry.ts`, which every folder
+   uses.
 4. `shared`: the UI kit, hooks, navigation, the session, messages, theme,
    keyboard shortcuts, photos, units (areas, masses, volumes and days: the
    day helpers are here because the clock, `useToday`, is shared and reads
