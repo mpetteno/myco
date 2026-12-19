@@ -478,8 +478,8 @@ lists what breaks them.
    asks for no ids; each save inside a run takes its ids from
    `sendWithKeptIds`, by the same rule, under a key made in the run, some
    from what it first reads again (a task's version). The open garden document
-   is the exception: it saves through
-   `features/gardens/utils/GardenSaveQueue.ts`.
+   is the exception: its session (`features/gardens/utils/GardenDocumentSession.ts`)
+   saves every change it takes through its `GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open
    document, is the editor's own state: copied once from loaded data, reset
    with `key` when another thing opens, and saved through one path. Its copy
@@ -541,7 +541,9 @@ Beside these:
   model: the screen makes it and presses it, and the canvas attaches while it
   is drawn. [`camera-handle.test.mjs`]
 - A load has one status, `'loading' | 'ready' | 'failed'`, with its data or
-  its failure, not several flags.
+  its failure, not several flags. A save too (`GardenSaveStatus`): what
+  follows from the failure, a conflict, is read from it (`conflicted`), not
+  kept beside it. [`document-session.test.mjs`]
 - State holds a message key or a failure, not translated text; the text is
   made while rendering.
 - A screen that is hidden is hidden in one place; nothing below it needs its
