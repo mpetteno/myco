@@ -8,7 +8,6 @@
 
 import { useReducer } from 'react';
 
-import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { InspectionProps, InspectionShown } from '@/features/actual-state/types/inspectionPage';
@@ -21,7 +20,6 @@ import { inspectionPanelsReducer, inspectionPanelsStart } from '@/features/actua
 import type { InspectionPanels } from '@/features/actual-state/utils/inspectionPanels';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
-import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useToday } from '@/shared/hooks/useToday';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
@@ -51,10 +49,6 @@ export function useInspectionPage(props: InspectionProps): InspectionPage {
   if (useChanged([focus.key, inspection.kind, inspection.date, screen.view, composters.directId]))
     send({ type: 'sceneChanged', directComposterId: composters.directId });
   if (useChanged([focus.bedKey])) send({ type: 'bedChanged' });
-  const { transplantPlan, task } = focus;
-  // The compiler keeps it while the plan, the document and the task stay the same.
-  const transplantLayout = transplantPlan && document && task ? transplantArea(document, task) : undefined;
-  const colors = useGardenCropColors(document?.beds ?? []);
   const showingSeedbed = screen.view === 'seedbed';
   const bed = document?.beds.find((value) => value.id === navigation.bedFocus?.id);
   const selectedBed = document?.beds.find((value) => value.id === panels.selected);
@@ -92,8 +86,6 @@ export function useInspectionPage(props: InspectionProps): InspectionPage {
     document,
     showingSeedbed,
     calendarOpen,
-    transplantLayout,
-    colors,
     bed,
     selectedBed,
     selectedComposter,

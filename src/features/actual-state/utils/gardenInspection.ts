@@ -12,6 +12,7 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export type BedFocus = Pick<Bed, 'id' | 'name'>;
 
@@ -37,6 +38,12 @@ export type GardenCorrection = { key: string; event: GardenEventSnapshot; task?:
 export function inspectionDocument(inspection: GardenInspection): GardenDocument | undefined {
   if (inspection.kind === 'recorded') return inspection.event.document;
   if (inspection.kind === 'planned' && !plannedSowing(inspection)) return inspection.task.plannedSnapshot;
+}
+
+/** Why an inspection draws nothing: the bed asked for is not in its garden, or it has no garden. */
+export function missingMessage(inspection: GardenInspection, document: GardenDocument | undefined): TranslationKey {
+  if (document) return 'editor.missingBedHistory';
+  return inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState';
 }
 
 /** A planned seedbed sowing: planned work with no garden to draw, shown as its seedbed lines. */

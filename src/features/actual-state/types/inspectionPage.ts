@@ -7,10 +7,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 import type { RecordVersion } from '@/domain/activities/gardenTimeline';
-import type { TransplantArea } from '@/domain/activities/transplantPositions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
-import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -121,8 +119,6 @@ export type InspectionShown = InspectionFocus &
     readonly document?: GardenDocument;
     readonly showingSeedbed: boolean;
     readonly calendarOpen: boolean;
-    readonly transplantLayout?: TransplantArea;
-    readonly colors: CropColorMap;
     /** The bed in focus. */
     readonly bed?: Bed;
     readonly selectedBed?: Bed;
