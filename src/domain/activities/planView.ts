@@ -2,8 +2,10 @@
  * What the plan of a draft shows, worked out in one place from what it holds: the rows with the
  * seedbed changes projected on them, the rows of the other activities while one is focused, the
  * position plans of the transplants, the list and the calendar the rows make, the sowings and the
- * transplants they supply, and when each activity is due. The parts below are chained here, in the
- * order they need each other; nothing else in the app calls them. Nothing is stored.
+ * transplants they supply, and when each activity is due. The steps are chained here, in the
+ * order they need each other: the functions tests/architecture/deep-modules.test.mjs names are
+ * called nowhere else, and the rest imported below, such as the row helpers of plannerRows, is
+ * shared with the hooks and the cards. Nothing is stored.
  */
 
 import { isPreparationActivity } from '@/domain/activities/activityTitle';
