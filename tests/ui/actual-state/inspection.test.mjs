@@ -283,3 +283,24 @@ test('Actual state keeps the selected bed through Refresh calendar, and a change
   await act(async () => otherDay.click());
   assert.equal(button('Inspect bed'), undefined);
 });
+
+test(
+  'a bed read on a day before any record says no garden state was recorded, as the preview does',
+  { todo: 'red: the page and the preview say why nothing is drawn by one rule (Stage 6)' },
+  async () => {
+    await open({ historyEvents: [record('existing', day(), garden)] });
+    await click('Select fixture bed');
+    await click('Inspect bed');
+    await calendar();
+    const earlier = visible('button[aria-label$=" activities"]').find(
+      (item) => item.getAttribute('aria-label').slice(0, 10) < day(),
+    );
+    await act(async () => earlier.click());
+    const page = visible('[data-garden-page="inspect"]')[0].textContent.replace(
+      visible('aside[aria-label="Calendar"]')[0].textContent,
+      '',
+    );
+    assert.match(page, /No completed garden state has been recorded/);
+    assert.doesNotMatch(page, /not present in this recorded layout/);
+  },
+);
