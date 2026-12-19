@@ -7,7 +7,9 @@
 
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import type { GardenWorkspacePage } from '@/shared/navigation/address';
+import { firstPage } from '@/shared/navigation/address';
+import type { GardenWorkspacePage, Place } from '@/shared/navigation/address';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 import { useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 import { dayKey } from '@/shared/units/days';
 
@@ -49,11 +51,19 @@ type Moves = { inspection: InspectionMoves; choice: DraftChoice };
 export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): WorkspaceMoves {
   const { props, editor, guarded, leave, send, bedOpened } = ws;
 
+  const address = useAddress();
+  const otherGarden = (to: Place) =>
+    (to.screen === 'garden' || to.screen === 'calendar') && to.gardenId !== props.garden.id;
   // The browser's Back or Forward to an entry of another garden takes this garden's steps first, as its list does.
-  useWorkspaceLeaveCheck((to, go) => {
-    const other = (to.screen === 'garden' || to.screen === 'calendar') && to.gardenId !== props.garden.id;
-    return !other || ws.browserLeave('browserGarden', go);
-  });
+  // Behind the catalogue the steps could not ask: this garden shows again, in the entry the move left.
+  useWorkspaceLeaveCheck(
+    (to, go) => !otherGarden(to) || ws.browserLeave('browserGarden', go),
+    (to) => {
+      if (!otherGarden(to)) return true;
+      address.navigate(firstPage(props.garden.id), 'replace');
+      return false;
+    },
+  );
 
   function openDrafts(bedId?: string) {
     send({ type: 'draftsOpened', bedId });

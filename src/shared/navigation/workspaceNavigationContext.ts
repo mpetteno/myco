@@ -67,16 +67,18 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
 
 /**
  * Adds `check` to what the browser's Back or Forward asks while the screen is shown. A screen kept
- * mounted behind another asks nothing: what it would ask could not show.
+ * mounted behind another asks nothing, as what it would ask could not show: `behind`, when given,
+ * is asked in its place then, and may hold the move.
  */
-export function useWorkspaceLeaveCheck(check: ScreenLeaveCheck): void {
+export function useWorkspaceLeaveCheck(check: ScreenLeaveCheck, behind?: ScreenLeaveCheck): void {
   const register = useWorkspaceNavigation()?.registerLeaveCheck;
   const shown = useContext(ScreenShownScope);
-  const latest = useLatest(check);
-  useLayoutEffect(
-    () => (shown ? register?.((to, go) => latest.current(to, go)) : undefined),
-    [register, latest, shown],
-  );
+  const latest = useLatest({ check, behind });
+  const asksBehind = behind !== undefined;
+  useLayoutEffect(() => {
+    if (shown) return register?.((to, go) => latest.current.check(to, go));
+    return asksBehind ? register?.((to, go) => latest.current.behind?.(to, go) ?? true) : undefined;
+  }, [register, latest, shown, asksBehind]);
 }
 
 /** Registers the form's own save, so that leaving shares its validation and its error handling. */

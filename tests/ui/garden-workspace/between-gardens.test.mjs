@@ -13,7 +13,6 @@ import {
   button,
   canvasProps,
   click,
-  clickBack,
   editDraft,
   f,
   garden,
@@ -79,43 +78,36 @@ async function correctingOrchard() {
   assert.ok(correcting());
 }
 
-test(
-  "from the catalogue over a garden, Back to another garden's entry shows the open garden again, with its correction",
-  { todo: 'red: Back from the catalogue to another garden (Stage 6)' },
-  async () => {
-    await correctingOrchard();
-    await goTo('Catalogue');
-    await travel(() => window.history.go(-2));
-    await until(() => screen() === 'gardens');
-    assert.equal(screen(), 'gardens');
-    assert.match(path(), /^\/g\/garden-b/);
-    assert.ok(correcting(), 'the correction stays');
-    assert.equal(canvasProps('garden').beds[0].xCm, 125);
-  },
-);
+test("from the catalogue over a garden, Back to another garden's entry shows the open garden again, with its correction", async () => {
+  await correctingOrchard();
+  await goTo('Catalogue');
+  await travel(() => window.history.go(-2));
+  await until(() => screen() === 'gardens');
+  assert.equal(screen(), 'gardens');
+  assert.match(path(), /^\/g\/garden-b/);
+  assert.ok(correcting(), 'the correction stays');
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+});
 
-test(
-  "the catalogue's Back with another garden's entry behind it shows the open garden, with its correction",
-  { todo: 'red: Back from the catalogue to another garden (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await goTo('Catalogue');
-    await goTo('Gardens');
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    await inspectAction('Correct record');
-    await move(125);
-    // The catalogue's entry, which was reached from Garden.
-    await travel(() => window.history.go(-2));
-    await until(() => screen() === 'catalogue');
-    assert.equal(screen(), 'catalogue');
-    await clickBack('Back to garden');
-    await until(() => screen() === 'gardens');
-    assert.match(path(), /^\/g\/garden-b/);
-    assert.ok(correcting(), 'the correction stays');
-    assert.equal(canvasProps('garden').beds[0].xCm, 125);
-  },
-);
+test("the catalogue's Back with another garden's entry behind it shows the open garden, with its correction", async () => {
+  await open({ gardens: [garden, orchard] });
+  await goTo('Catalogue');
+  await goTo('Gardens');
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  await inspectAction('Correct record');
+  await move(125);
+  // The catalogue's entry, which was reached from Garden.
+  await travel(() => window.history.go(-2));
+  await until(() => screen() === 'catalogue');
+  assert.equal(screen(), 'catalogue');
+  // It takes the catalogue's entry, so no Back of the browser is made.
+  await click('Back to garden');
+  await until(() => screen() === 'gardens');
+  assert.match(path(), /^\/g\/garden-b/);
+  assert.ok(correcting(), 'the correction stays');
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+});
 
 test('a garden chosen while Back reads the other one stays open when that read answers', async () => {
   await open({ gardens: [garden, orchard, meadow] });

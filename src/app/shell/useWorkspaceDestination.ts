@@ -51,6 +51,8 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
   const destination = destinationOf(address.place, hasGarden);
   const [catalogueVisited, setCatalogueVisited] = useState(destination === 'catalogue');
   const screenBehind = address.previous ? destinationOf(address.previous, hasGarden) : 'gardens';
+  // The entry before is one of the app's, and not another garden's: Back on the screen leads there.
+  const behindIsOwn = !!address.previous && (!hasGarden || [gardenId, undefined].includes(gardenOf(address.previous)));
 
   if (destination === 'catalogue' && !catalogueVisited) setCatalogueVisited(true);
   // Back or Forward reached the screen the list was left on: the list shows again.
@@ -66,15 +68,16 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
     setList('closed');
     address.navigate(placeOf(next, gardenId));
   }
-  // Back to the entry before. Without one of the app's, as after a link to the catalogue, the gardens take this entry's place.
+  // Back to the entry before. Without one of the app's, as after a link to the catalogue, or with
+  // one of another garden, the open garden's pages take this entry's place.
   function back() {
-    if (address.previous) address.back();
+    if (behindIsOwn) address.back();
     else address.navigate(placeOf('gardens', gardenId), 'replace');
   }
   // Back, when the entry before is the garden's pages; otherwise they take the calendar's place,
   // so that Back from them leads where Back from the calendar did.
   function showGarden() {
-    if (address.previous && screenBehind === 'gardens') address.back();
+    if (behindIsOwn && screenBehind === 'gardens') address.back();
     else address.navigate(placeOf('gardens', gardenId), 'replace');
   }
   return {
@@ -94,6 +97,11 @@ export function useWorkspaceDestination(gardenId: string | undefined): Workspace
 function destinationOf(place: Place, hasGarden: boolean): Destination {
   if (place.screen === 'catalogue') return 'catalogue';
   return place.screen === 'calendar' && hasGarden ? 'calendar' : 'gardens';
+}
+
+// The garden a place belongs to, if any.
+function gardenOf(place: Place): string | undefined {
+  return place.screen === 'garden' || place.screen === 'calendar' ? place.gardenId : undefined;
 }
 
 // The place of a screen: the open garden's first page or calendar, or the start without a garden.
