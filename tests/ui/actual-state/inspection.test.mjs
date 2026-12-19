@@ -26,6 +26,7 @@ import {
   selectedPage,
   submit,
   switchPage,
+  switchView,
   visible,
 } from '../../support/ui/workspace.mjs';
 
@@ -300,3 +301,55 @@ test('a bed read on a day before any record says no garden state was recorded, a
   assert.match(page, /No completed garden state has been recorded/);
   assert.doesNotMatch(page, /not present in this recorded layout/);
 });
+
+// A sowing planned for the seedbed, with a planned garden but no bed.
+const plannedSowing = () => ({
+  id: 'sow',
+  gardenId: garden.id,
+  bedId: '',
+  activityType: 'seedbed_sowing',
+  plannedDate: day(),
+  title: 'Sow leeks',
+  notes: '',
+  version: 1,
+  order: 1,
+  status: 'planned',
+  plannedSnapshot: documentOf(garden),
+  seedbedPlan: [{ crop: { id: 'leek', name: 'Leek' }, planned: 4, buffer: 0, sources: [] }],
+});
+
+async function sowingInGardenView(historyLoad) {
+  await open({ tasks: [plannedSowing()], historyEvents: [record('existing', '2026-01-01')] });
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.querySelector('strong').textContent === 'Sow leeks')
+      .click(),
+  );
+  f().historyLoad = historyLoad;
+  await switchView('layout');
+  await act(async () => {});
+  const page = visible('[data-garden-page="inspect"]')[0];
+  return page.textContent.replace(visible('aside[aria-label="Calendar"]')[0]?.textContent ?? '', '');
+}
+
+test(
+  'a planned sowing shown in the garden view says its day is read, not its seedbed lines',
+  { todo: 'red: the page draws the sowing in the seedbed view only (Stage 6)' },
+  async () => {
+    const page = await sowingInGardenView(() => new Promise(() => {}));
+    assert.ok(visible('[role="status"]').some((item) => /Loading garden arrangement/.test(item.textContent)));
+    assert.doesNotMatch(page, /Planned quantities/);
+  },
+);
+
+test(
+  'a planned sowing whose day could not be read in the garden view offers its drafts',
+  { todo: 'red: the page draws the sowing in the seedbed view only (Stage 6)' },
+  async () => {
+    const page = await sowingInGardenView(() => Promise.reject(new Error('offline')));
+    assert.match(page, /This activity has no saved garden arrangement/);
+    assert.doesNotMatch(page, /Planned quantities/);
+    assert.equal(visible('button').filter((item) => item.textContent === 'Open drafts').length, 1);
+  },
+);
