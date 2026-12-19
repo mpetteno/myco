@@ -147,3 +147,26 @@ test('discard drops what a failed save left, and adopt takes a garden saved else
   made.adopt({ ...saved, version: 7 });
   assert.equal(made.getCurrent().version, 7);
 });
+
+test(
+  'the owner hears each status of the save as it changes, and nothing while it stays',
+  { todo: 'red: the session reports its status (Stage 6)' },
+  async () => {
+    let failing = true;
+    const heard = [];
+    const made = new GardenDocumentSession(saved, {
+      save: async (current, document) => {
+        if (failing) throw new Error('Offline');
+        return { ...current, ...document, version: current.version + 1 };
+      },
+      onSaved() {},
+      onStatus: (status) => heard.push(status.state),
+    });
+    made.edit(rename('Allotment'), context);
+    await tick();
+    made.edit(rename('Allotment 2'), context);
+    failing = false;
+    await made.retry();
+    assert.deepEqual(heard, ['saving', 'error', 'saving', 'saved']);
+  },
+);
