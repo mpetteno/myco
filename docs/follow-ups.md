@@ -220,8 +220,8 @@ The Stage 2 fixes in these screens stay, and their tests guard the rebuild.
 | 2 | Done (part 6c, below): one typed catalogue model, with one calendar lookup | L | Right after the catalogue queries of Stage 5; advice, planning and the crop editor read it. |
 | 3 | Done (part 6d, below): move M2, the garden settings panel and the editor header types out of the workspace | M | The workspace and the garden editor are then rebuilt in the right areas. |
 | 4 | Workspace: navigation model (part 6d, below), data queries (part 6e, below), saves (part 6f, below), drafts (part 6g, below), the Actual state and phone screens (part 6h, below), the other screens (part 6i, below) the header (part 6j, below) and Back between gardens (part 6k, below) done | S | The widest value (185 members, 40 of them setters, on 16 December) and the most bugs. |
-| 5 | Move M3: the timeline dialog handed to the planner | S | The workspace now passes it down; the planner no longer imports Actual state. |
-| 6 | Planner: request runner, then `planView`, then the plan reducer and the rows saved with the draft | M + L (2 to 3 days) + L (3 to 4 days) | The second widest value; needs the Stage 4 planner rows table. |
+| 5 | Done (part 6l, below): move M3, the timeline dialog handed to the planner | S | The workspace now passes it down; the planner no longer imports Actual state. |
+| 6 | Planner: request runner (done in part 6l, below), then `planView`, then the plan reducer and the rows saved with the draft | M + L (2 to 3 days) + L (3 to 4 days) | The second widest value; needs the Stage 4 planner rows table. |
 | 7 | Move M4: the draft history button into the layout editor | S | Takes `drafts` and `actual-state` out of the circle. |
 | 8 | Actual state: one page hook with a panel reducer, then one read-only inspection body | M (1 to 2 days) + M | Uses the camera only through its current hook until step 9. |
 | 9 | Move M6 and the camera handle: a leaf area `canvas` | M | The garden and bed editors are rebuilt on it next. |
@@ -421,7 +421,7 @@ Choices made on the way, which stay:
 - **One picker** (question 6g-5): `DraftPickerChoices` folded into `DraftPicker`, so the user, the busy flag and the actions pass down two components, not three.
 - **The list's named updates live in its own hook**, `useDraftList`, with the asked-read helpers shared with the work's in `utils/askedReads.ts` (G4 changed); `draftSaved` already named the editor's update, so the list's are `draftListed` and `draftUnlisted`.
 
-The browser check of the part found that a draft's address, reloaded while the list could not be read, stayed on the list once Try again answered: a failed read ended the restore, as before the part, though the plan said the restore waits for the first answer. Fixed on the branch from two failing tests: the restore follows the list's first answer, whoever read it, so Try again and the store's own read on a focus both open the draft. It also found a planner bug that predates Stage 6 ("Back from the planner asks about unsaved edits while a record's review is read", under the planner items below).
+The browser check of the part found that a draft's address, reloaded while the list could not be read, stayed on the list once Try again answered: a failed read ended the restore, as before the part, though the plan said the restore waits for the first answer. Fixed on the branch from two failing tests: the restore follows the list's first answer, whoever read it, so Try again and the store's own read on a focus both open the draft. It also found a planner bug that predates Stage 6 (Back from the planner asked about unsaved edits while a record's review was read), fixed in part 6l.
 
 The review of the part (7 readers and checkers) confirmed 12 problems: 5 that changed what the person sees, and 7 small ones in comments and the guides. Each code fix came from a failing test, on the branch:
 
@@ -535,6 +535,33 @@ The review of the part (19 December; four readers, each finding checked by a sec
 
 The browser check (two gardens: choose, Back, Forward and a jump to the other garden's calendar; a changed form, Stay and Discard; a correction; the catalogue over a correction; the list open on a typed new garden; a draft save failing offline; on a phone, Back from the catalogue to the list) found two bugs the tests had missed, each fixed from a failing test of the store. Back from a correction to another garden left the person on the second garden, because the correction's own address change was written into the first garden's entry while the store was undoing the held move; and, after the review's fixes, the address the open garden asks for as it holds a move from the catalogue went on the other garden's entry, not the catalogue's. The store now makes both on the entry the move left. It also showed that the garden list stays open over the garden a Back opens; that stays, and is in Stage 5, "Back and the open garden".
 
+### Part 6l, done: the planner's requests through one runner
+
+On the branch `stage/6l-planner-runner` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: area pairs on a circle 20 to 19 (move M3), files left out of the compiler 34 to 29 (`useDraftSave`, `useRecording`, `useScheduledEdits`, `useScheduling`, `useUnplan`), save guards written by hand 22 to 16 (those five and `PlanDraftStatus`), raw setters in `plannerContext.ts` 4 to 0 and in `planDraftTypes.ts` 17 to 15, and hooks that hand out a setter 31 to 30 (`usePlanCards`). What it built, and where it is described:
+
+| Built | Described in |
+| --- | --- |
+| Move M3: `ReviewSchedule` draws the record dialog of Record done through `recordDialog`, which `WorkspaceActionForm` fills with `TimelineDialog`; planning imports nothing of Actual state, and the layers test says so | [Follow the code](architecture.md#follow-the-code) |
+| `usePlanRunner`: the planner's requests one at a time on one `useSave`, each save's id kept with the person's store until it succeeds or is refused (`sendWithKeptIds`, shared with `useSave`), the failure kept as a `DataError` and worded while rendering; the eight request blocks and the two Refresh buttons go through it | [Follow the code](architecture.md#follow-the-code), [State](code-style.md#state) |
+| The review read after Record done is a read: the plan waits for it, Back to draft asks nothing for it, and with other rows changed the leave prompt's Save waits for it | [Follow the code](architecture.md#follow-the-code) |
+| `loadOwnPlannedTask` and `loadOwnPlannedTransplant` (`planning/api/plannedTaskRepository.ts`) read a planned activity again before the plan changes it, in place of four copies of the check | [Follow the code](architecture.md#follow-the-code) |
+| The planner's statuses ("was scheduled", "was recorded") are a key and a title, worded while rendering, as its failures are | |
+| The cards change what they show through named actions (`showSowing`, `showTransplantDay`, `changeScheduledBatch`, `clearScheduledEdit`, `fail`) in place of four setters | [Follow the code](architecture.md#follow-the-code) |
+
+Choices made on the way, which stay:
+
+- **The record dialog** (question 6l-1): handed down as a function from the workspace, not moved into planning.
+- **The planner's request ids** (question 6l-2): kept with the person's store, as `useSave` keeps them, and dropped after a refusal; a planner closed after a lost answer and opened again sends the same request for the same key.
+- **The review read after Record done** (question 6l-3): the planner stays disabled while it runs, but it leaves nothing to save.
+- **The planner's statuses** (question 6l-4) follow a language switch, as its errors do.
+- **A press while a request runs** is still ignored without a message (the buttons are disabled once the screen draws); the runner answers it as busy.
+- **The planned-task read** is a repository of the planning area, beside the records it reads through, as each feature keeps its reads in `api`.
+- **One baseline helper**, the last piece of the runner's follow-up, goes with the plan reducer below (part 6n), where save, refresh, Unplan and adopt become commands.
+
+The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed two problems, both in the read after Record done, each fixed from a failing test: with other rows changed, the leave prompt opened during that read offered Save, which could not start and said "Unable to leave"; and the read cleared the failure the record had just left, so "This browser could not save your Plan edits" no longer showed. It also corrected two sentences of the code style guide (where the planner's request ids come from, and an example of a ref written through a returned function that no longer exists). A finding that Record done could open while a schedule ran was refuted: the store tells the screen of a running request in a microtask, before a second press can land.
+
+The browser check (a double click on Schedule, a schedule whose answer was lost sent again, an error then a switch to Italian, Back to draft at once after Record done) found nothing more.
+
 ### The five screens
 
 - **Workspace: the state hooks and their counters.** Parts 6d to 6i (above) gave the workspace one navigation model, queries for its reads, `useSave` for its changes, one open draft, values of their own for every screen and a `Parts` type for every hook; `Workspace`, `WorkspaceScreen` and the workspace's setters are gone. What stays: the state-only hooks (`useDraftList`, `useDraftSelection`, `useCorrection`, `useWorkspaceRequests` with `useFullCalendar` and `useWorkspaceHistory`, `useWorkspaceNotes`) hold state whose rules live in the action hooks, which own none, and the controller spreads them into one value; three "latest answer wins" counters stay (the refresh's, the follow's, the full calendar's). A confirmed bug of Stage 2 came from this shape (a remembered draft opened over a new one).
@@ -552,11 +579,6 @@ The browser check (two gardens: choose, Back, Forward and a jump to the other ga
 
 - **On a phone, Calendar from the notes screen leaves the notes open.** Notes opened from a draft's Tools sheet fill the phone screen; Calendar from their menu opens the full calendar, but the notes screen stays open under it, and the calendar's Back returns to the notes, not to the draft. The menu closes the screen it is drawn in through `ScreenNavigationScope`, which only a sheet provides, and the phone's notes are no sheet. The same on `851a28e7`; found by the browser check of part 6j. Where: `src/features/notes/components/NotesHeader.tsx:45`, `src/shared/navigation/useWorkspaceMenuActions.ts:63`. Action: the phone's notes screen provides a screen scope whose `leave` closes it, as a sheet does. First test: a UI test that opens the notes from a draft on a phone, chooses Calendar in their menu, and finds the notes closed; Back from the calendar returns to the draft. Size: S.
 
-- **Planner, first step: one request runner.** "A request is running" is spread over seven flags (`pending` in state and `saving` in a ref hold the same fact), and the wrapper `if (isSaving()) return; setSaving(true); setPending(true); setError(''); try … catch … finally` is written 8 times. "Load the task and check it is still planned in this garden and draft" is written four times and the copies already differ. Five flows reset the baseline rows, each with its own subset (some differences are on purpose). The cards set five pieces of planner state themselves.
-  Where: `src/features/planning/hooks/usePlanState.ts:27`, `src/features/planning/hooks/usePlanState.ts:34`, `src/features/planning/hooks/useDraftSave.ts:43`, `src/features/planning/hooks/useRecording.ts:124`, `src/features/planning/hooks/useScheduledEdits.ts:43`, `src/features/planning/hooks/useScheduling.ts:101`, `src/features/planning/hooks/useUnplan.ts:60`, `src/features/planning/hooks/useDraftRefresh.ts:165`, `src/features/planning/components/PlanDraftStatus.tsx:50`.
-  Action: `usePlanRequest().run(key, operation)` on `useSave`, for the one-at-a-time check, the request id and the failure, in place of the 8 blocks; the two Refresh buttons go through it too. `loadOwnPlannedTask(id, { garden, source, needsBatch })`, which throws the "planned activity changed" refusal. One baseline helper with per-flow options. Named actions for the cards in place of `setActiveSowings`, `setTransplantDays`, `setScheduledEdits`, `setSowingSelections` and `setError`. Each piece becomes part of the plan reducer below.
-  Size: M.
-
 - **Planner derivation: one `planView`.** Nine files (`planCards`, `planChecks`, `planPositions`, `planReview`, `planRowFactory`, `planTiming`, `planTransplants`, `plannerRows`, `plannerSeedbed`: 1,304 lines and 70 exports, imported by 29 planning files) must be chained in a fixed order. `usePlanView` calls about twenty of them, passing callbacks and the screen's visible/hidden split, so the focus mode leaks into the domain.
   Where: `src/features/planning/hooks/usePlanView.ts:60`, `src/domain/activities/planTiming.ts:20`, `src/domain/activities/planChecks.ts:20`, `src/domain/activities/planTransplants.ts:46`, `src/domain/activities/planCards.ts:93`.
   Action: one entry point in `domain/activities`, `planView(input): PlanView`, taking the review, the source draft, the rows, the seedbed changes, the loaded references, today and the sowing selections, and returning items, groups, position plans, supply plans, timings and problems. The hook keeps two phases: work out the amendment scopes (`usePlanView.ts:101-112`), which decide two loads, load, then call `planView`. Point the existing unit tests (plan derivations 15, plan listing 12, planner rows 6) at the single entry.
@@ -568,7 +590,6 @@ The browser check (two gardens: choose, Back, Forward and a jump to the other ga
   First test: the reducer's unit tests; the 48 UI tests in `tests/ui/planning` and 33 unit tests in `tests/unit/activities` guard the move. Add a reducer test for the rows Unplan adds for positions that became free (`src/features/planning/hooks/useUnplan.ts:149`): no screen reaches them today, so Stage 1 has no test for them.
   Size: L (3 to 4 days).
 
-- **Back from the planner asks about unsaved edits while a record's review is read.** Record done in the planner shows "was recorded" when the record is answered, then reads the draft's review again; the plan stays pending until that read ends, and the leave guard counts a pending plan as changed, so Back to draft pressed in that read opens "Unsaved changes" though nothing was edited. The smoke test "the actual state shows recorded work without a reload" fails when its click lands there, about one run in twenty; a scratch test that slows `review_garden_draft` makes it fail each time, on `main` too. Found by the checks of part 6g. Where: `src/features/planning/hooks/useRecording.ts:115`, `src/features/planning/hooks/usePlanDraftController.ts:89`. Action: the plan stops being pending once the record is answered; the read after it shows as reading and asks nothing on leave (with part 6l's runner and part 6n's commands, where a save and a refresh are separate). First test: a UI test that records work from the planner, holds the review read, presses Back to draft and leaves without a prompt. Size: S.
 - **Planner: the client switch of the unscheduled rows.** Stage 4 added the table of a draft's unscheduled activities (`garden_draft_activities`), `save_garden_draft_activities`, and `loadDraftActivities` and `saveDraftActivities` in `src/features/records/api/draftRepository.ts`, and handed the client half to this step, so the planner state is not written twice. Today the planner parses every stored row on each render while an activity is focused, and rebuilds the hidden rows from browser storage.
   Where: `src/features/planning/utils/draftPlanStorage.ts:18`, `src/features/planning/hooks/usePlanView.ts:69`, `src/features/planning/hooks/usePlanRows.ts:76`, `src/features/planning/hooks/usePlanRows.ts:127`, `src/features/planning/hooks/usePlanRows.ts:141`, `src/features/planning/hooks/useUnplan.ts:139`, `src/features/planning/hooks/useCalendarRows.ts:137`.
   Action: replace `draftPlanStorage.ts` with those repository functions, moved to the `records` area, read as a query when the plan opens and written through a mutation from the three places that write it today. The plan reducer holds the rows, so nothing reads storage while rendering. Old browser rows are not carried over. Correct `docs/data-lifecycle.md:18`, `docs/activities.md:30` and the in-app guide, which say the rows stay in the browser.
@@ -689,14 +710,14 @@ The browser check (two gardens: choose, Back, Forward and a jump to the other ga
 
 ### Untying the circle
 
-Eight areas import each other in a circle: `actual-state`, `advice`, `calendar`, `composters`, `drafts`, `layout-editor`, `planning` and `seedbed` (the `knot` list, `tests/architecture/layers.test.mjs:52`); `garden-workspace` left it with move M2, and 20 pairs lie on a cycle. Of the 49 area pairs the test recorded, 35 lay on a cycle; after move M1, done in Stage 5, it records 51 pairs with 29 on a cycle. Nine moves were replayed on the real import graph, and a second person reproduced the numbers. The order matters: the small moves alone cut the pairs only from 35 to 31 and leave all nine areas tied; they pay off after M1 to M3. Shrink the `knot` list after each move. Giving the record repositories an area and moving the header and settings panel (the plan of today's follow-up) take only `garden-workspace` out.
+Eight areas import each other in a circle: `actual-state`, `advice`, `calendar`, `composters`, `drafts`, `layout-editor`, `planning` and `seedbed` (the `knot` list, `tests/architecture/layers.test.mjs:52`); `garden-workspace` left it with move M2, and 19 pairs lie on a cycle since move M3. Of the 49 area pairs the test recorded, 35 lay on a cycle; after move M1, done in Stage 5, it records 51 pairs with 29 on a cycle. Nine moves were replayed on the real import graph, and a second person reproduced the numbers. The order matters: the small moves alone cut the pairs only from 35 to 31 and leave all nine areas tied; they pay off after M1 to M3. Shrink the `knot` list after each move. Giving the record repositories an area and moving the header and settings panel (the plan of today's follow-up) take only `garden-workspace` out.
 
 | Move | What moves | Pairs on a cycle after | Areas still tied | Size | Step |
 | --- | --- | --- | --- | --- | --- |
 | Start | | 35 | 9 | | |
 | M1 | the record repositories into `records` | 29 | 9 | M | done in Stage 5 |
 | M2 | the garden settings panel, menu, section, save hook and types into `layout-editor/garden`; the editor header context and renderer out of `workspaceHeader.ts` into `layout-editor/garden/types/editorHeader.ts` (`shared` may not import the note target's `domain` type) | 20 | 8 | M | done in part 6d |
-| M3 | the timeline dialog handed to the planner | 19 | 8 | S | 5 |
+| M3 | the timeline dialog handed to the planner | 19 | 8 | S | done in part 6l |
 | M4 | `DraftHistoryButton` and `DraftHistoryScope` into `layout-editor` | 10 | 6 | S | 7 |
 | M5 | the advice parts take a narrow suggestions value instead of `BedEditor` | 9 | 6 | S | 12 |
 | M6 | `layout-editor/camera` and `gardenViewport.ts` become the leaf area `canvas` | 7 | 5 | M (with the camera handle) | 9 |
@@ -705,11 +726,6 @@ Eight areas import each other in a circle: `actual-state`, `advice`, `calendar`,
 | M9 | `usePlanningReferences` into `planning` | 0 | 0 | S | 13 |
 
 After M9 the areas form layers, top to bottom: `garden-workspace`, `drafts`, `actual-state`, `layout-editor`, `advice`, `planning`, then `calendar`, `seedbed` and `composters`, and the leaves `records`, `canvas`, `catalogue`, `gardens` and `notes`.
-
-- **Move M3: the planner gets the timeline dialog from above.** The planner opens `actual-state/components/TimelineDialog.tsx`, the only tie from planning to Actual state.
-  Where: `src/features/planning/components/ReviewSchedule.tsx`, `src/features/actual-state/components/TimelineDialog.tsx`.
-  Action: hand the dialog to `ReviewSchedule` from `garden-workspace` as a render prop (two edits), so the dialog stays with the records it edits. (Stage 3 deleted `GroundWorkPreview`, the other planning file Actual state used.) The other way, moving the dialog and its 12 parts into `planning`, is 13 files.
-  Size: S.
 
 - **Move M4: the draft history button into the layout editor.** It and its scope type are the only tie from the layout editor to drafts; the panel is already passed in through `session.draftHistory.render`.
   Where: `src/features/drafts/components/DraftHistoryButton.tsx`, `src/features/layout-editor/garden/types/gardenSession.ts:7`.
@@ -1095,7 +1111,7 @@ With the planner rebuild (Stage 6).
 | `src/features/planning/types/planDraftTypes.ts:87` | `rows`, `initialRows`, `editableRows`, `baseRows`, `allRows` | `editedRows`, `savedRows`, `projectedRows`, `plannedRows`, `plannedRowsWithCuts` ("initial" means "as last saved"; "base" clashes with `review.base`) |
 | `src/features/planning/types/planDraftTypes.ts:92` | `overviewDefaults` | `hiddenDefaultRows` (the generated rows of hidden activities) |
 | `src/features/planning/types/planDraftTypes.ts:131` | `removedLocalBatches` | `removedStoredRowKeys` (holds stored row keys, not batches) |
-| `src/features/planning/types/planDraftTypes.ts:121` | `isSaving`, `setSaving`, `setSaved`, `pending` | `isBusy`, `markBusy`, `showSaved` (covers every request, not only saves) |
+| `src/features/planning/types/planDraftTypes.ts:121` | `setSaved`, `pending` | `showSaved`, `busy` (`pending` covers every request and read of the runner, not only saves) |
 | `src/features/planning/hooks/useScheduling.ts:63` | `recordRow`, `recordScheduled` (line 94) | `openRecordDialog`, `openRecordDialogForActivity` (they only open the dialog) |
 | `src/features/planning/hooks/useCalendarRows.ts:41` | `useCalendarRows` | `useActivityAdoption` (about payloads, checks and adopting activities) |
 | `src/features/planning/hooks/useCalendarRows.ts:29` | `invalidActivity` | `rowProblemKey` (returns a message key) |
