@@ -64,15 +64,18 @@ export type PlantOutcome = Omit<OutcomeState, 'selecting'> & {
 export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcomeOptions): PlantOutcome {
   const today = useToday();
   const [state, send] = useReducer(outcomeReducer, today, outcomeStart);
+  // First: the compiler keeps nothing made before a hook call and read after it.
+  if (useChanged([layoutKey])) send({ type: 'layoutChanged' });
   const { selecting, ...shown } = state;
-  // The compiler keeps these while the bed, the area and the positions stay the same.
+  // The compiler keeps the area's plants while the bed and the area stay the same, and the set
+  // while the positions do: drawing the bed's plants takes about 18 ms for 20,000 of them. The
+  // `Map` is made here, so the compiler knows that reading it changes nothing.
   const layout = state.area ? outcomeLayout(bed, state.area) : undefined;
   const selectable = layout?.points.map((point) => point.positionId) ?? [];
-  const crops = cropGroups(layout);
+  const crops = new Map(cropGroups(layout));
   const positionSet = new Set(state.positions);
   const mode = selecting && enabled;
 
-  if (useChanged([layoutKey])) send({ type: 'layoutChanged' });
   if (state.area && !layout?.points.length) send({ type: 'areaEmptied' });
 
   function changeArea(id?: string) {
@@ -108,8 +111,8 @@ export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcom
   };
 }
 
-// The area's positions grouped by crop, in the order the crops first appear.
-function cropGroups(layout: OutcomeLayout | undefined): Map<string, PickedCrop> {
+// The area's positions grouped by crop, in the order the crops first appear, keyed by crop.
+function cropGroups(layout: OutcomeLayout | undefined): [string, PickedCrop][] {
   const groups = new Map<string, PickedCrop>();
   for (const point of layout?.points ?? []) {
     const key = plantSelectionKey(point.crop);
@@ -117,5 +120,5 @@ function cropGroups(layout: OutcomeLayout | undefined): Map<string, PickedCrop> 
     group.positions.push(point.positionId);
     groups.set(key, group);
   }
-  return groups;
+  return [...groups];
 }

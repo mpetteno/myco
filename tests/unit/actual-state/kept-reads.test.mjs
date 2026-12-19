@@ -50,20 +50,12 @@ function compared(code, node) {
 
 const source = (code, node) => code.slice(node.start, node.end);
 
-test(
-  'the outcome keeps the picked area’s plants while the bed and the area stay the same',
-  { todo: 'red: the compiler keeps the outcome layout (Stage 6)' },
-  () => {
-    assert.deepEqual(keptOn('src/features/actual-state/hooks/usePlantOutcome.ts', 'outcomeLayout'), [
-      ['bed', 'state.area'],
-    ]);
-  },
-);
+test('the outcome keeps the picked area’s plants while the bed and the area stay the same', () => {
+  assert.deepEqual(keptOn('src/features/actual-state/hooks/usePlantOutcome.ts', 'outcomeLayout'), [
+    ['bed', 'state.area'],
+  ]);
+});
 
-test(
-  'a recorded bed keeps its planting while the bed stays the same',
-  { todo: 'red: the compiler keeps the bed planting (Stage 6)' },
-  () => {
-    assert.deepEqual(keptOn('src/features/actual-state/hooks/useRecordedBed.ts', 'previewPlanting'), [['bed']]);
-  },
-);
+test('a recorded bed keeps its planting while the bed stays the same', () => {
+  assert.deepEqual(keptOn('src/features/actual-state/hooks/useRecordedBed.ts', 'previewPlanting'), [['bed']]);
+});
