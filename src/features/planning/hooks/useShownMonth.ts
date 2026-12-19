@@ -9,9 +9,14 @@ import { useState } from 'react';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { monthOf } from '@/shared/units/days';
 
+export type ShownMonth = {
+  readonly month: string;
+  readonly showMonth: (month: string) => void;
+};
+
 /** The month shown and the way to show another. */
-export function useShownMonth(day: string | undefined, fallback: string): [string, (month: string) => void] {
+export function useShownMonth(day: string | undefined, fallback: string): ShownMonth {
   const [month, setMonth] = useState(() => (day ? monthOf(day) : undefined));
   if (useChanged([day]) && day) setMonth(monthOf(day));
-  return [month ?? monthOf(fallback), setMonth];
+  return { month: month ?? monthOf(fallback), showMonth: (next) => setMonth(next) };
 }

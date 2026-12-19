@@ -13,7 +13,7 @@ import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
 export function TransplantDayCalendar({ calendar, disabled }: { calendar: TransplantCalendar; disabled: boolean }) {
   const { t, locale } = useI18n();
   const { today, day, onDay, dates, timing } = calendar;
-  const [month, showMonth] = useShownMonth(day, timing?.suggestedDay || today);
+  const { month, showMonth } = useShownMonth(day, timing?.suggestedDay || today);
   const byDate = entriesByDate(dates);
   return (
     <WorkMonthGrid compact month={month} disabled={disabled}>

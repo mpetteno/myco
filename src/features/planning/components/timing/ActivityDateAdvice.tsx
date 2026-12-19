@@ -38,7 +38,7 @@ export function ActivityDateAdvice({
   const { t } = useI18n();
   const calendarSummary = useRef<HTMLElement>(null);
   const suggestedDay = timing?.suggestedDay;
-  const [preferredMonth, setMonth] = useShownMonth(date, suggestedDay || timing?.regional?.start || today);
+  const { month: preferredMonth, showMonth } = useShownMonth(date, suggestedDay || timing?.regional?.start || today);
   const minMonth = calendar.minDay && monthOf(calendar.minDay);
   const shown = minMonth && preferredMonth < minMonth ? minMonth : preferredMonth;
   const selectedPhase = moonPhaseForDay(date);
@@ -51,7 +51,7 @@ export function ActivityDateAdvice({
         date={date}
         onSuggested={(day) => {
           onDate(day);
-          setMonth(monthOf(day));
+          showMonth(monthOf(day));
         }}
         onClear={() => {
           onDate('');
@@ -76,7 +76,7 @@ export function ActivityDateAdvice({
         today={today}
         month={shown}
         limits={calendar}
-        onMonth={setMonth}
+        onMonth={showMonth}
         onDate={onDate}
         summaryRef={calendarSummary}
       />
