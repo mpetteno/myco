@@ -221,6 +221,18 @@ test('the record repositories live in records, which imports no other area', () 
     assert.ok(!edges[area].includes('actual-state'), `${area} reaches the records through the Actual state screens.`);
 });
 
+test(
+  'the camera and the garden viewport form an area of their own, which imports no other',
+  { todo: 'red: the camera and the garden viewport move into features/canvas (Stage 6)' },
+  () => {
+    const edges = areaEdges();
+    assert.ok(sources(join(root, 'src/features/canvas')).length > 0, 'The camera lives in src/features/canvas.');
+    assert.equal(edges.canvas, undefined, 'The canvas area imports no other area.');
+    assert.ok(!edges.composters.includes('layout-editor'), 'A composter is drawn without the layout editor.');
+    assert.ok(!areasInCycles(edges).includes('composters'), 'composters leaves the knot.');
+  },
+);
+
 test('the pairs of areas that lie on a circle only get fewer', () => {
   assert.equal(
     pairsOnCycle(areaEdges()).length,

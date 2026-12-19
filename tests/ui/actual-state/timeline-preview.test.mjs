@@ -96,3 +96,16 @@ test('a planned transplant shows how many of its plants are home-grown and how m
   const shown = await preview({ kind: 'planned', date: '2026-04-02', task: planned });
   assert.match(shown.textContent, /1 home-grown · 2 purchased/);
 });
+
+test(
+  'a recorded transplant says its positions are the planned arrangement, as Actual state does',
+  { todo: 'red: the preview of a recorded transplant says its positions are planned (Stage 6)' },
+  async () => {
+    const transplanted = { id: 'sowing-event', layoutEventId: 'event', changes: [] };
+    const shown = await preview(
+      { kind: 'recorded', date: '2026-03-05', event: event() },
+      { bedId: bed.id, seedbedEvents: [transplanted] },
+    );
+    assert.match(shown.textContent, /Plant positions show the planned arrangement/);
+  },
+);
