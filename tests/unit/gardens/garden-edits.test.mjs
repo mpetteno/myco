@@ -91,15 +91,11 @@ test('a bed dragged to a free place goes there, and one dragged onto another sta
   assert.deepEqual([blocked.beds[0].xCm, blocked.beds[0].yCm], [100, 100]);
 });
 
-test(
-  'a drag that may not go anywhere gives the same document back: onto a neighbour, or onto its own place',
-  { todo: 'red: a refused bed drag gives the same document (Stage 6)' },
-  () => {
-    const two = garden({ beds: [bed(), bed({ id: 'bed-b', name: 'Bed B', xCm: 300 })] });
-    assert.equal(edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 280, yCm: 100 } }).document, two);
-    assert.equal(edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 100, yCm: 100 } }).document, two);
-  },
-);
+test('a drag that may not go anywhere gives the same document back: onto a neighbour, or onto its own place', () => {
+  const two = garden({ beds: [bed(), bed({ id: 'bed-b', name: 'Bed B', xCm: 300 })] });
+  assert.equal(edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 280, yCm: 100 } }).document, two);
+  assert.equal(edit(two, { kind: 'bed-moved', bedId: 'bed-a', proposed: { xCm: 100, yCm: 100 } }).document, two);
+});
 
 test('a resize over a neighbour gives the same document back', () => {
   const two = garden({ beds: [bed(), bed({ id: 'bed-b', name: 'Bed B', xCm: 300 })] });

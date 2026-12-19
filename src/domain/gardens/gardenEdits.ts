@@ -208,13 +208,15 @@ function withComposterMoved(document: GardenDocument, id: string, proposed: BedP
   };
 }
 
-// The beds with one moved as close to the proposed position as it may go.
+// The beds with one moved as close to the proposed position as it may go; a bed that may not
+// move is the same bed, so the document stays the same.
 function movedBeds(document: GardenDocument, bedId: string, proposed: BedPosition): Bed[] {
   const occupied = obstacles(document);
   return document.beds.map((bed) => {
     if (bed.id !== bedId) return bed;
     const position = getBedMovePosition(bed, proposed, document.dimensions, occupied);
-    return { ...bed, ...(position ?? { xCm: bed.xCm, yCm: bed.yCm }) };
+    if (!position || (position.xCm === bed.xCm && position.yCm === bed.yCm)) return bed;
+    return { ...bed, ...position };
   });
 }
 

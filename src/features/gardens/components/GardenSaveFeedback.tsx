@@ -1,10 +1,3 @@
-/*
- * The banner of a failed garden save, drawn only while the save is in error, so a failure it
- * showed goes with it: the failure, then Retry and Discard, or Reload when the garden changed
- * elsewhere. A failed Reload shows its own failure in place of the save's. See
- * docs/saved-gardens.md, "Autosave and access".
- */
-
 import type { FailedGardenSave } from '@/features/gardens/utils/GardenSaveQueue';
 import { conflicted } from '@/features/gardens/utils/GardenSaveQueue';
 import { errorText } from '@/shared/errors/dataError';
@@ -19,6 +12,7 @@ type GardenSaveFeedbackProps = {
   onDiscardChanges: () => void;
 };
 
+/** The banner of a failed save, drawn only while the save is in error; a failed Reload shows its own failure. */
 export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges }: GardenSaveFeedbackProps) {
   const { t } = useI18n();
   const reload = useSave<void, void>({ name: 'garden reload', save: onReload });
