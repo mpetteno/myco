@@ -20,7 +20,7 @@ export type PlanRunner = {
   pending: boolean;
   /** What runs is a read: nothing is left to save while it does. */
   reading: boolean;
-  /** Why the last run failed, or what the plan last refused; gone when the next run starts. */
+  /** Why the last run failed, or what the plan last refused; gone when the next run, not a read, starts. */
   failure: DataError | undefined;
   fail: (problem: unknown) => void;
   clearFailure: () => void;
@@ -29,7 +29,10 @@ export type PlanRunner = {
    * to its end without answering false.
    */
   run: (operation: () => Promise<boolean | void>) => Promise<boolean>;
-  /** Runs a read as `run` does: the plan waits for it, but the leave check asks nothing for it. */
+  /**
+   * Runs a read as `run` does, keeping the failure shown before it: the plan waits for it, but
+   * nothing is left to save while it runs.
+   */
   read: (operation: () => Promise<void>) => Promise<void>;
   /**
    * Runs `operation` as `run` does, but rejects with its failure for the caller to show, keeping
@@ -50,7 +53,8 @@ export function usePlanRunner(): PlanRunner {
   const runs = useSave<PlanRun, boolean>({
     name,
     save: async ({ operation, read = false }) => {
-      setFailure(undefined);
+      // A read follows a change, whose failure (a row this browser could not keep) stays shown.
+      if (!read) setFailure(undefined);
       setReading(read);
       return (await operation()) !== false;
     },

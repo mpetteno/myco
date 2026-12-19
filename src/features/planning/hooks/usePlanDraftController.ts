@@ -92,11 +92,12 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
   const saveUnavailable = saveBlocker && t(saveBlocker);
-  // A read after a change, such as the review after Record done, leaves nothing to save.
+  // A read after a change, such as the review after Record done, leaves nothing to save; with
+  // other changes the prompt still waits for it, as no save can start before it ends.
   const changing = plan.pending && !plan.reading;
   const form = useFormLeave({
     dirty: edited || plan.needsDraftSave || changing || unsavedCalendarEdit,
-    pending: changing,
+    pending: plan.pending,
     submit: () => draftSave.savePlan(),
     discard: onClose,
     saveUnavailable,

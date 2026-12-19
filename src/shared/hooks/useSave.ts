@@ -103,8 +103,9 @@ export function useSave<Input, Result>({
 
 /**
  * Sends a request with the ids kept in the person's store `client` for `name` and `key`, made when
- * none are kept, by the rule of useSave: kept until it succeeds, dropped after a refusal. For a save
- * that runs inside another run and whose key is known only once that run has read what it changes.
+ * none are kept, by the rule of useSave: kept until it succeeds, dropped after a refusal. For the
+ * saves inside a run of one useSave, each with a key made in the run, some only once it has read
+ * what they change.
  */
 export async function sendWithKeptIds<Result>(
   client: QueryClient,

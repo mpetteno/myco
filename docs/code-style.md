@@ -255,7 +255,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   it reads and the actions it calls, not one value with everything the screen
   has. How state is shared is in [State](#state).
 - A ref is written only by the hook that creates it: the others call a
-  function it returns (`setSaving`, `focusAfterUpdate`). [lint:
+  function it returns (`focusAfterUpdate` in the planner). [lint:
   `react/immutability` reports a write through a hook argument]
 - Do not read or write `ref.current` while a component renders: React may
   render without committing, and what is on screen would not follow the ref.
@@ -468,9 +468,10 @@ lists what breaks them.
    changes (the dialogs, a plant outcome, the composters, a seedbed loss)
    one at a time through one `useSave`, so a press during any of them is
    answered "Another change is still being saved". The plan of a draft runs
-   its requests one at a time through `usePlanRunner`, one `useSave`; a save
-   whose key names what the run first reads again (a task's version) takes
-   its ids from `sendWithKeptIds`, by the same rule. The open garden document
+   its requests one at a time through `usePlanRunner`, one `useSave` that
+   asks for no ids; each save inside a run takes its ids from
+   `sendWithKeptIds`, by the same rule, under a key made in the run, some
+   from what it first reads again (a task's version). The open garden document
    is the exception: it saves through
    `features/gardens/utils/GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open

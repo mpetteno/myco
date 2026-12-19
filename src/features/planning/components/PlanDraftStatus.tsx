@@ -57,7 +57,10 @@ export function PlanDraftStatus({ screen }: { screen: PlanDraftScreen }) {
           width="auto"
           variant="secondary"
           disabled={pending}
-          onClick={() => void screen.refreshAfterRecording()}
+          onClick={() => {
+            screen.clearFailure();
+            void screen.refreshAfterRecording();
+          }}
         >
           {t('timeline.refresh')}
         </Button>

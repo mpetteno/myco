@@ -99,48 +99,40 @@ test('Back to draft while the review is read again after Record done leaves with
   await act(async () => release());
 });
 
-test(
-  'with other rows changed, the leave prompt during the read after Record done waits for it',
-  { todo: 'red: the leave prompt waits for the read (Stage 6)' },
-  async () => {
-    await open({ historyEvents: [] });
-    await editDraft();
-    await click('Plan draft');
-    await click('Add activity');
-    const row = activityRow('Layout work');
-    await choosePlanDate(row, day());
-    await act(async () => rowButton(row, 'Record done').click());
-    await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
-    let release;
-    f().reviewRead = () =>
-      new Promise((resolve) => {
-        release = resolve;
-      });
-    await click('Record done');
-    await click('Back to draft');
-    assert.equal(button('Save and leave')?.disabled, true, 'nothing can be saved while the review is read');
-    await act(async () => release());
-    assert.equal(button('Save and leave')?.disabled, false);
-    assert.equal(shown('[role="alert"]'), '');
-  },
-);
+test('with other rows changed, the leave prompt during the read after Record done waits for it', async () => {
+  await open({ historyEvents: [] });
+  await editDraft();
+  await click('Plan draft');
+  await click('Add activity');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, day());
+  await act(async () => rowButton(row, 'Record done').click());
+  await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
+  let release;
+  f().reviewRead = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  await click('Record done');
+  await click('Back to draft');
+  assert.equal(button('Save and leave')?.disabled, true, 'nothing can be saved while the review is read');
+  await act(async () => release());
+  assert.equal(button('Save and leave')?.disabled, false);
+  assert.equal(shown('[role="alert"]'), '');
+});
 
-test(
-  'a plan Record done could not keep in this browser says so after the review is read',
-  { todo: 'red: the read keeps the failure of the record (Stage 6)' },
-  async (t) => {
-    await open({ historyEvents: [] });
-    await editDraft();
-    await click('Plan draft');
-    const row = activityRow('Layout work');
-    await choosePlanDate(row, day());
-    await act(async () => rowButton(row, 'Record done').click());
-    await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
-    for (const method of ['setItem', 'removeItem'])
-      t.mock.method(window.Storage.prototype, method, () => {
-        throw new Error('Quota exceeded');
-      });
-    await click('Record done');
-    assert.match(shown('[role="alert"]'), /This browser could not save your Plan edits/);
-  },
-);
+test('a plan Record done could not keep in this browser says so after the review is read', async (t) => {
+  await open({ historyEvents: [] });
+  await editDraft();
+  await click('Plan draft');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, day());
+  await act(async () => rowButton(row, 'Record done').click());
+  await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
+  for (const method of ['setItem', 'removeItem'])
+    t.mock.method(window.Storage.prototype, method, () => {
+      throw new Error('Quota exceeded');
+    });
+  await click('Record done');
+  assert.match(shown('[role="alert"]'), /This browser could not save your Plan edits/);
+});
