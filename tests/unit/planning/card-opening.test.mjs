@@ -3,9 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { cardOpening } = await loadModule('src/features/planning/utils/cardOpening.ts', 'card-opening').catch(
-  () => ({}),
-);
+const { cardOpening } = await loadModule('src/features/planning/utils/cardOpening.ts', 'card-opening');
 
 after(cleanupModules);
 
@@ -25,23 +23,19 @@ const cards = {
   cardForItem: new Map(transplants.items.map((item) => [item.id, transplants])),
 };
 
-test(
-  'an activity in a sowing card turns the card to it; one in a transplant card turns it to its day',
-  { todo: 'red: the card an activity opens is worked out where the change is made (Stage 6)' },
-  () => {
-    assert.deepEqual(cardOpening('basil-1', cards), {
-      focus: 'card-basil',
-      sowing: { card: 'card-basil', id: 'basil-1' },
-    });
-    assert.deepEqual(cardOpening('leek-1', cards), {
-      focus: 'card-leek',
-      day: { card: 'card-leek', day: '2027-05-04' },
-    });
-    assert.deepEqual(cardOpening('leek-2', cards), {
-      focus: 'card-leek',
-      day: { card: 'card-leek', day: '2027-05-09' },
-    });
-    assert.deepEqual(cardOpening('leek-3', cards), { focus: 'card-leek' }, 'an undated transplant keeps the shown day');
-    assert.deepEqual(cardOpening('weeding', cards), { focus: 'weeding' }, 'an activity of its own is focused itself');
-  },
-);
+test('an activity in a sowing card turns the card to it; one in a transplant card turns it to its day', () => {
+  assert.deepEqual(cardOpening('basil-1', cards), {
+    focus: 'card-basil',
+    sowing: { card: 'card-basil', id: 'basil-1' },
+  });
+  assert.deepEqual(cardOpening('leek-1', cards), {
+    focus: 'card-leek',
+    day: { card: 'card-leek', day: '2027-05-04' },
+  });
+  assert.deepEqual(cardOpening('leek-2', cards), {
+    focus: 'card-leek',
+    day: { card: 'card-leek', day: '2027-05-09' },
+  });
+  assert.deepEqual(cardOpening('leek-3', cards), { focus: 'card-leek' }, 'an undated transplant keeps the shown day');
+  assert.deepEqual(cardOpening('weeding', cards), { focus: 'weeding' }, 'an activity of its own is focused itself');
+});
