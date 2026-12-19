@@ -20,8 +20,9 @@ export function InspectionMoreSheet() {
         )}
         <TimelineSelectionActions
           inspection={inspection}
+          variant="sheet"
           busy={screen.busy}
-          summary="activity"
+          canEditLayout
           onAction={commands.act}
         />
       </div>

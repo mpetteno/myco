@@ -55,8 +55,9 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
                 : selection && (
                     <TimelineSelectionActions
                       inspection={selection.value}
+                      variant="calendar"
                       busy={busy}
-                      manageLayout={selection.garden.id === gardenId}
+                      canEditLayout={selection.garden.id === gardenId}
                       onAction={(kind, value) => fullSelection.commands.act(kind, value, selection.garden)}
                     />
                   )}
