@@ -162,25 +162,22 @@ test('after Back to another garden whose read failed, a garden chosen from the l
   assert.deepEqual(alert(), []);
 });
 
-test(
-  'Back to another garden while the open one is still saving a change says to try again',
-  { todo: 'red: a Back dropped while busy (Stage 6)' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await click('Choose garden. Current garden: Garden.');
-    await pick('Orchard');
-    await editDraft();
-    let release;
-    f().draftSave = () => new Promise((resolve) => (release = resolve));
-    await move(75);
-    // The menu's Calendar saves the draft first: that save is the change still running.
-    await goTo('Calendar');
-    const editing = path();
-    await travel(() => window.history.back());
-    await until(() => alert().length > 0);
-    assert.equal(path(), editing);
-    assert.deepEqual(alert(), ['Another change is still being saved. Try again in a moment.']);
-    delete f().draftSave;
-    await act(async () => release());
-  },
-);
+test('Back to another garden while the open one is still saving a change says to try again', async () => {
+  await open({ gardens: [garden, orchard] });
+  await click('Choose garden. Current garden: Garden.');
+  await pick('Orchard');
+  await editDraft();
+  let release;
+  f().draftSave = () => new Promise((resolve) => (release = resolve));
+  await move(75);
+  // The menu's Calendar saves the draft first: that save is the change still running.
+  await goTo('Calendar');
+  const editing = path();
+  await travel(() => window.history.back());
+  await until(() => path() === editing && alert().length > 0);
+  assert.equal(path(), editing);
+  // The workspace's error, which offers to read everything again as each of its errors does.
+  assert.match(alert().join(), /^Another change is still being saved\. Try again in a moment\./);
+  delete f().draftSave;
+  await act(async () => release());
+});

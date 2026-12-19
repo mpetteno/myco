@@ -1,6 +1,7 @@
 /*
- * How the garden workspace talks to the backend: one change at a time, through useSave, each
- * change keeping its request ids until it succeeds, so a retry is the same request; the failure
+ * How the garden workspace talks to the backend: one change at a time, through useSave, a step
+ * asked for while one runs saying so, each change keeping its request ids until it succeeds,
+ * so a retry is the same request; the failure
  * of a step or a read kept as the failure and worded where it shows; and an answer dropped once
  * the workspace has gone (the day's read, useDayRead.ts, also drops one a newer read replaced).
  * Also the full calendar, whose reads follow the same rule.
@@ -21,7 +22,7 @@ import type {
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { readEntry, readPhoneActivity } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadGarden } from '@/features/gardens/api/gardenRepository';
-import { errorText, toDataError } from '@/shared/errors/dataError';
+import { dataError, errorText, toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
@@ -62,7 +63,10 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 
   async function run(operation: () => Promise<void>) {
     const outcome = await changes.run({ send: operation });
-    if (outcome.status === 'failed' && alive.current) fail(outcome.failure);
+    if (!alive.current) return;
+    if (outcome.status === 'failed') fail(outcome.failure);
+    // A step asked for while another change is saved does not run: as a Back held for the open draft's save.
+    if (outcome.status === 'busy') fail(dataError('workspace.busy'));
   }
 
   return {
