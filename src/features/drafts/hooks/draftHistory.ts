@@ -11,7 +11,6 @@ import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { groundHistory, intersection, precedingCrops, subtract } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import type { MulchArea } from '@/domain/layout/mulchPlan';
@@ -20,11 +19,6 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { BedAreas, LayoutsRead } from '@/features/drafts/types/historyPanel';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
-
-export type DraftHistoryScope =
-  | { kind: 'garden' }
-  | { kind: 'bed'; bed: Bed; plan?: BedAreaPlan; areaId?: string }
-  | { kind: 'seedbed' };
 
 /** What is recorded on the ground: the latest recorded layout, the crops growing now and those before them. */
 export type RecordedGround = {

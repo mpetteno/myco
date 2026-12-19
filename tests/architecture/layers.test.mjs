@@ -42,18 +42,18 @@ const areaImports = {
     'records',
     'seedbed',
   ],
-  'layout-editor': ['advice', 'catalogue', 'composters', 'drafts', 'gardens'],
+  'layout-editor': ['advice', 'catalogue', 'composters', 'gardens'],
   planning: ['advice', 'calendar', 'catalogue', 'records', 'seedbed'],
   seedbed: ['catalogue', 'layout-editor', 'records'],
 };
 
 // The areas that still import each other in a circle, because a screen of one
 // shows parts of another. The aim is an empty list: see docs/follow-ups.md.
-const knot = ['actual-state', 'advice', 'calendar', 'composters', 'drafts', 'layout-editor', 'planning', 'seedbed'];
+const knot = ['advice', 'calendar', 'composters', 'layout-editor', 'planning', 'seedbed'];
 
 // How many pairs of the list above lie on a circle: the area imported can reach the one that
 // imports it. Each move of docs/follow-ups.md, "Stage 6. Rebuild", brings the number down.
-const pairsInCircles = 19;
+const pairsInCircles = 10;
 
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;

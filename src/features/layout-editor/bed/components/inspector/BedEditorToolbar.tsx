@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { DraftHistoryButton } from '@/features/drafts/components/DraftHistoryButton';
+import { DraftHistoryButton } from '@/features/layout-editor/garden/components/DraftHistoryButton';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { bottomBar } from '@/shared/ui/classNames';
