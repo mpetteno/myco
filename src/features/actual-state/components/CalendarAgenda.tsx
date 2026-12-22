@@ -72,7 +72,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
       )}
       {phone && staged && (
         <FilterSheet onClose={filters.closeSheet} onClear={filters.clearSheet} onApply={filters.applySheet}>
-          <CalendarFilterFields values={staged} bedChoices={bedChoices} bedId={bedId} onChange={filters.change} />
+          <CalendarFilterFields values={staged} bedChoices={bedChoices} bedId={bedId} onChange={filters.changeSheet} />
         </FilterSheet>
       )}
       {entries.length ? (

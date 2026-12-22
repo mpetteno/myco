@@ -17,8 +17,10 @@ export type CalendarFilters = {
   /** Whether the inline filters are shown, on a computer. */
   readonly filtersOpen: boolean;
   readonly toggleFilters: () => void;
-  /** Changes the sheet's draft while it is open, and the filters applied otherwise. */
+  /** Changes the filters applied, from the inline fields; a sheet's draft left behind goes. */
   readonly change: (change: Partial<CalendarFilterValues>) => void;
+  /** Changes the sheet's draft. */
+  readonly changeSheet: (change: Partial<CalendarFilterValues>) => void;
   readonly openSheet: () => void;
   readonly clearSheet: () => void;
   readonly closeSheet: () => void;
@@ -36,7 +38,13 @@ export function useCalendarFilters(): CalendarFilters {
     staged: state.draft,
     filtersOpen,
     toggleFilters: () => setFiltersOpen(!filtersOpen),
-    change: (change) => send({ type: 'changed', change }),
+    // A sheet left open when the layout became a computer's is hidden: its draft goes, so the
+    // change applies.
+    change: (change) => {
+      send({ type: 'closed' });
+      send({ type: 'changed', change });
+    },
+    changeSheet: (change) => send({ type: 'changed', change }),
     openSheet: () => send({ type: 'started' }),
     clearSheet: () => send({ type: 'cleared', empty: emptyFilters }),
     closeSheet: () => send({ type: 'closed' }),

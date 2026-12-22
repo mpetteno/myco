@@ -70,22 +70,16 @@ const choose = (select, value) =>
 const button = (text) => [...document.querySelectorAll('button')].find((item) => item.textContent === text);
 const applied = () => JSON.parse(document.getElementById('applied').textContent);
 
-const inlineAfterSheet = { todo: 'red: the inline filters apply after a phone sheet was left open (Stage 6zl)' };
-
-test(
-  'a phone sheet left open, then a computer: the inline filters apply as they change',
-  inlineAfterSheet,
-  async (t) => {
-    const screen = resizableWindow();
-    t.after(screen.restore);
-    await render(inWorkspace(m, h(m.I18nProvider, { locale: 'en' }, h(Agenda))));
-    await act(async () => button('Filters').click());
-    assert.ok(document.querySelector('dialog[open]'), 'the sheet is open');
-    await act(async () => screen.widen());
-    assert.equal(document.querySelector('dialog[open]'), null, 'no sheet on a computer');
-    await act(async () => button('Filters').click());
-    await choose(document.getElementById('timeline-status'), 'planned');
-    assert.equal(applied().status, 'planned');
-    assert.equal(document.getElementById('timeline-status').value, 'planned');
-  },
-);
+test('a phone sheet left open, then a computer: the inline filters apply as they change', async (t) => {
+  const screen = resizableWindow();
+  t.after(screen.restore);
+  await render(inWorkspace(m, h(m.I18nProvider, { locale: 'en' }, h(Agenda))));
+  await act(async () => button('Filters').click());
+  assert.ok(document.querySelector('dialog[open]'), 'the sheet is open');
+  await act(async () => screen.widen());
+  assert.equal(document.querySelector('dialog[open]'), null, 'no sheet on a computer');
+  await act(async () => button('Filters').click());
+  await choose(document.getElementById('timeline-status'), 'planned');
+  assert.equal(applied().status, 'planned');
+  assert.equal(document.getElementById('timeline-status').value, 'planned');
+});
