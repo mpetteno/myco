@@ -1,0 +1,78 @@
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { fieldGroup } from '@/shared/ui/classNames';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
+import { SelectField } from '@/shared/ui/SelectField';
+import { FULL_PERCENT } from '@/shared/units/percent';
+
+type Props = {
+  catalogue: Catalogue;
+  component: SeedMixtureComponent;
+  /** The row's place in the mixture, which names its fields. */
+  index: number;
+  disabled: boolean;
+  /** False for the mixture's only crop. */
+  removable: boolean;
+  onUpdate: (values: Partial<SeedMixtureComponent>) => void;
+  onRemove: () => void;
+};
+
+/** One crop of a seed mixture: the crop, an optional cultivar of it, and its share. */
+export function MixtureComponentRow({ catalogue, component, index, disabled, removable, onUpdate, onRemove }: Props) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  return (
+    <div className={fieldGroup}>
+      <SelectField
+        id={`mixture-crop-${index}`}
+        label={t('catalogue.label.crop')}
+        required
+        value={component.cropId}
+        disabled={disabled}
+        onChange={(event) => onUpdate({ cropId: event.target.value, cultivarId: null })}
+      >
+        <option value="">{t('editor.chooseCrop')}</option>
+        {catalogue.plants.map((crop) => (
+          <option key={crop.id} value={crop.id}>
+            {display.name('crops', crop)}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        id={`mixture-cultivar-${index}`}
+        label={t('catalogue.cultivarOptional')}
+        value={component.cultivarId ?? ''}
+        disabled={disabled}
+        onChange={(event) => onUpdate({ cultivarId: event.target.value || null })}
+      >
+        <option value="">{t('translation.anyCultivar')}</option>
+        {catalogue.cultivars
+          ?.filter((cultivar) => cultivar.cropId === component.cropId)
+          .map((cultivar) => (
+            <option key={cultivar.id} value={cultivar.id}>
+              {display.name('plant_cultivars', cultivar)}
+            </option>
+          ))}
+      </SelectField>
+      <NumberField
+        id={`mixture-percentage-${index}`}
+        label={t('translation.percentage')}
+        unit="%"
+        min={SMALLEST_POSITIVE_AMOUNT}
+        max={FULL_PERCENT}
+        step="any"
+        required
+        value={component.percentage || ''}
+        disabled={disabled}
+        onChange={(event) => onUpdate({ percentage: Number(event.target.value) })}
+      />
+      <Button variant="secondary" disabled={disabled || !removable} onClick={onRemove}>
+        {t('translation.removeComponent')}
+      </Button>
+    </div>
+  );
+}

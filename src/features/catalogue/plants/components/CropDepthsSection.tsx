@@ -1,14 +1,8 @@
-import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
-import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
-import { formText } from '@/features/catalogue/plants/utils/cropEditor';
-import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { NumberField } from '@/shared/ui/NumberField';
-import { TextField } from '@/shared/ui/TextField';
 
+import { CropDepthRow } from './CropDepthRow';
 import { CropEditorSection } from './CropEditorSection';
 
 type Props = {
@@ -20,9 +14,6 @@ type Props = {
 
 export function CropDepthsSection({ editor, rows, actions }: Props) {
   const { t } = useI18n();
-  const display = useCatalogueText();
-  const { admin, locked } = editor;
-  const text = (value: string) => referenceText(t, value);
   return (
     <CropEditorSection
       id="crop-depths-heading"
@@ -31,57 +22,7 @@ export function CropDepthsSection({ editor, rows, actions }: Props) {
     >
       <div className="space-y-3">
         {rows.map((row) => (
-          <div
-            key={row.key}
-            className="grid items-start gap-3 rounded-lg bg-stone-50 p-3 sm:grid-cols-[8rem_1fr_2fr] dark:bg-stone-950"
-          >
-            <span className="pt-3 text-sm font-medium">{text(row.values.planting_method)}</span>
-            <NumberField
-              id={`${row.key}-depth_cm`}
-              label={t('catalogue.label.depth_cm')}
-              aria-label={`${text(row.values.planting_method)} ${t('catalogue.label.depth_cm')}`}
-              unit=""
-              min={0.01}
-              step="any"
-              value={row.values.depth_cm}
-              placeholder={row.source ? `${t('catalogue.inherited')}: ${formText(row.source.depth_cm)}` : '—'}
-              disabled={!admin || locked}
-              required={!!row.values.notes && !row.source}
-              onChange={(e) => {
-                actions.changeRowValue(row.key, 'depth_cm', e.target.value);
-                // A depth emptied takes its notes with it.
-                if (e.target.value === '') actions.changeRowValue(row.key, 'notes', '');
-              }}
-            />
-            <CatalogueLanguageField
-              entity="plant_depths"
-              current={row.original ?? row.source}
-              field="notes"
-              label={`${text(row.values.planting_method)} ${t('translation.notes')}`}
-              sourceValue={row.original ? row.values.notes : formText(row.source?.notes ?? row.values.notes)}
-              disabled={locked}
-              readOnly={!admin || !row.original}
-            >
-              <TextField
-                id={`${row.key}-notes`}
-                label={t('translation.notes')}
-                aria-label={`${text(row.values.planting_method)} ${t('translation.notes')}`}
-                maxLength={MAX_NOTES_LENGTH}
-                value={
-                  !admin && row.original
-                    ? display.field('plant_depths', { id: row.original.id }, 'notes', row.values.notes)
-                    : row.values.notes
-                }
-                placeholder={
-                  row.source
-                    ? display.field('plant_depths', { id: row.source.id }, 'notes', formText(row.source.notes))
-                    : ''
-                }
-                disabled={!admin || locked}
-                onChange={(e) => actions.changeRowValue(row.key, 'notes', e.target.value)}
-              />
-            </CatalogueLanguageField>
-          </div>
+          <CropDepthRow key={row.key} editor={editor} row={row} actions={actions} />
         ))}
       </div>
     </CropEditorSection>
