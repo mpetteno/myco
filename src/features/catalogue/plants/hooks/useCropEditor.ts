@@ -134,7 +134,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     if (data) adopt(data);
     else dispatch({ type: 'saved' });
     setUnread(!data);
-    setSaid(data ? 'catalogue.savedAll' : 'translation.savedNotReadAgain');
+    setSaid(data ? 'catalogue.savedAll' : 'translation.savedEntryNotReadAgain');
   }
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();
@@ -248,6 +248,6 @@ function invalidCare({ care }: CropEditorView): TranslationKey | undefined {
 // Why the editor cannot save now, for the leave prompt: a save whose entry was not read again,
 // or a photo that is invalid or still in the camera.
 function saveBlocker(unread: boolean, photoBlocked: boolean): TranslationKey | undefined {
-  if (unread) return 'translation.savedRefreshFailed';
+  if (unread) return 'translation.savedEntryNotReadAgain';
   return photoBlocked ? 'translation.photoBlocksSave' : undefined;
 }

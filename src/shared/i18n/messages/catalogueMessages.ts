@@ -74,6 +74,8 @@ export const translationMessages = {
   'translation.savedRefreshFailed': 'Saved successfully, but refresh failed. Refresh before saving again.',
   'translation.savedNotReadAgain':
     'Saved, but the catalogue could not be read again. Refresh catalogue to see the change everywhere.',
+  'translation.savedEntryNotReadAgain':
+    'Saved, but the catalogue could not be read again. Refresh saved entry before saving again.',
   'translation.photoBlocksSave': 'Choose a valid photo or remove it, or close the camera, before saving.',
   'translation.seedMixture': 'Seed mixture',
   'translation.editMixture': 'Edit seed mixture',
@@ -172,6 +174,8 @@ export const italianCatalogueMessages = {
     'Salvataggio riuscito, ma aggiornamento non riuscito. Aggiorna prima di salvare di nuovo.',
   'translation.savedNotReadAgain':
     'Salvato, ma non è stato possibile rileggere il catalogo. Aggiorna catalogo per vedere la modifica ovunque.',
+  'translation.savedEntryNotReadAgain':
+    'Salvato, ma non è stato possibile rileggere il catalogo. Aggiorna voce salvata prima di salvare di nuovo.',
   'translation.photoBlocksSave': 'Scegli una foto valida o rimuovila, oppure chiudi la fotocamera, prima di salvare.',
   'translation.seedMixture': 'Miscuglio di semi',
   'translation.editMixture': 'Modifica miscuglio di semi',
