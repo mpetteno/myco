@@ -30,11 +30,10 @@ const document = { name: row.name, dimensions: { widthCm: 500, lengthCm: 300 }, 
 test('creates empty gardens, lists owned and shared gardens through RLS and reloads the garden', async () => {
   const shared = { ...row, id: 'garden-shared', owner_id: 'someone-else' };
   const { requests } = fakeSupabase([{ data: row }, { data: [row, shared] }, { data: [row] }]);
-  const created = await repository.createGarden('owner-1', { ...document, name: ' Kitchen garden ' }, row.id);
+  const created = await repository.createGarden({ ...document, name: ' Kitchen garden ' }, row.id);
   assert.equal(created.name, 'Kitchen garden');
   assert.deepEqual(requests[0].body, {
     id: row.id,
-    owner_id: 'owner-1',
     name: row.name,
     width_cm: 500,
     length_cm: 300,
@@ -54,9 +53,9 @@ test('a garden is created under the id the form made, and a retry whose first an
     { data: { code: '23505', message: 'duplicate key value' }, status: 409 },
     { data: row },
   ]);
-  await repository.createGarden('owner-1', document, row.id);
+  await repository.createGarden(document, row.id);
   assert.equal(requests[0].body.id, row.id);
-  const again = await repository.createGarden('owner-1', document, row.id);
+  const again = await repository.createGarden(document, row.id);
   assert.equal(again.id, row.id);
   assert.equal(requests.length, 3);
   assert.equal(requests[2].url.searchParams.get('id'), `eq.${row.id}`);
@@ -69,14 +68,14 @@ test('validates before sending writes and exposes unknown answers, lost connecti
     { data: { message: 'Unavailable' }, status: 503 },
   ]);
   await assert.rejects(
-    repository.createGarden('owner-1', { ...document, dimensions: { widthCm: 12, lengthCm: 300 } }),
+    repository.createGarden({ ...document, dimensions: { widthCm: 12, lengthCm: 300 } }),
     /multiples of 5/,
   );
   assert.equal(requests.length, 0);
   await assert.rejects(repository.listGardens(), /Something went wrong\. Try again\./);
   await assert.rejects(repository.loadGarden(row.id), { kind: 'gone', messageKey: 'editor.gardenGone' });
   // An answer without a code, as a gateway that cannot reach the database gives.
-  await assert.rejects(repository.createGarden('owner-1', document), /Could not connect\. Check your connection/);
+  await assert.rejects(repository.createGarden(document), /Could not connect\. Check your connection/);
 });
 
 test('manual regions create and update location independently from the layout with revision protection', async () => {
@@ -88,9 +87,9 @@ test('manual regions create and update location independently from the layout wi
     { data: { code: '40001' }, status: 409 },
     { data: { code: '42501' }, status: 403 },
   ]);
-  await assert.rejects(repository.createGarden('owner-1', { ...document, location: undefined }), /region/);
+  await assert.rejects(repository.createGarden({ ...document, location: undefined }), /region/);
   assert.equal(requests.length, 0);
-  const created = await repository.createGarden('owner-1', { ...document, location: region });
+  const created = await repository.createGarden({ ...document, location: region });
   assert.deepEqual(created.location, region);
   const saved = await repository.saveGardenLocation(created, city);
   assert.deepEqual(saved.location, city);
@@ -184,4 +183,24 @@ test('the garden list reads every garden past the 1,000 rows of one answer', asy
   const gardens = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `garden-${index}` }));
   fakeSupabase(cappedTables({ gardens }));
   assert.equal((await repository.listGardens()).length, 1001);
+});
+
+test('a garden is created without naming its owner: the database takes the person signed in', async () => {
+  const { requests } = fakeSupabase([{ data: row }]);
+  await repository.createGarden(document, row.id);
+  assert.deepEqual(requests[0].body, { id: row.id, name: row.name, width_cm: 500, length_cm: 300, location });
+});
+
+test('a stored location that fails the check is left out of the garden', async () => {
+  fakeSupabase([
+    {
+      data: [
+        { ...row, location: { city: 'Milano' } },
+        { ...row, id: 'garden-2', location },
+      ],
+    },
+  ]);
+  const [unchecked, checked] = await repository.listGardens();
+  assert.equal('location' in unchecked, false);
+  assert.deepEqual(checked.location, location);
 });

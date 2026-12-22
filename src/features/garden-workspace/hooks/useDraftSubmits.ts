@@ -12,7 +12,6 @@ import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { clearDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
 import { recordDraft } from '@/features/records/api/recordingRepository';
 
@@ -109,7 +108,6 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
         };
         if (!source) return;
         const recorded = await recordDraft(source, event, { bedId: details.bedId, recordId, requestId });
-        if (!details.bedId) clearDraftPlan(ws.userId, source.garden.id, source.draftId);
         showResult({ kind: 'recorded', date: recorded.date, event: recorded }, action.surface);
       },
     };
@@ -121,7 +119,6 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
       send: async () => {
         if (!selected) return;
         await removeDraft({ ...selected, version: current.version });
-        clearDraftPlan(ws.userId, current.id, selected.id);
         ws.openDraftGone();
         ws.draftUnlisted(selected.id);
       },

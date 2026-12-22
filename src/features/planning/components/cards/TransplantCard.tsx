@@ -8,7 +8,7 @@ import { DraftActivityDisclosure } from '@/features/planning/components/DraftAct
 import { EstablishmentSelect } from '@/features/planning/components/rows/EstablishmentSelect';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import type { Planner } from '@/features/planning/hooks/plannerContext';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { warningText } from '@/shared/ui/classNames';
@@ -20,7 +20,8 @@ import { TransplantDaySowing } from './TransplantDaySowing';
 /** An area's transplants of one crop as a card: its days, the positions each one takes and the sowing behind them. */
 export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const { t } = useI18n();
-  const planner = usePlanner();
+  // The card reads most of what the planner shows and does.
+  const planner: Planner = { ...usePlannerView(), ...usePlannerActions() };
   const {
     review,
     garden,
@@ -37,7 +38,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     positionPlans,
     transplantTimingActivity,
     transplantDays,
-    setTransplantDays,
+    showTransplantDay,
     scheduledEdits,
     changeRow,
     addRow,
@@ -88,7 +89,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       const undated = dates.find((entry) => entry.status === 'draft' && !entry.date);
       if (undated) changeRow(undated.id, { plannedDate: day });
     }
-    setTransplantDays((current) => ({ ...current, [card.id]: day }));
+    showTransplantDay(card.id, day);
   }
   function updateDraft(batch: TransplantBatch) {
     if (currentDraft && !batch.positions.length) clearTransplantDay(currentDraft);
@@ -202,8 +203,7 @@ function transplantActions(
     onDraftNotes: (notes) => currentDraft && changeRow(currentDraft.id, { notes }),
     onEdit: (id) => void planner.beginScheduledEdit(id),
     onCancelEdit: planner.clearScheduledEdit,
-    onChangeEdit: (id, batch) =>
-      planner.setScheduledEdits((current) => ({ ...current, [id]: { ...current[id], batch } })),
+    onChangeEdit: planner.changeScheduledBatch,
     onSave: (id) => void planner.saveScheduledEdit(id),
     onSchedule: () => currentDraft && void planner.schedule([currentDraft]),
     onRecord: (entry) => {

@@ -41,8 +41,9 @@ export function WorkspaceInspectionCalendar({ model, shown, data, commands, form
       selectionActions={
         <TimelineSelectionActions
           inspection={inspection}
+          variant="panel"
           busy={data.busy || data.reading}
-          summary="none"
+          canEditLayout
           onAction={commands.act}
         />
       }

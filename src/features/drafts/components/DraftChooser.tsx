@@ -1,10 +1,10 @@
-import { formatDraftDate } from '@/domain/activities/gardenTimeline';
 import type { DraftPickerActions, DraftPickerView } from '@/features/drafts/types/draftPicker';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { SelectField } from '@/shared/ui/SelectField';
+import { formatInstantDay } from '@/shared/units/days';
 
 type Props = { view: DraftPickerView; busy: boolean; actions: DraftPickerActions };
 
@@ -49,7 +49,7 @@ export function DraftChooser({ view, busy, actions }: Props) {
           </option>
           {options.map((draft) => (
             <option key={draft.id} value={draft.id}>
-              {draft.title} · {authorLabel(draft)} · {formatDraftDate(draft.createdAt, locale)}
+              {draft.title} · {authorLabel(draft)} · {formatInstantDay(draft.createdAt, locale)}
             </option>
           ))}
         </SelectField>
@@ -58,7 +58,10 @@ export function DraftChooser({ view, busy, actions }: Props) {
       )}
       {chosen && (
         <p className={`text-sm break-words ${subduedText}`}>
-          {t('workspace.createdByName', { name: authorLabel(chosen), date: formatDraftDate(chosen.createdAt, locale) })}
+          {t('workspace.createdByName', {
+            name: authorLabel(chosen),
+            date: formatInstantDay(chosen.createdAt, locale),
+          })}
         </p>
       )}
       {closed ? (

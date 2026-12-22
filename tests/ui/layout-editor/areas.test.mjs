@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
+  cameraMoves,
   canvasProps,
   AreaCanvasInfo,
   BedResizeHandles,
@@ -54,6 +55,32 @@ test('a row count can be entered even when the catalogue has no row-spacing reco
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.areas[0].rowCount, 2);
   assert.equal(saved.areas[0].pattern.crop.rowSpacingCm, null);
+});
+
+test('a crop with no row-spacing advice, picked for automatic rows, keeps the area valid at its own spacing', async () => {
+  await openBed(bed, {
+    prepare: (data) => {
+      data.catalogue.families.push({
+        id: 'family-b',
+        name: 'Family B',
+        notes: '',
+        version: 1,
+        plantSpacingCm: 30,
+        rowSpacingCm: null,
+      });
+      data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'type-b', familyId: 'family-b', name: 'Type B' });
+    },
+  });
+  await click('Add area');
+  await type('planting-row-count', '');
+  await type('planting-row-spacing', '35');
+  const before = globalThis.__fixture.saves.length;
+  await choose('planting-crop', 'type-b');
+  assert.ok(globalThis.__fixture.saves.length > before, 'the plan with the new crop is saved');
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.equal(saved.pattern.crop.id, 'type-b');
+  assert.equal(saved.rowCount, null);
+  assert.equal(saved.rowSpacingCm, 35);
 });
 
 test('area resize commits balance borders, compress rows, reject cropping and keep warnings advisory', async () => {
@@ -134,16 +161,17 @@ test('area name and live size sit in a fixed-height information bar with a text 
 test('inline area focus keeps the bed page, editable panels and autosave history shared', async () => {
   await openBed();
   await click('Add area');
+  const id = canvasProps().selection.selectedId;
   await click('Focus area');
   const canvas = document.querySelector('[data-testid="bed-canvas"]');
   assert.ok(button('Back to garden'));
   assert.equal(button('Close calendar'), undefined);
-  assert.equal(canvasProps().camera.command.action, 'focus');
+  const focus = { action: 'focus', targetId: id };
+  assert.deepEqual(cameraMoves(), [focus]);
   const writes = globalThis.__fixture.saves.length;
   await click('Zoom out');
-  assert.equal(canvasProps().camera.command.action, 'zoom-out');
   await click('Focus area');
-  assert.equal(canvasProps().camera.command.action, 'focus');
+  assert.deepEqual(cameraMoves(), [focus, { action: 'zoom-out' }, focus]);
   assert.equal(
     document.getElementById('bed-inspector').closest('[hidden]'),
     null,

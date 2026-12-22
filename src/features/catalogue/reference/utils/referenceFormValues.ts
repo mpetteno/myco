@@ -12,9 +12,10 @@ const textKeys = ['notes', 'name'];
 export function initialFormValues(fields: readonly Field[], source: ReferenceRow | undefined): Record<string, string> {
   return Object.fromEntries(
     fields.map((field) => {
-      // The form's columns hold text, numbers and booleans.
-      const value = source?.[field.key] as string | number | boolean | null | undefined;
-      return [field.key, value == null ? emptyValue(field) : String(value)];
+      // The form's columns hold text, numbers and booleans; anything else starts empty.
+      const value = source?.[field.key];
+      const shown = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+      return [field.key, shown ? String(value) : emptyValue(field)];
     }),
   );
 }

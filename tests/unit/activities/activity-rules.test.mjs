@@ -15,10 +15,7 @@ const { needsGroundPreparation, preparationTiming, seedbedShortages, seedbedTimi
 
 const { greenManureCutWindow } = await loadModule('src/domain/activities/greenManurePlan.ts', 'rules-green-manure');
 
-const { isTransplantBatch, transplantSourceCounts } = await loadModule(
-  'src/domain/activities/transplantPositions.ts',
-  'rules-transplant',
-);
+const { transplantSourceCounts } = await loadModule('src/domain/activities/transplantPositions.ts', 'rules-transplant');
 
 const { sameDocument, withListedCreator } = await loadModule(
   'src/domain/activities/gardenTimeline.ts',
@@ -107,14 +104,6 @@ test('an autumn green manure sown from April on is cut the next spring; one sown
 
 test('a spring green manure is cut six to nine weeks after sowing', () => {
   assert.deepEqual(greenManureCutWindow('spring', '2026-04-01'), { start: '2026-05-13', end: '2026-06-03' });
-});
-
-test('a transplant batch may not repeat a position or take more seedlings than positions', () => {
-  const batch = (values) => ({ cropKey: 'leek', source: 'seedbed', positions: ['0:0:0', '0:0:1'], ...values });
-  assert.equal(isTransplantBatch(batch({ seedbedCount: 2 })), true);
-  assert.equal(isTransplantBatch(batch({})), false, 'the seedbed count is required');
-  assert.equal(isTransplantBatch(batch({ positions: ['0:0:0', '0:0:0'], seedbedCount: 0 })), false);
-  assert.equal(isTransplantBatch(batch({ seedbedCount: 3 })), false);
 });
 
 test('the plants of a transplant not grown in the seedbed are bought', () => {

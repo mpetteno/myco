@@ -18,6 +18,7 @@ import {
   openFromMenu,
   showCatalogueSection,
 } from '../../support/ui/catalogue.mjs';
+import { queries } from '../../support/ui/dom.mjs';
 
 function withStore(active) {
   const data = fixture();
@@ -277,7 +278,7 @@ test('ordinary users browse groups without administrator configuration or editin
 test('readers see the whole page without editing or saving controls', async () => {
   await open(CataloguePage, { onBack: () => {} }, fixture(false));
   await showCatalogueSection('plants');
-  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogueAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('h4').length, 6);
   assert.equal(button('Save'), undefined);
   assert.equal(button('Add companion'), undefined);
@@ -379,6 +380,60 @@ test("the growing calendar's Refresh reads the crops and varieties again", async
   assert.ok(button('Watermelon · Sugar Baby'));
 });
 
+test('a Refresh of the growing calendar that fails says so over the calendar it keeps, and one that reads takes the words away', async () => {
+  const data = fixture();
+  await open(GrowingCalendar, {}, data);
+  await click('Annual view');
+  data.referenceLoadError = true;
+  await click('Refresh calendar');
+  assert.equal(alertText(), 'Could not load calendar guidance. Use Refresh calendar to try again.');
+  assert.ok(button('Watermelon'), 'the calendar read before stays');
+  data.referenceLoadError = false;
+  await click('Refresh calendar');
+  assert.equal(alertText(), '');
+});
+
+test('a read of the growing calendar that the store makes on its own and that fails says nothing over the calendar it keeps', async () => {
+  const data = fixture();
+  await open(GrowingCalendar, {}, data);
+  data.referenceLoadError = true;
+  await act(async () =>
+    queries()
+      .refetchQueries({ queryKey: ['catalogue'], type: 'active' })
+      .catch(() => {}),
+  );
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.ok(button('Annual view'), 'the calendar read before stays');
+  assert.equal(alertText(), '');
+});
+
+test("the growing calendar's Refresh reads every catalogue part it shows again, the translated names too", async () => {
+  const data = fixture();
+  await open(GrowingCalendar, {}, data);
+  data.reads.length = 0;
+  await click('Refresh calendar');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.ok(data.reads.includes('translations'), `read again: ${data.reads.join(', ')}`);
+  assert.ok(data.reads.includes('plants'));
+});
+
+test("the growing calendar's Refresh cannot start again while it reads", async () => {
+  const data = fixture();
+  await open(GrowingCalendar, {}, data);
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  data.referenceLoad = async () => {
+    await gate;
+    return structuredClone(data.references);
+  };
+  await click('Refresh calendar');
+  assert.equal(button('Refresh calendar').disabled, true);
+  release();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(button('Refresh calendar').disabled, false);
+  assert.ok(button('Annual view'), 'the calendar read again is shown');
+});
+
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
   await open(CataloguePage, { onBack: () => {} });
   await showCatalogueSection('families');
@@ -412,8 +467,9 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
   await change('catalogue-entry-name', 'Updated family');
   await click('Save entry');
   assert.equal(document.querySelector('form'), form);
-  const write = globalThis.__fixture.writes.at(-1);
-  assert.equal(write.current.id, 'new');
+  const [first, write] = globalThis.__fixture.writes;
+  assert.ok(first.created, 'the new family is saved under an id the app names');
+  assert.equal(write.current.id, first.created);
   assert.equal(write.current.version, 1);
   await click('Back to catalogue');
   assert.equal(button('Stay'), undefined);
@@ -644,19 +700,6 @@ test('Save entry stays busy until the catalogue was read again', async () => {
   assert.ok(button('Edit Brassicaceae'), 'the list shows the family as the server has it');
 });
 
-test('a save whose catalogue cannot be read again says it was saved and asks for a refresh', async () => {
-  const data = fixture();
-  await open(CataloguePage, { onBack() {} }, data);
-  await showCatalogueSection('families');
-  await click('Add family');
-  await change('catalogue-entry-name', 'Brassicaceae');
-  data.catalogueLoadError = true;
-  await click('Save entry');
-  assert.equal(data.writes.length, 1);
-  const alert = alertText();
-  assert.match(alert, /Saved successfully, but refresh failed\. Refresh before saving again\./);
-});
-
 test('a family added in Families is offered by Add crop when Crops is shown again, in the order of the names', async () => {
   await open(CataloguePage, { onBack() {} });
   await showCatalogueSection('plants');
@@ -722,12 +765,6 @@ test('a failed administrator check says the administrator sections are hidden, a
   assert.doesNotMatch(document.body.textContent, /administrator sections are hidden/);
 });
 
-// Shows a section of the catalogue page: Products has a button of its own.
-async function showSection(section) {
-  if (section === 'products') await click('Products');
-  else await showCatalogueSection(section);
-}
-
 for (const [section, entry] of [
   ['families', 'Edit Cucurbitaceae'],
   ['seed_mixtures', 'Edit Cover mix'],
@@ -738,7 +775,7 @@ for (const [section, entry] of [
   test(`Refresh catalogue in ${section} says it reads, then why the read failed, and keeps the list`, async () => {
     const data = fixture();
     await open(CataloguePage, { onBack() {} }, data);
-    await showSection(section);
+    await showCatalogueSection(section);
     let answer;
     data.catalogueLoadWait = () =>
       new Promise((resolve) => {
@@ -763,7 +800,7 @@ test('a family saved on its detail page while the catalogue cannot be read again
   await change('catalogue-entry-name', 'Cucurbits');
   data.catalogueLoadError = true;
   await click('Save entry');
-  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
+  assert.match(alertText(), /Saved, but the catalogue could not be read again/);
   data.catalogueLoadError = false;
   await change('catalogue-entry-name', 'Gourds');
   await click('Save entry');

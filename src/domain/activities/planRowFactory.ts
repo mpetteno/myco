@@ -29,12 +29,11 @@ type TitledActivity = Suggestion & { readonly greenManureCut?: ScheduleRow['gree
 
 /** The work of a new row: the review's instructions when it has some, else generated work. Seedbed rows list none. */
 export function rowWork(suggestion: Suggestion, { source, review }: PlanContext, language: PlanLanguage): TaskWork {
-  const instruction = suggestionInstructions(suggestion, source.garden, review.base, language.t);
-  if (instruction)
+  const instructions = suggestionInstructions(suggestion, source.garden, review.base, language.t);
+  if (instructions.length)
     return {
-      workRecap: instruction.slice(0, MAX_WORK_RECAP_LENGTH),
-      workItems: instruction
-        .split('\n')
+      workRecap: instructions.join('\n').slice(0, MAX_WORK_RECAP_LENGTH),
+      workItems: instructions
         .slice(0, MAX_WORK_ITEMS)
         .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, MAX_WORK_ITEM_LENGTH), done: false })),
     };

@@ -131,39 +131,34 @@ export function useCorrection(): WorkspaceCorrection {
   const correctionRef = useLatest(correction);
   const corrector = useRef<HistoryDraftBridge>(null);
   const correctionDirty = useRef(false);
-  const correctionValid = useRef(true);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
-      if (correctionRef.current && (correctionDirty.current || !correctionValid.current)) {
+      // A bed open in the correction's editor may show a plan the garden has not taken.
+      if (correctionRef.current && (correctionDirty.current || corrector.current?.bedUnsaved?.())) {
         event.preventDefault();
         event.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [correctionRef]);
+  }, [correctionRef, corrector]);
 
   function correctionUnsaved() {
-    return correctionDirty.current || !correctionValid.current;
+    return correctionDirty.current || !!corrector.current?.bedUnsaved?.();
   }
   function isCorrectionDirty() {
     return correctionDirty.current;
   }
-  function setCorrectionValid(valid: boolean) {
-    correctionValid.current = valid;
-  }
   // A correction of `event` starts with nothing changed, under a key of its own, so its editor starts afresh.
   function correctionOpened(event: GardenCorrection['event']) {
     correctionDirty.current = false;
-    correctionValid.current = true;
     setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
   }
   function clearCorrection() {
     setCorrection(undefined);
     correctionRef.current = undefined;
     correctionDirty.current = false;
-    correctionValid.current = true;
   }
   function correctionSaved(current: SavedGarden) {
     correctionDirty.current = !!correctionRef.current && !sameDocument(current, correctionRef.current.event.document);
@@ -176,7 +171,6 @@ export function useCorrection(): WorkspaceCorrection {
     corrector,
     correctionUnsaved,
     isCorrectionDirty,
-    setCorrectionValid,
     clearCorrection,
     correctionSaved,
   };

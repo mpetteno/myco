@@ -11,7 +11,8 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { offline } from '../../support/stand-ins/fixture.ts';
 import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h, queries, render } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/calendar/subscription-modules.ts', 'calendar-subscription', {
   plugins: [standInPlugin()],
@@ -45,7 +46,11 @@ async function open(values = {}) {
   const data = workspaceFixture({ calendarSyncRequests: [], ...values });
   globalThis.__fixture = data;
   await render(
-    h(m.I18nProvider, { locale: 'en' }, h(m.CalendarSync, { gardenId: 'garden-1', gardenName: 'Home', onClose() {} })),
+    h(
+      m.I18nProvider,
+      { locale: 'en' },
+      inWorkspace(m, h(m.CalendarSync, { gardenId: 'garden-1', gardenName: 'Home', onClose() {} })),
+    ),
   );
   await act(tick);
   return data;
@@ -200,7 +205,7 @@ test('a failed load says so and Reload reads the subscription again', async () =
   const data = await open({
     calendarSubscription: feed(),
     calendarSyncGate: () => {
-      if (failing) throw offline;
+      if (failing) throw unavailable;
     },
   });
   assert.match(text(), /Could not load or update this subscription/);
@@ -209,4 +214,147 @@ test('a failed load says so and Reload reads the subscription again', async () =
   assert.equal(data.calendarSyncRequests.length, 2);
   assert.ok(button('Save sync settings'));
   assert.doesNotMatch(text(), /Could not load/);
+});
+
+// The function's answer when it could not reach the database: a failure with no words of its own.
+const unavailable = { message: 'Edge Function returned a non-2xx status code', status: 503 };
+
+// The function refuses each save with `status`; loads and other changes go through.
+const refuseSaves = (status) => () => {
+  if (globalThis.__fixture.calendarSyncRequests.at(-1).action === 'save') throw { message: 'refused', status };
+};
+
+test('a save refused because the feed changed since it was loaded says so and reads the feed again', async () => {
+  const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
+  await click(box('Completed'));
+  await click(button('Save sync settings'));
+  assert.match(text(), /This feed changed after it was loaded\. It now shows as it is\./);
+  assert.deepEqual(
+    data.calendarSyncRequests.map((request) => request.action),
+    ['load', 'save', 'load'],
+  );
+  assert.equal(box('Completed').checked, false);
+});
+
+test('a save refused because the garden is gone says it is no longer available', async () => {
+  await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(403) });
+  await click(button('Save sync settings'));
+  assert.match(text(), /This is no longer available, or your access to the garden was removed\./);
+});
+
+test('a refused save whose read again gets no answer says the connection failed, not that it shows the feed', async () => {
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      const requests = globalThis.__fixture.calendarSyncRequests;
+      if (requests.at(-1).action === 'save') throw { message: 'refused', status: 409 };
+      if (requests.length > 1) throw offline;
+    },
+  });
+  await click(button('Save sync settings'));
+  assert.deepEqual(
+    data.calendarSyncRequests.map((request) => request.action),
+    ['load', 'save', 'load'],
+  );
+  assert.deepEqual(alerts(), ['Could not connect. Check your connection and try again.Reload sync settings']);
+});
+
+// Moves the clock on by `ms` while `work` runs: the feed read is then older than the app trusts it.
+async function later(ms, work) {
+  const now = Date.now;
+  const base = now();
+  Date.now = () => base + ms;
+  try {
+    await work();
+  } finally {
+    Date.now = now;
+  }
+}
+
+// The window gets its focus back, as when the person returns from their calendar app.
+async function focus() {
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  await act(tick);
+}
+
+const alerts = () => [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent);
+
+test('a read the app makes on its own that fails keeps the feed on screen and says nothing', async () => {
+  let failing = false;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      if (failing) throw offline;
+    },
+  });
+  await click(box('Completed'));
+  failing = true;
+  await later(2 * 60_000, focus);
+  assert.equal(data.calendarSyncRequests.length, 2);
+  assert.deepEqual(alerts(), []);
+  assert.equal(box('Completed').checked, true);
+  assert.equal(button('Save sync settings').disabled, false);
+});
+
+test("a change's answer stands over a read that started before it", async () => {
+  let release;
+  let holding = false;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      if (holding && globalThis.__fixture.calendarSyncRequests.at(-1).action === 'load')
+        return new Promise((resolve) => (release = resolve));
+    },
+  });
+  holding = true;
+  await later(2 * 60_000, async () => {
+    await focus();
+    await click(box('Completed'));
+    await click(button('Save sync settings'));
+    // The read saw the feed as it was before the save, and answers after it.
+    const saved = data.calendarSubscription;
+    data.calendarSubscription = feed();
+    await act(async () => release());
+    await act(tick);
+    data.calendarSubscription = saved;
+  });
+  assert.match(text(), /Sync settings saved\./);
+  assert.equal(box('Completed').checked, true);
+  assert.deepEqual(queries().getQueryData(['garden', 'garden-1', 'calendarFeed']).statuses, ['planned', 'completed']);
+});
+
+test('while Reload reads the feed again, the sheet waits for it', async () => {
+  let release;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      const requests = globalThis.__fixture.calendarSyncRequests;
+      if (requests.at(-1).action === 'save') throw unavailable;
+      if (requests.length > 2) return new Promise((resolve) => (release = resolve));
+    },
+  });
+  await click(button('Save sync settings'));
+  await click(button('Reload sync settings'));
+  assert.deepEqual(
+    data.calendarSyncRequests.map((request) => request.action),
+    ['load', 'save', 'load'],
+  );
+  assert.equal(button('Save sync settings').disabled, true);
+  // The box is held by its fieldset.
+  assert.equal(box('Completed').matches(':disabled'), true);
+  await act(async () => release());
+  await act(tick);
+  assert.equal(button('Save sync settings').disabled, false);
+  assert.deepEqual(alerts(), []);
+});
+
+test('a load with no answer says the connection failed', async () => {
+  await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      throw offline;
+    },
+  });
+  assert.match(text(), /Could not connect\. Check your connection and try again\./);
+  assert.ok(button('Reload sync settings'));
 });

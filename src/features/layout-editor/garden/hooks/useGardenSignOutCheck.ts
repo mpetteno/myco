@@ -1,27 +1,24 @@
 /*
- * Signing out of the garden editor: refused while a history version or an invalid bed is open,
- * and otherwise after the queued saves, staying put when one failed.
+ * Signing out of the garden editor: refused while a correction has changes or an open bed's
+ * plan is unsaved, and otherwise after the queued saves, staying put when one failed.
  */
 
-import type { Bed } from '@/domain/layout/bed';
-import type { GardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
+import type { GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dataError } from '@/shared/errors/dataError';
 import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';
 
-/** What the check needs: the session, the save queue and the bed being edited. */
+/** What the check needs: the session, the save queue, and whether an open bed's plan is unsaved. */
 export type GardenSignOutScope = {
   readonly session: GardenSession;
   readonly persistence: GardenPersistence;
-  readonly editingBed: Bed | undefined;
-  readonly bedDraftValid: boolean;
+  readonly bedUnsaved: () => boolean;
 };
 
-export function useGardenSignOutCheck({ session, persistence, editingBed, bedDraftValid }: GardenSignOutScope): void {
-  const { t } = useI18n();
+export function useGardenSignOutCheck({ session, persistence, bedUnsaved }: GardenSignOutScope): void {
   useWorkspaceBeforeSignOut(async () => {
-    if (session.hasLocalChanges?.()) return t('timeline.discardHelp');
-    if (editingBed && !bedDraftValid) return t('editor.finishAreaSignout');
+    if (session.kind === 'correction' && session.hasLocalChanges()) return dataError('timeline.discardHelp');
+    if (bedUnsaved()) return dataError('editor.finishAreaSignout');
     return persistence.beforeLeaving();
   });
 }

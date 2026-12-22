@@ -19,6 +19,8 @@ import {
   root,
   setRoot,
 } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
+import { emulatePhone } from '../../support/ui/workspace.mjs';
 
 // The workspace behind the gate is built with the stand-ins the workspace tests use, canvas included.
 const m = await loadModule('tests/ui/account/app-gate-modules.ts', 'app-gate', {
@@ -126,19 +128,48 @@ test('an account that must change its password sees only the password screen', a
   assert.equal(document.getElementById('auth-email'), null);
 });
 
+test('on a phone, the pages before the workspace offer Help alone in their menu', async (t) => {
+  t.after(emulatePhone());
+  const menuEntries = async () => {
+    await act(async () => document.querySelector('button[aria-label="More"]').click());
+    const dialog = document.querySelector('dialog[open]');
+    const entries = [...dialog.querySelectorAll('nav button')].map((item) => item.textContent.trim());
+    await act(async () => dialog.querySelector('button[aria-label="Close"]').click());
+    return entries;
+  };
+  const fake = service();
+  await render(fake);
+  assert.equal(status(), 'Checking your session…');
+  assert.deepEqual(await menuEntries(), ['Help']);
+  await act(async () => fake.observers[0].onError());
+  assert.ok(retry(), 'the session failure');
+  assert.deepEqual(await menuEntries(), ['Help']);
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'), 'the sign-in page');
+  assert.deepEqual(await menuEntries(), ['Help']);
+  const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: true };
+  await act(async () => fake.observers[0].onSession({ user }));
+  assert.ok(document.getElementById('auth-new-password'), 'the password page');
+  assert.deepEqual(await menuEntries(), ['Help']);
+});
+
 test('a signed-in session gives the menu its Account entry, with no user handed down', async () => {
   const fake = service();
   if (!root) setRoot(createRoot(document.getElementById('root')));
-  const menu = h(m.AuthServiceProvider, { service: fake }, h(m.WorkspaceNav));
+  const menu = h(m.AuthServiceProvider, { service: fake }, inWorkspace(m, h(m.WorkspaceNav)));
   await act(async () => root.render(h(m.I18nProvider, { locale: 'en' }, menu)));
   const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
-  const menuButton = () => document.querySelector('button[aria-haspopup="dialog"]');
+  const entries = async () => {
+    await act(async () => document.querySelector('button[aria-haspopup="dialog"]').click());
+    const dialog = document.querySelector('dialog[open]');
+    const shown = [...dialog.querySelectorAll('nav button')].map((item) => item.textContent.trim());
+    await act(async () => dialog.querySelector('button[aria-label="Close"]').click());
+    return shown;
+  };
   await act(async () => fake.observers[0].onSession({ user: { ...user, mustChangePassword: true } }));
-  assert.equal(menuButton(), null, 'no Account before the password is changed');
+  assert.equal((await entries()).includes('Account'), false, 'no Account before the password is changed');
   await act(async () => fake.observers[0].onSession({ user }));
-  await act(async () => menuButton().click());
-  const entries = [...document.querySelectorAll('nav button')].map((item) => item.textContent.trim());
-  assert.deepEqual(entries, ['Account']);
+  assert.deepEqual(await entries(), ['Gardens', 'Catalogue', 'Help', 'Account']);
 });
 
 const gardener = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
@@ -203,4 +234,29 @@ test('each person signed in on the tab reads into a store of their own', async (
   assert.notEqual(stores.at(-1), first, 'the next person gets a store of their own');
   assert.equal(stores.at(-1).getQueryData(['catalogue', 'administrator']), undefined);
   for (const store of stores) store.clear();
+});
+
+test('the pages before the workspace draw as src/main.tsx mounts the app, with no store above it', async () => {
+  const { createRoot: createPlainRoot } = await import('react-dom/client');
+  const container = document.body.appendChild(document.createElement('div'));
+  const alone = shellRoot({ createRoot: createPlainRoot, createElement: h, WorkspaceShell: m.WorkspaceShell })(
+    container,
+  );
+  const fake = service();
+  const app = h(
+    m.I18nProvider,
+    { locale: 'en' },
+    h(m.AuthServiceProvider, { service: fake }, h(m.App, { createClient: queries })),
+  );
+  try {
+    await act(async () => alone.render(app));
+    assert.match(container.textContent, /Checking your session/);
+    await act(async () => fake.observers[0].onError());
+    assert.match(container.textContent, /The account service is unavailable/);
+    await act(async () => fake.observers[0].onSession(null));
+    assert.ok(container.querySelector('#auth-email'), 'the sign-in form');
+  } finally {
+    await act(async () => alone.unmount());
+    container.remove();
+  }
 });

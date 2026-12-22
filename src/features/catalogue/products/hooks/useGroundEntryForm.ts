@@ -1,46 +1,31 @@
 /*
- * The form of a product or a product category while it is open: the fields as edited, the
- * product photo, and the save. Archiving a product saves only that flag. See docs/catalogues.md,
+ * The form of a product or a product category while it is open, on the catalogue's form hook:
+ * the fields as edited, the product photo, and the save. Archiving a product saves only that
+ * flag, and the form's next save starts from the version it made. See docs/catalogues.md,
  * "Products and preparation".
  */
 
-import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { validAmount } from '@/domain/catalogue/productCatalogue';
-import type { Product, ProductUnit } from '@/domain/catalogue/productCatalogue';
-import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
+import type { Product, ProductDetails, ProductUnit } from '@/domain/catalogue/productCatalogue';
+import { readCatalogueAgain } from '@/features/catalogue/api/queries';
+import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
-import { saveGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import { archiveProduct, saveProduct, saveProductCategory } from '@/features/catalogue/products/api/groundRepository';
 import { isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
-import { errorText } from '@/shared/errors/dataError';
+import { savedKey, saveWords } from '@/features/catalogue/utils/saveWords';
+import type { SaveWords } from '@/features/catalogue/utils/saveWords';
+import { dataError } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
-
-// The columns a product and a category share.
-type EntryValues = {
-  readonly name: string;
-  readonly rate_amount: number | null;
-  readonly rate_unit: ProductUnit | null;
-};
-
-// One save: the archive flag of a product, a category, or a product with its own columns.
-type EntryWrite = {
-  readonly section: GroundSection;
-  readonly current: GroundEntry | undefined;
-  readonly existingProduct: Product | undefined;
-  readonly changeArchive: boolean;
-  readonly values: EntryValues;
-  readonly product: {
-    readonly category_id: string;
-    readonly notes: string;
-    readonly photoPath: string | null | undefined;
-  };
-};
 
 export type GroundFields = {
   readonly name: string;
@@ -57,11 +42,14 @@ export type GroundEntryFormOptions = {
   readonly current: GroundEntry | undefined;
   readonly readOnly: boolean;
   readonly onBack: () => void;
-  readonly onSaved: (entry: GroundEntry) => void;
+  /** Called with the entry as saved, and whether the catalogue was read again after it. */
+  readonly onSaved: (entry: GroundEntry, readAgain: boolean) => void;
 };
 
 export type GroundEntryForm = {
   readonly fields: GroundFields;
+  /** The entry as saved last, or the newest version of it the form knows; none before a new entry's first save. */
+  readonly entry: GroundEntry | undefined;
   readonly change: (values: Partial<GroundFields>) => void;
   readonly photo: PhotoDraft;
   /** Changes the photo and clears the last message. */
@@ -70,11 +58,14 @@ export type GroundEntryForm = {
   readonly error: string;
   readonly message: string;
   readonly dirty: boolean;
-  readonly form: RefObject<HTMLFormElement | null>;
-  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
+  readonly formRef: RefObject<HTMLFormElement | null>;
+  readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   /** Archives the product, or restores it. */
-  readonly toggleArchive: () => void;
+  readonly archive: () => void;
 };
+
+// What the form saves of a product or a category; a category has no category nor notes.
+type GroundDetails = Omit<ProductDetails, 'photoPath'>;
 
 /** The edited product or category and its save. */
 export function useGroundEntryForm({
@@ -84,78 +75,86 @@ export function useGroundEntryForm({
   onBack,
   onSaved,
 }: GroundEntryFormOptions): GroundEntryForm {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
-  const catalogueSaved = useCatalogueSaved();
-  const existingProduct = current && isProduct(current) ? current : undefined;
-  const [fields, setFields] = useState(() => initialFields(current));
-  const key = fieldsKey(fields);
-  const [original, setOriginal] = useState(key);
+  const client = useQueryClient();
   const photo = usePhotoDraft();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const busy = useRef(false);
-  const dirty = key !== original || photo.dirty;
-  const form = useFormLeave({ dirty: !readOnly && dirty, pending, submit, discard: onBack });
+  // A photo that cannot be staged is worded as a failed save of the product.
+  const stage = (id: string, file: File) => stageCataloguePhoto(id, file, productSaveTexts);
+  const form = useCatalogueForm({
+    name: section === 'products' ? 'product' : 'product category',
+    current,
+    initial: initialFields,
+    compared: comparedFields,
+    details: groundDetails,
+    check: (details) => (valid(details, section) ? null : dataError('ground.invalid', { kind: 'invalid' })),
+    save: async (details: GroundDetails, saved: GroundEntry | undefined, created) => {
+      if (section === 'product_categories') return saveProductCategory(details, saved, created);
+      return saveProduct({ ...details, photoPath: await photo.resolve(stage) }, saved, created);
+    },
+    saved: (entry, fields) => ({ ...fields, name: entry.name, ...(isProduct(entry) && { notes: entry.notes }) }),
+    readOnly,
+    unsaved: photo.dirty,
+    blocked: photo.blocked,
+    onDiscard: onBack,
+    onSaved: (entry, readAgain) => {
+      photo.change();
+      onSaved(entry, readAgain);
+    },
+  });
+  // The archive is a save of its own, kept with what it did until the form changes.
+  const archiving = useSave({
+    name: 'product archive',
+    save: async ({ product, archived }: { product: Product; archived: boolean }) => {
+      const written = await archiveProduct(product, archived);
+      return { written, readAgain: await readCatalogueAgain(client) };
+    },
+  });
+  // What the last press of Archive did, and nothing since the form changed or was saved: its
+  // words stand in for the form's, which tell of an earlier save.
+  const [archived, setArchived] = useState<{ readonly said?: TranslationKey }>();
+  const pending = form.pending || archiving.pending;
   function change(values: Partial<GroundFields>) {
-    setFields((previous) => ({ ...previous, ...values }));
+    setArchived(undefined);
+    archiving.clear();
+    form.change(values);
   }
   function changePhoto(value: File | null) {
-    setMessage('');
+    change({});
     photo.change(value);
   }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    return save(false);
+  function archive() {
+    const product = form.entry && isProduct(form.entry) ? form.entry : undefined;
+    if (!product || pending) return;
+    form.clear();
+    setArchived({});
+    void archiving.run({ product, archived: !product.archived }).then((outcome) => {
+      if (outcome.status !== 'saved') return;
+      const { written, readAgain } = outcome.result;
+      setArchived({ said: savedKey(readAgain) });
+      form.wrote(written, readAgain);
+      onSaved(written, readAgain);
+    });
   }
-  async function save(changeArchive: boolean) {
-    if (busy.current || readOnly || photo.blocked) return false;
-    const { name, category, notes, amount, unit } = fields;
-    const rate = amount ? Number(amount) : null;
-    if (
-      !changeArchive &&
-      (!name.trim() || (section === 'products' && !category) || (rate !== null && !validAmount(rate)))
-    ) {
-      setError(t('ground.invalid'));
-      return false;
-    }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    setMessage('');
-    try {
-      const values = { name: name.trim(), rate_amount: rate, rate_unit: rate === null ? null : unit };
-      // A photo that cannot be staged is worded as a failed save of the product.
-      const stage = (id: string, file: File) => stageCataloguePhoto(id, file, productSaveTexts);
-      const photoPath = section === 'products' && !changeArchive ? await photo.resolve(stage) : undefined;
-      const product = { category_id: category, notes: notes.trim(), photoPath };
-      const entry = await writeEntry({ section, current, existingProduct, changeArchive, values, product });
-      if (!changeArchive) {
-        photo.change();
-        const savedNotes = isProduct(entry) ? entry.notes : notes;
-        setFields((previous) => ({
-          ...previous,
-          name: entry.name,
-          ...(isProduct(entry) ? { notes: entry.notes } : {}),
-        }));
-        setOriginal(fieldsKey({ ...fields, name: entry.name, notes: savedNotes }));
-      }
-      onSaved(entry);
-      await catalogueSaved();
-      setMessage(t('translation.catalogueSaved'));
-      return true;
-    } catch (problem) {
-      setError(errorText(problem, t));
-      return false;
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
+  function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    setArchived(undefined);
+    archiving.clear();
+    return form.submit(event);
   }
-  const toggleArchive = () => void save(true);
-  return { fields, change, photo, changePhoto, pending, error, message, dirty, form, submit, toggleArchive };
+  const words: SaveWords = archived ? saveWords(archiving.failure, archived.said, t) : form;
+  return {
+    fields: form.fields,
+    entry: form.entry,
+    change,
+    photo,
+    changePhoto,
+    pending,
+    error: words.error,
+    message: words.message,
+    dirty: form.dirty,
+    formRef: form.formRef,
+    submit,
+    archive,
+  };
 }
 
 function initialFields(current: GroundEntry | undefined): GroundFields {
@@ -170,25 +169,21 @@ function initialFields(current: GroundEntry | undefined): GroundFields {
 }
 
 // What the form compares to tell whether it has unsaved changes; the unit counts only with an amount.
-function fieldsKey({ name, category, notes, amount, unit }: GroundFields): string {
-  return JSON.stringify([name, category, notes, amount, amount ? unit : null]);
+function comparedFields({ name, category, notes, amount, unit }: GroundFields): unknown {
+  return [name, category, notes, amount, amount ? unit : null];
 }
 
-async function writeEntry({
-  section,
-  current,
-  existingProduct,
-  changeArchive,
-  values,
-  product,
-}: EntryWrite): Promise<GroundEntry> {
-  if (changeArchive && existingProduct)
-    return saveGroundCatalogue('products', { archived: !existingProduct.archived }, existingProduct);
-  if (section === 'product_categories') return saveGroundCatalogue('product_categories', values, current);
-  const { category_id, notes, photoPath } = product;
-  return saveGroundCatalogue(
-    'products',
-    { ...values, category_id, notes, ...(photoPath === undefined ? {} : { photo_path: photoPath }) },
-    current,
-  );
+// What a save sends: the name and notes trimmed, and a rate only with an amount.
+function groundDetails({ name, category, notes, amount, unit }: GroundFields): GroundDetails {
+  return {
+    name: name.trim(),
+    categoryId: category,
+    notes: notes.trim(),
+    rate: amount ? { amount: Number(amount), unit } : null,
+  };
+}
+
+// A name, a category for a product, and a rate the catalogue accepts, if one is given.
+function valid({ name, categoryId, rate }: GroundDetails, section: GroundSection): boolean {
+  return !!name && (section !== 'products' || !!categoryId) && (rate === null || validAmount(rate.amount));
 }

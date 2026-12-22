@@ -1,5 +1,5 @@
 import { wholeGarden } from '@/domain/notes/noteModel';
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import { GardenSummaryButton } from '@/features/layout-editor/garden/components/GardenSummaryButton';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -8,15 +8,15 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { InspectionWideTools } from './InspectionWideTools';
 
-type Props = { view: InspectionView };
-
 /** The bar under Actual state: notes, inspect bed, summary, and on wide screens calendar, settings and more. */
-export function InspectionToolbar({ view }: Props) {
+export function InspectionToolbar() {
   const { t } = useI18n();
   const summaryId = useScopedId('bed-tool-recap');
   const inspectorId = useScopedId('bed-inspector');
-  const { scene, props, actions, settingsPending } = view;
-  const { screen, navigation, calendar, records, onNotes } = props;
+  const scene = useInspectionShown();
+  const actions = useInspectionCommands();
+  const { settingsPending } = scene;
+  const { screen, navigation, calendar, records, onNotes } = scene.props;
   const { bedFocus } = navigation;
   const { bed, selectedBed } = scene;
   return (
@@ -54,7 +54,7 @@ export function InspectionToolbar({ view }: Props) {
               onToggle={actions.showSummary}
             />
           ))}
-        {!screen.phone && <InspectionWideTools view={view} />}
+        {!screen.phone && <InspectionWideTools />}
       </nav>
     </footer>
   );

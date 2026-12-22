@@ -12,12 +12,15 @@ type GardenGridProps = GardenDimensions & {
 };
 
 export function GardenGrid({ widthCm, lengthCm, pixelsPerCm, dark, surface = 'garden' }: GardenGridProps) {
+  // Kept by hand: the tile is a canvas, drawn once for each scale, theme and surface.
   const tile = useMemo(() => {
     const colors = canvasPalette(dark);
     // A repeating tile keeps the grid cheap even for large gardens.
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 64;
-    const context = canvas.getContext('2d')!;
+    const context = canvas.getContext('2d');
+    // Without a 2D context the canvas draws nothing at all, the tile included.
+    if (!context) return canvas;
     if (surface === 'garden') {
       context.fillStyle = colors.garden;
       context.fillRect(0, 0, canvas.width, canvas.height);

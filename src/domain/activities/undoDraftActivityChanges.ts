@@ -19,11 +19,9 @@ export function undoDraftActivityChanges(
   changes: readonly ActivityChange[],
 ): GardenDocument {
   if (!changes.length) return document;
-  const beds = new Map(document.beds.map((bed) => [bed.id, bed]));
-  restoreBeds(beds, base, changes);
   return withoutStaleLinks({
     ...document,
-    beds: [...beds.values()],
+    beds: restoredBeds(document.beds, base, changes),
     dimensions: changes.some((change) => change.facet === 'garden') ? base.dimensions : document.dimensions,
   });
 }
@@ -59,8 +57,10 @@ function restoreAreas(bed: Bed, previous: Bed | undefined, changes: readonly Act
   return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
 }
 
-// Puts each bed the changes touch back as the recorded garden has it, in place in `beds`.
-function restoreBeds(beds: Map<string, Bed>, base: GardenDocument, changes: readonly ActivityChange[]): void {
+// The beds with each one the changes touch put back as the recorded garden has it: in its place,
+// or last when it comes back after being deleted.
+function restoredBeds(current: readonly Bed[], base: GardenDocument, changes: readonly ActivityChange[]): Bed[] {
+  const beds = new Map(current.map((bed) => [bed.id, bed]));
   const baseBeds = new Map(base.beds.map((bed) => [bed.id, bed]));
   const byBed = new Map<string, readonly ActivityChange[]>();
   for (const change of changes) {
@@ -80,4 +80,5 @@ function restoreBeds(beds: Map<string, Bed>, base: GardenDocument, changes: read
     if (areaEdits.length) bed = restoreAreas(bed, former, areaEdits);
     beds.set(id, bed);
   }
+  return [...beds.values()];
 }

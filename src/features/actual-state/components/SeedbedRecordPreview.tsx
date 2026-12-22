@@ -1,8 +1,12 @@
-import { useState, useEffect } from 'react';
+/*
+ * The seedbed work a completed seedbed activity recorded. It is handed the events of the garden
+ * the workspace shows; for another garden, as in the full calendar, it reads that garden's
+ * seedbed through `useGardenSeedbed`.
+ */
 
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
 import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventDetails';
+import { useGardenSeedbed } from '@/features/seedbed/hooks/useGardenSeedbed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function SeedbedRecordPreview({
@@ -15,31 +19,14 @@ export function SeedbedRecordPreview({
   events?: readonly SeedbedEvent[];
 }) {
   const { t } = useI18n();
-  const [loaded, setLoaded] = useState<readonly SeedbedEvent[] | null>();
-  const event = (events ?? loaded)?.find((item) => item.taskId === taskId);
-  useEffect(() => {
-    if (events) return;
-    let active = true;
-    void loadRecordedSeedbed(gardenId).then(
-      (value) => {
-        if (active) setLoaded(value);
-      },
-      () => {
-        if (active) setLoaded(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [gardenId, events]);
+  const read = useGardenSeedbed(gardenId, !events);
+  const event = (events ?? read.events)?.find((item) => item.taskId === taskId);
   return (
     <div className="min-h-0 overflow-y-auto p-4">
       {event ? (
         <SeedbedEventDetails event={event} />
       ) : (
-        <p role="status">
-          {t(events || loaded !== undefined ? 'seedbed.recordedLoadFailed' : 'workspace.readingVersion')}
-        </p>
+        <p role="status">{t(events || !read.reading ? 'seedbed.recordedLoadFailed' : 'workspace.readingVersion')}</p>
       )}
     </div>
   );

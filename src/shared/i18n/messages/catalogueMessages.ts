@@ -56,9 +56,10 @@ export const translationMessages = {
   'translation.loadingPlants': 'Loading plant catalogue…',
   'translation.loadingMulch': 'Loading mulch catalogue…',
   'translation.loadingMixtures': 'Loading seed mixtures…',
+  'translation.loadingProducts': 'Loading products…',
   'translation.retry': 'Try again',
   'catalogue.adminCheckFailed':
-    'Could not check your catalogue administrator access, so the administrator sections are hidden.',
+    'Could not check your catalogue administrator access, so the administrator sections are hidden and the catalogue can only be viewed.',
   'translation.catalogueSaved': 'Catalogue saved.',
   'translation.materialSaved': 'Mulch type saved.',
   'translation.searchCatalogue': 'Search catalogue',
@@ -72,6 +73,10 @@ export const translationMessages = {
   'translation.noEntriesYet': 'No entries yet.',
   'translation.refreshSaved': 'Refresh saved entry',
   'translation.savedRefreshFailed': 'Saved successfully, but refresh failed. Refresh before saving again.',
+  'translation.savedNotReadAgain':
+    'Saved, but the catalogue could not be read again. Refresh catalogue to see the change everywhere.',
+  'translation.savedEntryNotReadAgain':
+    'Saved, but the catalogue could not be read again. Refresh saved entry before saving again.',
   'translation.photoBlocksSave': 'Choose a valid photo or remove it, or close the camera, before saving.',
   'translation.seedMixture': 'Seed mixture',
   'translation.editMixture': 'Edit seed mixture',
@@ -151,9 +156,10 @@ export const italianCatalogueMessages = {
   'translation.loadingPlants': 'Caricamento del catalogo delle piante…',
   'translation.loadingMulch': 'Caricamento del catalogo della pacciamatura…',
   'translation.loadingMixtures': 'Caricamento dei miscugli di semi…',
+  'translation.loadingProducts': 'Caricamento dei prodotti…',
   'translation.retry': 'Riprova',
   'catalogue.adminCheckFailed':
-    'Impossibile verificare il tuo accesso da amministratore del catalogo: le sezioni da amministratore sono nascoste.',
+    'Impossibile verificare il tuo accesso da amministratore del catalogo: le sezioni da amministratore sono nascoste e il catalogo si può solo consultare.',
   'translation.catalogueSaved': 'Catalogo salvato.',
   'translation.materialSaved': 'Tipo di pacciamatura salvato.',
   'translation.searchCatalogue': 'Cerca nel catalogo',
@@ -168,6 +174,10 @@ export const italianCatalogueMessages = {
   'translation.refreshSaved': 'Aggiorna voce salvata',
   'translation.savedRefreshFailed':
     'Salvataggio riuscito, ma aggiornamento non riuscito. Aggiorna prima di salvare di nuovo.',
+  'translation.savedNotReadAgain':
+    'Salvato, ma non è stato possibile rileggere il catalogo. Aggiorna catalogo per vedere la modifica ovunque.',
+  'translation.savedEntryNotReadAgain':
+    'Salvato, ma non è stato possibile rileggere il catalogo. Aggiorna voce salvata prima di salvare di nuovo.',
   'translation.photoBlocksSave': 'Scegli una foto valida o rimuovila, oppure chiudi la fotocamera, prima di salvare.',
   'translation.seedMixture': 'Miscuglio di semi',
   'translation.editMixture': 'Modifica miscuglio di semi',
@@ -306,6 +316,8 @@ export const italianCatalogueMessages = {
   'catalogue.cancelRemoval': 'Annulla',
   'catalogue.removing': 'Rimozione…',
   'catalogue.removed': 'Voce del catalogo rimossa.',
+  'catalogue.removedNotReadAgain':
+    'Rimossa, ma non è stato possibile rileggere il catalogo. Aggiorna catalogo per aggiornare gli elenchi.',
   'catalogue.removalAdminOnly':
     'Solo gli amministratori del catalogo possono rimuovere le voci. Aggiorna per verificare il tuo accesso.',
   'catalogue.cultivarInUse':

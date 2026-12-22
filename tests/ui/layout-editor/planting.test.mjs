@@ -307,7 +307,6 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
     plants: [cropA, cropB],
     cultivars: [cultivar],
     rules: [],
-    isAdmin: false,
     families: [
       { id: 'family-a', name: 'Family A' },
       { id: 'family-b', name: 'Family B' },
@@ -491,7 +490,6 @@ test('minimums follow bed edges through row direction changes; summaries and ref
 
 test('choosing a crop with a larger saved minimum retains overrides for correction without saving an invalid layout', async () => {
   const catalogue = {
-    isAdmin: false,
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
     rules: [],
     plants: [
@@ -538,4 +536,21 @@ test('a missing saved seed mixture appears once in the fallback options', async 
       .length,
     1,
   );
+});
+
+test('a seed mixture naming a crop the catalogue no longer has is refused with its reason', async () => {
+  const mixture = (id, cropId) => ({
+    id,
+    name: id,
+    notes: '',
+    version: 1,
+    components: [{ cropId, cultivarId: null, percentage: 100 }],
+  });
+  await openBed(bed, { seedMixtures: [mixture('default-mix', 'type-a'), mixture('old-mix', 'removed-crop')] });
+  await click('Add area');
+  await choose('area-purpose', 'green_manure');
+  assert.equal(document.getElementById('seed-mixture').value, 'default-mix');
+  await choose('seed-mixture', 'old-mix');
+  assert.match(document.body.textContent, /This mixture contains an unavailable crop or cultivar/);
+  assert.equal(canvasProps().plan.areas[0].sowing.mixture.id, 'default-mix');
 });

@@ -1,9 +1,8 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { emptyFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
-import { calendarIconButton } from '@/features/actual-state/utils/calendarClasses';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { squareButton } from '@/shared/ui/classNames';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { Hint } from '@/shared/ui/Hint';
 import { formatDay } from '@/shared/units/days';
@@ -38,7 +37,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
   const { choices: bedChoices, bedId } = beds;
   const selected = selection.entry;
   const phone = usePhoneLayout();
-  const { filtersOpen, setFiltersOpen, staged, setStaged } = filters;
+  const { filtersOpen, staged } = filters;
   const { status, activity, bed } = filters.filters;
   const filterCount = Number(!!status) + Number(!!activity) + Number(!bedId && !!bed);
   return (
@@ -53,10 +52,10 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
         </div>
         <button
           type="button"
-          className={calendarIconButton}
+          className={squareButton}
           aria-haspopup={phone ? 'dialog' : undefined}
           aria-expanded={phone ? undefined : filtersOpen}
-          onClick={() => (phone ? setStaged(filters.filters) : setFiltersOpen(!filtersOpen))}
+          onClick={phone ? filters.openSheet : filters.toggleFilters}
         >
           {phone && filterCount ? t('phone.activeFilters', { count: filterCount }) : t('workspace.filters')}
         </button>
@@ -67,20 +66,13 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
             values={filters.filters}
             bedChoices={bedChoices}
             bedId={bedId}
-            onChange={filters.setFilters}
+            onChange={filters.change}
           />
         </div>
       )}
       {phone && staged && (
-        <FilterSheet
-          onClose={() => setStaged(undefined)}
-          onClear={() => setStaged(emptyFilters)}
-          onApply={() => {
-            filters.setFilters(staged);
-            setStaged(undefined);
-          }}
-        >
-          <CalendarFilterFields values={staged} bedChoices={bedChoices} bedId={bedId} onChange={setStaged} />
+        <FilterSheet onClose={filters.closeSheet} onClear={filters.clearSheet} onApply={filters.applySheet}>
+          <CalendarFilterFields values={staged} bedChoices={bedChoices} bedId={bedId} onChange={filters.changeSheet} />
         </FilterSheet>
       )}
       {entries.length ? (

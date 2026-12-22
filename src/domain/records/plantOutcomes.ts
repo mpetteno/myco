@@ -5,20 +5,23 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
+import type { ActivityType, TaskStatus } from '@/domain/activities/workModel';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { areaKey, rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
-import type { PlantPoint, PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { patternComponents } from '@/domain/layout/rowPattern';
 import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import type { Mutable } from '@/shared/types/mutable';
 
 import type { GardenEvent } from './gardenHistory';
 
-export type PlantOutcomeKind = 'picked' | 'harvested' | 'dead';
+/** What an outcome records of its plants, in the order the tools offer them. */
+export const plantOutcomeKinds = ['picked', 'harvested', 'dead'] as const;
+
+export type PlantOutcomeKind = (typeof plantOutcomeKinds)[number];
 
 export type PlantOutcomeGroupInput = {
   readonly cropKey: string;
@@ -40,15 +43,13 @@ export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurred
   readonly groups: readonly PlantOutcomeGroup[];
 };
 
-export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
-
 /** The heaviest weight one crop of a record may carry, in grams. The database refuses more. */
 export const MAX_HARVEST_GRAMS = 1_000_000_000;
 
 /** A row area whose plants can be given an outcome, with the position of each plant. */
 export type OutcomeLayout = {
   readonly area: PatternRowArea;
-  readonly points: readonly (PlantPoint & { readonly positionId: string; readonly crop: PlantSnapshot })[];
+  readonly points: readonly PatternPoint[];
 };
 
 type LifecycleTotals = {
@@ -62,8 +63,8 @@ type LifecycleTotals = {
 
 type TransplantRecord = {
   readonly id: string;
-  readonly activityType: string;
-  readonly status: string;
+  readonly activityType: ActivityType;
+  readonly status: TaskStatus;
   readonly completionEventId?: string;
   readonly completedTransplantCount?: number;
   readonly seedbedPlan?: readonly SeedbedPlanLine[];
@@ -94,24 +95,11 @@ export type LifecycleStatistics = ScopedPlantStatistics & {
   readonly forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
 };
 
-/** A record's outcome as stored: `record_garden_plant_outcome` always writes its groups. */
-export function plantOutcomeFromRecord(value: unknown): PlantOutcome | undefined {
-  return value ? (value as PlantOutcome) : undefined;
-}
-
 export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {
-  const rows = rowAreas(bed.areaPlan);
-  const index = rows.findIndex((area) => area.id === areaId);
-  if (!bed.areaPlan || index < 0) return;
-  const area = rows[index];
-  const preview = previewPlanting(bed.areaPlan, bed);
-  if (preview.error) return;
-  const points = preview.points.flatMap((point) =>
-    point.areaIndex === index && point.positionId
-      ? [{ ...point, positionId: point.positionId, crop: point.crop ?? patternComponents(area.pattern)[0].crop }]
-      : [],
-  );
-  return { area, points };
+  const area = rowAreas(bed.areaPlan).find((row) => row.id === areaId);
+  const preview = previewPlan(bed.areaPlan, bed);
+  if (!area || preview.error) return;
+  return { area, points: preview.areas.get(areaId)?.points ?? [] };
 }
 
 /** Plant counts on a day: outcomes and sowings up to it, and each transplant once. */

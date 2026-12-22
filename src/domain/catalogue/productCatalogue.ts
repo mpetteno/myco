@@ -6,12 +6,27 @@
  */
 
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { massUnits } from '@/shared/units/mass';
 
-export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
+/** The units a rate is given in: a weight's or a volume's. */
+export const productUnits = [...massUnits, 'mL', 'L'] as const;
 
 export type ProductUnit = (typeof productUnits)[number];
 
 type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
+
+/** An amount per square metre, in its unit. */
+export type ProductRate = { readonly amount: number; readonly unit: ProductUnit };
+
+/** What a category's form saves: its name and the rate a product of it takes, if any. */
+export type CategoryDetails = { readonly name: string; readonly rate: ProductRate | null };
+
+/** What a product's form saves. A photo path left out keeps the product's photo; null removes it. */
+export type ProductDetails = CategoryDetails & {
+  readonly categoryId: string;
+  readonly notes: string;
+  readonly photoPath?: string | null;
+};
 
 const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
 
@@ -57,7 +72,6 @@ export type GroundCatalogue = {
   readonly products: readonly Product[];
   readonly categories: readonly ProductCategory[];
   readonly rates: readonly PreparationRate[];
-  readonly isAdmin: boolean;
 };
 
 export const validAmount = (value: number): boolean =>

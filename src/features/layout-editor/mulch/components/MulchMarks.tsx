@@ -1,26 +1,27 @@
 import { useMemo } from 'react';
 import { Shape } from 'react-konva';
 
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { BedMulchPlan } from '@/domain/layout/mulchPlan';
-import type { PlantPoint } from '@/domain/layout/plantingPlan';
+import type { PointCm } from '@/domain/layout/geometry';
 import { createMulchSurface } from '@/features/layout-editor/mulch/utils/mulchRendering';
 
 export function MulchMarks({
-  plan,
+  areas,
   points,
   bed,
   pixelsPerCm,
 }: {
-  plan?: BedMulchPlan;
-  points: readonly PlantPoint[];
+  areas: readonly PlanArea[];
+  points: readonly PointCm[];
   bed: GardenDimensions;
   pixelsPerCm: number;
 }) {
   const { widthCm, lengthCm } = bed;
+  // Kept by hand: the mulch is drawn on a canvas of the bed's size.
   const surface = useMemo(
-    () => (plan?.areas.length ? createMulchSurface(plan, points, { bed: { widthCm, lengthCm }, pixelsPerCm }) : null),
-    [plan, points, widthCm, lengthCm, pixelsPerCm],
+    () => (areas.length ? createMulchSurface(areas, points, { bed: { widthCm, lengthCm }, pixelsPerCm }) : null),
+    [areas, points, widthCm, lengthCm, pixelsPerCm],
   );
   return surface ? (
     <Shape listening={false} sceneFunc={(context) => context.drawImage(surface, 0, 0, bed.widthCm, bed.lengthCm)} />

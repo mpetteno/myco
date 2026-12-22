@@ -10,6 +10,7 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import type { MulchType } from './mulchCatalogue';
 
@@ -33,6 +34,9 @@ export const catalogueEntities = [
 export type CatalogueEntity = (typeof catalogueEntities)[number];
 
 export const contentLanguages = ['en', 'it'] as const;
+
+/** The message that names each content language. */
+export const contentLanguageLabels = { en: 'translation.english', it: 'translation.italian' } as const;
 
 export type ContentLanguage = (typeof contentLanguages)[number];
 
@@ -60,10 +64,9 @@ export type TranslationEntry = {
 export type TranslationData = {
   readonly entries: readonly TranslationEntry[];
   readonly translations: readonly CatalogueTranslation[];
-  readonly isAdmin: boolean;
 };
 
-export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
+export const emptyTranslations: TranslationData = { entries: [], translations: [] };
 
 /** A catalogue entry by id, with the source revision a saved reference captured. */
 export type EntryRevision = { readonly id: string; readonly version?: number };
@@ -137,10 +140,7 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
 }
 
 export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
-  return (
-    Object.hasOwn(translatableCatalogueFields, entity) &&
-    translatableCatalogueFields[entity as CatalogueEntity].includes(field)
-  );
+  return isOneOf(catalogueEntities, entity) && translatableCatalogueFields[entity].includes(field);
 }
 
 function translatedField(

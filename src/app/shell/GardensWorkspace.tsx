@@ -59,7 +59,6 @@ export function GardensWorkspace() {
     onChooseGardens: showList,
     onDeleteGarden: (garden) => closeActiveGarden(garden, store.remove),
     onLeaveGarden: (garden) => closeActiveGarden(garden, store.leave),
-    onOpenCalendar: () => navigate('calendar'),
   };
   const fullCalendar: FullCalendarFrame = { active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel };
   return (

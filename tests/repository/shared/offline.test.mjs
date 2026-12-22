@@ -84,10 +84,12 @@ const rows = {
   },
   groundRepository: {
     loadGroundCatalogue: (m) => m.loadGroundCatalogue(),
-    saveGroundCatalogue: (m) => m.saveGroundCatalogue('products', { name: 'Pine biochar' }, entry),
+    saveProduct: (m) =>
+      m.saveProduct({ name: 'Pine biochar', categoryId: 'organic', notes: '', rate: null }, undefined, 'product-a'),
+    saveProductCategory: (m) => m.saveProductCategory({ name: 'Organic', rate: null }, entry),
+    archiveProduct: (m) => m.archiveProduct({ ...entry, name: 'Pine biochar', archived: false }, true),
   },
   referenceRepository: {
-    removeCultivar: (m) => m.removeCultivar(entry),
     loadReferenceData: (m) => m.loadReferenceData(),
     saveReference: (m) => m.saveReference('plant_cultivars', { name: 'Musselburgh' }, entry),
   },
@@ -115,7 +117,7 @@ const rows = {
     listGardens: (m) => m.listGardens(),
     loadGarden: (m) => m.loadGarden('garden-a'),
     loadCoveredRegions: (m) => m.loadCoveredRegions(),
-    createGarden: (m) => m.createGarden('owner-a', document, 'garden-a'),
+    createGarden: (m) => m.createGarden(document, 'garden-a'),
     saveGardenLocation: (m) => m.saveGardenLocation(garden, location),
     deleteGarden: (m) => m.deleteGarden(garden),
     saveGardenName: (m) => m.saveGardenName(garden, 'Plot'),
@@ -127,7 +129,6 @@ const rows = {
     leaveGarden: (m) => m.leaveGarden('garden-a'),
   },
   noteRepository: {
-    downloadNoteImage: (m) => m.downloadNoteImage('garden-a/photo-a'),
     listNotes: (m) => m.listNotes('garden-a', {}),
     stageNoteImage: (m) => m.stageNoteImage('garden-a', 'photo-a', photo()),
     saveNote: (m) => m.saveNote('garden-a', note, null, 'request-a'),
@@ -135,7 +136,6 @@ const rows = {
   },
   activityRepository: {
     loadActivity: (m) => m.loadActivity('task-a'),
-    loadGardensWork: (m) => m.loadGardensWork(['garden-a']),
     reviseActivity: (m) => m.reviseActivity(task, taskDetails, 'request-a'),
     cancelActivity: (m) => m.cancelActivity(task, taskDetails, 'request-a'),
     reviseTransplantBatch: (m) => m.reviseTransplantBatch(task, { positions: [] }, '2026-05-02', 'request-a'),
@@ -154,9 +154,13 @@ const rows = {
     loadDraftActivities: (m) => m.loadDraftActivities('draft-a'),
     saveDraftActivities: (m) => m.saveDraftActivities(draft, undefined, [], 'request-a'),
   },
+  plannedTaskRepository: {
+    loadOwnPlannedTask: (m) => m.loadOwnPlannedTask('task-a', { gardenId: 'garden-a', draftId: 'draft-a' }),
+    loadOwnPlannedTransplant: (m) => m.loadOwnPlannedTransplant('task-a', { gardenId: 'garden-a', draftId: 'draft-a' }),
+  },
   recordCorrectionRepository: {
     saveRecord: (m) =>
-      m.saveRecord('garden-a', { kind: 'layout' }, { eventId: 'record-b', document, details }, 'request-a'),
+      m.saveRecord('garden-a', { id: 'record-b', eventVersion: 1, kind: 'layout' }, { document, details }, 'request-a'),
     deleteRecord: (m) => m.deleteRecord('garden-a', 'record-a', 1, 'request-a'),
   },
   recordRepository: {
@@ -180,7 +184,8 @@ const rows = {
   },
   taskRepository: {
     activityFromRow: asksNothing,
-    loadWork: (m) => m.loadWork(['garden-a']),
+    draftSourceFromRow: asksNothing,
+    loadGardensWork: (m) => m.loadGardensWork(['garden-a']),
   },
   recordedSeedbedRepository: {
     loadRecordedSeedbed: (m) => m.loadRecordedSeedbed('garden-a'),

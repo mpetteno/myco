@@ -7,7 +7,7 @@
  * Also the full calendar, whose reads follow the same rule.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -28,12 +28,13 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
   Pick<WorkspaceNavigation, 'send'> & { phone: boolean; metadata: SavedGarden };
 
-/** The requests of the workspace of one garden. */
-export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
+/** The requests of the workspace of one garden: the page is keyed by its garden (GardensWorkspace). */
+export function useWorkspaceRequests(): WorkspaceRequests {
   const { t } = useI18n();
   const [failure, setFailure] = useState<DataError>();
   const alive = useRef(true);
@@ -55,7 +56,7 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
     return () => {
       living.current = false;
     };
-  }, [gardenId]);
+  }, []);
 
   function fail(problem: unknown) {
     setFailure(toDataError(problem));
@@ -82,8 +83,8 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 
 /** The full calendar, which the app opens and closes. */
 export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAlive, send }: FullUse): WorkspaceFull {
+  const navigation = useWorkspaceNavigation();
   const [fullVisit, setFullVisit] = useState(false);
-  const [fullRevision, setFullRevision] = useState(0);
   const [fullSelection, setFullSelection] = useState<FullSelection>();
   const fullOpen = props.fullCalendar.active;
   const fullOpenRef = useLatest(fullOpen);
@@ -93,16 +94,18 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
     send({ type: 'fullCalendarClosed' });
     setFullSelection(undefined);
   }
+  // Leaving the workspace drops the full calendar's late answers. The page is keyed by its garden
+  // (GardensWorkspace), so it never sees another one.
   useEffect(
     () => () => {
       fullGeneration.current++;
     },
-    [props.garden.id],
+    [],
   );
 
   function openFullCalendar() {
     setFullVisit(true);
-    props.shell.onOpenCalendar();
+    navigation.navigate('calendar');
   }
 
   function closeFullCalendar() {
@@ -135,8 +138,6 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   return {
     fullOpen,
     fullVisit,
-    fullRevision,
-    fullWorkChanged: () => setFullRevision((value) => value + 1),
     fullSelection,
     fullSelectionShows: (value) => setFullSelection((current) => current && { ...current, value }),
     fullSelectionClosed: () => setFullSelection(undefined),
@@ -147,12 +148,12 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   };
 }
 
-/** The events' revision the upcoming work reads its review at, and the editor's save error. */
+/** The events' revision the upcoming work reads its review at, and the failure of the draft's save. */
 export function useWorkspaceHistory(events: readonly WorkEvent[]): WorkspaceHistory {
-  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<DataError | null>(null);
   // The upcoming work reads its review itself, again when the events change (until it moves onto
   // a query); the History panel reads the records, which the workspace marks (useWorkspaceData.ts).
   const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
-  const onSaveError = useCallback((value: string | null) => setDraftError(value), []);
+  const onSaveError = (failure: DataError | null) => setDraftError(failure);
   return { historyRevision, draftError, onSaveError };
 }

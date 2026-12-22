@@ -4,6 +4,7 @@ import type {
   RelationshipScope,
 } from '@/features/catalogue/plants/types/relationshipScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { RelationshipEntry } from './RelationshipEntry';
@@ -62,15 +63,15 @@ export function RelationshipGroup({ scope, group, other, rows, automaticTarget }
               className="flex items-center justify-between gap-2 text-sm text-stone-500 dark:text-stone-400"
             >
               <span className="break-words line-through">{name(row.values.target)}</span>
-              <button
+              <Button
                 type="button"
+                variant="link"
                 disabled={pending}
                 aria-label={t('catalogue.undoRelationship', { name: name(row.values.target) })}
-                className="min-h-10 shrink-0 cursor-pointer underline"
                 onClick={() => scope.onLink(row.values.target, group.value)}
               >
                 {t('catalogue.undo')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

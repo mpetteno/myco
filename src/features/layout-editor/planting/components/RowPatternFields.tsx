@@ -1,17 +1,15 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 
+import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { patternComponentColors } from '@/domain/layout/cropColors';
 import type { PatternWarning } from '@/domain/layout/patternGeometry';
-import { patternComponents, rowPatternKinds } from '@/domain/layout/rowPattern';
+import { MAX_ROW_COMPONENTS, patternComponents, rowPatternKinds } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
-import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
+import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -33,27 +31,28 @@ const GAP_LABELS = {
   'plant-spacing': 'editor.plantGap',
 } as const satisfies Record<PatternWarning['kind'], TranslationKey>;
 
-export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; bed: Bed; editor: BedEditor }) {
+type Props = { area: PatternRowArea; bed: Bed; plan: BedPlanView; catalogue: Catalogue; act: BedPlanActions };
+
+/** How a row area is planted: its rows, its pattern, each entry's crop and gaps, and its clearances. */
+export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { draft } = editor,
-    { pattern } = area,
+  const { pattern } = area,
     components = patternComponents(pattern);
-  const dark = useDarkMode(),
-    colors = patternComponentColors(pattern, useContext(CropColorContext));
+  const cropColor = useCropColor();
   const colorFor = (id: string) => {
-    const index = colors.get(id);
-    return index === undefined ? undefined : mixedCropColor(index, dark);
+    const entry = components.find((item) => item.id === id);
+    return entry && cropColor(entry.crop);
   };
   const [confirmSingle, setConfirmSingle] = useState(false),
     [retained, setRetained] = useState('');
   const update = (pattern: RowPattern, extra: { rowSpacingCm?: number } = {}) =>
-    draft.updateArea(area.id, { pattern, ...extra });
-  const totals = editor.preview.counts[editor.rows.findIndex((row) => row.id === area.id)];
-  const warnings = editor.preview.patterns?.warnings.filter((warning) => warning.areaId === area.id) ?? [];
+    act.updateArea(area.id, { pattern, ...extra });
+  const totals = plan.preview.areas.get(area.id);
+  const warnings = totals?.warnings ?? [];
   return (
     <div className="space-y-3">
-      <RowLayoutFields area={area} onChange={(values) => draft.updateArea(area.id, values)} />
+      <RowLayoutFields area={area} onChange={(values) => act.updateArea(area.id, values)} />
       <SelectField
         id="row-pattern"
         label={t('editor.pattern')}
@@ -63,7 +62,7 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
           if (kind === 'single' && pattern.kind !== 'single') {
             setRetained(components[0].id);
             setConfirmSingle(true);
-          } else draft.changePattern(kind);
+          } else act.changePattern(kind);
         }}
       >
         <option value="single">{t('editor.singleCrop')}</option>
@@ -82,16 +81,16 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
           {totals ? ` · ${t('editor.plants', { count: totals.plants })}` : ''}
         </div>
       )}
-      {pattern.kind === 'single' && draft.catalogue && (
+      {pattern.kind === 'single' && (
         <PlantingAreaFields
           area={area}
           crop={pattern}
-          plan={draft.plan}
+          plan={plan.areaPlan}
           bed={bed}
-          catalogue={draft.catalogue}
-          onPlant={draft.choosePlant}
+          catalogue={catalogue}
+          onCrop={act.chooseCrop}
           onPlantSpacing={(plantSpacingCm) => update({ ...pattern, plantSpacingCm })}
-          onClearances={(values) => draft.updateArea(area.id, values)}
+          onClearances={(values) => act.updateArea(area.id, values)}
         />
       )}
       {pattern.kind !== 'single' && (
@@ -109,23 +108,23 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
                 index={index}
                 color={colorFor(entry.id)}
                 plants={
-                  totals?.components
+                  totals
                     ? (totals.components.find((component) => component.componentId === entry.id)?.plants ?? 0)
                     : undefined
                 }
-                editor={editor}
+                catalogue={catalogue}
                 onChange={update}
               />
             ))}
           </ol>
           <Button
             variant="secondary"
-            disabled={pattern.entries.length >= 8}
+            disabled={pattern.entries.length >= MAX_ROW_COMPONENTS}
             onClick={() => update(addRowComponent(area))}
           >
             {pattern.kind === 'in-row' ? t('editor.addSequenceCrop') : t('editor.addRowEntry')}
           </Button>
-          {editor.preview.error && <ErrorText role="status">{t('editor.completePattern')}</ErrorText>}
+          {plan.preview.error && <ErrorText role="status">{t('editor.completePattern')}</ErrorText>}
           {[
             ...new Map(
               warnings.map((warning) => [`${warning.kind}:${warning.actualCm}:${warning.recommendedCm}`, warning]),
@@ -141,9 +140,9 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
           ))}
           <PlantClearanceFields
             area={area}
-            plan={draft.plan}
+            plan={plan.areaPlan}
             bed={bed}
-            onChange={(values) => draft.updateArea(area.id, values)}
+            onChange={(values) => act.updateArea(area.id, values)}
           />
         </>
       )}
@@ -153,7 +152,7 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
           retained={retained}
           onRetain={setRetained}
           onConfirm={() => {
-            draft.changePattern('single', retained);
+            act.changePattern('single', retained);
             setConfirmSingle(false);
           }}
           onClose={() => setConfirmSingle(false)}

@@ -21,26 +21,30 @@ const groupStyles = {
   },
 };
 
+/** How the groups read an item: its activity, where it stands, and the crop it goes with. */
+export type GroupReaders<T> = {
+  readonly activityFor: (item: T) => Suggestion;
+  readonly statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
+  readonly cropFor: (item: T) => string | undefined;
+};
+
 export function DraftActivityGroups<T extends { id: string }>({
   items,
-  activityFor,
+  readers,
   documents,
   initiallyOpenBed,
   countItems = items,
-  statusFor,
-  cropFor,
   render,
 }: {
   items: readonly T[];
-  activityFor: (item: T) => Suggestion;
+  readers: GroupReaders<T>;
   /** The draft's garden and the garden it starts from; beds from both get a group. */
-  documents: { garden: GardenDocument; base: GardenDocument };
+  documents: { readonly garden: GardenDocument; readonly base: GardenDocument };
   countItems?: readonly T[];
-  statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   initiallyOpenBed?: string | null;
-  cropFor: (item: T) => string | undefined;
   render: (item: T) => ReactNode;
 }) {
+  const { activityFor, statusFor, cropFor } = readers;
   const { t, locale } = useI18n();
   const headingId = useId();
   const { garden, base } = documents;
@@ -133,13 +137,4 @@ export function DraftActivityGroups<T extends { id: string }>({
       </details>
     );
   });
-}
-
-export function focusDraftActivity(id: string): void {
-  const target = document.getElementById(id);
-  const group = target?.closest<HTMLDetailsElement>('details[data-draft-activity-group]');
-  if (group) group.open = true;
-  const card = target?.closest<HTMLDetailsElement>('details[data-draft-activity-card]');
-  if (card) card.open = true;
-  (target === card ? card?.querySelector<HTMLElement>(':scope > summary') : target)?.focus();
 }

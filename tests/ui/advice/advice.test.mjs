@@ -153,7 +153,7 @@ test('garden crop ideas carry the chosen area and date into Bed Advice', async (
     garden: doc,
     drafts: [draft('draft-a', 'Spring', doc)],
     references: adviceReferences(),
-    catalogue: { families: [family], plants: [crop], cultivars: [], rules: [], isAdmin: false },
+    catalogue: { families: [family], plants: [crop], cultivars: [], rules: [] },
   });
   await editDraft();
   await click('Advice');
@@ -194,6 +194,58 @@ test('Retry in garden crop ideas reads the history again after it failed', async
   delete f().suggestionHistoryLoad;
   await click('Retry suggestions');
   assert.doesNotMatch(ideas(), /Rotation advice is unavailable/, 'the history is read again');
+});
+
+test("a failed read of the garden's crop ideas is said as an alert", async () => {
+  const area = patternArea('single', { lengthCm: 100 });
+  const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    suggestionHistoryLoad: async () => {
+      throw Error('History offline');
+    },
+  });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), doc.beds[0].id);
+  await change(document.getElementById('advice-area'), area.id);
+  const alerts = [...visible('#garden-advice [role="alert"]')].map((item) => item.textContent).join(' | ');
+  assert.match(alerts, /Rotation advice is unavailable/);
+});
+
+// A draft whose bed holds one mixed row area, with the garden's crop ideas open on it.
+async function openMixedIdeas(values = {}) {
+  const mixed = patternArea('alternating', { id: 'mixed', lengthCm: 100 });
+  const bed = { ...garden.beds[0], areaPlan: patternPlan(mixed) };
+  const doc = { ...garden, beds: [bed] };
+  await open({ garden: doc, drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences(), ...values });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), bed.id);
+  await change(document.getElementById('advice-area'), mixed.id);
+  return mixed;
+}
+
+test("the garden's crop ideas keep the component chosen while the date changes", async () => {
+  const mixed = await openMixedIdeas();
+  const picker = () => document.getElementById('advice-component');
+  await change(picker(), mixed.pattern.entries[1].id);
+  assert.equal(picker().value, mixed.pattern.entries[1].id);
+  await change(document.getElementById('advice-date'), '2027-03-01');
+  assert.equal(picker().value, mixed.pattern.entries[1].id);
+});
+
+test("Retry in the garden's crop ideas reads the seed mixtures again after they failed", async () => {
+  await openMixedIdeas({ mixtureLoadError: true });
+  const alerts = () => [...visible('#garden-advice [role="alert"]')].map((item) => item.textContent).join(' | ');
+  assert.match(alerts(), /Could not connect/);
+  f().mixtureLoadError = false;
+  await click('Retry suggestions');
+  assert.doesNotMatch(alerts(), /Could not connect/);
 });
 
 test('a stale activity from Garden Advice cannot be scheduled', async () => {
@@ -244,4 +296,70 @@ test('after a save conflict, Upcoming work points to the reload the banner offer
   const panel = document.getElementById('garden-advice').textContent;
   assert.doesNotMatch(panel, /Retry save/);
   assert.match(panel, /Discard changes and reload saved garden/);
+});
+
+test('garden crop ideas show the region note, a mixed area’s pattern note and the ground with no recorded crop', async () => {
+  const mixed = patternArea('alternating', { id: 'mixed', lengthCm: 100 });
+  mixed.pattern.entries[1].plantSpacingCm = 0;
+  const single = patternArea('single', { id: 'single', yCm: 100, lengthCm: 100 });
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(mixed, single) };
+  const doc = { ...garden, beds: [bed] };
+  await open({ garden: doc, drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences() });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), bed.id);
+  const ideas = () => visible('#garden-advice')[0].textContent;
+  await change(document.getElementById('advice-area'), mixed.id);
+  assert.match(ideas(), /Set the garden region in Garden settings/);
+  assert.match(ideas(), /Complete the pattern settings before applying a replacement/);
+  await change(document.getElementById('advice-area'), single.id);
+  assert.match(ideas(), /Set the garden region in Garden settings/);
+  assert.match(ideas(), /Some of this ground has no recorded/);
+});
+
+const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
+
+// A draft with one planting the review proposes, and Advice open on its upcoming work.
+async function openUpcomingWork() {
+  const area = patternArea('single', { lengthCm: 100 });
+  const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    activityProposals: [
+      {
+        type: 'planting',
+        bedId: doc.beds[0].id,
+        areaId: area.id,
+        changes: [
+          { facet: 'crop', bed: doc.beds[0].id, area: area.id, before: null, after: { pattern: area.pattern } },
+        ],
+      },
+    ],
+  });
+  await editDraft();
+  await click('Advice');
+}
+
+const panel = () => visible('#garden-advice')[0].textContent;
+
+test('a read of the review the store makes after a quiet failure keeps the upcoming work on screen', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+  await openUpcomingWork();
+  assert.match(panel(), /Direct planting · Type A/);
+  t.mock.timers.setTime(Date.now() + 61_000);
+  f().reviewRead = () => {
+    throw Object.assign(new Error('Offline'), { status: 0 });
+  };
+  await focusWindow();
+  assert.match(panel(), /Direct planting · Type A/);
+  let release;
+  f().reviewRead = () => new Promise((resolve) => (release = resolve));
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await focusWindow();
+  assert.match(panel(), /Direct planting · Type A/);
+  assert.doesNotMatch(panel(), /Loading garden arrangement/);
+  await act(async () => release());
 });

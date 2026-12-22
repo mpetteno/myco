@@ -3,6 +3,10 @@ import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCale
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
+// Every status or activity first, as ''.
+const statusChoices = ['', ...workStatuses] as const;
+const activityChoices = ['', ...activityTypes] as const;
+
 type Props = {
   values: CalendarFilterValues;
   /** The beds with work, by id; offered unless the calendar is limited to one bed. */
@@ -20,7 +24,8 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
         id="timeline-status"
         label={t('workspace.activityStatus')}
         value={values.status}
-        onChange={(event) => onChange({ ...values, status: event.target.value })}
+        values={statusChoices}
+        onChoose={(status) => onChange({ ...values, status })}
       >
         <option value="">{t('workspace.allStatuses')}</option>
         {workStatuses.map((value) => (
@@ -33,7 +38,8 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
         id="timeline-activity"
         label={t('timeline.type')}
         value={values.activity}
-        onChange={(event) => onChange({ ...values, activity: event.target.value })}
+        values={activityChoices}
+        onChoose={(activity) => onChange({ ...values, activity })}
       >
         <option value="">{t('workspace.allActivities')}</option>
         {activityTypes.map((value) => (

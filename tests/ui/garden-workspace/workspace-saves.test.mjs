@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { settle } from '../../support/ui/work-calendar.mjs';
 import {
   act,
   addDays,
@@ -17,6 +18,7 @@ import {
   canvasProps,
   change,
   click,
+  closeCalendar,
   closeDialog,
   currentForm,
   day,
@@ -155,4 +157,129 @@ test('a workspace error shown before a language switch shows in the new language
     alerts().some((text) => /Connessione non riuscita/.test(text)),
     `in Italian: ${alerts()}`,
   );
+});
+
+test('a dialog check refusal shown before a language switch shows in the new language', async () => {
+  await open({ tasks: [structuredClone(care)] });
+  await calendar();
+  const entry = agenda().find((item) => item.textContent.includes(care.title));
+  if (!entry.textContent.includes('Selected')) await act(async () => entry.click());
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await change(field('Title'), '');
+  await submit();
+  const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
+  assert.ok(alerts().includes('Enter a title of 1 to 120 characters.'), `in English: ${alerts()}`);
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  assert.ok(alerts().includes('Inserisci un titolo da 1 a 120 caratteri.'), `in Italian: ${alerts()}`);
+});
+
+test('work done from the calendar shows the record it made without a read of its own', async () => {
+  await open({ tasks: [structuredClone(care)] });
+  await switchPage('inspect');
+  const counts = {};
+  f().historyLoad = async (id) => {
+    counts[id] = (counts[id] ?? 0) + 1;
+    return structuredClone(f().historyEvents.find((item) => item.id === id));
+  };
+  await recordCareDone();
+  await submit();
+  const [write] = f().completionWrites;
+  assert.equal(f().tasks[0].completionEventId, write.request);
+  // The refresh after the save and the day it shows read it; the completion's answer carried it.
+  assert.equal(counts[write.request], 2);
+  assert.equal(document.querySelector('dialog'), null);
+  // The day shown is the record, not the work alone.
+  assert.match(document.body.textContent, /Recorded on/);
+});
+
+test('work done from the full calendar shows in Actual state back in the garden, with no refresh', async () => {
+  await open({ tasks: [structuredClone(care)], historyEvents: [] });
+  await switchPage('inspect');
+  const nothingRecorded = /No completed garden state has been recorded/;
+  assert.match(document.body.textContent, nothingRecorded, 'nothing recorded yet');
+  await click('App menu');
+  await click('Calendar');
+  await settle();
+  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  await act(async () =>
+    [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await settle();
+  await click('Back to work calendar');
+  await settle();
+  await click('Back to garden');
+  await settle();
+  assert.equal(selectedPage(), 'inspect');
+  assert.doesNotMatch(document.body.textContent, nothingRecorded, 'the record reached Actual state');
+});
+
+test('work done from the full calendar keeps the finished work Actual state was showing', async () => {
+  // Work finished with no record of the garden, shown in Actual state before the full calendar opens.
+  const weeded = {
+    ...structuredClone(care),
+    id: 'weeded',
+    title: 'Weeded the herbs',
+    status: 'completed',
+    completedDate: day(),
+    draftActivity: true,
+    recordsLayout: false,
+    order: 2,
+  };
+  await open({ tasks: [structuredClone(care), weeded], historyEvents: [] });
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.textContent.includes(weeded.title))
+      .click(),
+  );
+  await settle();
+  const shown = () => visible('h2').map((item) => item.textContent);
+  assert.ok(shown().includes(weeded.title), 'the finished work is shown');
+  await closeCalendar();
+  await click('App menu');
+  await click('Calendar');
+  await settle();
+  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  await act(async () =>
+    [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await settle();
+  await click('Back to work calendar');
+  await settle();
+  await click('Back to garden');
+  await settle();
+  assert.equal(selectedPage(), 'inspect');
+  assert.ok(shown().includes(weeded.title), 'the finished work is still shown');
+});
+
+test('work done from the full calendar on a day already recorded shows its newer record in Actual state', async () => {
+  // The garden was recorded this morning with no bed; the care task records it with its beds.
+  await open({ tasks: [structuredClone(care)], historyEvents: [record('morning', day(), { ...garden, beds: [] })] });
+  await switchPage('inspect');
+  assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
+  await click('App menu');
+  await click('Calendar');
+  await settle();
+  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  await act(async () =>
+    [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await settle();
+  await click('Back to work calendar');
+  await settle();
+  await click('Back to garden');
+  await settle();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(canvasProps('garden').beds.length, garden.beds.length, 'the day shows its newer record');
 });

@@ -83,19 +83,7 @@ export function useSave<Input, Result>({
   async function sent(input: Input): Promise<Result> {
     const count = typeof requestIds === 'function' ? requestIds(input) : requestIds;
     if (!count) return save(input, noIds);
-    const kept = keptIds.get(client) ?? new Map<string, readonly string[]>();
-    keptIds.set(client, kept);
-    const request = requestOf(input);
-    const ids = kept.get(request) ?? Array.from({ length: count }, () => crypto.randomUUID());
-    kept.set(request, ids);
-    const result = await save(input, ids).catch((problem: unknown) => {
-      const failure = toDataError(problem);
-      // A refusal wrote nothing, so its ids can never be replayed: the next run is a new request.
-      if (!mayHaveWritten(failure)) kept.delete(request);
-      throw failure;
-    });
-    kept.delete(request);
-    return result;
+    return sendWithKeptIds(client, { name, key: key(input), count }, (ids) => save(input, ids));
   }
   async function run(input: Input): Promise<SaveOutcome<Result>> {
     if (running.current) return busy;
@@ -107,13 +95,40 @@ export function useSave<Input, Result>({
     running.current = false;
     return outcome;
   }
-  function requestOf(input: Input) {
-    return JSON.stringify([name, key(input)]);
-  }
   function forget(input: Input) {
-    keptIds.get(client)?.delete(requestOf(input));
+    keptIds.get(client)?.delete(requestOf(name, key(input)));
   }
   return { run, pending: mutation.isPending, failure: mutation.error ?? undefined, clear: mutation.reset, forget };
+}
+
+/**
+ * Sends a request with the ids kept in the person's store `client` for `name` and `key`, made when
+ * none are kept, by the rule of useSave: kept until it succeeds, dropped after a refusal. For the
+ * saves inside a run of one useSave, each with a key made in the run, some only once it has read
+ * what they change.
+ */
+export async function sendWithKeptIds<Result>(
+  client: QueryClient,
+  { name, key, count }: { name: string; key: string; count: number },
+  send: (ids: readonly string[]) => Promise<Result>,
+): Promise<Result> {
+  const kept = keptIds.get(client) ?? new Map<string, readonly string[]>();
+  keptIds.set(client, kept);
+  const request = requestOf(name, key);
+  const ids = kept.get(request) ?? Array.from({ length: count }, () => crypto.randomUUID());
+  kept.set(request, ids);
+  const result = await send(ids).catch((problem: unknown) => {
+    const failure = toDataError(problem);
+    // A refusal wrote nothing, so its ids can never be replayed: the next run is a new request.
+    if (!mayHaveWritten(failure)) kept.delete(request);
+    throw failure;
+  });
+  kept.delete(request);
+  return result;
+}
+
+function requestOf(name: string, key: string): string {
+  return JSON.stringify([name, key]);
 }
 
 function asJson(input: unknown): string {

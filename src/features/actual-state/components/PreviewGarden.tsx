@@ -1,12 +1,14 @@
 import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
+import { useCanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+
+const readOnlyMode = { readOnly: true };
 
 export function PreviewGarden({
   document,
@@ -18,8 +20,7 @@ export function PreviewGarden({
   gardenId?: string;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [panning, setPanning] = useState(false);
-  const [command, setCommand] = useState<CameraCommand>();
+  const camera = useCanvasCamera();
   const composter = document.composters?.find((bin) => bin.id === selected);
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -27,17 +28,9 @@ export function PreviewGarden({
         <CanvasNavigation
           scope="Garden"
           disabled={false}
-          selected={!!selected}
-          panning={panning}
-          onPan={() => setPanning(!panning)}
+          camera={camera}
+          focusId={selected ?? undefined}
           composterSelected={!!composter}
-          onCamera={(action) =>
-            setCommand((previous) => ({
-              action,
-              targetId: selected ?? undefined,
-              revision: (previous?.revision ?? 0) + 1,
-            }))
-          }
         />
         <div className="min-w-0 flex-1">
           <GardenCanvas
@@ -45,9 +38,8 @@ export function PreviewGarden({
             beds={document.beds}
             composters={document.composters}
             selection={{ selectedId: selected, onSelect: setSelected }}
-            camera={{ command, panning }}
-            handlers={{ onEditBed: () => {} }}
-            mode={{ readOnly: true }}
+            camera={camera}
+            mode={readOnlyMode}
           />
         </div>
       </div>

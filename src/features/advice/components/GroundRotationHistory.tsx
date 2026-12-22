@@ -1,4 +1,4 @@
-import type { SuggestionReason } from '@/domain/advice/suggestionEngine';
+import type { AdviceNotices, SuggestionReason } from '@/domain/advice/suggestionEngine';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -10,23 +10,18 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './AdviceReasons';
 
-export function isGroundNotice(reason: SuggestionReason): boolean {
-  return isObservation(reason) || isRotationNote(reason);
-}
-
 export function GroundRotationHistory({
   notices,
   cover,
   onEditMulch,
 }: {
-  notices: readonly SuggestionReason[];
+  notices: AdviceNotices['ground'];
   cover: boolean;
   onEditMulch?: () => void;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const observations = notices.filter(isObservation);
-  const rotationNotes = notices.filter(isRotationNote);
+  const { observations, rotation: rotationNotes } = notices;
   if (!observations.length && !rotationNotes.length && !cover) return null;
   const cropName = (reason: SuggestionReason) =>
     reason.crop ? display.plant(reason.crop) : String(reason.values?.plant ?? '');
@@ -88,12 +83,4 @@ export function GroundRotationHistory({
       )}
     </Disclosure>
   );
-}
-
-function isObservation({ code }: SuggestionReason) {
-  return code === 'suggestions.componentHistoryEvidence' || code === 'suggestions.historyEvidence';
-}
-
-function isRotationNote({ code }: SuggestionReason) {
-  return code === 'suggestions.ongoing' || code === 'suggestions.partialHistory';
 }

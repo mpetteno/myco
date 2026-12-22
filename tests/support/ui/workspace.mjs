@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 
-import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
+import { cameraMoves, canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { crop } from '../fixtures/advice.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
 import { account, signedIn } from '../session.mjs';
@@ -25,7 +25,7 @@ import {
   travel,
 } from './dom.mjs';
 
-export { act, announced, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
+export { act, announced, cameraMoves, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -42,6 +42,7 @@ export const {
   latestRecorded,
   WorkspaceShell,
   AuthServiceProvider,
+  supabaseAuth,
   SessionProvider,
 } = await loadEditor();
 
@@ -51,6 +52,7 @@ export const createRoot = shellRoot({
   createElement: h,
   WorkspaceShell,
   AuthServiceProvider,
+  supabaseAuth,
   SessionProvider,
   session: signedIn(account('owner-a')),
 });
@@ -367,7 +369,8 @@ export const startAt = (path) => window.history.replaceState(null, '', path);
 
 /**
  * Opens the garden's page without the app's shell, so a test can watch what the page reports
- * to it: `f().metadata` is the last garden saved. The full calendar stays closed.
+ * to it: `f().metadata` is the last garden saved. The full calendar stays closed: a move to it,
+ * as to any other place, goes nowhere.
  */
 export async function openPageAlone(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
@@ -390,7 +393,6 @@ export async function openPageAlone(options = {}) {
               onChooseGardens: () => {},
               onDeleteGarden: async () => {},
               onLeaveGarden: async () => {},
-              onOpenCalendar: () => assert.fail('This page has no full calendar'),
               onReload: async () => {},
               onDiscardChanges: () => {},
             },
@@ -452,7 +454,6 @@ export function adviceReferences() {
     plant_depths: [],
     rotation_rules: [],
     mulch_categories: [],
-    isAdmin: false,
   };
 }
 
@@ -461,7 +462,6 @@ export const adviceCatalogue = () => ({
   families: [],
   plants: [{ ...crop('type-a', 'family-a'), name: 'Type A', moonPreference: 'waxing' }],
   rules: [],
-  isAdmin: false,
 });
 
 /** The fixture with seeds sown by hand for its crop: the planner proposes their sowing. */
@@ -538,7 +538,7 @@ function startingFixture(shown, options) {
     drafts: [draft()],
     tasks: [],
     historyEvents: [record('existing', '2026-01-01')],
-    catalogue: { families: [], plants: [], rules: [], isAdmin: false },
+    catalogue: { families: [], plants: [], rules: [] },
     gardens: [shown],
     ...values,
   });

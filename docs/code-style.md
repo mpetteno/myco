@@ -44,9 +44,11 @@ with `lint-baseline.json`:
 - a count below it fails too, until `npm run lint:baseline` records the lower
   number, so a clean-up cannot be undone unnoticed.
 
-Five rules are counted today: `react-budgets/max-props`,
-`react-budgets/no-object-literal-props`, `react-budgets/max-function-lines`,
-`typescript/no-unsafe-type-assertion` and `typescript/no-non-null-assertion`.
+Two rules are counted today, `react-budgets/max-props` and
+`react-budgets/no-object-literal-props`. What they still find is in the five
+screens (the workspace, the planner, Actual state, the garden editor and the
+bed editor), and goes with their rebuild; every other part of the app keeps
+both.
 
 When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
 set to `"warn"` is recorded with
@@ -102,7 +104,7 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   listed in the test as a seam. [`reachable.test.mjs`]
 - An import inside a folder is relative; one that leaves the folder starts at
   `@/`, also between the type folders of one area
-  (`@/features/planning/hooks/usePlanRows`). Which layer may import which is in
+  (`@/features/planning/hooks/usePlanModel`). Which layer may import which is in
   [Architecture](architecture.md#layers). [lint; `layers.test.mjs`]
 - No two files import each other, directly or through a longer circle. Move
   what both need into a third file, or pass it in. [lint: `import/no-cycle`]
@@ -167,7 +169,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - Write the return type of every exported function and hook, so what a caller
   gets is read from the first line and a change to it shows in review. Give a
   return type that does not fit on that line a name beside the function
-  (`RowLayout`, `BedEditor`) and use that name elsewhere, not
+  (`RowLayout`, `BedPlanEditor`) and use that name elsewhere, not
   `ReturnType<typeof …>` or `Parameters<typeof …>`. The handle of a timer is
   the one exception (`ReturnType<typeof setTimeout>`). Components are exempt.
   [lint in logic files; `return-types.test.mjs` for hooks and helpers that
@@ -179,16 +181,35 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   A function that only reads a list takes it as `readonly Type[]`. A function
   that fills a value in step by step holds its own working copy as
   `Mutable<Type>` from `shared/types/mutable.ts`. [`read-only.test.mjs`]
-- No `any`. Narrow a value instead of casting it. A cast the compiler cannot
-  check, or a `!`, that has to stay is switched off on its line, and the
+- No `any`, no cast the compiler cannot check, and no `!`. Narrow the value
+  instead: a guard (`isObject`, `isOneOf`, `isFormControl`, which tells a
+  form's field by what it has, as a form drawn in a test's own window has
+  classes of its own), the list's own index, the list a set is defined by
+  (`plantOutcomeKinds`, not `Object.keys(labels)`), a record spelled out key
+  by key where its keys are few, or a value found together with what it
+  belongs to. A cast that has to stay is switched off on its line, and the
   switch-off comment is where the reason goes:
   `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- reason`.
-  An assertion that changes nothing is refused. `as const` and `satisfies`
-  are not casts. [lint: `typescript/no-explicit-any`,
-  `typescript/no-unsafe-type-assertion`, `typescript/no-non-null-assertion`,
-  `typescript/no-unnecessary-type-assertion`; the two in the middle are
-  counted in `src` until Stage 6. `documentation.test.mjs` refuses a
-  switch-off with no reason]
+  The ones that stay are at the database's edge, where the select or the
+  function names the shape (question 6zm-3), and two more: the area plan's
+  check reads a plan as the plan's type to check it, and the bed editor's
+  area edit waits for its screen's rebuild. An assertion that changes nothing
+  is refused. `as const` and `satisfies` are not casts. [lint:
+  `typescript/no-explicit-any`, `typescript/no-unsafe-type-assertion`,
+  `typescript/no-non-null-assertion`,
+  `typescript/no-unnecessary-type-assertion`; `documentation.test.mjs`
+  refuses a switch-off with no reason]
+- The domain is given the time. A function in `src/domain` reads no clock:
+  one that needs today or the time takes it as a parameter, which a hook
+  fills from `useToday()` and a handler works out when it runs. Ids are the
+  one exception: a new thing's id comes from `crypto.randomUUID()` where it
+  is made, as the id is that thing's identity and no test needs to know it
+  in advance. [`layers.test.mjs`]
+- Two values of data are compared with `sameData`
+  (`shared/types/sameData.ts`): lists item by item, objects field by field in
+  any order, and a field set to `undefined` as missing. Their JSON texts are
+  not compared, as they differ when the same fields come in another order.
+  [`layers.test.mjs`, in `src/domain`]
 - A promise is awaited or handled. An `async` handler on a JSX attribute
   (`onClick`, `onSubmit`) is fine. [lint]
 - A `switch` over a set of values handles every value.
@@ -255,7 +276,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   it reads and the actions it calls, not one value with everything the screen
   has. How state is shared is in [State](#state).
 - A ref is written only by the hook that creates it: the others call a
-  function it returns (`setSaving`, `focusAfterUpdate`). [lint:
+  function it returns (`replace` of the workspace's `useDayRead`). [lint:
   `react/immutability` reports a write through a hook argument]
 - Do not read or write `ref.current` while a component renders: React may
   render without committing, and what is on screen would not follow the ref.
@@ -290,9 +311,16 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   [lint: `react/exhaustive-deps`]
 - The React Compiler memoizes every component and hook, in the app and in the
   tests alike (`config/vite/react.ts`). So no `useMemo` or `useCallback` by default.
-  Add one for a cost that was measured, or for a value that must stay the
-  same between renders. One that stays lists exactly what it reads.
-  [lint: `react/preserve-manual-memoization`]
+  Add one for a cost (a canvas, text measured, every record read, a plan
+  laid out or checked), or for a value whose identity an effect, a store or
+  a context reads. It says which on the line above, after `Kept by hand:`,
+  and lists exactly what it reads. A callback that a child's effect lists
+  is read there through an effect event instead of being kept. What the
+  compiler keeps, and by which values, a test reads from the compiled file
+  (`tests/support/kept-on.mjs`): a list read only to find an item, or a value
+  worked out beside JSX that reads the language, can be made again. [lint:
+  `react/preserve-manual-memoization`; `memos.test.mjs` holds the files that
+  keep one]
 - Every component and hook compiles. The build and the tests stop on one the
   compiler cannot compile, with the line and the reason: write it in a shape
   the compiler takes. The functions that could not be compiled when the
@@ -301,6 +329,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   counts), and their list only gets shorter. In such a function a
   hand-written memo is the only memo. [`compiler-opt-outs.test.mjs`,
   `test-loader.test.mjs`]
+- The compiler keeps a value only between hook calls: a costly value read after
+  a hook call is made after it. It keeps a lookup apart from what reads it only
+  when it knows the reads change nothing: a `Map` or `Set` made in the
+  component, read directly rather than through a function of the component's
+  own. [`tests/unit/actual-state/kept-reads.test.mjs` reads the compiled cache
+  checks of two such values]
 - What a memo made, or a hook returned, is not changed afterwards: compiled,
   a `Map` or a list built inside a memo is made once and kept. A container
   that fills over time is state, a ref, or made whole by a function outside
@@ -326,9 +360,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A select that offers a list of the app's values takes the list as `values`
   and its handler as `onChoose`, both or neither: the handler gets a value of
   the list, typed, and is not called for anything else, so no screen casts
-  `event.target.value`. The calendar's work filters still compare the text
-  themselves; they go with "Values of a fixed set are typed as plain text"
-  ([follow-ups](follow-ups.md)). A list of choices written by hand for a
+  `event.target.value`. Where it also offers "any", the list starts with
+  `''` (`['', ...workStatuses]`). A list of choices written by hand for a
   type's values is `everyValue<T>()([…])` (`shared/types/everyValue.ts`): the
   type checker refuses it with a value left out or one too many. Where a text
   must be one of a list anywhere else, `isOneOf(list, value)`
@@ -374,7 +407,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   screen on a wide window, a page on a phone. It is there while it is drawn;
   the screen that closes it stops drawing it. The bed inspector alone stays
   drawn while closed on a wide window, inside a hidden wrapper of its own,
-  so that what was typed in it stays (`BedInspectorPanel`). A panel that
+  so that what was typed in it stays (`InspectorPanel`). A panel that
   must stay a panel on a phone uses `SidebarPanel`. A screen that puts new
   content where the old was calls `scrollPanelTop(element)`, which shows the
   top of what scrolls around the element: the page, a sidebar, or a sheet
@@ -431,8 +464,9 @@ lists what breaks them.
    reloads on window focus when it is out of date; catalogue data does not.
    An area's keys and queries live in its `api/queries.ts`; a key starts
    with `garden` or `catalogue`, and no query sets a retry, a fresh time or
-   a focus rule of its own. No component file imports a repository, and no
-   other file listens for window focus to reload. See
+   a focus rule of its own. No component file imports a repository, but
+   `src/main.tsx`, which hands the app its account service, and no other
+   file listens for window focus to reload. See
    [Loaded data](architecture.md#loaded-data).
    [`server-reads.test.mjs`, `queries.test.mjs`]
    - Today is not server data, and has one owner too: a part that shows
@@ -467,9 +501,13 @@ lists what breaks them.
    id, as Create garden does, asks for none. The garden workspace sends its
    changes (the dialogs, a plant outcome, the composters, a seedbed loss)
    one at a time through one `useSave`, so a press during any of them is
-   answered "Another change is still being saved". The open garden document
-   is the exception: it saves through
-   `features/gardens/utils/GardenSaveQueue.ts`.
+   answered "Another change is still being saved". The plan of a draft runs
+   its requests one at a time through `usePlanRunner`, one `useSave` that
+   asks for no ids; each save inside a run takes its ids from
+   `sendWithKeptIds`, by the same rule, under a key made in the run, some
+   from what it first reads again (a task's version). The open garden document
+   is the exception: its session (`features/gardens/utils/GardenDocumentSession.ts`)
+   saves every change it takes through its `GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open
    document, is the editor's own state: copied once from loaded data, reset
    with `key` when another thing opens, and saved through one path. Its copy
@@ -500,8 +538,10 @@ lists what breaks them.
    take it as a prop.
 8. **Interface state stays as low as it can.** For one component, `useState`.
    For values that change together, or that several handlers change, one
-   reducer with named events: a pure function, tested without rendering. Move
-   state down again when one child is its only user.
+   reducer with named events: a pure function, tested without rendering
+   (the garden editor's view, `layout-editor/garden/utils/gardenView.ts`
+   [`garden-view.test.mjs`]). An event that changes nothing gives the same
+   state back. Move state down again when one child is its only user.
    [lint: `react-budgets/max-use-state`]
 9. **Lifted state has one owner.** The closest common parent owns it and
    passes down values and actions named for what they do, never a setter. A
@@ -525,10 +565,19 @@ lists what breaks them.
 Beside these:
 
 - A ref is not state; see the rule on refs above.
+- A press that asks another part to act is a call, not state: a value with
+  a revision that an effect replays runs again when that part is drawn
+  again. The camera handle (`features/canvas/utils/cameraHandle.ts`) is the
+  model: the screen makes it and presses it, and the canvas attaches while it
+  is drawn. [`camera-handle.test.mjs`]
 - A load has one status, `'loading' | 'ready' | 'failed'`, with its data or
-  its failure, not several flags.
-- State holds a message key or a failure, not translated text; the text is
-  made while rendering.
+  its failure, not several flags. A save too (`GardenSaveStatus`): what
+  follows from the failure, a conflict, is read from it (`conflicted`), not
+  kept beside it. [`document-session.test.mjs`]
+- State holds a message (`{ key, values }`), a message key or a failure, not
+  translated text; the text is made while rendering. The garden view keeps
+  a refused resize as a message, and the same refusal again changes
+  nothing (`sameMessage`). [`garden-view.test.mjs`]
 - A screen that is hidden is hidden in one place; nothing below it needs its
   own "am I visible" prop.
 - The width of the window is asked with `usePhoneLayout()` or
@@ -543,10 +592,13 @@ Beside these:
   translates it. See
   [Text stays in the catalogs](localization.md#text-stays-in-the-catalogs).
   [`text.test.mjs`, `messages.test.mjs`]
-- **Sets of values.** A set is defined once, as an `as const` list in
-  `src/domain` with its type derived from the list, and a table gives each
-  value its message. A value of a set is typed by the set, never `string`. No
-  `enum`, no class of static members. See
+- **Sets of values.** A set is defined once, as an `as const` list with its
+  type derived from the list, and a table gives each value its message. The
+  list is in `src/domain`, in `shared/units` for a unit (`massUnits`), or
+  beside the one screen that offers it (the work calendar's
+  `calendarScopes`). A value of a set is typed by the set, never `string`; a
+  select hands one over through `values` and `onChoose` (see [React](#react)).
+  No `enum`, no class of static members. See
   [A value names its message through a table](localization.md#a-value-names-its-message-through-a-table).
   [`value-sets.test.mjs`, `messages.test.mjs`]
 - **Numbers.** Give a number with a meaning one name, with its unit, in the
@@ -560,20 +612,21 @@ Beside these:
   [lint in `src/domain`: `no-magic-numbers`; `constants.test.mjs`]
 - **Days.** A day is the text `YYYY-MM-DD`, and everything that reads, moves
   or writes one is in `shared/units/days.ts`. A day is shown with
-  `formatDay(day, locale)` and a span with `formatDayRange`; no component
-  builds an `Intl.DateTimeFormat` for a day. A day is moved with `addDays`,
+  `formatDay(day, locale)`, a span with `formatDayRange`, a month with
+  `formatMonth` and the day an instant falls on with `formatInstantDay`; no
+  component builds an `Intl.DateTimeFormat` for a day. A day is moved with `addDays`,
   which answers `null` outside the years the app accepts, so the caller says
   what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
   [`days.test.mjs`]
 - **Keys.** A key that names a thing by text is built by one function, and
   read back by its partner when it is read at all: `plantSelectionKey` (a
-  crop and its variety), `pickerKey` and `parsePickerKey` (a choice of a crop
-  picker), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
+  crop and its variety), `pickerKey` and `parsePickerKey` (a picker's options
+  and a suggestion's choice; a picker hands back the crop itself), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
   the catalogue, in the database's words), `areaKey` (an area of a bed).
   Code that looks a thing up by such a key, compares two or reads one back
   uses these, and does not write the key with a template or cut it with
-  `slice` or `split`. No check holds this, and some drawn lists still write
-  their React `key` by hand (see the follow-ups).
+  `slice` or `split`, and a drawn list builds its React `key` with them too.
+  No check holds this.
   [the functions: `identity-keys.test.mjs`, `catalogue-model.test.mjs`]
 - **Error codes.** A database code is named once, in
   `shared/supabase/errorCodes.ts`, and a repository maps the names to messages

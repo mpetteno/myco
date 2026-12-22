@@ -1,18 +1,20 @@
 /*
  * The filters of the notes list. On the phone they are changed in a sheet: the sheet edits a
- * staged copy and the list follows only when it is applied. Elsewhere a change applies at once.
+ * draft and the list follows only when it is applied (the rule of every filter sheet,
+ * shared/ui/filterDraft.ts). Elsewhere a change applies at once.
  */
 
-import { useState } from 'react';
+import { useReducer } from 'react';
 
 import type { NoteFilters } from '@/features/notes/types/gardenNotes';
+import { filterDraft, shownFilters } from '@/shared/ui/filterDraft';
 
 /** The filters the list shows, the ones being edited, and the ways to change them. */
 export type NoteFilterState = {
   readonly applied: NoteFilters;
-  /** The sheet's copy while the phone's filter sheet is open. */
+  /** The sheet's draft while the phone's filter sheet is open. */
   readonly staged: NoteFilters | undefined;
-  /** What the filter fields show: the staged copy while there is one. */
+  /** What the filter fields show: the draft while there is one. */
   readonly fields: NoteFilters;
   /** How many filters are set: the place or its kind, and the category. */
   readonly count: number;
@@ -26,29 +28,17 @@ export type NoteFilterState = {
 const emptyFilters: NoteFilters = { kind: '', category: '' };
 
 export function useNoteFilters(): NoteFilterState {
-  const [applied, setApplied] = useState(emptyFilters);
-  const [staged, setStaged] = useState<NoteFilters>();
-
-  function update(change: Partial<NoteFilters>) {
-    if (staged) setStaged({ ...staged, ...change });
-    else setApplied((current) => ({ ...current, ...change }));
-  }
-
-  function applySheet() {
-    if (!staged) return;
-    setApplied(staged);
-    setStaged(undefined);
-  }
-
+  const [state, send] = useReducer(filterDraft<NoteFilters>, { applied: emptyFilters });
+  const { applied } = state;
   return {
     applied,
-    staged,
-    fields: staged ?? applied,
+    staged: state.draft,
+    fields: shownFilters(state),
     count: Number(!!applied.location || !!applied.kind) + Number(!!applied.category),
-    update,
-    openSheet: () => setStaged(applied),
-    clearSheet: () => setStaged(emptyFilters),
-    closeSheet: () => setStaged(undefined),
-    applySheet,
+    update: (change) => send({ type: 'changed', change }),
+    openSheet: () => send({ type: 'started' }),
+    clearSheet: () => send({ type: 'cleared', empty: emptyFilters }),
+    closeSheet: () => send({ type: 'closed' }),
+    applySheet: () => send({ type: 'applied' }),
   };
 }

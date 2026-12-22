@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { GardenAdviceProps } from '@/features/advice/types/gardenAdvice';
+import { gardenAdviceButton, gardenAdvicePanel } from '@/features/advice/utils/adviceViews';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { DateField } from '@/shared/ui/DateField';
@@ -11,10 +12,6 @@ import { dayKey } from '@/shared/units/days';
 import { AdviceTabs } from './AdviceTabs';
 import { BedCropIdeas } from './BedCropIdeas';
 import { UpcomingWork } from './UpcomingWork';
-
-export const gardenAdviceButton = 'garden-advice-button';
-
-export const gardenAdvicePanel = 'garden-advice';
 
 export function GardenAdvice({
   garden,

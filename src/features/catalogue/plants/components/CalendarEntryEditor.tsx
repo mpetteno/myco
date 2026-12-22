@@ -1,10 +1,12 @@
 import { MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import { MonthField } from '@/features/catalogue/components/MonthField';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
-import { MonthField } from '@/features/catalogue/reference/components/MonthField';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { fieldGroup } from '@/shared/ui/classNames';
+import { Button } from '@/shared/ui/Button';
+import { dangerText, fieldGroup } from '@/shared/ui/classNames';
+import { IconButton } from '@/shared/ui/IconButton';
 
 import { CropField } from './CropField';
 import { EditorRowHeader } from './EditorRowHeader';
@@ -13,10 +15,10 @@ type Props = {
   row: EditorRow;
   label: string;
   editor: CropEditorView;
-  edits: CropDraftEdits;
+  actions: CropEditorActions;
 };
 
-export function CalendarEntryEditor({ row, label, editor, edits }: Props) {
+export function CalendarEntryEditor({ row, label, editor, actions }: Props) {
   const { t } = useI18n();
   const { admin, locked, initial } = editor;
   return (
@@ -27,7 +29,7 @@ export function CalendarEntryEditor({ row, label, editor, edits }: Props) {
         initial={initial}
         removable={admin && !row.inherited}
         disabled={locked}
-        onRemove={() => edits.remove(row)}
+        onRemove={() => actions.removeRow(row.key)}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         {referenceSections.plant_calendar_entries.fields
@@ -37,7 +39,7 @@ export function CalendarEntryEditor({ row, label, editor, edits }: Props) {
               key={spec.key}
               spec={spec}
               values={row.values}
-              onChange={(key, value) => edits.valueChanged(row, key, value)}
+              onChange={(key, value) => actions.changeRowValue(row.key, key, value)}
               prefix={row.key}
               editor={editor}
             />
@@ -57,7 +59,7 @@ export function CalendarEntryEditor({ row, label, editor, edits }: Props) {
                 value={window[key]}
                 disabled={!admin || locked}
                 onChange={(e) =>
-                  edits.changeRow(row.key, {
+                  actions.changeRow(row.key, {
                     windows: row.windows.map((item, j) =>
                       j === i ? { ...item, [key]: Number(e.target.value) } : item,
                     ),
@@ -66,27 +68,26 @@ export function CalendarEntryEditor({ row, label, editor, edits }: Props) {
               />
             ))}
             {admin && (
-              <button
-                type="button"
-                className="min-h-12 cursor-pointer px-2 text-sm text-red-700 dark:text-red-400"
+              <IconButton
+                label={t('catalogue.removeWindow')}
                 disabled={locked}
-                aria-label={t('catalogue.removeWindow')}
-                onClick={() => edits.changeRow(row.key, { windows: row.windows.filter((_, j) => j !== i) })}
+                onClick={() => actions.changeRow(row.key, { windows: row.windows.filter((_, j) => j !== i) })}
               >
-                ×
-              </button>
+                <span className={dangerText}>×</span>
+              </IconButton>
             )}
           </div>
         ))}
         {admin && (
-          <button
+          <Button
             type="button"
-            className="min-h-10 cursor-pointer text-sm text-green-800 underline dark:text-green-400"
+            variant="link"
+            className="text-green-800 dark:text-green-400"
             disabled={locked || row.windows.length >= MAX_MONTH_WINDOWS}
-            onClick={() => edits.changeRow(row.key, { windows: [...row.windows, { start_month: 1, end_month: 1 }] })}
+            onClick={() => actions.changeRow(row.key, { windows: [...row.windows, { start_month: 1, end_month: 1 }] })}
           >
             + {t('catalogue.addWindow')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

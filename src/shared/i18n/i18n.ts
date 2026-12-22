@@ -35,6 +35,12 @@ export type Catalogues = Record<string, Messages>;
 
 export type Translator = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
+/** The values a message is worded with; a value may be another message, worded first. */
+export type MessageValues = Readonly<Record<string, string | number | Message>>;
+
+/** What to tell the reader, kept until it is shown: the key of its message and the values that word it. */
+export type Message = { readonly key: TranslationKey; readonly values?: MessageValues };
+
 export const catalogues: Catalogues = {
   en,
   it: {
@@ -66,8 +72,34 @@ export const catalogues: Catalogues = {
 /** The language in use and the function that writes its messages. */
 export type I18n = { locale: string; t: Translator };
 
-/** English whatever the reader's language: the default of validators, and the text an error keeps for the log. */
+/** English whatever the reader's language: the default of code that writes text kept in a record, and the text an error keeps for the log. */
 export const english = createI18n('en').t;
+
+/** A message in the reader's language, the messages it holds worded first. */
+export function messageText(t: Translator, { key, values }: Message): string {
+  if (!values) return t(key);
+  return t(
+    key,
+    Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [name, typeof value === 'object' ? messageText(t, value) : value]),
+    ),
+  );
+}
+
+/** Whether two messages say the same thing: the same key with the same values, nested ones included. */
+export function sameMessage(first: Message | null, second: Message | null): boolean {
+  if (!first || !second) return first === second;
+  const values = Object.entries(first.values ?? {});
+  const others = second.values ?? {};
+  return (
+    first.key === second.key &&
+    values.length === Object.keys(others).length &&
+    values.every(([name, value]) => {
+      const other = others[name];
+      return typeof value === 'object' && typeof other === 'object' ? sameMessage(value, other) : value === other;
+    })
+  );
+}
 
 export function createI18n(requestedLocale: string, messages: Catalogues = catalogues): I18n {
   let locale = 'en';

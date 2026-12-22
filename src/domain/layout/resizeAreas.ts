@@ -8,9 +8,9 @@
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { BedBounds } from './bed';
-import { bedsOverlap } from './bed';
 import { canResizeBed } from './bedResize';
 import type { GardenDimensions } from './garden';
+import { overlaps } from './geometry';
 
 type Area = BedBounds & { readonly id: string };
 
@@ -35,7 +35,7 @@ export function resizeAreas<T extends Area>(
       result.push(next);
       continue;
     }
-    if (!bedsOverlap(next, area)) {
+    if (!overlaps(next, area)) {
       result.push(area);
       continue;
     }
@@ -51,7 +51,7 @@ export function resizeAreas<T extends Area>(
     if (next.yCm + next.lengthCm > source.yCm + source.lengthCm && top >= source.yCm + source.lengthCm)
       top = next.yCm + next.lengthCm;
     const smaller = { ...area, xCm: left, yCm: top, widthCm: right - left, lengthCm: bottom - top };
-    if (!canResizeBed({ ...smaller, name: '' }, bed, []) || bedsOverlap(next, smaller)) return null;
+    if (!canResizeBed({ ...smaller, name: '' }, bed, []) || overlaps(next, smaller)) return null;
     result.push(smaller);
   }
   return result;

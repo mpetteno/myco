@@ -1,57 +1,47 @@
 /* The garden editor's callbacks to its screen, and the model its controller hook hands to the parts it draws. */
 
-import type { Dispatch, SetStateAction } from 'react';
+import type { RefObject } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import type { Composter } from '@/domain/layout/composter';
 import type { CropColorMap } from '@/domain/layout/cropColors';
-import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
-import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { GardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
+import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
+import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
-import type { GardenCanvasState } from '@/features/layout-editor/garden/hooks/useGardenCanvasState';
-import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
-import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
+import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
-import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
+import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
+import type {
+  CorrectionGardenSession,
+  DraftGardenSession,
+  DraftHistoryScope,
+  GardenSession,
+} from '@/features/layout-editor/garden/types/gardenSession';
+import type { GardenViewEvent, GardenViewState } from '@/features/layout-editor/garden/utils/gardenView';
 
 import type { GardenEditorActions } from './gardenEditorActions';
-import type { GardenPanel } from './gardenPanel';
-import type { GardenSession } from './gardenSession';
 
-/** What the editor was opened with. */
+/** What the editor is opened with. */
 export type GardenEditorInput = {
   readonly session: GardenSession;
-  readonly active: boolean;
-  readonly renderHeader: EditorHeaderRenderer;
+  /** Whether the editor is the screen shown; defaults to true. */
+  readonly active?: boolean;
   readonly garden: SavedGarden;
   readonly actions: GardenEditorActions;
 };
 
-/** The draft and garden the advice panel plans from, once the garden is saved. */
-export type AdviceSource = {
-  readonly draftId: string;
-  readonly title: string;
-  readonly version: number;
-  readonly garden: SavedGarden;
-};
-
-/** The selection, panel and bed changes the editor's controls make. */
+/** The editor's actions that change the layout as well as the view, or read it to name the event. */
 export type GardenViewActions = {
-  readonly selectBed: (id: string | null) => void;
-  readonly selectObject: (id: string | null, options: { activate: boolean }) => void;
+  /** Selects a bed or a composter; `activate`, as on the canvas, opens a composter's panel. */
+  readonly select: (id: string | null, options?: { activate: boolean }) => void;
+  readonly editBed: (id: string) => void;
   readonly undo: () => void;
   readonly redo: () => void;
   readonly removeBed: (id: string) => void;
   /** Takes back the removal of the bed, the last change, and selects the bed. */
   readonly restoreBed: (id: string) => void;
-  readonly showBed: (id: string, advice?: { areaId?: string; date: string }) => void;
-  readonly editBed: (id: string) => void;
-  readonly openPanel: (next: GardenPanel) => void;
-  readonly toggleBedResize: () => void;
-  readonly toggleHistory: () => void;
 };
 
 /** What is open and what may be done, worked out from the state on each render. */
@@ -68,12 +58,18 @@ export type GardenEditorFlags = {
 
 /** Everything the garden editor's parts draw from. */
 export type GardenEditorModel = GardenEditorInput & {
+  readonly active: boolean;
+  /** The draft open in the editor, when it is one. */
+  readonly draft: DraftGardenSession | undefined;
+  /** The record corrected in the editor, when it is one. */
+  readonly correction: CorrectionGardenSession | undefined;
   readonly phone: boolean;
   readonly layout: GardenLayout;
   readonly persistence: GardenPersistence;
   readonly cropColors: CropColorMap;
-  readonly view: GardenView;
-  readonly canvas: GardenCanvasState;
+  readonly view: GardenViewState;
+  readonly send: (event: GardenViewEvent) => void;
+  readonly camera: CameraHandle;
   readonly clipboard: BedClipboard;
   readonly areaClipboard: AreaClipboard;
   /** The save of the garden settings panel. */
@@ -83,16 +79,19 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly locked: boolean;
   /** Whether the layout may change now: not locked, leaving, running a workflow or saving settings. */
   readonly canEdit: boolean;
-  readonly adviceSelection: CropIdeasSelection | undefined;
-  readonly setAdviceSelection: Dispatch<SetStateAction<CropIdeasSelection | undefined>>;
-  readonly onBedValidityChange: (valid: boolean) => void;
+  /** The handle the open bed page answers through: whether its plan is unsaved. */
+  readonly bedPage: RefObject<BedPageHandle | null>;
   readonly scopeBed: string | undefined;
+  readonly selectedBed: Bed | undefined;
   readonly shownSelection: Bed | undefined;
   readonly selectedComposter: Composter | undefined;
   readonly editingBed: Bed | undefined;
   readonly bedRecap: Bed | undefined;
   readonly historyScope: DraftHistoryScope;
-  readonly adviceSource: AdviceSource | undefined;
+  /** The garden as last saved, with its place. */
+  readonly savedGarden: () => SavedGarden;
+  /** The advice planning the draft's bed and garden panels show, built once. */
+  readonly advicePlanning: AdviceDraft | undefined;
   readonly flags: GardenEditorFlags;
   readonly onGardenSettings: (() => void) | undefined;
   readonly handlers: GardenViewActions;

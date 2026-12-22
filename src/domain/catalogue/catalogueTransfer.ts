@@ -7,7 +7,7 @@
  */
 
 import { dataError } from '@/shared/errors/dataError';
-import { isoDay } from '@/shared/units/days';
+import { isObject } from '@/shared/types/isObject';
 
 // The format this app and its database write and read.
 const CATALOGUE_FORMAT_VERSION = 3;
@@ -43,25 +43,8 @@ export function parseCatalogueFile(text: string): CatalogueExport {
   } catch {
     data = null;
   }
-  const candidate = data as Partial<CatalogueExport> | null;
-  const tables = candidate?.tables;
-  if (
-    !candidate ||
-    typeof candidate !== 'object' ||
-    candidate.format !== 'myco-catalogue' ||
-    candidate.formatVersion !== CATALOGUE_FORMAT_VERSION ||
-    typeof candidate.exportedAt !== 'string' ||
-    (typeof candidate.schemaVersion !== 'string' && candidate.schemaVersion !== null) ||
-    !tables ||
-    typeof tables !== 'object' ||
-    Array.isArray(tables) ||
-    !Object.values(tables).every(
-      (rows) => Array.isArray(rows) && rows.every((row) => row && typeof row === 'object' && !Array.isArray(row)),
-    )
-  ) {
-    throw dataError('catalogueTransfer.invalidFile');
-  }
-  return candidate as CatalogueExport;
+  if (!isCatalogueExport(data)) throw dataError('catalogueTransfer.invalidFile');
+  return data;
 }
 
 export function summarizeCatalogue(data: CatalogueExport): CatalogueFileSummary {
@@ -77,7 +60,20 @@ export function summarizeCatalogue(data: CatalogueExport): CatalogueFileSummary 
 export const importedRows = (result: CatalogueImportResult): number =>
   Object.values(result.tables).reduce((total, rows) => total + rows, 0);
 
-export function catalogueFileName(exportedAt: string): string {
-  const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? isoDay(new Date());
+export function catalogueFileName(exportedAt: string, today: string): string {
+  const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? today;
   return `myco-catalogue-${date}.json`;
+}
+
+// A file in this app's format: its header, and tables that each hold a list of rows.
+function isCatalogueExport(value: unknown): value is CatalogueExport {
+  return (
+    isObject(value) &&
+    value.format === 'myco-catalogue' &&
+    value.formatVersion === CATALOGUE_FORMAT_VERSION &&
+    typeof value.exportedAt === 'string' &&
+    (typeof value.schemaVersion === 'string' || value.schemaVersion === null) &&
+    isObject(value.tables) &&
+    Object.values(value.tables).every((rows) => Array.isArray(rows) && rows.every((row) => isObject(row)))
+  );
 }

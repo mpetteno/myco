@@ -1,8 +1,8 @@
 /*
  * The stand-in for referenceRepository in the UI tests: the reference rows are the fixture's
- * `references` (or what `referenceLoad` answers), a save is logged in `writes` and kept among
- * those rows, a variety's in the fixture's `catalogue`, and removing a cultivar goes through the
- * catalogue removal stand-in.
+ * `references` (or what `referenceLoad` answers), and a save is logged in `writes` and kept
+ * among those rows, a variety's in the fixture's `catalogue`; `losing('saveCatalogueEntry')`
+ * loses the answer of the next one.
  */
 
 import type { Catalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
@@ -12,9 +12,8 @@ import type * as Real from '@/features/catalogue/reference/api/referenceReposito
 import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
-import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
+import { answer, catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
 
 const noReferences = {
   plant_guidance: [],
@@ -35,15 +34,20 @@ export const loadReferenceData: typeof Real.loadReferenceData = async () => {
   return clone(data.references ?? noReferences);
 };
 
-export const saveReference: typeof Real.saveReference = async (table, details, current) => {
-  await catalogueWrite({ table, details, current }, wordedBy(catalogueTexts));
-  const saved = { ...details, ...savedRevision(current, 'new-reference') };
-  if (table === 'plant_cultivars') return keepCultivar({ ...current, ...saved });
-  const stored = fixture().references as Record<string, { id: string }[]> | undefined;
+export const saveReference: typeof Real.saveReference = async (table, details, current, created) => {
+  const mapError = wordedBy(catalogueTexts);
+  await catalogueWrite({ table, details, current, created }, mapError);
+  const stored = fixture().references as Record<string, { id: string; version: number }[]> | undefined;
   const rows = stored?.[table];
+  // A new row an earlier press wrote is written over, as the database takes it (createdBefore).
+  const base = current ?? rows?.find((row) => row.id === created);
+  const saved = { ...details, ...savedRevision(base, created ?? 'new-reference') };
+  const row = table === 'plant_cultivars' ? keepCultivar({ ...current, ...saved }) : saved;
   // What the next read answers: the saved row in place of the one it replaces.
-  if (stored && rows) stored[table] = [...rows.filter((row) => row.id !== saved.id), saved];
-  return saved;
+  if (table !== 'plant_cultivars' && stored && rows)
+    stored[table] = [...rows.filter((item) => item.id !== saved.id), saved];
+  answer('saveCatalogueEntry', mapError);
+  return row;
 };
 
 // A variety is read with the plant catalogue: what the next read answers is the saved one there,
@@ -71,6 +75,4 @@ function keepCultivar(row: ReferenceRow): ReferenceRow {
   return row;
 }
 
-export const removeCultivar: typeof Real.removeCultivar = (current) => removeCatalogueEntry('cultivar', current);
-
-standsInFor<typeof Real>({ loadReferenceData, saveReference, removeCultivar });
+standsInFor<typeof Real>({ loadReferenceData, saveReference });

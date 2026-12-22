@@ -11,7 +11,6 @@ import type { RefObject } from 'react';
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { LifecycleStatistics, PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -34,6 +33,7 @@ import type {
 import type { WorkspaceModel, WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
 import type { FullSelection, NotesLocation } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
+import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 
 /** What shows, with the two facts around it that every screen reads. */
@@ -119,7 +119,7 @@ export type PhoneRecapScreen = {
   readonly data: {
     readonly place: PhonePlace;
     readonly status: PhoneStatus;
-    readonly work: Pick<PhoneWork, 'entries' | 'seedbedEvents' | 'externalNoteRevision'>;
+    readonly work: Pick<PhoneWork, 'entries' | 'seedbedEvents'>;
     readonly statistics: PlantStatisticsData;
   };
   readonly commands: PhoneActions;
@@ -150,8 +150,6 @@ export type FullCalendarData = {
   /** The name of the workspace's garden, under the title while nothing of another garden is selected. */
   readonly gardenName: string;
   readonly backLabel: string;
-  /** Counts the changes made to the work from the calendar, so it reads the work again. */
-  readonly revision: number;
   /** The day it opens on: the day Actual state shows. */
   readonly initialDay: string;
   /** The activity selected in it. */
@@ -229,9 +227,8 @@ export type PageData = {
   readonly correction: GardenCorrection | undefined;
   /** Where the notes are open, while they are. */
   readonly notes: NotesLocation | undefined;
-  readonly targets: readonly NoteTarget[];
-  /** The places of the notes cannot be listed: the garden as recorded is not known. */
-  readonly locationsUnavailable: boolean;
+  /** The garden the notes are kept in, and the places a note can be about. */
+  readonly notesGarden: NotesGarden;
   /** The phone recap was shown once: it stays mounted from then on. */
   readonly phoneVisited: boolean;
   readonly fullOpen: boolean;
@@ -246,12 +243,9 @@ export type PageCommands = {
   /** Keeps the correction's changes. */
   readonly stay: () => void;
   readonly closeNotes: () => void;
-  readonly noteChanged: () => void;
   readonly chooseGardens: () => void;
   /** Opens the full calendar from a menu of the garden, after the workspace's own steps. */
   readonly openCalendar: () => void;
-  /** Reads again what the places of the notes are listed from. */
-  readonly retryLocations: () => void;
 };
 
 /** The workspace page: what it draws itself, around its screens. */

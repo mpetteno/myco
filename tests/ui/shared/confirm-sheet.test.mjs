@@ -8,13 +8,13 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const external = { external: ['react', 'react-dom', 'react/jsx-runtime'] };
 
 // The dialog is loaded by the test that needs it: this file was written before it.
-const confirmSheet = async () =>
-  (await loadModule('src/shared/ui/ConfirmSheet.tsx', 'ConfirmSheet', external)).ConfirmSheet;
+const confirmSheet = () => loadModule('tests/ui/shared/confirm-sheet-modules.ts', 'confirm-sheet', external);
 
 const dialog = () => document.querySelector('dialog[open]');
 
@@ -30,7 +30,8 @@ const escape = () => act(async () => dialog().dispatchEvent(new window.Event('ca
 
 // Asks to delete a garden. The test answers the action by hand, through `resolve` and `reject`.
 async function ask(props = {}) {
-  const ConfirmSheet = await confirmSheet();
+  const modules = await confirmSheet();
+  const render = renderInWorkspace(modules);
   const seen = { confirms: 0, cancels: 0 };
   const question = {
     title: 'Delete “Garden”?',
@@ -46,7 +47,7 @@ async function ask(props = {}) {
     },
     ...props,
   };
-  await render(h(ConfirmSheet, question, h('p', null, 'Deletes this garden and all its beds.')));
+  await render(h(modules.ConfirmSheet, question, h('p', null, 'Deletes this garden and all its beds.')));
   return seen;
 }
 

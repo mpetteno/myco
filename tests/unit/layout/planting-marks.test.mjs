@@ -33,13 +33,25 @@ function recorder() {
   return { calls, context };
 }
 
+// Each crop's colour is named after it.
+const cropColor = (crop) => `colour of ${crop.id}`;
+
 function draw(props) {
   const { calls, context } = recorder();
-  drawPlantingMarks(context, { dark: false, pixelsPerCm, ...props });
+  drawPlantingMarks(context, { dark: false, pixelsPerCm, cropColor, ...props });
   return calls;
 }
 
-const point = (positionId, values = {}) => ({ xCm: 10, yCm: 10, areaIndex: 0, rowIndex: 0, positionId, ...values });
+const point = (positionId, values = {}) => ({
+  xCm: 10,
+  yCm: 10,
+  areaId: 'area-a',
+  rowIndex: 0,
+  positionId,
+  crop: { id: 'leek' },
+  ...values,
+});
+
 const arcs = (calls, radius) => calls.filter(([name, , , r]) => name === 'arc' && r === radius);
 
 test('each plant is drawn as one circle', () => {
@@ -48,23 +60,19 @@ test('each plant is drawn as one circle', () => {
 });
 
 test('the plants of one crop are filled together, one fill per crop', () => {
-  const points = [
-    point('a', { colorKey: 'leek' }),
-    point('b', { colorKey: 'leek' }),
-    point('c', { colorKey: 'kale-3' }),
-  ];
+  const points = [point('a'), point('b'), point('c', { crop: { id: 'kale' } })];
   const fills = draw({ points }).filter(([name]) => name === 'fill');
   assert.equal(fills.length, 2);
 });
 
 test('the chosen positions of the chosen area get a halo, and no other plant does', () => {
-  const points = [point('a'), point('b'), point('a', { areaIndex: 1 })];
-  const calls = draw({ points, selection: { areaIndex: 0, positions: new Set(['a']) } });
+  const points = [point('a'), point('b'), point('a', { areaId: 'area-b' })];
+  const calls = draw({ points, selection: { areaId: 'area-a', positions: new Set(['a']) } });
   assert.equal(arcs(calls, 7 / pixelsPerCm).length, 1);
 });
 
 test('with no chosen positions nothing is stroked', () => {
-  const calls = draw({ points: [point('a')], selection: { areaIndex: 0, positions: new Set() } });
+  const calls = draw({ points: [point('a')], selection: { areaId: 'area-a', positions: new Set() } });
   assert.equal(calls.filter(([name]) => name === 'stroke').length, 0);
 });
 
@@ -75,4 +83,26 @@ test('with rows shown, each row of an area gets one dashed line from its first p
     ['lineTo', 40, 10],
     ['lineTo', 10, 50],
   ]);
+});
+
+test('a plant and its row take the colour cropColor gives their crop, and the chosen area is named by its id', () => {
+  const leek = { id: 'leek' },
+    kale = { id: 'kale' };
+  const cropColor = (crop) => (crop.id === 'leek' ? '#00aa00' : '#aa00aa');
+  const points = [
+    point('a', { areaId: 'area-a', crop: leek }),
+    point('b', { areaId: 'area-a', crop: kale, xCm: 40, rowIndex: 1 }),
+    point('a', { areaId: 'area-b', crop: leek, xCm: 70 }),
+  ];
+  const calls = draw({
+    points,
+    cropColor,
+    showRows: true,
+    selection: { areaId: 'area-a', positions: new Set(['a']) },
+  });
+  const colours = (name) =>
+    calls.filter(([call, property]) => call === 'set' && property === name).map(([, , value]) => value);
+  assert.deepEqual(colours('fillStyle').sort(), ['#00aa00', '#aa00aa']);
+  assert.deepEqual(colours('strokeStyle').slice(0, 3), ['#00aa00', '#aa00aa', '#00aa00']);
+  assert.equal(arcs(calls, 7 / pixelsPerCm).length, 1);
 });

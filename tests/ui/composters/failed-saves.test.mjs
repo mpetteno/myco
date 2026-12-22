@@ -91,3 +91,72 @@ test('a fill level whose answer was lost shows as saved once its form is opened 
   assert.equal(f().fillReadings.length, 1);
   assert.doesNotMatch(alerts(), /changed|Reload/);
 });
+
+// The levels the fill history lists, newest first.
+const levels = () => visible('aside li:has(> time) span').map((item) => item.textContent);
+
+const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
+
+test('a retried fill level answered after the store read the readings again shows once', async () => {
+  await openBin();
+  await change(document.getElementById('composter-fill-level'), '60');
+  f().losing('saveFillReading');
+  await click('Save fill level');
+  let release;
+  f().fillSave = () => new Promise((resolve) => (release = resolve));
+  await click('Save fill level');
+  // The connection comes back while the retry is on its way: the store reads the readings again.
+  await focusWindow();
+  await act(async () => release());
+  assert.equal(f().fillReadings.length, 1);
+  assert.deepEqual(levels(), ['60%']);
+});
+
+// Three readings, two to a page.
+const readings = [1, 2, 3].map((order) => ({
+  id: `reading-${order}`,
+  gardenId: garden.id,
+  binId: bin.id,
+  percent: order * 20,
+  recordedAt: `2026-03-0${order}T08:00:00.000Z`,
+  order,
+}));
+
+test('Load older readings adds the readings before the oldest one shown', async () => {
+  await open({
+    historyEvents: [record('current', day(), { ...garden, composters: [bin] })],
+    fillReadings: structuredClone(readings),
+    fillPageSize: 2,
+  });
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  assert.deepEqual(levels(), ['60%', '40%']);
+  await click('Load older readings');
+  assert.deepEqual(levels(), ['60%', '40%', '20%']);
+  assert.equal(button('Load older readings'), undefined);
+});
+
+test('a refresh after a conflict reads the latest readings again and drops the older ones shown', async () => {
+  await open({
+    historyEvents: [record('current', day(), { ...garden, composters: [bin] })],
+    fillReadings: structuredClone(readings),
+    fillPageSize: 2,
+  });
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await click('Load older readings');
+  // Someone else records a level meanwhile.
+  f().fillReadings.unshift({
+    ...readings[0],
+    id: 'theirs',
+    percent: 100,
+    recordedAt: `${day()}T07:00:00.000Z`,
+    order: 4,
+  });
+  await change(document.getElementById('composter-fill-level'), '0');
+  await click('Save fill level');
+  assert.match(alerts(), /Someone changed this/);
+  const reads = f().fillReads;
+  await click('Refresh calendar');
+  assert.equal(f().fillReads, reads + 1, 'one page read');
+  assert.deepEqual(levels(), ['100%', '60%']);
+  assert.doesNotMatch(alerts(), /changed/);
+});

@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import type { Bed, BedBounds, LayoutFootprint } from '@/domain/layout/bed';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import type { Message } from '@/shared/i18n/i18n';
 
 /** Where the beds are drawn: the space they sit in, the scale, the theme and the view's turn. */
 export type BedScene = {
@@ -36,9 +37,13 @@ export type BedEdits = {
   readonly editableBedId?: string;
   readonly resizeEnabled?: boolean;
   readonly canResize?: (bed: Bed) => boolean;
-  /** The beds as they would be after a resize, or null when it is refused. */
-  readonly resizePreview?: (bed: Bed) => Bed[] | null;
-  readonly onResizeBlocked?: (message: string | null) => void;
+  /**
+   * The beds with the change the parent hears of applied, when it works them out (an area pushes
+   * its neighbours). The drawing draws them only while one of its handles is held; without them
+   * the resized bed alone changes.
+   */
+  readonly resized?: readonly Bed[] | null;
+  readonly onResizeBlocked?: (message: Message | null) => void;
 };
 
 /** What a moved or resized bed keeps clear of: moves default to the drawn beds, resizes to the move obstacles. */
@@ -63,4 +68,19 @@ export type BedAids = {
 export type BedRoom = {
   readonly garden: GardenDimensions;
   readonly beds: readonly LayoutFootprint[];
+};
+
+/** How one bed is drawn: the scale, the theme and whether it is the chosen one. */
+export type BedLook = { readonly pixelsPerCm: number; readonly dark: boolean; readonly selected: boolean };
+
+/** What the person may do with one bed: nothing but look, and whether a double click still opens it. */
+export type BedAccess = { readonly readOnly?: boolean; readonly allowReadOnlyOpen?: boolean };
+
+/** What one bed reports: choosing it, opening it, and a move as it runs and once it ends. */
+export type BedShapeHandlers = {
+  readonly onSelect: (activate: boolean) => void;
+  readonly onOpen?: () => void;
+  readonly onMove: (bedId: string, position: BedPosition) => void;
+  readonly onMovingChange: (moving: boolean) => void;
+  readonly onMovePreview: (bed: Bed) => void;
 };

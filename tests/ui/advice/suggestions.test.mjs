@@ -6,6 +6,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
+import { queries } from '../../support/ui/dom.mjs';
 import {
   canvasProps,
   act,
@@ -48,7 +49,6 @@ function suggestionOptions() {
   return {
     location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
     catalogue: {
-      isAdmin: false,
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
       plants: [crop('type-a', 'Type A'), crop('type-b', 'Type B')],
       rules: [],
@@ -58,7 +58,6 @@ function suggestionOptions() {
       plant_depths: [],
       rotation_rules: [],
       mulch_categories: [],
-      isAdmin: false,
       calendar_profiles: [{ id: 'profile', name: 'Regional', code: 'regional', version: 1 }],
       calendar_coverage: [{ id: 'coverage', country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
       plant_calendar_entries: ['type-a', 'type-b'].map((id) => ({
@@ -276,6 +275,52 @@ test('green-manure suggestions require an explicit density before autosave', asy
   assert.equal(saved.density, 10);
   assert.deepEqual(saved.mulch, original.mulch);
   assert.equal(saved.id, original.id);
+});
+
+test("the bed editor's suggestion failures are said as alerts", async () => {
+  await openBed(
+    { ...bed, areaPlan: areaPlan(rows()) },
+    {
+      ...suggestionOptions(),
+      referenceLoad: async () => {
+        throw Error('Reference offline');
+      },
+      suggestionHistoryLoad: async () => {
+        throw Error('History offline');
+      },
+    },
+  );
+  await click('Suggestions');
+  const alerts = [...suggestionsPanel().querySelectorAll('[role="alert"]')].map((item) => item.textContent).join(' | ');
+  assert.match(alerts, /Reference guidance could not be loaded/);
+  assert.match(alerts, /Rotation advice is unavailable/);
+});
+
+test('the bed editor says each failure of its suggestions in an alert of its own', async () => {
+  await openBed(
+    { ...bed, areaPlan: areaPlan(rows()) },
+    {
+      ...suggestionOptions(),
+      referenceLoad: async () => {
+        throw Error('Reference offline');
+      },
+      suggestionHistoryLoad: async () => {
+        throw Error('History offline');
+      },
+    },
+  );
+  await click('Suggestions');
+  const alerts = [...suggestionsPanel().querySelectorAll('[role="alert"]')].map((item) => item.textContent);
+  assert.ok(alerts.includes('Reference guidance could not be loaded. Editing is still available.'), alerts.join(' | '));
+  assert.ok(alerts.includes('History could not be loaded. Rotation advice is unavailable.'), alerts.join(' | '));
+});
+
+test('a bed whose plant catalogue cannot load says so once, not again among its suggestions', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { ...suggestionOptions(), catalogueLoadError: true });
+  await click('Suggestions');
+  const alerts = [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent).filter(Boolean);
+  assert.equal(alerts.length, 1, alerts.join(' | '));
+  assert.match(alerts[0], /Could not connect/);
 });
 
 test('suggestion failures retry independently without blocking editing or claiming safe rotation', async () => {
@@ -530,4 +575,27 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   assert.doesNotMatch(card().textContent, /Automatic rotation caution/);
   assert.deepEqual(globalThis.__fixture.historyEvents, historical);
   assert.equal(globalThis.__fixture.saves.length, 0);
+});
+
+test('the bed Suggestions show the region note by the date and a mixed area’s pattern note with the advice', async () => {
+  const area = patternArea('alternating', { lengthCm: 100 });
+  area.pattern.entries[1].plantSpacingCm = 0;
+  await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...suggestionOptions(), location: undefined });
+  await click('Suggestions');
+  assert.match(suggestionsPanel().textContent, /Set the garden region in Garden settings/);
+  assert.match(suggestionsPanel().textContent, /Complete the pattern settings before applying a replacement/);
+});
+
+test('the bed Suggestions offer no crop to use while the catalogue is read again', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
+  await click('Suggestions');
+  const disabled = () => [...suggestionsPanel().querySelectorAll('article button')].map((item) => item.disabled);
+  assert.ok(disabled().length);
+  assert.ok(disabled().every((item) => !item));
+  let release;
+  globalThis.__fixture.catalogueLoadWait = () => new Promise((resolve) => (release = resolve));
+  await act(async () => void queries().invalidateQueries({ queryKey: ['catalogue'] }));
+  assert.ok(disabled().every(Boolean), 'nothing is applied while the catalogue is read again');
+  await act(async () => release());
+  assert.ok(disabled().every((item) => !item));
 });

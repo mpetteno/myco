@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  cameraMoves,
   canvasProps,
   GardenPage,
   WorkspaceNavigation,
@@ -280,6 +281,23 @@ test('garden and bed actions stay separate and Help and Account live in the app 
   assert.match(document.querySelector('[role="status"]').textContent, /Added/);
 });
 
+test('a paste with no free space left adds no bed and says so', async () => {
+  await openBed();
+  await click('Back to garden');
+  await click('More bed actions');
+  await click('Copy bed');
+  const full = () => document.body.textContent.includes('No free space fits this copy.');
+  for (let pastes = 0; pastes < 30 && !full(); pastes += 1) {
+    await deselectBed();
+    await click('Paste bed');
+  }
+  assert.ok(full(), 'the message shows once no copy fits');
+  const beds = canvasProps('garden').beds.length;
+  await deselectBed();
+  await click('Paste bed');
+  assert.equal(canvasProps('garden').beds.length, beds);
+});
+
 test('global Account checks protect an invalid bed draft and wait for the garden save queue', async () => {
   await openBed();
   await act(async () => root.unmount());
@@ -318,7 +336,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await click('Edit bed');
   await click('Add area');
   await type('planting-plant-spacing', '');
-  assert.match(await globalThis.__signOutCheck(), /Complete or discard/);
+  assert.equal((await globalThis.__signOutCheck())?.messageKey, 'editor.finishAreaSignout');
   await type('planting-plant-spacing', '30');
   await click('Back to garden');
   let finish;
@@ -343,11 +361,10 @@ test('garden navigation controls focus the selection without writes and switch P
   await click('Back to garden');
   const writes = globalThis.__fixture.saves.length;
   await click('Focus bed');
-  assert.deepEqual(canvasProps('garden').camera.command, { action: 'focus', targetId: bed.id, revision: 1 });
   await click('Zoom in');
-  assert.equal(canvasProps('garden').camera.command.action, 'zoom-in');
   await click('Zoom out');
-  assert.equal(canvasProps('garden').camera.command.action, 'zoom-out');
+  const moved = [{ action: 'focus', targetId: bed.id }, { action: 'zoom-in' }, { action: 'zoom-out' }];
+  assert.deepEqual(cameraMoves('garden'), moved);
   await click('Resize bed');
   assert.equal(canvasProps('garden').mode.resizing, true);
   await click('Pan view');
@@ -359,7 +376,7 @@ test('garden navigation controls focus the selection without writes and switch P
   await deselectBed();
   assert.equal(button('Focus bed').disabled, true);
   await click('Fit garden');
-  assert.equal(canvasProps('garden').camera.command.action, 'fit');
+  assert.deepEqual(cameraMoves('garden'), [...moved, { action: 'fit' }], 'Pan and Resize move no camera');
   assert.equal(globalThis.__fixture.saves.length, writes);
 });
 

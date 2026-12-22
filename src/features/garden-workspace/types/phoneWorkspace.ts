@@ -34,8 +34,8 @@ export type PhonePlace = {
   /** The date of the recorded state shown, when there is one. */
   readonly recordedDate?: string;
   readonly settings: GardenSettingsOptions;
-  readonly targets: readonly NoteTarget[];
-  readonly locationsUnavailable: boolean;
+  /** The garden the notes are kept in, and the places a note can be about. */
+  readonly notes: NotesGarden;
 };
 
 /** Where the phone's reads and saves stand. */
@@ -54,8 +54,6 @@ export type PhoneWork = {
   readonly entries: readonly WorkEntry[];
   readonly seedbedEvents?: readonly SeedbedEvent[];
   readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
-  /** Grows when a note changes elsewhere, so open note lists read again. */
-  readonly externalNoteRevision: number;
   readonly loadActivity: (entry: WorkEntry) => Promise<GardenInspection>;
 };
 

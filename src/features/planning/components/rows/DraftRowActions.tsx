@@ -1,12 +1,13 @@
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
 /** Schedule, done and remove for one draft activity, with what a green manure cut is still waiting for. */
 export function DraftRowActions({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
-  const { needsDraftSave, relatedById, changeRow, stageRemoval, schedule, recordRow } = usePlanner();
+  const { needsDraftSave, relatedById } = usePlannerView();
+  const { changeRow, stageRemoval, schedule, recordRow } = usePlannerActions();
   const cut = row.greenManureCut;
   const waitingForSowing = cut && relatedById.get(cut.sowingId ?? '')?.status !== 'completed';
   return (

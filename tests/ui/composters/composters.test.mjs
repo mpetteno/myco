@@ -16,9 +16,13 @@ import {
   f,
   field,
   garden,
+  GardensWorkspace,
+  h,
+  I18nProvider,
   inspectAction,
   open,
   record,
+  root,
   submit,
   switchPage,
   visible,
@@ -462,4 +466,33 @@ test('a composter with no reading yet offers an empty choice, and its first read
   assert.equal(f().fillWrites[0].percent, 0);
   await change(document.getElementById('composter-fill-level'), '0');
   assert.equal(button('Save fill level').disabled, true, 'the level saved is the one shown');
+});
+
+test("a language switch does not read a composter's fill readings again", async () => {
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await switchPage('inspect');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const reads = f().fillReads;
+  assert.ok(reads > 0, 'the readings were read once');
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  assert.equal(f().fillReads, reads);
+});
+
+test("a composter's fill readings behind the catalogue are not read on a focus", async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date() });
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await switchPage('inspect');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const reads = f().fillReads;
+  await click('App menu');
+  await act(async () =>
+    [...document.querySelectorAll('dialog[open] button')]
+      .find((item) => item.textContent.trim() === 'Catalogue')
+      .click(),
+  );
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  assert.equal(f().fillReads, reads);
 });

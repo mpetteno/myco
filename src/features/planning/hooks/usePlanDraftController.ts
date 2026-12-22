@@ -1,66 +1,49 @@
 /*
  * Puts the hooks of a plan draft together: its state, what is derived from it, and the
- * actions on it. The planner value the cards read (plannerContext.ts) and the screen of
- * ReviewSchedule.tsx are both taken from the result. The plan cannot be left with
- * unsaved changes without the leave prompt.
+ * actions on it. The planner value the cards read (plannerContext.ts) and the parts of
+ * ReviewSchedule.tsx's screen (types/planScreen.ts) are both taken from the result. The plan
+ * cannot be left with unsaved changes without the leave prompt.
  */
 
-import type { RefObject } from 'react';
-
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
-import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import type { Plan, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import type { PlanDraftScreen } from '@/features/planning/types/planScreen';
+import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
+import { errorText } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
-import type { Planner } from './plannerContext';
+import type { Planner, PlannerActions } from './plannerContext';
 import { useCalendarRows } from './useCalendarRows';
 import { useDraftRefresh } from './useDraftRefresh';
 import { useDraftSave } from './useDraftSave';
-import type { DraftSave } from './useDraftSave';
+import { usePlanCards } from './usePlanCards';
+import { usePlanModel } from './usePlanModel';
 import { usePlannerFocus } from './usePlannerFocus';
-import { usePlanRows } from './usePlanRows';
-import { usePlanCards, usePlanProgress, usePlanStatus } from './usePlanState';
-import { usePlanRowsView, usePlanTransplantView } from './usePlanView';
+import { usePlanRunner } from './usePlanRunner';
+import { usePlanView } from './usePlanView';
 import { useRecording } from './useRecording';
-import type { ActivityRecording } from './useRecording';
 import { useRowEdits } from './useRowEdits';
-import type { RowEdits } from './useRowEdits';
 import { useScheduledEdits } from './useScheduledEdits';
 import { useScheduling } from './useScheduling';
 import { useScopeEdits } from './useScopeEdits';
-import type { ScopeEdits } from './useScopeEdits';
 import { useUnplan } from './useUnplan';
 
-/** What the screen of a plan draft shows and does. The planner part is what its cards read. */
-export type PlanDraftScreen = Plan &
-  Planner &
-  RowEdits &
-  ScopeEdits &
-  DraftSave &
-  ActivityRecording & {
-    planner: Planner;
-    showHeading: boolean;
-    refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
-    /** The rows differ from the saved ones. */
-    edited: boolean;
-    unsavedCalendarEdit: boolean;
-    form: RefObject<HTMLFormElement | null>;
-  };
-
 /** The plan of a draft whose review has loaded. */
-export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScreen {
+export function usePlanDraftController({ draft, opened, today }: ReviewScheduleProps): PlanDraftScreen {
   const { t } = useI18n();
-  const { activityFocus: initialFocus, showHeading = true, onClose, ...opened } = props;
-  const given = { ...opened, userId: useSignedInUser().id };
-  const rows = usePlanRows({ ...given, initialFocus });
-  const status = usePlanStatus();
-  const progress = usePlanProgress();
-  const cards = usePlanCards({ ...given, initialRows: rows.initialRows, initialFocus });
-  const state = { ...given, onClose, initialFocus, ...rows, ...status, ...progress, ...cards };
-  const rowsView = usePlanRowsView(state);
-  const viewed = { ...state, ...rowsView, ...usePlanTransplantView({ ...state, ...rowsView }) };
+  // The draft's source is the one the review and rows were read for (`opened`), which a reload moves on.
+  const { seedbedEvents, recordDialog, showHeading = true } = draft;
+  const { activityFocus: initialFocus, ...openedFor } = draft.openedFor;
+  const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
+  const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
+  const given = { seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
+  const runner = usePlanRunner();
+  const model = usePlanModel({ ...given, initialFocus, request: runner.request });
+  const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
+  const state = { ...given, onClose, initialFocus, ...model, ...runner, ...cards };
+  const viewed = { ...state, ...usePlanView(state) };
   const plan: Plan = { ...viewed, ...usePlannerFocus(viewed) };
 
   const rowEdits = useRowEdits(plan);
@@ -84,25 +67,78 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
   const edited = rowsEdited(plan.editableRows, plan.initialRows) || plan.removedLocalBatches.size > 0;
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
-  const saveUnavailable = saveBlocker && t(saveBlocker);
-  const form = useFormLeave({
-    dirty: edited || plan.needsDraftSave || plan.pending || unsavedCalendarEdit,
-    pending: plan.pending,
-    submit: () => draftSave.savePlan(),
-    discard: onClose,
-    saveUnavailable,
-    help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
-  });
-
+  const error = plan.failure ? errorText(plan.failure, t) : '';
+  const { garden, recording } = plan;
+  const { base } = plan.review;
   return {
-    ...screen,
-    ...records,
-    planner,
+    planner: { view: planner, actions: plannerActions(planner) },
     showHeading,
-    refreshSavedPlan: refresh.refreshSavedPlan,
-    edited,
-    unsavedCalendarEdit,
-    form,
+    status: {
+      ...plan,
+      ...rowEdits,
+      ...records,
+      savePlan: draftSave.savePlan,
+      refreshSavedPlan: refresh.refreshSavedPlan,
+      error,
+      reload: plan.failure?.messageKey === 'timeline.planRowsChanged' ? () => opened.reload(plan.source) : undefined,
+      activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
+    },
+    list: { ...plan, documents: { garden, base } },
+    actions: { ...screen, edited, unsavedCalendarEdit },
+    calendar: {
+      today,
+      entries: plan.calendar.map(({ item, suggestedDay }) =>
+        planCalendarEntry(item, { garden, base, t }, suggestedDay),
+      ),
+      open: (id) => screen.revealActivity(id),
+    },
+    seedbed: { garden, disabled: plan.disabled, save: draftSave.savePlan },
+    listError: error && !plan.hasRemovals && !plan.refreshContext ? error : '',
+    record: recording && {
+      garden,
+      task: recording.task,
+      date: today,
+      onClose: () => plan.edit({ type: 'recordingClosed' }),
+      onSubmit: records.completeActivity,
+    },
+    leave: {
+      // A read after a change, such as the review after Record done, leaves nothing to save; with
+      // other changes the prompt still waits for it, as no save can start before it ends.
+      dirty: edited || plan.needsDraftSave || (plan.pending && !plan.reading) || unsavedCalendarEdit,
+      pending: plan.pending,
+      submit: () => draftSave.savePlan(),
+      discard: onClose,
+      saveUnavailable: saveBlocker && t(saveBlocker),
+      help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
+    },
+  };
+}
+
+// What the cards do, apart from what they show.
+function plannerActions(planner: Planner): PlannerActions {
+  return {
+    showSowing: planner.showSowing,
+    showTransplantDay: planner.showTransplantDay,
+    changeScheduledBatch: planner.changeScheduledBatch,
+    clearScheduledEdit: planner.clearScheduledEdit,
+    fail: planner.fail,
+    changeRow: planner.changeRow,
+    addRow: planner.addRow,
+    clearTransplantDay: planner.clearTransplantDay,
+    changeScope: planner.changeScope,
+    chooseEstablishment: planner.chooseEstablishment,
+    chooseManualTransplant: planner.chooseManualTransplant,
+    stageRemoval: planner.stageRemoval,
+    planCutAgain: planner.planCutAgain,
+    revealActivity: planner.revealActivity,
+    showNewSowing: planner.showNewSowing,
+    linkSowing: planner.linkSowing,
+    schedule: planner.schedule,
+    recordRow: planner.recordRow,
+    recordScheduled: planner.recordScheduled,
+    unplan: planner.unplan,
+    beginScheduledEdit: planner.beginScheduledEdit,
+    saveScheduledEdit: planner.saveScheduledEdit,
   };
 }
 

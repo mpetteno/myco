@@ -15,7 +15,6 @@ const MAX_ORIGINAL_BYTES = 50 * 1024 * 1024;
 export function PhotoField({
   path,
   value,
-  download,
   onChange,
   onBlocked,
   disabled,
@@ -24,7 +23,6 @@ export function PhotoField({
 }: {
   path?: string | null;
   value?: File | null;
-  download: (path: string) => Promise<Blob>;
   onChange: (value: File | null) => void;
   onBlocked: (blocked: boolean) => void;
   disabled?: boolean;
@@ -54,7 +52,7 @@ export function PhotoField({
     if (next) selectPhoto(next);
   }
 
-  if (readOnly) return savedPath ? <PhotoPreview path={savedPath} download={download} /> : null;
+  if (readOnly) return savedPath ? <PhotoPreview path={savedPath} /> : null;
   return (
     <fieldset className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
       <legend className="px-1 text-sm font-medium">{t('notes.image')}</legend>
@@ -96,7 +94,7 @@ export function PhotoField({
         />
       ) : (
         <>
-          <PhotoPreview path={savedPath} file={file} download={download} />
+          <PhotoPreview path={savedPath} file={file} />
           {invalid ? (
             <StatusText alert id={help}>
               {t('notes.imageHelp')}

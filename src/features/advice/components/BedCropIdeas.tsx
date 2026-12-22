@@ -29,6 +29,7 @@ export function BedCropIdeas({
   const { t } = useI18n();
   const display = useCatalogueText();
   const [areaId, setAreaId] = useState(areaChoice ?? '');
+  // Kept by hand: the crop ideas are worked out again for each new plan, and the compiler would make one with the area choice's labels, so a new language would work them out again.
   const plan = useMemo(() => areaPlanFromBed(bed), [bed]);
   const area = plan.areas.find((area) => area.id === areaId);
   return (

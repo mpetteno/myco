@@ -7,7 +7,6 @@
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
@@ -17,30 +16,32 @@ import {
   reviewDraftActivities,
 } from '@/features/records/api/activityRepository';
 import { dataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { CalendarRows } from './useCalendarRows';
 
 export type ActivityRecording = {
   /**
-   * Asks the review again after an activity was recorded, and matches its proposals with those of
-   * `previous`, the context the recording left (the current one when none is given). A failure asks
-   * for a refresh by hand.
+   * Asks the review again after an activity was recorded, as a read, and matches its proposals with
+   * those of `previous`, the context the recording left (the current one when none is given). A
+   * failure asks for a refresh by hand.
    */
   refreshAfterRecording: (previous?: ReviewContext) => Promise<void>;
-  /** Records the activity of the record dialog. A failure is thrown for the dialog to show. */
+  /**
+   * Records the activity of the record dialog, then reads the review again. A failure of the record
+   * is thrown for the dialog to show.
+   */
   completeActivity: (details: GardenEventDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
 };
 
 /** Records activities as done, and follows the review. */
 export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecording {
-  // The React Compiler cannot compile this: a `try` without `catch`.
-  'use no memo';
-  const { t } = useI18n();
-  const { source, review, context, garden, activityFocus, isSaving, setSaving, setPending, setError } = plan;
-  const { setContext, setRows, setInitialRows, setReviewRefreshNeeded, newRow, missingPositionRows } = plan;
+  const { source, review, context, garden, edit, newRow, missingPositionRows } = plan;
 
-  async function refreshAfterRecording(previous: ReviewContext = context) {
+  function refreshAfterRecording(previous: ReviewContext = context) {
+    return plan.read(() => readReview(previous));
+  }
+
+  async function readReview(previous: ReviewContext) {
     try {
       const nextReview = await reviewDraftActivities(source);
       const next = { ...previous, review: nextReview, proposals: activitySuggestions(garden, nextReview) };
@@ -54,46 +55,27 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
           return sameScope.length === 1 ? [[key, sameScope[0]] as const] : [];
         }),
       );
-      const reviewedRows = (current: readonly PlannerRow[]) =>
-        current.flatMap((row) => {
-          if (!row.suggestion) return [row];
-          const suggestion = reviewedProposals.get(activityKey(row.suggestion));
-          if (!suggestion) return [];
-          return row.sowingBatchId
-            ? [{ ...row, suggestion }]
-            : [{ ...row, suggestion, seedbedPlan: suggestion.seedbedPlan }];
-        });
       const matched = new Set(reviewedProposals.values());
       const added = next.proposals
         .filter((proposal) => !matched.has(proposal))
         .map((proposal) => newRow(proposal, { automatic: true }, next));
-      // Use the same generated rows in the baseline and in the editable list.
-      setContext(next);
-      if (activityFocus)
-        plan.setOverviewDefaults(
-          (current) =>
-            new Map(
-              [...reviewedRows([...current.values()]), ...added].map(
-                (row) => [activityKey(row.suggestion!), row] as const,
-              ),
-            ),
-        );
-      const merge = (current: readonly PlannerRow[]) => {
-        const rows = activityFocus ? reviewedRows(current) : [...reviewedRows(current), ...added];
-        return [...rows, ...missingPositionRows(rows, next)];
-      };
-      setRows(merge);
-      setInitialRows(merge);
-      setReviewRefreshNeeded(false);
+      // The same generated rows go to the baseline and to the editable list.
+      edit({
+        type: 'reviewRead',
+        context: next,
+        reviewed: reviewedProposals,
+        added,
+        positions: missingPositionRows([], next),
+      });
     } catch {
-      setReviewRefreshNeeded(true);
-      setError(t('timeline.activityReviewRefreshFailed'));
+      edit({ type: 'reviewReadFailed' });
+      plan.fail(dataError('timeline.activityReviewRefreshFailed'));
     }
   }
 
   async function submitCompletion(details: GardenEventDetails, actual?: readonly SeedbedActual[]) {
     const { recording } = plan;
-    if (!recording || isSaving() || plan.needsDraftSave) return;
+    if (!recording || plan.needsDraftSave) return;
     const { row, task } = recording;
     if (row) {
       const problem = calendar.invalidActivity({ ...row, plannedDate: details.date }, new Set(), { record: true });
@@ -111,22 +93,17 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
       details,
       actual,
     ]);
-    setSaving(true);
-    setPending(true);
-    setError('');
-    try {
-      const completedTask = await plan.request(key, (id) =>
+    const adopted = await plan.attempt(async () => {
+      const { task: completedTask } = await plan.request(key, (id) =>
         payload
           ? recordDraftActivity({ source, review }, { row: payload, details, actual }, id)
           : completeActivity(task, details, id, { actual }),
       );
-      const adopted = calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
-      plan.setRecording(undefined);
-      await refreshAfterRecording(adopted);
-    } finally {
-      setSaving(false);
-      setPending(false);
-    }
+      edit({ type: 'recordingClosed' });
+      return await calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
+    });
+    // The record is saved: what follows is a read, which leaves nothing to save.
+    if (adopted) await refreshAfterRecording(adopted);
   }
 
   return { refreshAfterRecording, completeActivity: submitCompletion };

@@ -1,6 +1,6 @@
+import { contentLanguageLabels } from '@/domain/catalogue/catalogueTranslation';
 import type { ContentLanguage } from '@/domain/catalogue/catalogueTranslation';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
-import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
@@ -44,7 +44,7 @@ export function LanguageField({
       {field === 'name' ? (
         <TextField
           id={`translation-${field}`}
-          label={t('translation.fieldLanguage', { field: label, language: t(languageNameKey[language]) })}
+          label={t('translation.fieldLanguage', { field: label, language: t(contentLanguageLabels[language]) })}
           lang={language}
           dir="auto"
           maxLength={MAX_NAME_LENGTH}
@@ -57,7 +57,7 @@ export function LanguageField({
       ) : (
         <TextAreaField
           id={`translation-${field}`}
-          label={t('translation.fieldLanguage', { field: label, language: t(languageNameKey[language]) })}
+          label={t('translation.fieldLanguage', { field: label, language: t(contentLanguageLabels[language]) })}
           lang={language}
           dir="auto"
           rows={3}

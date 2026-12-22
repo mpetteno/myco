@@ -116,14 +116,9 @@ test('a bed record loads its own scene in one read', async () => {
 
 test('historical writes send an explicit document, revision, scope and retry identity without updating the live garden', async () => {
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
-  const draft = {
-    event: { id: 'event-a', eventVersion: 1 },
-    kind: 'layout',
-    document,
-    details: { date: '2026-02-10', title: 'Old', notes: '' },
-  };
+  const record = { id: 'event-a', eventVersion: 1, kind: 'layout', date: '2026-02-10', title: 'Old', notes: '' };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveRecord('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { document, details }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -142,8 +137,8 @@ test('historical writes send an explicit document, revision, scope and retry ide
   await assert.rejects(
     repository.saveRecord(
       'garden-a',
-      draft,
-      { eventId: 'event-a', document: { ...document, dimensions: { widthCm: 0, lengthCm: 300 } }, details },
+      record,
+      { document: { ...document, dimensions: { widthCm: 0, lengthCm: 300 } }, details },
       'retry-b',
     ),
     /dimensions/,
@@ -285,8 +280,8 @@ test('a draft whose creator is not among the listed creators is marked as by som
 
 test("a record correction sends the browser's time zone", async () => {
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
-  const draft = { event: { id: 'event-a', eventVersion: 1 }, kind: 'layout', document };
+  const record = { id: 'event-a', eventVersion: 1, kind: 'layout' };
   const details = { date: '2026-01-10', title: 'Correction', notes: '' };
-  await repository.saveRecord('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { document, details }, 'retry-a');
   assert.equal(requests[0].body.p_time_zone, browserZone);
 });

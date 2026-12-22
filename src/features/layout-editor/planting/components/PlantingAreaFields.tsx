@@ -4,13 +4,14 @@ import type { BedAreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/ar
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { NumberField } from '@/shared/ui/NumberField';
 
-import { CropCultivarFields } from './CropCultivarFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
 
 // The crop, plant spacing and clearances of a row of one crop.
@@ -20,7 +21,7 @@ type PlantingAreaFieldsProps = {
   plan: BedAreaPlan;
   bed: GardenDimensions;
   catalogue: Catalogue;
-  onPlant: (id: string) => void;
+  onCrop: (plant: PlantSnapshot) => void;
   onPlantSpacing: (plantSpacingCm: number) => void;
   onClearances: (values: { clearancesCm: PlantClearances | undefined }) => void;
 };
@@ -31,7 +32,7 @@ export function PlantingAreaFields({
   plan,
   bed,
   catalogue,
-  onPlant,
+  onCrop,
   onPlantSpacing,
   onClearances,
 }: PlantingAreaFieldsProps) {
@@ -41,7 +42,7 @@ export function PlantingAreaFields({
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onPlant={onPlant} />
+      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onCrop={onCrop} />
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <NumberField
@@ -61,7 +62,10 @@ export function PlantingAreaFields({
             aria-label={t('editor.resetPlants')}
             title={t('editor.restoreSpacing')}
             disabled={crop.crop.plantSpacingCm === null}
-            onClick={() => onPlantSpacing(crop.crop.plantSpacingCm!)}
+            onClick={() => {
+              const spacing = crop.crop.plantSpacingCm;
+              if (spacing !== null) onPlantSpacing(spacing);
+            }}
           >
             {t('editor.reset')}
           </Button>

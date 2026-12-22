@@ -4,35 +4,83 @@
  * can be put together without importing each other.
  */
 
-import type { Dispatch, SetStateAction } from 'react';
+import type { ReactNode } from 'react';
 
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { SowingCardGroup, TransplantCardGroup } from '@/domain/activities/planCards';
-import type { PlanItem, PlannerRow } from '@/domain/activities/plannerRows';
-import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
+import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
+import type { PlanView } from '@/domain/activities/planView';
 import type { TaskWork } from '@/domain/activities/taskWork';
-import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import type { Planner } from '@/features/planning/hooks/plannerContext';
+import type { Planner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
+import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
+import type { PlanEvent, PlanModel } from '@/features/planning/types/planModel';
+import type { DraftActivities } from '@/features/records/api/draftRepository';
+
+/** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
+export type RecordDialogProps = {
+  garden: SavedGarden;
+  task: PlannedTask;
+  /** The day the dialog starts on. */
+  date: string;
+  onClose: () => void;
+  /** Records the activity. A failure is thrown for the dialog to show. */
+  onSubmit: (details: GardenEventDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
+};
+
+/** What a plan is opened for: one activity, one bed, or a new activity with its title and day. */
+export type PlanOpenedFor = {
+  readonly activityFocus?: string;
+  readonly bedId?: string;
+  readonly manualTitle?: string;
+  readonly manualDate?: string;
+};
+
+/** What the plan tells the screen it is drawn in. */
+export type PlanDraftEvents = {
+  readonly close: () => void;
+  readonly draftChanged: (draft: GardenDraft) => void;
+  readonly unplanned: (id: string) => void;
+  readonly planSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+};
 
 export type PlanDraftProps = {
   source: DraftSource;
-  activityFocus?: string;
+  openedFor: PlanOpenedFor;
   seedbedEvents?: readonly SeedbedEvent[];
-  bedId?: string;
-  manualTitle?: string;
-  manualDate?: string;
   showHeading?: boolean;
-  onClose: () => void;
-  onDraftChanged: (draft: GardenDraft) => void;
-  onUnplanned: (id: string) => void;
-  onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+  events: PlanDraftEvents;
+  /** Draws the record dialog of Record done: the workspace's, which records the work it shows. */
+  recordDialog: (recording: RecordDialogProps) => ReactNode;
 };
 
-/** A plan draft whose review has loaded. */
-export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string };
+/** What a plan draft opens with: the draft's review and the plan's rows saved with it, read together, for `source`. */
+export type PlanOpenedWith = {
+  /** The draft both were read for: the one the plan opened for, or the one it showed at a reload. */
+  readonly source: DraftSource;
+  readonly review: ActivityReview;
+  readonly stored: DraftActivities;
+  /** Reads both again for `source`, the draft the plan shows now, and opens the plan anew, for rows another tab or member saved since. */
+  readonly reload: (source: DraftSource) => void;
+};
+
+/** A plan draft whose review and rows have loaded. */
+export type ReviewScheduleProps = { draft: PlanDraftProps; opened: PlanOpenedWith; today: string };
+
+/** The props as the plan's hooks read them: what it was opened for and what it tells, one by one. */
+export type PlanGiven = Pick<PlanDraftProps, 'source' | 'seedbedEvents' | 'recordDialog'> &
+  Omit<PlanOpenedFor, 'activityFocus'> &
+  PlanOpenedWith & {
+    readonly today: string;
+    readonly onClose: PlanDraftEvents['close'];
+    readonly onDraftChanged: PlanDraftEvents['draftChanged'];
+    readonly onUnplanned: PlanDraftEvents['unplanned'];
+    readonly onSaved: PlanDraftEvents['planSaved'];
+  };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
 export type Removal = { row: PlannerRow; positionsOnly?: boolean };
@@ -48,17 +96,23 @@ export type RefreshContext = {
   focus?: Pick<PlannerRow, 'bedId' | 'areaId'>;
 };
 
+/** What the plan says of the activity it last scheduled or recorded, worded where it shows. */
+export type PlanNotice = {
+  key: 'timeline.activityRecorded' | 'timeline.activityScheduleSaved';
+  activity: string;
+};
+
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */
 export type Recording = { row?: PlannerRow; task: PlannedTask };
 
-type Setter<Value> = Dispatch<SetStateAction<Value>>;
-
 /**
- * The props the hooks read, with the signed-in person's id. The values the plan was opened with
- * are named `initial…` in usePlanRows.
+ * The props the hooks read, with the signed-in person's id. usePlanModel keeps the source and
+ * review the plan was opened with under `opened`, and the activity it was opened for as
+ * `initialFocus`. Its `initialRows` are the baseline the rows are compared with, which a save, a
+ * refresh, an adoption, an unplan and the review read after a record each replace.
  */
 export type PlanInputs = Pick<
-  ReviewScheduleProps,
+  PlanGiven,
   | 'today'
   | 'seedbedEvents'
   | 'bedId'
@@ -70,140 +124,66 @@ export type PlanInputs = Pick<
   | 'onSaved'
 > & { initialFocus?: string; userId: string };
 
-export type PlanRows = {
-  context: ReviewContext;
-  setContext: Setter<ReviewContext>;
+/** The plan's model (types/planModel.ts), the event that changes it, and what the hook holding it works out. */
+export type PlanModelState = PlanModel & {
   source: DraftSource;
   review: ActivityReview;
   proposals: readonly Suggestion[];
-  seedbedChanges: ReadonlyMap<string, SeedbedChange>;
-  setSeedbedChanges: Setter<ReadonlyMap<string, SeedbedChange>>;
   savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
   garden: Planner['garden'];
   seedbedEdited: boolean;
-  /** The activity the plan was opened for: the other rows stay hidden until it is scheduled. */
-  activityFocus: string | undefined;
-  setActivityFocus: Setter<string | undefined>;
   focusedProposals: readonly Suggestion[];
-  /** The rows as last saved, which tell an edited row from a saved one. */
-  initialRows: PlannerRow[];
-  setInitialRows: Setter<PlannerRow[]>;
-  rows: PlannerRow[];
-  setRows: Setter<PlannerRow[]>;
-  /** The generated rows of the activities hidden by the focus, by activity key. */
-  overviewDefaults: ReadonlyMap<string, PlannerRow>;
-  setOverviewDefaults: Setter<Map<string, PlannerRow>>;
+  /** Changes the plan by a named event. */
+  edit: (event: PlanEvent) => void;
   workFor: (suggestion: Suggestion, current?: PlanContext) => TaskWork;
   newRow: (suggestion: Suggestion, options: { automatic: boolean }, current?: PlanContext) => PlannerRow;
   /** The position rows the review suggests that `current` does not hold yet. */
   missingPositionRows: (current: readonly PlannerRow[], next: ReviewContext) => PlannerRow[];
-  /** Keeps the rows in this browser. With a focus, the rows of the other activities stay as stored. */
+  /** Saves the rows with the draft. With a focus, the rows of the other activities stay as saved. */
   persistPlan: (
     nextSource: DraftSource,
     nextRows: readonly PlannerRow[],
     focus?: string,
     removedKeys?: ReadonlySet<string>,
-  ) => void;
-};
-
-export type PlanStatus = {
-  pending: boolean;
-  setPending: Setter<boolean>;
-  error: string;
-  setError: Setter<string>;
-  saved: boolean;
-  setSaved: Setter<boolean>;
-  activityStatus: string;
-  setActivityStatus: Setter<string>;
-  unplannedTitle: string;
-  setUnplannedTitle: Setter<string>;
-  invalidRows: ReadonlySet<string>;
-  setInvalidRows: Setter<ReadonlySet<string>>;
-  /** Whether a request is running. It is known at once, where `pending` only shows from the next render. */
-  isSaving: () => boolean;
-  setSaving: (running: boolean) => void;
-  /**
-   * Runs a request with its id: the same id for every try of one key until it succeeds, whatever ran
-   * in between, so the database recognises a retry as the same request.
-   */
-  request: <T>(key: string, run: (id: string) => Promise<T>) => Promise<T>;
-};
-
-export type PlanProgress = {
-  stagedRemovals: readonly Removal[];
-  setStagedRemovals: Setter<readonly Removal[]>;
-  /** Rows kept in this browser that a removal took away: the stored plan drops them on save. */
-  removedLocalBatches: ReadonlySet<string>;
-  setRemovedLocalBatches: Setter<ReadonlySet<string>>;
-  refreshContext: RefreshContext | undefined;
-  setRefreshContext: Setter<RefreshContext | undefined>;
-  reviewRefreshNeeded: boolean;
-  setReviewRefreshNeeded: Setter<boolean>;
-  recording: Recording | undefined;
-  setRecording: Setter<Recording | undefined>;
+  ) => Promise<void>;
+  /** Saves `rows` as the draft's whole list, and keeps the list the save sends back. */
+  storeRows: (nextSource: DraftSource, rows: readonly SavedPlanRow[]) => Promise<void>;
 };
 
 export type PlanCards = Pick<
   Planner,
-  'activeSowings' | 'setActiveSowings' | 'transplantDays' | 'setTransplantDays' | 'scheduledEdits' | 'setScheduledEdits'
+  | 'activeSowings'
+  | 'showSowing'
+  | 'transplantDays'
+  | 'showTransplantDay'
+  | 'scheduledEdits'
+  | 'changeScheduledBatch'
+  | 'clearScheduledEdit'
 > & {
+  /** Opens the positions of a scheduled transplant for editing, as loaded. */
+  openScheduledEdit: (id: string, edit: ScheduledTransplantEdit) => void;
   initiallyOpenBed: string | null | undefined;
   removalReviewId: string;
 };
 
-export type PlanRowsView = Pick<
-  Planner,
-  | 'reference'
-  | 'hasRemovals'
-  | 'needsDraftSave'
-  | 'disabled'
-  | 'unplanDisabled'
-  | 'related'
-  | 'relatedById'
-  | 'completed'
-  | 'seedbedLinks'
-  | 'positionPlans'
-  | 'amendmentScopes'
-  | 'amendmentCatalogue'
-  | 'amendmentHistory'
-  | 'visibleIds'
-  | 'cancelledCuts'
-> & {
-  staleFocus: boolean;
-  editableRows: PlannerRow[];
-  hiddenRows: PlannerRow[];
-  baseRows: PlannerRow[];
-  visibleRows: PlannerRow[];
-  allRows: PlannerRow[];
-  planItems: readonly PlanItem[];
-  sowingCardForItem: ReadonlyMap<string, SowingCardGroup>;
-  cardForItem: ReadonlyMap<string, TransplantCardGroup>;
-  scheduleRows: PlannerRow[];
-};
-
-export type PlanTransplantView = Pick<
-  Planner,
-  | 'transplantOptionsByLink'
-  | 'scopedTransplantOptions'
-  | 'manualTransplants'
-  | 'transplantTimingActivity'
-  | 'amendmentTransplants'
-  | 'sowings'
-  | 'editableSowings'
-  | 'transplantPlans'
-  | 'windowsBySowing'
-  | 'sowingDateForCut'
-  | 'timingFor'
->;
+/** What the plan shows, worked out on every render by usePlanView: the view of planView and where the planner stands. */
+export type PlanViewState = PlanView &
+  Pick<
+    Planner,
+    | 'reference'
+    | 'amendmentCatalogue'
+    | 'amendmentHistory'
+    | 'hasRemovals'
+    | 'needsDraftSave'
+    | 'disabled'
+    | 'unplanDisabled'
+  > & {
+    /** The plan was opened for an activity the review no longer proposes. */
+    staleFocus: boolean;
+  };
 
 /** The props, the state and what is derived from it, before the focus is known. */
-export type PlanViewed = PlanInputs &
-  PlanRows &
-  PlanStatus &
-  PlanProgress &
-  PlanCards &
-  PlanRowsView &
-  PlanTransplantView;
+export type PlanViewed = PlanInputs & PlanModelState & PlanRunner & PlanCards & PlanViewState;
 
 export type PlannerFocus = {
   openPlannerActivity: (id: string) => void;

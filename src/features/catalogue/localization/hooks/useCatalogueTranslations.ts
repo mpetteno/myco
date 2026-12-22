@@ -42,5 +42,6 @@ export function useCatalogueTranslations(): CatalogueTranslations {
 export function useCatalogueText(): CatalogueText {
   const { data = emptyTranslations } = useQuery(translationsQuery);
   const { locale } = useI18n();
+  // Kept by hand: it builds the lookup of every translation, and the screens' kept values read it.
   return useMemo(() => catalogueText(data, locale), [data, locale]);
 }

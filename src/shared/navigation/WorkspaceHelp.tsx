@@ -1,6 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { focusIfShown, isShown } from '@/shared/ui/focusIfShown';
+
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
@@ -24,14 +26,8 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
     if (open || !trigger.current) return;
     const menu = trigger.current;
     trigger.current = null;
-    if (menu.isConnected && !menu.disabled && !menu.closest('[hidden], [inert]')) {
-      menu.focus({ preventScroll: true });
-      return;
-    }
-    const heading = [...(workspace.current?.querySelectorAll('h1') ?? [])].find(
-      (element) => !element.closest('[hidden], [inert]'),
-    );
-    heading?.focus({ preventScroll: true });
+    if (!menu.disabled && focusIfShown(menu)) return;
+    focusIfShown([...(workspace.current?.querySelectorAll('h1') ?? [])].find(isShown));
   }, [open]);
 
   function openFrom(menu: HTMLButtonElement, screen: ScreenNavigation | null = null) {

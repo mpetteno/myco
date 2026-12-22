@@ -82,7 +82,11 @@ test('linked task completion appears once and uses corrected frozen history meta
 
 test('removed completed records leave completed task metadata without a history link; unlinked deleted records remain absent', () => {
   const done = task({ status: 'completed', completedDate: '2026-11-25', completionEventId: 'event' });
-  const entries = model.combineWork([done], [event({ deleted: true }), event({ id: 'removed', deleted: true })]);
+  const entries = model.combineWork(
+    [done],
+    [event({ deleted: true }), event({ id: 'removed', deleted: true })],
+    '2026-11-25',
+  );
   assert.equal(entries.length, 1);
   assert.equal(entries[0].status, 'completed');
   assert.equal(entries[0].historyRemoved, true);
@@ -227,7 +231,7 @@ test('completed task work and unchecked progress survive history correction and 
     workRecap: 'Original scope',
     workItems: [{ id: 'a', text: 'Plant tomatoes', done: false }],
   });
-  const result = model.combineWork([done], [event({ title: 'Corrected', deleted: true })])[0];
+  const result = model.combineWork([done], [event({ title: 'Corrected', deleted: true })], '2026-11-25')[0];
   assert.equal(result.status, 'completed');
   assert.equal(result.task.workRecap, 'Original scope');
   assert.equal(result.task.workItems[0].done, false);
@@ -417,7 +421,7 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
     ['Semina 6 g di Miscela da sovescio in My bed · Area 2 (0,5 m²).'],
   );
   assert.doesNotMatch(sow.workRecap, /Basilico/);
-  assert.equal(model.validateWork(sow.workRecap, sow.workItems, language.t), null);
-  assert.equal(model.validateTask(task({ plannedDate: '' }), language.t), 'Scegli una data prevista valida.');
+  assert.equal(model.validateWork(sow.workRecap, sow.workItems), null);
+  assert.deepEqual(model.validateTask(task({ plannedDate: '' })), { key: 'calendar.invalidDate' });
   assert.deepEqual(garden, original);
 });

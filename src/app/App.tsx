@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
 import { AuthScreen } from '@/features/account/components/AuthScreen';
 import { AuthShell } from '@/features/account/components/AuthShell';
@@ -10,6 +11,7 @@ import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
 import type { Session } from '@/shared/account/sessionStore';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
+import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -25,28 +27,28 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   const retry = useRetrySession();
   useStartAfterSignOut(session);
   if (session === 'loading')
-    return (
+    return beforeWorkspace(
+      createClient,
       <AuthShell title={t('auth.welcome')}>
         <Hint size="sm" role="status">
           {t('auth.checkingSession')}
         </Hint>
-      </AuthShell>
+      </AuthShell>,
     );
   if (session === 'failed')
-    return (
+    return beforeWorkspace(
+      createClient,
       <AuthShell title={t('auth.sessionFailed')}>
         <ErrorText role="alert">{t('auth.sessionUnavailable')}</ErrorText>
         <Button type="button" onClick={retry}>
           {t('translation.retry')}
         </Button>
-      </AuthShell>
+      </AuthShell>,
     );
-  // Before the workspace nothing is loaded: the store is there for the saves of these two screens.
   if (session === 'signed-out' || session.user.mustChangePassword)
-    return (
-      <AccountQueries key="nobody" createClient={createClient}>
-        {session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />}
-      </AccountQueries>
+    return beforeWorkspace(
+      createClient,
+      session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />,
     );
   const { user } = session;
   return (
@@ -54,6 +56,17 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
       <UserLanguageProvider key={user.id}>
         <GardensWorkspace />
       </UserLanguageProvider>
+    </AccountQueries>
+  );
+}
+
+// The pages before the workspace go nowhere; their sheets and Help work as the workspace's.
+// Nothing is loaded there: the store is for the saves, the leave prompt's included, and one
+// store stays from the session check to the sign-in.
+function beforeWorkspace(createClient: () => QueryClient, page: ReactNode) {
+  return (
+    <AccountQueries key="nobody" createClient={createClient}>
+      <WorkspaceNavigation destination={null}>{page}</WorkspaceNavigation>
     </AccountQueries>
   );
 }

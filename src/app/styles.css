@@ -83,15 +83,12 @@
   .phone-top-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-
-  .phone-top-row {
-    min-height: 56px;
     gap: 8px;
+    min-width: 0;
+    min-height: 56px;
     padding: 4px 8px;
   }
+
   .phone-editor-controls {
     display: flex;
     flex-shrink: 0;

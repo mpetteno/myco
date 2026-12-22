@@ -29,14 +29,15 @@ so does coming back to the window once the history is more than a minute old. Su
 its reasons and the advice date are temporary.
 
 **Upcoming work** requests a fresh review of the saved draft when its inputs
-change. The server compares the draft with recorded state and the app builds
+change, and again on coming back to the window once the review is more than a
+minute old; that read keeps the list shown, and says nothing if it fails. The server compares the draft with recorded state and the app builds
 the list of unscheduled planting, seedbed sowing and transplant work with
 timing and readiness guidance. Opening Advice or browsing those results
 creates no scheduled or completed work.
 
 **Use in this area** and **Replace this crop** change the working draft and
 use normal autosave. In **Plan draft**, saved unscheduled planner entries
-stay in this browser. **Schedule activities** writes reviewed work to the
+are saved with the draft. **Schedule activities** writes reviewed work to the
 calendar, and **Record done** saves completed work. See
 [What Myco calculates and saves](data-lifecycle.md).
 
@@ -140,6 +141,13 @@ by the previous criterion.
    unavailable. A mixture uses its least favorable component status.
 5. Favorable rotation, then favorable companions.
 6. Candidate name, then ID.
+
+Notes about the advice itself come in three groups, each shown in its own place:
+where the garden is (no region set, or no calendar for it) under the advice date;
+the ground (the crops recorded on it, part of it with no known history, a crop
+still growing there) in the ground's history; the rest (a mixed pattern that
+cannot be laid out, a pattern crop that is gone) above the shortlist. Crop ideas
+from the garden's Advice show every note but the crops recorded on the ground.
 
 The first five choices are visible by default. An in-season option can outrank
 an out-of-season option even if the in-season option carries a rotation
@@ -250,8 +258,11 @@ fails, the last answer stays on screen: open sections stay open and amounts
 typed in the planner are kept. See
 [Loaded data](architecture.md#loaded-data).
 Snapshots and reference data are paginated. Late responses are discarded after
-leaving or switching gardens. A history or reference failure has its own retry
-and does not block plan editing or turn missing evidence into favourable advice.
+leaving or switching gardens. A history or reference failure is said as an
+alert of its own, in the bed editor and in the garden's crop ideas alike, with
+**Retry suggestions**, which reads each again (in the bed editor, a catalogue
+that cannot load is said once, by the editor, with **Retry references**); it does not block plan editing or turn
+missing evidence into favourable advice.
 
 Suggestions and date overrides are not persisted. Advice is available in
 English and Italian.

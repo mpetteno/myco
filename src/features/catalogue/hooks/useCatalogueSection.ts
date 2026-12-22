@@ -1,8 +1,10 @@
 /*
  * What a catalogue section shows of one of the catalogue's reads: the data every screen
- * shares, the state of the read and a reload. A read that is made again keeps what is shown.
- * The section's own Refresh or Retry reads the whole catalogue again, the administrator flag
- * with it, and keeps whether that read runs and why it failed, for the Refresh to show.
+ * shares, whether the person administers the catalogue, the state of the read and a reload.
+ * The flag is read beside the data, and the section shows nothing until both are known; a
+ * failed check counts as a reader, as the page says. A read that is made again keeps what is
+ * shown. The section's own Refresh or Retry reads the whole catalogue again, the flag with it,
+ * and keeps whether that read runs and why it failed, for the Refresh to show.
  * See docs/architecture.md, "Loaded data".
  */
 
@@ -10,15 +12,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { reloadCatalogue } from '@/features/catalogue/api/queries';
+import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type CatalogueSectionLoad<Data> = {
-  /** The data as last read; undefined until a read succeeds. */
+  /** The data as last read; undefined until a read succeeds and the flag is known. */
   readonly data: Data | undefined;
-  /** A read runs and there is nothing to show yet. */
-  readonly loading: boolean;
-  /** Why the read failed, when there is nothing to show; or empty. */
+  /** The person administers the catalogue; false while the check fails. */
+  readonly isAdmin: boolean;
+  /** Why the read failed, when there is nothing to show and no read runs; or empty. */
   readonly error: string;
   /** Reads the whole catalogue again, after the screen dropped what it had open. */
   readonly reload: () => void;
@@ -49,11 +52,12 @@ export function useCatalogueSection<Data>(
   onReset: () => void,
 ): CatalogueSectionLoad<Data> {
   const { t } = useI18n();
+  const admin = useCatalogueAdmin();
   const refresh = useCatalogueRefresh(onReset);
   return {
-    data,
-    loading: data === undefined && isFetching,
-    error: data === undefined && error ? errorText(error, t) : '',
+    data: admin.known ? data : undefined,
+    isAdmin: admin.value,
+    error: data === undefined && error && !isFetching ? errorText(error, t) : '',
     reload: refresh.run,
     refresh,
   };

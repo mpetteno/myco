@@ -8,6 +8,7 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { Message } from '@/shared/i18n/i18n';
 import type { GardenPlace, GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
@@ -54,8 +55,8 @@ export type WorkspaceModel = {
   readonly phoneInspection: PhoneInspection | undefined;
   /** The phone bed whose draft is chosen or edited. */
   readonly phoneBedEdit: BedFocus | undefined;
-  /** Why the draft chosen for the phone bed did not open. */
-  readonly bedDraftError: string | undefined;
+  /** Why the draft chosen for the phone bed did not open, worded where it is shown. */
+  readonly bedDraftError: Message | undefined;
   readonly action: WorkspaceAction | undefined;
   readonly draftActionsOpen: boolean;
   /** Asks whether to give up a correction; `run` goes on once it is. */
@@ -91,7 +92,7 @@ export type WorkspacePayloads = {
   pickerOpened: { bedId?: string };
   /** The open draft was closed elsewhere: the picker opens to choose another. */
   draftClosedElsewhere: object;
-  bedMissing: { message: string };
+  bedMissing: { message: Message };
   /** A draft was chosen in the picker, with the plan asked for earlier opened in it. */
   draftChosen: { plan?: WorkspaceAction };
   draftCopied: object;
@@ -135,6 +136,8 @@ export type WorkspaceShown = {
   readonly phoneVisible: boolean;
   readonly inspectionVisible: boolean;
   readonly draftVisible: boolean;
+  /** The drafts show their list, not a draft: the picker is open or no draft is, and no record is corrected. */
+  readonly choosingDraft: boolean;
   /** Where a dialog shows inside a screen instead of on its own. */
   readonly inline: WorkspaceAction['surface'];
   readonly editorActive: boolean;

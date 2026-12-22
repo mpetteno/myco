@@ -9,12 +9,12 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT, areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedLink } from '@/domain/seedbed/seedbed';
 import { dataError } from '@/shared/errors/dataError';
 
@@ -40,7 +40,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
   const seedbed = document.seedbed;
   if (!seedbed) throw dataError('timeline.sowingRemovalChanged');
   const removing: Removing = {
-    links: new Map(seedbed.links.map((link) => [seedbedLinkKey(link), link])),
+    links: seedbedLinksByKey(seedbed.links),
     manual: new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.crop), entry])),
     removedLinks: new Set(),
     removedManual: new Set(),
@@ -81,29 +81,30 @@ function removeDestination(removing: Removing, cropKey: string, { bedId, areaId 
 }
 
 // Every destination must still hold its crop, or the draft changed since the work was planned.
-function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
-  const { destinations } = removing;
-  const beds = document.beds.map((bed) => {
+function bedsAfterRemoval(document: GardenDocument, { destinations }: Removing): Bed[] {
+  requireAll(destinations, document.beds);
+  return document.beds.map((bed) => {
     const targets = destinations.get(bed.id);
     if (!targets) return bed;
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
-    const areas = plan.areas.flatMap((area) => areaAfterRemoval(bed, targets, area));
-    if (targets.size) throw dataError('timeline.sowingRemovalChanged');
-    destinations.delete(bed.id);
-    return { ...bed, areaPlan: { ...plan, areas } };
+    requireAll(targets, plan.areas);
+    return { ...bed, areaPlan: { ...plan, areas: plan.areas.flatMap((area) => areaAfterRemoval(bed, targets, area)) } };
   });
-  if (destinations.size) throw dataError('timeline.sowingRemovalChanged');
-  return beds;
+}
+
+// Each target's id must still name a bed or an area.
+function requireAll(targets: ReadonlyMap<string, unknown>, present: readonly { readonly id: string }[]): void {
+  const ids = new Set(present.map((item) => item.id));
+  if ([...targets.keys()].some((id) => !ids.has(id))) throw dataError('timeline.sowingRemovalChanged');
 }
 
 // An area left empty by a removed transplant is deleted, unless it is mulched.
-function areaAfterRemoval(bed: Bed, targets: Map<string, Set<string>>, area: PlanArea): PlanArea[] {
+function areaAfterRemoval(bed: Bed, targets: ReadonlyMap<string, ReadonlySet<string>>, area: PlanArea): PlanArea[] {
   const crops = targets.get(area.id);
   if (!crops) return [area];
   if (area.kind !== 'rows') throw dataError('timeline.sowingRemovalChanged');
   const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.crop)));
   if ([...crops].some((crop) => !present.has(crop))) throw dataError('timeline.sowingRemovalChanged');
-  targets.delete(area.id);
   const next = removeFromArea(area, crops, bed);
   return next.kind === 'unplanted' && !next.mulch.length ? [] : [next];
 }
@@ -152,8 +153,9 @@ function keptPlanting(
 
 // Every position of a row's pattern, planted or not, with its crop, and its crop and place as one key.
 function patternPoints(area: PatternRowArea, bed: Bed): { positionId: string; crop: string; place: string }[] {
-  const { occupiedPlantPositions: _occupied, ...template } = area;
-  const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
+  const preview = previewPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [area] }, bed, {
+    planned: true,
+  });
   const at = (cm: number) => Math.round(cm * PLACE_STEPS_PER_CM) / PLACE_STEPS_PER_CM;
   return preview.points.map((point) => {
     const crop = plantSelectionKey(point.crop);

@@ -19,6 +19,7 @@ import {
   inspectAction,
   move,
   open,
+  record,
   travel,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -26,6 +27,12 @@ import {
 const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
 const meadow = { ...garden, id: 'garden-c', name: 'Meadow' };
 const path = () => window.location.pathname;
+
+// Each garden's own record, as the work is read by garden.
+const records = [
+  record('existing', '2026-01-01'),
+  { ...record('orchard', '2026-01-01', orchard), gardenId: orchard.id },
+];
 
 const alert = () =>
   visible('[role="alert"]')
@@ -70,7 +77,7 @@ function failListReads() {
 
 // Garden, then Orchard chosen from the list, with a correction moved in Orchard.
 async function correctingOrchard() {
-  await open({ gardens: [garden, orchard] });
+  await open({ gardens: [garden, orchard], historyEvents: records });
   await click('Choose garden. Current garden: Garden.');
   await pick('Orchard');
   await inspectAction('Correct record');
@@ -92,7 +99,7 @@ test("from the catalogue over a garden, Back to another garden's entry shows the
 });
 
 test("the catalogue's Back with another garden's entry behind it shows the open garden, with its correction", async () => {
-  await open({ gardens: [garden, orchard] });
+  await open({ gardens: [garden, orchard], historyEvents: records });
   await goTo('Catalogue');
   await goTo('Gardens');
   await click('Choose garden. Current garden: Garden.');

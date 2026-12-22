@@ -66,8 +66,8 @@ export function transplantPositionPlans(
   return new Map(
     positionRows.flatMap((row) => {
       const model = models.get(areaKey(row));
-      if (!model) return [];
-      const cropKey = positionCropKey(row)!;
+      const cropKey = positionCropKey(row);
+      if (!model || !cropKey) return [];
       const choices = choicesByCrop.get(positionCropScopeKey(row)) ?? [];
       const occupiedByOtherRows = new Set(
         choices.filter((other) => other.id !== row.id).flatMap((other) => other.transplantBatch?.positions ?? []),

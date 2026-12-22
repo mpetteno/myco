@@ -6,25 +6,19 @@ export function LeaveGardenDialog({
   name,
   onLeave,
   onCancel,
-  onPending,
 }: {
   name: string;
   onLeave: () => Promise<void>;
   onCancel: () => void;
-  onPending?: (pending: boolean) => void;
 }) {
   const { t } = useI18n();
-  async function leave() {
-    onPending?.(true);
-    await onLeave().finally(() => onPending?.(false));
-  }
   return (
     <ConfirmSheet
       title={t('editor.leaveNamed', { name })}
       actionLabel={t('editor.leaveGarden')}
       busyLabel={t('editor.leaving')}
       cancelLabel={t('editor.keepGarden')}
-      onConfirm={leave}
+      onConfirm={onLeave}
       onCancel={onCancel}
     >
       <p>{t('editor.leaveGardenHelp')}</p>

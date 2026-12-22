@@ -136,20 +136,22 @@ test('a member list read for a garden left behind does not replace the list of t
   let firstGardenReads = 0;
   const other = { user_id: 'editor-2', email: 'other@example.test' };
   fakeSupabase((request) => {
+    if (rpc(request) !== 'list_garden_members') return { data: null };
     if (request.body.p_garden_id === 'garden-2') return { data: [other] };
     firstGardenReads += 1;
     return firstGardenReads === 1 ? { data: [] } : held.then(() => ({ data: [editor] }));
   });
   let list;
   function Probe({ gardenId }) {
-    list = m.useGardenMembers(gardenId, true);
+    list = m.useGardenSharing(gardenId, true);
     return null;
   }
   await render(h(Probe, { gardenId: 'garden-1' }));
   await act(tick);
+  await act(async () => list.typeEmail('editor@example.test'));
   let reading;
   await act(async () => {
-    reading = list.reload();
+    reading = list.add();
   });
   await render(h(Probe, { gardenId: 'garden-2' }));
   await act(tick);
@@ -165,4 +167,89 @@ test('a member list read for a garden left behind does not replace the list of t
     list.members.map((member) => member.email),
     ['other@example.test'],
   );
+});
+
+test('after a change of access the list stays on screen while it is read again', async () => {
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  const other = { user_id: 'editor-2', email: 'other@example.test' };
+  let reads = 0;
+  fakeSupabase((request) => {
+    if (rpc(request) !== 'list_garden_members') return { data: null };
+    reads += 1;
+    return reads === 1 ? { data: [editor] } : held.then(() => ({ data: [editor, other] }));
+  });
+  await show();
+  await share('other@example.test');
+  assert.match(text(), /Editors \(1\)/);
+  assert.match(text(), /editor@example\.test/);
+  await act(async () => {
+    release();
+    await tick();
+  });
+  assert.match(text(), /Editors \(2\)/);
+});
+
+const focusWindow = () =>
+  act(async () => {
+    window.dispatchEvent(new window.Event('focus'));
+    await tick();
+  });
+
+const offline = { data: { code: '', message: 'Offline' }, status: 503 };
+
+test('a read of the editors the store makes on a focus fails quietly while they are shown', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  let failing = false;
+  fakeSupabase((request) => (failing && rpc(request) === 'list_garden_members' ? offline : { data: [editor] }));
+  await show();
+  failing = true;
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await focusWindow();
+  assert.match(text(), /Editors \(1\)/);
+  assert.doesNotMatch(text(), /Could not connect|Refresh access list|Loading editors/);
+});
+
+test('the failed read after a change is gone once a later read answers', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  let failing = false;
+  let members = [editor];
+  fakeSupabase((request) => {
+    if (rpc(request) !== 'list_garden_members') {
+      members = [];
+      return { data: null };
+    }
+    return failing ? offline : { data: members };
+  });
+  await show();
+  failing = true;
+  await act(async () => button('Remove access for editor@example.test').click());
+  await act(tick);
+  assert.match(text(), /Could not connect/);
+  failing = false;
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await focusWindow();
+  assert.match(text(), /This garden is currently private/);
+  assert.doesNotMatch(text(), /Could not connect|Refresh access list/);
+});
+
+test('an earlier failed read is not shown while the next change runs', async () => {
+  let failing = false;
+  let release;
+  fakeSupabase((request) => {
+    if (rpc(request) === 'list_garden_members') return failing ? offline : { data: [editor] };
+    if (failing) return { data: null };
+    return new Promise((resolve) => (release = () => resolve({ data: null })));
+  });
+  await show();
+  failing = true;
+  await share('a@example.test');
+  assert.match(text(), /Could not connect/);
+  failing = false;
+  await share('b@example.test');
+  assert.doesNotMatch(text(), /Could not connect/);
+  await act(async () => release());
+  await act(tick);
 });

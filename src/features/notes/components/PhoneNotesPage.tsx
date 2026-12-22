@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -7,18 +7,22 @@ import { subduedText } from '@/shared/ui/classNames';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { StatusText } from '@/shared/ui/StatusText';
 
-/** The parts of the notes screen, drawn by GardenNotes and placed by the phone page. */
-export type NotesParts = {
-  readonly header: ReactNode;
-  readonly composer: ReactNode;
-  readonly deletion: ReactNode;
-  readonly filters: ReactNode;
-  readonly feed: ReactNode;
-};
+// What the phone page reads of the notes screen.
+type PageNotes = Pick<
+  NotesScreenState,
+  'screenOpen' | 'listShown' | 'saved' | 'filters' | 'openScreen' | 'reload' | 'applyFilters'
+>;
 
 type Props = {
-  notes: NotesScreenState;
-  parts: NotesParts;
+  notes: PageNotes;
+  /** The list's scroller, which the notes screen puts back at its top. */
+  scroll: RefObject<HTMLDivElement | null>;
+  /** The parts of the notes screen, drawn by GardenNotes and placed here: the header, the form
+   * or the delete question open over the list, the filter fields and the list. */
+  header: ReactNode;
+  screen: ReactNode;
+  filters: ReactNode;
+  feed: ReactNode;
   /** Sits in the notes tab under the workspace header, so the list has no header of its own. */
   embedded: boolean | undefined;
   /** Opened on a new note, so the list is not kept behind it. */
@@ -26,9 +30,16 @@ type Props = {
 };
 
 /** The notes screen on the phone: the list with its filter sheet, and a form over it. */
-export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
+export function PhoneNotesPage({
+  notes,
+  scroll,
+  header,
+  screen,
+  filters: filterFields,
+  feed,
+  embedded,
+  subtitle,
+}: Props) {
   const { t } = useI18n();
   const { screenOpen, filters } = notes;
 
@@ -37,12 +48,11 @@ export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
       data-notes-page
       className={`flex min-h-0 flex-1 flex-col ${!embedded || screenOpen ? 'pt-[env(safe-area-inset-top)]' : ''} pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]`}
     >
-      {(!embedded || screenOpen) && parts.header}
-      {parts.composer}
-      {parts.deletion}
+      {(!embedded || screenOpen) && header}
+      {screen}
       {notes.listShown && (
         <div
-          ref={notes.scroll}
+          ref={scroll}
           hidden={screenOpen}
           inert={screenOpen}
           className="phone-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
@@ -61,13 +71,13 @@ export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
                 {t('notes.refresh')}
               </Button>
             </div>
-            {parts.feed}
+            {feed}
           </div>
         </div>
       )}
       {filters.staged && (
         <FilterSheet onClear={filters.clearSheet} onClose={filters.closeSheet} onApply={notes.applyFilters}>
-          {parts.filters}
+          {filterFields}
         </FilterSheet>
       )}
     </section>

@@ -1,31 +1,32 @@
 import { automaticFamilyPredecessor } from '@/domain/catalogue/rotationRules';
+import type { CropEditorActions } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { RelationshipScope } from '@/features/catalogue/plants/types/relationshipScope';
-import { linkCropRelationship, removeCropRelationship } from '@/features/catalogue/plants/utils/cropEditor';
-import type { CropDraft, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
+import type { CropDraft, EditorRow, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { RelationshipGroup } from './RelationshipGroup';
 
 type Props = {
   table: RelationshipTable;
-  draft: CropDraft;
+  /** The draft's rows of `table`. */
+  rows: readonly EditorRow[];
   initial: CropDraft;
   targets: readonly { value: string; label: string; familyId?: string }[];
   rotationFamilyId?: string;
   editable: boolean;
   pending: boolean;
-  onChange: (draft: CropDraft) => void;
+  actions: CropEditorActions;
 };
 
 export function RelationshipLists({
   table,
-  draft,
+  rows,
   initial,
   targets,
   rotationFamilyId,
   editable,
   pending,
-  onChange,
+  actions,
 }: Props) {
   const { t } = useI18n();
   const groups =
@@ -38,7 +39,6 @@ export function RelationshipLists({
           { value: 'favourable_after', label: t('catalogue.favourablePredecessors') },
           { value: 'avoid_after', label: t('catalogue.avoidPredecessors') },
         ];
-  const rows = draft.rows.filter((row) => row.table === table);
   const automaticTarget = table === 'rotation_rules' ? automaticFamilyPredecessor(rotationFamilyId) : undefined;
   const showAutomatic = !!automaticTarget && !rows.some((row) => !row.removed && row.values.target === automaticTarget);
   const name = (target: string) => targets.find((item) => item.value === target)?.label ?? t('catalogue.unknownPlant');
@@ -50,18 +50,18 @@ export function RelationshipLists({
     editable,
     pending,
     name,
-    onLink: (target, relationship) => onChange(linkCropRelationship(draft, initial, table, { target, relationship })),
-    onRemove: (key) => onChange(removeCropRelationship(draft, initial, key)),
+    onLink: (target, relationship) => actions.linkRelationship(table, { target, relationship }),
+    onRemove: actions.removeRelationship,
   };
   return (
     <div className="space-y-3">
       <div className="grid gap-4 sm:grid-cols-2">
-        {groups.map((group) => (
+        {groups.map((group, index) => (
           <RelationshipGroup
             key={group.value}
             scope={scope}
             group={group}
-            other={groups.find((item) => item.value !== group.value)!}
+            other={groups[1 - index]}
             rows={rows}
             automaticTarget={showAutomatic && group.value === 'avoid_after' ? automaticTarget : undefined}
           />

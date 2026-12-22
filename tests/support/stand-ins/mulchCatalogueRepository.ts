@@ -8,12 +8,22 @@ import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import type * as Real from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import { dataError, toDataError } from '@/shared/errors/dataError';
+import { dataError, dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
+import {
+  answer,
+  catalogueWrite,
+  clone,
+  createdBefore,
+  fixture,
+  noteRead,
+  offline,
+  savedRevision,
+  standsInFor,
+} from './fixture';
 
 export const loadMulchCatalogue: typeof Real.loadMulchCatalogue = async () => {
   noteRead('mulch');
@@ -23,20 +33,24 @@ export const loadMulchCatalogue: typeof Real.loadMulchCatalogue = async () => {
   return clone({ types, categories });
 };
 
-export const saveMulchType: typeof Real.saveMulchType = async (details, current) => {
-  await catalogueWrite({ table: 'mulch', details, current }, wordedBy(mulchTexts));
+export const saveMulchType: typeof Real.saveMulchType = async (details, current, created?: string) => {
+  const mapError = wordedBy(mulchTexts);
+  await catalogueWrite({ table: 'mulch', details, current, created }, mapError);
+  const stored = fixture().mulchCatalogue as Mutable<MulchCatalogue> | undefined;
+  const changed = () => dataErrorOfKind('conflict', { ...mulchTexts, conflict: 'catalogue.saveConflict' });
+  const base = current ?? createdBefore(stored?.types ?? [], { created, name: details.name }, { mapError, changed });
   const saved = {
     ...details,
-    ...savedRevision(current, 'new-mulch'),
+    ...savedRevision(base, created ?? 'new-mulch'),
     name: details.name.trim(),
     notes: details.notes.trim(),
   };
   // What the next read answers: the saved material in place of its old version, in the order of the names.
-  const stored = fixture().mulchCatalogue as Mutable<MulchCatalogue> | undefined;
   if (stored)
     stored.types = [...stored.types.filter((item) => item.id !== saved.id), saved].sort((a, b) =>
       a.name.localeCompare(b.name),
     );
+  answer('saveCatalogueEntry', mapError);
   return saved;
 };
 

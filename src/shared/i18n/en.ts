@@ -186,6 +186,8 @@ export const en = {
   'catalogue.cancelRemoval': 'Cancel',
   'catalogue.removing': 'Removing…',
   'catalogue.removed': 'Catalogue entry removed.',
+  'catalogue.removedNotReadAgain':
+    'Removed, but the catalogue could not be read again. Refresh catalogue to update the lists.',
   'catalogue.removalAdminOnly': 'Only catalogue administrators can remove entries. Refresh to check your access.',
   'catalogue.cultivarInUse':
     'This cultivar is used by a living mulch type or seed mixture. Change or remove that reference first.',

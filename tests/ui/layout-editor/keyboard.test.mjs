@@ -7,6 +7,7 @@ import { straw, chips } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  cameraMoves,
   canvasProps,
   GardenPage,
   act,
@@ -17,7 +18,9 @@ import {
   root,
   setRoot,
   layoutEditorFixture,
+  WorkspaceNavigation,
 } from '../../support/ui/layout-editor.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 afterEach(() => window.getSelection().removeAllRanges());
 
@@ -39,9 +42,8 @@ async function open(beds = [bed], options = {}) {
     historyEvents: [],
     historyDocument: document,
     seedMixtures: [],
-    mulchCatalogue: { isAdmin: false, types: [straw, chips] },
+    mulchCatalogue: { types: [straw, chips] },
     catalogue: {
-      isAdmin: false,
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
       plants: [
         {
@@ -61,14 +63,17 @@ async function open(beds = [bed], options = {}) {
   setRoot(createRoot(globalThis.document.getElementById('root')));
   await act(async () =>
     root.render(
-      createElement(GardenPage, {
-        garden: { ...document, id: 'garden-a', ownerId: 'owner-a', version: 1, updatedAt: '2026-01-01' },
-        actions: {
-          onSaved() {},
-          onReload: async () => {},
-          onDiscardChanges() {},
-        },
-      }),
+      inWorkspace(
+        { WorkspaceNavigation },
+        createElement(GardenPage, {
+          garden: { ...document, id: 'garden-a', ownerId: 'owner-a', version: 1, updatedAt: '2026-01-01' },
+          actions: {
+            onSaved() {},
+            onReload: async () => {},
+            onDiscardChanges() {},
+          },
+        }),
+      ),
     ),
   );
   await click('Select fixture bed');
@@ -149,11 +154,13 @@ test('focused areas support copy/paste and the same undo/redo history as the bed
   await click('Edit bed');
   await openSelectedArea();
   await act(async () => canvasProps().handlers.onOpenArea({ kind: 'planting', id: 'area-a' }));
+  const focused = [{ action: 'focus', targetId: 'area-a' }];
+  assert.deepEqual(cameraMoves(), focused);
   await key('c');
   await key('v');
   const id = selectedArea().id;
   assert.equal(canvasProps().selection.selectedId, id);
-  assert.equal(canvasProps().camera.command.targetId, 'area-a', 'paste leaves the camera alone');
+  assert.deepEqual(cameraMoves(), focused, 'paste leaves the camera alone, on the same drawing');
   await key('z');
   assert.equal(canvasProps().plan.areas.length, 1);
   assert.ok(button('Back to garden'), 'removing the focused copy returns to the bed');

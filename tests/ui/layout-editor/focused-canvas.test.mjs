@@ -30,7 +30,7 @@ writeFileSync(
   export const Line=()=>null;
   export const Rect=props=>{if(props.fill)globalThis.__focusRect=props;return null};export const Shape=()=>null;
   export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
-  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;(globalThis.__focusShapes??={})[bed.id]=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
+  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;(globalThis.__focusShapes??={})[bed.id]=bed;(globalThis.__focusShapeProps??={})[bed.id]=props;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
@@ -43,7 +43,7 @@ const entry = join(directory, 'entry.ts');
 
 writeFileSync(
   entry,
-  `export * from ${JSON.stringify(resolve('src/features/layout-editor/camera/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
+  `export * from ${JSON.stringify(resolve('src/features/canvas/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
 );
 
 const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(entry, 'canvas', {
@@ -57,7 +57,7 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
           [
             '/BedShape',
             '/useElementSize',
-            '/useDarkMode',
+            '/useTheme',
             '/GardenGrid',
             '/MulchMarks',
             '/PlantingMarks',
@@ -75,6 +75,8 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
+const { cameraHandle } = await loadModule('src/features/canvas/utils/cameraHandle.ts', 'camera-handle-ui');
+
 // What the stand-in canvas parts left on globalThis, put back so no test reads another's.
 afterEach(() => {
   for (const name of [
@@ -85,6 +87,7 @@ afterEach(() => {
     '__focusLayer',
     '__focusOpen',
     '__focusRect',
+    '__focusShapeProps',
     '__focusShown',
     '__focusSize',
   ])
@@ -200,6 +203,36 @@ function touch(type, points) {
   surface().dispatchEvent(event);
 }
 
+test('a tap right after a pinch selects nothing, and one after the click window selects', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    selections = [];
+  const props = { bed, plan: areaPlan(rows()), handlers: { onBounds() {} } };
+  const selection = { selectedId: null, onSelect: (id) => selections.push(id) };
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, selection })));
+  await act(async () =>
+    touch('touchstart', [
+      [200, 200],
+      [300, 200],
+    ]),
+  );
+  await act(async () =>
+    touch('touchmove', [
+      [180, 200],
+      [320, 200],
+    ]),
+  );
+  await act(async () => touch('touchend', []));
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  t.mock.timers.tick(300);
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  assert.deepEqual(selections, [], 'a tap within the click window after a gesture is part of it');
+  t.mock.timers.tick(100);
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  assert.deepEqual(selections, ['area-a']);
+});
+
 test('anchored zoom keeps the same point under the cursor at either bed rotation and clamps extreme wheel input', () => {
   for (const rotationDeg of [0, 90]) {
     const view = { xPx: 230, yPx: 80, pixelsPerCm: 2, rotationDeg },
@@ -225,14 +258,18 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
     second = rows({ id: 'second', xCm: 50, widthCm: 50, lengthCm: 80 });
   const selection = { selectedId: first.id, onSelect() {} };
   const props = { bed, plan: areaPlan(first, second), selection, handlers: { onBounds() {} } };
-  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
-  const command = { action: 'focus', targetId: first.id, revision: 1 };
-  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, camera: { command } })));
+  const camera = cameraHandle();
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, camera: { handle: camera } })));
+  await act(async () => camera.focus(first.id));
   const focused = cameraSnapshot();
   assert.deepEqual(globalThis.__cameraAreas, ['first', 'second']);
   await act(async () =>
     root.render(
-      createElement(AreaPlanCanvas, { ...props, selection: { ...selection, selectedId: null }, camera: { command } }),
+      createElement(AreaPlanCanvas, {
+        ...props,
+        selection: { ...selection, selectedId: null },
+        camera: { handle: camera },
+      }),
     ),
   );
   assert.deepEqual(cameraSnapshot(), focused);
@@ -241,7 +278,7 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
       createElement(AreaPlanCanvas, {
         ...props,
         plan: areaPlan({ ...first, widthCm: 40 }, second),
-        camera: { command },
+        camera: { handle: camera },
         mode: { resizing: true },
       }),
     ),
@@ -250,9 +287,7 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
   const handle = globalThis.__focusHandles[0];
   await act(async () => handle.onDragStart());
   assert.deepEqual(cameraSnapshot(), focused, 'preview does not refit');
-  await act(async () =>
-    root.render(createElement(AreaPlanCanvas, { ...props, camera: { command: { action: 'fit', revision: 2 } } })),
-  );
+  await act(async () => camera.fit());
   assert.ok(cameraSnapshot().scale < focused.scale);
 });
 
@@ -359,11 +394,15 @@ test('garden handles keep their preview across a drag and resize their areas and
     handle.onDragStart();
     handle.onDragMove({ target: node });
   });
-  assert.match(blocked.at(-1), /more space/);
+  assert.equal(blocked.at(-1).key, 'planting.validation.resizeFit');
   assert.equal(globalThis.__focusShown.widthCm, 100);
   assert.equal(node.x(), 100);
   await act(async () => handle.onDragEnd({ target: node }));
-  assert.match(blocked.at(-1), /more space/, 'restoring the handle on drop retains the explanation');
+  assert.equal(
+    blocked.at(-1).key,
+    'planting.validation.resizeFit',
+    'restoring the handle on drop retains the explanation',
+  );
   await act(async () => handle.onDragStart());
   node.position({ x: 120, y: 200 });
   await act(async () => handle.onDragMove({ target: node }));
@@ -637,22 +676,22 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
       },
     };
     const onSelect = (id) => writes.push(id);
-    const render = ({ command, selectedId = bed.id, beds = [bed], resizing }) =>
+    const camera = cameraHandle();
+    const render = ({ selectedId = bed.id, beds = [bed], resizing } = {}) =>
       act(async () =>
         root.render(
           createElement(GardenCanvas, {
             ...props,
             beds,
             selection: { selectedId, onSelect },
-            camera: { command },
+            camera: { handle: camera },
             mode: { resizing },
           }),
         ),
       );
-    await render({});
+    await render();
     const fitted = cameraSnapshot();
-    const command = { action: 'focus', targetId: bed.id, revision: 1 };
-    await render({ command });
+    await act(async () => camera.focus(bed.id));
     const focused = cameraSnapshot();
     assert.ok(focused.scale > fitted.scale);
     assert.equal(focused.rotation, fitted.rotation);
@@ -661,18 +700,19 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
       : { x: bed.xCm + bed.widthCm / 2, y: bed.yCm + bed.lengthCm / 2 };
     assert.equal(focused.x + center.x * focused.scale, size.width / 2);
     assert.equal(focused.y + center.y * focused.scale, size.height / 2);
-    await render({ command, selectedId: null });
+    await render({ selectedId: null });
     assert.deepEqual(cameraSnapshot(), focused);
-    await render({ command, beds: [{ ...bed, widthCm: bed.widthCm + 20 }], resizing: true });
+    await render({ beds: [{ ...bed, widthCm: bed.widthCm + 20 }], resizing: true });
     assert.deepEqual(cameraSnapshot(), focused);
     globalThis.__focusSize = { width: size.width + 100, height: size.height + 40 };
-    await render({ command });
+    await render();
     assert.equal(cameraSnapshot().x, focused.x + 50);
     assert.equal(cameraSnapshot().y, focused.y + 20);
     globalThis.__focusSize = size;
-    await render({ command: { action: 'zoom-out', revision: 2 } });
+    await render();
+    await act(async () => camera.zoomOut());
     assert.ok(cameraSnapshot().scale < focused.scale);
-    await render({ command: { action: 'fit', revision: 3 } });
+    await act(async () => camera.fit());
     assert.deepEqual(cameraSnapshot(), fitted);
     assert.deepEqual(writes, []);
     await unmount();
@@ -743,15 +783,13 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
   await act(async () => window.dispatchEvent(new window.MouseEvent('mouseup')));
   assert.equal(cameraSnapshot().x, beforePan.x + 40);
   assert.equal(cameraSnapshot().y, beforePan.y + 25);
+  const camera = cameraHandle();
   await act(async () =>
     root.render(
-      createElement(GardenCanvas, {
-        ...props,
-        camera: { command: { action: 'fit', revision: 1 } },
-        mode: { ...props.mode, readOnly: true },
-      }),
+      createElement(GardenCanvas, { ...props, camera: { handle: camera }, mode: { ...props.mode, readOnly: true } }),
     ),
   );
+  await act(async () => camera.fit());
   assert.deepEqual(cameraSnapshot(), fitted);
   assert.equal(globalThis.__focusHandles.length, 0);
   assert.deepEqual(writes, []);
@@ -814,33 +852,61 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
   }
 });
 
-test('a camera command is applied once: a canvas that mounts again, or comes back from zero size, starts fitted', async () => {
+test('an area being moved keeps its shape where the drag started: a move is not drawn as a resize', async () => {
   globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusShapes = {};
+  const root = createRoot(document.getElementById('root'));
+  const first = rows({ id: 'first', widthCm: 50, lengthCm: 80 }),
+    second = rows({ id: 'second', xCm: 50, widthCm: 50, lengthCm: 80 });
+  const props = {
+    bed,
+    plan: areaPlan(first, second),
+    selection: { selectedId: first.id, onSelect() {} },
+    handlers: { onBounds() {} },
+  };
+  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  const before = { ...globalThis.__focusShapes };
+  const shape = globalThis.__focusShapeProps[first.id];
+  await act(async () => {
+    shape.onMovingChange(true);
+    shape.onMovePreview({ ...before[first.id], yCm: before[first.id].yCm + 40 });
+  });
+  // Konva moves the dragged node itself: the moved area is drawn as a resize only while a handle is held.
+  assert.deepEqual(globalThis.__focusShapes[first.id], before[first.id]);
+  assert.deepEqual(globalThis.__focusShapes[second.id], before[second.id]);
+  await act(async () => shape.onMovingChange(false));
+  assert.deepEqual(globalThis.__focusShapes, before);
+  await unmount();
+});
+
+test('a canvas drawn again on the same handle starts fitted, and one back from zero size keeps its view', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const handle = cameraHandle();
   const props = {
     dimensions: { widthCm: 1000, lengthCm: 500 },
     handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
     beds: [bed],
     selection: { selectedId: bed.id, onSelect() {} },
+    camera: { handle },
   };
-  const render = (command) =>
-    act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { command } })));
+  const render = () => act(async () => root.render(createElement(GardenCanvas, props)));
   let root = createRoot(document.getElementById('root'));
-  await render(undefined);
+  await render();
   const fitted = cameraSnapshot();
-  const command = { action: 'focus', targetId: bed.id, revision: 1 };
-  await render(command);
+  await act(async () => handle.focus(bed.id));
   assert.ok(cameraSnapshot().scale > fitted.scale);
   await unmount();
   root = createRoot(document.getElementById('root'));
-  await render(command);
+  await render();
   assert.deepEqual(cameraSnapshot(), fitted, 'a new canvas starts fitted');
-  await render({ action: 'zoom-in', revision: 2 });
+  await act(async () => handle.zoomIn());
   const zoomed = cameraSnapshot();
+  assert.ok(zoomed.scale > fitted.scale, 'the canvas drawn again takes the moves');
   globalThis.__focusSize = { width: 0, height: 0 };
-  await render({ action: 'zoom-in', revision: 2 });
+  await render();
   globalThis.__focusSize = { width: 1000, height: 600 };
-  await render({ action: 'zoom-in', revision: 2 });
-  assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size does not zoom again');
+  await render();
+  assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size keeps the view');
   await unmount();
 });
 
@@ -853,13 +919,12 @@ test('Zoom in after Focus on a small bed in a large garden makes the plan larger
     beds: [small],
     selection: { selectedId: small.id, onSelect() {} },
   };
-  const render = (command) =>
-    act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { command } })));
+  const camera = cameraHandle();
   const root = createRoot(document.getElementById('root'));
-  await render(undefined);
-  await render({ action: 'focus', targetId: small.id, revision: 1 });
+  await act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { handle: camera } })));
+  await act(async () => camera.focus(small.id));
   const focused = cameraSnapshot().scale;
-  await render({ action: 'zoom-in', revision: 2 });
+  await act(async () => camera.zoomIn());
   assert.ok(cameraSnapshot().scale >= focused, `${cameraSnapshot().scale} < ${focused}`);
   await unmount();
 });

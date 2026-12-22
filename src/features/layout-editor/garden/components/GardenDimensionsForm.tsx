@@ -4,6 +4,8 @@ import type { FormEvent } from 'react';
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { messageText } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -12,7 +14,7 @@ import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type GardenDimensionsFormProps = {
-  onApply: (dimensions: GardenDimensions) => string | null;
+  onApply: (dimensions: GardenDimensions) => Message | null;
   dimensions: GardenDimensions;
   /** Called after a size is applied exactly as typed. A rounded size keeps the form open so its message is seen. */
   onApplied?: () => void;
@@ -24,41 +26,42 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
     errorId = useScopedId('dimension-error');
   const [width, setWidth] = useState(String(dimensions.widthCm));
   const [length, setLength] = useState(String(dimensions.lengthCm));
-  const [error, setError] = useState('');
-  // What the last apply says, with the size it applied.
-  const [applied, setApplied] = useState<{ text: string; size: string }>();
+  // Why the last apply was refused, and what an apply said with the size it applied: both worded while the form draws.
+  const [refusal, setRefusal] = useState<Message | null>(null);
+  const [applied, setApplied] = useState<{ key: TranslationKey; size: string }>();
   const size = `${dimensions.widthCm}×${dimensions.lengthCm}`;
   // Undo, Redo or another editor can change the size while the form is open: show the size now in
   // force, and drop the message of a size no longer in force.
   if (useChanged([dimensions.widthCm, dimensions.lengthCm])) {
     setWidth(String(dimensions.widthCm));
     setLength(String(dimensions.lengthCm));
-    setError('');
+    setRefusal(null);
     if (applied && applied.size !== size) setApplied(undefined);
   }
-  const message = applied?.text ?? '';
+  const message = applied ? t(applied.key) : '';
+  const error = refusal ? messageText(t, refusal) : '';
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (widthCm === null || lengthCm === null) {
-      setError(t('editor.dimensionsInvalid'));
+      setRefusal({ key: 'editor.dimensionsInvalid' });
       setApplied(undefined);
       return;
     }
     const wasSnapped = widthCm !== Number(width) || lengthCm !== Number(length);
     const problem = onApply({ widthCm, lengthCm });
     if (problem) {
-      setError(problem);
+      setRefusal(problem);
       setApplied(undefined);
       return;
     }
     setWidth(String(widthCm));
     setLength(String(lengthCm));
-    setError('');
+    setRefusal(null);
     setApplied({
-      text: wasSnapped ? t('editor.dimensionsRounded') : t('editor.gardenApplied'),
+      key: wasSnapped ? 'editor.dimensionsRounded' : 'editor.gardenApplied',
       size: `${widthCm}×${lengthCm}`,
     });
     if (!wasSnapped) onApplied?.();

@@ -1,18 +1,16 @@
-import { useEffect, useEffectEvent, useState } from 'react';
-
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { AreaScope } from '@/domain/layout/areaPlan';
-import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
-import { reviewDraftActivities } from '@/features/records/api/activityRepository';
+import { usePlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
+import { useDraftReview } from '@/features/records/hooks/useDraftReview';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -39,45 +37,16 @@ export function UpcomingWork({
   const { t } = useI18n();
   const display = useCatalogueText();
   const reference = usePlanningReferences();
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ key: string; review?: ActivityReview }>();
   const today = useToday();
-  const key =
-    source &&
-    JSON.stringify([
-      source.garden.id,
-      source.draftId,
-      source.version,
-      today,
-      revision,
-      session.reviewRevision,
-      attempt,
-    ]);
-  // The key names the draft, so the effect runs again only when the key does.
-  const readReview = useEffectEvent(() => source && reviewDraftActivities(source));
-  useEffect(() => {
-    if (!key) return;
-    let active = true;
-    void readReview()?.then(
-      (review) => {
-        if (active) setState({ key, review });
-      },
-      () => {
-        if (active) setState({ key });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [key, today]);
+  const read = useDraftReview(source, today, `${revision}|${session.reviewRevision}`);
 
-  if (saving || (source && state?.key !== key))
+  if (saving || read.reading)
     return (
       <p role="status" className="text-sm">
         {t('workspace.readingVersion')}
       </p>
     );
-  const review = state?.key === key ? state?.review : undefined;
+  const review = read.review;
   if (!source && saveFailed)
     return <p className="text-sm">{t(saveConflict ? 'planning.reloadForUpcoming' : 'planning.saveForUpcoming')}</p>;
   if (!source || !review)
@@ -85,7 +54,7 @@ export function UpcomingWork({
       <div className="space-y-2 text-sm">
         <p role="status">{t('planning.reviewFailed')}</p>
         {source && (
-          <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="secondary" onClick={read.retry}>
             {t('suggestions.retry')}
           </Button>
         )}

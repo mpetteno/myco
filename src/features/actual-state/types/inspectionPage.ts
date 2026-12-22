@@ -1,6 +1,7 @@
 /*
  * The props of the Actual state page, grouped by concern: the screen around it, where it can
  * navigate, its calendar, the seedbed, plant records and composters. The workspace builds them.
+ * Then what the page shows in one render, which its parts read.
  */
 
 import type { ComponentProps, ReactNode } from 'react';
@@ -8,17 +9,27 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { RecordVersion } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
-import type { OpenItemNotes } from '@/domain/notes/noteModel';
-import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { InspectionAccess } from '@/features/actual-state/utils/inspectionAccess';
+import type { InspectionFocus } from '@/features/actual-state/utils/inspectionFocus';
+import type { BedTool, InspectionPanels } from '@/features/actual-state/utils/inspectionPanels';
 import type { ComposterChange } from '@/features/composters/utils/composterActivity';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
+import type { DataError } from '@/shared/errors/dataError';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
+
+/** Opens the notes of an item, or a new note on it; `origin` takes the focus back when they close. */
+export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
+
+/** Saves what happened to the plants of an area of a bed. */
+export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
 
 /** The screen the page sits in. */
 export type InspectionScreen = {
@@ -70,14 +81,14 @@ export type InspectionRecords = {
 };
 
 /**
- * Saves the composters and resolves to the message of a failure, or null, for the form that asked.
+ * Saves the composters and resolves to the failure, or null, for the form that asked.
  * A change with no form (a drag) passes `inBanner`, and its failure shows in the workspace banner.
  */
 export type SaveComposters = (
   composters: readonly Composter[],
   change: ComposterChange,
   options?: { readonly inBanner?: boolean },
-) => Promise<string | null>;
+) => Promise<DataError | null>;
 
 /** Composters: saving them, reading their fill, their notes, and one opened straight from the phone recap. */
 export type InspectionComposters = {
@@ -99,6 +110,36 @@ export type InspectionProps = {
   readonly composters: InspectionComposters;
   readonly onNotes?: OpenItemNotes;
 };
+
+type Bed = GardenDocument['beds'][number];
+
+/** What the page shows in one render: its props, its panels and everything derived from them. */
+export type InspectionShown = InspectionFocus &
+  InspectionAccess & {
+    readonly props: InspectionProps;
+    readonly document?: GardenDocument;
+    readonly showingSeedbed: boolean;
+    readonly calendarOpen: boolean;
+    /** The bed in focus. */
+    readonly bed?: Bed;
+    readonly selectedBed?: Bed;
+    readonly selectedComposter?: Composter;
+    readonly editingComposter?: Composter;
+    readonly addingComposter: boolean;
+    readonly composterFormOpen: boolean;
+    /** The composter whose panel is open beside the garden. */
+    readonly inspectedComposter?: Composter;
+    readonly noteTarget?: NoteTarget;
+    readonly panels: InspectionPanels;
+    /** What the bed in focus shows beside it, and whether that panel is open (undefined leaves it to the layout). */
+    readonly bedTool: BedTool;
+    readonly bedControlsOpen: boolean | undefined;
+    readonly summaryActive: boolean;
+    readonly gardenSummaryOpen: boolean;
+    readonly settingsOpen: boolean;
+    /** Garden settings are being saved, so the rest of the page waits. */
+    readonly settingsPending: boolean;
+  };
 
 /** The add buttons of the page's sidebar; absent when the day does not offer them. */
 export type InspectionControls = {

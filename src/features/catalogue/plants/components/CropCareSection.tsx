@@ -1,7 +1,7 @@
 import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CropEditorSection } from './CropEditorSection';
@@ -9,10 +9,10 @@ import { CropField } from './CropField';
 
 type Props = {
   editor: CropEditorView;
-  edits: CropDraftEdits;
+  actions: CropEditorActions;
 };
 
-export function CropCareSection({ editor, edits }: Props) {
+export function CropCareSection({ editor, actions }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const { cultivarId, baseCare, care } = editor;
@@ -34,7 +34,7 @@ export function CropCareSection({ editor, edits }: Props) {
                 key={spec.key}
                 spec={spec}
                 values={care.values}
-                onChange={(key, value) => edits.valueChanged(care, key, value)}
+                onChange={(key, value) => actions.changeRowValue(care.key, key, value)}
                 prefix="care"
                 inherited={inheritedValue}
                 editor={editor}

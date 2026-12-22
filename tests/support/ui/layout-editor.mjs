@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 
-import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
+import { cameraMoves, canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { straw, chips } from '../fixtures/mulch.mjs';
 import { patternArea } from '../fixtures/patterns.mjs';
 import { bed, snapshot } from '../fixtures/planting.mjs';
@@ -16,8 +16,9 @@ import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
 import { act, createElement, createRoot as createReactRoot, disclosureNote, queries, root, setRoot } from './dom.mjs';
+import { inWorkspace } from './navigation.mjs';
 
-export { act, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
+export { act, cameraMoves, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
 export const {
   DeleteGardenDialog,
@@ -36,6 +37,7 @@ export const {
   useWorkspaceNavigation,
   WorkspaceShell,
   AuthServiceProvider,
+  supabaseAuth,
   SessionProvider,
 } = await loadEditor();
 
@@ -45,6 +47,7 @@ export const createRoot = shellRoot({
   createElement,
   WorkspaceShell,
   AuthServiceProvider,
+  supabaseAuth,
   SessionProvider,
   session: signedIn(account('owner-a')),
 });
@@ -122,7 +125,6 @@ export async function openBed(currentBed = bed, options = {}) {
     otherBeds,
     location,
     onReload,
-    onOpenCalendar,
     translationData,
     locale,
     selectArea: selectFirst,
@@ -141,9 +143,8 @@ export async function openBed(currentBed = bed, options = {}) {
         components: [{ cropId: 'type-a', cultivarId: null, percentage: 100 }],
       },
     ],
-    mulchCatalogue: { isAdmin: false, types: [straw, chips] },
+    mulchCatalogue: { types: [straw, chips] },
     catalogue: {
-      isAdmin: false,
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
       plants: [
         {
@@ -164,25 +165,27 @@ export async function openBed(currentBed = bed, options = {}) {
   // The stand-ins hand out copies, so a test changes the catalogue before the editor reads it.
   prepare?.(globalThis.__fixture);
   setRoot(createRoot(document.getElementById('root')));
-  const editorPage = createElement(GardenPage, {
-    garden: {
-      id: 'garden-a',
-      ownerId: 'owner-a',
-      name: 'Garden',
-      dimensions: { widthCm: 500, lengthCm: 500 },
-      beds: [currentBed, ...(otherBeds ?? [])],
-      ...(seedbed ? { seedbed } : {}),
-      version: 1,
-      updatedAt: '2026-01-01',
-      location,
-    },
-    actions: {
-      onSaved: () => {},
-      onReload: onReload ?? (async () => {}),
-      onDiscardChanges: () => {},
-      onOpenCalendar,
-    },
-  });
+  const editorPage = inWorkspace(
+    { WorkspaceNavigation },
+    createElement(GardenPage, {
+      garden: {
+        id: 'garden-a',
+        ownerId: 'owner-a',
+        name: 'Garden',
+        dimensions: { widthCm: 500, lengthCm: 500 },
+        beds: [currentBed, ...(otherBeds ?? [])],
+        ...(seedbed ? { seedbed } : {}),
+        version: 1,
+        updatedAt: '2026-01-01',
+        location,
+      },
+      actions: {
+        onSaved: () => {},
+        onReload: onReload ?? (async () => {}),
+        onDiscardChanges: () => {},
+      },
+    }),
+  );
   renderEditorLocale = async (shownLocale) =>
     act(async () => root.render(createElement(I18nProvider, { locale: shownLocale }, editorPage)));
   await renderEditorLocale(locale ?? 'en');
@@ -195,7 +198,6 @@ export const suggestionsPanel = () => document.querySelector('section[aria-label
 
 export const mixedOptions = () => ({
   catalogue: {
-    isAdmin: false,
     rules: [],
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
     plants: [

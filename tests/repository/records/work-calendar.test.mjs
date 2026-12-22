@@ -18,6 +18,7 @@ const row = {
   notes: '',
   status: 'planned',
   version: 2,
+  green_manure_sowing: false,
 };
 
 // The columns every row of garden_record_summaries has.
@@ -50,7 +51,7 @@ test('work reads are permission-checked and paginated independently, retaining d
             { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
           ],
   }));
-  const result = await api.loadWork(['garden']);
+  const result = await api.loadGardensWork(['garden']);
   assert.equal(result.tasks.length, 201);
   assert.equal(result.events[0].deleted, true);
   assert.equal(result.events[1].layoutOnly, true);
@@ -73,9 +74,9 @@ test('work reads are permission-checked and paginated independently, retaining d
 
 test('empty scopes make no requests and lost access fails without reading private activity or record rows', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
-  assert.deepEqual(await api.loadWork([]), { tasks: [], events: [] });
+  assert.deepEqual(await api.loadGardensWork([]), { tasks: [], events: [] });
   assert.equal(requests.length, 0);
-  await assert.rejects(api.loadWork(['garden']), /no longer available/);
+  await assert.rejects(api.loadGardensWork(['garden']), /no longer available/);
   assert.equal(requests.length, 1);
 });
 
@@ -93,7 +94,7 @@ test('a failed activity or record read fails the whole load', async () => {
   fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens') ? { data: [{ id: 'garden' }] } : { data: { code: '42501' }, status: 403 },
   );
-  await assert.rejects(api.loadWork(['garden']), /access to the garden was removed/);
+  await assert.rejects(api.loadGardensWork(['garden']), /access to the garden was removed/);
   fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens')
       ? { data: [{ id: 'garden' }] }
@@ -101,7 +102,7 @@ test('a failed activity or record read fails the whole load', async () => {
         ? { data: [row] }
         : { data: { code: 'PGRST205' }, status: 404 },
   );
-  await assert.rejects(api.loadWork(['garden']), /Something went wrong\. Try again\./);
+  await assert.rejects(api.loadGardensWork(['garden']), /Something went wrong\. Try again\./);
 });
 
 test('activity reads carry the checklist, area scope, seedbed plan and green manure links', async () => {
@@ -127,7 +128,7 @@ test('activity reads carry the checklist, area scope, seedbed plan and green man
       ],
     };
   });
-  const current = (await api.loadWork(['garden'])).tasks[0];
+  const current = (await api.loadGardensWork(['garden'])).tasks[0];
   assert.deepEqual(current.seedbedPlan, plan);
   assert.equal(current.greenManureSowing, true);
   assert.deepEqual(current.greenManureCut, cut);
@@ -140,4 +141,56 @@ test('activity reads carry the checklist, area scope, seedbed plan and green man
     1,
     'one read, no fallbacks',
   );
+});
+
+test("a garden's work reads its activities once, with their source draft and transplant count", async () => {
+  const { requests } = fakeSupabase(({ url }) => {
+    if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+    if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+    return {
+      data: [
+        { ...row, source_draft_id: 'draft', source_draft_version: 3, completed_transplant_count: 12 },
+        { ...row, id: 'other', activity_order: 2, source_draft_id: null, source_draft_version: null },
+      ],
+    };
+  });
+  const { tasks } = await api.loadGardensWork(['garden']);
+  const reads = requests.filter((r) => r.url.pathname.endsWith('garden_activities'));
+  assert.equal(reads.length, 1);
+  const columns = reads[0].url.searchParams.get('select').split(',');
+  for (const column of ['source_draft_id', 'source_draft_version', 'completed_transplant_count'])
+    assert.ok(columns.includes(column), `${column} is read`);
+  assert.deepEqual(
+    tasks.map((task) => [task.sourceDraftId, task.plannedSourceVersion, task.completedTransplantCount]),
+    [
+      ['draft', 3, 12],
+      [undefined, undefined, undefined],
+    ],
+  );
+});
+
+test('an activity of a type the app does not know, or a work list of another shape, is refused as unreadable', async () => {
+  const answering = (values) =>
+    fakeSupabase(({ url }) => {
+      if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+      if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+      return { data: [{ ...row, ...values }] };
+    });
+  answering({ activity_type: 'pruning' });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_type/ });
+  answering({ work_recap: '', work_items: [{ id: 'item', text: 'Weed' }] });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /work_items/ });
+});
+
+test("an activity whose changes or seedbed plan have another shape is refused by the calendar's read", async () => {
+  const answering = (values) =>
+    fakeSupabase(({ url }) => {
+      if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+      if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+      return { data: [{ ...row, ...values }] };
+    });
+  answering({ activity_changes: {} });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_changes/ });
+  answering({ activity_type: 'transplant', seedbed_plan: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_plan/ });
 });

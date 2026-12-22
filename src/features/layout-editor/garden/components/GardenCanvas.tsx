@@ -8,17 +8,17 @@ import type { BedPosition } from '@/domain/layout/bedMovement';
 import { composterBounds } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
+import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
+import { getLayoutBounds } from '@/features/canvas/utils/gardenViewport';
 import { ComposterDrawing } from '@/features/composters/components/ComposterDrawing';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
-import { usePlanCamera } from '@/features/layout-editor/camera/hooks/usePlanCamera';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
-import { getLayoutBounds } from '@/features/layout-editor/garden/utils/gardenViewport';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { useDarkMode } from '@/shared/theme/useTheme';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { GardenDimensionGuides } from './GardenDimensionGuides';
@@ -32,18 +32,22 @@ const noCamera = {};
 
 const noMode = {};
 
+const noHandlers = {};
+
 type GardenCanvasProps = {
   dimensions: GardenDimensions;
   beds: readonly Bed[];
   composters?: readonly Composter[];
   selection: { selectedId: string | null; onSelect: SelectObject };
-  camera?: { command?: CameraCommand; panning?: boolean };
-  handlers: {
+  /** The screen's camera handle, when it has camera controls, and whether a drag pans. */
+  camera?: { handle?: CameraHandle; panning?: boolean };
+  /** What the drawing reports; a read-only drawing that opens nothing needs none. */
+  handlers?: {
     onMoveBed?: (bedId: string, position: BedPosition) => void;
     onResizeBed?: (bedId: string, bounds: BedBounds) => void;
-    onResizeBlocked?: (message: string | null) => void;
+    onResizeBlocked?: (message: Message | null) => void;
     onMoveComposter?: (id: string, position: BedPosition) => void;
-    onEditBed: (id: string) => void;
+    onEditBed?: (id: string) => void;
   };
   mode?: {
     readOnly?: boolean;
@@ -63,7 +67,7 @@ type CanvasKeyScope = {
   bin: Composter | undefined;
   openable: Bed | undefined;
   onSelect: SelectObject;
-  onEditBed: (id: string) => void;
+  onEditBed?: (id: string) => void;
 };
 
 const arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
@@ -74,11 +78,11 @@ export function GardenCanvas({
   composters = noComposters,
   selection,
   camera: cameraInput = noCamera,
-  handlers,
+  handlers = noHandlers,
   mode = noMode,
 }: GardenCanvasProps) {
   const { selectedId, onSelect } = selection;
-  const { command: cameraCommand, panning = false } = cameraInput;
+  const { handle, panning = false } = cameraInput;
   const { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed } = handlers;
   const { readOnly = false, allowReadOnlyOpen = false, allowReadOnlyComposterMove = false } = mode;
   const { showDimensions = false, resizing = false, editableBedId } = mode;
@@ -95,10 +99,9 @@ export function GardenCanvas({
   const camera = usePlanCamera(
     { element: ref, stage },
     { dimensions, targets: occupied, size: sizePx, layoutBounds },
-    { command: cameraCommand, panning },
+    { handle, panning },
   );
-  const { view } = camera;
-  const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
+  const { view, canInteract, canCommit } = camera;
   const select = (id: string | null, activate = true) => {
     if (canInteract()) onSelect(id, { activate });
   };
@@ -174,7 +177,7 @@ export function GardenCanvas({
                   selectedId,
                   onSelect: select,
                   onOpen: (id) => {
-                    if (canInteract()) onEditBed(id);
+                    if (canInteract()) onEditBed?.(id);
                   },
                 }}
                 scene={{ garden: dimensions, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg }}
@@ -183,10 +186,10 @@ export function GardenCanvas({
                   editableBedId,
                   resizeEnabled: resizing,
                   onMove: (id, position) => {
-                    if (!readOnly && !panning && !camera.blocked.current) onMoveBed?.(id, position);
+                    if (!readOnly && canCommit()) onMoveBed?.(id, position);
                   },
                   onResize: (id, bounds) => {
-                    if (!readOnly && !panning && !camera.blocked.current) onResizeBed?.(id, bounds);
+                    if (!readOnly && canCommit()) onResizeBed?.(id, bounds);
                   },
                   onResizeBlocked,
                 }}
@@ -202,7 +205,7 @@ export function GardenCanvas({
                   movable={canMoveComposter}
                   onSelect={(activate) => select(item.id, activate)}
                   onMove={(position) => {
-                    if (canMoveComposter && !camera.blocked.current) onMoveComposter?.(item.id, position);
+                    if (canMoveComposter && canCommit()) onMoveComposter?.(item.id, position);
                   }}
                 />
               ))}
@@ -261,7 +264,7 @@ function handleCanvasKey(event: KeyboardEvent<HTMLDivElement>, scope: CanvasKeyS
     onSelect(bin.id, { activate: true });
   } else if (event.key === 'Enter' && openable) {
     event.preventDefault();
-    scope.onEditBed(openable.id);
+    scope.onEditBed?.(openable.id);
   }
 }
 

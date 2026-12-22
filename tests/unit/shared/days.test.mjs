@@ -51,6 +51,13 @@ test('a year after 29 February is 1 March, as the text compared before', () => {
   for (const years of [-4, -1, 1, 2, 3, 4, 76]) assert.ok(days.parseDay(days.shiftYears('2024-02-29', years)));
 });
 
+test('a month is written with its year, whole or short, and text that is not a month as it is', () => {
+  assert.equal(days.formatMonth('2026-03', 'en'), 'March 2026');
+  assert.equal(days.formatMonth('2026-03', 'it'), 'marzo 2026');
+  assert.equal(days.formatMonth('2026-03', 'en', 'short'), 'Mar 2026');
+  assert.equal(days.formatMonth('March', 'en'), 'March');
+});
+
 test('a day is written in the medium style of the language', () => {
   assert.equal(days.formatDay('2026-03-05', 'en'), 'Mar 5, 2026');
   assert.equal(days.formatDay('2026-03-05', 'it'), '5 mar 2026');
@@ -76,6 +83,20 @@ test('a day is written as itself in a time zone behind UTC and in one ahead of i
     if (zone === undefined) delete process.env.TZ;
     else process.env.TZ = zone;
   }
+});
+
+test('an instant is written as the day it falls on where the person is', () => {
+  const zone = process.env.TZ;
+  try {
+    process.env.TZ = 'Pacific/Kiritimati';
+    assert.equal(days.formatInstantDay('2026-03-05T20:00:00Z', 'en'), 'Mar 6, 2026');
+    process.env.TZ = 'America/New_York';
+    assert.equal(days.formatInstantDay('2026-03-05T02:00:00Z', 'it'), '4 mar 2026');
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+  assert.equal(days.formatInstantDay('not an instant', 'en'), 'not an instant');
 });
 
 test('a day is written with the whole month in the long style', () => {

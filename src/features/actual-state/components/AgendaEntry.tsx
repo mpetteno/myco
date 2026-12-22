@@ -1,7 +1,8 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { workStatusLabels } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
+import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 const statusTones = {
@@ -47,8 +48,10 @@ export function AgendaEntry({ entry, selected, hideNotes, busy, onEntry }: Props
               {t(workStatusLabels[entry.status])}
             </span>
             <span>
-              {entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
-              {entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}
+              {activityPlaceLabel(
+                { bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.task?.areaNumber },
+                t,
+              )}
             </span>
             {selected && (
               <span className="font-semibold text-green-800 dark:text-green-200">

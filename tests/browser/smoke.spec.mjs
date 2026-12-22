@@ -67,6 +67,38 @@ test("a draft's layout work is scheduled on the chosen day", async ({ page, acco
   ).toBeVisible();
 });
 
+test("a long activity title wraps inside the draft calendar's day", async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  const title = 'Layout work for the long north bed beside the hedge, with its paths, edging and the new gate';
+  await page.getByRole('region', { name: 'Undated' }).getByRole('button', { name: 'Layout work' }).click();
+  const card = page.getByRole('group', { name: 'Layout work' });
+  await card.getByText('Title, notes and instructions').click();
+  await card.getByLabel('Title').fill(title);
+  await card.getByRole('button', { name: new RegExp(`^${today()}`) }).click();
+  await page.getByRole('group', { name: title }).getByRole('button', { name: 'Schedule', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText(`“${title}” was scheduled.`);
+
+  const link = page.getByRole('region', { name: 'Draft calendar' }).getByRole('button', { name: title, exact: true });
+  // Where the title sits in its day: inside it, on more than one line, its text in line with the place under it.
+  const sides = await link.evaluate((button) => {
+    const own = button.getBoundingClientRect(),
+      day = button.closest('li').getBoundingClientRect(),
+      place = document.getElementById(button.getAttribute('aria-describedby')).getBoundingClientRect(),
+      text = document.createRange();
+    text.selectNodeContents(button);
+    return {
+      inside: own.right <= day.right,
+      lines: Math.round(own.height / parseFloat(getComputedStyle(button).lineHeight)) > 1,
+      inLine: Math.round(text.getBoundingClientRect().left) === Math.round(place.left),
+    };
+  });
+  expect(sides).toEqual({ inside: true, lines: true, inLine: true });
+});
+
 test('recorded layout work puts the bed in the actual state', async ({ page, account }) => {
   await signIn(page, account);
   await createGarden(page);

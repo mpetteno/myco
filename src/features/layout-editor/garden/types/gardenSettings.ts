@@ -2,6 +2,7 @@
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import type { Message } from '@/shared/i18n/i18n';
 
 export type GardenSettingsOptions = {
   garden: SavedGarden;
@@ -18,5 +19,5 @@ export type SettingsSection = 'menu' | 'size' | 'name' | 'location' | 'share' | 
 /** The garden's size, when the screen lets it change, and how a new size is applied. */
 export type SettingsSize = {
   readonly dimensions: GardenDimensions;
-  readonly onApply: (dimensions: GardenDimensions) => string | null;
+  readonly onApply: (dimensions: GardenDimensions) => Message | null;
 };

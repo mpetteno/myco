@@ -1,20 +1,25 @@
 import type { ReactNode } from 'react';
 
-import type { WorkFilters } from '@/features/calendar/hooks/useWorkFilters';
+import type { WorkFilterState, WorkRefresh } from '@/features/calendar/types/workCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { Sheet } from '@/shared/ui/Sheet';
 
 type Props = {
-  filters: WorkFilters;
-  tools: { open: boolean; onOpen: (open: boolean) => void };
-  content: { planning: ReactNode; fields: ReactNode; gardenChoice: ReactNode };
-  refresh: { disabled: boolean; onRefresh: () => void };
+  filters: WorkFilterState;
+  /** The filter sheet's fields. */
+  fields: ReactNode;
+  /** Whether the tools sheet is open, and how it opens and closes. */
+  toolsOpen: boolean;
+  onTools: (open: boolean) => void;
+  /** The tools sheet's first command. */
+  planning: ReactNode;
+  refresh: WorkRefresh;
   onOpenSync?: () => void;
 };
 
-export function PhoneWorkCommands({ filters, tools, content, refresh, onOpenSync }: Props) {
+export function PhoneWorkCommands({ filters, fields, toolsOpen, onTools, planning, refresh, onOpenSync }: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -23,33 +28,26 @@ export function PhoneWorkCommands({ filters, tools, content, refresh, onOpenSync
           <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={filters.startDraft}>
             {filters.count ? t('phone.activeFilters', { count: filters.count }) : t('workspace.filters')}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            width="auto"
-            aria-haspopup="dialog"
-            onClick={() => tools.onOpen(true)}
-          >
+          <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={() => onTools(true)}>
             {t('phone.tools')}
           </Button>
         </div>
       </section>
       {filters.drafting && (
         <FilterSheet onClear={filters.clearDraft} onClose={filters.closeDraft} onApply={filters.applyDraft}>
-          {content.fields}
-          {content.gardenChoice}
+          {fields}
         </FilterSheet>
       )}
-      {tools.open && (
-        <Sheet title={t('phone.tools')} onClose={() => tools.onOpen(false)}>
+      {toolsOpen && (
+        <Sheet title={t('phone.tools')} onClose={() => onTools(false)}>
           <div className="space-y-3">
-            {content.planning}
+            {planning}
             <Button
               type="button"
               variant="secondary"
               disabled={refresh.disabled}
               onClick={() => {
-                tools.onOpen(false);
+                onTools(false);
                 refresh.onRefresh();
               }}
             >
@@ -60,7 +58,7 @@ export function PhoneWorkCommands({ filters, tools, content, refresh, onOpenSync
                 type="button"
                 variant="secondary"
                 onClick={() => {
-                  tools.onOpen(false);
+                  onTools(false);
                   onOpenSync();
                 }}
               >

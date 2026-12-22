@@ -6,7 +6,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
 
@@ -17,8 +17,8 @@ const scopeTypes = ['layout', ...plannedActivityTypes] as const;
 export function DraftRowScope({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { review, garden, transplantOptionsByLink, scopedTransplantOptions, changeScope, chooseManualTransplant } =
-    usePlanner();
+  const { review, garden, transplantOptionsByLink, scopedTransplantOptions } = usePlannerView();
+  const { changeScope, chooseManualTransplant } = usePlannerActions();
   const bed = garden.beds.find((bed) => bed.id === row.bedId);
   const areas = bed ? scopeAreas(bed) : [];
   const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;

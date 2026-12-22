@@ -10,7 +10,7 @@ after(cleanupModules);
 
 // A row of one crop; the number of rows is automatic unless given.
 const row = (values = {}) => rows({ rowCount: null, ...values });
-const preview = (area) => model.previewPlanting(areaPlan(area), { ...bed, widthCm: 300, lengthCm: 400 });
+const preview = (area) => model.previewPlan(areaPlan(area), { ...bed, widthCm: 300, lengthCm: 400 });
 
 test('absent and default clearances retain existing positions and counts', () => {
   for (const rowDirection of ['length', 'width'])
@@ -30,7 +30,7 @@ test('asymmetric minimums stay on bed axes in both row directions and survive ar
       assert.equal(result.error, null);
       assert.ok(result.points.length);
       const min = model.effectiveClearances(model.rowClearances(area)),
-        measurements = model.getAreaMeasurements(areaPlan(area), area, bed);
+        measurements = model.getAreaMeasurements(area, model.previewPlan(areaPlan(area), bed));
       const actual = model.actualClearances(measurements, area);
       for (const side of model.clearanceSides)
         assert.ok(actual[side] >= min[side], `${side}: ${actual[side]} >= ${min[side]}`);
@@ -59,7 +59,7 @@ test('manual rows compress to respect minima, automatic rows recalculate, and im
     assert.ok(preview(value).error);
   const two = areaPlan(row({ clearancesCm, widthCm: 60 }), row({ id: 'other', xCm: 100 }));
   assert.ok(
-    model.previewPlanting(two, { widthCm: 300, lengthCm: 400 }).error,
+    model.previewPlan(two, { widthCm: 300, lengthCm: 400 }).error,
     'another populated area cannot hide an empty overridden area',
   );
 });
@@ -117,7 +117,7 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
     loaded.areas.map((a) => a.clearancesCm),
     [first.clearancesCm, first.clearancesCm],
   );
-  const count = model.previewPlanting(loaded, size).points.length;
+  const count = model.previewPlan(loaded, size).points.length;
   assert.equal(areas.getGardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
 });
 
@@ -134,24 +134,27 @@ test('a row gap in an alternating pattern with a crop not planted is judged by t
     pattern: { kind: 'alternating', entries: [entry('a', 30), entry('b', 60)] },
   });
   const planted = model
-    .previewPlanting(areaPlan(planned), bed)
+    .previewPlan(areaPlan(planned), bed)
     .points.filter((point) => point.componentId === 'a')
     .map((point) => point.positionId);
   const area = { ...planned, occupiedPlantPositions: planted };
-  const gaps = model.getAreaMeasurements(areaPlan(area), area, bed).filter((item) => item.kind === 'row-gap');
+  const gaps = model
+    .getAreaMeasurements(area, model.previewPlan(areaPlan(area), bed))
+    .filter((item) => item.kind === 'row-gap');
   assert.equal(gaps.length, 1);
   assert.equal(gaps[0].recommendedCm, 30);
   assert.equal(gaps[0].warning, false);
 });
 
 test('the clearances shown for a row are its planned layout, whatever is planted, for one crop or several', () => {
-  const shown = (plan, area, size = bed) => model.areaClearances(plan, area, size);
+  const shown = (plan, area, size = bed) =>
+    model.areaClearances(area, model.previewPlan(plan, size, { planned: true }));
   const single = row({ rowCount: 2 });
   const planned = shown(areaPlan(single), single);
   assert.ok(Object.values(planned).every((value) => typeof value === 'number'));
   // The first row is cleared: what is shown stays the planned layout.
   const secondRow = model
-    .previewPlanting(areaPlan(single), bed)
+    .previewPlan(areaPlan(single), bed)
     .points.filter((point) => point.rowIndex === 1)
     .map((point) => point.positionId);
   const cleared = { ...single, occupiedPlantPositions: secondRow };

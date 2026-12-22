@@ -1,11 +1,11 @@
-import type { CropSave } from '@/features/catalogue/plants/hooks/useCropSave';
+import type { CropEditorSave } from '@/features/catalogue/plants/hooks/useCropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 
 type Props = {
-  save: CropSave;
+  save: CropEditorSave;
   dirty: boolean;
   photoBlocked: boolean;
   onDiscard: () => void;
@@ -13,11 +13,11 @@ type Props = {
 
 export function CropEditorFooter({ save, dirty, photoBlocked, onDiscard }: Props) {
   const { t } = useI18n();
-  const { pending, needsRefresh, error, message } = save;
+  const { pending, unread, error, message } = save;
   return (
     <div className="sticky bottom-0 z-10 -mx-1 space-y-2 rounded-xl border border-stone-200 bg-white p-3 shadow-lg dark:border-stone-700 dark:bg-stone-900">
-      {needsRefresh && !pending && (
-        <Button type="button" variant="secondary" onClick={save.reloadSaved}>
+      {unread && !pending && (
+        <Button type="button" variant="secondary" onClick={save.refresh}>
           {t('translation.refreshSaved')}
         </Button>
       )}
@@ -28,17 +28,18 @@ export function CropEditorFooter({ save, dirty, photoBlocked, onDiscard }: Props
         </p>
         <div className="flex gap-2">
           {dirty && (
-            <button
+            <Button
               type="button"
-              disabled={pending || needsRefresh}
-              className="min-h-11 cursor-pointer px-2 text-sm text-stone-600 underline dark:text-stone-300"
+              variant="link"
+              disabled={pending || unread}
+              className={subduedText}
               onClick={onDiscard}
             >
               {t('catalogue.discardChanges')}
-            </button>
+            </Button>
           )}
           <div className="w-36">
-            <Button type="submit" disabled={!dirty || pending || needsRefresh || photoBlocked}>
+            <Button type="submit" disabled={!dirty || pending || unread || photoBlocked}>
               {t('catalogue.saveAll')}
             </Button>
           </div>

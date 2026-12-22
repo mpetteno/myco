@@ -5,8 +5,7 @@
  * See docs/mixed-crop-planting.md, "Controls and draft behavior".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 import { copyAreaPlan, MAX_AREAS } from './areaPlan';
 import type { BedAreaPlan, PlanArea, PatternRowArea } from './areaPlan';
@@ -62,17 +61,20 @@ export function reorderRowComponent(pattern: RowPattern, index: number, step: nu
   return { ...pattern, entries };
 }
 
+/**
+ * The area cut in two along its longer side: the new plan with the half to select, why it
+ * cannot be cut, or nothing when the plan has no such area or no room for another.
+ */
 export function splitPlanArea(
   plan: BedAreaPlan,
   id: string,
   bed: GardenDimensions,
-  t: Translator = english,
-): { plan?: BedAreaPlan; selectedId?: string; error?: string } {
+): { readonly plan: BedAreaPlan; readonly selectedId: string } | { readonly error: Message } | null {
   const selected = plan.areas.find((area) => area.id === id);
-  if (!selected || plan.areas.length >= MAX_AREAS) return {};
+  if (!selected || plan.areas.length >= MAX_AREAS) return null;
   const width = selected.widthCm >= selected.lengthCm,
     size = width ? selected.widthCm : selected.lengthCm;
-  if (size < 2 * GRID_SIZE_CM) return { error: t('planting.validation.smallSplit') };
+  if (size < 2 * GRID_SIZE_CM) return { error: { key: 'planting.validation.smallSplit' } };
   const half = halfOnGridCm(size);
   const first = { ...selected, ...(width ? { widthCm: half } : { lengthCm: half }) };
   const clone = copyAreaPlan({ ...plan, areas: [selected] }).areas[0];
@@ -83,8 +85,10 @@ export function splitPlanArea(
       : { yCm: selected.yCm + half, lengthCm: size - half }),
   };
   const next = { ...plan, areas: plan.areas.flatMap((area) => (area.id === id ? [first, second] : [area])) };
-  const error = validateAreaPlan(next, bed, t);
-  return error ? { error: t('planting.validation.splitFit', { error }) } : { plan: next, selectedId: second.id };
+  const error = validateAreaPlan(next, bed);
+  return error
+    ? { error: { key: 'planting.validation.splitFit', values: { error } } }
+    : { plan: next, selectedId: second.id };
 }
 
 const blank = (first: RowComponent): RowComponent => ({

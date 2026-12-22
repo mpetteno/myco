@@ -30,6 +30,8 @@ export type HeaderData = {
   /** A dialog of the timeline is open: planning, recording or correcting. */
   readonly acting: boolean;
   readonly chooserOpen: boolean;
+  /** On the drafts page, the list of drafts shows in place of a draft (`WorkspaceShown`). */
+  readonly choosingDraft: boolean;
   readonly busy: boolean;
   readonly reading: boolean;
   readonly workLoaded: boolean;

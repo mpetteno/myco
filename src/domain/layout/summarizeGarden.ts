@@ -7,21 +7,19 @@
 
 import type { Mutable } from '@/shared/types/mutable';
 
-import { rowAreas, savedMulchPlan, sowingQuantity, seedLabel } from './areaPlan';
+import { mulchedAreas, sowingQuantity, seedLabel } from './areaPlan';
 import type { BedAreaPlan, PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
-import type { MulchArea } from './mulchPlan';
-import { previewPlanting, areaPlantCounts } from './plantingGeometry';
+import { plantTotalsByType, previewPlan } from './planPreview';
 import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey, plantLabel } from './plantingPlan';
+import { plantLabel } from './plantingPlan';
 
 // The totals a garden's recap shows.
-// How the recap names plants, seed and mulched areas.
+// How the recap names plants and seed.
 type RecapLabels = {
   readonly plant: (plant: PlantSnapshot) => string;
   readonly seed: (selection: SeedSelection) => string;
-  readonly area?: (area: PlanArea) => string;
 };
 
 const defaultLabels: RecapLabels = { plant: plantLabel, seed: seedLabel };
@@ -38,7 +36,7 @@ export type GardenRecapTotals = {
     readonly quantity: number;
     readonly greenManure: boolean;
   }[];
-  readonly mulchAreas: readonly MulchArea[];
+  readonly mulchAreas: readonly PlanArea[];
   readonly plants: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
@@ -46,7 +44,7 @@ export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defau
   const byType = new Map<string, { id: string; name: string; plants: number }>();
   const invalidBeds: string[] = [];
   const sowings: Mutable<GardenRecapTotals['sowings'][number]>[] = [];
-  const mulchAreas: MulchArea[] = [];
+  const mulchAreas: PlanArea[] = [];
   let occupiedAreaCm2 = 0,
     totalPlants = 0;
   for (const bed of beds) {
@@ -58,17 +56,17 @@ export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defau
       }
       sowings.push(...bedSowings(bed, bed.areaPlan, labels));
     }
-    const mulchPlan = savedMulchPlan(bed, labels.area);
-    if (mulchPlan) mulchAreas.push(...mulchPlan.areas);
-    const rows = rowAreas(bed.areaPlan);
-    if (!bed.areaPlan || !rows.length) continue;
-    const preview = previewPlanting(bed.areaPlan, bed);
+    mulchAreas.push(...mulchedAreas(bed.areaPlan));
+    const preview = previewPlan(bed.areaPlan, bed);
     if (preview.error) {
       invalidBeds.push(bed.name);
       continue;
     }
     totalPlants += preview.points.length;
-    rows.forEach((area, index) => addPlantCounts(byType, areaPlantCounts(area, preview, index), labels));
+    for (const { id, name, plants } of plantTotalsByType(preview, labels.plant)) {
+      const known = byType.get(id);
+      byType.set(id, { id, name: known?.name ?? name, plants: (known?.plants ?? 0) + plants });
+    }
   }
   return {
     occupiedAreaCm2,
@@ -95,18 +93,4 @@ function bedSowings(bed: Bed, plan: BedAreaPlan, labels: RecapLabels): GardenRec
         ]
       : [],
   );
-}
-
-// Adds an area's plants to the totals by crop and cultivar.
-function addPlantCounts(
-  byType: Map<string, { id: string; name: string; plants: number }>,
-  counts: readonly { crop: PlantSnapshot; plants: number }[],
-  labels: RecapLabels,
-): void {
-  for (const component of counts) {
-    const key = plantSelectionKey(component.crop),
-      total = byType.get(key) ?? { id: key, name: labels.plant(component.crop), plants: 0 };
-    total.plants += component.plants;
-    byType.set(key, total);
-  }
 }

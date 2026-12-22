@@ -1,7 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { MAX_HARVEST_GRAMS } from '@/domain/records/plantOutcomes';
 import type {
   PlantOutcomeGroupInput,
@@ -9,9 +8,10 @@ import type {
   PlantOutcomeKind,
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { OutcomeFields, PickedCrop } from '@/features/actual-state/utils/plantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { errorText, toDataError } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -28,79 +28,61 @@ export const outcomeActionLabels = {
   dead: 'plants.markDead',
 } as const;
 
-export type OutcomeFields = { date: string; notes: string; weights: Record<string, string> };
-
-export function PlantOutcomeForm({
-  kind,
-  layout,
-  positions,
-  fields,
-  onFields,
-  onClose,
-  onSave,
-  onReload,
-}: {
+type Props = {
   kind: PlantOutcomeKind;
   layout: OutcomeLayout;
-  positions: ReadonlySet<string>;
+  /** The crops of the picked plants, each with its picked positions. */
+  crops: ReadonlyMap<string, PickedCrop>;
   fields: OutcomeFields;
   onFields: (fields: OutcomeFields) => void;
   onClose: () => void;
   onSave: (outcome: PlantOutcomeInput) => Promise<void>;
   onReload: () => void;
-}) {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
+};
+
+// Why the checks before a save refused it.
+type RefusalKey = 'plants.invalidDate' | 'plants.weightInvalid';
+
+export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields, onClose, onSave, onReload }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();
-  const groups = new Map<string, { crop: SeedbedPlant; positions: string[] }>();
-  for (const point of layout.points) {
-    if (!positions.has(point.positionId)) continue;
-    const key = plantSelectionKey(point.crop);
-    const group = groups.get(key) ?? { crop: point.crop, positions: [] };
-    group.positions.push(point.positionId);
-    groups.set(key, group);
-  }
 
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [conflict, setConflict] = useState(false);
-  const pending = useRef(false);
+  const outcome = useSave({ name: 'plant-outcome', save: (input: PlantOutcomeInput) => onSave(input) });
+  const saving = outcome.pending;
+  // What the checks before a save found, which the failure of a save replaces.
+  const [refused, setRefused] = useState<RefusalKey | null>(null);
+  const failure = outcome.failure && errorText(outcome.failure, t);
+  const error = refused ? t(refused) : (failure ?? '');
+  // Positions another save changed: the form offers to read them again instead of saving.
+  const conflict = outcome.failure?.kind === 'conflict';
   const today = useToday();
   // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
   const dirty = saving || !blankFields(fields, today);
   const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });
   const label = t(outcomeActionLabels[kind]);
 
+  function refuse(key: RefusalKey) {
+    outcome.clear();
+    setRefused(key);
+    focusFirstInvalid(form.current);
+    return false;
+  }
+
   async function save() {
-    if (pending.current || conflict || !groups.size) return false;
-    if (!parseDay(fields.date) || fields.date > dayKey()) {
-      setError(t('plants.invalidDate'));
-      focusFirstInvalid(form.current);
-      return false;
-    }
+    if (conflict || !groups.size) return false;
+    if (!parseDay(fields.date) || fields.date > dayKey()) return refuse('plants.invalidDate');
     const selected = outcomeGroups(groups, fields.weights, kind);
-    if (!selected) {
-      setError(t('plants.weightInvalid'));
-      focusFirstInvalid(form.current);
-      return false;
-    }
-    pending.current = true;
-    setSaving(true);
-    setError('');
-    try {
-      await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
-      return true;
-    } catch (problem) {
-      const failure = toDataError(problem);
-      setError(errorText(failure, t));
-      setConflict(failure.kind === 'conflict');
-      return false;
-    } finally {
-      pending.current = false;
-      setSaving(false);
-    }
+    if (!selected) return refuse('plants.weightInvalid');
+    setRefused(null);
+    const saved = await outcome.run({
+      kind,
+      areaId: layout.area.id,
+      occurredOn: fields.date,
+      notes: fields.notes,
+      groups: selected,
+    });
+    return saved.status === 'saved';
   }
 
   return (

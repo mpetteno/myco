@@ -7,44 +7,36 @@
 
 import type { AreaMeasurement } from './areaMeasurements';
 import { getAreaMeasurements } from './areaMeasurements';
-import { rowAreas } from './areaPlan';
-import type { BedAreaPlan, PatternRowArea } from './areaPlan';
-import type { BedBounds } from './bed';
-import type { GardenDimensions } from './garden';
+import type { PatternRowArea } from './areaPlan';
+import type { LayoutFootprint } from './bed';
+import { facing } from './geometry';
+import type { PlanPreview } from './planPreview';
 import type { ClearanceSide } from './plantClearances';
-import { previewPlanting } from './plantingGeometry';
-import type { PlantingPreview } from './plantingGeometry';
-
-type Rectangle = BedBounds & { readonly id: string };
 
 type Extents = Record<ClearanceSide, number>;
 
 const axes = {
-  left: { axis: 'xCm', size: 'widthCm', perp: 'yCm', perpSize: 'lengthCm', near: true, opposite: 'right' },
-  right: { axis: 'xCm', size: 'widthCm', perp: 'yCm', perpSize: 'lengthCm', near: false, opposite: 'left' },
-  top: { axis: 'yCm', size: 'lengthCm', perp: 'xCm', perpSize: 'widthCm', near: true, opposite: 'bottom' },
-  bottom: { axis: 'yCm', size: 'lengthCm', perp: 'xCm', perpSize: 'widthCm', near: false, opposite: 'top' },
+  left: { axis: 'xCm', opposite: 'right' },
+  right: { axis: 'xCm', opposite: 'left' },
+  top: { axis: 'yCm', opposite: 'bottom' },
+  bottom: { axis: 'yCm', opposite: 'top' },
 } as const;
 
-type Stretch = { id: string; start: number; end: number };
+// A stretch of one side facing the area `id`, with that area's outermost plants.
+type Stretch = { id: string; start: number; end: number; plants: Extents };
 
 /** Canvas-only distances. Keep getAreaMeasurements' individual border clearances
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
  * normal gap between facing plant envelopes, including any space between areas.
- * `obstacles` default to the row areas; `preview` is the drawing's previewPlanting of the plan. */
+ * `obstacles` are the plan's areas, which stand between a row area and the next. */
 export function getEditorAreaMeasurements(
-  plan: BedAreaPlan,
   area: PatternRowArea,
-  bed: GardenDimensions,
-  {
-    obstacles = rowAreas(plan),
-    preview = previewPlanting(plan, bed),
-  }: { obstacles?: readonly Rectangle[]; preview?: PlantingPreview } = {},
+  preview: PlanPreview,
+  obstacles: readonly LayoutFootprint[],
 ): AreaMeasurement[] {
-  const individual = getAreaMeasurements(plan, area, bed, preview);
+  const individual = getAreaMeasurements(area, preview);
   if (!individual.length) return individual;
-  if (preview.error) return individual;
-  const extents = plantExtents(preview, rowAreas(plan));
+  const extents = plantExtents(preview);
   const selected = extents.get(area.id);
   if (!selected) return individual;
   const sides: Record<string, ClearanceSide> =
@@ -56,15 +48,15 @@ export function getEditorAreaMeasurements(
     if (measurement.kind !== 'border' || !side) return [measurement];
     const facing = facingStretches(area, side, obstacles, extents);
     if (!facing.length) return [measurement];
-    return facing.map((neighbor) => areaGap(side, neighbor, selected, extents.get(neighbor.id)!));
+    return facing.map((neighbor) => areaGap(side, neighbor, selected, neighbor.plants));
   });
 }
 
 // The outermost plants of each area, by side.
-function plantExtents(preview: PlantingPreview, rows: readonly PatternRowArea[]): Map<string, Extents> {
+function plantExtents(preview: PlanPreview): Map<string, Extents> {
   const extents = new Map<string, Extents>();
   for (const point of preview.points) {
-    const id = rows[point.areaIndex].id;
+    const id = point.areaId;
     const bounds = extents.get(id) ?? { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
     bounds.left = Math.min(bounds.left, point.xCm);
     bounds.right = Math.max(bounds.right, point.xCm);
@@ -79,7 +71,7 @@ function plantExtents(preview: PlantingPreview, rows: readonly PatternRowArea[])
 function facingStretches(
   area: PatternRowArea,
   side: ClearanceSide,
-  obstacles: readonly Rectangle[],
+  obstacles: readonly LayoutFootprint[],
   extents: ReadonlyMap<string, Extents>,
 ): Stretch[] {
   const candidates = facingCandidates(area, side, obstacles);
@@ -88,7 +80,7 @@ function facingStretches(
   const boundaries = [...new Set(candidates.flatMap((candidate) => [candidate.start, candidate.end]))].sort(
     (a, b) => a - b,
   );
-  const facing: Stretch[] = [];
+  const stretches: Stretch[] = [];
   for (let i = 1; i < boundaries.length; i++) {
     const start = boundaries[i - 1],
       end = boundaries[i],
@@ -96,32 +88,25 @@ function facingStretches(
     const visible = candidates
       .filter((candidate) => candidate.start < mid && candidate.end > mid)
       .sort((a, b) => a.gap - b.gap || a.other.id.localeCompare(b.other.id))[0];
-    if (!visible || !extents.has(visible.other.id)) continue;
-    const previous = facing.at(-1);
+    const plants = visible && extents.get(visible.other.id);
+    if (!plants) continue;
+    const previous = stretches.at(-1);
     if (previous?.id === visible.other.id && previous.end === start) previous.end = end;
-    else facing.push({ id: visible.other.id, start, end });
+    else stretches.push({ id: visible.other.id, start, end, plants });
   }
-  return facing;
+  return stretches;
 }
 
 // The rectangles in front of one side, with their gap and the stretch they share with it.
 function facingCandidates(
   area: PatternRowArea,
   side: ClearanceSide,
-  obstacles: readonly Rectangle[],
-): { other: Rectangle; gap: number; start: number; end: number }[] {
-  const axis = axes[side];
-  return obstacles
-    .filter((other) => other.id !== area.id)
-    .map((other) => ({
-      other,
-      gap: axis.near
-        ? area[axis.axis] - other[axis.axis] - other[axis.size]
-        : other[axis.axis] - area[axis.axis] - area[axis.size],
-      start: Math.max(area[axis.perp], other[axis.perp]),
-      end: Math.min(area[axis.perp] + area[axis.perpSize], other[axis.perp] + other[axis.perpSize]),
-    }))
-    .filter((candidate) => candidate.gap >= 0 && candidate.end > candidate.start);
+  obstacles: readonly LayoutFootprint[],
+): { other: LayoutFootprint; gap: number; start: number; end: number }[] {
+  return obstacles.flatMap((other) => {
+    const faced = other.id === area.id ? null : facing(area, other, side);
+    return faced ? [{ other, gap: faced.gapCm, start: faced.start, end: faced.end }] : [];
+  });
 }
 
 // The whole gap from the selected area's plants to the facing area's, at the middle of the stretch.

@@ -153,6 +153,17 @@ of a garden and a member's account are indexed, for the garden list.
 Migrations leave the catalogue empty. Content comes from an import or from
 administrators; see [catalogue transfer](deployment.md#catalogue-transfer).
 
+Administrators insert a new entry of a form under the id the form chose for
+it, and change everything but the id once the row exists. A second insert of
+that id is refused as a duplicate (`23505`), and the app then updates the row
+of that id while it is at version 1 with what this save sends: a save sent
+again after a lost answer, changed or not, writes over the entry the first one
+wrote. A row of that id at a later version was changed since, and the save is
+a conflict; with no row of that id the duplicate was another entry's name.
+`save_seed_mixture` takes the new mixture's id too and does the same: a second
+call with no version updates the mixture a first call wrote while it is at
+version 1, and refuses it as changed (`40001`) after.
+
 ### Photos
 
 `photo_uploads` tracks every uploaded photo, for notes and for the catalogue. A
@@ -191,8 +202,10 @@ the draft's current version, while the draft is open and that version is not
 recorded as a whole (P4514); recording the whole draft empties the list. The
 table checks the rows with the schedule's types and field limits, at most 500
 rows and 5 MB, and answers 23514; a row's date and title may still be empty.
-The app does not read the table yet: the planner keeps its rows in the browser
-until the planner step of Stage 6 (`docs/follow-ups.md`).
+The planner reads the list with the draft's review when it opens and saves it
+whole at the list's version: another tab or member's save since answers
+40001, and so does a draft saved elsewhere since, as `private.draft_scene`
+refuses it. The planner tells the two apart by reading the list's version.
 
 ### Safe retries and conflicts
 
@@ -301,9 +314,11 @@ can…"), what to check, or where to go back to. The few that differ on purpose:
   connection, and that the edits are still on screen.
 - A catalogue save that no row answers says `catalogue.saveConflict`: the
   entry changed, or the person may no longer edit it.
-- Notes and fill levels name what did not work ("Could not save the note")
-  for a failure without other words: their tables start with
-  `otherwise(key)`.
+- Notes, fill levels and the calendar feed name what did not work ("Could
+  not save the note") for a failure without other words: their tables start
+  with `otherwise(key)`. The calendar feed also says its own words for a
+  conflict, that the feed changed after it was loaded, because the sheet
+  reads it again first.
 
 `tests/repository/shared/error-codes.test.mjs` holds one table of what every
 area says for each failure. When a migration

@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
+import type { DataError } from '@/shared/errors/dataError';
 import { useLatest } from '@/shared/hooks/useLatest';
 
 import type { Place } from './address';
@@ -17,7 +18,8 @@ export type Destination = 'gardens' | 'catalogue' | 'calendar';
 
 /** Where the person is among gardens, catalogue and calendar, and the guards asked before leaving. */
 export type Navigation = {
-  destination: Destination;
+  /** Null on the pages before the workspace (sign-in, the session check, the password change), which go nowhere. */
+  destination: Destination | null;
   calendarAvailable: boolean;
   navigate: (destination: Destination, leaveScreen?: () => void) => void;
   /**
@@ -29,8 +31,8 @@ export type Navigation = {
   changedWithin: (within: Element | null) => boolean;
   register: (guard: LeaveGuard) => () => void;
   suspended: boolean;
-  registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
-  beforeSignOut: () => Promise<string | null>;
+  registerBeforeSignOut: (callback: () => Promise<DataError | null>) => () => void;
+  beforeSignOut: () => Promise<DataError | null>;
   /** Adds a check for the browser's Back or Forward (see `useWorkspaceLeaveCheck`); returns the function that removes it. */
   registerLeaveCheck: (check: ScreenLeaveCheck) => () => void;
 };
@@ -44,12 +46,13 @@ export type ScreenLeaveCheck = (to: Place, go: () => void) => boolean;
 
 export const WorkspaceNavigationContext = createContext<Navigation | null>(null);
 
-// What a form tells the leave guard, so that leaving with changes asks to save, discard or stay.
-type FormLeave = {
+/** What a form tells the leave guard, so that leaving with changes asks to save, discard or stay. */
+export type FormLeave = {
   dirty: boolean;
   /** True while the form is saving. */
   pending?: boolean;
-  submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>;
+  /** Saves the form: from its own submit, with the event, or from the leave prompt, without one. */
+  submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean | void>;
   discard: () => void;
   /** Why the form cannot be saved now. The leave prompt shows it and turns Save off. */
   saveUnavailable?: string;
@@ -57,12 +60,17 @@ type FormLeave = {
   help?: string;
 };
 
-export const useWorkspaceNavigation = (): Navigation | null => useContext(WorkspaceNavigationContext);
+/** The navigation of the workspace, or of the pages before it. A screen with neither above it fails at once. */
+export function useWorkspaceNavigation(): Navigation {
+  const navigation = useContext(WorkspaceNavigationContext);
+  if (!navigation) throw new Error('A screen is drawn outside WorkspaceNavigation');
+  return navigation;
+}
 
-export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
-  const register = useWorkspaceNavigation()?.registerBeforeSignOut;
+export function useWorkspaceBeforeSignOut(check: () => Promise<DataError | null>): void {
+  const register = useWorkspaceNavigation().registerBeforeSignOut;
   const latest = useLatest(check);
-  useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
+  useLayoutEffect(() => register(() => latest.current()), [register, latest]);
 }
 
 /**
@@ -71,13 +79,13 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
  * is asked in its place then, and may hold the move.
  */
 export function useWorkspaceLeaveCheck(check: ScreenLeaveCheck, behind?: ScreenLeaveCheck): void {
-  const register = useWorkspaceNavigation()?.registerLeaveCheck;
+  const register = useWorkspaceNavigation().registerLeaveCheck;
   const shown = useContext(ScreenShownScope);
   const latest = useLatest({ check, behind });
   const asksBehind = behind !== undefined;
   useLayoutEffect(() => {
-    if (shown) return register?.((to, go) => latest.current.check(to, go));
-    return asksBehind ? register?.((to, go) => latest.current.behind?.(to, go) ?? true) : undefined;
+    if (shown) return register((to, go) => latest.current.check(to, go));
+    return asksBehind ? register((to, go) => latest.current.behind?.(to, go) ?? true) : undefined;
   }, [register, latest, shown, asksBehind]);
 }
 
@@ -90,13 +98,12 @@ export function useFormLeave({
   saveUnavailable,
   help,
 }: FormLeave): RefObject<HTMLFormElement | null> {
-  const navigation = useWorkspaceNavigation();
+  const { register } = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
   const key = useId();
   const latest = useLatest({ submit, discard, pending });
-  const register = navigation?.register;
   useLayoutEffect(() => {
-    if (!register || !dirty) return;
+    if (!dirty) return;
     return register({
       key,
       pending,
@@ -108,7 +115,7 @@ export function useFormLeave({
         // A form that sets noValidate checks its fields in its own submit; any other is checked by the browser.
         const element = form.current;
         if (latest.current.pending || (element && !element.noValidate && !element.reportValidity())) return false;
-        return (await latest.current.submit({ preventDefault() {} } as FormEvent<HTMLFormElement>)) === true;
+        return (await latest.current.submit()) === true;
       },
     });
   }, [register, key, latest, dirty, pending, saveUnavailable, help]);
@@ -122,22 +129,21 @@ export function useFormLeave({
 }
 
 /**
- * For a sheet: `close` closes it, after the leave prompt when a form inside `dialog` has changes,
- * and `guarded` says whether one has. Outside the workspace there is no prompt, and `close`
- * closes at once.
+ * For a sheet, or a form's own Close inside one: `close` closes it, after the leave prompt when a
+ * form inside `within` has changes, and `guarded` says whether one has.
  */
 export function useGuardedClose(
-  dialog: RefObject<HTMLDialogElement | null>,
+  within: RefObject<Element | null>,
   onClose: () => void,
 ): { close: () => void; guarded: () => boolean } {
   const navigation = useWorkspaceNavigation();
   return {
-    guarded: () => !!navigation?.changedWithin(dialog.current),
-    close: () => (navigation ? navigation.request(onClose, dialog.current) : onClose()),
+    guarded: () => navigation.changedWithin(within.current),
+    close: () => navigation.request(onClose, within.current),
   };
 }
 
 export function useGuardedBack(onBack: () => void): () => void {
   const navigation = useWorkspaceNavigation();
-  return () => (navigation ? navigation.request(onBack) : onBack());
+  return () => navigation.request(onBack);
 }

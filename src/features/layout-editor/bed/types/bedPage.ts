@@ -3,17 +3,18 @@
  * runs in, the frame it sits in, and what it saves. See docs/areas.md, "Editor".
  */
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { BedDetails, BedPlanSave } from '@/domain/layout/bed';
+import type { Bed, BedDetails, BedPlanSave } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
-import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
-import type { EditorContext } from '@/shared/navigation/address';
+import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenSession';
+import type { DataError } from '@/shared/errors/dataError';
+import type { Message } from '@/shared/i18n/i18n';
 
 /** The advice session whose work the bed editor can plan, and whether a plan is being saved. */
 export type BedAdvicePlanning = AdviceDraft;
@@ -31,6 +32,10 @@ export type BedPageGarden = {
   gardenId: string;
   getCurrent: () => SavedGarden;
   status: GardenSaveStatus;
+  /** The garden changed elsewhere: every edit waits for Reload, while the camera still moves. */
+  locked: boolean;
+  /** Whether the garden may change now: not locked, and no workflow running. */
+  canEdit: boolean;
   areaClipboard: AreaClipboard;
 };
 
@@ -51,23 +56,37 @@ export type BedPageSession = {
   returnToBedRecap?: boolean;
 };
 
-/** The frame around the editor: its header, messages, user, and what it reports to the workspace. */
+/** What the garden asks the open bed editor when it needs to know. */
+export type BedPageHandle = {
+  /** Whether the plan shown is one the garden has not taken: it does not fit, or was refused. */
+  readonly unsaved: () => boolean;
+};
+
+/** The frame around the editor: its header, its messages, and the handle the garden asks through. */
 export type BedPageFrame = {
   feedback: ReactNode;
   renderHeader: EditorHeaderRenderer;
-  onEditorContextChange?: (context: EditorContext) => void;
-  onValidityChange?: (valid: boolean) => void;
+  handle?: Ref<BedPageHandle>;
 };
 
 /** What the bed editor saves, and the ways out of it. */
 export type BedPageActions = {
-  onSaveDetails: (details: BedDetails) => string | null;
+  onSaveDetails: (details: BedDetails) => Message | null;
   /** Saves the plan; with a size, the bed takes that size in the same change (Undo across a resize). */
-  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
-  onPosition?: (position: { xCm: number; yCm: number }) => string | null;
-  beforeLeaving: () => Promise<string | null>;
+  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => Message | null;
+  onPosition?: (position: { xCm: number; yCm: number }) => Message | null;
+  beforeLeaving: () => Promise<DataError | null>;
   onBack: () => void;
   onDelete: () => void;
   onCopy: () => void;
   copyMessage: string;
+};
+
+/** Everything the garden hands the bed editor page. */
+export type BedPageInput = {
+  bed: Bed;
+  garden: BedPageGarden;
+  session: BedPageSession;
+  frame: BedPageFrame;
+  actions: BedPageActions;
 };

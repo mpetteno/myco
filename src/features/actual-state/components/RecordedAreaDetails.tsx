@@ -1,7 +1,7 @@
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import type { AreaPreview } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -33,7 +33,7 @@ export function RecordedAreaDetails({
   showName = true,
 }: {
   area: PlanArea;
-  counts?: PlantingPreview['counts'][number];
+  counts?: AreaPreview;
   transplants?: readonly SeedbedChange[];
   showName?: boolean;
 }) {
@@ -159,7 +159,7 @@ function MixtureComposition({ mixture, format }: { mixture: SeedMixtureSnapshot;
       <h4 className="font-semibold">{t('workspace.mixtureComposition')}</h4>
       <ul className="mt-1 space-y-1">
         {mixture.components.map((item) => (
-          <li key={`${item.crop.id}:${item.crop.cultivarId ?? ''}`} className="flex justify-between gap-2">
+          <li key={plantSelectionKey(item.crop)} className="flex justify-between gap-2">
             <span className="min-w-0 break-words">{display.plant(item.crop)}</span>
             <span>{format(item.percentage)}%</span>
           </li>

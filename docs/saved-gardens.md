@@ -21,7 +21,8 @@ which cannot show those questions, such a Back shows the open garden again
 first.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
-location. It stores no layout. The create form makes the garden's id and sends
+location. It stores no layout. The database makes the person who creates a
+garden its owner; the app does not send it. The create form makes the garden's id and sends
 the same id when Create is pressed again, so a retry after a lost answer opens
 the garden already made instead of making a second one. Editable layouts are named drafts with their
 own version and JSON document in `garden_drafts`. Draft size, beds and their
@@ -51,8 +52,8 @@ Dated records are created through explicit recording.
 
 Unsaved editor changes stay in memory. An unload warning can protect some
 navigation, but termination or mobile suspension can still lose an unsaved
-edit. The draft activity planner separately stores unscheduled work review in
-browser storage. See [work planning](activities.md#schedule-a-draft).
+edit. The draft activity planner saves its rows, unscheduled work included,
+with the draft in Supabase. See [work planning](activities.md#schedule-a-draft).
 The [workflow guide](data-lifecycle.md) lists which other actions save to
 Supabase and which stay in the current workspace or browser.
 
@@ -99,7 +100,9 @@ contextual note actions can prefill the garden, bed, area, composter, seedbed
 or crop group. Enter the observation date, choose an optional category, write
 the note and optionally take or choose a photo. Use **Edit note** or
 **Delete note** on the saved note. Use the notebook filters to find observations even after an item
-was removed.
+was removed. The notebook shows 20 notes at a time, with **Load more** for older ones. A note saved,
+edited or deleted shows in every open list of the garden's notes, on the phone's Notes tab too, and
+a list read again keeps as many notes as it showed.
 
 The browser stages uploads with `stage_note_photo` before attaching them to a
 saved note. A note sent again after a lost answer, with the same words and

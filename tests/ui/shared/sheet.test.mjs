@@ -8,11 +8,15 @@ import { after, afterEach, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { account, signedIn } from '../../support/session.mjs';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/shared/sheet-modules.ts', 'sheet', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
+// Every sheet is drawn inside the workspace's navigation, as the app draws it.
+const render = renderInWorkspace(m);
 
 const nativeMatchMedia = window.matchMedia;
 

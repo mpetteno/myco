@@ -37,7 +37,7 @@ const crop = {
   scientificName: 'Daucus carota',
 };
 
-const catalogue = { families: [family], plants: [crop], cultivars: [], rules: [], isAdmin: true };
+const catalogue = { families: [family], plants: [crop], cultivars: [], rules: [] };
 const snapshot = m.snapshotPlant(crop, catalogue);
 
 const entry = {
@@ -49,7 +49,7 @@ const entry = {
   context: {},
 };
 
-function data(admin = true) {
+function data() {
   return {
     entries: [
       entry,
@@ -63,7 +63,6 @@ function data(admin = true) {
         context: {},
       },
     ],
-    isAdmin: admin,
     translations: [
       {
         entity: 'crops',
@@ -97,7 +96,7 @@ function data(admin = true) {
 }
 
 function setup(admin = true) {
-  fixture = { data: data(admin), calls: [], reads: [], gate: null, error: null };
+  fixture = { admin, data: data(), calls: [], reads: [], gate: null, error: null };
   globalThis.__translationClient = {
     from(table) {
       const orders = [];
@@ -185,13 +184,13 @@ async function render(locale = 'it', extras = {}) {
               kind: 'plant',
               families: catalogue.families,
               current: extras.newEntry ? undefined : crop,
-              readOnly: !fixture.data.isAdmin,
+              readOnly: !fixture.admin,
               onSave: async () => {
                 fixture.canonicalSaves = (fixture.canonicalSaves ?? 0) + 1;
               },
               onCancel: () => {},
             }),
-            h(m.CropCultivarFields, { catalogue, crop: snapshot, onPlant: () => {} }),
+            h(m.CropCultivarFields, { catalogue, crop: snapshot, onCrop: () => {} }),
             h(Probe),
           ),
         ),
@@ -361,6 +360,23 @@ test('closing language drafts protects changes and restores the original form na
   assert.match(document.querySelector('dialog').textContent, /Salva ed esci/);
   await click('Resta');
   assert.equal(document.getElementById('catalogue-entry-notes').value, 'Unapplied original note');
+});
+
+test('the language form’s Close with changes opens the shared leave prompt: Stay keeps the draft, Save and leave saves and closes', async () => {
+  setup();
+  await render();
+  await openName();
+  await type('translation-name', 'Carota cambiata');
+  await click('Chiudi editor delle lingue');
+  const titles = () => [...document.querySelectorAll('dialog[open] h2')].map((item) => item.textContent);
+  assert.ok(titles().includes('Modifiche non salvate'), 'the shared prompt opens over the dialog');
+  await click('Resta');
+  assert.equal(element('translation-name').value, 'Carota cambiata');
+  assert.equal(titles().includes('Modifiche non salvate'), false);
+  await click('Chiudi editor delle lingue');
+  await click('Salva ed esci');
+  assert.equal(fixture.calls.length, 1);
+  assert.equal(document.querySelector('dialog'), null);
 });
 
 test('readers can view field languages without write controls; a failed load leaves original fields intact', async () => {

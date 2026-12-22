@@ -14,10 +14,10 @@ rules.
 | Create a garden or edit its settings | The garden’s identity, initial dimensions, name and location live in Supabase. Use **Garden size** in a named draft to resize the editable layout. That size belongs to the draft. |
 | Edit a draft layout | Valid changes to size, beds, areas, crop and cultivar choices, row patterns, broadcast sowing, mulch and draft seedbed data autosave to the named draft. The document captures catalogue references and measurements used by the layout. |
 | Preview, navigate, copy or undo | Camera, selection, open panels, unfinished fields, the editor clipboard and Undo/Redo history live in the open workspace. A valid pasted layout or a layout restored by Undo/Redo saves like any other draft edit. Geometry previews, counts, quantities and summaries are calculated for the layout on screen. |
-| Open **Advice → Upcoming work** or **Plan draft** | The server reviews the saved draft against recorded state and existing work. The app builds the proposals and derives timing and readiness from catalogue rules and available evidence. Opening the review creates no calendar activities. |
-| Use **Save draft changes** or **Save and leave** in Plan | Unscheduled dates, instructions and planner rows are saved in this browser’s local storage, scoped to your account, garden and draft. If you also confirm a removal that changes the draft layout or seedbed, that draft change saves to Supabase. Browser-local planner entries do not follow you to another device. |
+| Open **Advice → Upcoming work** or **Plan draft** | The server reviews the saved draft against recorded state and existing work; Upcoming work reuses the review it read last for the same draft, version, day and history while that is under a minute old. The app builds the proposals and derives timing and readiness from catalogue rules and available evidence. Opening the review creates no calendar activities. |
+| Use **Save draft changes** or **Save and leave** in Plan | Unscheduled dates, instructions and planner rows are saved to Supabase with the draft, so every member of the garden sees them on any device; saving needs a connection. If you also confirm a removal that changes the draft layout or seedbed, that draft change saves first. If another member saved the rows since you opened the plan, your rows are not written and **Reload plan** shows theirs. Rows an older version kept in a browser are not read. |
 | Use **Schedule** or **Schedule activities** | The database saves the selected work, dates and instructions, plus the frozen draft context and changes to apply. Other authorized users can read those activities. Subsequent draft edits leave scheduled work tied to its reviewed revision. |
-| Edit, check off, cancel or unplan an activity | Editing or checking off instructions saves the task details or progress. Cancelling leaves a cancelled calendar entry. **Unplan** takes draft work off the calendar and returns its review details to this browser. |
+| Edit, check off, cancel or unplan an activity | Editing or checking off instructions saves the task details or progress. Cancelling leaves a cancelled calendar entry. **Unplan** takes draft work off the calendar and returns its review details to the rows saved with the draft. |
 | Use **Record done** or record the draft directly | Confirmation saves one completed activity and its applicable dated layout or seedbed changes. You can record it from the draft planner or the Work calendar. Recording the whole draft is also available from the draft picker. |
 | Record a picking, final harvest or plant loss | Confirmation saves the occurrence date, selected occupied positions, crop counts and any harvest weights. Final harvest and loss clear the positions in the current recorded layout. Statistics are calculated from saved outcome, seedbed and transplant records. |
 | Browse, correct or delete history | Browsing selects the effective recorded layout or a frozen activity snapshot. Correction edits stay in memory until **Save correction** writes the selected record with revision checking. Deletion soft-deletes that record. Later records and frozen plans retain their own snapshots. |
@@ -45,8 +45,8 @@ details.
 ## Reloads and other devices
 
 Once a database save succeeds, the saved data can be loaded on another device
-with the appropriate account access. Browser-local planner entries and theme
-preferences are specific to the browser. After a reload the address brings
+with the appropriate account access. Theme preferences are specific to the
+browser. After a reload the address brings
 back the garden, the screen (gardens, catalogue or calendar), the page and the
 saved draft.
 Closing or reloading can lose pending edits, previews and Undo/Redo history

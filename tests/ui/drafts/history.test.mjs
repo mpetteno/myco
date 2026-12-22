@@ -8,6 +8,7 @@ import {
   agenda,
   button,
   calendar,
+  cameraMoves,
   canvasProps,
   change,
   choosePlanDate,
@@ -95,8 +96,7 @@ test('area focus, selection and edits survive opening History while area resize 
   assert.equal(canvasProps().mode.resizing, false);
   assert.equal(canvasProps().selection.selectedId, 'area-a');
   await act(async () => canvasProps().handlers.onOpenArea({ kind: 'planting', id: 'area-a' }));
-  assert.equal(canvasProps().camera.command.action, 'focus');
-  assert.equal(canvasProps().camera.command.targetId, 'area-a');
+  assert.deepEqual(cameraMoves(), [{ action: 'focus', targetId: 'area-a' }]);
   assert.equal(f().draftWrites, undefined);
 });
 
@@ -165,7 +165,8 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.equal(button('Calendar'), undefined);
   await click('Select fixture bed');
   await click('Focus bed');
-  const command = canvasProps('garden').camera.command;
+  const focused = [{ action: 'focus', targetId: canvasProps('garden').selection.selectedId }];
+  assert.deepEqual(cameraMoves('garden'), focused);
   assert.match(historyPanel().textContent, /Ground under this draft bed/);
   assert.ok(!canvasProps('garden').mode.readOnly);
   assert.equal(canvasProps('garden').beds[0].xCm, 150);
@@ -173,7 +174,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
   assert.equal(button('History').getAttribute('aria-pressed'), 'false');
-  assert.deepEqual(canvasProps('garden').camera.command, command);
+  assert.deepEqual(cameraMoves('garden'), focused, 'History moves no camera, on the same drawing');
   assert.equal(f().draftWrites.length, writes);
   await click('Undo');
   assert.equal(canvasProps('garden').beds[0].xCm, 0);
@@ -213,7 +214,7 @@ test('draft bed crop history follows the proposed ground while completed work fo
     order: 2,
   };
   const first = record('early', '2026-01-01', layout('Carrot', 'Pea'));
-  const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().layers));
+  const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().mulch));
   await open({
     historyEvents: [first, latest],
     tasks: [

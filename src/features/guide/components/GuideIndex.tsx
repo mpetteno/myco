@@ -4,6 +4,7 @@ import type { GuideSearch } from '@/features/guide/types/guideSearch';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Chevron } from '@/shared/ui/Chevron';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -78,18 +79,7 @@ function GuideIndexToggle({ search: { indexOpen, toggleIndex } }: { search: Guid
       onClick={toggleIndex}
     >
       {t('guide.index')}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 16 16"
-        width="16"
-        height="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        className={`shrink-0 ${indexOpen ? 'rotate-180' : ''}`}
-      >
-        <path d="m4 6 4 4 4-4" />
-      </svg>
+      <Chevron className={indexOpen ? 'rotate-180' : ''} />
     </Button>
   );
 }

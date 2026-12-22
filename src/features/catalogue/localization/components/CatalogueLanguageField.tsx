@@ -7,16 +7,16 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CatalogueLanguageButton } from './CatalogueLanguageButton';
 
-export function CatalogueLanguageField({
-  children,
-  className = '',
-  showPreview = false,
-  ...target
-}: CatalogueLanguageTarget & {
+type Props = {
+  /** The saved field the translation is written for. */
+  target: CatalogueLanguageTarget;
   children: ReactNode;
   className?: string;
+  /** Shows the translation of a field the person only reads. */
   showPreview?: boolean;
-}) {
+};
+
+export function CatalogueLanguageField({ target, children, className = '', showPreview = false }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   if (!isTranslatableCatalogueField(target.entity, target.field)) return children;

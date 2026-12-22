@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { WorkRefresh } from '@/features/calendar/types/workCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -9,7 +10,7 @@ type Props = {
   planning: ReactNode;
   fields: ReactNode;
   gardenChoice: ReactNode;
-  refresh: { disabled: boolean; onRefresh: () => void };
+  refresh: WorkRefresh;
   onOpenSync?: () => void;
 };
 

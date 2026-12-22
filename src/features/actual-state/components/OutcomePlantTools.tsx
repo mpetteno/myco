@@ -1,5 +1,5 @@
-import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
-import type { PlantPicking } from '@/features/actual-state/hooks/usePlantPicking';
+import { plantOutcomeKinds } from '@/domain/records/plantOutcomes';
+import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -7,17 +7,12 @@ import { Button } from '@/shared/ui/Button';
 import { OutcomeCropShortcuts } from './OutcomeCropShortcuts';
 import { outcomeActionLabels } from './PlantOutcomeForm';
 
-type Props = {
-  id: string;
-  picking: PlantPicking;
-  disabled?: boolean;
-  onAction: (kind: PlantOutcomeKind) => void;
-  onChangeArea: () => void;
-};
+type Props = { id: string; outcome: PlantOutcome; disabled?: boolean };
 
-export function OutcomePlantTools({ id, picking, disabled, onAction, onChangeArea }: Props) {
+/** The tools beside the bed while plants are picked: the status, the shortcuts and the actions. */
+export function OutcomePlantTools({ id, outcome, disabled }: Props) {
   const { t } = useI18n();
-  const { plantArea, plantLayout, positions, positionSet, selectablePositions, setPositions } = picking;
+  const { area, layout, positions, positionSet, selectable } = outcome;
   return (
     <aside
       id={id}
@@ -26,16 +21,16 @@ export function OutcomePlantTools({ id, picking, disabled, onAction, onChangeAre
       className="min-h-0 w-28 shrink-0 space-y-2 overflow-y-auto overscroll-contain border-l border-stone-200 bg-white p-1 sm:w-64 dark:border-stone-800 dark:bg-stone-900"
     >
       <p role="status" className="px-1 text-sm">
-        {selectionStatus(t, picking)}
+        {selectionStatus(t, outcome)}
       </p>
-      {plantLayout && (
+      {layout && (
         <div className="grid gap-1">
           <Button
             type="button"
             variant="secondary"
             className="px-2!"
-            disabled={disabled || selectablePositions.every((position) => positionSet.has(position))}
-            onClick={() => setPositions(selectablePositions)}
+            disabled={disabled || selectable.every((position) => positionSet.has(position))}
+            onClick={() => outcome.choosePositions(selectable)}
           >
             {t('plants.selectAll')}
           </Button>
@@ -44,35 +39,41 @@ export function OutcomePlantTools({ id, picking, disabled, onAction, onChangeAre
             variant="secondary"
             className="px-2!"
             disabled={disabled || !positions.length}
-            onClick={() => setPositions([])}
+            onClick={() => outcome.choosePositions([])}
           >
             {t('timeline.clearPositions')}
           </Button>
-          {picking.crops.size > 1 && <OutcomeCropShortcuts picking={picking} disabled={disabled} />}
+          {outcome.crops.size > 1 && <OutcomeCropShortcuts outcome={outcome} disabled={disabled} />}
           <Button
             type="button"
             variant="secondary"
             className="px-2!"
             disabled={disabled}
-            onClick={() => picking.setPositionList(true)}
+            onClick={() => outcome.showPositionList(true)}
           >
             {t('plants.selectByRow')}
           </Button>
-          <Button type="button" variant="secondary" className="px-2!" disabled={disabled} onClick={onChangeArea}>
+          <Button
+            type="button"
+            variant="secondary"
+            className="px-2!"
+            disabled={disabled}
+            onClick={() => outcome.changeArea()}
+          >
             {t('plants.changeArea')}
           </Button>
         </div>
       )}
-      {!!plantArea && (
+      {!!area && (
         <div className="grid gap-1 border-t border-stone-200 pt-2 dark:border-stone-800">
-          {(Object.keys(outcomeActionLabels) as readonly PlantOutcomeKind[]).map((action) => (
+          {plantOutcomeKinds.map((action) => (
             <Button
               key={action}
               type="button"
               variant="secondary"
               className="px-2!"
               disabled={disabled || !positions.length}
-              onClick={() => onAction(action)}
+              onClick={() => outcome.chooseKind(action)}
             >
               {t(outcomeActionLabels[action])}
             </Button>
@@ -83,8 +84,8 @@ export function OutcomePlantTools({ id, picking, disabled, onAction, onChangeAre
   );
 }
 
-function selectionStatus(t: Translator, { plantArea, positions }: PlantPicking): string {
-  if (!plantArea) return t('plants.chooseArea');
+function selectionStatus(t: Translator, { area, positions }: PlantOutcome): string {
+  if (!area) return t('plants.chooseArea');
   if (positions.length) return t('timeline.selectedPositionCount', { count: positions.length });
   return t('plants.selectOnMap');
 }

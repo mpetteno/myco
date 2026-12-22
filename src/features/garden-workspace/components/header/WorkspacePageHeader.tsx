@@ -5,6 +5,7 @@ import { WorkspaceError } from '@/features/garden-workspace/components/Workspace
 import { useWorkspaceHeader } from '@/features/garden-workspace/hooks/useWorkspaceHeader';
 import type { HeaderPage, HeaderParts } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
+import { focusIfShown } from '@/shared/ui/focusIfShown';
 
 import { PhoneWorkspaceHeader } from './PhoneWorkspaceHeader';
 import { WideWorkspaceHeader } from './WideWorkspaceHeader';
@@ -30,8 +31,7 @@ export function WorkspacePageHeader({ page, context = {}, draftPicker = false }:
   const [toolsOpen, setToolsOpen] = useState(false);
   const { controls, busy } = view;
   useEffect(() => {
-    if (view.focusKey && !headingRef.current?.closest('[hidden], [inert]'))
-      headingRef.current?.focus({ preventScroll: true });
+    if (view.focusKey) focusIfShown(headingRef.current);
   }, [view.focusKey]);
 
   // The page and view selectors and Notes close the phone's Tools sheet when used from it; the

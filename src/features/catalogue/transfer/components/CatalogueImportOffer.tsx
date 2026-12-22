@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useCatalogueFileImport } from '@/features/catalogue/transfer/hooks/useCatalogueFileImport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -25,14 +23,12 @@ export function CatalogueImportOffer() {
 // Asks whether this environment accepts an import only for an administrator, who may make one.
 function AdministratorImport() {
   const { t } = useI18n();
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  const fileImport = useCatalogueFileImport({ onStatus: setStatus, onError: setError });
+  const fileImport = useCatalogueFileImport();
   return (
     <div className="space-y-3">
       <CatalogueImportControls fileImport={fileImport} help={t('catalogueTransfer.importForCalendars')} />
-      <StatusText>{status}</StatusText>
-      <ErrorText role="alert">{error}</ErrorText>
+      <StatusText>{fileImport.status}</StatusText>
+      <ErrorText role="alert">{fileImport.error}</ErrorText>
     </div>
   );
 }

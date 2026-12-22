@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { CanvasSize, PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
+import type { CanvasSize, PlanCamera } from '@/features/canvas/utils/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type Props = {

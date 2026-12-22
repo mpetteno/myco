@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { tick } from '../../support/async.mjs';
+import { refusal } from '../../support/stand-ins/fixture.ts';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 import {
   act,
@@ -146,6 +147,68 @@ test('a delete in flight cannot be sent twice or kept, and a failed one says so 
   await click('Delete garden');
   assert.equal(f().gardenDeletions.length, 2);
   await act(async () => finish.resolve());
+});
+
+test("a delete stopped by the open draft's failed save says why and offers no reload that saves the draft again", async () => {
+  await open({ gardenDeletions: [] });
+  await editDraft();
+  f().draftSave = () => {
+    throw refusal('40001');
+  };
+  await move(150);
+  await act(tick);
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.match(
+    visible('[role="alert"]')
+      .map((item) => item.textContent)
+      .join(' '),
+    /changed/,
+  );
+  assert.equal(button('Reload garden'), undefined, 'the reload would save the draft and fail the same way');
+  assert.ok(button('Delete garden'));
+  assert.deepEqual(f().gardenDeletions, []);
+});
+
+test('while a delete runs, Actual state waits, and goes on once it fails', async () => {
+  let finish;
+  await open({
+    gardenDeletions: [],
+    gardenDelete: () =>
+      new Promise((resolve, reject) => {
+        finish = reject;
+      }),
+  });
+  const waiting = () => visible('[data-garden-page="inspect"] [inert]').length > 0;
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  assert.ok(waiting(), 'Actual state waits for the delete');
+  await act(async () => finish(Error('Network failed')));
+  assert.equal(waiting(), false);
+});
+
+test('while a leave runs, Actual state waits, and goes on once it fails', async () => {
+  const waiting = () => visible('[data-garden-page="inspect"] [inert]').length > 0;
+  let refuse;
+  fakeSupabase((request) =>
+    rpc(request) === 'leave_garden'
+      ? new Promise((resolve) => {
+          refuse = () => resolve({ data: { message: 'Network failed' }, status: 500 });
+        })
+      : { data: rpc(request) === 'list_garden_members' ? [] : null },
+  );
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await click('Garden settings');
+  await click('Leave garden');
+  await click('Leave garden');
+  await act(tick);
+  assert.ok(waiting(), 'Actual state waits for the leave');
+  await act(async () => refuse());
+  await act(tick);
+  assert.equal(waiting(), false);
 });
 
 // The rename form's field, in the side panel or in a phone's sheet.

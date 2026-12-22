@@ -1,12 +1,12 @@
 /*
  * The catalogue's queries: what each read is kept under in the store of loaded data, and the
- * call that makes it. The administrator flag is one query; every read that carries the flag takes
- * it from there. The mulch materials and the reference catalogue are read with the plants: their
+ * call that makes it. The administrator flag is a query of its own, read beside the data and never
+ * in it (useCatalogueSection). The mulch materials and the reference catalogue are read with the plants: their
  * own rows, put together with the plants query's copy when they are read, so no table is asked
  * for twice and the plants are the same everywhere. See docs/architecture.md, "Loaded data".
  */
 
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
@@ -33,13 +33,17 @@ const mulchKey = ['catalogue', 'mulch'] as const;
 
 const plantsKey = ['catalogue', 'plants'] as const;
 
-export const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
+const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
 const referenceKey = ['catalogue', 'reference'] as const;
 
 const productsKey = ['catalogue', 'products'] as const;
 
 const translationsKey = ['catalogue', 'translations'] as const;
+
+// The entries forms wrote while the catalogue could not be read again, each kept under the
+// form's save name and the entry's id until the catalogue is read again (writtenEntry).
+const writtenKey = ['catalogue', 'written'] as const;
 
 /**
  * A read made of one query's rows and the plant catalogue, put together each time either answers.
@@ -57,7 +61,7 @@ export type WithPlants<Rows, Data> = {
 export const administratorQuery: Query<boolean> = { queryKey: administratorKey, queryFn: isCatalogueAdmin };
 
 /** Families, crops, cultivars and companion rules. */
-export const plantsQuery: Query<Catalogue> = { queryKey: plantsKey, queryFn: withAdministrator(loadCatalogue) };
+export const plantsQuery: Query<Catalogue> = { queryKey: plantsKey, queryFn: loadCatalogue };
 
 export const seedMixturesQuery: Query<SeedMixture[]> = { queryKey: seedMixturesKey, queryFn: loadSeedMixtures };
 
@@ -71,7 +75,6 @@ export const mulchRead: WithPlants<StoredMulch, MulchCatalogue> = {
     types: [...stored.types, ...livingMulchTypes(plants, stored.categories)],
     categories: stored.categories,
     plants,
-    isAdmin: plants.isAdmin,
   }),
 };
 
@@ -81,20 +84,14 @@ const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn
 /** The reference tables, with the plant catalogue they describe. */
 export const referenceRead: WithPlants<ReferenceTables, ReferenceData> = {
   rows: referenceQuery,
-  join: (tables, plants) => ({ ...tables, plants, isAdmin: plants.isAdmin }),
+  join: (tables, plants) => ({ ...tables, plants }),
 };
 
 /** Products, their categories and preparation rates. */
-export const productsQuery: Query<GroundCatalogue> = {
-  queryKey: productsKey,
-  queryFn: withAdministrator(loadGroundCatalogue),
-};
+export const productsQuery: Query<GroundCatalogue> = { queryKey: productsKey, queryFn: loadGroundCatalogue };
 
 /** Every translatable entry with its saved translations. */
-export const translationsQuery: Query<TranslationData> = {
-  queryKey: translationsKey,
-  queryFn: withAdministrator(loadTranslations),
-};
+export const translationsQuery: Query<TranslationData> = { queryKey: translationsKey, queryFn: loadTranslations };
 
 /** The data of `read`, each part taken from the store while it is trusted, else read. */
 export async function fetchWithPlants<Rows, Data>(client: QueryClient, read: WithPlants<Rows, Data>): Promise<Data> {
@@ -103,16 +100,49 @@ export async function fetchWithPlants<Rows, Data>(client: QueryClient, read: Wit
 }
 
 /**
- * Marks every catalogue read out of date and reads those on screen again. Resolves once they
- * were read; rejects with the failure of one that could not be read.
+ * Marks every catalogue read out of date and reads those on screen again, the administrator flag
+ * among them. Resolves once they were read; rejects with the failure of one that could not be
+ * read, but not with the flag's: a failed check is said by the page that reads it, with its own
+ * Try again, while the data it read is shown.
  */
 export async function reloadCatalogue(client: QueryClient): Promise<void> {
   await client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
-  // The flag first: the reads that carry it take it from the store, so it is asked for once.
-  await client.refetchQueries({ queryKey: administratorKey, type: 'active' }, { throwOnError: true });
-  await client.refetchQueries(
-    { queryKey: catalogueKey, type: 'active', predicate: (query) => query.queryKey[1] !== administratorKey[1] },
-    { throwOnError: true },
+  await Promise.all([
+    client.refetchQueries({ queryKey: administratorKey, exact: true, type: 'active' }),
+    client.refetchQueries(
+      { queryKey: catalogueKey, type: 'active', predicate: (query) => isData(query.queryKey) },
+      { throwOnError: true },
+    ),
+  ]);
+  client.removeQueries({ queryKey: writtenKey });
+}
+
+/**
+ * The entry a form saved under `name` wrote of the entry `id` while the catalogue could not be
+ * read again after it, until the catalogue is read: a form opened on that entry again starts
+ * from it when the lists still show an older version.
+ */
+export function writtenEntry<Entry>(client: QueryClient, name: string, id: string): Entry | undefined {
+  return client.getQueryData<Entry>(writtenEntryKey(name, id));
+}
+
+/** Keeps an entry a form saved under `name` wrote while the catalogue could not be read again; see writtenEntry. */
+export function keepWritten<Entry extends { readonly id: string }>(
+  client: QueryClient,
+  name: string,
+  entry: Entry,
+): void {
+  client.setQueryData(writtenEntryKey(name, entry.id), entry);
+}
+
+/**
+ * After a catalogue save or removal that keeps what it wrote: reads the catalogue again as
+ * `reloadCatalogue` does, and answers whether every part on screen was read.
+ */
+export function readCatalogueAgain(client: QueryClient): Promise<boolean> {
+  return reloadCatalogue(client).then(
+    () => true,
+    () => false,
   );
 }
 
@@ -127,12 +157,10 @@ export async function catalogueSaved(client: QueryClient): Promise<void> {
   });
 }
 
-// The rows of `load` with the administrator flag, which is read once and then taken from the store.
-function withAdministrator<Rows extends object>(
-  load: () => Promise<Rows>,
-): Query<Rows & { isAdmin: boolean }>['queryFn'] {
-  return async ({ client }) => {
-    const [rows, isAdmin] = await Promise.all([load(), client.fetchQuery(administratorQuery)]);
-    return { ...rows, isAdmin };
-  };
+// The catalogue's data: neither the flag nor the kept entries, which nothing reads from the server.
+function isData(key: QueryKey): boolean {
+  return key[1] !== writtenKey[1] && key[1] !== administratorKey[1];
 }
+
+// Where the entry `id` a form saved under `name` is kept; see writtenKey.
+const writtenEntryKey = (name: string, id: string) => ['catalogue', 'written', name, id] as const;

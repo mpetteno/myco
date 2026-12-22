@@ -10,6 +10,8 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 import { addDays, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/days';
 
 import type { Suggestion } from './draftActivityPlan';
@@ -19,6 +21,12 @@ import type { TaskWork } from './taskWork';
 export const greenManureProfiles = ['autumn', 'spring'] as const;
 
 export type GreenManureProfile = (typeof greenManureProfiles)[number];
+
+/** How a profile is named where it is chosen. */
+export const greenManureProfileLabels = {
+  autumn: 'greenManure.autumn',
+  spring: 'greenManure.spring',
+} as const satisfies Record<GreenManureProfile, TranslationKey>;
 
 /** The advice on when to sow and when to cut, for each season of sowing. */
 export const greenManureSowHelp = {
@@ -64,8 +72,14 @@ const SPRING_CUT_EARLIEST_DAYS = 42;
 
 const SPRING_CUT_LATEST_DAYS = 63;
 
-export function isGreenManureProfile(value: unknown): value is GreenManureProfile {
-  return greenManureProfiles.some((profile) => profile === value);
+/** Whether a stored value is a cut of green manure: its profile, the sowing it ends and the next crop's day. */
+export function validGreenManureCut(value: unknown): value is GreenManureCut {
+  return (
+    isObject(value) &&
+    isOneOf(greenManureProfiles, value.profile) &&
+    typeof value.sowingId === 'string' &&
+    (value.nextCropDate === undefined || typeof value.nextCropDate === 'string')
+  );
 }
 
 export function greenManureCutWork(profile: GreenManureProfile, t: Translator): TaskWork {

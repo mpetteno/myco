@@ -1,7 +1,7 @@
 import { Group, Line, Text } from 'react-konva';
 
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
+import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 

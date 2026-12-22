@@ -125,14 +125,13 @@ export function calendarItems(
 ): PlanItem[] {
   return items.filter((item) => {
     const card = cards.get(item.id);
-    if (card && item.kind === 'draft' && item.row.plannedDate && !positionPlans.get(item.id)?.batch.positions.length)
-      return false;
-    if (!card || item.kind !== 'draft' || item.row.plannedDate || item.row.transplantBatch?.positions.length)
-      return true;
-    return (
-      !!positionPlans.get(item.id)?.available.length &&
-      card.items.find((member) => member.kind === 'draft' && !member.row.plannedDate && !member.row.transplantBatch) ===
-        item
+    if (!card || item.kind !== 'draft') return true;
+    if (item.row.plannedDate) return !!positionPlans.get(item.id)?.batch.positions.length;
+    if (item.row.transplantBatch?.positions.length) return true;
+    if (!positionPlans.get(item.id)?.available.length) return false;
+    const unbatched = card.items.find(
+      (member) => member.kind === 'draft' && !member.row.plannedDate && !member.row.transplantBatch,
     );
+    return unbatched === item;
   });
 }

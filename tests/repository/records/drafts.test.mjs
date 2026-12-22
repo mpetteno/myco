@@ -74,6 +74,13 @@ test('closing a draft returns it closed', async () => {
   assert.equal(closed.closedAt, '2026-03-03T08:00:00Z');
 });
 
+test('a draft whose title or version has another type is refused as unreadable', async () => {
+  fakeSupabase([{ data: row({ title: null }) }]);
+  await assert.rejects(repository.setDraftClosed(summary, true), { kind: 'unknown', message: /title/ });
+  fakeSupabase([{ data: [{ activities: kept, version: '4' }] }]);
+  await assert.rejects(repository.loadDraftActivities('draft-1'), { kind: 'unknown', message: /version/ });
+});
+
 test('a draft with an empty name is refused with a message key, not English text alone', async () => {
   const { requests } = fakeSupabase([]);
   await assert.rejects(

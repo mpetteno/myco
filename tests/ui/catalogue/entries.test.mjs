@@ -48,7 +48,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   const data = fixture();
   await open(CataloguePage, { onBack: () => {} }, data);
   await showCatalogueSection('plants');
-  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogueAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('form').length, 1);
   assert.equal(document.querySelectorAll('button[type="submit"]').length, 1);
   assert.equal(button('Save').disabled, true);
@@ -176,7 +176,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
   await click('Edit');
   await change('details-name', 'Saved draft');
   await click('Save');
-  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
+  assert.match(document.body.textContent, /Saved, but the catalogue could not be read again/);
   assert.equal(document.getElementById('details-name').value, 'Saved draft');
   assert.equal(button('Save').disabled, true);
   assert.equal(data.writes.length, 1);
@@ -186,7 +186,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
   assert.equal(button('Save').disabled, true);
 });
 
-test('seed mixtures remain open with fresh revisions and refresh retries do not duplicate writes', async () => {
+test('a seed mixture stays open after a save, and its next save names the version the first made', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('seed_mixtures');
@@ -194,18 +194,14 @@ test('seed mixtures remain open with fresh revisions and refresh retries do not 
   await change('mixture-name', 'Saved mix');
   await click('Save entry');
   assert.equal(document.getElementById('mixture-name').value, 'Saved mix');
-  data.afterMixtureSave = () => {
-    data.mixtureLoadError = true;
-  };
   await change('mixture-notes', 'Second save');
   await click('Save entry');
-  assert.equal(data.writes.at(-1).current.version, 4);
-  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
-  assert.equal(button('Save entry').disabled, true);
-  data.mixtureLoadError = false;
-  await click('Refresh saved entry');
-  assert.equal(data.writes.length, 2);
+  assert.deepEqual(
+    data.writes.map((write) => write.current.version),
+    [3, 4],
+  );
   assert.equal(document.getElementById('mixture-notes').value, 'Second save');
+  assert.match(document.body.textContent, /Catalogue saved\./);
 });
 
 test('configuration saves remain open and use the returned revision', async () => {
@@ -279,7 +275,7 @@ test('product creation and editing support photos and readers have preview-only 
   await click('Save entry');
   assert.notEqual(data.writes.at(-1).details.photo_path, firstPath);
   await unmount();
-  data.groundCatalogue.isAdmin = false;
+  data.catalogueAdmin = false;
   await open(CataloguePage, { onBack() {} }, data);
   await click('Products');
   await click('View New product');
@@ -341,7 +337,6 @@ test('translated catalogue order and detail navigation use the displayed names',
   const data = navigationFixture(false);
   const translations = {
     entries: [],
-    isAdmin: false,
     translations: [
       {
         entity: 'crops',
@@ -642,7 +637,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   ];
   await open(CataloguePage, { onBack: () => {} }, data);
   await showCatalogueSection('plants');
-  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogueAdmin ? 'Edit' : 'View');
   const companions = document.getElementById('crop-companions-heading').closest('section');
   const rotations = document.getElementById('crop-rotation-heading').closest('section');
   assert.deepEqual(

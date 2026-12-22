@@ -13,8 +13,9 @@ import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
-import type { PatternPreview } from '@/domain/layout/patternGeometry';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
+import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import { plantLabel, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
@@ -22,7 +23,7 @@ import { monthNumberOf } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { GroundObservation } from './groundHistory';
-import { areaPlants, groundArea, intersection, precedingCrops, subtract } from './groundHistory';
+import { areaPlants, precedingCrops } from './groundHistory';
 import { addPatternWarnings, evaluatePlants } from './suggestionReasons';
 import type { PrecedingEvidence, SuggestionReason, SuggestionScope } from './suggestionReasons';
 
@@ -51,11 +52,25 @@ export type SuggestionInput = {
   readonly history: readonly GroundObservation[] | null;
 };
 
+/**
+ * The notices of a piece of advice, by where a screen shows them: where the advice is for (the
+ * region and its calendar), the ground (what grew there, and the notes on its rotation) and
+ * the rest. Each group keeps the order the notices were found in.
+ */
+export type AdviceNotices = {
+  readonly location: readonly SuggestionReason[];
+  readonly ground: {
+    readonly observations: readonly SuggestionReason[];
+    readonly rotation: readonly SuggestionReason[];
+  };
+  readonly other: readonly SuggestionReason[];
+};
+
 export type SuggestionResult = {
   readonly candidates: readonly PlantingSuggestion[];
   readonly current: PlantingSuggestion | null;
   readonly care: readonly CareReference[];
-  readonly notices: readonly SuggestionReason[];
+  readonly notices: AdviceNotices;
   readonly cover: boolean;
 };
 
@@ -92,7 +107,7 @@ function suggestionScope(input: SuggestionInput): SuggestionScope {
   const mixedPattern = selected?.kind === 'rows' && selected.pattern.kind !== 'single' ? selected.pattern : undefined;
   const mixed = !!mixedPattern;
   const component = mixedPattern ? patternComponent(mixedPattern.entries, input.componentId) : undefined;
-  const patternPreview = mixed ? previewAreaPlan(plan, bed) : undefined;
+  const patternPreview = mixed ? previewPlan(plan, bed) : undefined;
   const target = mixed
     ? componentRegions(bed, patternPreview, { areaId: selected?.id, componentId: component?.id })
     : [selected ? { ...selected, xCm: bed.xCm + selected.xCm, yCm: bed.yCm + selected.yCm } : bed];
@@ -124,11 +139,11 @@ function patternComponent(entries: readonly RowComponent[], componentId: string 
 // Where one crop of a row pattern grows, in garden coordinates.
 function componentRegions(
   bed: Bed,
-  preview: PatternPreview | undefined,
+  preview: PlanPreview | undefined,
   { areaId, componentId }: { areaId: string | undefined; componentId: string | undefined },
 ): BedBounds[] {
-  return (preview?.regions ?? [])
-    .filter((region) => region.areaId === areaId && region.componentId === componentId)
+  return (preview?.areas.get(areaId ?? '')?.regions ?? [])
+    .filter((region) => region.componentId === componentId)
     .map((region) => ({ ...region, xCm: bed.xCm + region.xCm, yCm: bed.yCm + region.yCm }));
 }
 
@@ -155,23 +170,24 @@ function neighbourPlants(
     [bed],
   );
   return history
-    .filter(
-      (observation) => !observation.endedAt && neighboringGround.some((region) => intersection(observation, region)),
-    )
+    .filter((observation) => !observation.endedAt && neighboringGround.some((region) => intersect(observation, region)))
     .map((observation) => observation.crop);
 }
 
-function scopeNotices(input: SuggestionInput, scope: SuggestionScope): SuggestionReason[] {
+function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNotices {
   const { mixed, component, patternPreview, preceding } = scope;
-  const notices: SuggestionReason[] = [];
-  if (!input.location) notices.push({ code: 'suggestions.regionMissing' });
-  else if (input.references && !scope.profileId) notices.push({ code: 'suggestions.calendarMissing' });
-  if (mixed && patternPreview?.error) notices.push({ code: 'suggestions.patternIncomplete' });
-  if (mixed && !component) notices.push({ code: 'suggestions.componentMissing' });
-  if (preceding?.unknownArea) notices.push({ code: 'suggestions.partialHistory' });
-  const targetSurface = scope.target.reduce((sum, region) => sum + groundArea(region), 0);
+  const location: SuggestionReason[] = [];
+  if (!input.location) location.push({ code: 'suggestions.regionMissing' });
+  else if (input.references && !scope.profileId) location.push({ code: 'suggestions.calendarMissing' });
+  const other: SuggestionReason[] = [];
+  if (mixed && patternPreview?.error) other.push({ code: 'suggestions.patternIncomplete' });
+  if (mixed && !component) other.push({ code: 'suggestions.componentMissing' });
+  const observations: SuggestionReason[] = [],
+    rotation: SuggestionReason[] = [];
+  if (preceding?.unknownArea) rotation.push({ code: 'suggestions.partialHistory' });
+  const targetSurface = scope.target.reduce((sum, region) => sum + areaCm2(region), 0);
   for (const { observation, overlap } of preceding?.crops ?? []) {
-    notices.push({
+    observations.push({
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
       crop: observation.crop,
       values: {
@@ -182,14 +198,14 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): Suggestio
       sourceIds: [observation.eventId],
     });
     if (!observation.endedAt)
-      notices.push({
+      rotation.push({
         code: 'suggestions.ongoing',
         crop: observation.crop,
         values: { plant: plantLabel(observation.crop) },
         sourceIds: [observation.eventId],
       });
   }
-  return notices;
+  return { location, ground: { observations, rotation }, other };
 }
 
 // The crops the advice describes as grown now: the chosen pattern crop, the area's or the bed's.
@@ -221,6 +237,6 @@ function careReferences(
 // Whether the selected area, or else the bed, has ground left without mulch or green manure.
 function needsCover({ selected, plan, bed }: SuggestionScope): boolean {
   if (selected) return selected.mulch.length === 0 && selected.purpose !== 'green_manure';
-  const assigned = plan.areas.reduce((sum, area) => sum + groundArea(area), 0);
-  return assigned < groundArea(bed) || plan.areas.some((area) => !area.mulch.length && area.purpose !== 'green_manure');
+  const assigned = plan.areas.reduce((sum, area) => sum + areaCm2(area), 0);
+  return assigned < areaCm2(bed) || plan.areas.some((area) => !area.mulch.length && area.purpose !== 'green_manure');
 }

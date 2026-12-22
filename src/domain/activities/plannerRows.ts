@@ -1,8 +1,8 @@
 /*
  * The rows of the plan screen before they are scheduled: a proposal the gardener has
  * touched, or an activity added by hand. A row keeps the proposal it answers, so it is
- * found again when the draft changes. What the browser keeps of a row leaves the proposal
- * out, because the next review supplies it again, and names it by its activity key.
+ * found again when the draft changes. What is saved of a row with the draft leaves the
+ * proposal out, because the next review supplies it again, and names it by its activity key.
  * See docs/activities.md, "Schedule a draft".
  */
 
@@ -11,6 +11,8 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
@@ -19,6 +21,7 @@ import type { GreenManureDraft } from './greenManurePlan';
 import type { WorkItem } from './taskWork';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
+import { activityTypes } from './workModel';
 
 /** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
 export type PlannerRow = ScheduleRow & {
@@ -30,7 +33,7 @@ export type PlannerRow = ScheduleRow & {
   readonly cutParentId?: string;
 };
 
-/** What the browser keeps of a row. `sowingPlan` holds the seedbed lines of a sowing batch only. */
+/** What is saved of a row with the draft. `sowingPlan` holds the seedbed lines of a sowing batch only. */
 export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
   readonly id: string;
   readonly transplantCropKey?: string;
@@ -53,6 +56,27 @@ export type SowingDestination = {
   readonly key: string;
 };
 
+/**
+ * Whether a stored value is a draft's plan rows: each with its id, its type, its bed, its day or
+ * none, its title and notes. The database checks every field of a row when it is saved
+ * (`private.valid_draft_activities`); these are the ones every row has.
+ */
+export function validSavedPlanRows(value: unknown): value is readonly SavedPlanRow[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (row) =>
+        isObject(row) &&
+        typeof row.id === 'string' &&
+        isOneOf(activityTypes, row.activityType) &&
+        typeof row.bedId === 'string' &&
+        typeof row.plannedDate === 'string' &&
+        typeof row.title === 'string' &&
+        typeof row.notes === 'string',
+    )
+  );
+}
+
 export function rowActivity(row: PlannerRow): Suggestion {
   return (
     row.suggestion ?? {
@@ -71,10 +95,13 @@ export function isPositionSuggestion(row: Suggestion): boolean {
   return !!row.changes?.some((change) => change.facet === 'transplant-positions');
 }
 
-export function positionCropKey(row: PlannerRow): string | undefined {
-  return (
-    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].crop) : undefined)
-  );
+/**
+ * The crop a transplant's positions are planned for: the row's own, else that of its only seedbed
+ * line. A batch chosen for the row is checked against it (`planChecks.ts`), so the batch does not
+ * come first here.
+ */
+export function positionCropKey(row: Pick<PlannerRow, 'transplantCropKey' | 'seedbedPlan'>): string | undefined {
+  return row.transplantCropKey ?? onlyLineCrop(row.seedbedPlan);
 }
 
 export function positionCropScopeKey(row: PlannerRow): string {
@@ -139,19 +166,32 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
 
 /** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
 export function sowingCrop(suggestion: Suggestion): string | undefined {
-  const line = suggestion.seedbedPlan?.[0];
-  if (suggestion.type === 'seedbed_sowing' && line && suggestion.seedbedPlan?.length === 1)
-    return plantSelectionKey(line.crop);
+  if (suggestion.type === 'seedbed_sowing') return onlyLineCrop(suggestion.seedbedPlan);
 }
 
-/** The crop that puts a sowing beside the transplant it supplies in the plan. */
+/** The crop that puts a sowing beside the transplant it supplies in the plan: a transplant's batch first, as the batch is what it plants. */
 export function companionCrop(activity: Suggestion): string | undefined {
   if (activity.type === 'seedbed_sowing') return sowingCrop(activity);
   if (activity.type !== 'transplant') return;
-  return (
-    activity.transplantBatch?.cropKey ??
-    activity.transplantCropKey ??
-    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].crop) : undefined)
+  return activity.transplantBatch?.cropKey ?? positionCropKey(activity);
+}
+
+/** The draft a green manure sowing keeps of its cut, planted with `profile`. */
+export function greenManureDraftFromCut(cut: PlannerRow, profile: GreenManureDraft['profile']): GreenManureDraft {
+  return {
+    profile,
+    cutDate: cut.plannedDate,
+    nextCropDate: cut.greenManureCut?.nextCropDate,
+    cutDetails: { title: cut.title, notes: cut.notes, workRecap: cut.workRecap, workItems: cut.workItems },
+  };
+}
+
+/** The crops the seedbed sowings among `rows` sow. */
+export function manualSowingCrops(rows: readonly PlannerRow[]): Set<string> {
+  return new Set(
+    rows
+      .filter((row) => row.activityType === 'seedbed_sowing')
+      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
   );
 }
 
@@ -288,3 +328,7 @@ export function storedProposal(cached: readonly SavedPlanRow[], proposal: Sugges
 }
 
 const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());
+
+// The crop of an activity's seedbed lines when there is only one.
+const onlyLineCrop = (lines: readonly SeedbedPlanLine[] | undefined): string | undefined =>
+  lines?.length === 1 ? plantSelectionKey(lines[0].crop) : undefined;

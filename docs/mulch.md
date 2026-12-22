@@ -54,9 +54,16 @@ Deleting an area removes its attached layers. Copying a bed gives areas and
 layers new IDs and deep-copies their catalogue snapshots.
 
 Plans store material snapshots in each area's `mulch` array inside
-`Bed.areaPlan`. Client and database validation enforce bounds, grid,
-non-overlap, unique IDs and bounded snapshots. See [Unified areas](areas.md)
-for the full model.
+`Bed.areaPlan`; there is no mulch plan of its own. Client and database
+validation enforce bounds, grid, non-overlap, unique IDs and bounded
+snapshots. The layers are checked with their area (`validateMulchLayers` in
+`domain/layout/mulchPlan.ts`): each layer bottom to top, a layer id twice in
+the area refused as a layer to choose again, then one an earlier area holds.
+An area with mulch outside the bed is refused as an area outside the bed.
+The canvas, the estimates, the recaps, the work and the draft history read
+the areas that have layers (`mulchedAreas(plan)`), and the estimate names
+each with the catalogue's label. See [Unified areas](areas.md) for the full
+model.
 
 `npm test` checks the real migrations in isolated PostgreSQL, reader/admin/anonymous
 permissions, administrator revocation, duplicate names, revision conflicts and
@@ -97,7 +104,9 @@ representative sheet weights.
 Each material's estimate type and default depth are catalogue settings that
 administrators can edit. Saved layers retain their settings.
 Select **Use current catalogue settings** to adopt a different estimate type
-or default depth for a saved layer.
+or default depth for a saved layer; it shows only while the catalogue's
+settings differ from the layer's, and keeps the measurements that still fit
+how the material is estimated.
 
 Use the bed or garden summary to review materials and estimated quantities
 for the displayed arrangement.

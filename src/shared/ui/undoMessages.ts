@@ -8,10 +8,12 @@
 
 import { createContext, useContext, useEffect, useRef } from 'react';
 
+import type { Message } from '@/shared/i18n/i18n';
+
 /** What a screen says after a removal. */
 export type UndoMessage = {
-  /** What was removed, such as "Bed removed". */
-  readonly text: string;
+  /** What was removed, such as "Bed removed", worded while the toast draws. */
+  readonly message: Message;
   /** Takes the removal back. */
   readonly onUndo: () => void;
   /** What gets the focus once the removal is taken back: the restored item, or the part that holds it. */

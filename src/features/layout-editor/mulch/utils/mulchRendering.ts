@@ -5,10 +5,10 @@
  * plants or the grid. See docs/mulch.md, "Layers attached to an area".
  */
 
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { BedMulchPlan } from '@/domain/layout/mulchPlan';
+import type { PointCm } from '@/domain/layout/geometry';
 import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
-import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import { mulchColors } from '@/shared/theme/canvasPalette';
 
 /** How a mulch surface is drawn: the bed it covers and the scale. */
@@ -23,9 +23,13 @@ export function mulchColor(id: string): string {
   return mulchColors[hash % mulchColors.length];
 }
 
-export function paintMulch(context: CanvasRenderingContext2D, plan: BedMulchPlan, points: readonly PlantPoint[]): void {
-  for (const area of plan.areas) {
-    const layer = area.layers.at(-1);
+export function paintMulch(
+  context: CanvasRenderingContext2D,
+  areas: readonly PlanArea[],
+  points: readonly PointCm[],
+): void {
+  for (const area of areas) {
+    const layer = area.mulch.at(-1);
     if (!layer) continue;
     context.fillStyle = mulchColor(layer.material.id);
     context.fillRect(area.xCm, area.yCm, area.widthCm, area.lengthCm);
@@ -43,8 +47,8 @@ export function paintMulch(context: CanvasRenderingContext2D, plan: BedMulchPlan
 }
 
 export function createMulchSurface(
-  plan: BedMulchPlan,
-  points: readonly PlantPoint[],
+  areas: readonly PlanArea[],
+  points: readonly PointCm[],
   { bed, pixelsPerCm }: MulchSurfaceView,
 ): HTMLCanvasElement {
   const surface = document.createElement('canvas');
@@ -57,7 +61,7 @@ export function createMulchSurface(
   const context = surface.getContext('2d');
   if (context) {
     context.scale(scalePxPerCm, scalePxPerCm);
-    paintMulch(context, plan, points);
+    paintMulch(context, areas, points);
   }
   return surface;
 }

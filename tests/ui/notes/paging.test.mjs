@@ -6,7 +6,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { change, click, currentForm, emulatePhone, open, submit } from '../../support/ui/workspace.mjs';
+import {
+  act,
+  button,
+  change,
+  click,
+  currentForm,
+  emulatePhone,
+  f,
+  open,
+  submit,
+  visible,
+} from '../../support/ui/workspace.mjs';
 
 // Five notes, one a day, newest last.
 const notes = [1, 2, 3, 4, 5].map((day) => ({
@@ -66,4 +77,76 @@ test('on a computer, notes opened on a new note keep the loaded notes after a de
   await click('Delete note');
   await click('Delete note');
   assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4', 'Note of day 3', 'Note of day 2']);
+});
+
+const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
+
+const statusLines = () =>
+  visible('[data-notes-page] [role="status"], [data-notes-page] [role="alert"]').map((item) => item.textContent);
+
+test('a read of the notes the store makes on a focus fails quietly while notes are shown', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date() });
+  await open({ notes: structuredClone(notes), notesPageSize: 2 });
+  await click('Notes');
+  f().failing('listNotes');
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await focusWindow();
+  assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4']);
+  assert.deepEqual(statusLines(), []);
+  assert.ok(button('Load more'));
+});
+
+test('a refresh of the notes that fails says so under the notes shown', async () => {
+  await open({ notes: structuredClone(notes), notesPageSize: 2 });
+  await click('Notes');
+  f().failing('listNotes');
+  await click('Refresh notes');
+  assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4']);
+  assert.match(statusLines().join(' '), /Could not connect/);
+});
+
+test('Load more that fails says so, and tries the same page again', async () => {
+  await open({ notes: structuredClone(notes), notesPageSize: 2 });
+  await click('Notes');
+  f().failing('listNotes');
+  await click('Load more');
+  assert.match(statusLines().join(' '), /Could not connect/);
+  f().notesLoad = undefined;
+  // The list's own button, under the notes, after the one beside the filters.
+  const retry = visible('[data-notes-page] button')
+    .filter((item) => item.textContent === 'Refresh notes')
+    .at(-1);
+  await act(async () => retry.click());
+  assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4', 'Note of day 3', 'Note of day 2']);
+});
+
+test('on a phone, the notes tab behind the catalogue is not read on a focus', async (t) => {
+  const restore = emulatePhone();
+  try {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date() });
+    await open({ notes: structuredClone(notes) });
+    await click('Notes');
+    const reads = f().noteQueries.length;
+    await click('More');
+    await act(async () =>
+      [...document.querySelectorAll('dialog[open] button')]
+        .find((item) => item.textContent.trim() === 'Catalogue')
+        .click(),
+    );
+    t.mock.timers.setTime(Date.now() + 61_000);
+    await focusWindow();
+    assert.equal(f().noteQueries.length, reads);
+  } finally {
+    restore();
+  }
+});
+
+test('a delete whose list then fails to read says so under the notes shown', async () => {
+  await open({ notes: structuredClone(notes), notesPageSize: 2 });
+  await click('Notes');
+  await click('Delete note');
+  f().failing('listNotes');
+  await click('Delete note');
+  assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4']);
+  assert.match(statusLines().join(' '), /Could not connect/);
 });

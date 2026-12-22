@@ -7,19 +7,16 @@
  * See docs/localization.md, "Text stays in the catalogs".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { english, messageText } from '@/shared/i18n/i18n';
+import type { Message, MessageValues, TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { errorCodeOf, errorKindOfCode, errorNameOfCode } from '@/shared/supabase/errorCodes';
 import type { ErrorCodeName, ErrorKind } from '@/shared/supabase/errorCodes';
-
-type MessageValues = Readonly<Record<string, string | number>>;
 
 type DataErrorDetails = {
   messageKey?: TranslationKey;
   values?: MessageValues;
   refusal?: ErrorCodeName;
-  text?: string;
-  /** For logs, when the error has no message key and no text. */
+  /** For logs, when the error has no message key. */
   message?: string;
   cause?: unknown;
 };
@@ -51,17 +48,14 @@ export class DataError extends Error {
   readonly messageKey?: TranslationKey;
   /** The values the message is worded with. */
   readonly values?: MessageValues;
-  /** Words without a key, shown as they are: a check composed them, or they are translated already. */
-  readonly text?: string;
 
-  constructor(kind: ErrorKind, { messageKey, values, refusal, text, message, cause }: DataErrorDetails = {}) {
-    super(messageKey ? english(messageKey, values) : (text ?? message ?? kind), { cause });
+  constructor(kind: ErrorKind, { messageKey, values, refusal, message, cause }: DataErrorDetails = {}) {
+    super(messageKey ? messageText(english, { key: messageKey, values }) : (message ?? kind), { cause });
     this.name = 'DataError';
     this.kind = kind;
     this.refusal = refusal;
     this.messageKey = messageKey;
     this.values = values;
-    this.text = text;
   }
 }
 
@@ -76,23 +70,9 @@ export function dataError(
   return new DataError(kind, { messageKey, values });
 }
 
-/**
- * Runs a check that words its failure with a translator, and returns that failure as an invalid
- * error with the key and values that worded it, so a screen shows it in the reader's language;
- * null when the check passes. A repository runs the domain checks this way before it sends anything.
- */
-export function validationError(check: (t: Translator) => string | null): DataError | null {
-  const worded: { key: TranslationKey; values?: MessageValues; text: string }[] = [];
-  const problem = check((key, values) => {
-    const text = english(key, values);
-    worded.push({ key, values, text });
-    return text;
-  });
-  if (!problem) return null;
-  const source = [...worded].reverse().find((item) => item.text === problem);
-  return source
-    ? dataError(source.key, { kind: 'invalid', values: source.values })
-    : new DataError('invalid', { text: problem });
+/** A check's refusal as the invalid error a repository returns, worded where it is shown; null when the check passed. */
+export function invalidError(message: Message | null): DataError | null {
+  return message && dataError(message.key, { kind: 'invalid', values: message.values });
 }
 
 /**
@@ -144,13 +124,12 @@ export function otherwise(key: TranslationKey): ErrorTexts {
 
 /**
  * What a person reads for anything that was thrown: the error's message in their language, or
- * its own words, or the one text of its kind. What is not the app's error reads as a lost
- * connection.
+ * the one text of its kind. What is not the app's error reads as a lost connection.
  */
 export function errorText(problem: unknown, t: Translator): string {
   const error = toDataError(problem);
-  if (error.messageKey) return t(error.messageKey, error.values);
-  return error.text ?? t(generalTexts[error.kind]);
+  if (error.messageKey) return messageText(t, { key: error.messageKey, values: error.values });
+  return t(generalTexts[error.kind]);
 }
 
 /** The message a refused request's code has in `messages`, if any. */

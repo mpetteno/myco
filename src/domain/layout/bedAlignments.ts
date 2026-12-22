@@ -7,13 +7,12 @@
 
 import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';
+import type { RectCm } from './geometry';
 
 export type BedAlignment = {
   readonly axis: 'vertical' | 'horizontal';
   readonly positionCm: number;
 };
-
-type Rectangle = { readonly xCm: number; readonly yCm: number; readonly widthCm: number; readonly lengthCm: number };
 
 export function getBedAlignments(bed: Bed, garden: GardenDimensions, beds: readonly Bed[]): BedAlignment[] {
   const references = [
@@ -26,7 +25,7 @@ export function getBedAlignments(bed: Bed, garden: GardenDimensions, beds: reado
 }
 
 // The positions on one axis where the bed's edges or centre meet a reference's, in the order found.
-function alignedPositions(bed: Rectangle, references: readonly Rectangle[], axis: BedAlignment['axis']): Set<number> {
+function alignedPositions(bed: RectCm, references: readonly RectCm[], axis: BedAlignment['axis']): Set<number> {
   const [start, size] = span(bed, axis);
   const positions = new Set<number>();
   for (const reference of references) {
@@ -39,6 +38,6 @@ function alignedPositions(bed: Rectangle, references: readonly Rectangle[], axis
 }
 
 // Where a rectangle starts on an axis, and how long it is along it.
-function span(rectangle: Rectangle, axis: BedAlignment['axis']): [number, number] {
+function span(rectangle: RectCm, axis: BedAlignment['axis']): [number, number] {
   return axis === 'vertical' ? [rectangle.xCm, rectangle.widthCm] : [rectangle.yCm, rectangle.lengthCm];
 }

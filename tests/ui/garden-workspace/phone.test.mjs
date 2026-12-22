@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { settle } from '../../support/ui/work-calendar.mjs';
 import {
   canvasProps,
   act,
@@ -96,6 +97,37 @@ test('phone notes remain usable after the activity feed fails to load', async ()
     await act(async () => edit.click());
     await click('Back to notes');
     assert.equal(document.activeElement, edit);
+  } finally {
+    restore();
+  }
+});
+
+test('on a phone, a note added from the recap shows in the notes tab opened before', async () => {
+  const restore = emulatePhone();
+  const older = {
+    id: 'older-note',
+    version: 1,
+    target: { kind: 'garden' },
+    body: 'Older observation',
+    date: addDays(day(), -1),
+    createdAt: addDays(day(), -1),
+    category: null,
+    imagePath: null,
+  };
+  const bodies = () =>
+    visible('[data-notes-page] article').map(
+      (item) => item.textContent.match(/Older observation|New leaves after rain/)?.[0],
+    );
+  try {
+    await open({ notes: [older] });
+    await click('Notes');
+    assert.deepEqual(bodies(), ['Older observation']);
+    await click('Recap');
+    await click('Add note');
+    await change(field('Note'), 'New leaves after rain');
+    await submit();
+    await click('Notes');
+    assert.deepEqual(bodies(), ['New leaves after rain', 'Older observation']);
   } finally {
     restore();
   }
@@ -482,7 +514,6 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
       },
     ],
     rules: [],
-    isAdmin: false,
   };
   try {
     await open({ drafts: [draftWithoutBed], catalogue });
@@ -698,6 +729,37 @@ test('on a phone, Delete with Draft actions open keeps the bed', async () => {
       window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
     );
     assert.equal(canvasProps('garden').beds.length, 1);
+  } finally {
+    restore();
+  }
+});
+
+test('on a phone, Calendar from the notes of a draft closes the notes, and Back from it returns to the draft', async () => {
+  const restore = emulatePhone();
+  try {
+    await open();
+    await click('Herbs');
+    await click('Edit bed');
+    await click('Go to draft');
+    await click('Tools');
+    await act(async () =>
+      visible('dialog[open] button')
+        .find((item) => item.textContent === 'Notes')
+        .click(),
+    );
+    assert.ok(button('Add note'), 'the notes are open');
+    await click('More');
+    await act(async () =>
+      visible('dialog[open] button')
+        .find((item) => item.textContent === 'Calendar')
+        .click(),
+    );
+    assert.ok(button('Back to bed'), 'the calendar is open');
+    assert.equal(button('Add note'), undefined, 'the notes closed');
+    await click('Back to bed');
+    await settle();
+    assert.ok(button('Draft actions'), 'back on the draft');
+    assert.equal(button('Add note'), undefined, 'not on the notes');
   } finally {
     restore();
   }

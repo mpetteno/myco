@@ -9,8 +9,9 @@ import { useSave } from '@/shared/hooks/useSave';
 export { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
 
 export { GardenLocationForm } from '@/features/gardens/components/GardenLocationForm';
-export { GrowingCalendar } from '@/features/catalogue/reference/components/GrowingCalendar';
+export { GrowingCalendar } from '@/features/catalogue/growing-calendar/components/GrowingCalendar';
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
+export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 export { gardenErrors };
 export { toDataError } from '@/shared/errors/dataError';
 

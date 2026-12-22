@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { workStatusLabels } from '@/domain/activities/workModel';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
+import { inspectionDocument, plannedSowing } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -119,8 +119,6 @@ function hasVersion(inspection: GardenInspection): boolean {
   return (
     !!inspectionDocument(inspection) ||
     inspection.kind === 'seedbed' ||
-    (inspection.kind === 'planned' &&
-      inspection.task.activityType === 'seedbed_sowing' &&
-      !!inspection.task.seedbedPlan?.length)
+    !!plannedSowing(inspection)?.seedbedPlan?.length
   );
 }

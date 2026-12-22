@@ -9,7 +9,7 @@ import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { formatDay, monthOf } from '@/shared/units/days';
+import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
 
 export type SowingDate = {
   id: string;
@@ -52,13 +52,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
   const day = current?.day ?? active?.date ?? '';
   const suggestedDay = timing?.suggestedDay;
   const month = current?.month ?? monthOf(day || suggestedDay || today);
-  const byDay = new Map<string, SowingDate[]>();
-  for (const entry of dates) {
-    if (!entry.date) continue;
-    const entries = byDay.get(entry.date) ?? [];
-    entries.push(entry);
-    byDay.set(entry.date, entries);
-  }
+  const byDay = entriesByDate(dates);
   function selectDay(date: string) {
     const other = byDay.get(date)?.find((entry) => entry.id !== active?.id);
     if (other) onSelect(other.id);

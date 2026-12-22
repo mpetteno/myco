@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { moonPhaseForDay, moonPhaseLabels } from '@/domain/advice/moonCalendar';
 import type { SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { useChanged } from '@/shared/hooks/useChanged';
+import { useShownMonth } from '@/features/planning/hooks/useShownMonth';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { monthOf } from '@/shared/units/days';
@@ -36,11 +36,9 @@ export function ActivityDateAdvice({
   calendar = {},
 }: Props) {
   const { t } = useI18n();
-  const [month, setMonth] = useState(() => (date ? monthOf(date) : undefined));
   const calendarSummary = useRef<HTMLElement>(null);
-  if (useChanged([date]) && date) setMonth(monthOf(date));
   const suggestedDay = timing?.suggestedDay;
-  const preferredMonth = month ?? monthOf(date || suggestedDay || timing?.regional?.start || today);
+  const { month: preferredMonth, showMonth } = useShownMonth(date, suggestedDay || timing?.regional?.start || today);
   const minMonth = calendar.minDay && monthOf(calendar.minDay);
   const shown = minMonth && preferredMonth < minMonth ? minMonth : preferredMonth;
   const selectedPhase = moonPhaseForDay(date);
@@ -53,7 +51,7 @@ export function ActivityDateAdvice({
         date={date}
         onSuggested={(day) => {
           onDate(day);
-          setMonth(monthOf(day));
+          showMonth(monthOf(day));
         }}
         onClear={() => {
           onDate('');
@@ -78,7 +76,7 @@ export function ActivityDateAdvice({
         today={today}
         month={shown}
         limits={calendar}
-        onMonth={setMonth}
+        onMonth={showMonth}
         onDate={onDate}
         summaryRef={calendarSummary}
       />

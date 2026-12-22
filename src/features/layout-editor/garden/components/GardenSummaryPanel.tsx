@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
-import { BedInspectorPanel } from '@/features/layout-editor/bed/components/inspector/BedInspectorPanel';
+import { InspectorPanel } from '@/features/layout-editor/bed/components/inspector/InspectorPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { GardenRecap } from './GardenRecap';
@@ -21,7 +21,7 @@ export function GardenSummaryPanel({
 }) {
   const { t } = useI18n();
   return (
-    <BedInspectorPanel
+    <InspectorPanel
       title={bed ? t('editor.namedSummary', { name: bed.name }) : t('editor.gardenSummary')}
       open
       focusTarget={GARDEN_SUMMARY_BUTTON_ID}
@@ -32,6 +32,6 @@ export function GardenSummaryPanel({
         afterCrops={afterCrops}
         garden={bed ? { ...garden, name: bed.name, dimensions: bed, beds: [bed] } : garden}
       />
-    </BedInspectorPanel>
+    </InspectorPanel>
   );
 }

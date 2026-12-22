@@ -23,7 +23,13 @@ test('mixtures load crop/cultivar components in composition order and save atomi
   assert.equal(mixtures[0].version, 4);
   assert.deepEqual(mixtures[0].components, [{ cropId: 'crop', cultivarId: 'cultivar', percentage: 100 }]);
   const { requests } = fakeSupabase(() => ({ data: functionRow('seed_mixtures', { id: 'mix', version: 5 }) }));
-  assert.equal(await repo.saveSeedMixture(details, { id: 'mix', version: 4 }), 'mix');
+  assert.deepEqual(await repo.saveSeedMixture(details, { id: 'mix', version: 4 }), {
+    id: 'mix',
+    name: 'Cover mix',
+    notes: '',
+    version: 5,
+    components: details.components,
+  });
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_seed_mixture');
   assert.deepEqual(requests[0].body, {
@@ -31,6 +37,21 @@ test('mixtures load crop/cultivar components in composition order and save atomi
     p_expected_version: 4,
     p_details: { name: 'Cover mix', notes: 'Notes' },
     p_components: [{ crop_id: 'crop', cultivar_id: null, weight_percent: 100 }],
+  });
+});
+
+test('a new mixture is saved under the id the app gives it and answers the mixture as sent', async () => {
+  const row = functionRow('seed_mixtures', { id: 'mix-new', name: 'Cover mix', notes: 'Notes', version: 1 });
+  const { requests } = fakeSupabase(() => ({ data: row }));
+  const saved = await repo.saveSeedMixture(details, undefined, 'mix-new');
+  assert.equal(requests[0].body.p_mixture_id, 'mix-new');
+  assert.equal(requests[0].body.p_expected_version, null);
+  assert.deepEqual(saved, {
+    id: 'mix-new',
+    name: 'Cover mix',
+    notes: 'Notes',
+    version: 1,
+    components: details.components,
   });
 });
 

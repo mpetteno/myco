@@ -1,7 +1,7 @@
 import type { PlanItem } from '@/domain/activities/plannerRows';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -16,18 +16,9 @@ const statusKeys = {
 /** One activity of the plan: its form while it is a draft, a summary once it is scheduled, done or cancelled. */
 export function PlanItemCard({ item }: { item: PlanItem }) {
   const { t } = useI18n();
-  const {
-    disabled,
-    hasRemovals,
-    unplanDisabled,
-    needsDraftSave,
-    relatedById,
-    cancelledCuts,
-    sowingDateForCut,
-    planCutAgain,
-    recordScheduled,
-    unplan,
-  } = usePlanner();
+  const { disabled, hasRemovals, unplanDisabled, needsDraftSave, relatedById, cancelledCuts, sowingDateForCut } =
+    usePlannerView();
+  const { planCutAgain, recordScheduled, unplan } = usePlannerActions();
   if (item.kind === 'draft') return <DraftRow row={item.row} />;
   const { row, kind } = item;
   const cut = row.greenManureCut;

@@ -7,6 +7,8 @@
 
 import { useLayoutEffect, useRef } from 'react';
 
+import { isShown } from '@/shared/ui/focusIfShown';
+
 /** Lists keep their filters in their parent; restore the scroll and trigger after a detail reload. */
 export function useDetailScroll(ready: boolean): { remember: () => void; restore: () => void } {
   const memory = useRef<
@@ -19,9 +21,7 @@ export function useDetailScroll(ready: boolean): { remember: () => void; restore
       saved.scroller.scrollTop = saved.top;
       const trigger = restoredTrigger(saved);
       const fallback = !trigger
-        ? [...saved.scroller.querySelectorAll<HTMLElement>('input[type="search"]')].find(
-            (item) => !item.closest('[hidden], [inert]'),
-          )
+        ? [...saved.scroller.querySelectorAll<HTMLElement>('input[type="search"]')].find(isShown)
         : null;
       (trigger ?? fallback)?.focus({ preventScroll: true });
     }

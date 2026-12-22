@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { BedCamera } from '@/features/actual-state/hooks/useBedCamera';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
+import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
+import type { AreaFocus } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 
 type Props = {
@@ -16,25 +17,27 @@ type Props = {
     readonly keyboard: boolean;
     readonly onSelect: (id: string | null, options?: { activate?: boolean }) => void;
   };
-  camera: BedCamera;
+  camera: CanvasCamera;
   plantSelection?: PlantCanvasSelection;
   /** Controls below the camera buttons; nothing is drawn for them when absent. */
-  actions: ReactNode;
+  actions?: ReactNode;
   /** A side panel shown right of the canvas. */
-  children: ReactNode;
+  children?: ReactNode;
 };
+
+const readOnlyMode = { readOnly: true };
 
 export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection, actions, children }: Props) {
   const { selectedId } = selection;
+  // A double tap on an area brings it into focus; the drawing changes nothing.
+  const handlers = { onOpenArea: (area: AreaFocus) => camera.handle.focus(area.id) };
   return (
     <div className="flex min-h-0 flex-1">
       <CanvasNavigation
         scope="Bed"
         disabled={false}
-        selected={!!selectedId}
-        panning={camera.panning}
-        onPan={() => camera.setPanning(!camera.panning)}
-        onCamera={(action) => camera.move(action, selectedId ?? undefined)}
+        camera={camera}
+        focusId={selectedId ?? undefined}
         actions={actions}
       />
       <div className="min-w-0 flex-1">
@@ -42,9 +45,9 @@ export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection
           bed={bed}
           plan={plan}
           selection={selection}
-          handlers={{ onBounds: () => {}, onOpenArea: (area) => camera.move('focus', area.id) }}
-          camera={{ command: camera.command, panning: camera.panning }}
-          mode={{ readOnly: true }}
+          handlers={handlers}
+          camera={camera}
+          mode={readOnlyMode}
           plantSelection={plantSelection}
         />
       </div>

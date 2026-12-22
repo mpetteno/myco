@@ -36,7 +36,8 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
     save: (value) => auth.updateLanguage(user.id, value),
   });
   const { pending } = save;
-  if (useChanged([user.id, stored])) {
+  // The provider is keyed by the account, so only the stored language changes under it.
+  if (useChanged([stored])) {
     setPreference(stored);
     setFailure(null);
   }

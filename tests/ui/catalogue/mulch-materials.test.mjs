@@ -5,14 +5,15 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, root, setRoot } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const loadPanel = () =>
-  loadModule('src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx', 'panel', {
+  loadModule('tests/ui/catalogue/mulch-materials-modules.ts', 'panel', {
     plugins: [standInPlugin()],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
 
-const { MulchCataloguePanel } = await loadPanel();
+const panel = await loadPanel();
 after(cleanupModules);
 
 const button = (label) =>
@@ -39,21 +40,21 @@ async function type(id, value) {
 const organic = { id: 'organic', name: 'Organic mulch', code: 'organic' };
 
 // The living mulch choices come from the plant catalogue: `plants` are its crops.
-async function open(data, loadError = false, plants = []) {
+async function open({ isAdmin = false, ...data }, loadError = false, plants = []) {
   globalThis.__fixture = catalogueFixture({
+    catalogueAdmin: isAdmin,
     mulchCatalogue: data,
-    catalogue: { families: [], plants, cultivars: [], rules: [], isAdmin: data.isAdmin },
+    catalogue: { families: [], plants, cultivars: [], rules: [] },
     mulchLoadError: loadError,
     writes: [],
     removals: [],
   });
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(createElement(MulchCataloguePanel)));
+  await act(async () => root.render(inWorkspace(panel, createElement(panel.MulchCataloguePanel))));
 }
 
 test('readers can search names and notes without seeing editing controls', async () => {
   await open({
-    isAdmin: false,
     categories: [organic],
     types: [
       { id: 'straw', name: 'Straw', notes: 'Dry material', version: 1, categoryId: 'organic' },
@@ -100,6 +101,29 @@ test('administrators add and edit types; failed writes preserve the form and all
   assert.equal(globalThis.__fixture.writes.at(-1).current.version, 1);
 });
 
+test('a saved line shown before a language switch shows in the new language', async () => {
+  await open({ isAdmin: true, types: [], categories: [organic] });
+  const shown = (locale) =>
+    act(async () =>
+      root.render(
+        createElement(panel.I18nProvider, { locale }, inWorkspace(panel, createElement(panel.MulchCataloguePanel))),
+      ),
+    );
+  await shown('en');
+  await click('Add mulch type');
+  await type('mulch-type-name', 'Straw');
+  await act(async () => {
+    const select = document.getElementById('mulch-category');
+    select.value = 'organic';
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await click('Save mulch type');
+  await click('Back to catalogue');
+  assert.match(document.body.textContent, /Mulch type saved\./);
+  await shown('it');
+  assert.match(document.body.textContent, /Tipo di pacciamatura salvato\./);
+});
+
 test('load retry and refreshed administrator revocation remove editing controls', async () => {
   const data = {
     isAdmin: true,
@@ -116,8 +140,10 @@ test('load retry and refreshed administrator revocation remove editing controls'
   await click('Save mulch type');
   assert.match(document.body.textContent, /Only catalogue administrators/);
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw revised');
+  // The changed form asks before it is left, as everywhere in the workspace.
   await click('Back to catalogue');
-  globalThis.__fixture.mulchCatalogue = { ...data, isAdmin: false };
+  await click('Discard and leave');
+  globalThis.__fixture.catalogueAdmin = false;
   await click('Refresh catalogue');
   assert.equal(button('Add mulch type'), undefined);
   assert.equal(button('Edit Straw'), undefined);

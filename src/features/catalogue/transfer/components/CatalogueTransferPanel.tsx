@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 
-import { catalogueFileName } from '@/domain/catalogue/catalogueTransfer';
-import { exportCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
+import { useCatalogueExport } from '@/features/catalogue/transfer/hooks/useCatalogueExport';
 import { useCatalogueFileImport } from '@/features/catalogue/transfer/hooks/useCatalogueFileImport';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -14,34 +13,24 @@ import { CatalogueImportControls } from './CatalogueImportControls';
 
 /** Administrator tools to copy the catalogue from production into local or dev. */
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
-  const [exporting, setExporting] = useState(false);
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  const fileImport = useCatalogueFileImport({ onStatus: setStatus, onError: setError, onImported });
+  const exporting = useCatalogueExport();
+  // The name of the file the last export wrote, until a file is chosen or exported again.
+  const [exported, setExported] = useState<string>();
+  // The lines say what happened last: choosing a file takes away what an export said, and an export what a file said.
+  const fileImport = useCatalogueFileImport({
+    onChoose: () => {
+      exporting.clear();
+      setExported(undefined);
+    },
+    onImported,
+  });
   const exportHeading = useId();
   const importHeading = useId();
-  const message = (problem: unknown) => errorText(problem, t);
   async function download() {
-    setExporting(true);
-    setError('');
-    setStatus('');
-    try {
-      const data = await exportCatalogue();
-      const file = catalogueFileName(data.exportedAt);
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-      link.download = file;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 0);
-      setStatus(t('catalogueTransfer.exported', { file }));
-    } catch (problem) {
-      setError(message(problem));
-    } finally {
-      setExporting(false);
-    }
+    fileImport.clear();
+    setExported(undefined);
+    setExported(await exporting.download());
   }
 
   return (
@@ -54,7 +43,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         <Button
           type="button"
           width="auto"
-          busy={exporting}
+          busy={exporting.pending}
           busyLabel={t('catalogueTransfer.exporting')}
           onClick={() => void download()}
         >
@@ -67,8 +56,8 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         </h3>
         <CatalogueImportControls fileImport={fileImport} help={t('catalogueTransfer.importHelp')} />
       </section>
-      <StatusText>{status}</StatusText>
-      <ErrorText role="alert">{error}</ErrorText>
+      <StatusText>{exported ? t('catalogueTransfer.exported', { file: exported }) : fileImport.status}</StatusText>
+      <ErrorText role="alert">{exporting.failure ? errorText(exporting.failure, t) : fileImport.error}</ErrorText>
     </div>
   );
 }

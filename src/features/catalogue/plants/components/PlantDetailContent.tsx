@@ -1,48 +1,39 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import type { Catalogue, PlantFamily } from '@/domain/catalogue/catalogue';
-import { saveFamily } from '@/features/catalogue/api/catalogueRepository';
-import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
-import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
-import { Button } from '@/shared/ui/Button';
 
 import { CropGuidancePanel } from './CropGuidancePanel';
 import { PlantDetailLinks } from './PlantDetailLinks';
 import { PlantEntryForm } from './PlantEntryForm';
 
+/** A family's form or a crop's editor, with links to the entries beside it in the list it was opened from. */
 export function PlantDetailContent({ initial, siblings: initialSiblings, onBack }: PlantDetailProps) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
   const [target, setTarget] = useState(initial);
   const [siblings, setSiblings] = useState(initialSiblings);
   // The catalogue every screen shares: a family saved here shows in the list behind.
-  const { data: catalogue, error, reload } = usePlantCatalogue(() => {});
-  const catalogueSaved = useCatalogueSaved();
-  // The family as this page last saved it: the form keeps it when the catalogue cannot be read again.
-  const [saved, setSaved] = useState<PlantFamily>();
+  const { data: catalogue, isAdmin, error, reload } = usePlantCatalogue(() => {});
   const container = useRef<HTMLDivElement>(null);
-  const reveal = useCallback(() => {
-    const element = container.current;
-    const scroller = element?.closest('[data-page-scroll]');
-    if (element && scroller)
-      scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    const heading = element?.querySelector<HTMLElement>('h3');
+  useEffect(() => {
+    bringIntoView(container.current);
+    if (target.kind !== 'family') return;
+    const heading = container.current?.querySelector<HTMLElement>('h3');
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
-  }, []);
-  useEffect(reveal, [target.kind, target.id, reveal]);
+  }, [target.kind, target.id]);
 
   function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) {
     const action = () => {
       setTarget(next);
       setSiblings(sequence);
     };
-    if (navigation) navigation.request(action);
-    else action();
+    navigation.request(action);
   }
   const links = (data: Catalogue) => <PlantDetailLinks data={data} target={target} siblings={siblings} onOpen={open} />;
   const key = `${target.kind}:${target.id}`;
@@ -56,12 +47,13 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           name={target.name}
           onBack={onBack}
           navigation={links}
-          onReady={reveal}
+          // A crop's editor focuses its own heading once it shows, then asks only to be brought into view.
+          onReady={() => bringIntoView(container.current)}
         />
       </div>
     );
-  const stored = catalogue?.families.find((item) => item.id === target.id);
-  const family = saved?.id === target.id && (!stored || saved.version > stored.version) ? saved : stored;
+  // A family saved while the catalogue could not be read again opens as saved (useCatalogueForm).
+  const family = catalogue?.families.find((item) => item.id === target.id);
   return (
     <div ref={container}>
       {catalogue && family ? (
@@ -70,27 +62,25 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           kind="family"
           families={catalogue.families}
           current={family}
-          readOnly={!catalogue.isAdmin}
+          readOnly={!isAdmin}
           onCancel={onBack}
           navigation={links(catalogue)}
-          onSave={async (details) => {
-            setSaved(await saveFamily(details, family));
-            await catalogueSaved();
-          }}
         />
       ) : (
-        <div className="space-y-3">
-          <CatalogueBack onBack={onBack} />
-          <p role={error || catalogue ? 'alert' : 'status'}>
-            {error || (catalogue ? t('catalogue.entryUnavailable') : t('catalogue.loadingReference'))}
-          </p>
-          {error && (
-            <Button variant="secondary" onClick={reload}>
-              {t('catalogue.refresh')}
-            </Button>
-          )}
-        </div>
+        <CatalogueLoadState
+          loading="translation.loadingPlants"
+          error={error || (catalogue ? t('catalogue.entryUnavailable') : '')}
+          onRetry={catalogue ? undefined : reload}
+          onBack={onBack}
+        />
       )}
     </div>
   );
+}
+
+// Scrolls the page so that `element` starts at its top.
+function bringIntoView(element: HTMLElement | null) {
+  const scroller = element?.closest('[data-page-scroll]');
+  if (element && scroller)
+    scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
 }

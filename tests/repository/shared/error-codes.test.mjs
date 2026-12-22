@@ -48,6 +48,7 @@ const areas = {
   draftSave: wordedBy(m.draftSaveTexts),
   history: wordedBy(m.historyTexts),
   tasks: wordedBy(m.taskTexts),
+  calendarFeed: wordedBy(m.calendarSyncTexts),
   noteLoad: wordedBy(m.noteLoadTexts),
   noteSave: wordedBy(m.noteSaveTexts),
   noteDelete: wordedBy(m.noteDeleteTexts),
@@ -106,6 +107,15 @@ const expected = {
     P4503: 'history.bedConflict',
     22023: 'calendar.invalid',
     23514: 'calendar.invalid',
+  },
+  // The feed changed since it was loaded, which the sheet reads again; any other refusal says what did not work.
+  calendarFeed: {
+    ...everywhere,
+    40001: 'calendarSync.changed',
+    42501: 'error.accessRemoved',
+    P0002: 'calendarSync.error',
+    XX000: 'calendarSync.error',
+    22023: 'calendarSync.error',
   },
   // A changed or deleted note says where to go back to; an answer without words says what did not work.
   noteLoad: { ...everywhere, 40001: 'notes.conflict', 42501: 'error.accessRemoved', XX000: 'notes.loadFailed' },

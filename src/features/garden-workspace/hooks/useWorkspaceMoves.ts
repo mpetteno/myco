@@ -33,11 +33,13 @@ type Parts = Pick<
   Pick<WorkspaceSteps, 'browserLeave' | 'guarded' | 'leave'>;
 
 export type WorkspaceMoves = {
-  /** Opens the list of drafts. With a bed, the chosen draft opens on that bed. */
-  openDrafts: (bedId?: string) => void;
   editPhoneBed: (bed: BedFocus) => void;
   returnToPhoneRecap: () => void;
   backFromPhoneDraft: () => void;
+  /**
+   * Goes to Actual state or to the drafts, once the open forms and dialog are answered. With a
+   * bed, the drafts open on it when the open draft has it, else the draft chosen next opens on it.
+   */
   changePage: (next: GardenWorkspacePage, bed?: BedFocus) => void;
   chooseGardens: () => void;
   /** Plans on a day of the full calendar, in the open draft or in one chosen first. */
@@ -64,10 +66,6 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
       return false;
     },
   );
-
-  function openDrafts(bedId?: string) {
-    send({ type: 'draftsOpened', bedId });
-  }
 
   function editPhoneBed(bed: BedFocus) {
     guarded(async () => {
@@ -100,7 +98,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
           const editingBedId = editor.current?.getEditingBedId?.();
           if (editingBedId && editingBedId !== bed.id) guarded(async () => enterDraftBed());
           else enterDraftBed();
-        } else openDrafts(bed?.id);
+        } else send({ type: 'draftsOpened', bedId: bed?.id });
       } else {
         const today = dayKey();
         send({ type: 'inspectPageShown', bed, today });
@@ -132,7 +130,6 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
   }
 
   return {
-    openDrafts,
     editPhoneBed,
     returnToPhoneRecap,
     backFromPhoneDraft,

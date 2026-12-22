@@ -1,81 +1,75 @@
 import { useState } from 'react';
 
-import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
+import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
-import type { AreaFocus } from '@/features/layout-editor/area/types/areaCanvas';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type {
+  AreaCanvasHandlers,
+  AreaCanvasMode,
+  AreaCanvasSelection,
+} from '@/features/layout-editor/area/components/AreaPlanCanvas';
+import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedCanvasTools } from '@/features/layout-editor/bed/hooks/useBedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { BedCanvasToolbar } from './BedCanvasToolbar';
 
 type Props = {
   bed: Bed;
-  editor: BedEditor;
+  plan: BedPlanView;
+  act: BedPlanActions;
   /** Whether the garden changed elsewhere: the drawing is read-only until Reload, while the camera still moves. */
   locked: boolean;
-  tools: {
-    /** Stops every edit: while the editor leaves, a workflow runs, or the garden changed elsewhere. */
-    disabled: boolean;
-    settingsOpen: boolean;
-    onSettings: () => void;
-    onAddArea: () => void;
-    onCloseHistory: (() => void) | undefined;
-  };
-  onSelectArea: (id: string | null, options?: { activate?: boolean }) => void;
+  /** Stops the camera and resizing while the editor leaves. */
+  leaving: boolean;
+  tools: BedCanvasTools;
 };
 
 /** The bed's areas on the canvas, with the toolbar that moves the camera and adds or resizes areas. */
-export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Props) {
+export function BedPageCanvas({ bed, plan, act, locked, leaving, tools }: Props) {
   const { t } = useI18n();
-  const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
+  const handle = useCameraHandle();
   const [panning, setPanning] = useState(false);
-  const { draft } = editor;
-  function moveCamera(action: CameraCommand['action'], areaId?: string) {
-    const targetId = areaId ?? draft.selectedId ?? undefined;
-    setCameraCommand((previous) => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
-  }
-  function focusArea(focus: AreaFocus) {
-    moveCamera('focus', focus.id);
-  }
+  // Pan stops resizing, and Add area and Resize stop the pan.
+  const camera = {
+    handle,
+    panning,
+    togglePan: () => {
+      setPanning(!panning);
+      act.setResizing(false);
+    },
+  };
+  const selection: AreaCanvasSelection = { selectedId: plan.selectedId, onSelect: tools.selectArea, keyboard: true };
+  const handlers: AreaCanvasHandlers = { onBounds: act.bounds, onOpenArea: (focus) => handle.focus(focus.id) };
+  const mode: AreaCanvasMode = { resizing: plan.resizing && !locked, readOnly: locked };
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <BedCanvasToolbar
-        state={{ selected: !!draft.selected, resizing: editor.resizing, panning, settingsOpen: tools.settingsOpen }}
-        access={{
-          disabled: editor.leaving,
-          editDisabled: tools.disabled,
-          canAdd: draft.plan.areas.length < MAX_AREAS,
+        camera={camera}
+        plan={plan}
+        tools={tools}
+        leaving={leaving}
+        onAdd={() => {
+          setPanning(false);
+          tools.addArea();
         }}
-        actions={{
-          onAdd: () => {
-            setPanning(false);
-            tools.onAddArea();
-          },
-          onSettings: tools.onSettings,
-          onCamera: moveCamera,
-          onPan: () => {
-            setPanning(!panning);
-            editor.setResizing(false);
-          },
-          onResize: () => {
-            tools.onCloseHistory?.();
-            setPanning(false);
-            editor.setResizing(!editor.resizing);
-          },
+        onResize={() => {
+          tools.closeHistory?.();
+          setPanning(false);
+          act.setResizing(!plan.resizing);
         }}
       />
       <div className="relative min-w-0 flex-1">
         <AreaPlanCanvas
           bed={bed}
-          plan={draft.plan}
-          selection={{ selectedId: draft.selectedId, onSelect: onSelectArea, keyboard: true }}
-          handlers={{ onBounds: draft.bounds, onOpenArea: focusArea }}
-          camera={{ command: cameraCommand, panning }}
-          mode={{ resizing: editor.resizing && !locked, readOnly: locked }}
+          plan={plan.areaPlan}
+          preview={plan.preview}
+          selection={selection}
+          handlers={handlers}
+          camera={camera}
+          mode={mode}
         />
-        {!draft.plan.areas.length && (
+        {!plan.areaPlan.areas.length && (
           <p className="pointer-events-none absolute inset-x-4 top-16 rounded-lg bg-white/90 p-3 text-center text-sm dark:bg-stone-900/90">
             {t('editor.emptyAreas')}
           </p>

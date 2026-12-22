@@ -50,21 +50,6 @@ test('entry edits condition on revision and explain refusals', async () => {
   await assert.rejects(repo.saveReference('plant_cultivars', {}), /changed/);
 });
 
-test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {
-  const { requests } = fakeSupabase(() => ({ data: null }));
-  await repo.removeCultivar({ id: 'datterini', version: 4 });
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/delete_cultivar');
-  assert.deepEqual(requests[0].body, { p_entry_id: 'datterini', p_expected_version: 4 });
-  for (const [code, message] of [
-    ['23503', /living mulch type/],
-    ['42501', /Only catalogue administrators/],
-    ['40001', /Someone changed this\. Reload and try again\./],
-  ]) {
-    fakeSupabase(() => ({ data: { code }, status: 400 }));
-    await assert.rejects(repo.removeCultivar({ id: 'datterini', version: 4 }), message);
-  }
-});
-
 test('the crop editor submits a single RPC for the complete draft and preserves permission/stale errors', async () => {
   const initial = {
     details: {

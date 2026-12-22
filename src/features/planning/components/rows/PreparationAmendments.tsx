@@ -12,10 +12,10 @@ import type { AmendmentScope, AmendmentTarget } from '@/domain/activities/prepar
 import type { WorkItem } from '@/domain/activities/taskWork';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { CropIdentity } from '@/domain/layout/plantingPlan';
-import type { PlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type { AmendmentHistoryState } from '@/features/planning/hooks/useAmendmentHistory';
+import type { PlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -47,6 +47,7 @@ export function PreparationAmendments({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const targets = amendmentTargets(scope, transplants);
+  // Kept by hand: it reads every record of the garden.
   const recorded = useMemo(() => {
     if (!history.events) return;
     try {

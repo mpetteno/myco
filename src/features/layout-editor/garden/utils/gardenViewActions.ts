@@ -1,122 +1,53 @@
 /*
- * The garden editor's selection, panel and bed actions, built on each render from the view
- * state. Selecting closes the panels that belong to another selection; opening a bed or a
- * panel ends a resize.
+ * The garden editor's actions that change the layout as well as the view, or read it to name
+ * the event: selecting (a bed or a composter), opening a bed, Undo and Redo, removing a bed and
+ * taking the removal back. Every other control sends its event to the view itself. A correction
+ * limited to one bed opens and removes no other.
  */
 
-import type { Dispatch, SetStateAction } from 'react';
-
-import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
-import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
-import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
 import type { GardenViewActions } from '@/features/layout-editor/garden/types/gardenEditor';
+import type { GardenLayout } from '@/features/layout-editor/garden/types/gardenLayout';
+import type { GardenViewEvent, SelectionTarget } from '@/features/layout-editor/garden/utils/gardenView';
 
-/** The state the actions change. */
+/** What the actions change. */
 export type ViewActionScope = {
-  readonly view: GardenView;
+  readonly send: (event: GardenViewEvent) => void;
   readonly layout: GardenLayout;
   readonly scopeBed: string | undefined;
-  readonly setPanning: Dispatch<SetStateAction<boolean>>;
-  readonly setAdviceSelection: Dispatch<SetStateAction<CropIdeasSelection | undefined>>;
   /** Told once a bed was removed, with its id. */
   readonly onBedRemoved: (id: string) => void;
 };
 
-/** Every action of the editor's controls, for this render. */
-export function gardenViewActions(scope: ViewActionScope): GardenViewActions {
-  return { ...selectionActions(scope), ...bedActions(scope), ...panelActions(scope) };
-}
-
-// Selecting a bed or a composter, and Undo and Redo, which drop the selection.
-function selectionActions({ view, layout }: ViewActionScope) {
-  const { selectedBedId, panel, setResizingBedId, setPanel, setSelectedBedId, setHistoryOpen } = view;
-  function selectBed(id: string | null) {
-    if (id !== selectedBedId) setResizingBedId(null);
-    // The bed summary closes once the selection is not a bed (none, or a composter being dragged).
-    if (
-      (panel === 'bed-recap' && !layout.beds.some((bed) => bed.id === id)) ||
-      (id && (panel === 'recap' || panel === 'add' || panel === 'add-composter')) ||
-      (id !== selectedBedId && panel === 'composter')
-    )
-      setPanel(null);
-    setSelectedBedId(id);
+/** Every action of the editor's controls that the view alone cannot take, for this render. */
+export function gardenViewActions({ send, layout, scopeBed, onBedRemoved }: ViewActionScope): GardenViewActions {
+  const isBed = (id: string) => layout.beds.some((bed) => bed.id === id);
+  function target(id: string | null): SelectionTarget {
+    if (id === null) return undefined;
+    if (isBed(id)) return 'bed';
+    return layout.composters?.some((bin) => bin.id === id) ? 'composter' : undefined;
   }
-  function selectObject(id: string | null, { activate }: { activate: boolean }) {
-    selectBed(id);
-    if (activate && id && layout.composters?.some((bin) => bin.id === id)) {
-      setHistoryOpen(false);
-      setPanel('composter');
-    }
-  }
-  function undo() {
-    setResizingBedId(null);
-    layout.undo();
-    selectBed(null);
-  }
-  function redo() {
-    setResizingBedId(null);
-    layout.redo();
-    selectBed(null);
-  }
-  return { selectBed, selectObject, undo, redo };
-}
-
-// Opening a bed in its editor, removing one and taking the removal back.
-function bedActions({ view, layout, scopeBed, onBedRemoved }: ViewActionScope) {
-  const { setBedAdvice, setResizingBedId, setSelectedBedId, setPanel, setEditingBedId } = view;
-  function removeBed(id: string) {
-    if (scopeBed || !layout.beds.some((bed) => bed.id === id)) return;
-    setResizingBedId(null);
-    layout.deleteBed(id);
-    setSelectedBedId(null);
-    setPanel(null);
-    setEditingBedId(null);
-    onBedRemoved(id);
-  }
-  function restoreBed(id: string) {
-    setResizingBedId(null);
-    layout.undo();
-    setSelectedBedId(id);
-  }
-  function showBed(id: string, advice?: { areaId?: string; date: string }) {
-    setBedAdvice(advice);
-    setResizingBedId(null);
-    setSelectedBedId(id);
-    setPanel(null);
-    setEditingBedId(id);
-  }
-  function editBed(id: string) {
-    if (scopeBed && scopeBed !== id) return;
-    showBed(id);
-  }
-  return { removeBed, restoreBed, showBed, editBed };
-}
-
-// Opening a panel or the draft history, and starting or ending a resize.
-function panelActions({ view, setPanning, setAdviceSelection }: ViewActionScope) {
-  const { historyOpen, setHistoryOpen, setPanel, setResizingBedId, setSelectedBedId } = view;
-  function openPanel(next: Parameters<GardenViewActions['openPanel']>[0]) {
-    setHistoryOpen(false);
-    setResizingBedId(null);
-    if (next === 'advice') setAdviceSelection(undefined);
-    if (next === 'add' || next === 'add-composter') {
-      setSelectedBedId(null);
-      setPanning(false);
-    }
-    setPanel((current) => (current === next ? null : next));
-  }
-  function toggleBedResize() {
-    setHistoryOpen(false);
-    setPanel(null);
-    setPanning(false);
-    setResizingBedId(view.resizingBedId === view.selectedBedId ? null : view.selectedBedId);
-  }
-  function toggleHistory() {
-    if (!historyOpen) {
-      setPanel(null);
-      setResizingBedId(null);
-    }
-    setHistoryOpen(!historyOpen);
-  }
-  return { openPanel, toggleBedResize, toggleHistory };
+  return {
+    select: (id, { activate } = { activate: false }) => send({ type: 'selected', id, target: target(id), activate }),
+    editBed: (id) => {
+      if (!scopeBed || scopeBed === id) send({ type: 'bedShown', id });
+    },
+    undo: () => {
+      layout.undo();
+      send({ type: 'historyStepped' });
+    },
+    redo: () => {
+      layout.redo();
+      send({ type: 'historyStepped' });
+    },
+    removeBed: (id) => {
+      if (scopeBed || !isBed(id)) return;
+      layout.deleteBed(id);
+      send({ type: 'bedRemoved' });
+      onBedRemoved(id);
+    },
+    restoreBed: (id) => {
+      layout.undo();
+      send({ type: 'bedRestored', id });
+    },
+  };
 }

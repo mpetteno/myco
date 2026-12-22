@@ -1,64 +1,86 @@
 /*
  * Reads the work of one or more gardens for the calendars: activities from garden_activities and
- * records, without their scene, from the garden_record_summaries view. Deleted records are
- * included and marked. Nothing is written here; a refusal becomes the app's error in the words
- * of taskTexts (taskErrors.ts). See docs/database.md, "Planning and history".
+ * records, without their scene, from the garden_record_summaries view, each in one pass. Deleted
+ * records are included and marked. Every column is checked as it is read: a value of another
+ * type or shape is unreadable, never taken as it came. Nothing is written here; a refusal becomes
+ * the app's error in the words of taskTexts (taskErrors.ts). See docs/database.md, "Planning and
+ * history".
  */
 
+import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
+import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import { validGreenManureCut } from '@/domain/activities/greenManurePlan';
+import { validWorkItems } from '@/domain/activities/taskWork';
+import { activityTypes, taskStatuses } from '@/domain/activities/workModel';
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
+import { validSeedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
 import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
-import { optionalText, rowsOf } from '@/shared/supabase/rows';
+import { boolean, checked, integer, oneOf, optionalInteger, optionalText, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 import { recordFromRow } from './recordRepository';
 import { taskTexts } from './taskErrors';
 
 const activityColumns =
-  'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_plan,green_manure_sowing,green_manure_cut';
+  'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_plan,green_manure_sowing,green_manure_cut,source_draft_id,source_draft_version,completed_transplant_count';
 
 const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
 
+const isActivityType = oneOf(activityTypes);
+const isTaskStatus = oneOf(taskStatuses);
+
 export function activityFromRow(row: Row): GardenTask {
   return {
-    id: String(row.id),
-    gardenId: String(row.garden_id),
-    order: Number(row.activity_order),
-    bedId: optional(row.bed_id) ?? '',
-    bedName: optional(row.bed_name),
+    id: text(row, 'id'),
+    gardenId: text(row, 'garden_id'),
+    order: integer(row, 'activity_order'),
+    bedId: optionalText(row, 'bed_id') ?? '',
+    bedName: optionalText(row, 'bed_name'),
     ...(row.activity_changes != null
       ? {
           draftActivity: true,
-          recordsLayout: (row.activity_changes as readonly unknown[]).length > 0 || !!row.green_manure_cut,
-          areaId: optional(row.area_id),
-          areaNumber: row.area_number == null ? undefined : Number(row.area_number),
+          recordsLayout: checked(row, 'activity_changes', validActivityChanges).length > 0 || !!row.green_manure_cut,
+          areaId: optionalText(row, 'area_id'),
+          areaNumber: optionalInteger(row, 'area_number'),
         }
       : {}),
-    ...(row.green_manure_cut ? { greenManureCut: row.green_manure_cut as GardenTask['greenManureCut'] } : {}),
-    ...(Array.isArray(row.seedbed_plan) ? { seedbedPlan: row.seedbed_plan as GardenTask['seedbedPlan'] } : {}),
-    ...(row.green_manure_sowing === true ? { greenManureSowing: true } : {}),
-    activityType: row.activity_type as GardenTask['activityType'],
-    plannedDate: String(row.planned_date),
-    title: String(row.title),
-    notes: String(row.notes),
+    ...(row.green_manure_cut ? { greenManureCut: checked(row, 'green_manure_cut', validGreenManureCut) } : {}),
+    ...(row.seedbed_plan != null ? { seedbedPlan: checked(row, 'seedbed_plan', validSeedbedPlanLines) } : {}),
+    ...(boolean(row, 'green_manure_sowing') ? { greenManureSowing: true } : {}),
+    activityType: checked(row, 'activity_type', isActivityType),
+    plannedDate: text(row, 'planned_date'),
+    title: text(row, 'title'),
+    notes: text(row, 'notes'),
     ...(row.work_items !== undefined
-      ? { workRecap: optional(row.work_recap) ?? '', workItems: row.work_items as GardenTask['workItems'] }
+      ? { workRecap: optionalText(row, 'work_recap') ?? '', workItems: checked(row, 'work_items', validWorkItems) }
       : {}),
-    status: row.status as GardenTask['status'],
-    version: Number(row.version),
-    completedDate: optional(row.completed_date),
-    completedNotes: optional(row.completed_notes),
-    completionEventId: optional(row.completion_record_id),
+    status: checked(row, 'status', isTaskStatus),
+    version: integer(row, 'version'),
+    completedDate: optionalText(row, 'completed_date'),
+    completedNotes: optionalText(row, 'completed_notes'),
+    completionEventId: optionalText(row, 'completion_record_id'),
   };
 }
 
-/** Activities are the planned and completed work; records are the dated states of the garden. */
-export async function loadWork(
+/** The draft an activity came from, and that draft's version. Once the draft is deleted its id is none; the version stays. */
+export function draftSourceFromRow(row: Row): Pick<PlannedTask, 'sourceDraftId' | 'plannedSourceVersion'> {
+  return {
+    sourceDraftId: optionalText(row, 'source_draft_id') || undefined,
+    plannedSourceVersion: optionalInteger(row, 'source_draft_version') || undefined,
+  };
+}
+
+/**
+ * The planned and completed work of the gardens, and their records, the dated states of each
+ * garden. A task carries the draft it came from and how many plants its transplant set.
+ */
+export async function loadGardensWork(
   gardenIds: readonly string[],
-): Promise<{ tasks: readonly GardenTask[]; events: readonly WorkEvent[] }> {
+): Promise<{ tasks: readonly PlannedTask[]; events: readonly WorkEvent[] }> {
   if (!gardenIds.length) return { tasks: [], events: [] };
   const client = getSupabaseClient();
   const readable = rowsOf(await dataOf(client.from('gardens').select('id').in('id', gardenIds), taskTexts));
@@ -89,16 +111,19 @@ export async function loadWork(
       taskTexts,
     ),
   ]);
-  return { tasks: activities.map(activityFromRow), events: records.map(workEventFromRow) };
+  return { tasks: activities.map(workTaskFromRow), events: records.map(workEventFromRow) };
+}
+
+// A task as the calendars show it: with its draft and the plants its transplant set.
+function workTaskFromRow(row: Row): PlannedTask {
+  return {
+    ...activityFromRow(row),
+    ...draftSourceFromRow(row),
+    completedTransplantCount: optionalInteger(row, 'completed_transplant_count'),
+  };
 }
 
 // A record as the calendars show it: with the name of its bed, and marked when it was deleted.
 function workEventFromRow(row: Row): WorkEvent {
   return { ...recordFromRow(row), bedName: optionalText(row, 'bed_name'), deleted: !!row.deleted_at };
-}
-
-// The optional columns read here are text, uuid or date, so they arrive as text or null.
-function optional(value: unknown): string | undefined {
-  if (typeof value === 'string') return value;
-  return typeof value === 'number' ? String(value) : undefined;
 }

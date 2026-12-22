@@ -21,6 +21,7 @@ export function usePageBackLabel(): string | undefined {
 export function usePageBackRegistry(): { back: PageBackAction | undefined; register: RegisterPageBack } {
   const [actions, setActions] = useState<readonly { action: PageBackAction; priority: number; order: number }[]>([]);
   const registrations = useRef(0);
+  // Kept by hand: the context hands it out, and each Back's layout effect lists it, so a new one would register every Back again.
   const register = useCallback<RegisterPageBack>((action, priority = 0, place = {}) => {
     if (place.order === undefined) place.order = ++registrations.current;
     const entry = { action, priority, order: place.order };

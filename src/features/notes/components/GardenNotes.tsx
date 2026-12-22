@@ -1,7 +1,10 @@
+import { useRef } from 'react';
+
 import { noteTargetKindLabels, targetKey } from '@/domain/notes/noteModel';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
 
 import { NoteDeleteConfirm } from './NoteDeleteConfirm';
 import { NoteFilterFields } from './NoteFilterFields';
@@ -14,18 +17,16 @@ type Props = {
   garden: NotesGarden;
   opening?: NotesOpening;
   display?: NotesDisplay;
-  /** Changes when a note changed elsewhere, so the list reads again. */
-  revision?: number;
   onClose: () => void;
   events?: NotesEvents;
 };
 
 /** The notes of a garden: the list with its filters, and the screens to add, edit or delete a note. */
-export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, onClose, events = {} }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
+export function GardenNotes({ garden, opening = {}, display = {}, onClose, events = {} }: Props) {
   const { t } = useI18n();
-  const notes = useGardenNotes({ garden, opening, display, onClose, events });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const notes = useGardenNotes({ garden, opening, display, onClose, events, heading, scroll });
   const { screen, filters, pending } = notes;
   const { location, kind, category } = filters.applied;
   const { target } = opening;
@@ -37,6 +38,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
   const header = (
     <NotesHeader
       notes={notes}
+      heading={heading}
       subtitle={subtitle}
       backLabel={opening.backLabel}
       phone={phone}
@@ -51,17 +53,11 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
       initialTarget={notes.initialTarget}
       pending={pending}
       dirty={notes.dirty}
-      events={{
-        onPending: notes.setPending,
-        onDirty: notes.markDirty,
-        onSaved: notes.noteSaved,
-        onCancel: notes.goBack,
-        onDiscard: notes.discard,
-      }}
+      events={notes.formEvents}
       phone={phone}
     />
   );
-  const deletion = screen?.kind === 'delete' && <NoteDeleteConfirm notes={notes} />;
+  const deletion = screen?.kind === 'delete' && <NoteDeleteConfirm onDelete={notes.remove} onCancel={notes.goBack} />;
   const filterFields = (
     <NoteFilterFields
       filters={filters}
@@ -75,28 +71,37 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
     <NotesFeed
       key={`${location ? targetKey(location) : ''}:${kind}:${category}`}
       garden={garden}
-      filters={{ target: target ?? location, kind, category }}
+      filters={notes.feedFilters}
       onAction={notes.openScreen}
-      revision={`${revision}:${notes.refresh}`}
+      asked={notes.listRead}
       phone={phone}
     />
   );
 
-  if (phone)
-    return (
+  if (phone) {
+    const page = (
       <PhoneNotesPage
         notes={notes}
-        parts={{ header, composer, deletion, filters: filterFields, feed }}
+        scroll={scroll}
+        header={header}
+        screen={composer || deletion}
+        filters={filterFields}
+        feed={feed}
         embedded={display.embedded}
         subtitle={subtitle}
       />
     );
+    // The menu leaves the notes as it leaves a sheet that fills the phone: they close first. A tab
+    // of the workspace's page is left with that page.
+    const leaving = { canLeave: !pending, leave: onClose };
+    return display.embedded ? page : <ScreenNavigationScope value={leaving}>{page}</ScreenNavigationScope>;
+  }
 
   return (
     <section data-notes-page className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
       {header}
       <div
-        ref={notes.scroll}
+        ref={scroll}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8"
       >
         <div className="mx-auto w-full max-w-5xl">

@@ -8,7 +8,7 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
   const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Pomodoro' };
   await open({
     locale: 'it',
-    catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false },
+    catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [] },
   });
   await editDraft('draft-a', 'Vai alla bozza');
   await click('Pianifica bozza');
@@ -36,7 +36,7 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
 test("the leave prompt's Save waits for a manual sowing and stays when it is not saved", async () => {
   const family = { id: 'family', name: 'Family', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
   const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Tomato' };
-  await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
+  await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [] } });
   await editDraft();
   await click('Plan draft');
   await click('Seedbed planning');

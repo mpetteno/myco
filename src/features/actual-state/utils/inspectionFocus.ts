@@ -1,27 +1,38 @@
 /*
  * What one inspected day puts in front of the Actual state page: the activity or record in view,
- * the bed area it touched, its transplants and its seedbed work. See docs/history.md.
+ * the bed area it touched, its transplants and its seedbed work. The work alone
+ * (`inspectionWork`) is what the page and the calendar's preview both draw, through
+ * InspectionBody. See docs/history.md.
  */
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
-import { sceneKey } from './gardenInspection';
+import { plannedSowing, sceneKey } from './gardenInspection';
 import type { BedFocus, GardenInspection } from './gardenInspection';
 
+/** The work of an inspected day, as the page and the preview draw it. */
+export type InspectionWork = {
+  /**
+   * The planned activity, or the activity a record completed: only those focus the page. Any
+   * other inspection's task, a seedbed record's or a work's, is not one.
+   */
+  readonly focusTask?: PlannedTask;
+  readonly sowingPlan?: PlannedTask;
+  readonly seedbedSelection?: PlannedTask;
+  /** The seedbed record of a recorded transplant: its positions are the planned arrangement. */
+  readonly transplant?: SeedbedEvent;
+  readonly transplantPlan?: PlannedTask['transplantBatch'];
+};
+
 /** The parts of an inspected day the page reads. */
-export type InspectionFocus = {
+export type InspectionFocus = InspectionWork & {
   readonly key: string;
-  readonly task?: PlannedTask;
   /** A plant outcome of the bed in focus is reviewed, so the bed opens on its area. */
   readonly reviewingOutcome: boolean;
   readonly areaId?: string;
   /** Changes with the day, the area and the bed, so the bed's tools start afresh. */
   readonly bedKey: string;
-  readonly sowingPlan?: PlannedTask;
-  readonly seedbedSelection?: PlannedTask;
-  readonly transplant?: SeedbedEvent;
-  readonly transplantPlan?: PlannedTask['transplantBatch'];
 };
 
 /** Reads an inspected day for the bed in focus. */
@@ -35,25 +46,35 @@ export function inspectionFocus(
   }: { bedFocus?: BedFocus; calendarOpen: boolean; seedbedEvents?: readonly SeedbedEvent[]; today: string },
 ): InspectionFocus {
   const key = sceneKey(inspection);
-  const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
+  const work = inspectionWork(inspection, seedbedEvents);
   const outcome =
     inspection.kind === 'recorded' && inspection.event.bedId === bedFocus?.id
       ? inspection.event.plantOutcome
       : undefined;
-  const areaId = task?.areaId ?? outcome?.areaId;
+  const areaId = work.focusTask?.areaId ?? outcome?.areaId;
   return {
+    ...work,
     key,
-    task,
     reviewingOutcome: !!outcome && (calendarOpen || inspection.date !== today),
     areaId,
     bedKey: `${key}:${areaId ?? ''}:${bedFocus?.id ?? ''}`,
-    sowingPlan:
-      inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined,
+  };
+}
+
+/** The work of an inspected day: its activity, a planned sowing or transplant, and a recorded transplant's seedbed record. */
+export function inspectionWork(
+  inspection: GardenInspection,
+  seedbedEvents: readonly SeedbedEvent[] | undefined,
+): InspectionWork {
+  const focusTask = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
+  return {
+    focusTask,
+    sowingPlan: plannedSowing(inspection),
     seedbedSelection: inspection.kind === 'seedbed' ? inspection.task : undefined,
     transplant:
       inspection.kind === 'recorded'
         ? seedbedEvents?.find((event) => event.layoutEventId === inspection.event.id)
         : undefined,
-    transplantPlan: inspection.kind === 'planned' ? task?.transplantBatch : undefined,
+    transplantPlan: inspection.kind === 'planned' ? focusTask?.transplantBatch : undefined,
   };
 }

@@ -3,16 +3,27 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { committedGroupStatus, draftRowKey, editableSavedRows, itemStatus, manualDraftRows, savedRow, storedProposal } =
-  await loadModule('src/domain/activities/plannerRows.ts', 'planner-rows');
+const {
+  committedGroupStatus,
+  companionCrop,
+  draftRowKey,
+  editableSavedRows,
+  greenManureDraftFromCut,
+  itemStatus,
+  manualDraftRows,
+  manualSowingCrops,
+  positionCropKey,
+  savedRow,
+  storedProposal,
+} = await loadModule('src/domain/activities/plannerRows.ts', 'planner-rows');
 
 const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'planner-rows-keys');
 after(cleanupModules);
 
 const leek = { id: 'leek', name: 'Leek' };
 
-const line = (plant, bedId = 'bed', areaId = 'rows') => ({
-  plant,
+const line = (crop, bedId = 'bed', areaId = 'rows') => ({
+  crop,
   planned: 6,
   buffer: 0,
   sources: [{ bedId, areaId, count: 6 }],
@@ -114,4 +125,52 @@ test('a group of plan items is scheduled before it is completed, and cancelled o
   assert.equal(committedGroupStatus(kinds('cancelled')), 'cancelled');
   assert.equal(itemStatus({ kind: 'draft' }), 'remaining');
   assert.equal(itemStatus({ kind: 'completed' }), 'completed');
+});
+
+test('a transplant plants its batch beside the sowing of that crop, and its positions stay those of its own crop', () => {
+  const garlic = { id: 'garlic', name: 'Garlic' };
+  const transplant = {
+    type: 'transplant',
+    bedId: 'bed',
+    seedbedPlan: [line(leek)],
+    transplantBatch: { cropKey: 'garlic' },
+  };
+
+  assert.equal(companionCrop(transplant), 'garlic');
+  assert.equal(positionCropKey(transplant), 'leek');
+  assert.equal(positionCropKey({ ...transplant, transplantCropKey: 'onion' }), 'onion');
+  assert.equal(positionCropKey({ seedbedPlan: [line(leek), line(garlic)] }), undefined);
+  assert.equal(companionCrop({ type: 'seedbed_sowing', bedId: 'bed', seedbedPlan: [line(garlic)] }), 'garlic');
+  assert.equal(companionCrop({ type: 'other', bedId: 'bed' }), undefined);
+});
+
+test('a green manure sowing keeps the date, the next crop and the details of its cut', () => {
+  const workItems = [{ kind: 'tool', name: 'Scythe' }];
+  const cut = row({
+    activityType: 'green_manure_cut',
+    plannedDate: '2027-05-01',
+    title: 'Cut the clover',
+    notes: 'Before flowering',
+    workRecap: 'Two hours',
+    workItems,
+    greenManureCut: { profile: 'legume', nextCropDate: '2027-05-20' },
+  });
+
+  assert.deepEqual(greenManureDraftFromCut(cut, 'grass'), {
+    profile: 'grass',
+    cutDate: '2027-05-01',
+    nextCropDate: '2027-05-20',
+    cutDetails: { title: 'Cut the clover', notes: 'Before flowering', workRecap: 'Two hours', workItems },
+  });
+});
+
+test('only the seedbed sowings among the rows count as crops sown by hand', () => {
+  const garlic = { id: 'garlic', name: 'Garlic' };
+  const rows = [
+    row({ activityType: 'seedbed_sowing', seedbedPlan: [line(leek), line(garlic)] }),
+    row({ activityType: 'transplant', seedbedPlan: [line({ id: 'onion', name: 'Onion' })] }),
+    row({ activityType: 'seedbed_sowing' }),
+  ];
+
+  assert.deepEqual([...manualSowingCrops(rows)].sort(), ['garlic', 'leek']);
 });

@@ -1,6 +1,7 @@
 import { TimelineDialog } from '@/features/actual-state/components/TimelineDialog';
 import type { ActionFormScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { DraftActivityPlanner } from '@/features/planning/components/DraftActivityPlanner';
+import type { RecordDialogProps } from '@/features/planning/types/planDraftTypes';
 
 type Props = ActionFormScreen;
 
@@ -14,16 +15,11 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       <DraftActivityPlanner
         key={`${draft.id}:${action.garden.version}`}
         source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
-        activityFocus={action.activityFocus}
+        openedFor={action}
         seedbedEvents={seedbedEvents}
-        bedId={action.bedId}
-        manualTitle={action.manualTitle}
-        manualDate={action.manualDate}
         showHeading={!shown.standalonePlanner}
-        onClose={commands.close}
-        onDraftChanged={commands.draftChanged}
-        onUnplanned={commands.unplanned}
-        onSaved={commands.planSaved}
+        events={commands}
+        recordDialog={planRecordDialog}
       />
     );
   }
@@ -42,9 +38,23 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       garden={action.garden}
       start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
       task={action.task}
-      inline={!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind)}
+      inline={!!shown.inline}
       onClose={commands.close}
       onSubmit={commands.submit}
+    />
+  );
+}
+
+// The planner's Record done opens the dialog that records the work everywhere else.
+function planRecordDialog({ garden, task, date, onClose, onSubmit }: RecordDialogProps) {
+  return (
+    <TimelineDialog
+      action="done"
+      garden={garden}
+      task={task}
+      start={{ date, title: task.title, notes: task.notes }}
+      onClose={onClose}
+      onSubmit={({ event, actual }) => onSubmit(event, actual)}
     />
   );
 }

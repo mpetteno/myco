@@ -1,12 +1,16 @@
 /*
  * The product catalogue as a screen reads it, through the shared query: the last one read stays
- * on screen while it is read again. See docs/catalogues.md, "Products and preparation".
+ * on screen while it is read again; and as the catalogue's Products sections show it, with the
+ * administrator flag beside it (useCatalogueSection). See docs/catalogues.md, "Products and
+ * preparation".
  */
 
 import { useQuery } from '@tanstack/react-query';
 
 import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
 import { productsQuery } from '@/features/catalogue/api/queries';
+import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
+import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
 
 /** The product catalogue: the last one read, whether a read runs or failed, and the way to read again. */
 export type ProductCatalogueState = {
@@ -27,4 +31,9 @@ export function useGroundCatalogue({ enabled = true }: { readonly enabled?: bool
     loading: data === undefined && isFetching,
     retry: () => void refetch(),
   };
+}
+
+/** The product catalogue of the catalogue's Products sections; `onReset` runs before each reload they ask for. */
+export function useGroundSection(onReset: () => void): CatalogueSectionLoad<GroundCatalogue> {
+  return useCatalogueSection(useQuery(productsQuery), onReset);
 }

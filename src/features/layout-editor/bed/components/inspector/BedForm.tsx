@@ -5,6 +5,8 @@ import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { messageText } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -16,7 +18,7 @@ import { TextField } from '@/shared/ui/TextField';
 
 type BedFormProps = {
   bed?: Bed;
-  onSave: (details: BedDetails) => string | null;
+  onSave: (details: BedDetails) => Message | null;
   showHeading?: boolean;
 };
 
@@ -27,7 +29,8 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const [name, setName] = useState(bed?.name ?? '');
   const [width, setWidth] = useState(bed ? String(bed.widthCm) : '');
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
-  const [error, setError] = useState('');
+  // Why the last save was refused, worded while the form draws.
+  const [refusal, setRefusal] = useState<Message | null>(null);
 
   // A bed read again or saved elsewhere replaces what the form shows.
   const bedChanged = useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]);
@@ -35,19 +38,19 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     setName(bed.name);
     setWidth(String(bed.widthCm));
     setLength(String(bed.lengthCm));
-    setError('');
+    setRefusal(null);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleSubmit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (!name.trim() || name.trim().length > MAX_NAME_LENGTH || widthCm === null || lengthCm === null) {
-      setError(t('editor.bedInvalid'));
+      setRefusal({ key: 'editor.bedInvalid' });
       return false;
     }
     const problem = onSave({ name: name.trim(), widthCm, lengthCm });
-    setError(problem ?? '');
+    setRefusal(problem);
     if (problem) return false;
     setName(bed ? name.trim() : '');
     setWidth(bed ? String(widthCm) : '');
@@ -65,7 +68,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       setName(bed?.name ?? '');
       setWidth(bed ? String(bed.widthCm) : '');
       setLength(bed ? String(bed.lengthCm) : '');
-      setError('');
+      setRefusal(null);
     },
   });
 
@@ -109,7 +112,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       />
       <div data-phone-form-actions className="space-y-2">
         <ErrorText id={errorId} role="alert">
-          {error}
+          {refusal && messageText(t, refusal)}
         </ErrorText>
         <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
       </div>

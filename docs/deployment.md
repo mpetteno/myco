@@ -253,7 +253,8 @@ result.
 rule against [`lint-baseline.json`](../lint-baseline.json): a count may not
 rise, and when it falls the job fails until `npm run lint:baseline` records the
 lower counts, so the baseline only shrinks. A rule whose count reaches zero is
-then made an error in `.oxlintrc.json`. On GitHub a count that differs is
+then made an error in `.oxlintrc.json`; two rules are still counted, for the
+five screens ([code style](code-style.md#errors-and-counts-that-only-go-down)). On GitHub a count that differs is
 also an annotation on the run, naming the rule.
 
 `deploy` runs these steps in order and stops at the first failure:

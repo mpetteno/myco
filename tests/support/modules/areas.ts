@@ -7,7 +7,7 @@ export { getPastedBed } from '@/domain/layout/bedOperations';
 export { getBedClearances } from '@/domain/layout/bedClearances';
 export { getGardenRecap } from '@/domain/layout/summarizeGarden';
 
-export { previewPlanting } from '@/domain/layout/plantingGeometry';
+export { previewPlan } from '@/domain/layout/planPreview';
 
 export { resizeBedContents } from '@/domain/layout/resizeBedContents';
 export { getResizedBed } from '@/domain/layout/bedResize';

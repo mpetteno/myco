@@ -1,19 +1,31 @@
 /*
  * The state of a garden's notes screen: the form shown over the list or the note a delete is
  * asked about, the save in progress, the filters, and the focus and Back handling. Leaving a
- * changed form asks first.
- * See docs/saved-gardens.md, "Garden Notes".
+ * changed form asks first. A saved or deleted note, or a refresh, reads every list of the
+ * garden's notes again; the screen holds whether such a read runs and whether the last one
+ * failed, for its list to say so. See docs/saved-gardens.md, "Garden Notes".
  */
 
+import { isCancelledError, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import { deleteNote } from '@/features/notes/api/noteRepository';
+import { notesKey } from '@/features/notes/api/queries';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
-import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
+import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
+import type {
+  NoteListFilters,
+  NotesDisplay,
+  NotesEvents,
+  NotesGarden,
+  NotesListRead,
+  NotesOpening,
+  Screen,
+} from '@/features/notes/types/gardenNotes';
 import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -24,12 +36,13 @@ export type NotesScreenOptions = {
   readonly display: NotesDisplay;
   readonly onClose: () => void;
   readonly events: NotesEvents;
+  /** The screen's title and scrolled list, which the screen draws; the state holds no ref of its own. */
+  readonly heading: RefObject<HTMLHeadingElement | null>;
+  readonly scroll: RefObject<HTMLDivElement | null>;
 };
 
 /** The notes screen's state and what its parts can do. */
 export type NotesScreenState = {
-  readonly heading: RefObject<HTMLHeadingElement | null>;
-  readonly scroll: RefObject<HTMLDivElement | null>;
   readonly filters: NoteFilterState;
   readonly screen: Screen | undefined;
   /** The note being edited or deleted. */
@@ -50,10 +63,13 @@ export type NotesScreenState = {
   readonly dirty: boolean;
   /** The phone shows that a note was saved. */
   readonly saved: boolean;
-  /** Changes whenever the list has to be read again. */
-  readonly refresh: number;
-  readonly setPending: (pending: boolean) => void;
-  readonly markDirty: () => void;
+  /** The reads of the notes this screen asked for. */
+  readonly listRead: NotesListRead;
+  /** What the open form tells the screen: a save running, a change, a save, Cancel and Discard. */
+  readonly formEvents: NoteFormEvents;
+  /** The notes the list shows: the place the screen was opened on, else the filters applied. */
+  readonly feedFilters: NoteListFilters;
+  /** Reads the garden's notes again. */
   readonly reload: () => void;
   readonly openScreen: (next: Screen) => void;
   /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
@@ -61,19 +77,24 @@ export type NotesScreenState = {
   /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
    * leave prompt the menu opens. Answers false while a save runs. */
   readonly beforeMenu: () => boolean;
-  /** Drops the form's changes and shows the list, when the leave prompt's Discard is chosen. */
-  readonly discard: () => void;
-  readonly noteSaved: () => void;
   /** Deletes the note asked about and shows the list. Rejects when the delete failed. */
   readonly remove: () => Promise<void>;
   readonly applyFilters: () => void;
 };
 
-export function useGardenNotes({ garden, opening, display, onClose, events }: NotesScreenOptions): NotesScreenState {
+export function useGardenNotes({
+  garden,
+  opening,
+  display,
+  onClose,
+  events,
+  // Named as refs, so that the React Compiler lets the effects and handlers below use them.
+  heading: headingRef,
+  scroll: scrollRef,
+}: NotesScreenOptions): NotesScreenState {
   const { phone, active = true } = display;
-  const { onScreenChange, onSaved, onChange } = events;
-  const heading = useRef<HTMLHeadingElement>(null);
-  const scroll = useRef<HTMLDivElement>(null);
+  const { onScreenChange, onSaved } = events;
+  const client = useQueryClient();
   const returnFocus = useRef<HTMLElement>(null);
   const filters = useNoteFilters();
   const [screen, setScreen] = useState<Screen | undefined>(() =>
@@ -81,8 +102,9 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   );
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [refresh, setRefresh] = useState(0);
   const [saved, setSaved] = useState(false);
+  // The reads of the notes asked for that are running, and whether the last one failed.
+  const [reads, setReads] = useState({ running: 0, failed: false });
   const note = screen && 'note' in screen ? screen.note : undefined;
   const original = note?.target ?? filters.applied.location ?? opening.defaultTarget ?? opening.target ?? wholeGarden;
   const initialTarget = garden.targets.find((option) => targetKey(option) === targetKey(original)) ?? original;
@@ -93,19 +115,36 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   useOverlayEntry(!!phone && active && screenOpen, goBack);
   const guardedClose = useGuardedBack(closeScreen);
   // On a computer a form takes the place of the list, so each starts at its top.
+  // The refs come from the screen and never change; they are named for the hooks' lint.
   useLayoutEffect(() => {
-    if (!phone && scroll.current) scroll.current.scrollTop = 0;
-  }, [phone, screenOpen]);
+    const list = scrollRef.current;
+    if (!phone && list) list.scrollTop = 0;
+  }, [phone, screenOpen, scrollRef]);
   useLayoutEffect(() => {
     // The dialog that asks about a delete takes the focus itself.
     if (!active || screen?.kind === 'delete') return;
     const origin = !screen && returnFocus.current;
     if (origin && origin.isConnected) origin.focus({ preventScroll: true });
-    else heading.current?.focus({ preventScroll: true });
+    else headingRef.current?.focus({ preventScroll: true });
     if (!screen) returnFocus.current = null;
-  }, [active, phone, screen]);
+  }, [active, phone, screen, headingRef]);
 
+  // The phone hides its header and tabs while a screen is open, so it is told, before it paints.
+  // The screen stays this hook's own: focus and the browser's Back move it, and a screen can be
+  // open from the start; held by the phone, it would be passed down through the notes tab and kept
+  // in step on a computer as well.
   useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
+
+  // Every list of the garden's notes: those on screen are read again before this answers, which
+  // it never does with a rejection. A read replaced by a newer one is no failure.
+  function readAgain(): Promise<void> {
+    setReads((now) => ({ running: now.running + 1, failed: false }));
+    return client.invalidateQueries({ queryKey: notesKey(garden.id) }, { throwOnError: true }).then(
+      () => setReads((now) => ({ ...now, running: now.running - 1 })),
+      (problem: unknown) =>
+        setReads((now) => ({ running: now.running - 1, failed: now.failed || !isCancelledError(problem) })),
+    );
+  }
 
   function openScreen(next: Screen) {
     const returns = phone || next.kind === 'delete';
@@ -142,29 +181,25 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   }
 
   function noteSaved() {
-    onChange?.();
+    void readAgain();
     if (phone && direct && onSaved) {
       onSaved();
       return;
     }
     setSaved(!!phone);
-    setRefresh((value) => value + 1);
     showFeed();
   }
 
   async function remove() {
     if (!note) return;
     await deleteNote(garden.id, note);
-    onChange?.();
-    setRefresh((value) => value + 1);
+    await readAgain();
     // The note's own button goes with it, so the focus returns to the title.
     returnFocus.current = null;
     showFeed();
   }
 
   return {
-    heading,
-    scroll,
     filters,
     screen,
     listShown: !direct,
@@ -175,19 +210,28 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     pending,
     dirty,
     saved,
-    refresh,
-    setPending,
-    markDirty: () => setDirty(true),
-    reload: () => setRefresh((value) => value + 1),
+    listRead: { pending: reads.running > 0, failed: reads.failed, retry: () => void readAgain() },
+    // Discard drops the form's changes and shows the list.
+    formEvents: {
+      onPending: setPending,
+      onDirty: () => setDirty(true),
+      onSaved: noteSaved,
+      onCancel: goBack,
+      onDiscard: showFeed,
+    },
+    feedFilters: {
+      target: opening.target ?? filters.applied.location,
+      kind: filters.applied.kind,
+      category: filters.applied.category,
+    },
+    reload: () => void readAgain(),
     openScreen,
     goBack,
     beforeMenu,
-    discard: showFeed,
-    noteSaved,
     remove,
     applyFilters: () => {
       filters.applySheet();
-      if (scroll.current) scroll.current.scrollTop = 0;
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
     },
   };
 }

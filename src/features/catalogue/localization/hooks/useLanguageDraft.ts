@@ -4,7 +4,7 @@
  * See docs/localization.md, "Editing catalogue translations".
  */
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
@@ -15,6 +15,7 @@ import type {
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import { catalogueKey } from '@/features/catalogue/api/queries';
+import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import type { TranslationChange } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -28,16 +29,17 @@ type LanguageValues = Record<ContentLanguage, TranslatedFields>;
 export type LanguageDraftOptions = {
   readonly entry: TranslationEntry;
   readonly readOnly: boolean;
-  readonly onPending: (pending: boolean) => void;
 };
 
 export type LanguageDraft = {
   /** The saved translation row of each language, if it has one. */
   readonly original: Record<ContentLanguage, CatalogueTranslation | undefined>;
-  /** The values as last saved, by language and field; null uses the original text. */
-  readonly baseline: LanguageValues;
-  /** The values as edited. */
+  /** The values as edited, by language and field; null uses the original text. */
   readonly fields: LanguageValues;
+  /** The languages whose values differ from those last saved. */
+  readonly changed: readonly ContentLanguage[];
+  /** The person administers the catalogue, so the form offers its Save. */
+  readonly isAdmin: boolean;
   readonly pending: boolean;
   readonly error: string;
   /** The last save met a newer version, so the form offers to reload. */
@@ -45,16 +47,17 @@ export type LanguageDraft = {
   readonly dirty: boolean;
   /** The fields take no input: read-only, not an administrator, or saving. */
   readonly disabled: boolean;
-  readonly form: RefObject<HTMLFormElement | null>;
+  readonly formRef: RefObject<HTMLFormElement | null>;
   readonly change: (language: ContentLanguage, field: string, value: string | null) => void;
   /** Saves the changed languages; true when they were saved. */
-  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
+  readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
 };
 
 /** The edited translations of one entry and their save. */
-export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOptions): LanguageDraft {
+export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): LanguageDraft {
   const { t } = useI18n();
   const state = useCatalogueTranslations();
+  const isAdmin = useCatalogueAdmin().value;
   const [original, setOriginal] = useState(() => savedRows(entry, state.data.translations));
   const initial = () => initialValues(entry, original);
   const [baseline, setBaseline] = useState(initial);
@@ -68,23 +71,21 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
     marks: () => [catalogueKey],
   });
   const { pending, failure } = save;
-  const dirty = JSON.stringify(fields) !== JSON.stringify(baseline);
-  const disabled = readOnly || !state.data.isAdmin || pending;
+  const changed = changedLanguages(fields, baseline);
+  const dirty = changed.length > 0;
+  const disabled = readOnly || !isAdmin || pending;
   const reset = () => {
     setFields(structuredClone(baseline));
     setBlank(false);
     save.clear();
   };
-  const form = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
-  useEffect(() => {
-    onPending(pending);
-  }, [pending, onPending]);
+  const formRef = useFormLeave({ dirty: !readOnly && isAdmin && dirty, pending, submit, discard: reset });
   function change(language: ContentLanguage, field: string, value: string | null) {
     setFields((previous) => ({ ...previous, [language]: { ...previous[language], [field]: value } }));
   }
-  async function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
-    event.preventDefault();
-    event.stopPropagation?.();
+  async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event?.preventDefault();
+    event?.stopPropagation?.();
     if (disabled || !dirty) return false;
     const missing = contentLanguages.some((value) => blankName(fields[value]));
     setBlank(missing);
@@ -92,9 +93,6 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
       save.clear();
       return false;
     }
-    const changed = contentLanguages.filter(
-      (value) => JSON.stringify(fields[value]) !== JSON.stringify(baseline[value]),
-    );
     const outcome = await save.run(
       changed.map((locale) => ({ locale, current: original[locale], fields: fields[locale] })),
     );
@@ -107,7 +105,7 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
   const failed = failure ? errorText(failure, t) : '';
   const error = blank ? t('translation.invalid') : failed;
   const conflict = failure?.kind === 'conflict';
-  return { original, baseline, fields, pending, error, conflict, dirty, disabled, form, change, submit };
+  return { original, fields, changed, isAdmin, pending, error, conflict, dirty, disabled, formRef, change, submit };
 }
 
 // The saved row of the entry in each content language.
@@ -115,14 +113,11 @@ function savedRows(
   entry: TranslationEntry,
   translations: readonly CatalogueTranslation[],
 ): Record<ContentLanguage, CatalogueTranslation | undefined> {
-  return Object.fromEntries(
-    contentLanguages.map((language) => [
-      language,
-      translations.find(
-        (row) => row.entity === entry.entity && row.entry_id === entry.entry_id && row.locale === language,
-      ),
-    ]),
-  ) as Record<ContentLanguage, CatalogueTranslation | undefined>;
+  const saved = (language: ContentLanguage) =>
+    translations.find(
+      (row) => row.entity === entry.entity && row.entry_id === entry.entry_id && row.locale === language,
+    );
+  return { en: saved('en'), it: saved('it') };
 }
 
 // Each field of the entry in each language, as saved; null where the original text is used.
@@ -130,12 +125,14 @@ function initialValues(
   entry: TranslationEntry,
   original: Record<ContentLanguage, CatalogueTranslation | undefined>,
 ): LanguageValues {
-  return Object.fromEntries(
-    contentLanguages.map((language) => [
-      language,
-      Object.fromEntries(Object.keys(entry.source).map((key) => [key, original[language]?.fields[key] ?? null])),
-    ]),
-  ) as LanguageValues;
+  const values = (language: ContentLanguage): TranslatedFields =>
+    Object.fromEntries(Object.keys(entry.source).map((key) => [key, original[language]?.fields[key] ?? null]));
+  return { en: values('en'), it: values('it') };
+}
+
+// The languages whose values are not those last saved.
+function changedLanguages(fields: LanguageValues, baseline: LanguageValues): readonly ContentLanguage[] {
+  return contentLanguages.filter((language) => JSON.stringify(fields[language]) !== JSON.stringify(baseline[language]));
 }
 
 // A name that is translated must not be blank.

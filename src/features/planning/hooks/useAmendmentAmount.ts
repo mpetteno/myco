@@ -6,23 +6,19 @@
 import { useState } from 'react';
 
 import { GRAMS_PER_KG } from '@/shared/units/mass';
-
-/** The units an amendment amount is typed in. */
-export const weightUnits = ['g', 'kg'] as const;
-
-export type WeightUnit = (typeof weightUnits)[number];
+import type { MassUnit } from '@/shared/units/mass';
 
 /** The amount being reviewed and the changes the form makes to it. */
 export type AmendmentAmount = {
   readonly amount: string;
-  readonly unit: WeightUnit;
+  readonly unit: MassUnit;
   readonly unitFactor: number;
   readonly invalid: boolean;
   readonly added: boolean;
   /** Back to the estimate, for a new product or area. */
   readonly reset: () => void;
   readonly edit: (amount: string) => void;
-  readonly changeUnit: (unit: WeightUnit) => void;
+  readonly changeUnit: (unit: MassUnit) => void;
   readonly refuse: () => void;
   readonly markAdded: (added: boolean) => void;
 };
@@ -30,7 +26,7 @@ export type AmendmentAmount = {
 /** Holds the amount of an amendment, starting from the estimated grams. */
 export function useAmendmentAmount(grams: number | undefined): AmendmentAmount {
   const [override, setOverride] = useState<string>();
-  const [unit, setUnit] = useState<WeightUnit>('g');
+  const [unit, setUnit] = useState<MassUnit>('g');
   const [invalid, setInvalid] = useState(false);
   const [added, setAdded] = useState(false);
   const unitFactor = unit === 'kg' ? GRAMS_PER_KG : 1;
@@ -48,7 +44,7 @@ export function useAmendmentAmount(grams: number | undefined): AmendmentAmount {
     setAdded(false);
   }
 
-  function changeUnit(value: WeightUnit) {
+  function changeUnit(value: MassUnit) {
     setUnit(value);
     setInvalid(false);
     setAdded(false);

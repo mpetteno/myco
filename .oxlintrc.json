@@ -35,7 +35,8 @@
     "max-depth": ["error", { "max": 3 }],
     "no-nested-ternary": "error",
     // Counted, not errors yet: the props a component takes once groups, rest elements and imported
-    // types are read, and the props packed into an object written in the JSX. Stage 6 ends both.
+    // types are read, and the props packed into an object written in the JSX. What both still find
+    // is in the five screens, and goes with their rebuild (docs/follow-ups.md, "The five screens").
     "react-budgets/max-props": ["warn", { "max": 8 }],
     "react-budgets/no-object-literal-props": "warn",
     "react-budgets/max-use-state": ["error", { "max": 6 }],
@@ -72,10 +73,11 @@
         "import/no-default-export": "error",
         "oxc/no-barrel-file": "error",
         "no-console": "error",
-        // Counted, not errors yet: a cast the compiler cannot check, and a `!`. One that has to
-        // stay is switched off on its line with the reason.
-        "typescript/no-unsafe-type-assertion": "warn",
-        "typescript/no-non-null-assertion": "warn",
+        // A cast the compiler cannot check, and a `!`: a guard or a list narrows instead. One that
+        // has to stay (at the database's edge, or one of the two docs/code-style.md names) is
+        // switched off on its line with the reason.
+        "typescript/no-unsafe-type-assertion": "error",
+        "typescript/no-non-null-assertion": "error",
         "no-restricted-imports": [
           "error",
           { "patterns": [{ "group": ["../**"], "message": "Import across folders from the root: @/…" }] }
@@ -107,9 +109,9 @@
     },
     {
       // The longer limit is for the component or hook itself. A function inside one, or a plain
-      // function beside one, keeps the limit of any other function. Counted, not an error yet.
+      // function beside one, keeps the limit of any other function.
       "files": ["src/**/*.tsx", "src/**/use[A-Z]*.ts"],
-      "rules": { "react-budgets/max-function-lines": ["warn", { "max": 50 }] }
+      "rules": { "react-budgets/max-function-lines": ["error", { "max": 50 }] }
     },
     {
       // Message catalogs and guide text are long lists, not logic.

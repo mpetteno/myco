@@ -4,7 +4,11 @@ import { after, test } from 'node:test';
 import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { GardenSaveQueue, DataError, dataError } = await loadModule('tests/support/modules/gardens.ts', 'queue');
+const { GardenSaveQueue, conflicted, DataError, dataError } = await loadModule(
+  'tests/support/modules/gardens.ts',
+  'queue',
+);
+
 after(cleanupModules);
 
 const initial = {
@@ -102,7 +106,7 @@ test('a version conflict keeps unsaved edits and exposes reload feedback', async
   queue.enqueue(document('Local'));
   await assert.rejects(queue.flush());
   assert.equal(queue.getSnapshot().state, 'error');
-  assert.equal(queue.getSnapshot().conflict, true);
+  assert.equal(conflicted(queue.getSnapshot()), true);
   assert.equal(queue.getSnapshot().error.message, 'Changed elsewhere');
   await assert.rejects(queue.flush());
   assert.deepEqual(sent, ['Local', 'Local']);
@@ -180,7 +184,7 @@ test('discard drops the document a refused save left waiting, so leaving sends n
   await tick();
   assert.equal(queue.getSnapshot().state, 'error');
   queue.discard();
-  assert.deepEqual(queue.getSnapshot(), { state: 'saved', conflict: false });
+  assert.deepEqual(queue.getSnapshot(), { state: 'saved' });
   await queue.flush();
   assert.equal(calls, 1);
 });

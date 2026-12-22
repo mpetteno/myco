@@ -12,6 +12,7 @@ import {
   assignTransplant,
   button,
   calendar,
+  canvasProps,
   change,
   choosePlanDate,
   click,
@@ -135,27 +136,24 @@ test('Plan shows saved titles as written and the place of a scheduled task separ
   const area = patternArea('single', { lengthCm: 100 });
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
   const scoped = { bedId: bed.id, areaId: area.id, notes: '', plannedDate: '2026-03-15' };
-  const key = `myco-draft-plan:${JSON.stringify(['owner-a', garden.id, 'draft-a'])}`;
-  window.localStorage.setItem(
-    key,
-    JSON.stringify([
-      {
-        ...scoped,
-        id: 'saved-draft',
-        activityType: 'planting',
-        activityKey: JSON.stringify(['planting', bed.id, area.id, null, null]),
-        title: 'Planting · Area 1',
-      },
-      {
-        ...scoped,
-        id: 'custom-draft',
-        activityType: 'other',
-        title: 'Water gently · Herbs · Area 1',
-      },
-    ]),
-  );
+  const rows = [
+    {
+      ...scoped,
+      id: 'saved-draft',
+      activityType: 'planting',
+      activityKey: JSON.stringify(['planting', bed.id, area.id, [], []]),
+      title: 'Planting · Area 1',
+    },
+    {
+      ...scoped,
+      id: 'custom-draft',
+      activityType: 'other',
+      title: 'Water gently · Herbs · Area 1',
+    },
+  ];
   await open({
     drafts: [draft('draft-a', 'Spring', { ...garden, beds: [bed] })],
+    draftActivities: { 'draft-a': { version: 1, rows } },
     activityProposals: [
       { type: 'planting', bedId: bed.id, areaId: area.id },
       { type: 'layout', bedId: bed.id, areaId: area.id },
@@ -592,10 +590,7 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
     [replacement.plannedDate, replacement.title, replacement.notes],
     ['2026-03-25', 'Seedbed first batch', 'Keep the tray indoors.'],
   );
-  // Seed counts are compared in the todo test below.
-  const destinations = (plan) =>
-    plan.map((line) => [line.crop, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
-  assert.deepEqual(destinations(replacement.seedbedPlan), destinations(original.seedbedPlan));
+  assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
   assert.deepEqual(f().tasks[0], partner);
 });
 
@@ -738,19 +733,17 @@ test('Unplan of an activity that is no longer pending says so and changes nothin
   assert.equal(planRows().length, 0);
 });
 
-test('Unplan when the browser cannot store the plan says so and sends no request', async (t) => {
+test("Unplan when the plan's rows cannot be saved says so and sends no request", async () => {
   await open(scheduledCareFixture());
   await editDraft();
   await click('Plan draft');
+  f().failing('savePlanRows');
   let requested = false;
   f().unplanSave = () => {
     requested = true;
   };
-  t.mock.method(window.Storage.prototype, 'setItem', () => {
-    throw new Error('Quota exceeded');
-  });
   await click('Unplan · Water seedlings');
-  assert.match(currentForm().textContent, /This browser could not save your Plan edits/);
+  assert.match(currentForm().textContent, /Check your connection/);
   assert.equal(requested, false);
   assert.equal(f().tasks.length, 1);
 });
@@ -1017,6 +1010,24 @@ test('Actual state shows work recorded from the planner without a reload', async
   assert.ok(button('Select fixture bed'));
 });
 
+test('Actual state shows work recorded from the planner on a day already recorded', async () => {
+  // The garden was recorded this morning with no bed; the draft's layout work records its bed.
+  await open({ historyEvents: [record('morning', day(), { ...garden, beds: [] })] });
+  await switchPage('inspect');
+  assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
+  await switchPage('drafts');
+  await editDraft();
+  await click('Plan draft');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, day());
+  await act(async () => rowButton(row, 'Record done').click());
+  await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
+  await click('Record done');
+  await click('Back to draft');
+  await switchPage('inspect');
+  assert.equal(canvasProps('garden').beds.length, 1, 'the day shows its newer record');
+});
+
 test('Cancel with an unsaved date asks before closing the plan', async () => {
   await open({ historyEvents: [] });
   await editDraft();
@@ -1082,6 +1093,44 @@ test('after recording from the plan, a new proposal for the same place gets its 
   await submit();
   assert.equal(f().tasks[0].status, 'completed');
   assert.ok(activityRow('Layout work'), 'the new proposal has its row');
+});
+
+test("after Record done the bed groups follow the plan's new review, as they do when the plan opens again", async () => {
+  const [herbs] = garden.beds;
+  const old = { id: 'bed-old', name: 'Old bed', xCm: 200, yCm: 200, widthCm: 100, lengthCm: 100 };
+  // The record has the herbs elsewhere and a bed the draft takes away; work in that bed was done.
+  await open({
+    historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...herbs, xCm: 50 }, old] })],
+    tasks: [
+      {
+        id: 'water-old',
+        gardenId: garden.id,
+        sourceDraftId: 'draft-a',
+        plannedSourceVersion: 1,
+        activityType: 'care',
+        bedId: old.id,
+        order: 1,
+        title: 'Water old bed',
+        notes: '',
+        version: 1,
+        status: 'completed',
+        plannedDate: '2026-01-02',
+        completedDate: '2026-01-02',
+      },
+    ],
+  });
+  const groups = () => activityGroups().map((group) => group.querySelector('summary').textContent);
+  await editDraft();
+  await click('Plan draft');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, day());
+  await act(async () => rowButton(row, 'Record done').click());
+  await act(async () => field('I confirm').click());
+  await click('Record done');
+  const recorded = groups();
+  await click('Back to draft');
+  await click('Plan draft');
+  assert.deepEqual(recorded, groups());
 });
 
 test('a failed planting-method save leaves no focus behind for the next save', async (t) => {
@@ -1163,4 +1212,101 @@ test('a seed count field can be emptied while typing a new count', async (t) => 
   await change(seeds(), '12');
   assert.equal(seeds().value, '12');
   assert.match(activityRow('Seedbed sowing').textContent, /12 seeds to sow/);
+});
+
+test('rows typed in the plan come back when it opens again, with nothing kept in this browser', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  await change(activityRow('Seedbed sowing').querySelector('textarea'), 'Keep the tray indoors.');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Draft changes saved/);
+  const saved = Object.values(f().draftActivities ?? {}).flatMap((list) => list.rows);
+  assert.ok(saved.some((row) => row.plannedDate === '2026-03-20' && row.notes === 'Keep the tray indoors.'));
+  const fixture = f();
+  await act(async () => root.unmount());
+  window.localStorage.clear();
+  await open(fixture);
+  await editDraft();
+  await click('Plan draft');
+  const row = activityRow('Seedbed sowing');
+  assert.equal(planDay(row, '2026-03-20').getAttribute('aria-pressed'), 'true');
+  assert.equal(row.querySelector('textarea').value, 'Keep the tray indoors.');
+});
+
+test('saving the rows over a list another member saved says so and reloads the plan on request', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  // Another member saved the plan's rows since this one opened.
+  f().draftActivities = { [f().drafts[0].id]: { version: 4, rows: [] } };
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Someone changed this/);
+  assert.doesNotMatch(currentForm().textContent, /Draft changes saved/);
+  await click('Reload plan');
+  assert.doesNotMatch(currentForm().textContent, /Someone changed this/);
+  assert.equal(planDay(activityRow('Seedbed sowing'), '2026-03-20').getAttribute('aria-pressed'), 'false');
+});
+
+test('Reload plan shows the rows another member saved, and the plan saves over them', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  await click('Save draft changes');
+  const id = f().drafts[0].id;
+  const saved = f().draftActivities[id];
+  // Another member saved the plan's rows since, with a note of their own.
+  const theirs = saved.rows.map((row) => ({ ...row, notes: 'Water from below.' }));
+  f().draftActivities = { [id]: { version: saved.version + 3, rows: theirs } };
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-21');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Someone changed this plan/);
+  await click('Reload plan');
+  assert.equal(activityRow('Seedbed sowing').querySelector('textarea').value, 'Water from below.');
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-22');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Draft changes saved/);
+  const list = f().draftActivities[id];
+  assert.equal(list.version, saved.version + 4);
+  assert.ok(list.rows.some((row) => row.plannedDate === '2026-03-22' && row.notes === 'Water from below.'));
+});
+
+test('after the plan saved the draft, Reload plan reads the draft as saved and the plan saves again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from schedule').click());
+  // Another member saved the plan's rows since this one opened.
+  f().draftActivities = { [f().drafts[0].id]: { version: 4, rows: [] } };
+  await click('Save draft changes');
+  assert.equal(f().drafts[0].version, 2, 'the draft was saved');
+  assert.match(currentForm().textContent, /Someone changed this plan/);
+  await click('Reload plan');
+  await click('Add activity');
+  await choosePlanDate(planRows()[0], '2026-03-20');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Draft changes saved/);
+  assert.doesNotMatch(currentForm().textContent, /Someone changed this/);
+  assert.equal(f().draftActivities[f().drafts[0].id].version, 5);
+});
+
+test('saving the rows of a draft another tab saved does not offer to reload the plan', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  // Another tab saved the draft; the plan's rows are as they were read.
+  f().drafts[0].version += 1;
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Someone changed this\. Reload and try again\./);
+  assert.doesNotMatch(currentForm().textContent, /Someone changed this plan/);
+  assert.equal(button('Reload plan'), undefined);
 });

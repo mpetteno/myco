@@ -17,7 +17,7 @@ import type {
   CompanionTarget,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, saveRow } from '@/shared/supabase/database';
@@ -53,8 +53,8 @@ export async function isCatalogueAdmin(): Promise<boolean> {
   return !!(await dataOf(query.maybeSingle(), catalogueTexts));
 }
 
-/** The plant catalogue's four lists; the administrator flag is read apart (queries.ts). */
-export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
+/** The plant catalogue's four lists. */
+export async function loadCatalogue(): Promise<Catalogue> {
   const client = getSupabaseClient();
   const [families, plants, rules, cultivars] = await Promise.all([
     readAll(
@@ -82,13 +82,19 @@ export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
   };
 }
 
-export async function saveFamily(details: FamilyDetails, current?: PlantFamily): Promise<PlantFamily> {
+/** Saves a family: `current` at its version, or a new one under the id `created`. */
+export async function saveFamily(
+  details: FamilyDetails,
+  current?: PlantFamily,
+  created?: string,
+): Promise<PlantFamily> {
   const values = detailsPayload(details);
-  return family(await saveRow('plant_families', familyColumns, { values, loaded: current }, saveTexts));
+  return family(await saveRow('plant_families', familyColumns, { values, loaded: current, created }, saveTexts));
 }
 
-export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
-  const problem = validationError((t) => validatePlantDetails(details, t));
+/** Saves a crop: `current` at its version, or a new one under the id `created`. */
+export async function savePlant(details: PlantDetails, current?: PlantType, created?: string): Promise<PlantType> {
+  const problem = invalidError(validatePlantDetails(details));
   if (problem) throw problem;
   const values = {
     ...detailsPayload(details),
@@ -98,7 +104,7 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
     living_mulch_enabled: details.livingMulchEnabled ?? false,
     ...(details.moonPreference && { moon_preference: details.moonPreference }),
   };
-  return plant(await saveRow('crops', plantColumns, { values, loaded: current }, saveTexts));
+  return plant(await saveRow('crops', plantColumns, { values, loaded: current, created }, saveTexts));
 }
 
 const family = (row: Row): PlantFamily => ({
@@ -144,7 +150,7 @@ const rule = (row: Row): CompanionRule => ({
 });
 
 function detailsPayload(details: FamilyDetails) {
-  const problem = validationError((t) => validateDetails(details, t));
+  const problem = invalidError(validateDetails(details));
   if (problem) throw problem;
   return {
     name: details.name.trim(),

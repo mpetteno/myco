@@ -7,11 +7,15 @@ import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/shared/sidebar-modules.ts', 'sidebar', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
+// Every sheet is drawn inside the workspace's navigation, as the app draws it.
+const render = renderInWorkspace(m);
 
 const nativeMatchMedia = window.matchMedia;
 
@@ -106,7 +110,7 @@ test('the bed inspector stays in place while closed on a wide screen, and keeps 
   showOn('wide');
   const inspector = (open) =>
     h(
-      m.BedInspectorPanel,
+      m.InspectorPanel,
       { title: 'Bed summary', open, focusTarget: 'opener', onClose() {} },
       h('input', { id: 'typed', defaultValue: '' }),
     );
@@ -133,7 +137,7 @@ test('on a phone the bed inspector is a page while open and is not there otherwi
   showOn('phone');
   const inspector = (open) =>
     h(
-      m.BedInspectorPanel,
+      m.InspectorPanel,
       {
         title: 'Bed summary',
         subtitle: 'Herbs',

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
+import { isShown } from '@/shared/ui/focusIfShown';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 type Props = {
@@ -23,9 +24,7 @@ export function GardenDraftPage({ active, choosing, correcting, header, editor, 
     if (!active) return;
     const target = choosing
       ? screen.current?.querySelector<HTMLElement>('#garden-draft-heading')
-      : [...(screen.current?.querySelectorAll<HTMLElement>('[data-page-header] h1') ?? [])].find(
-          (heading) => !heading.closest('[hidden], [inert]'),
-        );
+      : [...(screen.current?.querySelectorAll<HTMLElement>('[data-page-header] h1') ?? [])].find(isShown);
     target?.focus({ preventScroll: true });
   }, [active, choosing]);
 

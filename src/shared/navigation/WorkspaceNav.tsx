@@ -36,11 +36,11 @@ export function WorkspaceNav({
     { ...options, phoneMenu },
     menu,
   );
-  // Account is offered to whoever is signed in and past the forced password change. To anyone
-  // else, outside the workspace, the menu is there only for Help on a phone.
+  // Account is offered to whoever is signed in and past the forced password change. On the pages
+  // before the workspace, which go nowhere, the menu is there only for Help on a phone.
   const session = useSession();
   const accountOffered = typeof session !== 'string' && !session.user.mustChangePassword;
-  if (!navigation && !accountOffered && !(phone && help)) return null;
+  if (!navigation.destination && !accountOffered && !(phone && help)) return null;
   const menuLabel = t(phone ? 'phone.more' : 'workspace.menu');
   // Every entry closes the menu first, then acts.
   const choose = (action: () => void) => () => {
@@ -72,7 +72,7 @@ export function WorkspaceNav({
             aria-label={t('workspace.appNavigation')}
             className={phone ? 'grid gap-2 [&>button]:text-left' : 'space-y-2'}
           >
-            {navigation &&
+            {navigation.destination &&
               (['gardens', 'catalogue'] as const).map((destination) => (
                 <Button
                   key={destination}
@@ -87,7 +87,7 @@ export function WorkspaceNav({
               <Button
                 variant="secondary"
                 disabled={calendarDisabled}
-                aria-current={navigation?.destination === 'calendar' ? 'page' : undefined}
+                aria-current={navigation.destination === 'calendar' ? 'page' : undefined}
                 onClick={choose(openCalendar)}
               >
                 {t('editor.calendar')}
@@ -119,7 +119,7 @@ export function WorkspaceNav({
       {accountOpen && accountOffered && AccountPanel && (
         <SheetPanelScope value="account">
           <Sheet full title={t('language.account')} onClose={() => setAccountOpen(false)}>
-            <AccountPanel beforeSignOut={navigation?.beforeSignOut} />
+            <AccountPanel beforeSignOut={navigation.beforeSignOut} />
           </Sheet>
         </SheetPanelScope>
       )}

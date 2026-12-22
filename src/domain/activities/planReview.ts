@@ -39,7 +39,7 @@ export function reviewedWork(review: ActivityReview, sourceVersion: DraftSource[
   const completedWork = new Set([
     ...completed,
     ...completedCuts.flatMap((cut) => {
-      const sowing = relatedById.get(cut.greenManureCut!.sowingId);
+      const sowing = cut.greenManureCut && relatedById.get(cut.greenManureCut.sowingId);
       return sowing?.status === 'completed' ? [sowing, cut] : [cut];
     }),
   ]);

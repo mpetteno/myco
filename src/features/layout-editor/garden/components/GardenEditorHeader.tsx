@@ -6,7 +6,7 @@ type Props = { editor: GardenEditorModel };
 /** The garden editor's header: the screen's own, with Undo and Redo among its actions. */
 export function GardenEditorHeader({ editor }: Props) {
   const { layout, settingsPending, handlers } = editor;
-  return editor.renderHeader({
+  return editor.session.renderHeader({
     disabled: settingsPending,
     actions: (
       <EditHistoryActions

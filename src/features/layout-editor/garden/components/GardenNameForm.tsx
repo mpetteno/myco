@@ -29,8 +29,8 @@ export function GardenNameForm({ name, saved, pending, guarded, onSave }: Props)
     discard: () => name.onChange(saved),
   });
 
-  function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
-    event.preventDefault();
+  function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event?.preventDefault();
     return onSave();
   }
 

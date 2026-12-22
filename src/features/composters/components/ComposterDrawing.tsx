@@ -6,7 +6,7 @@ import type { LayoutFootprint } from '@/domain/layout/bed';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import { composterBounds, getComposterMovePosition } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
-import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
+import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 /** The canvas a composter is drawn on: its colours, camera and width on screen. */

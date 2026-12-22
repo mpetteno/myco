@@ -3,6 +3,7 @@ import { rowClearances } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { previewPlan } from '@/domain/layout/planPreview';
 import {
   clearanceSides,
   effectiveClearances,
@@ -34,7 +35,7 @@ export function PlantClearanceFields({
     values = effectiveClearances(clearances);
   const prefix = useScopedId('plant-clearance');
   const invalid = validateClearances(clearances);
-  const actual = invalid ? {} : areaClearances(plan, area, bed);
+  const actual = invalid ? {} : areaClearances(area, previewPlan(plan, bed, { planned: true }));
   return (
     <details className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>

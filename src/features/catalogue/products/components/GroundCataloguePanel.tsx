@@ -1,19 +1,19 @@
 import { useState } from 'react';
 
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
-import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
-import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
-import type { GroundDetail } from '@/features/catalogue/products/types/groundDetail';
+import { useGroundSection } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import { groundEntryName, groundGroups, matchingGroundEntries } from '@/features/catalogue/products/utils/groundList';
+import type { CatalogueDetail, CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SuccessText } from '@/shared/ui/SuccessText';
@@ -21,49 +21,42 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { GroundEntryDetail } from './GroundEntryDetail';
 
+/** The products or their categories: the list by category, or an entry's form. */
 export function GroundCataloguePanel({ section }: { section: GroundSection }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const result = useGroundCatalogue();
-  const refresh = useCatalogueRefresh();
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState<CatalogueListView<CatalogueDetail<GroundEntry>>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ProductCategory>();
-  const [message, setMessage] = useState('');
-  const [detail, setDetail] = useState<GroundDetail>();
-  const detailScroll = useDetailScroll(!detail && !!result.data);
-  const container = useDetailFocus(detail?.key);
-  if (!result.data)
-    return (
-      <div className="space-y-2" role={result.error ? 'alert' : 'status'}>
-        {t(result.error ? 'ground.unavailable' : 'catalogue.loadingReference')}
-        {result.error && (
-          <Button variant="secondary" onClick={result.retry}>
-            {t('catalogue.refresh')}
-          </Button>
-        )}
-      </div>
-    );
-
-  const { categories, isAdmin } = result.data;
+  // What the last removal said, worded while the panel draws: a saved entry's editor says so itself.
+  const [message, setMessage] = useState<TranslationKey | null>(null);
+  // A Refresh takes away what the last save or removal said of the lists.
+  const { data, isAdmin, error, reload, refresh } = useGroundSection(() => setMessage(null));
+  const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
+  const container = useDetailFocus(view.kind === 'editor' ? view.editor.key : undefined);
+  if (!data) return <CatalogueLoadState loading="translation.loadingProducts" error={error} onRetry={reload} />;
   const name = (entry: GroundEntry) => groundEntryName(entry, display);
-  if (detail)
+  if (view.kind === 'editor') {
+    const detail = view.editor;
     return (
       <div ref={container}>
         <GroundEntryDetail
           section={section}
-          catalogue={result.data}
+          catalogue={data}
           detail={detail}
-          onOpen={setDetail}
+          readOnly={!isAdmin}
+          onOpen={(next) => setView({ kind: 'editor', editor: next })}
           onBack={() => {
             detailScroll.restore();
-            setDetail(undefined);
+            setView({ kind: 'list' });
           }}
-          onSaved={(entry) => setDetail({ ...detail, current: entry })}
+          onSaved={(entry) => setView({ kind: 'editor', editor: { ...detail, current: entry } })}
         />
       </div>
     );
-  const list = { catalogue: result.data, section, display };
-  const filtered = matchingGroundEntries({ ...list, query: query.trim().toLocaleLowerCase(locale), locale });
+  }
+  const list = { catalogue: data, section, display };
+  const filtered = matchingGroundEntries({ ...list, search, locale });
   const groups = groundGroups(list, filtered, t('catalogue.unclassified'));
   return (
     <div className="space-y-4">
@@ -72,10 +65,11 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
           key={removing.id}
           name={display.productCategory(removing)}
           onCancel={() => setRemoving(undefined)}
-          onRemove={() => removeCatalogueEntry('product_category', removing)}
-          onRemoved={() => {
+          kind="product_category"
+          entry={removing}
+          onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t('catalogue.removed'));
+            setMessage(said);
           }}
         />
       )}
@@ -84,21 +78,21 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
         id={`search-${section}`}
         label={t(section === 'products' ? 'ground.searchProducts' : 'ground.searchCategories')}
         type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
       />
       {isAdmin && (
         <Button
-          disabled={section === 'products' && !categories.length}
+          disabled={section === 'products' && !data.categories.length}
           onClick={() => {
             detailScroll.remember();
-            setDetail({ sequence: [], key: 'new' });
+            setView({ kind: 'editor', editor: { sequence: [], key: 'new' } });
           }}
         >
           {t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory')}
         </Button>
       )}
-      <SuccessText role="status">{message}</SuccessText>
+      <SuccessText role="status">{message && t(message)}</SuccessText>
       {!filtered.length && <p className="text-sm">{t('catalogue.noEntries')}</p>}
       {groups
         .filter((group) => group.items.length)
@@ -121,7 +115,10 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
                         })}
                         onClick={() => {
                           detailScroll.remember();
-                          setDetail({ current: entry, sequence: group.items.map((item) => item.id), key: entry.id });
+                          setView({
+                            kind: 'editor',
+                            editor: { current: entry, sequence: group.items.map((item) => item.id), key: entry.id },
+                          });
                         }}
                       >
                         {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
@@ -132,7 +129,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
                           variant="danger"
                           aria-label={t('catalogue.removeNamed', { name: name(entry) })}
                           onClick={() => {
-                            setMessage('');
+                            setMessage(null);
                             setRemoving(entry);
                           }}
                         >

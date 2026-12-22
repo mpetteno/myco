@@ -8,6 +8,8 @@
 import { useState } from 'react';
 
 import type { Bed, BedCopy } from '@/domain/layout/bed';
+import { messageText } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 
@@ -34,25 +36,29 @@ export type BedClipboard = {
 export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true }: BedClipboardOptions): BedClipboard {
   const { t } = useI18n();
   const [copiedBed, setCopiedBed] = useState<BedCopy | null>(null);
-  const [feedback, setFeedback] = useState({ text: '', error: false });
+  // What the last copy or paste said, worded on each render.
+  const [said, setSaid] = useState<{ message: Message; error: boolean } | null>(null);
 
   function copy() {
     if (!selectedBed) return;
     const { name, widthCm, lengthCm, areaPlan } = selectedBed;
     setCopiedBed({ name, widthCm, lengthCm, ...(areaPlan ? { areaPlan: structuredClone(areaPlan) } : {}) });
-    setFeedback({ text: t('editor.bedCopied', { name }), error: false });
+    setSaid({ message: { key: 'editor.bedCopied', values: { name } }, error: false });
   }
 
   function paste() {
     if (!copiedBed) return false;
     const pasted = onPaste(copiedBed);
     if (!pasted) {
-      setFeedback({ text: t('editor.bedNoSpace'), error: true });
+      setSaid({ message: { key: 'editor.bedNoSpace' }, error: true });
       return false;
     }
     onSelect(pasted.id);
-    setFeedback({
-      text: t('editor.bedPasted', { name: pasted.name, width: pasted.widthCm, length: pasted.lengthCm }),
+    setSaid({
+      message: {
+        key: 'editor.bedPasted',
+        values: { name: pasted.name, width: pasted.widthCm, length: pasted.lengthCm },
+      },
       error: false,
     });
     return true;
@@ -61,10 +67,10 @@ export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true
   useEditorShortcuts({ enabled, onCopy: selectedBed ? copy : undefined, onPaste: copiedBed ? paste : undefined });
 
   return {
-    feedback,
+    feedback: { text: said ? messageText(t, said.message) : '', error: !!said?.error },
     copy,
     paste,
-    dismissFeedback: () => setFeedback({ text: '', error: false }),
+    dismissFeedback: () => setSaid(null),
     canCopy: !!selectedBed,
     canPaste: !!copiedBed,
   };

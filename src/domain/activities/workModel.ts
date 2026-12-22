@@ -9,9 +9,8 @@ import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
-import { dayKey, parseDay } from '@/shared/units/days';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
+import { parseDay } from '@/shared/units/days';
 
 import type { GreenManureCut } from './greenManurePlan';
 import { validateWork } from './taskWork';
@@ -39,8 +38,8 @@ export const activityTypeLabels = {
   seedbed_discard: 'timeline.seedbed_discard',
 } as const satisfies Record<ActivityType, TranslationKey>;
 
-// What a planned activity can be; a calendar entry is also overdue once its date has passed.
-const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
+/** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
+export const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
 
 export type TaskStatus = (typeof taskStatuses)[number];
 
@@ -111,29 +110,34 @@ export type WorkEntry = {
 export type WorkFilters = {
   readonly gardenIds: readonly string[];
   readonly bed: string;
-  readonly status: string;
-  readonly activity: string;
+  /** One status, or '' for the active ones. */
+  readonly status: WorkStatus | '';
+  /** One activity, or '' for every activity. */
+  readonly activity: ActivityType | '';
   readonly month: string;
   readonly day: string;
   readonly allDates: boolean;
 };
 
-export function validateTask(details: TaskDetails, t: Translator = english): string | null {
-  if (!details.gardenId) return t('calendar.chooseGarden');
-  if (!activityTypes.includes(details.activityType)) return t('calendar.chooseType');
-  if (!parseDay(details.plannedDate)) return t('calendar.invalidDate');
-  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return t('validation.eventTitle');
-  if (details.notes.length > MAX_NOTES_LENGTH) return t('calendar.notesLimit');
+export function validateTask(details: TaskDetails): Message | null {
+  if (!details.gardenId) return { key: 'calendar.chooseGarden' };
+  if (!activityTypes.includes(details.activityType)) return { key: 'calendar.chooseType' };
+  if (!parseDay(details.plannedDate)) return { key: 'calendar.invalidDate' };
+  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'validation.eventTitle' };
+  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'calendar.notesLimit' };
   if (details.workRecap !== undefined || details.workItems !== undefined)
-    return validateWork(details.workRecap ?? '', details.workItems ?? [], t);
+    return validateWork(details.workRecap ?? '', details.workItems ?? []);
   return null;
 }
 
 export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
-/** Tasks and recorded events in one list by date: a completed task shows what its event recorded. */
-export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today = dayKey()): WorkEntry[] {
+/**
+ * Tasks and recorded events in one list by date: a completed task shows what its event recorded.
+ * `today` is the person's day, which tells planned work from work left undone.
+ */
+export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today: string): WorkEntry[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const linked = new Set(tasks.map((task) => task.completionEventId).filter(Boolean));
   const result: WorkEntry[] = tasks.map((task) => taskEntry(task, byId, today));
@@ -171,7 +175,7 @@ function taskEntry(task: GardenTask, byId: ReadonlyMap<string, WorkEvent>, today
     bedName: event?.bedName ?? task.bedName,
     title: event?.title ?? task.title,
     notes: event?.notes ?? (completed ? (task.completedNotes ?? '') : task.notes),
-    date: completed ? (event?.date ?? task.completedDate!) : task.plannedDate,
+    date: completed ? (event?.date ?? task.completedDate ?? task.plannedDate) : task.plannedDate,
     status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
     activityType: task.activityType,
     task,

@@ -13,12 +13,13 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed, BedBounds } from './bed';
 import type { GardenDimensions } from './garden';
-import type { BedMulchPlan, MulchLayer } from './mulchPlan';
+import { contains } from './geometry';
+import type { MulchLayer } from './mulchPlan';
 import type { ClearanceArea, PlantClearances } from './plantClearances';
 import type { PlantSnapshot, RowDirection } from './plantingPlan';
 import { plantLabel } from './plantingPlan';
-import { patternComponents, plantedPatternComponents } from './rowPattern';
-import type { RowPattern } from './rowPattern';
+import { patternComponents } from './rowPattern';
+import type { MixedPattern, RowPattern } from './rowPattern';
 
 export const MAX_AREAS = 12;
 
@@ -87,29 +88,6 @@ export const areaKey = ({ bedId, areaId }: AreaScope): string => JSON.stringify(
 
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 
-/**
- * Display names always follow the most specific saved planting selection; an area with nothing
- * planned is called by its own name, when it has one. The English twin of the catalogue text's
- * `area`, which also translates the names.
- */
-export function areaLabel(area: PlanArea, t: Translator = english): string {
-  if (area.kind === 'rows') {
-    if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
-    const names = plantedPatternComponents(area.pattern, area.occupiedPlantPositions).map(
-      (entry) => entry.crop.cultivarName || entry.crop.name || t('editor.chooseCrop'),
-    );
-    if (!names.length) return t('editor.unplanted');
-    return area.pattern.kind === 'single'
-      ? names[0]
-      : `${t(area.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
-  }
-  if (area.kind === 'broadcast')
-    return area.sowing.kind === 'crop'
-      ? area.sowing.crop.cultivarName || area.sowing.crop.name
-      : area.sowing.mixture.name || t('editor.chooseMixture');
-  return area.name || t('editor.unplanted');
-}
-
 export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>
   selection.kind === 'crop' ? plantLabel(selection.crop) : selection.mixture.name || t('editor.chooseMixture');
 
@@ -121,6 +99,12 @@ export const emptyMixtureSelection = (): SeedSelection => ({
 /** The row areas of a plan, in order. A preview numbers its counts and points by this list. */
 export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
   return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
+}
+
+/** The pattern of a row area that mixes crops, which bed advice suggests companions for. */
+export function mixedPattern(area?: PlanArea): MixedPattern | undefined {
+  const pattern = area?.kind === 'rows' ? area.pattern : undefined;
+  return pattern?.kind === 'single' ? undefined : pattern;
 }
 
 /** The plan with every row area laid out in full, whatever was planted or harvested. */
@@ -156,42 +140,16 @@ export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayo
   cropName: crop.crop.name,
 });
 
-export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => string = areaLabel): BedMulchPlan {
-  return {
-    version: 1,
-    areas: plan.areas
-      .filter((area) => area.mulch.length > 0)
-      .map((area) => ({
-        id: area.id,
-        name: label(area),
-        xCm: area.xCm,
-        yCm: area.yCm,
-        widthCm: area.widthCm,
-        lengthCm: area.lengthCm,
-        layers: area.mulch,
-      })),
-  };
-}
+/** The areas of a plan that have mulch, in order: what the drawing, the estimate and the work read. */
+export const mulchedAreas = (plan: BedAreaPlan | undefined): readonly PlanArea[] =>
+  plan?.areas.filter((area) => area.mulch.length > 0) ?? [];
 
 export function areaPlanFromBed(bed: Bed): BedAreaPlan {
   return bed.areaPlan ? structuredClone(bed.areaPlan) : emptyAreaPlan();
 }
 
-export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string): BedMulchPlan | undefined {
-  return bed.areaPlan ? areaMulchPlan(bed.areaPlan, label) : undefined;
-}
-
 export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions): boolean {
-  return (
-    !plan ||
-    plan.areas.every(
-      (area) =>
-        area.xCm >= 0 &&
-        area.yCm >= 0 &&
-        area.xCm + area.widthCm <= bed.widthCm &&
-        area.yCm + area.lengthCm <= bed.lengthCm,
-    )
-  );
+  return !plan || plan.areas.every((area) => contains(bed, area));
 }
 
 export function sowingQuantity(area: BroadcastArea): {

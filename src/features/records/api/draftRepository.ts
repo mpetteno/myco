@@ -1,19 +1,20 @@
 /*
  * Reads a garden's named drafts and calls the database functions that save, close and delete
- * them, with the planner's rows each draft keeps. Each save names the version the person saw,
- * so a stale draft or list is refused. See docs/database.md.
+ * them, with the planner's rows each draft keeps. A draft's document and its rows are checked by
+ * their shape as they are read. Each save names the version the person saw, so a stale draft or
+ * list is refused. See docs/database.md.
  */
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
-import { storedRow } from '@/domain/activities/plannerRows';
+import { storedRow, validSavedPlanRows } from '@/domain/activities/plannerRows';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
+import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
-import { optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
+import { checked, integer, optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 import { draftSaveTexts, timelineTexts } from './timelineErrors';
@@ -72,7 +73,7 @@ export async function saveDraft(
   { id, currentVersion, title, document }: DraftChange,
   requestId: string,
 ): Promise<GardenDraft> {
-  const problem = validationError((t) => validateGarden(document, t));
+  const problem = invalidError(validateGarden(document));
   if (problem) throw problem;
   const data = await call(
     'save_garden_draft',
@@ -154,19 +155,20 @@ export async function saveDraftActivities(
 }
 
 const activityList = (row: Row): DraftActivities => ({
-  version: Number(row.version),
-  rows: row.activities as SavedPlanRow[],
+  version: integer(row, 'version'),
+  rows: checked(row, 'activities', validSavedPlanRows),
 });
 
 const summary = (row: Row): GardenDraftSummary => ({
-  id: String(row.id),
-  gardenId: String(row.garden_id),
-  title: String(row.title),
-  version: Number(row.version),
-  createdAt: String(row.created_at),
-  updatedAt: String(row.updated_at),
-  createdBy: typeof row.created_by === 'string' ? row.created_by : undefined,
-  closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
+  id: text(row, 'id'),
+  gardenId: text(row, 'garden_id'),
+  title: text(row, 'title'),
+  version: integer(row, 'version'),
+  createdAt: text(row, 'created_at'),
+  updatedAt: text(row, 'updated_at'),
+  createdBy: optionalText(row, 'created_by'),
+  closedAt: optionalText(row, 'closed_at'),
 });
 
-const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
+// A draft's document by its shape: the app's validation runs when it is saved, so a draft saved under older rules still opens.
+const draft = (row: Row): GardenDraft => ({ ...summary(row), document: checked(row, 'document', validDocumentShape) });

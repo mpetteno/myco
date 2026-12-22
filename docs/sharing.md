@@ -12,7 +12,9 @@ This flow sends no email and does not create pending signup invitations.
 
 On phones, reach **Garden settings** through **Garden actions** on Recap.
 The owner sees editors by their current account email and can use **Remove**
-to revoke access. Owners and editors can edit drafts, schedule and record work,
+to revoke access. After an editor is added or removed the list is read again,
+and the editors shown stay on screen until it answers; a list that could not be
+read again says so, with **Refresh access list**. Owners and editors can edit drafts, schedule and record work,
 and manage notes. Only the owner renames the garden, changes its location (the
 region sets the planting calendar for everyone in the garden), manages
 membership, deletes the garden and manages

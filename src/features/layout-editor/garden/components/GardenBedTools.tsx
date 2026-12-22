@@ -1,4 +1,4 @@
-import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
+import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 

@@ -6,13 +6,15 @@
 import { createContext } from 'react';
 import type { ComponentType } from 'react';
 
+import type { DataError } from '@/shared/errors/dataError';
+
 /**
  * The workspace menu opens two screens that belong to features: Account and
  * Help. Shared code may not import a feature, so the app supplies both here, in
  * app/shell/WorkspaceShell.tsx. Outside the shell the menu offers neither.
  */
 export type WorkspacePanels = {
-  Account: ComponentType<{ beforeSignOut?: () => Promise<string | null> }>;
+  Account: ComponentType<{ beforeSignOut?: () => Promise<DataError | null> }>;
   Help: ComponentType<{ onBack: () => void }>;
 };
 

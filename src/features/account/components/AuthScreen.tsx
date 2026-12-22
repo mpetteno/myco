@@ -9,12 +9,12 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { appStart } from '@/shared/navigation/addressStore';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { Hint } from '@/shared/ui/Hint';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { useAuthService } from './AuthServiceProvider';
 import { AuthShell } from './AuthShell';
+import { NewPasswordFields } from './NewPasswordFields';
 
 // The submit button's label in each mode, while nothing is pending.
 const submitLabels = { signin: 'auth.signin', signup: 'auth.signup' } as const satisfies Record<
@@ -30,7 +30,8 @@ export function AuthScreen() {
   const credentials = useCredentials();
   const [mode, setMode] = useState<AuthMode>('signin');
   const [mismatch, setMismatch] = useState(false);
-  const [notice, setNotice] = useState('');
+  // Whether a sign-up asked for the address to be confirmed, which the page then says.
+  const [confirming, setConfirming] = useState(false);
   const { email, password, confirmation } = credentials;
   const signingUp = mode === 'signup';
   // Signs in, or signs up and answers whether the address must be confirmed first.
@@ -50,7 +51,7 @@ export function AuthScreen() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setNotice('');
+    setConfirming(false);
     const differs = signingUp && password !== confirmation;
     setMismatch(differs);
     if (differs) return;
@@ -58,7 +59,7 @@ export function AuthScreen() {
     if (outcome.status === 'saved' && outcome.result) {
       setMode('signin');
       credentials.clearPasswords();
-      setNotice(t('auth.confirmEmail'));
+      setConfirming(true);
     }
   }
 
@@ -67,7 +68,7 @@ export function AuthScreen() {
     credentials.clearPasswords();
     setMismatch(false);
     access.clear();
-    setNotice('');
+    setConfirming(false);
   }
 
   return (
@@ -75,7 +76,7 @@ export function AuthScreen() {
       title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}
       back={signingUp ? { label: t('auth.backToSignin'), onClick: switchMode, disabled: pending } : undefined}
     >
-      <SuccessText role="status">{notice}</SuccessText>
+      <SuccessText role="status">{confirming && t('auth.confirmEmail')}</SuccessText>
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
         <TextField
           id="auth-email"
@@ -92,33 +93,28 @@ export function AuthScreen() {
           value={email}
           onChange={(event) => credentials.setEmail(event.target.value)}
         />
-        <TextField
-          id="auth-password"
-          label={t('auth.password')}
-          type="password"
-          required
-          disabled={pending}
-          autoComplete={signingUp ? 'new-password' : 'current-password'}
-          minLength={signingUp ? 8 : undefined}
-          aria-describedby={signingUp ? 'password-help auth-error' : 'auth-error'}
-          value={password}
-          onChange={(event) => credentials.setPassword(event.target.value)}
-        />
-        {signingUp && (
-          <>
-            <Hint id="password-help">{t('auth.passwordHint')}</Hint>
-            <TextField
-              id="auth-confirmation"
-              label={t('auth.confirmPassword')}
-              type="password"
-              autoComplete="new-password"
-              required
-              disabled={pending}
-              aria-describedby="auth-error"
-              value={confirmation}
-              onChange={(event) => credentials.setConfirmation(event.target.value)}
-            />
-          </>
+        {signingUp ? (
+          <NewPasswordFields
+            id="auth-password"
+            label={t('auth.password')}
+            password={password}
+            confirmation={confirmation}
+            disabled={pending}
+            onPassword={credentials.setPassword}
+            onConfirmation={credentials.setConfirmation}
+          />
+        ) : (
+          <TextField
+            id="auth-password"
+            label={t('auth.password')}
+            type="password"
+            required
+            disabled={pending}
+            autoComplete="current-password"
+            aria-describedby="auth-error"
+            value={password}
+            onChange={(event) => credentials.setPassword(event.target.value)}
+          />
         )}
         <ErrorText id="auth-error" role="alert">
           {error}

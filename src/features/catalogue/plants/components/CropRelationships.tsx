@@ -1,21 +1,23 @@
 import { targetKey } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
-import type { RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { EditorRow, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { RelationshipLists } from './RelationshipLists';
 
 type Props = {
   table: RelationshipTable;
+  /** The draft's rows of `table`. */
+  rows: readonly EditorRow[];
   editor: CropEditorView;
-  edits: CropDraftEdits;
+  actions: CropEditorActions;
 };
 
-export function CropRelationships({ table, editor, edits }: Props) {
+export function CropRelationships({ table, rows, editor, actions }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { draft, initial, catalogue, cropId, family, admin, locked } = editor;
+  const { initial, catalogue, cropId, family, admin, locked } = editor;
   const targets = [
     ...catalogue.plants.map((row) => ({
       value: targetKey({ kind: 'plant', id: row.id }),
@@ -42,13 +44,13 @@ export function CropRelationships({ table, editor, edits }: Props) {
   return (
     <RelationshipLists
       table={table}
-      draft={draft}
+      rows={rows}
       initial={initial}
       targets={targets}
       editable={admin}
       pending={locked}
       rotationFamilyId={table === 'rotation_rules' ? family?.id : undefined}
-      onChange={edits.replace}
+      actions={actions}
     />
   );
 }

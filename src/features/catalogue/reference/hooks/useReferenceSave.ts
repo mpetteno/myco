@@ -1,19 +1,24 @@
 /*
- * Saves the reference form: stages a cultivar's new photo, saves the row and keeps the saved row,
- * so the next save updates it at its new version.
+ * Saves the reference form: stages a cultivar's new photo, saves the row, a new one under an id
+ * this form keeps until it saves (useSave), so a press again after a lost answer writes over what
+ * the first press wrote, and keeps the saved row, so the next save updates it at its new version.
+ * The catalogue is then read again; a read that fails leaves the row saved, and the form says so.
  */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
-import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
+import { readCatalogueAgain } from '@/features/catalogue/api/queries';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';
 import type { ReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { referencePayload } from '@/features/catalogue/reference/utils/referenceFormValues';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
-import { errorText } from '@/shared/errors/dataError';
+import { savedKey, saveWords } from '@/features/catalogue/utils/saveWords';
+import { useSave } from '@/shared/hooks/useSave';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
@@ -35,8 +40,11 @@ export type ReferenceSave = {
   readonly message: string;
   readonly clearMessage: () => void;
   /** Saves the form; true once saved. */
-  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | undefined>;
+  readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
 };
+
+// What a press sends: the row's values and the row as last saved, which a new one has not.
+type Press = { readonly payload: Record<string, unknown>; readonly saved: ReferenceRow | undefined };
 
 /** The save of the reference form and what it reports. */
 export function useReferenceSave({
@@ -47,35 +55,44 @@ export function useReferenceSave({
   current,
   onSaved,
 }: ReferenceSaveOptions): ReferenceSave {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
-  const catalogueSaved = useCatalogueSaved();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const client = useQueryClient();
   const [savedEntry, setSavedEntry] = useState(current);
-  const [message, setMessage] = useState('');
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending || photo.blocked) return;
-    setPending(true);
-    setError('');
-    try {
-      const payload = referencePayload(fields, draft.values);
-      if (table === 'plant_cultivars' && photo.dirty) payload.photo_path = await photo.resolve(stageCataloguePhoto);
-      const saved = await saveReference(table, payload, savedEntry);
-      photo.change();
-      setSavedEntry(saved);
-      draft.markSaved();
-      onSaved(saved);
-      await catalogueSaved();
-      setMessage(t('translation.catalogueSaved'));
-      return true;
-    } catch (e) {
-      setError(errorText(e, t));
-    } finally {
-      setPending(false);
-    }
+  const [said, setSaid] = useState<TranslationKey>();
+  // This form's request: a new row keeps its id across the form's presses until it saves.
+  const [request] = useState(() => crypto.randomUUID());
+  const write = useSave({
+    name: `reference ${table}`,
+    save: async ({ payload, saved }: Press, [created]) => {
+      const photoPath =
+        table === 'plant_cultivars' && photo.dirty ? { photo_path: await photo.resolve(stageCataloguePhoto) } : {};
+      const row = await saveReference(table, { ...payload, ...photoPath }, saved, created);
+      return { row, readAgain: await readCatalogueAgain(client) };
+    },
+    requestIds: ({ saved }) => (saved ? 0 : 1),
+    key: () => request,
+  });
+  async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event?.preventDefault();
+    if (write.pending || photo.blocked) return false;
+    setSaid(undefined);
+    const outcome = await write.run({ payload: referencePayload(fields, draft.values), saved: savedEntry });
+    if (outcome.status !== 'saved') return false;
+    const { row, readAgain } = outcome.result;
+    photo.change();
+    setSavedEntry(row);
+    draft.markSaved();
+    onSaved(row);
+    setSaid(savedKey(readAgain));
+    return true;
   }
-  return { pending, error, savedEntry, message, clearMessage: () => setMessage(''), submit };
+  const { error, message } = saveWords(write.failure, said, t);
+  return {
+    pending: write.pending,
+    error,
+    savedEntry,
+    message,
+    clearMessage: () => setSaid(undefined),
+    submit,
+  };
 }

@@ -12,7 +12,7 @@ import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
-import { savedMulchPlan } from '@/domain/layout/areaPlan';
+import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -52,6 +52,11 @@ export function harvestMatchesInMonth(
   return [...grouped.values()].map(({ match, beds }) => ({ ...match, beds: [...beds.values()] }));
 }
 
+/**
+ * The latest record of each garden on or before each of `days`, which must be in order, earliest
+ * first: one walk through each garden's records serves them all. The map keeps the days' order,
+ * which the month's matches are read in.
+ */
 export function harvestSnapshotsByDay(
   gardenIds: readonly string[],
   events: readonly WorkEvent[],
@@ -112,7 +117,7 @@ export function harvestMatches(
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
     const plants = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaPlants) ?? [];
     for (const plant of plants) add({ role: 'crop', crop: plant }, plant.id, plant.cultivarId, location);
-    const materials = (savedMulchPlan(bed)?.areas ?? []).flatMap((area) => area.layers.map((layer) => layer.material));
+    const materials = mulchedAreas(bed.areaPlan).flatMap((area) => area.mulch.map((layer) => layer.material));
     for (const material of materials) {
       if (
         material.cropId &&

@@ -24,7 +24,7 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  'action' | 'fullWorkChanged' | 'leaveFullCalendar' | 'metadata' | 'selectedDraft' | 'send' | 'sendChange'
+  'action' | 'leaveFullCalendar' | 'metadata' | 'otherWorkChanged' | 'selectedDraft' | 'send' | 'sendChange'
 > &
   Pick<WorkspaceSteps, 'leave'>;
 
@@ -62,10 +62,11 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     // The dialog shows why it was not saved.
     if (sent?.status === 'busy') throw dataError('workspace.busy');
     if (sent?.status === 'failed') throw sent.failure;
-    if (action.surface === 'full') ws.fullWorkChanged();
+    if (action.surface === 'full') ws.otherWorkChanged();
     send({ type: 'dialogClosed' });
     if (opened.draft) choice.reviewRequestedPlan(opened.draft);
-    void refresh.refresh('keepDay');
+    // A save from the full calendar shows its result there alone: Actual state behind it reads its day again.
+    void refresh.refresh(action.surface === 'full' ? 'readDayAgain' : 'keepDay');
   }
 
   // The change the dialog of `input` sends; planning opens the planner, not a dialog, so it has none.

@@ -7,10 +7,8 @@
 
 import { canvasPalettes } from '@/shared/theme/canvasPalette';
 
-import type { BedAreaPlan } from './areaPlan';
 import type { Bed } from './bed';
 import type { PlantSnapshot } from './plantingPlan';
-import type { RowPattern } from './rowPattern';
 import { patternComponents } from './rowPattern';
 
 // Spreads the keys of crops over the colours; any odd prime does.
@@ -26,12 +24,15 @@ export type CropColorMap = ReadonlyMap<string, number>;
  */
 export const cropColorKey = (plant: CropIdentity): string => JSON.stringify([plant.id, plant.cultivarId ?? null]);
 
-/** One assignment per crop/cultivar in the scope. Child drafts retain the garden's
- * existing assignments and allocate unused indices for their additional crops. */
-export function createCropColorMap(plants: Iterable<CropIdentity>, inherited?: CropColorMap): Map<string, number> {
+/** The colour keys of the crops that have been chosen, each once, sorted, as createCropColorMap takes them. */
+export const cropColorKeys = (plants: Iterable<CropIdentity>): string[] =>
+  [...new Set([...plants].filter((plant) => plant.id).map(cropColorKey))].sort();
+
+/** One assignment per crop/cultivar key in the scope, the keys as cropColorKeys gives them. Child
+ * drafts retain the garden's existing assignments and allocate unused indices for their additional crops. */
+export function createCropColorMap(keys: readonly string[], inherited?: CropColorMap): Map<string, number> {
   const colors = new Map(inherited),
     used = new Set(colors.values());
-  const keys = [...new Set([...plants].filter((plant) => plant.id).map(cropColorKey))].sort();
   for (const key of keys) {
     if (colors.has(key)) continue;
     let hash = 0;
@@ -42,27 +43,6 @@ export function createCropColorMap(plants: Iterable<CropIdentity>, inherited?: C
     colors.set(key, index);
   }
   return colors;
-}
-
-export function patternComponentColors(pattern: RowPattern, scope?: CropColorMap): Map<string, number> {
-  const entries = patternComponents(pattern),
-    colors = createCropColorMap(
-      entries.map((entry) => entry.crop),
-      scope,
-    );
-  return new Map(
-    entries.filter((entry) => entry.crop.id).map((entry) => [entry.id, colors.get(cropColorKey(entry.crop))!]),
-  );
-}
-
-/** Colours for the crops of a plan's rows. */
-export function plantingPlanColors(plan: BedAreaPlan, inherited?: CropColorMap): Map<string, number> {
-  return createCropColorMap(
-    plan.areas.flatMap((area) =>
-      area.kind === 'rows' ? patternComponents(area.pattern).map((entry) => entry.crop) : [],
-    ),
-    inherited,
-  );
 }
 
 export function gardenCropIdentities(beds: readonly Bed[]): CropIdentity[] {

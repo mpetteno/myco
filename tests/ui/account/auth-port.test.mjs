@@ -9,6 +9,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 // The sign-up confirmation link leads back to the start of the app on this host.
 dom.reconfigure({ url: 'http://localhost:5173/' });
@@ -66,18 +67,21 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
   };
 }
 
+// The screens as App.tsx draws them: the pages before the workspace in a navigation that goes
+// nowhere, the account panel in the workspace's.
 function Probe() {
   const session = m.useSession();
+  const beforeWorkspace = (page) => h(m.WorkspaceNavigation, { destination: null }, page);
   if (session === 'loading') return h('p', null, 'loading');
-  if (session === 'signed-out' || session === 'failed') return h(m.AuthScreen);
-  if (session.user.mustChangePassword) return h(m.PasswordChangeScreen, { email: session.user.email });
-  return h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel));
+  if (session === 'signed-out' || session === 'failed') return beforeWorkspace(h(m.AuthScreen));
+  if (session.user.mustChangePassword) return beforeWorkspace(h(m.PasswordChangeScreen, { email: session.user.email }));
+  return inWorkspace(m, h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel)));
 }
 
-async function render(fake) {
+async function render(fake, locale = 'en') {
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
-    root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
+    root.render(h(m.I18nProvider, { locale }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
   );
 }
 
@@ -125,6 +129,19 @@ test('sign-up passes the app address for the confirmation link', async () => {
   await submit();
   assert.deepEqual(fake.calls, [['signUp', 'gardener@example.test', 'Fixture-password!', 'http://localhost:5173/']]);
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
+});
+
+test('the sign-up notice shown before a language switch shows in the new language', async () => {
+  const fake = fakeAuth({ confirmation: true });
+  await render(fake);
+  await click('Create an account');
+  await type('auth-email', 'gardener@example.test');
+  await type('auth-password', 'Fixture-password!');
+  await type('auth-confirmation', 'Fixture-password!');
+  await submit();
+  assert.match(document.body.textContent, /Check your email for a confirmation link/);
+  await render(fake, 'it');
+  assert.match(document.body.textContent, /Cerca nella posta il link di conferma/);
 });
 
 test('sign-up from the address of a draft still passes the app start, the one address the sign-in service allows', async (t) => {

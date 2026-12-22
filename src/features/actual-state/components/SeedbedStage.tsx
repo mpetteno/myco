@@ -1,4 +1,4 @@
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
+import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { RecordedSeedbed } from '@/features/seedbed/components/RecordedSeedbed';
@@ -7,14 +7,23 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { InspectionSidebar } from './InspectionSidebar';
 
-type Props = { view: InspectionView; controls: InspectionControls };
+type Props = { controls: InspectionControls };
 
 /** Actual state on the seedbed: a planned sowing, or the seedbed as recorded on the day. */
-export function SeedbedStage({ view, controls }: Props) {
+export function SeedbedStage({ controls }: Props) {
   const { t } = useI18n();
-  const { scene, props } = view;
-  const { inspection, screen, calendar, seedbed, onNotes } = props;
+  const scene = useInspectionShown();
+  const { chooseSeedbedCrop } = useInspectionCommands();
+  const { inspection, screen, calendar, seedbed, onNotes } = scene.props;
   const { sowingPlan, panels, cropNotes } = scene;
+  const record = {
+    events: seedbed.events,
+    error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
+    onRefresh: seedbed.onRefresh,
+  };
+  const cropSelection = cropNotes
+    ? { selected: panels.seedbedCrop, onSelect: chooseSeedbedCrop, onNotes: cropNotes }
+    : undefined;
   const noteActions = screen.phone && !calendar.reviewing && onNotes && (
     <PhoneNoteActions
       target={{ kind: 'seedbed' }}
@@ -35,16 +44,10 @@ export function SeedbedStage({ view, controls }: Props) {
     <div className="flex min-h-0 flex-1">
       {!screen.phone && <InspectionSidebar seedbed controls={controls} />}
       <RecordedSeedbed
-        record={{
-          events: seedbed.events,
-          error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
-          onRefresh: seedbed.onRefresh,
-        }}
+        record={record}
         day={inspection.date}
         noteActions={noteActions}
-        cropSelection={
-          cropNotes ? { selected: panels.seedbedCrop, onSelect: panels.setSeedbedCrop, onNotes: cropNotes } : undefined
-        }
+        cropSelection={cropSelection}
         selectedTaskId={scene.seedbedSelection?.id}
         disabled={screen.busy}
         onAdjust={seedbed.onSaveAdjustment}

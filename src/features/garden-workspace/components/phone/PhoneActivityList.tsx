@@ -1,4 +1,5 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';
 
@@ -23,8 +24,10 @@ export function PhoneActivityList({
               <strong className="block leading-snug break-words">{entry.title}</strong>
               <span className="block text-sm break-words text-stone-600 dark:text-stone-300">
                 {formatDay(entry.date, locale)} ·{' '}
-                {entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
-                {entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}
+                {activityPlaceLabel(
+                  { bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.task?.areaNumber },
+                  t,
+                )}
               </span>
             </span>
             <span aria-hidden="true" className="shrink-0 text-lg text-green-800 dark:text-green-400">

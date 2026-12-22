@@ -6,10 +6,12 @@ state. Drafts autosave valid changes quietly; errors and invalid-field feedback
 retain recovery controls. Page switching preserves the active draft, unapplied
 fields and Undo. See [Garden and Drafts](history.md) for history and storage.
 
-Opening **Plan draft** or **Advice → Upcoming work** requests a review of the
-saved draft and computes suggestions. The review creates no activities. Saving the
-unscheduled review uses this browser. Scheduling writes activities to the shared
-calendar. Recording writes completed work and any dated changes. See
+Opening **Plan draft** requests a review of the saved draft and computes
+suggestions; **Advice → Upcoming work** shows the review it read last for the
+same draft, version, day and history when that is under a minute old, and
+requests one otherwise. The review creates no activities. Saving the
+unscheduled review stores it with the draft, for every member of the garden.
+Scheduling writes activities to the shared calendar. Recording writes completed work and any dated changes. See
 [What Myco calculates and saves](data-lifecycle.md).
 
 ## Schedule a draft
@@ -27,9 +29,11 @@ Choose a date and use **Schedule** to save one activity, or **Schedule activitie
 to save the draft’s activities together. **Record done** confirms one finished
 activity directly from the draft, including any actual seedbed quantities. Review
 its instructions, remove work you want to defer, or add an activity for the whole
-garden, a bed, or an area. **Save draft changes** and **Save and leave** keep
-unscheduled dates, notes, and manual activities in this browser and apply confirmed
-editor removals to the saved draft.
+garden, a bed, or an area. **Save draft changes** and **Save and leave** save
+unscheduled dates, notes, and manual activities with the draft, so every member of
+the garden sees them on any device, and apply confirmed editor removals to the
+saved draft. If another member saved the plan since you opened it, saving says so
+and offers **Reload plan**, which shows their changes in place of your unsaved ones.
 
 Open an activity card to see its dates and controls. For a row-area transplant,
 open the crop’s card, choose a day on its calendar, and select positions on the
@@ -50,7 +54,7 @@ the confirmed plants, and the seedbed balance reflects home-grown seedlings only
 
 Already scheduled work appears in Plan when reopened. **Unplan** takes an
 activity off the calendar and returns it to the editable list with its previous
-date, title, notes, and checklist saved in this browser. The draft's layout and
+date, title, notes, and checklist saved with the draft. The draft's layout and
 seedbed edits stay in place, and linked work remains scheduled independently.
 Unplan works on every card while seedbed changes are unsaved, and waits while a
 removal from the draft is unsaved.
@@ -135,7 +139,9 @@ Open the full **Work** calendar for an agenda that starts with the current
 garden. Use **Gardens** to include selected or all accessible gardens, then
 filter by bed, status or activity type. The list shows the newest dates first.
 Use **All dates**, **Whole month** or a day on the grid to change the date
-range. Use the activity's controls to inspect, edit, cancel or complete it.
+range. The calendar keeps what it shows while it reads again; **Refresh
+calendar** reads every covered garden's work again and says so when it
+fails, and a chosen garden that is no longer available says so too. Use the activity's controls to inspect, edit, cancel or complete it.
 
 Use **Plan activity** to open the draft planner for the selected date. If
 there is no open draft, choose one first. In the planner, **Add activity**
@@ -143,7 +149,10 @@ lets you enter an activity with its own scope, title, notes and checklist
 alongside the proposed layout work.
 On phones, **Filters** and **Tools** group the full calendar's controls,
 and the garden's [Activities tab](history.md#phone-workspace) provides a
-shorter agenda for the current garden.
+shorter agenda for the current garden. Every filter sheet on a phone (the
+full calendar's, Actual state's agenda's, the notes') works one way: it opens
+on the filters in use, its changes wait until **Apply filters**, **Clear filters** empties
+the sheet alone, and closing it keeps the filters as they were.
 
 The inspection canvases allow bed/area selection, focus, pan/zoom, mulch and
 summaries. Today's bed map also lets you record plant outcomes. **Correct record** opens the Drafts editor in
@@ -234,6 +243,16 @@ the subscription. Anyone with the link can see the included activity titles
 and dates. **Reset link** replaces the URL, and **Disable sync** revokes it.
 Calendar apps may retain events they already downloaded. See
 [deployment](deployment.md#calendar-sync) for backend setup.
+
+A failed request says what went wrong and offers **Reload sync settings**,
+which holds the sheet until the feed is read again. A save or **Disable sync**
+made after the feed changed is refused: another device reset the link, or an
+earlier press went through and its answer was lost. The sheet reads the feed
+again, drops filters that were not saved, and then says the feed changed after
+it was loaded; when that read fails, it says why instead. A garden deleted
+meanwhile reads as no longer available, and a lost connection says to check
+it. The feed is read again when the window gets its focus back, as the
+garden's other data is; that read fails quietly once the sheet has loaded.
 
 ## Storage
 

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-import { CanvasNavigation } from '@/features/layout-editor/camera/components/CanvasNavigation';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
+import { messageText } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { GardenBedTools } from './GardenBedTools';
@@ -12,41 +13,39 @@ type Props = { editor: GardenEditorModel; feedback: ReactNode };
 /** The garden editor's canvas with its camera and bed tools, and the save, clipboard and resize messages over it. */
 export function GardenEditorCanvas({ editor, feedback }: Props) {
   const { t } = useI18n();
-  const { layout, view, canvas, handlers, flags, shownSelection, scopeBed, clipboard, session } = editor;
+  const { layout, view, send, handlers, flags, shownSelection, scopeBed, clipboard, session } = editor;
+  const camera = { handle: editor.camera, panning: view.panning, togglePan: () => send({ type: 'panToggled' }) };
+  const resizing = !!view.resizingId && view.resizingId === view.selectedId;
   return (
     <div inert={session.busy || editor.settingsPending} className="flex min-h-0 min-w-0 flex-1">
       <CanvasNavigation
         scope="Garden"
-        selected={!!shownSelection || !!editor.selectedComposter}
+        camera={camera}
+        focusId={shownSelection?.id ?? editor.selectedComposter?.id}
         composterSelected={!!editor.selectedComposter}
-        panning={canvas.panning}
         disabled={false}
-        onCamera={canvas.moveCamera}
-        onPan={() => {
-          canvas.setPanning(!canvas.panning);
-          view.setResizingBedId(null);
-        }}
         actions={
           <GardenBedTools
             selection={{
               name: shownSelection?.name,
-              resizing: !!view.resizingBedId && view.resizingBedId === view.selectedBedId,
+              resizing,
               onEdit: () => {
                 if (shownSelection) handlers.editBed(shownSelection.id);
               },
-              onResize: handlers.toggleBedResize,
-              onMore: flags.bedActionsInSidebar ? () => handlers.openPanel('actions') : undefined,
+              onResize: () => send({ type: 'resizeToggled' }),
+              onMore: flags.bedActionsInSidebar ? () => send({ type: 'panelToggled', panel: 'actions' }) : undefined,
             }}
             add={{
               open: flags.addOpen,
               composterOpen: flags.addComposterOpen,
               canAdd: !!layout.dimensions && !scopeBed,
               canPaste: clipboard.canPaste,
-              onAdd: () => handlers.openPanel('add'),
-              onAddComposter: flags.canEditComposters ? () => handlers.openPanel('add-composter') : undefined,
+              onAdd: () => send({ type: 'panelToggled', panel: 'add' }),
+              onAddComposter: flags.canEditComposters
+                ? () => send({ type: 'panelToggled', panel: 'add-composter' })
+                : undefined,
               onPaste: () => {
-                view.setHistoryOpen(false);
-                view.setPanel(null);
+                send({ type: 'pasted' });
                 clipboard.paste();
               },
             }}
@@ -70,20 +69,20 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
             </div>
           )}
         </div>
-        {canvas.resizeError && (
+        {view.resizeError && (
           <p
             role="status"
             className="pointer-events-none absolute inset-x-2 bottom-2 z-20 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-2 text-sm text-amber-950 shadow-lg dark:border-amber-800 dark:bg-amber-950/95 dark:text-amber-100"
           >
-            {canvas.resizeError}
+            {messageText(t, view.resizeError)}
           </p>
         )}
         <GardenCanvas
           dimensions={layout.dimensions}
           beds={layout.beds}
           composters={layout.composters}
-          selection={{ selectedId: view.selectedBedId, onSelect: handlers.selectObject }}
-          camera={{ command: canvas.cameraCommand, panning: canvas.panning }}
+          selection={{ selectedId: view.selectedId, onSelect: handlers.select }}
+          camera={camera}
           handlers={{
             onMoveBed: (id, position) => {
               if (!scopeBed || scopeBed === id) layout.moveBed(id, position);
@@ -92,12 +91,12 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
             onResizeBed: (id, bounds) => {
               if (!scopeBed || scopeBed === id) layout.resizeBed(id, bounds);
             },
-            onResizeBlocked: canvas.setResizeError,
+            onResizeBlocked: (message) => send({ type: 'resizeRefused', message }),
             onEditBed: handlers.editBed,
           }}
           mode={{
             showDimensions: true,
-            resizing: view.resizingBedId === view.selectedBedId && !!view.selectedBedId && !editor.locked,
+            resizing: resizing && !editor.locked,
             editableBedId: scopeBed,
             // A garden changed elsewhere: beds still open, to read, until Reload.
             readOnly: editor.locked,

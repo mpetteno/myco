@@ -5,7 +5,7 @@ import { retainAmendmentTodos } from '@/domain/activities/preparationAmendments'
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
-import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
@@ -13,7 +13,8 @@ import { plainInput } from '@/shared/ui/classNames';
 /** The folded details of a draft activity: title, notes and the work to do. */
 export function DraftRowDetails({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
-  const { pending, workFor, changeRow } = usePlanner();
+  const { pending, workFor } = usePlannerView();
+  const { changeRow } = usePlannerActions();
   const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
   const activity = rowActivity(row);
   return (

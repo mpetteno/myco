@@ -2,7 +2,7 @@ import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCategory, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchEditing';
+import type { MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchGroup';
 import { plantTarget } from '@/features/catalogue/mulch-materials/utils/mulchList';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';

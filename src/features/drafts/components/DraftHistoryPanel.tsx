@@ -1,14 +1,18 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { draftBedAreas, useDraftHistory } from '@/features/drafts/hooks/draftHistory';
-import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
+import { useDraftHistory } from '@/features/drafts/hooks/useDraftHistory';
 import type { BedHistoryScope, HistoryRefresh, LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
+import { draftBedAreas } from '@/features/drafts/utils/draftHistory';
 import { BedAreaScopeField } from '@/features/layout-editor/bed/components/inspector/BedAreaScopeField';
+import {
+  draftHistoryButtonId,
+  draftHistoryPanelId,
+} from '@/features/layout-editor/garden/components/DraftHistoryButton';
+import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SidebarSubtitle } from '@/shared/ui/SidebarSubtitle';
 
-import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
 import { GroundHistory } from './GroundHistory';
 import { HistoryLoad } from './HistoryLoad';
 import { SeedbedHistory } from './SeedbedHistory';

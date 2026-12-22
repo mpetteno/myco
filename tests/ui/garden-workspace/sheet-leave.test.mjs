@@ -164,7 +164,7 @@ test('Escape in the seedbed loss form with a typed count asks before it closes',
 test('Escape in the manual sowing form with a typed quantity asks before it closes', async () => {
   const family = { id: 'family', name: 'Family', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
   const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Tomato' };
-  await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
+  await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [] } });
   await editDraft();
   await click('Plan draft');
   await click('Seedbed planning');

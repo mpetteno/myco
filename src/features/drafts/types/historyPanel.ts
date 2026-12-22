@@ -1,7 +1,24 @@
 /* What the draft history panel shows beside the recorded layouts, and how it reloads it. */
 
+import type { GroundObservation } from '@/domain/advice/groundHistory';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+
+/** What is recorded on the ground: the latest recorded layout, the crops growing now and those before them. */
+export type RecordedGround = {
+  latest: GardenEventSnapshot | null;
+  current: readonly GroundObservation[];
+  previous: readonly GroundObservation[];
+};
+
+/** What is recorded on a piece of ground: whether a bed is there, its crops now and before, and its mulch. */
+export type GroundSummary = {
+  recorded: boolean;
+  current: readonly GroundObservation[];
+  previous: readonly GroundObservation[];
+  mulch: readonly (PlanArea & { bedId: string })[];
+};
 
 /** Records loaded for the panel; `items` is undefined until they arrive. */
 export type LoadedRecords<T> = { items?: readonly T[]; error: boolean };

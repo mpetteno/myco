@@ -6,12 +6,11 @@
  */
 
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { everyValue } from '@/shared/types/everyValue';
 import { isOneOf } from '@/shared/types/isOneOf';
 
-import { GRID_SIZE_CM } from './garden';
+import { GRID_SIZE_CM, ceilToGridCm } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
@@ -46,6 +45,26 @@ export const patternComponents = (pattern: RowPattern): readonly RowComponent[] 
     ? [{ id: 'single', crop: pattern.crop, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
 
+/**
+ * The widest row spacing the pattern's crops name, once every entry has a crop that names one;
+ * 0 while one does not, so that the row target waits for a value. See docs/mixed-crop-planting.md,
+ * "Between rows".
+ */
+export function widestRowSpacingCm(pattern: RowPattern): number {
+  let widest = 0;
+  for (const { crop } of patternComponents(pattern)) {
+    if (!crop.id || crop.rowSpacingCm === null) return 0;
+    widest = Math.max(widest, crop.rowSpacingCm);
+  }
+  return widest;
+}
+
+/** The gap between the plants along an in-row pattern's rows: its widest entry's, on the grid; null while an entry has none. */
+export function inRowGapCm(pattern: Extract<RowPattern, { kind: 'in-row' }>): number | null {
+  const spacings = pattern.entries.map((entry) => entry.plantSpacingCm);
+  return spacings.every((spacing) => spacing > 0) ? ceilToGridCm(Math.max(...spacings)) : null;
+}
+
 /** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
 export const plantPositionId = (row: number, component: number, column: number): string =>
   `${row}:${component}:${column}`;
@@ -64,20 +83,20 @@ export function inRowComponentIndex(sequence: InRowSequence, row: number, column
   return column % entries;
 }
 
-export function validateRowPattern(value: unknown, t: Translator = english): string | null {
+export function validateRowPattern(value: unknown): Message | null {
   if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row'].includes(value.kind))
-    return t('planting.validation.choosePattern');
+    return { key: 'planting.validation.choosePattern' };
   if (value.kind === 'single') {
     if (
       Object.keys(value).some((key) => !['kind', 'crop', 'plantSpacingCm'].includes(key)) ||
       !validPlantSnapshot(value.crop)
     )
-      return t('planting.validation.invalidSingle');
+      return { key: 'planting.validation.invalidSingle' };
     // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
-    return distance(value.plantSpacingCm) ? null : t('planting.validation.plantingFields');
+    return distance(value.plantSpacingCm) ? null : { key: 'planting.validation.plantingFields' };
   }
   if (value.kind === 'in-row' && !isOneOf(IN_ROW_SEQUENCES, value.sequence))
-    return t('planting.validation.chooseArrangement');
+    return { key: 'planting.validation.chooseArrangement' };
   if (
     Object.keys(value).some(
       (key) => !['kind', 'entries', ...(value.kind === 'in-row' ? ['sequence'] : [])].includes(key),
@@ -86,7 +105,7 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
     value.entries.length < 2 ||
     value.entries.length > MAX_ROW_COMPONENTS
   )
-    return t('planting.validation.componentCount');
+    return { key: 'planting.validation.componentCount' };
   const ids = new Set<string>(),
     crops = new Set<string>();
   for (const entry of value.entries) {
@@ -100,11 +119,11 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
       !validPlantSnapshot(entry.crop) ||
       !distance(entry.plantSpacingCm)
     )
-      return t('planting.validation.invalidRowComponent');
+      return { key: 'planting.validation.invalidRowComponent' };
     ids.add(entry.id);
     crops.add(plantSelectionKey(entry.crop));
   }
-  return crops.size < 2 ? t('planting.validation.differentCrops') : null;
+  return crops.size < 2 ? { key: 'planting.validation.differentCrops' } : null;
 }
 
 const object = (value: unknown): value is Record<string, unknown> =>

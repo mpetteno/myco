@@ -39,7 +39,6 @@ const references = {
   rotation_rules: [],
   mulch_categories: [],
   calendar_windows: [{ id: 'window', calendar_entry_id: 'sow-leek', start_month: 2, end_month: 3 }],
-  isAdmin: false,
 };
 
 async function openAdvice(options = {}) {

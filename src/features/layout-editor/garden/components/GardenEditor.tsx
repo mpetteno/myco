@@ -1,8 +1,6 @@
-import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { GardenSaveFeedback } from '@/features/gardens/components/GardenSaveFeedback';
 import { useGardenEditor } from '@/features/layout-editor/garden/hooks/useGardenEditor';
-import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import type { GardenEditorInput } from '@/features/layout-editor/garden/types/gardenEditor';
 import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 
@@ -13,33 +11,22 @@ import { GardenEditorSidebars } from './GardenEditorSidebars';
 import { GardenPanels } from './GardenPanels';
 import { GardenToolbar } from './GardenToolbar';
 
-export type GardenEditorProps = {
-  session: GardenSession;
-  active?: boolean;
-  garden: SavedGarden;
-  actions: GardenEditorActions;
-};
-
-export function GardenEditor({ session, active = true, garden, actions }: GardenEditorProps) {
-  const editor = useGardenEditor({
-    session,
-    renderHeader: session.renderHeader,
-    active,
-    garden,
-    actions,
-  });
-  const { layout, persistence, view, handlers, flags, shownSelection } = editor;
-  const feedback = (
-    <GardenSaveFeedback
-      status={persistence.status}
-      onRetry={persistence.beforeLeaving}
-      onReload={editor.actions.onReload}
-      onDiscardChanges={() => {
-        persistence.discard();
-        editor.actions.onDiscardChanges();
-      }}
-    />
-  );
+export function GardenEditor(input: GardenEditorInput) {
+  const editor = useGardenEditor(input);
+  const { persistence, view, send, handlers, flags, shownSelection, draft, correction } = editor;
+  const { status } = persistence;
+  const feedback =
+    status.state === 'error' ? (
+      <GardenSaveFeedback
+        status={status}
+        onRetry={() => void persistence.retry()}
+        onReload={editor.actions.onReload}
+        onDiscardChanges={() => {
+          persistence.discard();
+          editor.actions.onDiscardChanges();
+        }}
+      />
+    ) : null;
   if (editor.editingBed)
     return (
       <CropColorContext value={editor.cropColors}>
@@ -53,9 +40,9 @@ export function GardenEditor({ session, active = true, garden, actions }: Garden
         header={<GardenEditorHeader editor={editor} />}
         toolbar={
           <GardenToolbar
-            workflow={{ primary: session.primaryAction, secondary: session.secondaryAction }}
+            workflow={{ primary: correction?.primaryAction, secondary: correction?.secondaryAction }}
             hasSelection={!!shownSelection}
-            onOpen={handlers.openPanel}
+            onOpen={(panel) => send({ type: 'panelToggled', panel })}
             open={{
               history: view.historyOpen,
               summary: flags.summaryOpen,
@@ -63,13 +50,13 @@ export function GardenEditor({ session, active = true, garden, actions }: Garden
               settings: flags.settingsOpen,
             }}
             tools={{
-              advice: !!session.advice,
+              advice: !!draft?.advice,
               showMore: flags.showMore,
-              onHistory: session.draftHistory ? handlers.toggleHistory : undefined,
+              onHistory: draft?.draftHistory ? () => send({ type: 'historyToggled' }) : undefined,
               onGardenSettings: editor.onGardenSettings,
               onEditSelection: editor.phone && shownSelection ? () => handlers.editBed(shownSelection.id) : undefined,
             }}
-            disabled={session.busy || editor.settingsPending}
+            disabled={editor.session.busy || editor.settingsPending}
           />
         }
       >
@@ -80,16 +67,15 @@ export function GardenEditor({ session, active = true, garden, actions }: Garden
         {
           <GardenPanels
             panel={view.panel}
-            onPanelChange={view.setPanel}
-            layout={layout}
-            selectedBedId={view.selectedBedId}
+            onClose={() => send({ type: 'panelClosed' })}
+            selected={editor.selectedBed}
             clipboard={editor.clipboard}
             garden={{ bedScope: editor.scopeBed, locked: editor.locked }}
             actions={{
-              onReloadVersion: session.onReloadVersion,
+              onReloadVersion: correction?.onReloadVersion,
               onEditBed: handlers.editBed,
               onDelete: () => {
-                if (view.selectedBedId) handlers.removeBed(view.selectedBedId);
+                if (view.selectedId) handlers.removeBed(view.selectedId);
               },
             }}
           />

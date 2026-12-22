@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -27,12 +27,8 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ group?: ManualSowing }>();
   const [adviceKey, setAdviceKey] = useState<string>();
-  const groups = useMemo(
-    () =>
-      [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
-        display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
-      ),
-    [draft.seedbed, display, locale],
+  const groups = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
+    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
   );
   const seeds = groups.reduce((total, group) => total + group.seeds, 0);
   return (

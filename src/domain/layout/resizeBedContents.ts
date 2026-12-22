@@ -5,27 +5,22 @@
  * See docs/areas.md, "Editor".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
-import { plannedLayout, rowAreas } from './areaPlan';
+import { rowAreas } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed, BedBounds } from './bed';
 import { snapToGridCm, GRID_SIZE_CM, isOnGridCm } from './garden';
-import { previewPlanting } from './plantingGeometry';
+import { previewPlan } from './planPreview';
 
 /**
  * Map shared edges once, rather than rounding area widths independently.
  * This preserves adjacency, gaps and IDs through both expansion and shrinking.
  */
-export function resizeBedContents(
-  original: Bed,
-  bounds: BedBounds,
-  t: Translator = english,
-): { bed: Bed; error: string | null } {
+export function resizeBedContents(original: Bed, bounds: BedBounds): { bed: Bed; error: Message | null } {
   const bed = { ...original, ...bounds };
   if (![bounds.widthCm, bounds.lengthCm].every((value) => isOnGridCm(value) && value >= GRID_SIZE_CM))
-    return { bed, error: t('planting.validation.bedGrid') };
+    return { bed, error: { key: 'planting.validation.bedGrid' } };
   if (original.widthCm === bounds.widthCm && original.lengthCm === bounds.lengthCm) return { bed, error: null };
   function scale<T extends BedBounds>(area: T): T {
     const edge = (value: number, oldSize: number, newSize: number) =>
@@ -40,7 +35,7 @@ export function resizeBedContents(
       lengthCm: edge(area.yCm + area.lengthCm, original.lengthCm, bounds.lengthCm) - yCm,
     };
   }
-  let error: string | null = null;
+  let error: Message | null = null;
   if (original.areaPlan) {
     const areas = original.areaPlan.areas.map(scale);
     bed.areaPlan = { ...original.areaPlan, areas };
@@ -51,20 +46,20 @@ export function resizeBedContents(
         area.occupiedPlantPositions !== undefined &&
         (area.widthCm !== areas[index].widthCm || area.lengthCm !== areas[index].lengthCm),
     );
-    if (plantedResized) return { bed, error: t('planting.validation.resizePlanted') };
-    error = validateAreaPlan(bed.areaPlan, bed, t);
-    if (!error && rowAreas(bed.areaPlan).length) error = plantingFit(original, bed, t);
+    if (plantedResized) return { bed, error: { key: 'planting.validation.resizePlanted' } };
+    error = validateAreaPlan(bed.areaPlan, bed);
+    if (!error && rowAreas(bed.areaPlan).length) error = plantingFit(original, bed);
   }
-  return { bed, error: error ? t('planting.validation.resizeFit', { error }) : null };
+  return { bed, error: error ? { key: 'planting.validation.resizeFit', values: { error } } : null };
 }
 
 // Areas are judged by their layout, not by what is in the ground: a row area whose layout held
 // plants must still hold some, and one whose layout held none may stay empty.
-function plantingFit(original: Bed, resized: Bed, t: Translator): string | null {
-  const preview = previewPlanting(plannedLayout(resized.areaPlan!), resized, undefined, t);
+function plantingFit(original: Bed, resized: Bed): Message | null {
+  const preview = previewPlan(resized.areaPlan, resized, { planned: true });
   if (preview.error) return preview.error;
-  const before = previewPlanting(plannedLayout(original.areaPlan!), original).counts;
-  return preview.counts.some((area, index) => !area.plants && before[index]?.plants)
-    ? t('planting.validation.eachFit')
+  const before = previewPlan(original.areaPlan, original, { planned: true }).areas;
+  return [...preview.areas].some(([id, area]) => !area.plants && before.get(id)?.plants)
+    ? { key: 'planting.validation.eachFit' }
     : null;
 }

@@ -27,7 +27,7 @@ const {
   seedbedWindow,
   summarizeSeedbed,
   setManualSowing,
-  previewAreaPlan,
+  previewPlan,
   regionalGrowingWindow,
   recommendActivityTiming,
   moonPhaseOn,
@@ -141,7 +141,7 @@ test('linked areas sum their row counts by cultivar, and a manual sowing is kept
   const cultivarLink = { ...link, cropKey: first.crop.id + ':cultivar' };
   const state = setManualSowing({ links: [cultivarLink, link], manual: [] }, first.crop, 4);
   const results = summarizeSeedbed([chosen, { ...chosen, id: 'other' }], state, 'linked');
-  const points = previewAreaPlan(chosen.areaPlan, chosen).points;
+  const points = previewPlan(chosen.areaPlan, chosen).points;
   const counted = (item) => item.sources.reduce((total, source) => total + source.count, 0);
   assert.ok(points.length > 0);
   assert.equal(results.length, 2);
@@ -170,8 +170,8 @@ test('row fit, missing spacing, missing region and failed history remain explici
   assert.ok(codes(suggest(input({ catalogue })).candidates[0]).includes('suggestions.spacingUnknown'));
   const result = suggest(input({ location: undefined, history: null }));
   assert.equal(result.candidates[0].season, 'unknown');
-  assert.ok(result.notices.some((r) => r.code === 'suggestions.regionMissing'));
-  assert.ok(!result.notices.some((r) => r.code === 'suggestions.partialHistory'));
+  assert.ok(result.notices.location.some((r) => r.code === 'suggestions.regionMissing'));
+  assert.ok(!result.notices.ground.rotation.some((r) => r.code === 'suggestions.partialHistory'));
 });
 
 test('ranking puts supported choices first, remains deterministic and cites matched rules', () => {

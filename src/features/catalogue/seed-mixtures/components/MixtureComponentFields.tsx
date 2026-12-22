@@ -1,14 +1,10 @@
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
 import type { SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
-import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { fieldGroup } from '@/shared/ui/classNames';
-import { NumberField } from '@/shared/ui/NumberField';
-import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
-import { SelectField } from '@/shared/ui/SelectField';
-import { FULL_PERCENT } from '@/shared/units/percent';
+
+import { MixtureComponentRow } from './MixtureComponentRow';
 
 type Props = {
   catalogue: Catalogue;
@@ -21,64 +17,21 @@ type Props = {
 /** The crops of a seed mixture, each with an optional cultivar and its share, and their total. */
 export function MixtureComponentFields({ catalogue, components, disabled, onUpdate, onChange }: Props) {
   const { t } = useI18n();
-  const display = useCatalogueText();
   return (
     <fieldset className="space-y-3">
       <legend className="font-medium">{t('translation.components')}</legend>
       {components.map((component, index) => (
-        // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
-        <div key={index} className={fieldGroup}>
-          <SelectField
-            id={`mixture-crop-${index}`}
-            label={t('catalogue.label.crop')}
-            required
-            value={component.cropId}
-            disabled={disabled}
-            onChange={(event) => onUpdate(index, { cropId: event.target.value, cultivarId: null })}
-          >
-            <option value="">{t('editor.chooseCrop')}</option>
-            {catalogue.plants.map((crop) => (
-              <option key={crop.id} value={crop.id}>
-                {display.name('crops', crop)}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
-            id={`mixture-cultivar-${index}`}
-            label={t('catalogue.cultivarOptional')}
-            value={component.cultivarId ?? ''}
-            disabled={disabled}
-            onChange={(event) => onUpdate(index, { cultivarId: event.target.value || null })}
-          >
-            <option value="">{t('translation.anyCultivar')}</option>
-            {catalogue.cultivars
-              ?.filter((cultivar) => cultivar.cropId === component.cropId)
-              .map((cultivar) => (
-                <option key={cultivar.id} value={cultivar.id}>
-                  {display.name('plant_cultivars', cultivar)}
-                </option>
-              ))}
-          </SelectField>
-          <NumberField
-            id={`mixture-percentage-${index}`}
-            label={t('translation.percentage')}
-            unit="%"
-            min={SMALLEST_POSITIVE_AMOUNT}
-            max={FULL_PERCENT}
-            step="any"
-            required
-            value={component.percentage || ''}
-            disabled={disabled}
-            onChange={(event) => onUpdate(index, { percentage: Number(event.target.value) })}
-          />
-          <Button
-            variant="secondary"
-            disabled={disabled || components.length === 1}
-            onClick={() => onChange(components.filter((_, i) => i !== index))}
-          >
-            {t('translation.removeComponent')}
-          </Button>
-        </div>
+        <MixtureComponentRow
+          // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
+          key={index}
+          catalogue={catalogue}
+          component={component}
+          index={index}
+          disabled={disabled}
+          removable={components.length > 1}
+          onUpdate={(values) => onUpdate(index, values)}
+          onRemove={() => onChange(components.filter((_, i) => i !== index))}
+        />
       ))}
       <p role="status" className="text-sm">
         {t('translation.totalPercentage', {

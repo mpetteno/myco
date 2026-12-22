@@ -1,5 +1,7 @@
 import type { Bed } from '@/domain/layout/bed';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
+import type { BedPlanHistory } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedPageBack } from '@/features/layout-editor/bed/hooks/useBedPage';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
@@ -11,17 +13,15 @@ type BedEditorHeaderProps = {
   /** The workspace's header. */
   renderHeader: EditorHeaderRenderer;
   /** How saving the plan goes. */
-  save: { status: GardenSaveStatus };
-  /** The way back; leaving disables it while the editor leaves. */
-  navigation: { backLabel?: string; onBack: () => void; leaving: boolean };
-  history: { canUndo: boolean; onUndo: () => void; canRedo: boolean; onRedo: () => void };
+  status: GardenSaveStatus;
+  back: BedPageBack;
+  /** Disables the way back and Undo and Redo while the editor leaves. */
+  leaving: boolean;
+  history: BedPlanHistory;
 };
 
 /** The bed editor's header: the bed's name and size, saving, Undo and Redo, and the way back. */
-export function BedEditorHeader({ bed, count, renderHeader, save, navigation, history }: BedEditorHeaderProps) {
-  const { status } = save;
-  const { backLabel, onBack, leaving } = navigation;
-  const { canUndo, onUndo, canRedo, onRedo } = history;
+export function BedEditorHeader({ bed, count, renderHeader, status, back, leaving, history }: BedEditorHeaderProps) {
   const { t } = useI18n();
   return renderHeader({
     title: bed.name,
@@ -35,10 +35,16 @@ export function BedEditorHeader({ bed, count, renderHeader, save, navigation, hi
     focusKey: bed.id,
     bedId: bed.id,
     disabled: leaving,
-    backLabel: backLabel ?? t('editor.backGarden'),
-    back: onBack,
+    backLabel: back.label ?? t('editor.backGarden'),
+    back: back.go,
     actions: (
-      <EditHistoryActions canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} disabled={leaving} />
+      <EditHistoryActions
+        canUndo={history.canUndo}
+        canRedo={history.canRedo}
+        onUndo={history.undo}
+        onRedo={history.redo}
+        disabled={leaving}
+      />
     ),
   });
 }

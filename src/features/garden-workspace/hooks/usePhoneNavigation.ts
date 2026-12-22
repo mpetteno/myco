@@ -14,6 +14,7 @@ import type {
   PhoneTab,
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
+import { focusIfShown } from '@/shared/ui/focusIfShown';
 
 type SavedScroll = { element: HTMLDivElement; top: number };
 
@@ -74,8 +75,7 @@ export function usePhoneNavigation({ active, visible }: PhoneDisplay): PhoneNavi
       savedScroll.current = null;
     }
     const origin = focusOnReturn.current;
-    if (origin && origin.isConnected && !origin.closest('[hidden], [inert]')) origin.focus({ preventScroll: true });
-    else (detail ? detailHeading : heading).current?.focus({ preventScroll: true });
+    if (!focusIfShown(origin)) (detail ? detailHeading : heading).current?.focus({ preventScroll: true });
     focusOnReturn.current = null;
   }, [active, visible, tab, detail, noteView]);
 

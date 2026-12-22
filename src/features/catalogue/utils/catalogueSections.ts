@@ -42,8 +42,12 @@ export const catalogueSectionIds = catalogueGroups.flatMap((group) => group.sect
 /** A group of the catalogue page. */
 export type CatalogueGroup = (typeof catalogueGroups)[number];
 
-/** The message that names a section. */
-export function sectionLabel(id: CatalogueSectionId): TranslationKey {
-  // Every section id is in the table above.
-  return catalogueGroups.flatMap((group) => [...group.sections]).find((entry) => entry.id === id)!.label;
+/** The message that names a section, and the group the section is in. */
+export function catalogueSection(id: CatalogueSectionId): {
+  readonly label: TranslationKey;
+  readonly group: CatalogueGroup;
+} {
+  for (const group of catalogueGroups)
+    for (const section of group.sections) if (section.id === id) return { label: section.label, group };
+  throw new Error(`The catalogue has no section ${id}.`);
 }

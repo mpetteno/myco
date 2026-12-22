@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
-import { GrowingCalendar } from '@/features/catalogue/reference/components/GrowingCalendar';
+import { GrowingCalendar } from '@/features/catalogue/growing-calendar/components/GrowingCalendar';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';

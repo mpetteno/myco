@@ -1,6 +1,7 @@
+import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { GroundSummary } from '@/features/drafts/hooks/draftHistory';
+import type { GroundSummary } from '@/features/drafts/types/historyPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
 import { formatDay } from '@/shared/units/days';
@@ -58,8 +59,8 @@ export function GroundDetails({
             {details.mulch.length ? (
               <ul>
                 {details.mulch.map((area) => (
-                  <li key={`${area.bedId}:${area.id}`}>
-                    {area.layers.map((layer) => display.material(layer.material)).join(' → ')}
+                  <li key={areaKey({ bedId: area.bedId, areaId: area.id })}>
+                    {area.mulch.map((layer) => display.material(layer.material)).join(' → ')}
                   </li>
                 ))}
               </ul>

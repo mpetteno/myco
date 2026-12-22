@@ -5,8 +5,9 @@
 The interface ships in English and Italian. Italian covers sign-in, account
 settings, garden selection, editors, catalogue, advice, the work calendar and
 recorded history. The message catalogue is tested for key and placeholder parity.
-Planting, pattern, clearance, split and bed-resize validators use the active
-translator in the interface.
+The planting, pattern, clearance, split and bed-resize checks refuse with a
+message the screen words in the active language, the message it holds too (see
+"Text stays in the catalogs").
 
 The root `I18nProvider` uses the browser language before sign-in. Authenticated
 users choose **Menu → Account → Interface language**: **English**, **Italiano** or
@@ -62,8 +63,9 @@ entry atomically, closes the dialog and updates displayed labels. Other original
 fields and saved plans stay unchanged. A conflict in either language rolls back
 the whole request and retains the drafts. An explicit reload discards stale
 translation changes. Pending saves block duplicate requests and closing. Closing
-a dirty dialog offers Save, Discard and Stay; the original form's unsaved-change
-guard remains active afterwards. Dialog forms use a portal and separate scoped
+a dirty dialog, by its Close button, Escape or a press outside, asks with the
+app's shared leave prompt: **Save and leave**, **Discard and leave** or **Stay**;
+the original form's unsaved-change guard remains active afterwards. Dialog forms use a portal and separate scoped
 IDs, so they cannot submit the containing entry form or duplicate its field IDs.
 Routine loading/saving/success messages are hidden; errors remain visible.
 
@@ -168,8 +170,10 @@ preference, saves it and falls back to the browser language.
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.
 Display-formatted numbers use the resolved locale; numeric input values and
-stored centimetres/densities stay unchanged. Pure validators retain English
-defaults for non-UI callers.
+stored centimetres/densities stay unchanged. Every domain check returns a
+message, never text; code that writes text kept in a record, such as a copy's
+name or a task's generated work, takes a translator, English by default for
+callers outside the interface.
 
 ### Text stays in the catalogs
 
@@ -185,8 +189,22 @@ and the guide's content. Code passes a message key and the screen translates it:
   and an answer the app has no words for have one text each (`error.offline`,
   `error.conflict`, `error.unknown`); an operation adds a message only to say
   more than those do. See [Error codes](database.md#error-codes). The error's
-  `message` is the English text, for logs. A repository runs a domain check through `validationError`, which
-  returns the check's failure with the key and values that worded it.
+  `message` is the English text, for logs.
+- A domain check or edit refuses with a `Message` (`shared/i18n/i18n.ts`):
+  a key and its values, a value being a string, a number or another
+  message, as the fit of an area holds its row count and a refused resize
+  holds why it failed. It takes no translator. A screen words it with
+  `messageText(t, message)` while it draws; a repository returns it as its
+  invalid error with `invalidError(message)`, which `errorText` words the
+  same way.
+- A screen keeps what it will say as the key, the `Message` or the
+  `DataError`, in its state, and words it while it draws: a saved line, a
+  refusal, a copied area's name and a notice are worded again after a
+  language switch. `tests/architecture/messages.test.mjs` fails on a setter
+  whose argument words text (`t`, `errorText`, `messageText` or `english`)
+  and on a text state named as a message (ending in Error, Message, Notice,
+  Status, Problem or Feedback); text worded earlier and passed through a
+  variable, a reducer or another hook is the reviewer's to find.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message

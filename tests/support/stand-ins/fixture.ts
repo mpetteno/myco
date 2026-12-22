@@ -19,9 +19,9 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
+import type { Subscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import type { FillReading } from '@/features/composters/api/composterRepository';
+import type { FillReading } from '@/features/composters/types/fillReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
 import type { DraftActivities } from '@/features/records/api/draftRepository';
@@ -33,6 +33,7 @@ export type Gate = () => unknown;
 /** The saves whose answer a test can lose (`losing` in fixtureBuilders.ts). */
 export type LosableRequest =
   | 'recordCompletion'
+  | 'saveCatalogueEntry'
   | 'saveCorrection'
   | 'saveFillReading'
   | 'saveNote'
@@ -78,8 +79,9 @@ export type StandInFixture = {
   // The catalogue (catalogueRepository, referenceRepository, groundRepository,
   // mulchCatalogueRepository, seedMixtureRepository, translationRepository,
   // catalogueRemovalRepository, cropEditorRepository, cataloguePhotoRepository). Each catalogue
-  // is written as a screen reads it, with `isAdmin`: the person administers the catalogue when
-  // every catalogue the fixture holds says so.
+  // is written as a screen reads it.
+  /** The person administers the catalogue; false when left out. */
+  catalogueAdmin?: boolean;
   catalogue?: Catalogue;
   catalogueLoadError?: boolean;
   /** Holds each read of the plant catalogue until it resolves. */
@@ -91,7 +93,12 @@ export type StandInFixture = {
   referenceLoadError?: boolean;
   /** `isCatalogueAdmin` fails as with no connection. */
   adminCheckError?: boolean;
+  /** Holds each read of the administrator flag until it resolves. */
+  adminCheckWait?: Gate;
   groundCatalogue?: GroundCatalogue;
+  groundLoadError?: boolean;
+  /** Holds each read of the product catalogue until it resolves. */
+  groundLoadWait?: Gate;
   /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
   mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
@@ -134,6 +141,10 @@ export type StandInFixture = {
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
   workReads?: number;
   planSave?: Gate;
+  /** Holds or fails each read of a draft's review (`reviewDraftActivities`). */
+  reviewRead?: Gate;
+  /** How many times a draft's review was read. */
+  reviewReads?: number;
   planWrites?: Record<string, unknown>[];
   /** The request id of every schedule asked for, refused or not, recording included. */
   scheduleRequests?: string[];
@@ -142,9 +153,13 @@ export type StandInFixture = {
   reviseWrites?: Record<string, unknown>[];
   reviseSave?: Gate;
   unplanSave?: Gate;
+  /** Awaited by a save of a draft's planner rows. */
+  planRowsSave?: Gate;
   unplanResponse?: Gate;
   completionSave?: Gate;
   completionWrites?: Record<string, unknown>[];
+  /** The activity each recording request scheduled, kept as the database keeps its receipt. */
+  recordReceipts?: Record<string, string>;
   historyEvents?: FixtureEvent[];
   historyLoad?: (id: string) => unknown;
   suggestionHistoryLoad?: () => unknown;
@@ -162,6 +177,12 @@ export type StandInFixture = {
   adjustmentSave?: Gate;
   composterSave?: Gate;
   fillReadings?: (FillReading & { gardenId: string; binId: string })[];
+  /** How many times a composter's fill readings were read. */
+  fillReads?: number;
+  /** How many fill readings a page holds; 20 unless given. */
+  fillPageSize?: number;
+  /** Gates the read of a page of fill readings. */
+  fillLoad?: Gate;
   fillWrites?: Record<string, unknown>[];
   fillSave?: Gate;
 
@@ -175,7 +196,7 @@ export type StandInFixture = {
 
   // The calendar subscription (calendarSyncRepository).
   /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */
-  calendarSubscription?: CalendarSync.Subscription | null;
+  calendarSubscription?: Subscription | null;
   /** Every request sent to the calendar-sync function. */
   calendarSyncRequests?: Record<string, unknown>[];
   calendarSyncGate?: Gate;
@@ -184,6 +205,8 @@ export type StandInFixture = {
   notes?: Note[];
   /** Notes per page, newest first, as the database pages them. Unset, every note comes in one page. */
   notesPageSize?: number;
+  /** Gates the read of a page of notes. */
+  notesLoad?: Gate;
   noteQueries?: Record<string, unknown>[];
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;
@@ -241,6 +264,26 @@ export async function catalogueWrite(write: FixtureWrite, mapError: (problem: un
   if (data.saveError) throw mapError(refusal(data.saveError));
   if (!data.writes) throw new Error(`No catalogue write is expected by this fixture: ${write.table}`);
   data.writes.push(write);
+}
+
+/**
+ * What a new catalogue entry is written over, as the database takes it: the entry `created`
+ * names when an earlier press of the form wrote it and it is still at its first version (the
+ * insert is refused as a duplicate and this press updates that row); one changed since is
+ * refused with `changed`. A name another entry has, case and spaces aside, is refused as a
+ * duplicate (23505) through the repository's `mapError`. Undefined: write a new entry.
+ */
+export function createdBefore<Entry extends { readonly id: string; readonly name: string; readonly version: number }>(
+  entries: readonly Entry[],
+  { created, name }: { readonly created: string | undefined; readonly name: string },
+  { mapError, changed }: { readonly mapError: (problem: unknown) => unknown; readonly changed: () => unknown },
+): Entry | undefined {
+  const written = created === undefined ? undefined : entries.find((entry) => entry.id === created);
+  if (written && written.version !== 1) throw changed();
+  const named = (value: string) => value.trim().toLocaleLowerCase();
+  const others = entries.filter((entry) => entry !== written);
+  if (others.some((entry) => named(entry.name) === named(name))) throw mapError(refusal('23505'));
+  return written;
 }
 
 /** The id and version a save returns: the current entry's, one version on, or `id` for a new one. */

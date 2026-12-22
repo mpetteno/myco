@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 
-import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
+import { contentLanguageLabels, contentLanguages } from '@/domain/catalogue/catalogueTranslation';
 import type { ContentLanguage, TranslationEntry } from '@/domain/catalogue/catalogueTranslation';
-import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useLanguageDraft } from '@/features/catalogue/localization/hooks/useLanguageDraft';
-import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
+import type { LanguageDraft } from '@/features/catalogue/localization/hooks/useLanguageDraft';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -14,127 +12,87 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 import { LanguageField } from './LanguageField';
 
-export function LanguageForm({
-  entry,
-  initialField,
-  readOnly,
-  sourceChanged,
-  onClose,
-  onReload,
-  onPending,
-}: {
+type Props = {
   entry: TranslationEntry;
+  /** The entry's translations as edited, from `useLanguageDraft`. */
+  draft: LanguageDraft;
   initialField: string;
   readOnly: boolean;
   sourceChanged: boolean;
   onClose: () => void;
   onReload: () => Promise<void>;
-  onPending: (pending: boolean) => void;
-}) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
-  const { t, locale } = useI18n(),
-    state = useCatalogueTranslations();
+};
+
+/**
+ * The translations of one entry, one language at a time. Close with changes asks first, in the
+ * same leave prompt as the sheet's own close.
+ */
+export function LanguageForm({ entry, draft, initialField, readOnly, sourceChanged, onClose, onReload }: Props) {
+  const { t, locale } = useI18n();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
-  const [confirm, setConfirm] = useState(false);
-  const draft = useLanguageDraft({ entry, readOnly, onPending });
-  const { fields, baseline, original, pending, error, dirty, submit } = draft;
+  const { fields, changed, original, pending, error, dirty, submit, formRef } = draft;
+  const { close } = useGuardedClose(formRef, onClose);
   return (
-    <>
-      <div hidden={confirm} inert={confirm}>
-        <form
-          ref={draft.form}
-          onSubmit={(event) =>
-            void (async () => {
-              if (await submit(event)) onClose();
-            })()
-          }
-          className="space-y-4"
-        >
-          <h3 className="font-semibold break-words">{entry.label}</h3>
-          <Hint size="sm">{t(sourceChanged ? 'language.sourceChanged' : 'language.dialogHelp')}</Hint>
-          <SelectField
-            id="translation-language"
-            label={t('translation.language')}
-            value={language}
-            disabled={pending}
-            values={contentLanguages}
-            onChoose={setLanguage}
-          >
-            {contentLanguages.map((value) => (
-              <option key={value} value={value}>
-                {t(languageNameKey[value])}
-                {JSON.stringify(fields[value]) !== JSON.stringify(baseline[value]) ? ' *' : ''}
-              </option>
-            ))}
-          </SelectField>
-          {original[language] && original[language].source_version !== entry.source_version && (
-            <p className="text-sm">{t('translation.reviewSource')}</p>
-          )}
-          {Object.entries(entry.source)
-            .sort(([a], [b]) => initialFirst(a, b, initialField))
-            .map(([key, source]) => (
-              <LanguageField
-                key={key}
-                field={key}
-                source={source ?? ''}
-                value={fields[language][key]}
-                language={language}
-                disabled={draft.disabled}
-                onChange={(value) => draft.change(language, key, value)}
-              />
-            ))}
-          {error && <ErrorText role="alert">{error}</ErrorText>}
-          {!state.data.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
-          {draft.conflict && (
-            <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
-              {t('language.reloadDiscard')}
-            </Button>
-          )}
-          {!readOnly && state.data.isAdmin && (
-            <div data-phone-form-actions>
-              <Button type="submit" disabled={pending || !dirty}>
-                {t('translation.save')}
-              </Button>
-            </div>
-          )}
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={pending}
-            onClick={() => (dirty ? setConfirm(true) : onClose())}
-          >
-            {t('language.close')}
-          </Button>
-        </form>
-      </div>
-      {confirm && (
-        <div className="space-y-3">
-          <p>{t('translation.leaveHelp')}</p>
-          {error && <p role="alert">{error}</p>}
-          <Button
-            disabled={pending}
-            onClick={() => {
-              if (!draft.form.current?.checkValidity()) {
-                setConfirm(false);
-                return;
-              }
-              void (async () => {
-                if (await submit({ preventDefault() {} } as FormEvent<HTMLFormElement>)) onClose();
-              })();
-            }}
-          >
-            {t('translation.saveLeave')}
-          </Button>
-          <Button variant="danger" disabled={pending} onClick={onClose}>
-            {t('translation.discardLeave')}
-          </Button>
-          <Button variant="secondary" disabled={pending} onClick={() => setConfirm(false)}>
-            {t('translation.stay')}
+    <form
+      ref={formRef}
+      onSubmit={(event) =>
+        void (async () => {
+          if (await submit(event)) onClose();
+        })()
+      }
+      className="space-y-4"
+    >
+      <h3 className="font-semibold break-words">{entry.label}</h3>
+      <Hint size="sm">{t(sourceChanged ? 'language.sourceChanged' : 'language.dialogHelp')}</Hint>
+      <SelectField
+        id="translation-language"
+        label={t('translation.language')}
+        value={language}
+        disabled={pending}
+        values={contentLanguages}
+        onChoose={setLanguage}
+      >
+        {contentLanguages.map((value) => (
+          <option key={value} value={value}>
+            {t(contentLanguageLabels[value])}
+            {changed.includes(value) ? ' *' : ''}
+          </option>
+        ))}
+      </SelectField>
+      {original[language] && original[language].source_version !== entry.source_version && (
+        <p className="text-sm">{t('translation.reviewSource')}</p>
+      )}
+      {Object.entries(entry.source)
+        .sort(([a], [b]) => initialFirst(a, b, initialField))
+        .map(([key, source]) => (
+          <LanguageField
+            key={key}
+            field={key}
+            source={source ?? ''}
+            value={fields[language][key]}
+            language={language}
+            disabled={draft.disabled}
+            onChange={(value) => draft.change(language, key, value)}
+          />
+        ))}
+      <ErrorText role="alert">{error}</ErrorText>
+      {!draft.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
+      {draft.conflict && (
+        <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
+          {t('language.reloadDiscard')}
+        </Button>
+      )}
+      {!readOnly && draft.isAdmin && (
+        <div data-phone-form-actions>
+          <Button type="submit" disabled={pending || !dirty}>
+            {t('translation.save')}
           </Button>
         </div>
       )}
-    </>
+      <Button type="button" variant="secondary" disabled={pending} onClick={close}>
+        {t('language.close')}
+      </Button>
+    </form>
   );
 }
 

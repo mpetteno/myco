@@ -4,20 +4,20 @@
  * control does on the screen under the header.
  */
 
-import { formatDraftDate } from '@/domain/activities/gardenTimeline';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import type { Translator } from '@/shared/i18n/i18n';
+import { formatInstantDay } from '@/shared/units/days';
 
 type Language = { readonly t: Translator; readonly locale: string };
 
 /** The header's title: the screen's own, the correction's, the open draft's, else the garden's name. */
-export function headerTitle(data: HeaderData, context: EditorHeaderContext, choosingDraft: boolean): string {
+export function headerTitle(data: HeaderData, context: EditorHeaderContext): string {
   return (
     context.title ??
     data.correction?.event.title ??
-    (data.page === 'drafts' && !choosingDraft ? data.draft?.title : undefined) ??
+    (data.page === 'drafts' && !data.choosingDraft ? data.draft?.title : undefined) ??
     data.gardenName
   );
 }
@@ -26,15 +26,14 @@ export function headerTitle(data: HeaderData, context: EditorHeaderContext, choo
 export function headerSubtitle(
   data: HeaderData,
   context: EditorHeaderContext,
-  choosingDraft: boolean,
   { t, locale }: Language,
 ): string | undefined {
-  const { draft, correction, gardenName, inspection } = data;
+  const { draft, correction, gardenName, inspection, choosingDraft } = data;
   const activeDraft = data.page === 'drafts' && !correction && !choosingDraft && !context.back ? draft : undefined;
   if (activeDraft)
     return t('workspace.draftHeader', {
       name: activeDraft.title,
-      date: formatDraftDate(activeDraft.createdAt, locale),
+      date: formatInstantDay(activeDraft.createdAt, locale),
     });
   if (correction) return t('workspace.correcting', { date: correction.event.date });
   if (data.page === 'drafts') {

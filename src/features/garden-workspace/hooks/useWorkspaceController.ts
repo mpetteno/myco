@@ -74,7 +74,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const navigation = useWorkspaceModel(props.garden.id, phone);
   const today = useToday();
   const data = useWorkspaceData(props.garden, today);
-  const requests = useWorkspaceRequests(props.garden.id);
+  const requests = useWorkspaceRequests();
   const state: WorkspaceState = {
     props,
     userId,

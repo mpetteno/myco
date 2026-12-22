@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import { mixedPattern } from '@/features/advice/utils/mixedPattern';
+import { mixedPattern } from '@/domain/layout/areaPlan';
+import type { BedAdvice } from '@/features/advice/types/bedAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Disclosure } from '@/shared/ui/Disclosure';
 
@@ -14,22 +14,23 @@ import type { WindowContext } from './CropWindows';
 export function AreaIdeas({
   area,
   index,
-  editor,
+  advice: bedAdvice,
   windowContext,
 }: {
   area: PlanArea;
   index: number;
-  editor: BedEditor;
+  advice: BedAdvice;
   windowContext: WindowContext;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const advice = editor.suggestions;
+  const advice = bedAdvice.suggestions;
   const { forArea } = advice;
   const [open, setOpen] = useState(false);
   const [componentId, setComponentId] = useState<string>();
   const pattern = mixedPattern(area);
   const component = pattern?.entries.find((entry) => entry.id === componentId) ?? pattern?.entries[0];
+  // Kept by hand: it works out the crop ideas of the area.
   const result = useMemo(
     () => (open ? forArea(area.id, component?.id) : null),
     [open, forArea, area.id, component?.id],
@@ -58,8 +59,8 @@ export function AreaIdeas({
             area={area}
             mixed={!!pattern}
             windowContext={windowContext}
-            disabled={editor.leaving || editor.draft.loading || advice.loading}
-            apply={(suggestion) => editor.applyAreaSuggestion(suggestion, area.id, component?.id ?? null)}
+            disabled={bedAdvice.busy || advice.loading}
+            apply={(suggestion) => bedAdvice.applyToArea(suggestion, area.id, component?.id ?? null)}
           />
         </>
       )}

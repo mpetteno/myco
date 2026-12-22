@@ -13,21 +13,27 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { Translator } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
+import { validTransplantBatch } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
-import type { ActivityType, TaskDetails } from './workModel';
+import type { ActivityType, TaskDetails, TaskStatus } from './workModel';
 
-/** What a change touches: the facets `private.scene_changes` and scheduling produce. */
-export type ChangeFacet =
-  | 'garden'
-  | 'bed'
-  | 'area'
-  | 'prepare-area'
-  | 'crop'
-  | 'mulch'
-  | 'transplant-positions'
-  | 'green-manure-cut';
+// What a change touches: the facets `private.scene_changes` and scheduling produce.
+const changeFacets = [
+  'garden',
+  'bed',
+  'area',
+  'prepare-area',
+  'crop',
+  'mulch',
+  'transplant-positions',
+  'green-manure-cut',
+] as const;
+
+export type ChangeFacet = (typeof changeFacets)[number];
 
 export type ActivityChange = {
   readonly facet: ChangeFacet;
@@ -52,7 +58,7 @@ export type RelatedActivity = Suggestion & {
   readonly id: string;
   readonly title: string;
   readonly date: string;
-  readonly status: string;
+  readonly status: TaskStatus;
   readonly sourceVersion: number;
   readonly completedDate?: string;
   readonly greenManureCut?: GreenManureCut;
@@ -97,6 +103,18 @@ const activityPhase: Record<ActivityType, number> = {
   harvest: 6,
   other: 7,
 };
+
+// Where a change's value keeps what it puts in place: the crops of a planting, the mulch's materials.
+const placedUnder: Partial<Record<ChangeFacet, string>> = { crop: 'crop', mulch: 'material' };
+
+/**
+ * Whether a stored value is a list of an activity's changes: each its facet, its bed and area or
+ * none, and a crop or a transplant batch where it has one. What came before and after is the
+ * scene's own, read where the change is applied.
+ */
+export function validActivityChanges(value: unknown): value is readonly ActivityChange[] {
+  return Array.isArray(value) && value.every(validActivityChange);
+}
 
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
@@ -178,10 +196,18 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }
 
-/** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
+/**
+ * Identifies a proposal across reviews: its type, its place, its crops, and for each change the bed
+ * and area it touches, whether it adds or removes them, and the crops or mulch it puts in place.
+ * Never their values, so a new spacing, depth or seed count keeps the key. The planner saves its
+ * unscheduled rows with the draft under this key.
+ */
 export function activityKey(row: Suggestion): string {
-  if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
-  return JSON.stringify([row.type, row.bedId, row.areaId, row.changes, row.seedbedPlan]);
+  const crops = row.transplantCropKey
+    ? [row.transplantCropKey]
+    : distinctSorted((row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop)));
+  const changes = distinctSorted((row.changes ?? []).map(changeKey));
+  return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, changes]);
 }
 
 export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
@@ -216,33 +242,64 @@ export function positionReservations(
   return { positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []) };
 }
 
+/** The steps a proposal asks for, one work item each: its layout changes, or clearing a crop or a mulch. None for other work. */
 export function suggestionInstructions(
   row: Suggestion,
   garden: GardenDocument,
   base: GardenDocument,
   t: Translator,
-): string | undefined {
-  if (row.type === 'layout')
-    return row.changes?.length
-      ? row.changes
-          .map((change) => {
-            const scope = scopeLabel(
-              garden,
-              base,
-              { bedId: change.bed ?? undefined, areaId: change.area ?? undefined },
-              t,
-            );
-            if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
-            if (change.before === null) return t('timeline.layoutAdd', { scope });
-            if (change.after === null) return t('timeline.layoutRemove', { scope });
-            return t('timeline.layoutAdjust', { scope });
-          })
-          .join('\n')
-      : t('timeline.layoutInstructions');
-  if (row.changes?.some((change) => change.facet === 'crop' && change.after === null))
-    return t('timeline.clearPlanting');
-  if (row.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)) {
-    return t('timeline.clearMulch');
+): readonly string[] {
+  if (row.type === 'layout') {
+    if (!row.changes?.length) return [t('timeline.layoutInstructions')];
+    return row.changes.map((change) => {
+      const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
+      if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
+      if (change.before === null) return t('timeline.layoutAdd', { scope });
+      if (change.after === null) return t('timeline.layoutRemove', { scope });
+      return t('timeline.layoutAdjust', { scope });
+    });
   }
-  return undefined;
+  if (row.changes?.some((change) => change.facet === 'crop' && change.after === null))
+    return [t('timeline.clearPlanting')];
+  if (row.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)) {
+    return [t('timeline.clearMulch')];
+  }
+  return [];
 }
+
+function distinctSorted(values: readonly string[]): string[] {
+  return [...new Set(values)].sort();
+}
+
+function changeKey({ facet, bed, area, cropKey, before, after }: ActivityChange): string {
+  const placed = placedUnder[facet];
+  const ids = placed ? distinctSorted(held(after, placed).flatMap(placedId)) : [];
+  return JSON.stringify([facet, bed, area, cropKey ?? null, before != null, after != null, ids]);
+}
+
+// Every value an area's value keeps under `name`, wherever its shape puts it.
+function held(value: unknown, name: string): unknown[] {
+  if (Array.isArray(value)) return value.flatMap((item) => held(item, name));
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.entries(value).flatMap(([key, inner]) => (key === name ? [inner] : held(inner, name)));
+}
+
+// The id of a crop or a mulch material, with its cultivar.
+function placedId(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null || !('id' in value) || typeof value.id !== 'string') return [];
+  const cultivarId = 'cultivarId' in value && typeof value.cultivarId === 'string' ? value.cultivarId : undefined;
+  return [plantSelectionKey({ id: value.id, cultivarId })];
+}
+
+function validActivityChange(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    isOneOf(changeFacets, value.facet) &&
+    textOrNull(value.bed) &&
+    textOrNull(value.area) &&
+    (value.cropKey === undefined || typeof value.cropKey === 'string') &&
+    (value.transplantBatch === undefined || validTransplantBatch(value.transplantBatch))
+  );
+}
+
+const textOrNull = (value: unknown) => value === null || typeof value === 'string';

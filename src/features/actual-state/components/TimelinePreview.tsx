@@ -1,49 +1,40 @@
-import { useMemo } from 'react';
+/*
+ * The calendar's and the phone's read-only preview of one inspected day: its date and title, a
+ * plant outcome's details, then the day's body as Actual state draws it (InspectionBody), with
+ * the preview's own bed and garden; a seedbed record shows its seedbed instead.
+ */
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument, inspectionKey } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { inspectionWork } from '@/features/actual-state/utils/inspectionFocus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { CompletedWork } from './CompletedWork';
+import { InspectionBody } from './InspectionBody';
 import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 import { PreviewGarden } from './PreviewGarden';
 import { ReadOnlyBed } from './ReadOnlyBed';
 import { SeedbedRecordPreview } from './SeedbedRecordPreview';
 
-export function TimelinePreview({
-  inspection,
-  bedId,
-  seedbedEvents,
-}: {
+type Props = {
   inspection: GardenInspection;
+  /** The bed to preview; without one, the bed of an area's work or of a plant outcome, else the garden. */
   bedId?: string;
   seedbedEvents?: readonly SeedbedEvent[];
-}) {
+};
+
+/** A read-only preview of one inspected day. */
+export function TimelinePreview({ inspection, bedId, seedbedEvents }: Props) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
-  const colors = useGardenCropColors(document?.beds ?? []);
+  // Any inspection's task, a seedbed record's or a work's too; the focus's task is only a planned or recorded one's.
   const activity = inspection.kind === 'empty' ? undefined : inspection.task;
   const outcome = inspection.kind === 'recorded' ? inspection.event.plantOutcome : undefined;
   const scopedBedId = bedId ?? previewBedId(inspection, activity);
   const bed = document?.beds.find((item) => item.id === scopedBedId);
+  const work = inspectionWork(inspection, seedbedEvents);
   const title = previewTitle(inspection);
-  const sowing =
-    inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
-  const transplant =
-    inspection.kind === 'recorded'
-      ? seedbedEvents?.find((event) => event.layoutEventId === inspection.event.id)
-      : undefined;
-  const transplantPlan = inspection.kind === 'planned' ? inspection.task.transplantBatch : undefined;
-  const positionLayout = useMemo(
-    () => (transplantPlan && document && activity ? transplantArea(document, activity) : undefined),
-    [transplantPlan, document, activity],
-  );
   return (
     <section aria-label={t('workspace.preview')} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <p
@@ -61,69 +52,41 @@ export function TimelinePreview({
           />
         </div>
       )}
-      <CropColorContext value={colors}>
-        {positionLayout && transplantPlan && (
-          <div className="min-h-0 overflow-y-auto p-4">
-            <p className="mb-2 text-sm">
-              {t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}
-            </p>
-            <TransplantPositionPicker layout={positionLayout} selected={transplantPlan.positions} />
-          </div>
-        )}
-        {inspection.kind === 'recorded' && activity?.completedTransplantPositions && (
-          <div className="shrink-0 px-3 py-2 text-sm">
-            <p>{t('timeline.actualPositionCount', { count: activity.completedTransplantPositions.length })}</p>
-            {activity.transplantBatch && (
-              <p>
-                {t(
-                  'timeline.transplantSourceSplit',
-                  transplantSourceCounts(
-                    activity.transplantBatch,
-                    activity.completedTransplantPositions.length,
-                    activity.completedTransplantSeedbedCount,
-                  ),
-                )}
-              </p>
-            )}
-          </div>
-        )}
-        {bed && !positionLayout && (
-          <ReadOnlyBed
-            key={`${inspectionKey(inspection)}:${bed.id}`}
-            bed={bed}
-            transplant={transplant}
-            areaId={activity?.areaId ?? outcome?.areaId}
-          />
-        )}
-        {document && !scopedBedId && (
-          <PreviewGarden
-            key={inspectionKey(inspection)}
-            document={document}
-            day={inspection.date}
-            gardenId={inspection.kind === 'recorded' ? inspection.event.gardenId : undefined}
-          />
-        )}
-        {sowing && (
-          <div className="min-h-0 overflow-y-auto p-4">
-            <SeedbedPlanPreview lines={sowing.seedbedPlan ?? []} type="seedbed_sowing" />
-          </div>
-        )}
-        {inspection.kind === 'seedbed' && (
-          <SeedbedRecordPreview
-            key={inspectionKey(inspection)}
-            gardenId={inspection.task.gardenId}
-            taskId={inspection.task.id}
-            events={seedbedEvents}
-          />
-        )}
-        {inspection.kind === 'work' && <CompletedWork task={inspection.task} date={inspection.date} />}
-        {!sowing &&
-          inspection.kind !== 'seedbed' &&
-          inspection.kind !== 'work' &&
-          (!document || (scopedBedId && !bed)) && (
-            <p className="p-4 text-center text-sm">{t(missingPreviewKey(inspection, { hasDocument: !!document }))}</p>
-          )}
-      </CropColorContext>
+      {inspection.kind === 'seedbed' ? (
+        <SeedbedRecordPreview
+          key={inspectionKey(inspection)}
+          gardenId={inspection.task.gardenId}
+          taskId={inspection.task.id}
+          events={seedbedEvents}
+        />
+      ) : (
+        <InspectionBody
+          inspection={inspection}
+          work={work}
+          document={document}
+          bed={
+            bed && (
+              <ReadOnlyBed
+                key={`${inspectionKey(inspection)}:${bed.id}`}
+                bed={bed}
+                transplant={work.transplant}
+                areaId={activity?.areaId ?? outcome?.areaId}
+              />
+            )
+          }
+          garden={
+            document &&
+            !scopedBedId && (
+              <PreviewGarden
+                key={inspectionKey(inspection)}
+                document={document}
+                day={inspection.date}
+                gardenId={inspection.kind === 'recorded' ? inspection.event.gardenId : undefined}
+              />
+            )
+          }
+        />
+      )}
     </section>
   );
 }
@@ -139,10 +102,4 @@ function previewTitle(inspection: GardenInspection): string | undefined {
   if (inspection.kind === 'recorded') return inspection.event.title;
   if (inspection.kind === 'empty') return undefined;
   return inspection.task.title;
-}
-
-// Why nothing can be shown: no saved state for the day, or the bed is missing from it.
-function missingPreviewKey(inspection: GardenInspection, { hasDocument }: { hasDocument: boolean }) {
-  if (hasDocument) return 'editor.missingBedHistory';
-  return inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState';
 }

@@ -1,4 +1,5 @@
 import type { CareReference } from '@/domain/advice/suggestionEngine';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { careGroups, hasCareValue } from '@/features/advice/utils/cropCare';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -26,7 +27,7 @@ export function CropCare({ care }: { care: readonly CareReference[] }) {
       ) : (
         entries.map((entry, index) => (
           <Disclosure
-            key={`${entry.crop.id}:${entry.crop.cultivarId ?? ''}`}
+            key={plantSelectionKey(entry.crop)}
             inline
             title={names[index]}
             className="border-b border-stone-200 last:border-b-0 dark:border-stone-700"

@@ -6,12 +6,12 @@ import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { useGroundEntryForm } from '@/features/catalogue/products/hooks/useGroundEntryForm';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
-import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -23,7 +23,7 @@ import { RateInput } from './RateInput';
 
 export function GroundCatalogueForm({
   section,
-  current,
+  current: given,
   catalogue,
   onBack,
   onSaved,
@@ -34,23 +34,33 @@ export function GroundCatalogueForm({
   current?: GroundEntry;
   catalogue: GroundCatalogue;
   onBack: () => void;
-  onSaved: (entry: GroundEntry) => void;
+  onSaved: (entry: GroundEntry, readAgain: boolean) => void;
   readOnly: boolean;
   navigation?: ReactNode;
 }) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
-  const entry = useGroundEntryForm({ section, current, readOnly, onBack, onSaved });
-  const { fields, change, photo, pending } = entry;
+  const form = useGroundEntryForm({ section, current: given, readOnly, onBack, onSaved });
+  // The entry as saved last, which the catalogue may not show yet.
+  const current = form.entry;
+  const { fields, change, photo, pending, formRef } = form;
   const { name, category, notes, amount, unit } = fields;
   const existingProduct = current && isProduct(current) ? current : undefined;
   const title = entryTitle({ current, section, display, t });
   const nameLabel = t('catalogue.label.name');
   const notesLabel = t('translation.notesOptional');
+  // A translatable field of this entry, which its language button opens.
+  const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
+    entity: section,
+    current,
+    field,
+    label,
+    sourceValue,
+    disabled: pending,
+    readOnly,
+  });
   return (
-    <form ref={entry.form} onSubmit={entry.submit} className="space-y-4">
+    <form ref={formRef} onSubmit={form.submit} className="space-y-4">
       <CatalogueBack onBack={onBack} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {title}
@@ -58,15 +68,7 @@ export function GroundCatalogueForm({
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
       {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <fieldset disabled={pending} className="space-y-3">
-        <CatalogueLanguageField
-          entity={section}
-          current={current}
-          field="name"
-          label={nameLabel}
-          sourceValue={name}
-          disabled={pending}
-          readOnly={readOnly}
-        >
+        <CatalogueLanguageField target={languageTarget('name', nameLabel, name)}>
           <TextField
             id="ground-name"
             label={nameLabel}
@@ -94,15 +96,7 @@ export function GroundCatalogueForm({
                 </option>
               ))}
             </SelectField>
-            <CatalogueLanguageField
-              entity={section}
-              current={current}
-              field="notes"
-              label={notesLabel}
-              sourceValue={notes}
-              disabled={pending}
-              readOnly={readOnly}
-            >
+            <CatalogueLanguageField target={languageTarget('notes', notesLabel, notes)}>
               <TextAreaField
                 id="ground-product-notes"
                 label={notesLabel}
@@ -124,8 +118,7 @@ export function GroundCatalogueForm({
             <PhotoField
               path={existingProduct?.photo_path}
               value={photo.value}
-              download={downloadPhoto}
-              onChange={entry.changePhoto}
+              onChange={form.changePhoto}
               onBlocked={photo.setBlocked}
               disabled={pending}
               readOnly={readOnly}
@@ -142,9 +135,9 @@ export function GroundCatalogueForm({
         />
       </fieldset>
       {existingProduct?.archived && <p className="text-sm">{t('ground.archived')}</p>}
-      <ErrorText role="alert">{entry.error}</ErrorText>
+      <ErrorText role="alert">{form.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
-        {entry.message}
+        {form.message}
       </p>
       {!readOnly && (
         <div data-phone-form-actions className="flex flex-wrap gap-2">
@@ -152,7 +145,7 @@ export function GroundCatalogueForm({
             {t(pending ? 'translation.savingEntry' : 'catalogue.save')}
           </Button>
           {existingProduct && (
-            <Button type="button" variant="secondary" disabled={pending || entry.dirty} onClick={entry.toggleArchive}>
+            <Button type="button" variant="secondary" disabled={pending || form.dirty} onClick={form.archive}>
               {t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}
             </Button>
           )}

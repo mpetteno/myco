@@ -31,7 +31,7 @@ export async function recordPlantOutcome(
     {
       p_garden_id: layout.gardenId,
       p_seen_record_id: layout.id,
-      p_seen_record_version: layout.eventVersion ?? 1,
+      p_seen_record_version: layout.eventVersion,
       p_record_id: requestId,
       p_occurred_on: outcome.occurredOn,
       p_time_zone: browserTimeZone(),

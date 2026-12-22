@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { mulchEstimateModes } from '@/domain/catalogue/mulchCatalogue';
-import type { MulchCatalogue, MulchDetails, MulchType } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { useMulchTypeForm } from '@/features/catalogue/mulch-materials/hooks/useMulchTypeForm';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -19,7 +20,7 @@ import { TextField } from '@/shared/ui/TextField';
 type MulchTypeFormProps = {
   catalogue: MulchCatalogue;
   current?: MulchType;
-  onSave: (details: MulchDetails) => Promise<void>;
+  onSaved: (entry: MulchType, readAgain: boolean) => void;
   onCancel: () => void;
   readOnly?: boolean;
   navigation?: ReactNode;
@@ -27,43 +28,45 @@ type MulchTypeFormProps = {
 
 export function MulchTypeForm({
   catalogue,
-  current,
-  onSave,
+  current: given,
+  onSaved,
   onCancel,
   readOnly = false,
   navigation,
 }: MulchTypeFormProps) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const categories = catalogue.categories?.filter((category) => category.code !== 'living') ?? [];
   const material = useMulchTypeForm({
-    current,
+    current: given,
     defaultCategoryId: categories[0]?.id ?? '',
     readOnly,
-    onSave,
+    onSaved,
     onCancel,
   });
-  const { fields, change, pending } = material;
+  // The material as saved last, which the catalogue may not show yet.
+  const current = material.entry;
+  const { fields, change, pending, formRef } = material;
   const { categoryId, name, notes, estimateMode, depth } = fields;
+  // A translatable field of this entry, which its language button opens.
+  const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
+    entity: 'mulch_types',
+    current,
+    field,
+    label,
+    sourceValue,
+    disabled: pending,
+    readOnly,
+  });
   return (
-    <form ref={material.form} onSubmit={material.submit} className="space-y-4">
+    <form ref={formRef} onSubmit={material.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {current ? display.material(current, { captured: false }) : t(newTitleKey(readOnly))}
       </h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
       {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
-      <CatalogueLanguageField
-        entity={'mulch_types'}
-        current={current}
-        field="name"
-        label={t('catalogue.label.name')}
-        sourceValue={name}
-        disabled={pending}
-        readOnly={readOnly}
-      >
+      <CatalogueLanguageField target={languageTarget('name', t('catalogue.label.name'), name)}>
         <TextField
           id="mulch-type-name"
           label={t('catalogue.label.name')}
@@ -109,15 +112,7 @@ export function MulchTypeForm({
           onChange={(event) => change({ depth: event.target.value })}
         />
       )}
-      <CatalogueLanguageField
-        entity={'mulch_types'}
-        current={current}
-        field="notes"
-        label={t('translation.notesOptional')}
-        sourceValue={notes}
-        disabled={pending}
-        readOnly={readOnly}
-      >
+      <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>
         <TextField
           id="mulch-type-notes"
           label={t('translation.notesOptional')}

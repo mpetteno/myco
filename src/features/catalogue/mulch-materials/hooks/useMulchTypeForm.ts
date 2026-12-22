@@ -1,17 +1,16 @@
 /*
- * The mulch material form while it is open: the fields as edited and the save. The default
- * depth counts only for a material estimated in bulk. See docs/mulch.md, "Quantity estimates".
+ * The mulch material form while it is open, on the catalogue's form hook: the fields as edited
+ * and the save. The default depth counts only for a material estimated in bulk.
+ * See docs/mulch.md, "Quantity estimates".
  */
-
-import { useRef, useState } from 'react';
-import type { FormEvent, RefObject } from 'react';
 
 import { validateMulchDetails, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchDetails, MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
-import { errorText } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
+import type { CatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
+import { saveMulchType } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
+import { dataError, invalidError } from '@/shared/errors/dataError';
 
 export type MulchFields = {
   readonly categoryId: string;
@@ -27,18 +26,9 @@ export type MulchTypeFormOptions = {
   /** The category a new material starts in. */
   readonly defaultCategoryId: string;
   readonly readOnly: boolean;
-  readonly onSave: (details: MulchDetails) => Promise<void>;
+  /** Called with the material as saved, and whether the catalogue was read again after it. */
+  readonly onSaved: (entry: MulchType, readAgain: boolean) => void;
   readonly onCancel: () => void;
-};
-
-export type MulchTypeFormState = {
-  readonly fields: MulchFields;
-  readonly change: (values: Partial<MulchFields>) => void;
-  readonly pending: boolean;
-  readonly error: string;
-  readonly message: string;
-  readonly form: RefObject<HTMLFormElement | null>;
-  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | undefined>;
 };
 
 /** The edited mulch material and its save. */
@@ -46,62 +36,21 @@ export function useMulchTypeForm({
   current,
   defaultCategoryId,
   readOnly,
-  onSave,
+  onSaved,
   onCancel,
-}: MulchTypeFormOptions): MulchTypeFormState {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
-  const { t } = useI18n();
-  const [fields, setFields] = useState(() => initialFields(current, defaultCategoryId));
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const busy = useRef(false);
-  const key = fieldsKey(fields);
-  const [originalFields, setOriginalFields] = useState(key);
-  const form = useFormLeave({ dirty: !readOnly && key !== originalFields, pending, submit, discard: onCancel });
-  // A change, or a new save, drops the saved message.
-  function change(values: Partial<MulchFields>) {
-    setMessage('');
-    setFields((previous) => ({ ...previous, ...values }));
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy.current || readOnly) return;
-    const { name, notes, categoryId, estimateMode, depth } = fields;
-    const defaultDepthCm = estimateMode === 'bulk' && depth !== '' ? Number(depth) : undefined;
-    const details = {
-      name,
-      notes,
-      categoryId,
-      estimateMode,
-      defaultDepthCm,
-    };
-    const problem =
-      defaultDepthCm !== undefined && !validMulchMeasurement(defaultDepthCm)
-        ? t('mulch.invalidDepth')
-        : validateMulchDetails(details, t);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    setMessage('');
-    try {
-      await onSave(details);
-      setOriginalFields(key);
-      setMessage(t('translation.catalogueSaved'));
-      return true;
-    } catch (problem) {
-      setError(errorText(problem, t));
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
-  }
-  return { fields, change, pending, error, message, form, submit };
+}: MulchTypeFormOptions): CatalogueForm<MulchFields, MulchType> {
+  return useCatalogueForm({
+    name: 'mulch material',
+    current,
+    initial: (entry) => initialFields(entry, defaultCategoryId),
+    compared: comparedFields,
+    details: mulchDetails,
+    check: refusal,
+    save: saveMulchType,
+    readOnly,
+    onDiscard: onCancel,
+    onSaved,
+  });
 }
 
 function initialFields(current: MulchType | undefined, defaultCategoryId: string): MulchFields {
@@ -116,6 +65,20 @@ function initialFields(current: MulchType | undefined, defaultCategoryId: string
 }
 
 // What the form compares to tell whether it has unsaved changes; the depth counts only in bulk.
-function fieldsKey({ name, notes, categoryId, estimateMode, depth }: MulchFields): string {
-  return JSON.stringify([name, notes, categoryId, estimateMode, estimateMode === 'bulk' ? depth : '']);
+function comparedFields({ name, notes, categoryId, estimateMode, depth }: MulchFields): unknown {
+  return [name, notes, categoryId, estimateMode, estimateMode === 'bulk' ? depth : ''];
+}
+
+// What a save sends: the depth only for a material estimated in bulk, and only when typed.
+function mulchDetails({ name, notes, categoryId, estimateMode, depth }: MulchFields): MulchDetails {
+  const defaultDepthCm = estimateMode === 'bulk' && depth !== '' ? Number(depth) : undefined;
+  return { name, notes, categoryId, estimateMode, defaultDepthCm };
+}
+
+// Why a material cannot be saved: its depth first, as the form shows it, then its other fields.
+function refusal(details: MulchDetails) {
+  const { defaultDepthCm } = details;
+  if (defaultDepthCm !== undefined && !validMulchMeasurement(defaultDepthCm))
+    return dataError('mulch.invalidDepth', { kind: 'invalid' });
+  return invalidError(validateMulchDetails(details));
 }

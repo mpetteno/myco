@@ -9,7 +9,7 @@
 import { MAX_NOTE_TARGET_LABEL_LENGTH, noteCategories, noteTargetKinds } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
-import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
+import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
@@ -26,8 +26,6 @@ const isTargetKind = oneOf(noteTargetKinds);
 const isCategory = oneOf(noteCategories);
 
 type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
-
-export const downloadNoteImage = downloadPhoto;
 
 type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
 

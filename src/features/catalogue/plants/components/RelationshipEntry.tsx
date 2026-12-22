@@ -4,7 +4,10 @@ import type {
   RelationshipRow,
   RelationshipScope,
 } from '@/features/catalogue/plants/types/relationshipScope';
+import { rowStatus } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dangerText, subduedText } from '@/shared/ui/classNames';
+import { IconButton } from '@/shared/ui/IconButton';
 
 type Props = {
   scope: RelationshipScope;
@@ -15,8 +18,7 @@ type Props = {
 export function RelationshipEntry({ scope, row, other }: Props) {
   const { t } = useI18n();
   const { table, initial, targets, rotationFamilyId, editable, pending, name } = scope;
-  const before = initial.rows.find((item) => item.key === row.key);
-  const overridden = row.inherited && row.values.relationship !== before?.values.relationship;
+  const overridden = rowStatus(row, initial) === 'overridden';
   const exception =
     table === 'rotation_rules' &&
     row.values.relationship === 'favourable_after' &&
@@ -48,26 +50,21 @@ export function RelationshipEntry({ scope, row, other }: Props) {
       />
       {editable && (
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
+          <IconButton
+            label={t('catalogue.moveRelationship', { name: name(row.values.target), list: other.label })}
             disabled={pending}
-            aria-label={t('catalogue.moveRelationship', { name: name(row.values.target), list: other.label })}
-            title={t('catalogue.moveRelationship', { name: name(row.values.target), list: other.label })}
-            className="min-h-10 min-w-10 cursor-pointer rounded-md text-stone-600 hover:bg-stone-100 disabled:opacity-50 dark:text-stone-300 dark:hover:bg-stone-800"
             onClick={() => scope.onLink(row.values.target, other.value)}
           >
-            ⇄
-          </button>
+            <span className={subduedText}>⇄</span>
+          </IconButton>
           {(!row.inherited || overridden) && (
-            <button
-              type="button"
+            <IconButton
+              label={t('catalogue.removeNamed', { name: name(row.values.target) })}
               disabled={pending}
-              aria-label={t('catalogue.removeNamed', { name: name(row.values.target) })}
-              className="min-h-10 min-w-10 cursor-pointer rounded-md text-red-700 hover:bg-stone-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-stone-800"
               onClick={() => scope.onRemove(row.key)}
             >
-              ×
-            </button>
+              <span className={dangerText}>×</span>
+            </IconButton>
           )}
         </div>
       )}

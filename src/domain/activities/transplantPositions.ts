@@ -8,13 +8,15 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
-import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { validPlantPositionId } from '@/domain/layout/rowPattern';
+import { previewPlan } from '@/domain/layout/planPreview';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 
-export type TransplantSource = 'seedbed' | 'external';
+const transplantSources = ['seedbed', 'external'] as const;
+export type TransplantSource = (typeof transplantSources)[number];
 
 export type TransplantBatch = {
   readonly cropKey: string;
@@ -27,20 +29,16 @@ export type TransplantBatch = {
 
 export type TransplantArea = { readonly area: PatternRowArea; readonly points: readonly PatternPoint[] };
 
-export function isTransplantBatch(value: unknown): value is TransplantBatch {
-  if (!value || typeof value !== 'object') return false;
-  const batch = value as TransplantBatch;
+/** Whether a stored value is a transplant batch: its crop, where its seedlings come from and its positions. */
+export function validTransplantBatch(value: unknown): value is TransplantBatch {
   return (
-    typeof batch.cropKey === 'string' &&
-    (batch.source === 'seedbed' || batch.source === 'external') &&
-    Array.isArray(batch.positions) &&
-    batch.positions.length <= MAX_PREVIEW_PLANTS &&
-    batch.positions.every(validPlantPositionId) &&
-    new Set(batch.positions).size === batch.positions.length &&
-    (batch.sowingBatchId === undefined || typeof batch.sowingBatchId === 'string') &&
-    Number.isSafeInteger(batch.seedbedCount) &&
-    batch.seedbedCount >= 0 &&
-    batch.seedbedCount <= batch.positions.length
+    isObject(value) &&
+    typeof value.cropKey === 'string' &&
+    isOneOf(transplantSources, value.source) &&
+    Array.isArray(value.positions) &&
+    value.positions.every((position) => typeof position === 'string') &&
+    typeof value.seedbedCount === 'number' &&
+    (value.sowingBatchId === undefined || typeof value.sowingBatchId === 'string')
   );
 }
 
@@ -59,8 +57,9 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: AreaSc
   if (!bed || !areaId) return;
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
-  const { occupiedPlantPositions: _occupied, ...template } = saved;
-  const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
+  const preview = previewPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [saved] }, bed, {
+    planned: true,
+  });
   if (!preview.error) return { area: saved, points: preview.points };
 }
 

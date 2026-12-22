@@ -1,21 +1,17 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { usePageBackAction, usePageBackLabel } from '@/shared/navigation/pageBackContext';
-import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
-import { BackButton } from '@/shared/ui/BackButton';
+import { PageBack } from '@/shared/navigation/PageBack';
+import { usePageBackLabel } from '@/shared/navigation/pageBackContext';
 
-export function CatalogueBack({
-  onBack,
-  disabled = false,
-  label,
-}: {
+type Props = {
   onBack: () => void;
   disabled?: boolean;
+  /** Where Back goes; else the name the enclosing screen gives it, else "Back to catalogue". */
   label?: string;
-}) {
+};
+
+/** The catalogue's Back, named for the screen it returns to. */
+export function CatalogueBack({ onBack, disabled = false, label }: Props) {
   const { t } = useI18n();
-  const back = useGuardedBack(onBack);
   const scopedLabel = usePageBackLabel();
-  const destination = label ?? scopedLabel ?? t('catalogue.cancel');
-  const inHeader = usePageBackAction({ label: destination, disabled, onClick: back });
-  return inHeader ? null : <BackButton label={destination} disabled={disabled} onClick={back} showLabel />;
+  return <PageBack label={label ?? scopedLabel ?? t('catalogue.cancel')} onBack={onBack} disabled={disabled} />;
 }

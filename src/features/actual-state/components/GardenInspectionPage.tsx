@@ -1,7 +1,11 @@
-import type { OpenItemNotes } from '@/domain/notes/noteModel';
 import { wholeGarden } from '@/domain/notes/noteModel';
+import {
+  InspectionCommandsContext,
+  InspectionShownContext,
+  useInspectionCommands,
+  useInspectionShown,
+} from '@/features/actual-state/hooks/inspectionContext';
 import { useInspectionPage } from '@/features/actual-state/hooks/useInspectionPage';
-import type { InspectionView } from '@/features/actual-state/hooks/useInspectionPage';
 import type {
   InspectionCalendar,
   InspectionComposters,
@@ -9,9 +13,10 @@ import type {
   InspectionRecords,
   InspectionScreen,
   InspectionSeedbed,
+  OpenItemNotes,
 } from '@/features/actual-state/types/inspectionPage';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { CanvasControl } from '@/features/layout-editor/camera/components/CanvasControl';
+import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
 import { useToday } from '@/shared/hooks/useToday';
@@ -40,87 +45,91 @@ export function GardenInspectionPage(props: Props) {
   const { inspection, screen, navigation, calendar, records } = props;
   const { t } = useI18n();
   const today = useToday();
-  const view = useInspectionPage(props);
-  const { scene, settingsPending } = view;
-  const { bed, panels, selectedComposter } = scene;
+  const { shown, commands } = useInspectionPage(props);
+  const { bed, settingsPending, panels, inspectedComposter } = shown;
   const { bedFocus } = navigation;
   const controls = {
-    note: scene.openSidebarNote && <AddNoteControl view={view} />,
-    composter: scene.saveComposters && <AddComposterControl view={view} />,
+    note: shown.openSidebarNote && <AddNoteControl />,
+    composter: shown.saveComposters && <AddComposterControl />,
   };
   return (
-    <section
-      data-garden-page="inspect"
-      className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
-    >
-      {screen.renderHeader({
-        title: bed?.name ?? bedFocus?.name,
-        subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined,
-        noteTarget: scene.noteTarget,
-        bedId: bedFocus?.id,
-        focusKey: bedFocus?.id,
-        disabled: settingsPending || (!!bedFocus && screen.busy),
-        back: bedFocus ? () => navigation.onBedFocus() : undefined,
-      })}
-      <span className="sr-only" aria-live="polite">
-        {inspection.kind === 'planned'
-          ? t('timeline.planned', { date: inspection.date })
-          : t(inspection.date === today ? 'workspace.current' : 'workspace.past', { date: inspection.date })}
-      </span>
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div inert={settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <InspectionStage view={view} controls={controls} />
-        </div>
-        {scene.gardenSummaryOpen && (
-          <GardenSummaryPanel
-            garden={scene.document ?? { ...screen.garden, beds: [] }}
-            bed={scene.selectedBed}
-            afterCrops={records.plantStatistics?.(scene.selectedBed?.id)}
-            onClose={() => panels.setPanel(undefined)}
-          />
-        )}
-        {scene.settingsOpen && (
-          <GardenSettingsPanel
-            settings={navigation.settings}
-            saving={view.settingsSave}
-            onClose={() => panels.setPanel(undefined)}
-          />
-        )}
-        {scene.composterFormOpen && <ComposterEditor view={view} />}
-        {(!screen.phone || screen.visible) &&
-          !bedFocus &&
-          !scene.showingSeedbed &&
-          !scene.calendarOpen &&
-          panels.panel === 'composter' &&
-          selectedComposter && <ComposterInspection view={view} composter={selectedComposter} />}
-        {calendar.panel}
-      </div>
-      {(!screen.phone || !scene.showingSeedbed) && <InspectionToolbar view={view} />}
-      {panels.panel === 'more' && <InspectionMoreSheet view={view} />}
-    </section>
+    <InspectionShownContext value={shown}>
+      <InspectionCommandsContext value={commands}>
+        <section
+          data-garden-page="inspect"
+          className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+        >
+          {screen.renderHeader({
+            title: bed?.name ?? bedFocus?.name,
+            subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined,
+            noteTarget: shown.noteTarget,
+            bedId: bedFocus?.id,
+            focusKey: bedFocus?.id,
+            disabled: settingsPending || (!!bedFocus && screen.busy),
+            back: bedFocus ? () => navigation.onBedFocus() : undefined,
+          })}
+          <span className="sr-only" aria-live="polite">
+            {inspection.kind === 'planned'
+              ? t('timeline.planned', { date: inspection.date })
+              : t(inspection.date === today ? 'workspace.current' : 'workspace.past', { date: inspection.date })}
+          </span>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div inert={settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <InspectionStage controls={controls} />
+            </div>
+            {shown.gardenSummaryOpen && (
+              <GardenSummaryPanel
+                garden={shown.document ?? emptyGarden(screen.garden)}
+                bed={shown.selectedBed}
+                afterCrops={records.plantStatistics?.(shown.selectedBed?.id)}
+                onClose={commands.closePanel}
+              />
+            )}
+            {shown.settingsOpen && (
+              <GardenSettingsPanel
+                settings={navigation.settings}
+                saving={commands.settingsSave}
+                onClose={commands.closePanel}
+              />
+            )}
+            {shown.composterFormOpen && <ComposterEditor />}
+            {inspectedComposter && <ComposterInspection composter={inspectedComposter} />}
+            {calendar.panel}
+          </div>
+          {(!screen.phone || !shown.showingSeedbed) && <InspectionToolbar />}
+          {panels.panel === 'more' && <InspectionMoreSheet />}
+        </section>
+      </InspectionCommandsContext>
+    </InspectionShownContext>
   );
 }
 
+// A garden with no record yet: its name and size, and no beds.
+function emptyGarden(garden: InspectionScreen['garden']) {
+  return { ...garden, beds: [] };
+}
+
 // The sidebar button that starts a note on what is selected, or on the whole garden.
-function AddNoteControl({ view }: { view: InspectionView }) {
+function AddNoteControl() {
   const { t } = useI18n();
-  const { scene } = view;
+  const shown = useInspectionShown();
   return (
     <CanvasControl
       icon="add-note"
       label={t('notes.add')}
-      disabled={view.props.screen.busy}
-      onClick={() => scene.openSidebarNote?.(scene.noteTarget ?? wholeGarden, 'new')}
+      disabled={shown.props.screen.busy}
+      onClick={() => shown.openSidebarNote?.(shown.noteTarget ?? wholeGarden, 'new')}
     />
   );
 }
 
 // The sidebar button that opens the panel adding a composter.
-function AddComposterControl({ view }: { view: InspectionView }) {
+function AddComposterControl() {
   const { t } = useI18n();
   const buttonId = useScopedId('garden-add-composter-button');
   const panelId = useScopedId('garden-add-composter');
-  const { addingComposter } = view.scene;
+  const { addingComposter, props, settingsPending } = useInspectionShown();
+  const { startComposter } = useInspectionCommands();
   return (
     <CanvasControl
       id={buttonId}
@@ -128,8 +137,8 @@ function AddComposterControl({ view }: { view: InspectionView }) {
       label={t('composter.add')}
       aria-expanded={addingComposter}
       aria-controls={addingComposter ? panelId : undefined}
-      disabled={view.props.screen.busy || view.settingsPending}
-      onClick={view.composterActions.start}
+      disabled={props.screen.busy || settingsPending}
+      onClick={startComposter}
     />
   );
 }

@@ -20,7 +20,7 @@ import type { DraftChange } from '@/features/records/api/draftRepository';
 import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import { dataError, errorText } from '@/shared/errors/dataError';
+import { dataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -121,7 +121,7 @@ export function useWorkspaceSaves(
 
   const saveComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
     const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
-    const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
+    const layout = recorded ? { id: recorded.id, version: recorded.eventVersion } : null;
     const date = inspection.date;
     const details = { date, ...describeComposterChange(change, t, locale) };
     const inspected = dayRead.mark();
@@ -142,10 +142,10 @@ export function useWorkspaceSaves(
       },
     });
     if (sent.status === 'saved') return null;
-    if (sent.status === 'busy') return t('workspace.busy');
+    if (sent.status === 'busy') return dataError('workspace.busy');
     // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
     if (inBanner) ws.fail(sent.failure);
-    return errorText(sent.failure, t);
+    return sent.failure;
   };
 
   const draftSave: GardenSession['save'] = async (current, document) => {

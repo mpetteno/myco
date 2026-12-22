@@ -1,1 +1,1 @@
-export { saveGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+export * from '@/features/catalogue/products/api/groundRepository';

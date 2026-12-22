@@ -22,7 +22,9 @@ import {
   selectArea,
   setRoot,
   type,
+  WorkspaceNavigation,
 } from '../../support/ui/layout-editor.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 test('Italian editor controls preserve unsaved bed fields, names and saved crop references across locale changes', async () => {
   await openBed();
@@ -91,6 +93,16 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   assert.equal(globalThis.__fixture.saves.length, savedCount);
 });
 
+test('the bed copy message shown before a language switch shows in the new language', async () => {
+  await openBed({ ...bed, areaPlan: patternPlan(patternArea('single')) });
+  await selectArea();
+  await click('Copy area');
+  assert.match(document.body.textContent, /Copied “[^”]+”\./);
+  await renderEditorLocale('it');
+  assert.match(document.body.textContent, /«[^»]+» copiata\./);
+  assert.doesNotMatch(document.body.textContent, /Copied “/);
+});
+
 test('Italian planting controls include single crops, broadcast quantities, clearances and destructive confirmations', async () => {
   await openBed({ ...bed, areaPlan: patternPlan(patternArea('single')) }, { locale: 'it' });
   await selectArea();
@@ -128,15 +140,18 @@ test('Italian garden action dialogs translate permissions and preserve user name
       createElement(
         I18nProvider,
         { locale: 'it-IT' },
-        createElement(DeleteGardenDialog, {
-          name,
-          // What the gardens repository throws when someone who is not the owner deletes.
-          onDelete: async () => {
-            throw dataError('editor.deleteOwner', { kind: 'denied' });
-          },
-          onCancel: () => {},
-        }),
-        createElement(GardenSharingPanel, { gardenId: 'garden-a', isOwner: false }),
+        inWorkspace({ WorkspaceNavigation }, [
+          createElement(DeleteGardenDialog, {
+            key: 'delete',
+            name,
+            // What the gardens repository throws when someone who is not the owner deletes.
+            onDelete: async () => {
+              throw dataError('editor.deleteOwner', { kind: 'denied' });
+            },
+            onCancel: () => {},
+          }),
+          createElement(GardenSharingPanel, { key: 'sharing', gardenId: 'garden-a', isOwner: false }),
+        ]),
       ),
     ),
   );
@@ -158,10 +173,7 @@ test('catalogue language updates change mixed crop labels without autosaving or 
     version: 1,
     fields: { name: `Coltura ${index + 1}` },
   }));
-  await openBed(
-    { ...bed, areaPlan: original },
-    { locale: 'it', translationData: { entries: [], translations, isAdmin: true } },
-  );
+  await openBed({ ...bed, areaPlan: original }, { locale: 'it', translationData: { entries: [], translations } });
   await selectArea();
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura 1/);
   assert.equal(globalThis.__fixture.saves.length, 0);
@@ -182,4 +194,30 @@ test('catalogue language updates change mixed crop labels without autosaving or 
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.areas[0].pattern.sequence, 'shifted');
   assert.deepEqual(saved.areas[0].pattern.entries, original.areas[0].pattern.entries);
+});
+
+test('a refused bed resize is told in the reader language, the failure it holds too, and again after a switch', async () => {
+  await openBed();
+  await click('Back to garden');
+  const fit = {
+    key: 'planting.validation.fit',
+    values: { name: 'Type A', rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
+  };
+  await act(async () =>
+    canvasProps('garden').handlers.onResizeBlocked({ key: 'planting.validation.resizeFit', values: { error: fit } }),
+  );
+  const banner = () =>
+    [...document.querySelectorAll('[role="status"]')]
+      .map((node) => node.textContent)
+      .find((text) => text.includes('Type A'));
+  assert.equal(
+    banner(),
+    'The areas need more space for their plants and the 5 cm grid. Area Type A: planting does not fit its minimum clearances and the 5 cm grid with 2 rows.',
+  );
+  // The view keeps the message, so a language switch words it again.
+  await renderEditorLocale('it');
+  assert.equal(
+    banner(),
+    'Le aree richiedono più spazio per le piante e la griglia di 5 cm. Area Type A: l’impianto non rispetta le distanze minime dai bordi e la griglia di 5 cm con 2 file.',
+  );
 });

@@ -34,15 +34,18 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
   const { editor, run, clearError } = ws;
 
+  // A failed save of the open draft stops what asked as a refusal, in the save's own words,
+  // whatever made it fail: a dialog that offers a reload on a conflict would save the draft
+  // again and fail the same way.
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
-    if (problem) throw new DataError('refused', { text: problem });
+    if (problem)
+      throw new DataError('refused', { messageKey: problem.messageKey, values: problem.values, cause: problem });
     return editor.current?.getCurrent();
   }
 
   function request(operation: () => void) {
-    if (navigation) navigation.request(operation);
-    else operation();
+    navigation.request(operation);
   }
 
   function guarded(operation: () => Promise<void>) {

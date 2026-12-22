@@ -27,11 +27,10 @@ export function PhoneFullSelection({ data, commands, selection }: Props) {
             {t('workspace.versionActions')}
           </summary>
           <TimelineSelectionActions
-            compact
             inspection={selection.value}
+            variant="phone"
             busy={data.busy}
-            summary="none"
-            manageLayout={ownGarden}
+            canEditLayout={ownGarden}
             onAction={(kind, value) => commands.act(kind, value, selection.garden)}
           />
         </details>

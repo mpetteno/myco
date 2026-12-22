@@ -67,7 +67,7 @@ export type NoteFormDraft = {
   /** The latest day a note can be about. */
   readonly today: string;
   /** Saves the note; answers whether it was saved. */
-  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
+  readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   /** Attached to the form, so the leave prompt can save it. */
   readonly form: RefObject<HTMLFormElement | null>;
 };
@@ -123,8 +123,8 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
     saving.clear();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (pending || photo.blocked) return false;
     const trimmed = body.trim();
     if (!trimmed) {

@@ -2,12 +2,12 @@ import type { ActivityReview, RelatedActivity } from '@/domain/activities/draftA
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/plannerRows';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
-import { planColumns } from '@/features/planning/utils/planColumns';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
 import { DraftActivityGroups } from './DraftActivityGroups';
+import type { GroupReaders } from './DraftActivityGroups';
 import { DraftCalendar } from './DraftCalendar';
 
 type RecordedKind = 'scheduled' | 'completed' | 'cancelled';
@@ -18,7 +18,18 @@ const kindLabels = {
   cancelled: 'timeline.cancelled',
 } as const satisfies Record<RecordedKind, TranslationKey>;
 
+type RecordedItem = { id: string; row: RelatedActivity; kind: RecordedKind };
+
+type RecordedGroup = { id: string; row: RelatedActivity; items: RecordedItem[] };
+
 type Props = { source: DraftSource; review: ActivityReview; today: string; showHeading: boolean };
+
+// A recorded group reads its first activity, and stands where its activities stand.
+const recordedReaders: GroupReaders<RecordedGroup> = {
+  activityFor: (item) => item.row,
+  cropFor: (item) => companionCrop(item.row),
+  statusFor: (item) => committedGroupStatus(item.items),
+};
 
 /** The plan of a draft that has been recorded: what was scheduled, done or cancelled from it, to read only. */
 export function RecordedPlan({ source, review, today, showHeading }: Props) {
@@ -31,29 +42,25 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
         (row.type === 'seedbed_sowing' && row.status === 'completed'),
     )
     .map((row) => ({ id: row.id, row, kind: recordedKind(row) }));
-  const groups = new Map<string, { id: string; row: RelatedActivity; items: typeof items }>();
+  const groups = new Map<string, RecordedGroup>();
   for (const item of items) {
     const key = groupKey(item.row);
     const group = groups.get(key) ?? { id: key, row: item.row, items: [] };
     group.items.push(item);
     groups.set(key, group);
   }
+  const documents = { garden: source.garden, base: review.base };
   return (
     <section className="space-y-3">
       {showHeading && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
       <p role="status">{t('timeline.draftVersionRecorded')}</p>
-      <div className={planColumns}>
-        <DraftCalendar
-          today={today}
-          entries={items.map((item) => planCalendarEntry(item, { garden: source.garden, base: review.base, t }))}
-        />
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
+        <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />
         <div className="space-y-3">
           <DraftActivityGroups
             items={[...groups.values()]}
-            activityFor={(item) => item.row}
-            cropFor={(item) => companionCrop(item.row)}
-            statusFor={(item) => committedGroupStatus(item.items)}
-            documents={{ garden: source.garden, base: review.base }}
+            readers={recordedReaders}
+            documents={documents}
             render={({ row, items }) => (
               <DraftActivityDisclosure title={row.title}>
                 {items.map(({ row, kind }) => (

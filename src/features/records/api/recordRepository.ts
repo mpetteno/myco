@@ -6,10 +6,10 @@
  * (historyErrors.ts). See docs/database.md, "Planning and history".
  */
 
-import { validateGarden } from '@/domain/gardens/gardenDocument';
+import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot, RecordKind } from '@/domain/records/gardenHistory';
-import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
+import type { PlantOutcome } from '@/domain/records/plantOutcomes';
 import { dataError, dataErrorOfKind } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, readOne } from '@/shared/supabase/database';
@@ -43,7 +43,7 @@ export function recordFromRow(row: Row): GardenEvent {
     bedId: optionalText(row, 'bed_id'),
     plannedDate: optionalText(row, 'activity_planned_date'),
     ...(row.layout_only === true ? { layoutOnly: true } : {}),
-    ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome) } : {}),
+    ...(row.plant_outcome ? { plantOutcome: storedOutcome(row.plant_outcome) } : {}),
   };
 }
 
@@ -93,10 +93,16 @@ export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot
 
 // A scene the app's own validation accepts; a stored format it cannot read is refused too.
 function isScene(value: unknown): value is GardenDocument {
-  if (!value || typeof value !== 'object') return false;
+  if (!validDocumentShape(value)) return false;
   try {
-    return !validateGarden(value as GardenDocument);
+    return !validateGarden(value);
   } catch {
     return false;
   }
+}
+
+// A record's outcome as stored: record_garden_plant_outcome always writes its groups.
+function storedOutcome(value: unknown): PlantOutcome {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the outcome whole from the checked input; a guard would be a second model of it (question 6zm-3)
+  return value as PlantOutcome;
 }

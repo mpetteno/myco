@@ -1,55 +1,73 @@
 import type { ReactNode } from 'react';
 
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedCatalogues, BedLeave, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedMessage } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import { BedLeavePrompt } from './BedLeavePrompt';
+import { Button } from '@/shared/ui/Button';
 
 type Props = {
-  editor: BedEditor;
   feedback: ReactNode;
-  shortcuts: { message: string; dismiss: () => void };
+  message: BedMessage;
+  leave: BedLeave;
+  catalogues: BedCatalogues;
+  plan: BedPlanView;
 };
 
 /**
  * The messages over the bed editor's canvas: the garden's feedback, what a shortcut did, the
- * prompt before leaving an unsaved plan, and why the plan cannot be saved.
+ * question before leaving an unsaved plan, and why the plan cannot be saved.
  */
-export function BedPageNotices({ editor, feedback, shortcuts }: Props) {
+export function BedPageNotices({ feedback, message, leave, catalogues, plan }: Props) {
   const { t } = useI18n();
-  const { draft } = editor;
   return (
     <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
       {feedback}
-      {shortcuts.message && (
+      {message.text && (
         <p role="status" className="bg-white px-3 py-2 text-sm dark:bg-stone-900">
-          {shortcuts.message}
-          <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={shortcuts.dismiss}>
+          {message.text}
+          <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={message.dismiss}>
             {t('editor.dismiss')}
           </button>
         </p>
       )}
-      {editor.confirmLeave && (
-        <BedLeavePrompt onDiscard={editor.discardAndBack} onCancel={() => editor.setConfirmLeave(false)} />
+      {leave.asking && (
+        <section
+          aria-label={t('editor.unappliedChanges')}
+          className="shrink-0 space-y-2 border-b border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950"
+        >
+          <p>{t('editor.leaveHelp')}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button variant="secondary" onClick={leave.discard}>
+              {t('editor.discardReturn')}
+            </Button>
+            <Button variant="secondary" onClick={leave.keepEditing}>
+              {t('editor.keepEditing')}
+            </Button>
+          </div>
+        </section>
       )}
-      {(draft.referenceError || draft.error || editor.validation) && (
+      {(catalogues.error || plan.error || plan.validation) && (
         <div
           role="alert"
           className="shrink-0 space-y-1 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
         >
           {/* One line each: a failed load, the last refused action, and why the plan is not saved. */}
-          {draft.referenceError && (
+          {catalogues.error && (
             <p>
-              {draft.referenceError}
-              {!draft.loading && (
-                <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={draft.retry}>
+              {catalogues.error}
+              {!catalogues.loading && (
+                <button
+                  type="button"
+                  className="ml-2 min-h-11 cursor-pointer px-2 underline"
+                  onClick={catalogues.retry}
+                >
                   {t('editor.retryReferences')}
                 </button>
               )}
             </p>
           )}
-          {draft.error && <p>{draft.error}</p>}
-          {editor.validation && editor.validation !== draft.error && <p>{editor.validation}</p>}
+          {plan.error && <p>{plan.error}</p>}
+          {plan.validation && plan.validation !== plan.error && <p>{plan.validation}</p>}
         </div>
       )}
     </div>

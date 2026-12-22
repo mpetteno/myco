@@ -26,7 +26,6 @@ export type ShellActions = GardenEditorActions & {
   readonly onDeleteGarden: (current: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden. */
   readonly onLeaveGarden: (current: SavedGarden) => Promise<void>;
-  readonly onOpenCalendar: () => void;
 };
 
 /**
@@ -57,13 +56,9 @@ export type NotesLocation = {
 
 export type WorkspaceNotes = {
   notes: NotesLocation | undefined;
-  /** Counts the notes changed in the panel, for the phone's own lists of notes to read again. */
-  externalNoteRevision: number;
   /** Opens the notes. Closing them gives the focus back to `origin`, or to what had it. */
   openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
   closeNotes: () => void;
-  /** A note was changed in the panel. */
-  noteChanged: () => void;
 };
 
 /** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
@@ -131,6 +126,11 @@ export type WorkspaceWork = {
   eventSaved: (event: WorkEvent) => void;
   /** Drops an event a save deleted. */
   eventRemoved: (id: string) => void;
+  /**
+   * A save made from the full calendar, which may be of another garden's entry: every other
+   * garden's work is marked out of date, so the calendar reads it again.
+   */
+  otherWorkChanged: () => void;
   /**
    * When the garden's records were last marked out of date, 0 before that: the events shown
    * changed, by a save or a read, and a record panel that read them earlier says when a read fails.
@@ -201,7 +201,6 @@ export type WorkspaceCorrection = {
   /** The correction has changes, or a field that is not valid: leaving it asks first. */
   correctionUnsaved: () => boolean;
   isCorrectionDirty: () => boolean;
-  setCorrectionValid: (valid: boolean) => void;
   clearCorrection: () => void;
   correctionSaved: (current: SavedGarden) => void;
 };
@@ -240,10 +239,6 @@ export type WorkspaceFull = {
   fullOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
   fullVisit: boolean;
-  /** Counts the changes made to the work from the full calendar, so it reads the work again. */
-  fullRevision: number;
-  /** The work was changed from the full calendar. */
-  fullWorkChanged: () => void;
   fullSelection: FullSelection | undefined;
   /** The selected activity shows `value`, what a dialog saved, when one is selected. */
   fullSelectionShows: (value: GardenInspection) => void;
@@ -257,8 +252,9 @@ export type WorkspaceFull = {
 
 export type WorkspaceHistory = {
   historyRevision: string;
-  draftError: string | null;
-  onSaveError: (value: string | null) => void;
+  /** The failure of the draft's save, which the workspace words while the editor is not shown. */
+  draftError: DataError | null;
+  onSaveError: (failure: DataError | null) => void;
 };
 
 /** The props, the state and the requests of the workspace. */

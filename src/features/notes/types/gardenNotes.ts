@@ -17,6 +17,16 @@ export type NoteListFilters = { target?: NoteTarget; kind: NoteTargetKind | ''; 
 /** The screen shown over the notes list: a new note, or one note to edit or delete. */
 export type Screen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
 
+/** The reads of the notes the screen asked for: a refresh, or one after a save or a delete. */
+export type NotesListRead = {
+  /** One of them runs. */
+  readonly pending: boolean;
+  /** The last one failed. A list shows it while its own read stays failed. */
+  readonly failed: boolean;
+  /** Reads every list of the garden's notes again, as a refresh does. */
+  readonly retry: () => void;
+};
+
 /** The garden whose notes are shown, and the places a note can be about. */
 export type NotesGarden = {
   readonly id: string;
@@ -53,7 +63,5 @@ export type NotesEvents = {
   readonly onScreenChange?: (open: boolean) => void;
   /** A note opened directly on the phone was saved. */
   readonly onSaved?: () => void;
-  /** A note was saved or deleted. */
-  readonly onChange?: () => void;
   readonly onChooseGardens?: () => void;
 };

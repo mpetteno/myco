@@ -5,17 +5,20 @@
 
 import { useState } from 'react';
 
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedPlanActions, BedPlanHistory, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 
-/** The bed and its editor, the garden's copied area, and when the shortcuts work. */
+/** The bed, its plan with its changes and history, the garden's copied area, and when the shortcuts work. */
 export type BedShortcutOptions = {
   readonly bed: Bed;
-  readonly editor: BedEditor;
+  readonly plan: BedPlanView;
+  readonly act: BedPlanActions;
+  readonly history: BedPlanHistory;
   readonly areaClipboard: AreaClipboard;
   readonly enabled: boolean;
   /** Whether the keys may change the plan (paste, Undo, Redo, Delete); copying does not change it. */
@@ -24,45 +27,56 @@ export type BedShortcutOptions = {
   readonly canRemove: boolean;
 };
 
+/** What the last copy or paste did, until it is dismissed. */
+export type BedMessage = {
+  readonly text: string;
+  readonly dismiss: () => void;
+};
+
 /** The message a copy or paste left, and the copy and paste the inspector also offers. */
 export type BedShortcuts = {
-  readonly message: string;
-  readonly dismiss: () => void;
+  readonly message: BedMessage;
   readonly copyArea: () => void;
   readonly pasteArea: () => void;
 };
 
+// What a copy or paste said: its message and the area it names.
+type Said = {
+  readonly key: 'keyboard.areaCopied' | 'keyboard.areaNoSpace' | 'keyboard.areaPasted';
+  readonly area?: PlanArea;
+};
+
 /** Listens for the shortcuts while enabled; a pasted area is selected without resize handles. */
 export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
-  const { bed, editor, areaClipboard, enabled, canEdit, canRemove } = options;
+  const { bed, plan, act, history, areaClipboard, enabled, canEdit, canRemove } = options;
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [message, setMessage] = useState('');
-  const { draft } = editor;
+  // What the last copy or paste did, and the area it named: worded on each render.
+  const [said, setSaid] = useState<Said | null>(null);
+  const { selected } = plan;
   function copyArea() {
-    if (!draft.selected) return;
-    areaClipboard.copy(draft.selected);
-    setMessage(t('keyboard.areaCopied', { name: display.area(draft.selected, t) }));
+    if (!selected) return;
+    areaClipboard.copy(selected);
+    setSaid({ key: 'keyboard.areaCopied', area: selected });
   }
   function pasteArea() {
-    const area = areaClipboard.paste(bed, draft.plan);
+    const area = areaClipboard.paste(bed, plan.areaPlan);
     if (!area) {
-      setMessage(t('keyboard.areaNoSpace'));
+      setSaid({ key: 'keyboard.areaNoSpace' });
       return;
     }
-    editor.setResizing(false);
-    draft.setPlan({ ...draft.plan, areas: [...draft.plan.areas, area] });
-    draft.setSelectedId(area.id);
-    setMessage(t('keyboard.areaPasted', { name: display.area(area, t) }));
+    act.pasteArea(area);
+    setSaid({ key: 'keyboard.areaPasted', area });
   }
   useEditorShortcuts({
     enabled,
-    onCopy: draft.selected ? copyArea : undefined,
-    onPaste: canEdit && areaClipboard.hasCopy() ? pasteArea : undefined,
-    onUndo: canEdit && editor.canUndo ? editor.undo : undefined,
-    onRedo: canEdit && editor.canRedo ? editor.redo : undefined,
-    onRemove: canEdit && canRemove && draft.selected ? draft.removeSelected : undefined,
+    onCopy: selected ? copyArea : undefined,
+    onPaste: canEdit && areaClipboard.hasCopy ? pasteArea : undefined,
+    onUndo: canEdit && history.canUndo ? history.undo : undefined,
+    onRedo: canEdit && history.canRedo ? history.redo : undefined,
+    onRemove: canEdit && canRemove && selected ? act.removeSelected : undefined,
   });
 
-  return { message, dismiss: () => setMessage(''), copyArea, pasteArea };
+  const text = said ? t(said.key, said.area && { name: display.area(said.area, t) }) : '';
+  return { message: { text, dismiss: () => setSaid(null) }, copyArea, pasteArea };
 }

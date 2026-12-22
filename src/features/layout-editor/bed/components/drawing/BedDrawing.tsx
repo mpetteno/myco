@@ -31,7 +31,7 @@ export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, over
   const { garden, pixelsPerCm, dark, viewRotationDeg } = scene;
   const { selectedId: selectedBedId, onSelect: onSelectBed, onOpen: onOpenBed, onPreview: onPreviewBed } = selection;
   const { allowReadOnlyOpen = false } = selection;
-  const { onMove: onMoveBed, onResize: onResizeBed, canResize, resizePreview, onResizeBlocked } = edits;
+  const { onMove: onMoveBed, onResize: onResizeBed, canResize, onResizeBlocked } = edits;
   const { readOnly = false, editableBedId, resizeEnabled = true } = edits;
   const { showLabels = true, showDistanceGuides = true } = aids;
   const moveObstacles = obstacles.move ?? beds;
@@ -51,7 +51,8 @@ export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, over
     setMovePreview((current) => (current?.id === selectedBedId ? current : null));
   }
 
-  const resized = preview && resizePreview?.(preview);
+  // The parent's resized beds follow the same preview, which this drawing keeps for its handles.
+  const resized = preview && edits.resized;
   const shownBeds = beds.map(
     (bed) =>
       resized?.find((area) => area.id === bed.id) ??
@@ -61,36 +62,52 @@ export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, over
   // Keep movement previews separate so guide updates do not reset the dragged node.
   const guideBed = movePreview?.id === selectedBedId ? movePreview : selectedBed;
 
+  const moveRoom = { garden, beds: moveObstacles };
+  const resizeRoom = { garden, beds: resizeObstacles };
+  const handleLook = { pixelsPerCm, dark };
+  // What a bed's shape reports: choosing, opening and moving it, and the move it previews.
+  const shapeHandlers = (bed: Bed) => ({
+    onOpen: readOnly && !allowReadOnlyOpen ? undefined : () => onOpenBed?.(bed.id),
+    onSelect: (activate: boolean) => onSelectBed(bed.id, activate),
+    onMovingChange: (moving: boolean) => {
+      setMovingId(moving ? bed.id : null);
+      if (!moving) {
+        setMovePreview(null);
+        onPreviewBed?.(null);
+      }
+    },
+    onMovePreview: (next: Bed) => {
+      setMovePreview(next);
+      onPreviewBed?.(next);
+    },
+    onMove: onMoveBed,
+  });
+  const resizeHandlers = {
+    canResize,
+    onBlocked: onResizeBlocked,
+    onPreview: (next: Bed) => {
+      setPreview(next);
+      onPreviewBed?.(next);
+    },
+    onCommit: (next: Bed) => {
+      onResizeBed(next.id, next);
+      setPreview(null);
+      onPreviewBed?.(null);
+    },
+  };
+
   return (
     <>
       {guideBed && !readOnly && (
         <BedAlignmentGuides bed={guideBed} beds={beds} garden={garden} pixelsPerCm={pixelsPerCm} dark={dark} />
       )}
-      {shownBeds.map((bed) => (
-        <BedShape
-          key={bed.id}
-          bed={bed}
-          room={{ garden, beds: moveObstacles }}
-          look={{ pixelsPerCm, dark, selected: bed.id === selectedBedId }}
-          access={{ readOnly: readOnly || (!!editableBedId && editableBedId !== bed.id), allowReadOnlyOpen }}
-          handlers={{
-            onOpen: readOnly && !allowReadOnlyOpen ? undefined : () => onOpenBed?.(bed.id),
-            onSelect: (activate) => onSelectBed(bed.id, activate),
-            onMovingChange: (moving) => {
-              setMovingId(moving ? bed.id : null);
-              if (!moving) {
-                setMovePreview(null);
-                onPreviewBed?.(null);
-              }
-            },
-            onMovePreview: (next) => {
-              setMovePreview(next);
-              onPreviewBed?.(next);
-            },
-            onMove: onMoveBed,
-          }}
-        />
-      ))}
+      {shownBeds.map((bed) => {
+        const look = { pixelsPerCm, dark, selected: bed.id === selectedBedId };
+        const access = { readOnly: readOnly || (!!editableBedId && editableBedId !== bed.id), allowReadOnlyOpen };
+        return (
+          <BedShape key={bed.id} bed={bed} room={moveRoom} look={look} access={access} handlers={shapeHandlers(bed)} />
+        );
+      })}
       {overlays.surface}
       {guideBed && showDistanceGuides && (
         <BedDistanceGuides
@@ -121,21 +138,9 @@ export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, over
           <BedResizeHandles
             key={selectedBed.id}
             bed={selectedBed}
-            room={{ garden, beds: resizeObstacles }}
-            look={{ pixelsPerCm, dark }}
-            handlers={{
-              canResize,
-              onBlocked: onResizeBlocked,
-              onPreview: (next) => {
-                setPreview(next);
-                onPreviewBed?.(next);
-              },
-              onCommit: (resized) => {
-                onResizeBed(resized.id, resized);
-                setPreview(null);
-                onPreviewBed?.(null);
-              },
-            }}
+            room={resizeRoom}
+            look={handleLook}
+            handlers={resizeHandlers}
           />
         )}
     </>

@@ -20,7 +20,7 @@ export const uiMessages = {
     'Check your email for a confirmation link, then sign in. If you already have an account, sign in with your password.',
   'auth.signupHeading': 'Create your account',
   'auth.signinHeading': 'Sign in to your garden',
-  'auth.passwordHint': 'Use at least 8 characters.',
+  'auth.passwordHint': 'Use at least {minimum} characters.',
   'auth.confirmPassword': 'Confirm password',
   'auth.wait': 'Please wait…',
   'auth.signup': 'Create account',
@@ -123,7 +123,6 @@ export const uiMessages = {
   'seasonal.settings': 'Calendar settings',
   'seasonal.coverage': 'Regional coverage',
   'seasonal.cropSearch': 'Search crops and varieties',
-  'catalogue.mixtureUnavailable': 'Saved mixture is unavailable.',
   'catalogue.searchMulch': 'Search mulch types',
   'workspace.menu': 'Menu',
   'workspace.loading': 'Loading…',
@@ -136,7 +135,7 @@ export const uiMessages = {
   'seasonal.fullYear': 'Full year',
   'seasonal.resultCount': '{count} crops and varieties',
   'seasonal.singleResult': '{count} crop or variety',
-  'seasonal.retryHelp': 'Use Refresh calendar to try again.',
+  'seasonal.refreshFailed': 'Could not load calendar guidance. Use Refresh calendar to try again.',
   'seasonal.backProfiles': 'Back to calendar profiles',
   'seasonal.backCoverage': 'Back to regional coverage',
   'calendar.activityCount': '{count} activity',
@@ -182,7 +181,7 @@ export const italianUiMessages = {
     'Cerca nella posta il link di conferma, poi accedi. Se hai già un account, accedi con la tua password.',
   'auth.signupHeading': 'Crea il tuo account',
   'auth.signinHeading': 'Accedi al tuo orto',
-  'auth.passwordHint': 'Usa almeno 8 caratteri.',
+  'auth.passwordHint': 'Usa almeno {minimum} caratteri.',
   'auth.confirmPassword': 'Conferma password',
   'auth.wait': 'Attendi…',
   'auth.signup': 'Crea account',
@@ -289,7 +288,6 @@ export const italianUiMessages = {
   'seasonal.settings': 'Impostazioni del calendario',
   'seasonal.coverage': 'Copertura regionale',
   'seasonal.cropSearch': 'Cerca colture e varietà',
-  'catalogue.mixtureUnavailable': 'La miscela salvata non è disponibile.',
   'catalogue.searchMulch': 'Cerca tipi di pacciamatura',
   'workspace.menu': 'Menu',
   'workspace.loading': 'Caricamento…',
@@ -302,7 +300,8 @@ export const italianUiMessages = {
   'seasonal.fullYear': 'Intero anno',
   'seasonal.resultCount': '{count} colture e varietà',
   'seasonal.singleResult': '{count} coltura o varietà',
-  'seasonal.retryHelp': 'Seleziona Aggiorna il calendario per riprovare.',
+  'seasonal.refreshFailed':
+    'Impossibile caricare le indicazioni del calendario. Seleziona Aggiorna il calendario per riprovare.',
   'seasonal.backProfiles': 'Torna ai profili del calendario',
   'seasonal.backCoverage': 'Torna alla copertura regionale',
   'record.bedLabel': 'Proda',
@@ -379,6 +378,7 @@ export const calendarSyncMessages = {
     'In Apple Calendar, choose Add Subscription Calendar on iPhone or iPad, or File → New Calendar Subscription on Mac, and paste the link. Choose iCloud to see it across your devices.',
   'calendarSync.error': 'Could not load or update this subscription. Reload the settings to check the current status.',
   'calendarSync.reload': 'Reload sync settings',
+  'calendarSync.changed': 'This feed changed after it was loaded. It now shows as it is.',
 } as const;
 
 export const italianCalendarSyncMessages: Record<keyof typeof calendarSyncMessages, string> = {
@@ -409,4 +409,5 @@ export const italianCalendarSyncMessages: Record<keyof typeof calendarSyncMessag
   'calendarSync.error':
     'Impossibile caricare o aggiornare questa iscrizione. Ricarica le impostazioni per controllare lo stato attuale.',
   'calendarSync.reload': 'Ricarica impostazioni',
+  'calendarSync.changed': 'Questa iscrizione è cambiata dopo essere stata caricata. Ora è mostrata com’è.',
 };

@@ -2,8 +2,12 @@
  * The message catalogs hold one message per key, in English and in Italian, and
  * every message is used. This test reads the catalogs and src and names: a key
  * no code names, a key missing in one language, a key defined twice, and a key
- * built from a template string, which would hide its use from this test.
- * See docs/localization.md, "Fixed frontend messages".
+ * built from a template string, which would hide its use from this test. It
+ * also names a setter whose argument holds worded text (`t`, `errorText`,
+ * `messageText` or `english`) and a state named as a message that is kept as
+ * text, so a message shown is worded again after a language switch.
+ * See docs/localization.md, "Fixed frontend messages" and "Text stays in the
+ * catalogs".
  */
 
 import assert from 'node:assert/strict';
@@ -18,6 +22,16 @@ const isCatalog = (path) => path.startsWith('src/shared/i18n/messages/') || path
 const block = /^export const (\w+)[^=]*= \{\n([\s\S]*?)\n\}/gm;
 const keyLine = /^\s{2}'([^']+)':/gm;
 const builtKey = /\b(?:t|english|dataError)\(\s*`[^`]*\$\{/;
+
+// A setter's call, whose argument is read to its closing parenthesis.
+const setterCall = /\bset[A-Z]\w*\(/g;
+
+// A translator's call, or the words of a failure or a message.
+const translated = /(?<![\w.])(?:t|errorText|messageText|english)\(/;
+
+// A message kept in a state that holds text: a string, or an object with a text.
+const stringMessage =
+  /\[(\w*(?:[Ee]rror|[Mm]essage|[Nn]otice|[Ss]tatus|[Pp]roblem|[Ff]eedback)), set\w+\] = useState(?:<string>)?\((?:''|\{ text: '')/g;
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -97,5 +111,76 @@ test('the check catches unused, untranslated, repeated and built keys', () => {
     'x.onlyItalian has no English',
     'x.unused is used by no code',
     'src/features/x/Panel.tsx:3 builds a key from a template',
+  ]);
+});
+
+/** Where a screen keeps a message as text in its state, given the text of every file in src by path. */
+export function keptTranslations(files = readAll(sources(join(root, 'src')))) {
+  const line = (text, index) => text.slice(0, index).split('\n').length;
+  return Object.entries(files)
+    .filter(([path]) => !isCatalog(path))
+    .flatMap(([path, text]) => [
+      ...[...text.matchAll(setterCall)]
+        .filter((found) => translated.test(argument(text, found.index + found[0].length)))
+        .map((found) => `${path}:${line(text, found.index)} sets translated text`),
+      ...[...text.matchAll(stringMessage)].map(
+        (found) => `${path}:${line(text, found.index)} keeps ${found[1]} as text`,
+      ),
+    ]);
+}
+
+// The text of a call's argument, from `start` to the parenthesis that closes it.
+function argument(text, start) {
+  let depth = 1,
+    end = start;
+  for (; end < text.length && depth; end += 1) depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0;
+  return text.slice(start, end - 1);
+}
+
+test('a screen keeps a message as its key or its failure, and words it while it draws', () => {
+  assert.deepEqual(
+    keptTranslations(),
+    [],
+    'Keep a Message or the DataError in state and translate it in the render, so a language switch rewords it.',
+  );
+});
+
+test('the check catches translated setters and messages kept in string states', () => {
+  const files = {
+    'src/features/x/Panel.tsx': [
+      "const [message, setMessage] = useState('');",
+      "const [checkError, setCheckError] = useState<string>('');",
+      "const [name, setName] = useState('');",
+      'const [notice, setNotice] = useState<Message | null>(null);',
+      "setMessage(t('x.saved'));",
+      'setNotice(',
+      '  errorText(failure, t),',
+      ');',
+      "setNotice({ key: 'x.saved' });",
+      'setName(t.name);',
+      "const [feedback, setFeedback] = useState({ text: '', error: false });",
+      "setFeedback({ text: t('x.copied', { name: display(item) }), error: false });",
+      'setName(format(item.name));',
+      "const [problem, setProblem] = useState('');",
+      "const [loadStatus, setLoadStatus] = useState<string>('');",
+      "const [savedNotice, setSavedNotice] = useState('');",
+      'setCheckError(messageText(t, checked.error));',
+      "setProblem(english('x.saved'));",
+      "setNotice(saved(entry) ? t('x.saved') : null);",
+    ].join('\n'),
+  };
+  assert.deepEqual(keptTranslations(files), [
+    'src/features/x/Panel.tsx:5 sets translated text',
+    'src/features/x/Panel.tsx:6 sets translated text',
+    'src/features/x/Panel.tsx:12 sets translated text',
+    'src/features/x/Panel.tsx:17 sets translated text',
+    'src/features/x/Panel.tsx:18 sets translated text',
+    'src/features/x/Panel.tsx:19 sets translated text',
+    'src/features/x/Panel.tsx:1 keeps message as text',
+    'src/features/x/Panel.tsx:2 keeps checkError as text',
+    'src/features/x/Panel.tsx:11 keeps feedback as text',
+    'src/features/x/Panel.tsx:14 keeps problem as text',
+    'src/features/x/Panel.tsx:15 keeps loadStatus as text',
+    'src/features/x/Panel.tsx:16 keeps savedNotice as text',
   ]);
 });

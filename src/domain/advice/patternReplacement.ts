@@ -7,10 +7,11 @@
 
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
-import type { PatternPreview } from '@/domain/layout/patternGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
+import { sameData } from '@/shared/types/sameData';
 
 export type PatternReplacementIssue =
   | 'suggestions.componentMissing'
@@ -20,7 +21,7 @@ export type PatternReplacementIssue =
   | 'suggestions.alreadySelected';
 
 export type PatternReplacement =
-  | { readonly plan: BedAreaPlan; readonly preview: PatternPreview; readonly issue?: never }
+  | { readonly plan: BedAreaPlan; readonly preview: PlanPreview; readonly issue?: never }
   | { readonly issue: PatternReplacementIssue; readonly plan?: never; readonly preview?: never };
 
 /** The entry of a row area whose crop is swapped, and the crop it gets. */
@@ -31,20 +32,14 @@ export function replacePatternCrop(
   plan: BedAreaPlan,
   bed: GardenDimensions,
   { areaId, componentId, crop: plant }: CropSwap,
-  before = previewAreaPlan(plan, bed),
 ): PatternReplacement {
+  const before = previewPlan(plan, bed);
   const area = plan.areas.find((area) => area.id === areaId);
-  if (
-    !area ||
-    area.kind !== 'rows' ||
-    area.pattern.kind === 'single' ||
-    !area.pattern.entries.some((entry) => entry.id === componentId)
-  )
-    return { issue: 'suggestions.componentMissing' };
+  if (!area || area.kind !== 'rows' || area.pattern.kind === 'single') return { issue: 'suggestions.componentMissing' };
+  const current = area.pattern.entries.find((entry) => entry.id === componentId);
+  if (!current) return { issue: 'suggestions.componentMissing' };
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
-  const current = area.pattern.entries.find((entry) => entry.id === componentId)!;
-  const keys = Object.keys({ ...current.crop, ...plant }) as readonly (keyof PlantSnapshot)[];
-  if (keys.every((key) => current.crop[key] === plant[key])) return { issue: 'suggestions.alreadySelected' };
+  if (sameData(current.crop, plant)) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
   const replace = <T extends RowComponent>(entry: T): T =>
     entry.id === componentId ? { ...entry, crop: plant } : entry;
@@ -60,7 +55,7 @@ export function replacePatternCrop(
         : candidate,
     ),
   };
-  const preview = previewAreaPlan(next, bed);
+  const preview = previewPlan(next, bed);
   if (preview.error) return { issue: 'suggestions.patternInvalid' };
   if (!sameLayout(before, preview)) return { issue: 'suggestions.patternChangesLayout' };
   return { plan: next, preview };
@@ -68,7 +63,7 @@ export function replacePatternCrop(
 
 // Snapshot changes must preserve the complete point layout, including the
 // target's count, so advice and rotation footprints stay tied to the same ground.
-function sameLayout(before: PatternPreview, after: PatternPreview): boolean {
+function sameLayout(before: PlanPreview, after: PlanPreview): boolean {
   return (
     before.points.length === after.points.length &&
     before.points.every((point, index) => {

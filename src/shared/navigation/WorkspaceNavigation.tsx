@@ -2,9 +2,11 @@ import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } 
 import type { ReactNode } from 'react';
 
 import { dataError, errorText } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { isShown } from '@/shared/ui/focusIfShown';
 import { Sheet } from '@/shared/ui/Sheet';
 import { StatusText } from '@/shared/ui/StatusText';
 
@@ -18,19 +20,20 @@ import {
   WorkspaceNavigationContext,
 } from './workspaceNavigationContext';
 
+// Where the person is and how they move; or, before the workspace, nowhere.
+type Places =
+  | { destination: Destination; onNavigate: (next: Destination) => void }
+  | { destination: null; onNavigate?: undefined };
+
+type Props = Places & { children: ReactNode; calendarAvailable?: boolean };
+
 const noneAnswered: ReadonlySet<string> = new Set();
 
-export function WorkspaceNavigation({
-  destination,
-  onNavigate,
-  children,
-  calendarAvailable = false,
-}: {
-  destination: Destination;
-  onNavigate: (next: Destination) => void;
-  children: ReactNode;
-  calendarAvailable?: boolean;
-}) {
+/**
+ * The navigation of the workspace, with the leave prompt. The pages before the workspace provide
+ * one too, with no destination: their sheets and Help work as the workspace's, and they go nowhere.
+ */
+export function WorkspaceNavigation({ destination, onNavigate, children, calendarAvailable = false }: Props) {
   const { t } = useI18n();
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
@@ -39,7 +42,7 @@ export function WorkspaceNavigation({
   const [intent, setIntent] = useState<{ action: () => void; within?: Element | null }>();
   // The forms already saved or discarded while this leave is asked, by guard key.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
-  const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
+  const signOutChecks = useRef<(() => Promise<DataError | null>)[]>([]);
   const leaveChecks = useRef<ScreenLeaveCheck[]>([]);
   // The prompt follows the guards while it is open. The rest of the time a form registers
   // without the workspace rendering again.
@@ -49,12 +52,14 @@ export function WorkspaceNavigation({
   const leaving = useSave<{ save: boolean }, void>({ name: 'leave prompt', save: ({ save }) => answer(save) });
   const saving = leaving.pending;
   const error = leaving.failure ? errorText(leaving.failure, t) : '';
-  const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
+  // Kept by hand: a screen registers in an effect that runs again whenever this changes.
+  const registerBeforeSignOut = useCallback((callback: () => Promise<DataError | null>) => {
     signOutChecks.current.push(callback);
     return () => {
       signOutChecks.current = signOutChecks.current.filter((item) => item !== callback);
     };
   }, []);
+  // Kept by hand: a screen registers in an effect that runs again whenever this changes.
   const registerLeaveCheck = useCallback((check: ScreenLeaveCheck) => {
     leaveChecks.current.push(check);
     return () => {
@@ -62,7 +67,7 @@ export function WorkspaceNavigation({
     };
   }, []);
   async function beforeSignOut() {
-    if (guards.active()) return t('translation.signoutDraft');
+    if (guards.active()) return dataError('translation.signoutDraft');
     for (const check of signOutChecks.current.slice().reverse()) {
       const problem = await check();
       if (problem) return problem;
@@ -96,7 +101,7 @@ export function WorkspaceNavigation({
     if (previous.current === destination) return;
     previous.current = destination;
     const heading = [...document.querySelectorAll<HTMLElement>(`[data-workspace-screen="${destination}"] h1`)].find(
-      (element) => !element.closest('[hidden], [inert]'),
+      isShown,
     );
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
@@ -142,7 +147,7 @@ export function WorkspaceNavigation({
     navigate: (next, leaveScreen) =>
       request(() => {
         leaveScreen?.();
-        onNavigate(next);
+        onNavigate?.(next);
       }),
     request,
     changedWithin: (within) => !!within && askedGuards(guards.list(), within).length > 0,

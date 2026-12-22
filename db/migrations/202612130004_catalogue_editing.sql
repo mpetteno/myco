@@ -196,6 +196,10 @@ begin
 end;
 $$;
 
+-- Saves a mixture and its components in one go. With no expected version it makes a new
+-- one, under p_mixture_id when given; otherwise it updates p_mixture_id at that version. A new
+-- mixture sent again under its id, after a lost answer, updates the mixture the first call
+-- made while that is at its first version, and is refused as changed after.
 create function public.save_seed_mixture(
   p_mixture_id uuid, p_expected_version bigint, p_details jsonb, p_components jsonb
 ) returns public.seed_mixtures
@@ -206,6 +210,7 @@ declare
   item jsonb;
   place integer := 0;
   loaded_version bigint;
+  expected bigint := p_expected_version;
 begin
   perform private.require_catalogue_admin();
   if jsonb_typeof(p_details) is distinct from 'object' or jsonb_typeof(p_details->'name') is distinct from 'string'
@@ -227,16 +232,21 @@ begin
   if not private.valid_mixture_total((select sum((value->>'weight_percent')::numeric) from jsonb_array_elements(p_components))) then
     raise exception 'Mixture percentages must total 100%%' using errcode = '23514';
   end if;
-  if p_mixture_id is null then
-    if p_expected_version is not null then
-      raise exception 'Invalid mixture version' using errcode = '23514';
-    end if;
-    insert into public.seed_mixtures(name, notes)
-    values (btrim(p_details->>'name'), btrim(p_details->>'notes')) returning id into mixture;
+  if expected is null and p_mixture_id is not null
+    and exists (select 1 from public.seed_mixtures where id = p_mixture_id) then
+    -- The new mixture again, after a lost answer: what this call sends replaces what the first made.
+    expected := 1;
+  end if;
+  if expected is null then
+    insert into public.seed_mixtures(id, name, notes)
+    values (coalesce(p_mixture_id, gen_random_uuid()), btrim(p_details->>'name'), btrim(p_details->>'notes'))
+    returning id into mixture;
+  elsif p_mixture_id is null then
+    raise exception 'Invalid mixture version' using errcode = '23514';
   else
     select version into loaded_version from public.seed_mixtures where id = p_mixture_id for update;
     if not found then raise exception 'Mixture was removed' using errcode = 'P0002'; end if;
-    if p_expected_version is null or loaded_version <> p_expected_version then
+    if loaded_version <> expected then
       raise exception 'Mixture changed; refresh before editing' using errcode = '40001';
     end if;
     mixture := p_mixture_id;

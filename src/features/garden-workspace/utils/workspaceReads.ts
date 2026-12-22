@@ -13,6 +13,8 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 
+type RecordedInspection = Extract<GardenInspection, { kind: 'recorded' }>;
+
 /** What a calendar entry shows: its task as it is now, else the event it records. */
 export async function readEntry(entry: WorkEntry): Promise<GardenInspection> {
   if (entry.task && (!entry.event || entry.task.areaId)) return readTask(entry.task);
@@ -38,31 +40,34 @@ export async function readDate(
 }
 
 /**
- * The read that shows `selected` again once the work is `events`: its record, while the work
- * still has it, or its task as it is now. Nothing for a day or a record gone: its day is read again.
- * A record that took the place of an older one keeps that scene while its version is the same.
+ * The read that shows `selected` again once the work is `events`: a record read as its day shows
+ * the day's latest one now; a record opened another way, while the work still has it, or a task,
+ * is read again as itself. Nothing for a day or a record gone: its day is read again. A record
+ * that took the place of an older one keeps that scene while its version is the same; a newer
+ * record of the day keeps the scene of the one it replaces.
  */
 export function readAgain(
   gardenId: string,
   selected: GardenInspection,
   events: readonly WorkEvent[],
 ): (() => Promise<GardenInspection>) | undefined {
-  if (selected.kind === 'recorded' && events.some((value) => value.id === selected.event.id && !value.deleted))
+  if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
-      const { follows, ...shown } = selected;
-      const event = await loadRecord(gardenId, selected.event.id);
-      return follows && event.eventVersion === selected.event.eventVersion
-        ? { ...shown, event, follows }
-        : { ...shown, event };
+      const next = await readDate(gardenId, selected.date, events);
+      if (next.kind !== 'recorded') return next;
+      return next.event.id === selected.event.id ? keptScene(selected, next) : { ...next, follows: sceneKey(selected) };
     };
-  if (selected.kind === 'planned' || selected.kind === 'seedbed') return () => readTask(selected.task);
+  if (selected.kind === 'recorded' && events.some((value) => value.id === selected.event.id && !value.deleted))
+    return async () => keptScene(selected, { ...selected, event: await loadRecord(gardenId, selected.event.id) });
+  if (selected.kind === 'planned' || selected.kind === 'seedbed' || selected.kind === 'work')
+    return () => readTask(selected.task);
   return undefined;
 }
 
 /**
  * The read that makes `selected` follow the work `after`, which the store read on its own: a
- * record read as its day shows the day's latest one now; a record opened another way, or a task,
- * is read again as itself; anything else, or a record gone, reads its day.
+ * record read as its day shows the day's latest one now, and keeps its scene; anything else is
+ * read as a refresh reads it again (`readAgain`), or as its day.
  */
 export function readFollowing(
   gardenId: string,
@@ -70,13 +75,11 @@ export function readFollowing(
   after: readonly WorkEvent[],
 ): () => Promise<GardenInspection> {
   const day = () => readDate(gardenId, selected.date, after);
-  // The day shows its latest record, and keeps its scene when that is a newer one.
   if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
       const next = await day();
       return next.kind === 'recorded' ? { ...next, follows: sceneKey(selected) } : next;
     };
-  if (selected.kind === 'work') return () => readTask(selected.task);
   return readAgain(gardenId, selected, after) ?? day;
 }
 
@@ -94,4 +97,12 @@ async function readTask(task: PlannedTask): Promise<GardenInspection> {
     return { kind: 'work', date: latest.completedDate ?? latest.plannedDate, task: latest };
   }
   return { kind: 'planned', date: latest.plannedDate, task: latest };
+}
+
+// A record read again: the scene it took the place of stays while its version is the same.
+function keptScene(selected: RecordedInspection, next: RecordedInspection): RecordedInspection {
+  const { follows, ...shown } = next;
+  return selected.follows && next.event.eventVersion === selected.event.eventVersion
+    ? { ...shown, follows: selected.follows }
+    : shown;
 }

@@ -11,6 +11,7 @@ import {
   announced,
   button,
   calendar,
+  cameraMoves,
   canvasProps,
   change,
   chooser,
@@ -559,13 +560,21 @@ test('garden and bed camera toolbars use the same visible controls and route to 
     });
   assert.deepEqual(controls('Garden view'), ['Zoom in', 'Zoom out', 'Fit garden', 'Focus bed', 'Pan view']);
   await click('Fit garden');
-  assert.equal(canvasProps('garden').camera.command.action, 'fit');
+  assert.deepEqual(cameraMoves('garden'), [{ action: 'fit' }]);
   await click('Edit bed');
   assert.deepEqual(controls('Bed view'), ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']);
   await click('Zoom in');
-  assert.equal(canvasProps().camera.command.action, 'zoom-in');
   await click('Fit bed');
-  assert.equal(canvasProps().camera.command.action, 'fit');
+  assert.deepEqual(cameraMoves(), [{ action: 'zoom-in' }, { action: 'fit' }], 'each toolbar moves its own canvas');
+});
+
+test("a move that reaches a hidden garden drawing is not listed as the shown one's", async () => {
+  await open();
+  await editDraft();
+  const hidden = [...document.querySelectorAll('[hidden] button[aria-label="Fit garden"]')];
+  assert.equal(hidden.length, 1, "Actual state's Fit garden is mounted, hidden");
+  await act(async () => hidden[0].click());
+  assert.deepEqual(cameraMoves('garden'), []);
 });
 
 test('desktop opens the right selection panel from the left toolbar and hides the tool in historical layouts', async () => {
@@ -795,13 +804,14 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
   await click('Annual view');
   await click('Plan an activity');
   const screen = () => visible('[data-workspace-screen="calendar"]')[0];
-  assert.match(screen().querySelector('[role="alert"]').textContent, /Check your connection/);
+  const alerts = () => [...screen().querySelectorAll('[role="alert"]')].map((item) => item.textContent).join(' ');
+  assert.match(alerts(), /Check your connection/);
   f().timelineLoad = undefined;
   const refresh = [...screen().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar');
   await act(async () => refresh.click());
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.ok(screen(), 'the calendar stays open');
-  assert.equal(screen().querySelector('[role="alert"]'), null);
+  assert.equal(alerts().trim(), '');
 });
 
 test('a family renamed in the catalogue shows its new name in the open bed editor', async () => {
@@ -814,7 +824,8 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
   await open({
     garden: planted,
     drafts: [draft('draft-a', 'Spring', planted)],
-    catalogue: { families: [family], plants: [crop], rules: [], isAdmin: true },
+    catalogueAdmin: true,
+    catalogue: { families: [family], plants: [crop], rules: [] },
     writes: [],
   });
   await editDraft();
@@ -836,4 +847,45 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
     [...document.getElementById('planting-family').options].map((option) => option.textContent),
     ['All families', 'Renamed family'],
   );
+});
+
+test('an area being resized stops when History covers the bed editor, and when another screen is shown', async () => {
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single')) }] };
+  await open({ drafts: [draft('draft-a', 'Spring', planted)] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  const resizing = () => canvasProps().mode.resizing;
+  await act(async () => canvasProps().selection.onSelect(canvasProps().plan.areas[0].id));
+  await click('Resize area');
+  assert.equal(resizing(), true);
+  await click('History');
+  assert.equal(resizing(), false);
+  await closeHistory();
+  await click('Resize area');
+  assert.equal(resizing(), true);
+  await click('App menu');
+  await click('Catalogue');
+  await clickBack('Back to bed');
+  assert.equal(resizing(), false);
+  await click('Resize area');
+  assert.equal(resizing(), true);
+  await switchPage('inspect');
+  await switchPage('drafts');
+  assert.equal(resizing(), false, 'Actual state hides the editor, which keeps the bed open');
+});
+
+test('a draft whose open bed has unfinished area fields keeps the Calendar from opening over it', async () => {
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single')) }] };
+  await open({ drafts: [draft('draft-a', 'Spring', planted)] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await act(async () => canvasProps().selection.onSelect(canvasProps().plan.areas[0].id));
+  await change(document.getElementById('planting-plant-spacing'), '');
+  await click('App menu');
+  await click('Calendar');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+  assert.match(document.body.textContent, /Complete or discard the area settings/);
+  assert.equal(document.getElementById('planting-plant-spacing').value, '');
 });

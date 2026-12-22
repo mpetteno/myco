@@ -18,6 +18,15 @@ const survivingAt = (percent) => ({
 
 const change = (values) => ({ crop: plant, sown: 0, transplanted: 0, lost: 0, discarded: 0, ...values });
 
+test('the links are found by their bed, area and crop, and a garden with no seedbed has none', () => {
+  const lettuce = { ...link, cropKey: 'lettuce' };
+  const links = seedbed.seedbedLinksByKey([link, lettuce]);
+
+  assert.equal(links.get(JSON.stringify(['bed-a', 'area-a', 'lettuce'])), lettuce);
+  assert.equal(links.size, 2);
+  assert.equal(seedbed.seedbedLinksByKey(undefined).size, 0);
+});
+
 test('a seedbed link may not be repeated', () => {
   assert.equal(seedbed.validDraftSeedbed({ links: [link], manual: [] }), true);
   assert.equal(seedbed.validDraftSeedbed({ links: [link, { ...link }], manual: [] }), false);

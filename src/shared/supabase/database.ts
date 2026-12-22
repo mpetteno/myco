@@ -7,7 +7,7 @@
  * See docs/architecture.md, "Backend boundary".
  */
 
-import { dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
+import { DataError, dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { rowOf } from '@/shared/supabase/rows';
@@ -21,10 +21,14 @@ type Reply = { data: unknown; error: unknown };
 // A reply that is not a failure.
 type Success = { error: null };
 
-/** The values of a row to save, and the row they were loaded from: none for a new row. */
+/**
+ * The values of a row to save, and the row they were loaded from: none for a new row, which is
+ * inserted under `created` when the caller names its id.
+ */
 export type RowSave = {
   readonly values: Readonly<Record<string, unknown>>;
   readonly loaded?: { readonly id: string; readonly version: number };
+  readonly created?: string;
 };
 
 type CallOptions = {
@@ -32,6 +36,9 @@ type CallOptions = {
   readonly oneRow?: boolean;
   readonly texts?: ErrorTexts;
 };
+
+// The version a row has when it is inserted, which every change raises.
+const FIRST_VERSION = 1;
 
 /** The data of a database answer; a failure, or no answer, is thrown as the app's error. */
 export async function dataOf(query: Answer, texts: ErrorTexts = {}): Promise<unknown> {
@@ -63,19 +70,22 @@ export async function readOne(query: Answer, texts: ErrorTexts = {}): Promise<Ro
 /**
  * Saves one row of a table that keeps a version, and returns it as `columns` name it. A loaded
  * row is updated where its id and version still match; no row back means it changed, went away
- * or may no longer be edited, which is a `conflict`. Without a loaded row the values are inserted.
+ * or may no longer be edited, which is a `conflict`. Without a loaded row the values are
+ * inserted, under `created` when given: an insert refused as a duplicate whose row of that id
+ * is there was written by an earlier press of the same form, whose answer was lost. That row
+ * takes the values of this press while it is as the first press wrote it (its first version);
+ * one changed since is a `conflict`.
  */
 export async function saveRow(
   table: string,
   columns: string,
-  { values, loaded }: RowSave,
+  { values, loaded, created }: RowSave,
   texts: ErrorTexts = {},
 ): Promise<Row> {
   const target = getSupabaseClient().from(table);
+  if (!loaded) return insertRow(table, columns, { values, created }, texts);
   const data = await dataOf(
-    loaded
-      ? target.update(values).eq('id', loaded.id).eq('version', loaded.version).select(columns).maybeSingle()
-      : target.insert(values).select(columns).single(),
+    target.update(values).eq('id', loaded.id).eq('version', loaded.version).select(columns).maybeSingle(),
     texts,
   );
   if (data === null || data === undefined) throw dataErrorOfKind('conflict', texts);
@@ -103,4 +113,36 @@ async function answered<Got>(query: PromiseLike<Got>, texts: ErrorTexts): Promis
 
 function succeeded<Got extends Reply>(reply: Got): reply is Extract<Got, Success> {
   return !reply.error;
+}
+
+// Inserts a new row, under `created` when given; see saveRow.
+async function insertRow(
+  table: string,
+  columns: string,
+  { values, created }: Omit<RowSave, 'loaded'>,
+  texts: ErrorTexts,
+): Promise<Row> {
+  const target = getSupabaseClient().from(table);
+  try {
+    return rowOf(
+      await dataOf(
+        target
+          .insert(created ? { ...values, id: created } : values)
+          .select(columns)
+          .single(),
+        texts,
+      ),
+    );
+  } catch (problem) {
+    if (!created || !(problem instanceof DataError) || problem.refusal !== 'duplicate') throw problem;
+    const updated = await dataOf(
+      target.update(values).eq('id', created).eq('version', FIRST_VERSION).select(columns).maybeSingle(),
+      texts,
+    );
+    if (updated !== null && updated !== undefined) return rowOf(updated);
+    // No row of that id: the name was another entry's. A row changed since the first press: a conflict.
+    const written = await dataOf(target.select('id').eq('id', created).maybeSingle(), texts);
+    if (written === null || written === undefined) throw problem;
+    throw dataErrorOfKind('conflict', texts);
+  }
 }

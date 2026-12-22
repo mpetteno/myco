@@ -6,7 +6,7 @@
 import { useState } from 'react';
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { ActualFields } from '@/features/seedbed/components/SeedbedCompletionFields';
+import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
 
 export type SeedbedQuantities = {
   readonly fields: readonly ActualFields[];

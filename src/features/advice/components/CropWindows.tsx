@@ -3,6 +3,7 @@ import type { PlantingActivity } from '@/domain/advice/activityTiming';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -41,7 +42,7 @@ export function CropWindows({
   return (
     <ul className="space-y-1 text-xs">
       {windows.map(({ crop: plant, activity, range }) => (
-        <li key={`${plant.id}:${plant.cultivarId ?? ''}:${activity}`}>
+        <li key={JSON.stringify([plantSelectionKey(plant), activity])}>
           {candidate.plants.length > 1 && <span>{display.plant(plant)} · </span>}
           <span className="font-medium">{t(plantingActivityLabels[activity])}</span> ·{' '}
           {formatDayRange(range.start, range.end, locale)}

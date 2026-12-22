@@ -19,6 +19,7 @@ import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/e
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
+import type { DataError } from '@/shared/errors/dataError';
 
 /** What the list of drafts draws. */
 export type DraftsData = {
@@ -82,7 +83,7 @@ export type DraftEditorCommands = {
   /** What the workspace reads the editor through. */
   readonly bridge: RefObject<HistoryDraftBridge | null>;
   readonly save: GardenSession['save'];
-  readonly onSaveError: (message: string | null) => void;
+  readonly onSaveError: (failure: DataError | null) => void;
   readonly returnToBedRecap: () => void;
   /** Opens the planner on an activity the advice names. */
   readonly planActivity: (key: string) => void;
@@ -112,7 +113,6 @@ export type CorrectionEditorCommands = {
   /** Opens the dialog that saves the correction. */
   readonly review: () => void;
   readonly bridge: RefObject<HistoryDraftBridge | null>;
-  readonly validityChanged: (valid: boolean) => void;
   readonly hasLocalChanges: () => boolean;
   readonly editorActions: GardenEditorActions;
 };

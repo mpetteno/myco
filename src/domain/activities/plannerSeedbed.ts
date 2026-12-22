@@ -1,11 +1,13 @@
 /*
- * What the plan screen changes in the seedbed before the draft is saved: the link of a
- * transplant added by hand, marked as managed by the plan and for transplanting only.
+ * What the plan screen changes in the seedbed: the link of a transplant added by hand, marked as
+ * managed by the plan and for transplanting only, before the draft is saved; and an area switched
+ * between sowing in place and transplanting.
  */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { emptySeedbed } from '@/domain/seedbed/seedbed';
-import type { SeedbedLink, SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
+import type { DraftSeedbed, Establishment, SeedbedLink, SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 
 import type { DraftSource } from './gardenTimeline';
 import { scopedRowSeedbed } from './plannerRows';
@@ -45,4 +47,33 @@ export function seedbedProjection(
     changes.size && row.activityType === 'transplant' && !row.suggestion && !row.sowingBatchId
       ? { ...row, seedbedPlan: scopedRowSeedbed(garden, 'transplant', row) }
       : row;
+}
+
+/**
+ * The seedbed after the planner switches an area between sowing in place and transplanting. A crop
+ * the plan sows by hand for this area keeps its sowing managed in the planner, so the review's
+ * sowing for it stays hidden: the "direct" step removes the area's links, and with them the mark,
+ * so a round trip through the select would otherwise bring a second sowing of the crop.
+ */
+export function plannedEstablishment(
+  seedbed: DraftSeedbed,
+  choice: Establishment,
+  rows: readonly PlannerRow[],
+): DraftSeedbed {
+  const sownByHand = new Set(
+    rows
+      .filter((row) => !row.suggestion && row.activityType === 'seedbed_sowing')
+      .flatMap((row) => row.seedbedPlan ?? [])
+      .filter((line) => line.sources.some(({ bedId, areaId }) => bedId === choice.bedId && areaId === choice.areaId))
+      .map((line) => plantSelectionKey(line.crop)),
+  );
+  const next = setEstablishment(seedbed, choice);
+  return {
+    ...next,
+    links: next.links.map((link) =>
+      link.bedId === choice.bedId && link.areaId === choice.areaId && sownByHand.has(link.cropKey)
+        ? { ...link, sowingManagedInPlanner: true }
+        : link,
+    ),
+  };
 }

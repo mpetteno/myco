@@ -1,7 +1,7 @@
 /*
  * What the browser keeps between visits goes through one typed module per concern: the
- * theme, the open garden of this tab, the stored planner rows. No other file touches
- * local or session storage, or listens for its changes.
+ * theme and the open garden of this tab. No other file touches local or session storage,
+ * or listens for its changes.
  * See docs/code-style.md, "State".
  */
 
@@ -18,11 +18,7 @@ export function storageUses(files = sourceFiles(), read = readSource) {
 }
 
 // One module for each thing that is stored. A new concern gets a module of its own and a line here.
-const storageModules = [
-  'src/features/gardens/utils/workspaceSession.ts',
-  'src/features/planning/utils/draftPlanStorage.ts',
-  'src/shared/theme/theme.ts',
-];
+const storageModules = ['src/features/gardens/utils/workspaceSession.ts', 'src/shared/theme/theme.ts'];
 
 test('only the storage modules touch the browser storage', () => {
   assert.deepEqual(storageUses(), storageModules, 'Read and write what is stored through its module.');

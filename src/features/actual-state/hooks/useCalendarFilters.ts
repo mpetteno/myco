@@ -1,29 +1,55 @@
 /*
  * The filters of the calendar agenda: by status, activity and bed. On a computer they show
- * inline and apply as they change; on a phone they open in a sheet and apply together.
+ * inline and apply as they change; on a phone they open in a sheet whose draft applies together
+ * (the rule of every filter sheet, shared/ui/filterDraft.ts).
  */
 
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 
-export type CalendarFilterValues = { status: string; activity: string; bed: string };
+import type { ActivityType, WorkStatus } from '@/domain/activities/workModel';
+import { filterDraft } from '@/shared/ui/filterDraft';
+
+/** The status and activity the agenda shows, each '' for every one, and its bed. */
+export type CalendarFilterValues = { status: WorkStatus | ''; activity: ActivityType | ''; bed: string };
 
 export type CalendarFilters = {
   readonly filters: CalendarFilterValues;
-  readonly setFilters: (filters: CalendarFilterValues) => void;
-  /** Whether the inline filters are shown, on a computer. */
-  readonly filtersOpen: boolean;
-  readonly setFiltersOpen: (open: boolean) => void;
   /** The filters being chosen in the phone sheet, while it is open. */
   readonly staged?: CalendarFilterValues;
-  readonly setStaged: (staged: CalendarFilterValues | undefined) => void;
+  /** Whether the inline filters are shown, on a computer. */
+  readonly filtersOpen: boolean;
+  readonly toggleFilters: () => void;
+  /** Changes the filters applied, from the inline fields; a sheet's draft left behind goes. */
+  readonly change: (change: Partial<CalendarFilterValues>) => void;
+  /** Changes the sheet's draft. */
+  readonly changeSheet: (change: Partial<CalendarFilterValues>) => void;
+  readonly openSheet: () => void;
+  readonly clearSheet: () => void;
+  readonly closeSheet: () => void;
+  readonly applySheet: () => void;
 };
 
-export const emptyFilters: CalendarFilterValues = { status: '', activity: '', bed: '' };
+const emptyFilters: CalendarFilterValues = { status: '', activity: '', bed: '' };
 
 /** The agenda's filters, none set at first. */
 export function useCalendarFilters(): CalendarFilters {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filters, setFilters] = useState(emptyFilters);
-  const [staged, setStaged] = useState<CalendarFilterValues>();
-  return { filters, setFilters, filtersOpen, setFiltersOpen, staged, setStaged };
+  const [state, send] = useReducer(filterDraft<CalendarFilterValues>, { applied: emptyFilters });
+  return {
+    filters: state.applied,
+    staged: state.draft,
+    filtersOpen,
+    toggleFilters: () => setFiltersOpen(!filtersOpen),
+    // A sheet left open when the layout became a computer's is hidden: its draft goes, so the
+    // change applies.
+    change: (change) => {
+      send({ type: 'closed' });
+      send({ type: 'changed', change });
+    },
+    changeSheet: (change) => send({ type: 'changed', change }),
+    openSheet: () => send({ type: 'started' }),
+    clearSheet: () => send({ type: 'cleared', empty: emptyFilters }),
+    closeSheet: () => send({ type: 'closed' }),
+    applySheet: () => send({ type: 'applied' }),
+  };
 }

@@ -11,6 +11,11 @@ Opening the catalogue keeps the garden editor mounted and preserves its draft.
 There is one catalogue for the whole app. All signed-in users may browse and
 search its families and crops. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
+When the app cannot check the role, the catalogue can still be read: every
+entry opens with **View**, the page says the administrator sections are hidden
+and the catalogue can only be viewed, and **Try again** checks once more. The
+seasonal guidance says the same over its calendar, without **Calendar settings**.
+A **Refresh** meanwhile reads the catalogue and says only the check failed.
 A fresh database starts with an empty catalogue: migrations add no entries.
 Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
 or add entries as an administrator.
@@ -51,8 +56,23 @@ Each edit uses its loaded version. A stale save or revoked administrator role
 shows an error and keeps the form open. Return to the catalogue and refresh to
 load the latest entries. A save, a removal or an import reads the whole
 catalogue again while its form is still busy, so every open screen shows the
-saved state and the next save starts from it; when that read fails, the form
-says the entry was saved and asks for a refresh. When **Remove** is available, the administrator must
+saved state and the next save starts from it. A new entry is saved under an id
+its form chose when it opened and keeps until it saves, so **Save** pressed
+again after an answer was lost, with the form changed or not, writes what the
+form now holds over the entry the first press wrote instead of adding a second
+one, while nobody has changed that entry since; a new form is a new entry.
+When the read after a save fails, the entry is still saved: the form keeps it,
+its next save starts from it, Back asks nothing, and it says "Saved, but the
+catalogue could not be read again"; an entry opened again shows as it was
+saved, and **Refresh catalogue** then shows the change everywhere and takes
+those words away. A seed mixture stays open for its next save. A
+removal whose read fails closes and says the entry was removed. The crop editor
+says the same after its save and Back asks nothing, but it saves again only
+after **Refresh saved entry** has read the entry, as its save does not answer
+the versions it made, so its words name that button instead. Until then it
+shows the entry as it saved it: a removed row gone, a changed inherited row as
+the entry's own and the photo it saved. An import still says the catalogue was saved and asks for
+a refresh before saving again. When **Remove** is available, the administrator must
 confirm the named entry and resolve any dependencies. Saved planting and history
 references retain their captured identities.
 
@@ -159,7 +179,10 @@ Select a crop without specifying a cultivar when the variety is unknown.
 The catalogue has visible **Plants** and **Mulch** groups. Plants contains crops,
 families, cultivars, and seed mixtures. Mulch contains materials, with category
 configuration available to administrators. Editor **Calendar → Open full calendar → Seasonal guidance** opens the
-calendar; administrators manage profiles and coverage under its **Calendar settings**. Select a crop or cultivar
+calendar; administrators manage profiles and coverage under its **Calendar settings**. One
+shared form, the reference editor (`features/catalogue/reference`), serves four tables:
+creating a variety (editing one opens the crop editor), mulch categories, calendar
+profiles and calendar coverage. Select a crop or cultivar
 name, or **View details**, to open one page containing its identity, spacing, notes,
 **Care guidance**, **Planting depths**, **Companions**, **Rotation rules** and **Growing
 calendar**. All sections are visible together, without tabs or collapsed panels.
@@ -239,7 +262,7 @@ and their months through one lookup, `cropCalendar` in
 own: the crop editor's calendar rows (`calendarRows` in
 `features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
 entry item (`entryWindows` and `activeInMonth` in
-`features/catalogue/reference/utils/growingCalendar.ts`). Calendar entries are
+`features/catalogue/growing-calendar/utils/growingCalendar.ts`). Calendar entries are
 saved only through the crop editor's `save_crop` RPC, which checks each entry's
 revision and replaces its windows in the same transaction. Direct window writes
 are denied even to catalogue administrators.
@@ -339,7 +362,10 @@ specifies its percentage by seed weight. Components must be unique and total
 100%; one to fifty components are supported.
 
 All signed-in users can read mixtures. Only catalogue administrators can save
-them, using the atomic, revision-checked `save_seed_mixture` RPC. Direct table
+them, using the atomic, revision-checked `save_seed_mixture` RPC; a new
+mixture is created under the id the app sends, and a call again with that id
+writes over the mixture the first one wrote while it is at its first version.
+Direct table
 writes are denied, including to frontend administrators. Deferred database
 constraints also enforce complete composition when trusted tools write data.
 Referenced cultivars cannot be removed while a mixture uses them.
@@ -357,8 +383,16 @@ The top-right **Menu** contains **Gardens**, **Catalogue**, **Help** and
 the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
 selection and controls. Contextual Back returns to the origin; changing gardens
-continues to use the existing save checks. Catalogue section searches and list
-positions are retained when browsing details or switching sections. Every
+continues to use the existing save checks. Each catalogue section's search
+reads an entry's stored name, its name as the page shows it and its notes as one
+line, in either case, so a search may run from one into the next; a crop is also
+found by its scientific name and its family's stored name, a product by its
+category, and a reference row by every field it shows. The matches are listed by
+name in the page's language; the reference sections without names keep their
+stored order. Catalogue section searches and list
+positions are retained when browsing details or switching sections. While a
+section is first read it says what it loads; a first read that fails says why,
+with **Try again**. Every
 section shows one shared copy of the catalogue, read once, so an entry
 saved in one section is offered in the others. Failed saves
 keep all form values and prevent the requested navigation.
@@ -378,7 +412,12 @@ restricts results to crops in the latest saved garden plan, including mixtures.
 and label inherited activities. Crop details expose the existing care, depth, and
 calendar editor. Month fields use month names. Regional coverage follows the active
 garden; an explicit reference-profile choice is available when coverage is missing.
-This is recurring seasonal guidance rather than a dated work or harvest prediction.
+**Refresh calendar** reads again every part of the catalogue on screen: the calendars,
+their coverage and windows, the crops and varieties, and the translated names. The
+calendar on screen stays while it reads. A Refresh that fails says so above it until
+Refresh is pressed again; a read the app makes on its own fails quietly while the
+calendar is shown. This is recurring seasonal guidance rather than a dated work or
+harvest prediction.
 
 Saving a calendar entry merges adjacent or overlapping windows, including
 December–January adjacency, while preserving every active month. Separate
@@ -400,7 +439,7 @@ Administrators have Remove beside Edit for families, crops, cultivars, seed mixt
 
 Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 
-Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending.
+Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending. Once the entry is removed the confirmation closes, also when the catalogue cannot be read again after it; the section then says so and asks for **Refresh catalogue**.
 
 ## Shared catalogue descriptions and living links
 

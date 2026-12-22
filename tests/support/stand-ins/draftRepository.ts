@@ -94,6 +94,7 @@ export const loadDraftActivities: typeof Real.loadDraftActivities = async (draft
 
 export const saveDraftActivities: typeof Real.saveDraftActivities = async (draft, currentVersion, rows) => {
   const data = fixture();
+  await passGate(data.planRowsSave, wordedBy(draftSaveTexts));
   const current = data.drafts?.find((value) => value.id === draft.id && value.gardenId === draft.gardenId);
   if (!current) throw timelineFailure(refusal(errorCodes.notFound));
   if (current.closedAt) throw timelineFailure(refusal(errorCodes.draftClosed));

@@ -33,19 +33,29 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
 - `areaPlan.ts` is the model: the plan, its areas and what each
   holds.
 - `patternLayout.ts` lays out the rows of an area and counts its
-  plants before any point is built.
+  plants before any point is built. Where the rows lie comes from
+  `rowPositions` (`balancedAreaLayout.ts`), whatever grows in them; each crop
+  is then one `spread` of its plants along the rows, so one crop and a mixed
+  pattern share the same row maths.
 - `areaPlanValidation.ts` holds `validateAreaPlan`, the one check
   a plan passes to be saved. It checks the plan's fields, each area and what it
   holds, then asks the layout whether the rows fit. Every crop a plan holds, in
   a row pattern or in a sowing, passes the same `validPlantSnapshot`.
 
-`previewAreaPlan` (`patternGeometry.ts`) runs the same check and then
-builds plant identity, component counts, guides, warnings and occupancy regions
-from the same layouts, so a plan that can be saved can always be drawn.
-`previewPlanting` wraps it for the canvas and the summaries. It looks at the
-rows only, so a problem in a broadcast area, in the mulch or in the plan's own
-fields does not hide the plants. Its counts, and `areaIndex` on points and
-guides, follow `rowAreas(plan)`, the plan's row areas in order.
+`previewPlan(plan, bed)` (`planPreview.ts`) is the one preview every canvas,
+summary, recap, work text and piece of advice reads. It runs the same check on
+the plan's rows and draws them (`patternGeometry.ts`) from the same layouts,
+so a plan that can be saved can always be drawn. It looks at the rows only, so
+a problem in a broadcast area, in the mulch or in the plan's own fields does
+not hide the plants; whether a plan can be saved stays `validateAreaPlan`'s
+question. Each row area's points, row guides, occupancy regions, spacing
+warnings and counts are under its id, in the plan's order, and every point and
+guide is also in one list for drawing. `{ planned: true }` previews every
+position of the layout, planted or not, as the clearances measure it. A
+preview is kept for the plan object and bed size it was made for, so a plan is
+never changed in place: a change makes a new plan. The measurements
+(`areaMeasurements.ts`, `areaGapMeasurements.ts`) read one area of a preview,
+and `plantTotalsByType` counts plants and areas by crop for both recaps.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:
@@ -162,6 +172,39 @@ Selection, resize controls, measurement warnings and save feedback do not resize
 or recenter the canvas. Focused areas keep their camera during edits and resize previews.
 **Advice** opens Suggestions separately from Areas, Summary and bed Settings.
 Suggestions retain their planning date across panels and apply only when chosen.
+
+The side panel is one reducer (`layout-editor/bed/utils/bedPanel.ts`): its tool
+(Summary, Settings, an area's fields or Advice), whether it is open, closed or
+follows the screen width, and the advice view; `bedPanelView` gives everything
+the page reads from it. Pressing the tool that shows closes the panel. Selecting
+an area on the canvas opens its fields, but not on a phone, over Advice or while
+the draft history covers the panel.
+Every deselection (Escape, Delete, Undo, Redo, removing every area) leaves an
+area's fields for the Summary, so the arrow keys to another area never bring
+them back. The plan, its Undo history (the last 20 steps), the selected area,
+the area showing resize handles and the last action's problem are a second
+reducer (`bedPlanState.ts`), with one event per operation: an added area is
+selected with handles and a pasted one without; selecting another area hides
+the handles; Undo and Redo keep a selection whose area is still there; across a
+resize from Settings each plan keeps its bed size, so Undo and Redo save the
+plan and the size together. The reducer also keeps the plan the garden last
+took. The action that makes a new plan saves it at once when it fits the bed,
+and shows the garden's answer; a plan that does not fit, or that the garden
+refused, stays unsaved until the next change, or Undo and Redo, tries again.
+While it is unsaved, Back and closing the tab ask first, and the garden editor,
+signing out and a correction ask the bed page through its handle
+(`BedPageHandle`) whether its plan is unsaved. `useBedPage` puts the page
+together for `BedPage` to draw, and stops a resize while rendering once the
+editor is hidden, covered by the draft history or left for another screen.
+The editor hands each part the slice it reads: `useBedEditor` gives the plan as
+shown, the catalogues, the advice, Undo and Redo, leaving and the changes, and
+`useBedPage` adds the side panel, the message a copy or paste left, and the
+groups of the header, the canvas and the inspector. While an area is moved or
+resized on the canvas, the canvas applies the change once, to the neighbours a
+resize pushes too, and the plants and the measurements follow that one result;
+the areas are drawn from it while a resize handle is held, and a moved area is
+dragged as it is. With nothing in progress the canvas draws the plan's own
+preview.
 
 Mulch belongs to the area and has no independent rectangle. Zero to eight layers
 run bottom to top; deleting the final layer is allowed. The top layer renders

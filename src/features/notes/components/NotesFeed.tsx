@@ -1,12 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
-
-import type { Note } from '@/domain/notes/noteModel';
 import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
-import { listNotes } from '@/features/notes/api/noteRepository';
-import type { NoteListFilters, NotesGarden, Screen } from '@/features/notes/types/gardenNotes';
-import { toDataError } from '@/shared/errors/dataError';
-import { useChanged } from '@/shared/hooks/useChanged';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useNotesList } from '@/features/notes/hooks/useNotesList';
+import type { NoteListFilters, NotesGarden, NotesListRead, Screen } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -20,59 +14,15 @@ type Props = {
   filters: NoteListFilters;
   onAction: (screen: Screen) => void;
   phone?: boolean;
-  /** Changes whenever the list has to be read again. */
-  revision: string;
+  /** The reads of the notes the screen asked for. */
+  asked: NotesListRead;
 };
 
-export function NotesFeed({ garden, filters, onAction, phone, revision }: Props) {
+/** One list of the notes: each note with its place, its day and what can be done with it. */
+export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
   const { t, locale } = useI18n();
   const { id: gardenId, targets, locationsUnavailable } = garden;
-  const { target, kind, category } = filters;
-  const [items, setItems] = useState<readonly Note[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [error, setError] = useState<TranslationKey>();
-  const [request, setRequest] = useState<{ before?: Note } | null>({});
-  const itemCount = useRef(0);
-
-  if (useChanged([revision])) {
-    setError(undefined);
-    setRequest({});
-  }
-  const loading = request !== null;
-  useEffect(() => {
-    if (!request) return;
-    let active = true;
-    async function read() {
-      const filters = { target, kind, category };
-      const loaded = await listNotes(gardenId, filters, request?.before);
-      if (request?.before) return loaded;
-      const count = itemCount.current;
-      while (active && loaded.hasMore && loaded.notes.length > 0 && loaded.notes.length < count) {
-        const page = await listNotes(gardenId, filters, loaded.notes.at(-1));
-        if (!page.notes.length) break;
-        loaded.notes.push(...page.notes);
-        loaded.hasMore = page.hasMore;
-      }
-      return loaded;
-    }
-    void read().then(
-      (result) => {
-        if (!active) return;
-        setItems((previous) => (request.before ? [...previous, ...result.notes] : result.notes));
-        itemCount.current = (request.before ? itemCount.current : 0) + result.notes.length;
-        setHasMore(result.hasMore);
-        setRequest(null);
-      },
-      (problem) => {
-        if (!active) return;
-        setError(toDataError(problem).messageKey ?? 'notes.loadFailed');
-        setRequest(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [gardenId, target, kind, category, request]);
+  const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters, asked);
 
   const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
   return (
@@ -112,14 +62,7 @@ export function NotesFeed({ garden, filters, onAction, phone, revision }: Props)
       {!loading && !error && !items.length && <p className="text-sm">{t('notes.empty')}</p>}
       {error && <StatusText alert>{t(error)}</StatusText>}
       {!loading && (hasMore || error) && (
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            setError(undefined);
-            setRequest({ before: items.at(-1) });
-          }}
-        >
+        <Button type="button" variant="secondary" onClick={more}>
           {t(error ? 'notes.refresh' : 'notes.loadMore')}
         </Button>
       )}

@@ -5,9 +5,9 @@
  */
 
 import type { LayoutFootprint } from './bed';
-import { bedsOverlap, isInsideGarden } from './bed';
 import type { GardenDimensions } from './garden';
 import { snapToGridCm } from './garden';
+import { contains, overlaps } from './geometry';
 
 export type BedPosition = {
   readonly xCm: number;
@@ -27,7 +27,7 @@ export function getBedMovePosition(
     yCm: Math.max(0, Math.min(garden.lengthCm - bed.lengthCm, snapToGridCm(proposed.yCm))),
   };
   const moved = { ...bed, ...position };
-  if (!isInsideGarden(moved, garden) || beds.some((other) => other.id !== bed.id && bedsOverlap(moved, other))) {
+  if (!contains(garden, moved) || beds.some((other) => other.id !== bed.id && overlaps(moved, other))) {
     return null;
   }
   return position;

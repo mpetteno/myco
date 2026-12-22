@@ -6,6 +6,7 @@
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { compareEvents } from '@/domain/records/gardenHistory';
+import { sameData } from '@/shared/types/sameData';
 
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
@@ -50,8 +51,8 @@ export type PlannedTask = GardenTask & {
   readonly sowingBatchId?: string;
 };
 
-/** A record as the workspace tells it apart: its id and its version (a record with none is at its first). */
-export type RecordVersion = { readonly id: string; readonly eventVersion?: number };
+/** A record as the workspace tells it apart: its id and its version. */
+export type RecordVersion = { readonly id: string; readonly eventVersion: number };
 
 /**
  * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
@@ -67,10 +68,6 @@ export function withListedCreator<T extends GardenDraftSummary>(value: T, listed
   };
 }
 
-export function formatDraftDate(createdAt: string, locale: string): string {
-  return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
 /** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name,
@@ -80,13 +77,12 @@ export const documentOf = ({ name, dimensions, beds, seedbed, composters }: Gard
   ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),
 });
 
-export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
-  JSON.stringify(documentOf({ ...a, composters: a.composters ?? [] })) ===
-  JSON.stringify(documentOf({ ...b, composters: b.composters ?? [] }));
+/** Whether two documents store the same garden. The location is not compared, and no composters are an empty list. */
+export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean => sameData(storedParts(a), storedParts(b));
 
 /** Whether `a` and `b` are the same record at the same version. */
 export const sameRecord = (a: RecordVersion | null | undefined, b: RecordVersion | null | undefined): boolean =>
-  !!a && !!b && a.id === b.id && (a.eventVersion ?? 1) === (b.eventVersion ?? 1);
+  !!a && !!b && a.id === b.id && a.eventVersion === b.eventVersion;
 
 export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
   events: readonly T[],
@@ -96,3 +92,12 @@ export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)
     .sort(compareEvents)
     .at(-1) ?? null;
+
+// What `documentOf` copies, uncopied, to be compared.
+const storedParts = ({ name, dimensions, beds, seedbed, composters }: GardenDocument) => ({
+  name,
+  dimensions,
+  beds,
+  seedbed,
+  composters: composters ?? [],
+});

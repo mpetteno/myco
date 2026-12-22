@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+
 import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
 import type { Screen } from '@/features/notes/types/gardenNotes';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -14,8 +16,15 @@ const formTitles = {
   edit: 'notes.edit',
 } as const satisfies Record<Exclude<Screen['kind'], 'delete'>, TranslationKey>;
 
+// What the header reads of the notes screen.
+type HeaderNotes = Pick<
+  NotesScreenState,
+  'screen' | 'direct' | 'pending' | 'screenOpen' | 'goBack' | 'beforeMenu' | 'openScreen'
+>;
+
 type Props = {
-  notes: NotesScreenState;
+  notes: HeaderNotes;
+  heading: RefObject<HTMLHeadingElement | null>;
   subtitle: string;
   /** Names where Back goes from the list. */
   backLabel: string | undefined;
@@ -25,9 +34,9 @@ type Props = {
 };
 
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
-export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChooseGardens }: Props) {
+export function NotesHeader({ notes, heading, subtitle, backLabel, phone, onClose, onChooseGardens }: Props) {
   const { t } = useI18n();
-  const { direct, pending, screenOpen, goBack, heading } = notes;
+  const { direct, pending, screenOpen, goBack } = notes;
   const kind = notes.screen?.kind;
   const form = kind === 'delete' ? undefined : kind;
 
