@@ -18,14 +18,16 @@ const entries = [
   { id: 'chard', name: 'Chard', shown: 'Bietola', notes: 'Cut and come again' },
   { id: 'beet', name: 'Beet', shown: 'Barbabietola', notes: '' },
   { id: 'endive', name: 'Endive', shown: 'Èndivia', notes: null },
+  { id: 'bean', name: 'Bean', shown: 'Fagiolo', notes: '' },
 ];
 
-// The search of `entries` as the lists make it: by the shown name, then the stored name and the notes.
+// The search of `entries` as the lists make it: sorted by the shown name, reading the stored name,
+// the shown name and the notes.
 const search = (text, locale = 'it') => ({
   search: text,
   locale,
   name: (entry) => entry.shown,
-  texts: (entry) => [entry.name, entry.notes],
+  texts: (entry) => [entry.name, entry.shown, entry.notes],
 });
 
 test('a search finds the shown name and the other texts, whatever their case and the spaces around it', async () => {
@@ -47,11 +49,31 @@ test('a search finds the shown name and the other texts, whatever their case and
   assert.deepEqual(searchEntries(entries, search('kale')), []);
 });
 
+const acrossTexts = {
+  todo: 'red: a search runs from one text into the next, as the lists searched before (Stage 6zk)',
+};
+
+test('a search may run from one text into the next, in the order the list gives them', acrossTexts, async () => {
+  const { searchEntries } = await catalogueList();
+  assert.deepEqual(
+    searchEntries(entries, search('chard bietola')).map((entry) => entry.id),
+    ['chard'],
+    'the stored name, then the shown one',
+  );
+  assert.deepEqual(
+    searchEntries(entries, search('bietola cut')).map((entry) => entry.id),
+    ['chard'],
+    'the shown name, then the notes',
+  );
+  assert.deepEqual(searchEntries(entries, search('bietola chard')), [], 'not in another order');
+});
+
 test('an empty search keeps every entry, in the order of the shown names in the reader’s language', async () => {
   const { searchEntries } = await catalogueList();
   assert.deepEqual(
     searchEntries(entries, search('')).map((entry) => entry.shown),
-    ['Barbabietola', 'Bietola', 'Èndivia'],
+    ['Barbabietola', 'Bietola', 'Èndivia', 'Fagiolo'],
+    'by the shown names, an accented letter beside its own: not by the stored names, nor by code points',
   );
   assert.equal(entries[0].id, 'chard', 'the list given is left as it was');
 });

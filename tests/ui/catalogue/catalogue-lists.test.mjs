@@ -12,8 +12,10 @@ import {
   alertText,
   button,
   CataloguePage,
+  change,
   click,
   fixture,
+  GrowingCalendar,
   open,
   showCatalogueSection,
 } from '../../support/ui/catalogue.mjs';
@@ -77,6 +79,91 @@ test('with the administrator check failing, a family opens to view, and the chec
   const seen = calls;
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
   assert.equal(calls, seen, 'and not again while it is shown');
+});
+
+const checkFailed =
+  'Could not check your catalogue administrator access, so the administrator sections are hidden and the catalogue can only be viewed.';
+
+for (const press of ['Try again', 'Refresh catalogue']) {
+  test(`with the administrator check failing, ${press} keeps the list, the alert and its Try again while the check is read again`, async () => {
+    const data = fixture();
+    data.adminCheckError = true;
+    await open(CataloguePage, { onBack() {} }, data);
+    await showSection('families');
+    const check = gate();
+    data.adminCheckWait = check.wait;
+    await click(press);
+    assert.ok(button('View Cucurbitaceae'), 'the list stays');
+    assert.equal(alertText(), checkFailed, 'the alert stays');
+    assert.ok(button('Try again'), 'and its Try again');
+    await check.open();
+  });
+}
+
+const failedCheckRefresh = {
+  todo: 'red: a Refresh while the check fails says nothing of the reads it made (Stage 6zk)',
+};
+
+test(
+  'with the administrator check failing, Refresh catalogue reads the list and says nothing failed but the check',
+  failedCheckRefresh,
+  async () => {
+    const data = fixture();
+    data.adminCheckError = true;
+    await open(CataloguePage, { onBack() {} }, data);
+    await showSection('families');
+    data.catalogue.families[0] = { ...data.catalogue.families[0], name: 'Cucurbits', version: 2 };
+    await click('Refresh catalogue');
+    assert.ok(button('View Cucurbits'), 'read again');
+    assert.equal(alertText(), checkFailed, 'only the check is said to have failed');
+  },
+);
+
+const failedCheckCalendar = {
+  todo: 'red: the growing calendar says why its settings are hidden, and its Refresh says nothing of the guidance it read (Stage 6zk)',
+};
+
+test(
+  'with the administrator check failing, the growing calendar says why its settings are hidden, and its Refresh reads the guidance without saying it failed',
+  failedCheckCalendar,
+  async () => {
+    const data = fixture();
+    data.adminCheckError = true;
+    await open(GrowingCalendar, {}, data);
+    await click('Annual view');
+    assert.ok(button('Watermelon'));
+    assert.equal(alertText(), checkFailed);
+    assert.doesNotMatch(document.body.textContent, /Calendar settings/);
+    await click('Refresh calendar');
+    assert.ok(button('Watermelon'), 'the calendar stays');
+    assert.equal(alertText(), checkFailed, 'only the check is said to have failed');
+    data.adminCheckError = false;
+    await click('Try again');
+    assert.equal(alertText(), '');
+    assert.match(document.body.textContent, /Calendar settings/, 'the check answered: the settings show');
+  },
+);
+
+test('the growing calendar waits for the administrator flag: no calendar without its settings first', async () => {
+  const data = fixture();
+  const flag = gate();
+  data.adminCheckWait = flag.wait;
+  await open(GrowingCalendar, {}, data);
+  assert.equal(button('Annual view'), undefined, 'nothing shown while the flag is read');
+  await flag.open();
+  assert.ok(button('Annual view'));
+  assert.match(document.body.textContent, /Calendar settings/);
+});
+
+const cropsAcross = { todo: 'red: the crops search runs from one text into the next, as before (Stage 6zk)' };
+
+test('in Crops, a search may run from the scientific name into the family, as it did', cropsAcross, async () => {
+  const data = fixture();
+  data.catalogue.plants[0] = { ...data.catalogue.plants[0], scientificName: 'Citrullus lanatus' };
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plants');
+  await change('catalogue-search', 'lanatus cucurbitaceae');
+  assert.ok(button('Edit Watermelon'));
 });
 
 test('an administrator sees the families once the flag answered: no View before Edit', async () => {
