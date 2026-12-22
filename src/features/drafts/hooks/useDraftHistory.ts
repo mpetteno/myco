@@ -17,14 +17,14 @@ export type DraftHistory = { ground: RecordedGround | undefined; error: boolean;
 
 /** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
 export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
-  const records = useGardenRecords(shown ? gardenId : undefined, markedAt);
-  const snapshots = records.records;
+  const read = useGardenRecords(shown ? gardenId : undefined, markedAt);
+  const { records } = read;
   // Kept by hand: it reads every record of the garden.
   const ground = useMemo(() => {
-    if (!snapshots) return undefined;
+    if (!records) return undefined;
     try {
-      const latest = latestRecorded(snapshots, today);
-      const observations = groundHistory(snapshots, today);
+      const latest = latestRecorded(records, today);
+      const observations = groundHistory(records, today);
       return {
         latest,
         current: observations.filter((value) => !value.endedAt),
@@ -33,6 +33,6 @@ export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, toda
     } catch {
       return undefined;
     }
-  }, [snapshots, today]);
-  return { ground, error: records.error || (snapshots !== undefined && !ground), retry: records.retry };
+  }, [records, today]);
+  return { ground, error: read.error || (records !== undefined && !ground), retry: read.retry };
 }

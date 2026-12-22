@@ -29,7 +29,7 @@ export type GardenDocument = {
   readonly composters?: readonly Composter[];
 };
 
-export type GardenSummary = {
+export type GardenListItem = {
   readonly id: string;
   readonly ownerId: string;
   readonly name: string;
@@ -39,7 +39,7 @@ export type GardenSummary = {
   readonly location?: GardenLocation;
 };
 
-export type SavedGarden = GardenSummary & GardenDocument;
+export type SavedGarden = GardenListItem & GardenDocument;
 
 /**
  * Whether a stored value has a garden document's shape: a name, dimensions and a list of beds.

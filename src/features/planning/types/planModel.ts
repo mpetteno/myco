@@ -6,7 +6,7 @@
 
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
+import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
 import type { SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 import type {
   PlanNotice,
@@ -21,7 +21,7 @@ import type { DraftActivities } from '@/features/records/api/draftRepository';
 export type PlanModel = {
   readonly context: ReviewContext;
   /** Seedbed links chosen in the planner and not saved yet, by link key. */
-  readonly seedbedChanges: ReadonlyMap<string, SeedbedChange>;
+  readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   /** The activity the plan was opened for; the rows of the others are hidden. */
   readonly activityFocus: string | undefined;
   /** The rows as last saved or rebuilt, which `rows` is compared with. */

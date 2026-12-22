@@ -30,7 +30,7 @@ import {
 } from '@/domain/activities/plannerRows';
 import type { PlanItem, PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { seedbedProjection } from '@/domain/activities/plannerSeedbed';
-import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
+import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
 import { rowsReadyToSchedule, transplantPositionPlans } from '@/domain/activities/planPositions';
 import type { PositionPlan } from '@/domain/activities/planPositions';
 import { listedPlan, reviewedWork, sowingDate } from '@/domain/activities/planReview';
@@ -66,7 +66,7 @@ export type PlanViewInput = {
   readonly proposals: readonly Suggestion[];
   /** The draft with the seedbed changes of the plan applied. */
   readonly garden: SavedGarden;
-  readonly seedbedChanges: ReadonlyMap<string, SeedbedChange>;
+  readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   /** The rows being edited. */
   readonly rows: readonly PlannerRow[];
   /** The rows taken out of the plan until the draft is saved. */

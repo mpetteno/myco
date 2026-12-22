@@ -19,7 +19,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
 import { boolean, checked, integer, oneOf, optionalInteger, optionalText, rowsOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { activityListTexts } from './activityListErrors';
 import { recordFromRow } from './recordRepository';
@@ -33,7 +33,7 @@ const recordColumns =
 const isActivityType = oneOf(activityTypes);
 const isActivityStatus = oneOf(activityStatuses);
 
-export function activityFromRow(row: Row): ListedActivity {
+export function activityFromRow(row: DatabaseRow): ListedActivity {
   return {
     id: text(row, 'id'),
     gardenId: text(row, 'garden_id'),
@@ -67,7 +67,7 @@ export function activityFromRow(row: Row): ListedActivity {
 }
 
 /** The draft an activity came from, and that draft's version. Once the draft is deleted its id is none; the version stays. */
-export function draftSourceFromRow(row: Row): Pick<Activity, 'sourceDraftId' | 'plannedSourceVersion'> {
+export function draftSourceFromRow(row: DatabaseRow): Pick<Activity, 'sourceDraftId' | 'plannedSourceVersion'> {
   return {
     sourceDraftId: optionalText(row, 'source_draft_id') || undefined,
     plannedSourceVersion: optionalInteger(row, 'source_draft_version') || undefined,
@@ -115,7 +115,7 @@ export async function loadGardensWork(
 }
 
 // An activity as the calendars show it: with its draft and the plants its transplant set.
-function listedActivityFromRow(row: Row): Activity {
+function listedActivityFromRow(row: DatabaseRow): Activity {
   return {
     ...activityFromRow(row),
     ...draftSourceFromRow(row),
@@ -124,6 +124,6 @@ function listedActivityFromRow(row: Row): Activity {
 }
 
 // A record as the calendars show it: with the name of its bed, and marked when it was deleted.
-function listedRecordFromRow(row: Row): ListedRecord {
+function listedRecordFromRow(row: DatabaseRow): ListedRecord {
   return { ...recordFromRow(row), bedName: optionalText(row, 'bed_name'), deleted: !!row.deleted_at };
 }

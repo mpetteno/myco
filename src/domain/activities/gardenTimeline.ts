@@ -12,7 +12,7 @@ import type { ListedActivity } from './activities';
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
 
-export type GardenDraftSummary = {
+export type DraftListItem = {
   readonly id: string;
   readonly gardenId: string;
   readonly title: string;
@@ -29,7 +29,7 @@ export type GardenDraftSummary = {
   readonly creatorLeft?: boolean;
 };
 
-export type GardenDraft = GardenDraftSummary & { readonly document: GardenDocument };
+export type GardenDraft = DraftListItem & { readonly document: GardenDocument };
 
 export type DraftSource = {
   readonly draftId?: string;
@@ -58,7 +58,7 @@ export type RecordVersion = { readonly id: string; readonly version: number };
  * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
  * creator fields only with the list, so a draft replacing its list entry keeps them from it.
  */
-export function withListedCreator<T extends GardenDraftSummary>(value: T, listed: GardenDraftSummary | undefined): T {
+export function withListedCreator<T extends DraftListItem>(value: T, listed: DraftListItem | undefined): T {
   const known = value.creatorLabel || value.creatorLabelMissing || value.creatorLeft ? value : listed;
   return {
     ...value,

@@ -14,7 +14,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, rowOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 const isSeedbedEventKind = oneOf<SeedbedEvent['kind']>([
@@ -65,7 +65,7 @@ export async function recordSeedbedAdjustment(
 }
 
 // The changes are JSON the database wrote itself; their shape is not checked here.
-function seedbedEventFromRow(row: Row): SeedbedEvent {
+function seedbedEventFromRow(row: DatabaseRow): SeedbedEvent {
   return {
     id: text(row, 'id'),
     activityId: text(row, 'activity_id'),

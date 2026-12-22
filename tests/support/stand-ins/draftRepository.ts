@@ -8,7 +8,7 @@
  * that changed, and the list keeps the rows as the repository sends them.
  */
 
-import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { DraftListItem } from '@/domain/activities/gardenTimeline';
 import { storedRow } from '@/domain/activities/plannerRows';
 import { draftSaveTexts, activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/draftRepository';
@@ -31,7 +31,7 @@ export const listDrafts: typeof Real.listDrafts = async () => {
 };
 
 // A draft without the creator fields only the list carries.
-function alone<T extends GardenDraftSummary>(draft: T): T {
+function alone<T extends DraftListItem>(draft: T): T {
   const copy: Record<string, unknown> = clone(draft);
   for (const key of ['creatorLabel', 'creatorLabelMissing', 'creatorLeft']) delete copy[key];
   return copy as T;

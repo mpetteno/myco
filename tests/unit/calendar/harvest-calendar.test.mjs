@@ -7,7 +7,7 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 
-const { harvestMatches, harvestSnapshotsByDay } = await loadModule(
+const { harvestMatches, harvestRecordsByDay } = await loadModule(
   'tests/support/modules/work-calendar.ts',
   'harvest-calendar-model',
 );
@@ -118,7 +118,7 @@ test('daily snapshot selection honors record order, removals, separate gardens a
     record('elsewhere', '2026-12-03', { gardenId: 'other' }),
   ];
   const days = ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-07', '2026-12-20'];
-  const snapshots = harvestSnapshotsByDay([garden.id, 'other'], records, days, date);
+  const snapshots = harvestRecordsByDay([garden.id, 'other'], records, days, date);
   assert.deepEqual(
     [...snapshots.values()].map((records) => records.map((record) => record.id)),
     [

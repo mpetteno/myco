@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 
 import { sameDocument, withListedCreator } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
 import type {
@@ -28,7 +28,7 @@ import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
-type Summaries = readonly GardenDraftSummary[];
+type Summaries = readonly DraftListItem[];
 
 const NO_DRAFTS: Summaries = [];
 

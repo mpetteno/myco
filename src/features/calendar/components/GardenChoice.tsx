@@ -1,10 +1,10 @@
-import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
-  gardens: readonly GardenSummary[];
+  gardens: readonly GardenListItem[];
   values: CalendarFilters;
   onChange: (change: Partial<CalendarFilters>) => void;
 };

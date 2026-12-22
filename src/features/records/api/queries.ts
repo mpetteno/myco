@@ -13,7 +13,7 @@ import type { Query as StoredQuery } from '@tanstack/react-query';
 
 import type { ListedRecord } from '@/domain/activities/activities';
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, GardenDraftSummary, Activity } from '@/domain/activities/gardenTimeline';
+import type { DraftSource, DraftListItem, Activity } from '@/domain/activities/gardenTimeline';
 import type { RecordWithScene } from '@/domain/records/records';
 import type { Query } from '@/shared/types/query';
 
@@ -65,7 +65,7 @@ export const latestRecordQuery = (gardenId: string, recordId: string, version: n
 export const draftsKey = (gardenId: string) => ['garden', gardenId, 'drafts'] as const;
 
 /** A garden's drafts, open and closed, as the picker lists them. */
-export const draftsQuery = (gardenId: string): Query<readonly GardenDraftSummary[]> => ({
+export const draftsQuery = (gardenId: string): Query<readonly DraftListItem[]> => ({
   queryKey: draftsKey(gardenId),
   queryFn: () => listDrafts(gardenId),
 });

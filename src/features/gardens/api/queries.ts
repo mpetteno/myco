@@ -8,7 +8,7 @@
  * docs/architecture.md, "Loaded data".
  */
 
-import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import type { RegionCode } from '@/domain/gardens/gardenLocation';
 import type { Query } from '@/shared/types/query';
 
@@ -26,7 +26,7 @@ export const coveredRegionsQuery: Query<RegionCode[]> = {
 export const gardenListKey = ['garden', 'list'] as const;
 
 /** The gardens the person can open, for the calendar of several gardens. */
-export const gardenListQuery: Query<readonly GardenSummary[]> = {
+export const gardenListQuery: Query<readonly GardenListItem[]> = {
   queryKey: gardenListKey,
   queryFn: listGardens,
 };

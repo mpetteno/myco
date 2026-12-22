@@ -11,7 +11,7 @@ import type { ErrorTexts } from '@/shared/errors/dataError';
 import { dataOf } from '@/shared/supabase/database';
 import type { Answer } from '@/shared/supabase/database';
 import { integer, rowsOf } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 // How many rows one request reads when a list is fetched page by page.
 const READ_PAGE_SIZE = 200;
@@ -21,8 +21,11 @@ const READ_PAGE_SIZE = 200;
  * that ends in the id. Stops at the first page that is not full. A failure is thrown as the
  * app's error, in the caller's `texts`.
  */
-export async function readAll(page: (from: number, to: number) => Answer, texts: ErrorTexts = {}): Promise<Row[]> {
-  const all: Row[] = [];
+export async function readAll(
+  page: (from: number, to: number) => Answer,
+  texts: ErrorTexts = {},
+): Promise<DatabaseRow[]> {
+  const all: DatabaseRow[] = [];
   for (let from = 0; ; from += READ_PAGE_SIZE) {
     const rows = rowsOf(await dataOf(page(from, from + READ_PAGE_SIZE - 1), texts));
     all.push(...rows);
@@ -39,8 +42,8 @@ export async function readAllAfter(
   order: string,
   page: (after: number, limit: number) => Answer,
   texts: ErrorTexts = {},
-): Promise<Row[]> {
-  const all: Row[] = [];
+): Promise<DatabaseRow[]> {
+  const all: DatabaseRow[] = [];
   let after = 0;
   while (true) {
     const rows = rowsOf(await dataOf(page(after, READ_PAGE_SIZE), texts));
@@ -59,7 +62,7 @@ export async function readPage(
   size: number,
   page: (limit: number) => Answer,
   texts: ErrorTexts = {},
-): Promise<{ rows: Row[]; hasMore: boolean }> {
+): Promise<{ rows: DatabaseRow[]; hasMore: boolean }> {
   const rows = rowsOf(await dataOf(page(size + 1), texts));
   return { rows: rows.slice(0, size), hasMore: rows.length > size };
 }

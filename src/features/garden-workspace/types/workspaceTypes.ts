@@ -7,7 +7,7 @@
 import type { RefObject } from 'react';
 
 import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
-import type { GardenDraft, GardenDraftSummary, Activity } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem, Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { RecordWithScene } from '@/domain/records/records';
@@ -149,7 +149,7 @@ export type WorkspaceWork = {
 };
 
 export type WorkspaceDraftList = {
-  drafts: readonly GardenDraftSummary[];
+  drafts: readonly DraftListItem[];
   /** A read of the list has answered, whoever asked for it. */
   answered: boolean;
   /** The list has answered, and the draft to open again has opened or said why not. */
@@ -161,11 +161,11 @@ export type WorkspaceDraftList = {
   /** No draft opens again by itself from now on: one has opened, or the list's first answer came. */
   restoreDone: () => void;
   /** Puts a draft the app saved or read in the list, keeping what only the list knows of its creator. */
-  draftListed: (draft: GardenDraftSummary) => void;
+  draftListed: (draft: DraftListItem) => void;
   /** Takes a removed draft out of the list. */
   draftUnlisted: (id: string) => void;
   /** Reads the list again, as the workspace asks; the garden's first read joins one the store has started. */
-  readDrafts: (first: boolean) => Promise<readonly GardenDraftSummary[] | undefined>;
+  readDrafts: (first: boolean) => Promise<readonly DraftListItem[] | undefined>;
   /** Why the draft to open again did not open: it is closed, or it is gone. Until a draft opens. */
   unopenedDraft: 'closed' | 'gone' | undefined;
   /** The draft to open again did not open, for the reason given; with none, a draft has opened. */

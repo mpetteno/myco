@@ -8,7 +8,7 @@
 import type { RefObject } from 'react';
 
 import type { CalendarEntry } from '@/domain/activities/activities';
-import type { GardenDraftSummary, Activity } from '@/domain/activities/gardenTimeline';
+import type { DraftListItem, Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
@@ -25,7 +25,7 @@ import type { DataError } from '@/shared/errors/dataError';
 export type DraftsData = {
   readonly draft: WorkspaceDraft['draft'];
   readonly correction: WorkspaceCorrection['correction'];
-  readonly drafts: readonly GardenDraftSummary[];
+  readonly drafts: readonly DraftListItem[];
   /** The list has answered, and the draft to open again has opened or said why not. */
   readonly loaded: boolean;
   /** Why the list could not be read, worded; empty when nothing is to be said. */
@@ -41,7 +41,7 @@ export type DraftsData = {
 /** What the list of drafts does. */
 export type DraftsCommands = {
   readonly retryList: () => void;
-  readonly setClosed: (draft: GardenDraftSummary, closed: boolean) => void;
+  readonly setClosed: (draft: DraftListItem, closed: boolean) => void;
   readonly choose: (id: string) => void;
   /** Starts a new draft, named in a dialog. */
   readonly newDraft: () => void;
@@ -137,6 +137,6 @@ export type DraftActionsScreen = {
     readonly close: () => void;
     readonly duplicate: () => void;
     readonly begin: (kind: 'rename' | 'done' | 'remove') => void;
-    readonly setClosed: (draft: GardenDraftSummary, closed: boolean) => void;
+    readonly setClosed: (draft: DraftListItem, closed: boolean) => void;
   };
 };

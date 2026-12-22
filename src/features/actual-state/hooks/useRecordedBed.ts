@@ -12,7 +12,7 @@ import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { AreaPreview } from '@/domain/layout/planPreview';
-import type { SeedbedChange, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedCropTotals, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 
@@ -20,7 +20,7 @@ import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 export type RecordedAreaShown = {
   readonly area: PlanArea;
   readonly counts?: AreaPreview;
-  readonly transplants?: readonly SeedbedChange[];
+  readonly transplants?: readonly SeedbedCropTotals[];
 };
 
 /** One recorded bed, read-only. */

@@ -27,7 +27,7 @@ type Removal = {
 };
 
 // What a removal reads, and what it collects as it goes through the removed lines.
-type Removing = {
+type RemovalState = {
   readonly links: ReadonlyMap<string, SeedbedLink>;
   readonly manual: ReadonlyMap<string, ManualSowing>;
   readonly removedLinks: Set<string>;
@@ -39,49 +39,49 @@ type Removing = {
 export function removeDraftPlanting(document: GardenDocument, removals: readonly Removal[]): GardenDocument {
   const seedbed = document.seedbed;
   if (!seedbed) throw dataError('timeline.sowingRemovalChanged');
-  const removing: Removing = {
+  const state: RemovalState = {
     links: seedbedLinksByKey(seedbed.links),
     manual: new Map(seedbed.manual.map((entry) => [cropSelectionKey(entry.crop), entry])),
     removedLinks: new Set(),
     removedManual: new Set(),
     destinations: new Map(),
   };
-  for (const removal of removals) for (const line of removal.seedbedLines) removeLine(removing, removal, line);
-  const beds = bedsAfterRemoval(document, removing);
+  for (const removal of removals) for (const line of removal.seedbedLines) removeLine(state, removal, line);
+  const beds = bedsAfterRemoval(document, state);
   return {
     ...document,
     beds,
     seedbed: {
-      links: seedbed.links.filter((link) => !removing.removedLinks.has(seedbedLinkKey(link))),
-      manual: seedbed.manual.filter((entry) => !removing.removedManual.has(cropSelectionKey(entry.crop))),
+      links: seedbed.links.filter((link) => !state.removedLinks.has(seedbedLinkKey(link))),
+      manual: seedbed.manual.filter((entry) => !state.removedManual.has(cropSelectionKey(entry.crop))),
     },
   };
 }
 
 // A sowing that is not a batch is one sown by hand: it has no destination.
-function removeLine(removing: Removing, removal: Removal, { crop, buffer, sources }: SeedbedLine): void {
+function removeLine(state: RemovalState, removal: Removal, { crop, buffer, sources }: SeedbedLine): void {
   const cropKey = cropSelectionKey(crop);
   if (removal.activityType === 'seedbed_sowing') {
-    if (buffer > 0 && removing.manual.get(cropKey)?.seeds !== buffer) throw dataError('timeline.sowingRemovalChanged');
-    if (buffer > 0) removing.removedManual.add(cropKey);
+    if (buffer > 0 && state.manual.get(cropKey)?.seeds !== buffer) throw dataError('timeline.sowingRemovalChanged');
+    if (buffer > 0) state.removedManual.add(cropKey);
     return;
   }
-  for (const source of sources) removeDestination(removing, cropKey, source);
+  for (const source of sources) removeDestination(state, cropKey, source);
 }
 
-function removeDestination(removing: Removing, cropKey: string, { bedId, areaId }: SeedbedLine['sources'][number]) {
+function removeDestination(state: RemovalState, cropKey: string, { bedId, areaId }: SeedbedLine['sources'][number]) {
   const link = seedbedLinkKey({ bedId, areaId, cropKey });
-  if (!removing.links.has(link)) throw dataError('timeline.sowingRemovalChanged');
-  removing.removedLinks.add(link);
-  const areas = removing.destinations.get(bedId) ?? new Map<string, Set<string>>();
+  if (!state.links.has(link)) throw dataError('timeline.sowingRemovalChanged');
+  state.removedLinks.add(link);
+  const areas = state.destinations.get(bedId) ?? new Map<string, Set<string>>();
   const crops = areas.get(areaId) ?? new Set<string>();
   crops.add(cropKey);
   areas.set(areaId, crops);
-  removing.destinations.set(bedId, areas);
+  state.destinations.set(bedId, areas);
 }
 
 // Every destination must still hold its crop, or the draft changed since the work was planned.
-function bedsAfterRemoval(document: GardenDocument, { destinations }: Removing): Bed[] {
+function bedsAfterRemoval(document: GardenDocument, { destinations }: RemovalState): Bed[] {
   requireAll(destinations, document.beds);
   return document.beds.map((bed) => {
     const targets = destinations.get(bed.id);

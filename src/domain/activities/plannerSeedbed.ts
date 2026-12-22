@@ -14,7 +14,7 @@ import { scopedRowSeedbed } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 
 /** The seedbed link of a transplant added by hand. */
-export type SeedbedChange = {
+export type SeedbedLinkChange = {
   readonly link: SeedbedLinkTarget;
   readonly manualTransplantId: string;
 };
@@ -23,7 +23,7 @@ export type SeedbedChange = {
 export function gardenWithSeedbedChanges<Garden extends GardenDocument>(
   garden: Garden,
   savedLinks: ReadonlyMap<string, SeedbedLink>,
-  changes: ReadonlyMap<string, SeedbedChange>,
+  changes: ReadonlyMap<string, SeedbedLinkChange>,
 ): Garden {
   if (!changes.size) return garden;
   const seedbed = garden.seedbed ?? emptySeedbed;
@@ -41,7 +41,7 @@ export function gardenWithSeedbedChanges<Garden extends GardenDocument>(
 /** How rows read while seedbed links are changed and not saved: a transplant added by hand takes the lines the garden now gives it. */
 export function seedbedProjection(
   garden: DraftSource['garden'],
-  changes: ReadonlyMap<string, SeedbedChange>,
+  changes: ReadonlyMap<string, SeedbedLinkChange>,
 ): (row: PlannerRow) => PlannerRow {
   return (row) =>
     changes.size && row.activityType === 'transplant' && !row.suggestion && !row.sowingBatchId

@@ -17,7 +17,7 @@ import {
   sowingCrop,
 } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
-import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
+import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
@@ -33,7 +33,7 @@ export type RefreshInputs = {
   /** The proposals the plan had before the save. */
   readonly proposals: readonly Suggestion[];
   readonly initialRows: readonly PlannerRow[];
-  readonly seedbedChanges: ReadonlyMap<string, SeedbedChange>;
+  readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   readonly savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
   readonly activityFocus: string | undefined;
   /** The rows saved with the draft, as the saved version still uses them, less those a removal took away. */

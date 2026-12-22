@@ -113,9 +113,9 @@ export function seedbedTiming(
   garden: GardenDocument,
   row: Suggestion,
   references: ReferenceTablesWithCrops | null,
-  { from: today, readiness }: Omit<TimingOptions, 'allowedMonths'>,
+  { from, readiness }: Omit<TimingOptions, 'allowedMonths'>,
 ): ActivityTiming | undefined {
-  const timing = draftActivityTiming(garden, row, references, { from: today, readiness });
+  const timing = draftActivityTiming(garden, row, references, { from, readiness });
   if (
     !timing ||
     !readiness ||
@@ -129,10 +129,10 @@ export function seedbedTiming(
     .sort()
     .at(-1);
   const end = readiness.windows.map((window) => window.end).sort()[0];
-  if (!start || !end || end < today || end < start) return { ...timing, issue: 'noReadinessOverlap' as const };
+  if (!start || !end || end < from || end < start) return { ...timing, issue: 'noReadinessOverlap' as const };
   return {
     ...timing,
-    ...windowTiming({ start: start < today ? today : start, end }),
+    ...windowTiming({ start: start < from ? from : start, end }),
     crops: timing.crops,
     issue: undefined,
   };

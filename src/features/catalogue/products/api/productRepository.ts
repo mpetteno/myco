@@ -19,7 +19,7 @@ import type {
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { productSaveTexts } from './productErrors';
 
@@ -96,7 +96,7 @@ function rateValues(rate: ProductRate | null) {
 }
 
 // The rows of one table as the type that names its columns.
-function typed<T>(rows: readonly Row[]): T[] {
+function typed<T>(rows: readonly DatabaseRow[]): T[] {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each select names the columns of its table, and the type it is read as names the same (question 6zm-3)
   return rows as T[];
 }

@@ -4,7 +4,7 @@
  */
 
 import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
-import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 
 /** The day shown and the work of the garden. */
@@ -12,7 +12,7 @@ export type CalendarSource = {
   readonly inspection: GardenInspection;
   readonly entries: readonly CalendarEntry[];
   readonly records: readonly ListedRecord[];
-  readonly garden: GardenSummary;
+  readonly garden: GardenListItem;
   /** The bed the calendar is limited to, when Actual state shows one bed. */
   readonly bedId?: string;
 };

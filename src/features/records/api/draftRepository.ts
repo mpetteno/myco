@@ -5,7 +5,7 @@
  * list is refused. See docs/database.md.
  */
 
-import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
 import { storedRow, validSavedPlanRows } from '@/domain/activities/plannerRows';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
@@ -15,7 +15,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { checked, integer, optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { draftSaveTexts, activityTexts } from './activityErrors';
 
@@ -32,7 +32,7 @@ export type DraftActivities = { readonly version: number | undefined; readonly r
 
 const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by,closed_at';
 
-export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]> {
+export async function listDrafts(gardenId: string): Promise<DraftListItem[]> {
   const client = getSupabaseClient();
   // The labels go out beside the pages; a failure there leaves the list without names, marked.
   // A creator the labels do not list has left the garden.
@@ -50,7 +50,7 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
       activityTexts,
     ),
   ]);
-  const rows: GardenDraftSummary[] = read.map(summary);
+  const rows: DraftListItem[] = read.map(summary);
   if (!creators) return rows.map((row) => ({ ...row, creatorLabelMissing: true }));
   const labels = new Map(creators.map((row) => [text(row, 'user_id'), optionalText(row, 'display_label')]));
   return rows.map((row) => {
@@ -90,7 +90,7 @@ export async function saveDraft(
   return draft(rowOf(data));
 }
 
-export async function deleteDraft(current: GardenDraftSummary): Promise<void> {
+export async function deleteDraft(current: DraftListItem): Promise<void> {
   await call(
     'delete_garden_draft',
     {
@@ -103,7 +103,7 @@ export async function deleteDraft(current: GardenDraftSummary): Promise<void> {
 }
 
 /** Closes or reopens the draft at the version that was loaded; closing leaves the version alone. */
-export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
+export async function setDraftClosed(current: DraftListItem, closed: boolean): Promise<DraftListItem> {
   const data = await call(
     'set_garden_draft_closed',
     {
@@ -134,7 +134,7 @@ export async function loadDraftActivities(draftId: string): Promise<DraftActivit
  * was loaded. Only the fields of a saved row go out, without empty checklist items.
  */
 export async function saveDraftActivities(
-  draft: Pick<GardenDraftSummary, 'gardenId' | 'id' | 'version'>,
+  draft: Pick<DraftListItem, 'gardenId' | 'id' | 'version'>,
   currentVersion: number | undefined,
   rows: readonly SavedPlanRow[],
   requestId: string,
@@ -154,12 +154,12 @@ export async function saveDraftActivities(
   return activityList(rowOf(data));
 }
 
-const activityList = (row: Row): DraftActivities => ({
+const activityList = (row: DatabaseRow): DraftActivities => ({
   version: integer(row, 'version'),
   rows: checked(row, 'activities', validSavedPlanRows),
 });
 
-const summary = (row: Row): GardenDraftSummary => ({
+const summary = (row: DatabaseRow): DraftListItem => ({
   id: text(row, 'id'),
   gardenId: text(row, 'garden_id'),
   title: text(row, 'title'),
@@ -171,4 +171,7 @@ const summary = (row: Row): GardenDraftSummary => ({
 });
 
 // A draft's document by its shape: the app's validation runs when it is saved, so a draft saved under older rules still opens.
-const draft = (row: Row): GardenDraft => ({ ...summary(row), document: checked(row, 'document', validDocumentShape) });
+const draft = (row: DatabaseRow): GardenDraft => ({
+  ...summary(row),
+  document: checked(row, 'document', validDocumentShape),
+});

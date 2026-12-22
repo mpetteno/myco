@@ -11,7 +11,7 @@
 import { activityKey } from '@/domain/activities/draftActivityPlan';
 import { draftRowKey, greenManureDraftFromCut, savedRow } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
+import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 import type { ReviewContext } from '@/features/planning/types/planDraftTypes';
@@ -205,7 +205,7 @@ function undoneRemoval(model: PlanModel, id: string): PlanModel {
   };
 }
 
-function withoutTransplant(changes: ReadonlyMap<string, SeedbedChange>, id: string) {
+function withoutTransplant(changes: ReadonlyMap<string, SeedbedLinkChange>, id: string) {
   return new Map([...changes].filter(([, change]) => change.manualTransplantId !== id));
 }
 

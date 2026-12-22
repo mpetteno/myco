@@ -20,11 +20,14 @@ export type OutcomeRecord = { readonly bedId: string; readonly outcome: PlantOut
 /** Where a draft is recorded: one bed, or the whole garden when `bedId` is empty. */
 export type DraftRecordTarget = { readonly bedId: string; readonly recordId: string; readonly requestId: string };
 
-/** `layout` is the record on screen: the database refuses the outcome when the garden has a newer one. */
+/**
+ * `layout` is the record on screen: the database refuses the outcome when the garden has a newer
+ * one. `recordId` is the new record's id, so a retry finds the record it made.
+ */
 export async function recordPlantOutcome(
   layout: RecordWithScene,
   { bedId, outcome, title }: OutcomeRecord,
-  requestId: string,
+  recordId: string,
 ): Promise<RecordWithScene> {
   const data = await call(
     'record_garden_plant_outcome',
@@ -32,7 +35,7 @@ export async function recordPlantOutcome(
       p_garden_id: layout.gardenId,
       p_seen_record_id: layout.id,
       p_seen_record_version: layout.version,
-      p_record_id: requestId,
+      p_record_id: recordId,
       p_occurred_on: outcome.occurredOn,
       p_time_zone: browserTimeZone(),
       p_bed_id: bedId,

@@ -11,7 +11,7 @@ import { DataError, dataErrorOfKind, toDataError } from '@/shared/errors/dataErr
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { rowOf } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 /** What a query or a function call of the Supabase client resolves to. */
 export type Answer = PromiseLike<Reply>;
@@ -61,7 +61,7 @@ export async function resultOf<Got extends Reply>(
 }
 
 /** Reads the one row of a query that ends in `maybeSingle()`. No row is `gone`. */
-export async function readOne(query: Answer, texts: ErrorTexts = {}): Promise<Row> {
+export async function readOne(query: Answer, texts: ErrorTexts = {}): Promise<DatabaseRow> {
   const data = await dataOf(query, texts);
   if (data === null || data === undefined) throw dataErrorOfKind('gone', texts);
   return rowOf(data);
@@ -81,7 +81,7 @@ export async function saveRow(
   columns: string,
   { values, loaded, created }: RowSave,
   texts: ErrorTexts = {},
-): Promise<Row> {
+): Promise<DatabaseRow> {
   const target = getSupabaseClient().from(table);
   if (!loaded) return insertRow(table, columns, { values, created }, texts);
   const data = await dataOf(
@@ -121,7 +121,7 @@ async function insertRow(
   columns: string,
   { values, created }: Omit<RowSave, 'loaded'>,
   texts: ErrorTexts,
-): Promise<Row> {
+): Promise<DatabaseRow> {
   const target = getSupabaseClient().from(table);
   try {
     return rowOf(

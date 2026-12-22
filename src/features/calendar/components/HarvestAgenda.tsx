@@ -1,4 +1,4 @@
-import type { HarvestMatch } from '@/domain/calendar/harvestModel';
+import type { HarvestMatch } from '@/domain/calendar/harvestSeason';
 import type { HarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,9 +27,7 @@ export function HarvestAgenda({ harvest, showGarden = false }: { harvest: Harves
           {[...byGarden.entries()].map(([id, matches]) => (
             <div key={id} className="space-y-1">
               {showGarden && <p className="text-xs font-medium break-words">{matches[0].gardenName}</p>}
-              {harvest.future && (
-                <Hint>{t('harvest.future', { date: formatDay(matches[0].snapshotDate, locale) })}</Hint>
-              )}
+              {harvest.future && <Hint>{t('harvest.future', { date: formatDay(matches[0].recordDate, locale) })}</Hint>}
               <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 text-sm dark:divide-stone-700 dark:border-stone-700">
                 {matches
                   .map((match) => ({

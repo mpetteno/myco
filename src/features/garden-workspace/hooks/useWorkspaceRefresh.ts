@@ -12,7 +12,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { ListedRecord } from '@/domain/activities/activities';
-import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadDraft } from '@/features/records/api/draftRepository';
@@ -76,7 +76,7 @@ export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: I
   // The draft the tab remembered opens on the list's first answer, whoever read it: the first
   // load, Try again, a refresh, or the store on a focus. A failed read is no answer, and a draft
   // the person opens meanwhile wins; the list says why the remembered one did not open.
-  async function restoreDraft(summaries: readonly GardenDraftSummary[], draftId: string) {
+  async function restoreDraft(summaries: readonly DraftListItem[], draftId: string) {
     const restored = ws.selectedDraft()
       ? undefined
       : await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
@@ -177,7 +177,7 @@ export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: I
 // garden; else why it cannot be opened: it is closed, or it is gone. Nothing when no draft
 // was asked for, or when reading it failed: the list of drafts shows either way.
 async function rememberedDraft(
-  summaries: readonly GardenDraftSummary[],
+  summaries: readonly DraftListItem[],
   { draftId, gardenId }: { draftId: string | undefined; gardenId: string },
 ): Promise<GardenDraft | 'closed' | 'gone' | undefined> {
   if (draftId === undefined) return undefined;

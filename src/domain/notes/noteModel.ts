@@ -51,7 +51,7 @@ export type NoteTarget =
     };
 
 export const wholeGarden: NoteTarget = { kind: 'garden' };
-export const MAX_NOTE_LENGTH = 5000;
+export const MAX_NOTE_BODY_LENGTH = 5000;
 
 /** The name of what a note is about, kept with the note. */
 export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;

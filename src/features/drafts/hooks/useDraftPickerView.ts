@@ -7,13 +7,13 @@
 
 import { useState } from 'react';
 
-import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { DraftListItem } from '@/domain/activities/gardenTimeline';
 import type { DraftPickerView } from '@/features/drafts/types/draftPicker';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function useDraftPickerView(
-  drafts: readonly GardenDraftSummary[],
+  drafts: readonly DraftListItem[],
   closableIds: ReadonlySet<string>,
 ): DraftPickerView {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
@@ -40,7 +40,7 @@ export function useDraftPickerView(
   const chosen = options.find((draft) => draft.id === choice) ?? defaultDraft;
   const canClose = !closed && !!chosen && closableIds.has(chosen.id);
 
-  function authorLabel(draft: GardenDraftSummary) {
+  function authorLabel(draft: DraftListItem) {
     if (draft.createdBy === userId) return t('workspace.you');
     if (!draft.createdBy) return t('workspace.unknownCreator');
     if (draft.creatorLeft) return t('workspace.formerMember');

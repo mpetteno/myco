@@ -15,7 +15,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, readOne } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, rowOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { recordTexts } from './recordErrors';
 
@@ -26,7 +26,7 @@ const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,activity_planned_date,version,updated_at,layout_only,plant_outcome,scene';
 
 /** A record's own columns, without its scene: what the history and the calendars both read. */
-export function recordFromRow(row: Row): GardenRecord {
+export function recordFromRow(row: DatabaseRow): GardenRecord {
   return {
     id: text(row, 'id'),
     gardenId: text(row, 'garden_id'),

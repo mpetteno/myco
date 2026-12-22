@@ -14,7 +14,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from './noteErrors';
@@ -114,7 +114,7 @@ export async function deleteNote(gardenId: string, note: Note): Promise<void> {
   );
 }
 
-function fromRow(row: Row): Note {
+function fromRow(row: DatabaseRow): Note {
   return {
     id: text(row, 'id'),
     version: integer(row, 'version'),
@@ -128,7 +128,7 @@ function fromRow(row: Row): Note {
 }
 
 // The id and label columns are set for every kind of place that has them, and the bed for an area.
-function targetFromRow(row: Row): NoteTarget {
+function targetFromRow(row: DatabaseRow): NoteTarget {
   const kind = checked(row, 'target_kind', isTargetKind);
   if (kind === 'garden' || kind === 'seedbed') return { kind };
   const place = { id: text(row, 'target_id'), label: text(row, 'target_label') };

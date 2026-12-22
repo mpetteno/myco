@@ -15,7 +15,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 import { endOfDay } from '@/shared/units/days';
 
@@ -102,7 +102,7 @@ export async function recordComposterReading(
   return readingFromRow(rowOf(data));
 }
 
-function readingFromRow(row: Row): ComposterReading {
+function readingFromRow(row: DatabaseRow): ComposterReading {
   return {
     id: text(row, 'id'),
     order: integer(row, 'reading_order'),

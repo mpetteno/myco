@@ -5,7 +5,7 @@ import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { AreaPreview } from '@/domain/layout/planPreview';
 import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
-import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedCropTotals } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { MulchLayerAmount } from '@/features/layout-editor/mulch/components/MulchLayerAmount';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -34,7 +34,7 @@ export function RecordedAreaDetails({
 }: {
   area: PlanArea;
   counts?: AreaPreview;
-  transplants?: readonly SeedbedChange[];
+  transplants?: readonly SeedbedCropTotals[];
   showName?: boolean;
 }) {
   const { t, locale } = useI18n();

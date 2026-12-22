@@ -23,7 +23,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { boolean, checked, integer, nullable, number, oneOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { catalogueTexts } from './catalogueErrors';
 
@@ -107,7 +107,7 @@ export async function saveCrop(details: CropDetails, current?: Crop, created?: s
   return crop(await saveRow('crops', cropColumns, { values, loaded: current, created }, saveTexts));
 }
 
-const family = (row: Row): PlantFamily => ({
+const family = (row: DatabaseRow): PlantFamily => ({
   id: text(row, 'id'),
   name: text(row, 'name'),
   notes: text(row, 'notes'),
@@ -116,7 +116,7 @@ const family = (row: Row): PlantFamily => ({
   version: integer(row, 'version'),
 });
 
-const crop = (row: Row): Crop => ({
+const crop = (row: DatabaseRow): Crop => ({
   ...family(row),
   familyId: text(row, 'family_id'),
   borderDistanceCm: number(row, 'border_distance_cm'),
@@ -126,7 +126,7 @@ const crop = (row: Row): Crop => ({
 });
 
 // A variety's empty value is null: it inherits its crop's.
-const cultivar = (row: Row): PlantCultivar => ({
+const cultivar = (row: DatabaseRow): PlantCultivar => ({
   id: text(row, 'id'),
   name: text(row, 'name'),
   notes: text(row, 'notes'),
@@ -140,7 +140,7 @@ const cultivar = (row: Row): PlantCultivar => ({
   photoPath: nullable(row, 'photo_path', text),
 });
 
-const rule = (row: Row): CompanionRule => ({
+const rule = (row: DatabaseRow): CompanionRule => ({
   id: text(row, 'id'),
   notes: text(row, 'notes'),
   relationship: checked(row, 'relationship', isRelationship),
@@ -162,7 +162,7 @@ function detailsPayload(details: FamilyDetails) {
 
 // One side of a rule names a cultivar, a family or a crop; the first one set is the target. The
 // database checks that exactly one of the three is set, so a side with none fails on its crop.
-function companionTarget(row: Row, side: 'a' | 'b'): CompanionTarget {
+function companionTarget(row: DatabaseRow, side: 'a' | 'b'): CompanionTarget {
   const cultivarId = nullable(row, `cultivar_${side}_id`, text);
   if (cultivarId) return { kind: 'cultivar', id: cultivarId };
   const familyId = nullable(row, `family_${side}_id`, text);
@@ -170,6 +170,6 @@ function companionTarget(row: Row, side: 'a' | 'b'): CompanionTarget {
   return { kind: 'crop', id: text(row, `crop_${side}_id`) };
 }
 
-function moonPreference(row: Row, column: string): MoonPreference {
+function moonPreference(row: DatabaseRow, column: string): MoonPreference {
   return checked(row, column, isMoonPreference);
 }

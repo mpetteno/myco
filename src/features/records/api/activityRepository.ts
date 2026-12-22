@@ -18,7 +18,7 @@ import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { checked, isTextList, optionalInteger, optionalText, rowOf, rowsOf } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
@@ -237,7 +237,7 @@ function completionOf(data: unknown): Completion {
   };
 }
 
-function plannedActivityFromRow(row: Row): Activity {
+function plannedActivityFromRow(row: DatabaseRow): Activity {
   const activityChanges =
     row.activity_changes == null ? undefined : checked(row, 'activity_changes', validActivityChanges);
   return {

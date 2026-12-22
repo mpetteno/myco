@@ -11,7 +11,7 @@ import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
-import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { compareRecords } from '@/domain/records/records';
@@ -29,12 +29,12 @@ export type HarvestMatch = HarvestSource & {
   readonly key: string;
   readonly gardenId: string;
   readonly gardenName: string;
-  readonly snapshotDate: string;
+  readonly recordDate: string;
   readonly beds: readonly HarvestBed[];
 };
 
 /** For each asked day, the records that say what stands in the gardens on it. */
-export type SnapshotsByDay = ReadonlyMap<string, readonly ListedRecord[]>;
+export type RecordsByDay = ReadonlyMap<string, readonly ListedRecord[]>;
 
 export function harvestMatchesInMonth(
   byDay: ReadonlyMap<string, readonly HarvestMatch[]>,
@@ -57,12 +57,12 @@ export function harvestMatchesInMonth(
  * first: one walk through each garden's records serves them all. The map keeps the days' order,
  * which the month's matches are read in.
  */
-export function harvestSnapshotsByDay(
+export function harvestRecordsByDay(
   gardenIds: readonly string[],
   records: readonly ListedRecord[],
   days: readonly string[],
   today: string,
-): SnapshotsByDay {
+): RecordsByDay {
   const byDay = new Map(days.map((day) => [day, [] as ListedRecord[]]));
   for (const id of gardenIds) {
     const history = records
@@ -71,17 +71,17 @@ export function harvestSnapshotsByDay(
       )
       .sort(compareRecords);
     let index = 0;
-    for (const [day, snapshots] of byDay) {
+    for (const [day, dayRecords] of byDay) {
       while (index < history.length && history[index].date <= day) index++;
-      if (index) snapshots.push(history[index - 1]);
+      if (index) dayRecords.push(history[index - 1]);
     }
   }
   return byDay;
 }
 
 export function harvestMatches(
-  garden: GardenSummary,
-  snapshot: RecordWithScene,
+  garden: GardenListItem,
+  record: RecordWithScene,
   month: number,
   references: ReferenceTablesWithCrops,
 ): HarvestMatch[] {
@@ -93,7 +93,7 @@ export function harvestMatches(
   );
   const matches = new Map<string, Mutable<HarvestMatch>>();
   const outsideSeason = new Set<string>();
-  function add(source: HarvestSource, cropId: string, cultivarId: string | undefined, bed: HarvestBed) {
+  function addMatch(source: HarvestSource, cropId: string, cultivarId: string | undefined, bed: HarvestBed) {
     const key = JSON.stringify([garden.id, source.role, cropId, cultivarId]);
     if (outsideSeason.has(key)) return;
     const existing = matches.get(key);
@@ -107,7 +107,7 @@ export function harvestMatches(
         key,
         gardenId: garden.id,
         gardenName: garden.name,
-        snapshotDate: snapshot.date,
+        recordDate: record.date,
         beds: [bed],
       });
     } else {
@@ -115,17 +115,17 @@ export function harvestMatches(
     }
   }
 
-  for (const bed of snapshot.scene.beds) {
+  for (const bed of record.scene.beds) {
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
     const crops = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaCrops) ?? [];
-    for (const crop of crops) add({ role: 'crop', crop }, crop.id, crop.cultivarId, location);
+    for (const crop of crops) addMatch({ role: 'crop', crop }, crop.id, crop.cultivarId, location);
     const materials = mulchedAreas(bed.areaPlan).flatMap((area) => area.mulch.map((layer) => layer.material));
     for (const material of materials) {
       if (
         material.cropId &&
         (isLivingMulch(material) || (material.categoryId && livingCategories.has(material.categoryId)))
       )
-        add({ role: 'mulch', material }, material.cropId, material.cultivarId ?? undefined, location);
+        addMatch({ role: 'mulch', material }, material.cropId, material.cultivarId ?? undefined, location);
     }
   }
   return [...matches.values()];

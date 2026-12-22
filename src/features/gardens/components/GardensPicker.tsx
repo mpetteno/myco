@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, GardenListItem } from '@/domain/gardens/gardenDocument';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -20,7 +20,7 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { GardenCreateForm } from './GardenCreateForm';
 
 type GardensPickerProps = {
-  gardens: readonly GardenSummary[];
+  gardens: readonly GardenListItem[];
   currentId?: string;
   /** What the list shows: the gardens, or the form for a new one. */
   list: 'gardens' | 'newGarden';

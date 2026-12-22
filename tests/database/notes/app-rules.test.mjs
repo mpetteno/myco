@@ -57,7 +57,7 @@ const save = ({ kind = 'garden', target = null, label = null, body = 'Checked pl
   ]);
 
 for (const [what, constant, note, code] of [
-  ['the text of a note', 'MAX_NOTE_LENGTH', (n) => ({ body: 'x'.repeat(n) }), '23514'],
+  ['the text of a note', 'MAX_NOTE_BODY_LENGTH', (n) => ({ body: 'x'.repeat(n) }), '23514'],
   [
     'the name a note keeps of what it is about',
     'MAX_NOTE_TARGET_LABEL_LENGTH',

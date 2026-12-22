@@ -5,7 +5,7 @@
  */
 
 import { documentOf, latestRecorded } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
@@ -51,7 +51,7 @@ export type DraftChoice = {
   /** Opens the plan asked for before a draft was chosen, in `value`. */
   reviewRequestedPlan: (value: GardenDraft) => void;
   chooseDraft: (id: string) => void;
-  changeDraftClosed: (target: GardenDraftSummary, closed: boolean) => void;
+  changeDraftClosed: (target: DraftListItem, closed: boolean) => void;
   /**
    * Starts a new draft from an inspection, the open draft (`duplicate`) or the garden as recorded.
    * `onStart` runs once the copy has started: after any question and the save of the open draft.
@@ -122,7 +122,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
     });
   }
 
-  function changeDraftClosed(target: GardenDraftSummary, closed: boolean) {
+  function changeDraftClosed(target: DraftListItem, closed: boolean) {
     guarded(async () => {
       const selected = ws.selectedDraft();
       const current = closed && selected?.id === target.id ? selected : target;

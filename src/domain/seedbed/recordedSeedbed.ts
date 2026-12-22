@@ -33,7 +33,7 @@ export type SeedbedActual = {
   readonly seedbedCount?: number;
 };
 
-export type SeedbedChange = {
+export type SeedbedCropTotals = {
   readonly crop: SeedbedCrop;
   readonly sown: number;
   readonly transplanted: number;
@@ -50,7 +50,7 @@ export type SeedbedEvent = {
   readonly date: string;
   readonly notes: string;
   readonly kind: SeedbedActivityType | SeedbedAdjustment;
-  readonly changes: readonly SeedbedChange[];
+  readonly changes: readonly SeedbedCropTotals[];
 };
 
 /** A crop still in the seedbed on a day, with how many plants remain. */

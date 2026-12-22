@@ -15,7 +15,7 @@ import { useReducer, useState } from 'react';
 
 import { combineWork, filterWork } from '@/domain/activities/activities';
 import type { CalendarEntry } from '@/domain/activities/activities';
-import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { CalendarDates, TimelineWorkCalendar, WorkFilterState } from '@/features/calendar/types/workCalendar';
 import {
   activeFilterCount,
@@ -52,9 +52,9 @@ export type WorkCalendar = {
   readonly dates: CalendarDates;
   readonly filters: WorkFilterState;
   /** Every garden the person can open, for the choice of gardens. */
-  readonly gardens: readonly GardenSummary[];
+  readonly gardens: readonly GardenListItem[];
   /** The gardens the calendar covers. */
-  readonly covered: readonly GardenSummary[];
+  readonly covered: readonly GardenListItem[];
   /** The filters choose no garden. */
   readonly noneChosen: boolean;
   /** The entries of the month grid: every date of the covered gardens' filtered work. */
@@ -213,7 +213,7 @@ function useCoveredGardens(garden: SavedGarden, filters: CoveredFilters, visible
 // person's gardens once read, else the workspace's own. The workspace's garden is open, so it
 // is never gone, even from a list read before it was made or shared.
 function gardenChoice(
-  listed: readonly GardenSummary[] | undefined,
+  listed: readonly GardenListItem[] | undefined,
   garden: SavedGarden,
   scope: CalendarScope,
   selected: readonly string[],

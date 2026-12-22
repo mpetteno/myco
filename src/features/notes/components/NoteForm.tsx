@@ -1,4 +1,4 @@
-import { MAX_NOTE_LENGTH, noteTargetKindLabels } from '@/domain/notes/noteModel';
+import { MAX_NOTE_BODY_LENGTH, noteTargetKindLabels } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
 import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
@@ -38,7 +38,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
       label={t('notes.body')}
       value={values.body}
       required
-      maxLength={MAX_NOTE_LENGTH}
+      maxLength={MAX_NOTE_BODY_LENGTH}
       rows={phone ? 4 : 7}
       disabled={pending}
       onChange={(event) => edit.body(event.target.value)}
