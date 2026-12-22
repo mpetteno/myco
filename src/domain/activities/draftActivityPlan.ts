@@ -242,35 +242,29 @@ export function positionReservations(
   return { positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []) };
 }
 
+/** The steps a proposal asks for, one work item each: its layout changes, or clearing a crop or a mulch. None for other work. */
 export function suggestionInstructions(
   row: Suggestion,
   garden: GardenDocument,
   base: GardenDocument,
   t: Translator,
-): string | undefined {
-  if (row.type === 'layout')
-    return row.changes?.length
-      ? row.changes
-          .map((change) => {
-            const scope = scopeLabel(
-              garden,
-              base,
-              { bedId: change.bed ?? undefined, areaId: change.area ?? undefined },
-              t,
-            );
-            if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
-            if (change.before === null) return t('timeline.layoutAdd', { scope });
-            if (change.after === null) return t('timeline.layoutRemove', { scope });
-            return t('timeline.layoutAdjust', { scope });
-          })
-          .join('\n')
-      : t('timeline.layoutInstructions');
-  if (row.changes?.some((change) => change.facet === 'crop' && change.after === null))
-    return t('timeline.clearPlanting');
-  if (row.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)) {
-    return t('timeline.clearMulch');
+): readonly string[] {
+  if (row.type === 'layout') {
+    if (!row.changes?.length) return [t('timeline.layoutInstructions')];
+    return row.changes.map((change) => {
+      const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
+      if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
+      if (change.before === null) return t('timeline.layoutAdd', { scope });
+      if (change.after === null) return t('timeline.layoutRemove', { scope });
+      return t('timeline.layoutAdjust', { scope });
+    });
   }
-  return undefined;
+  if (row.changes?.some((change) => change.facet === 'crop' && change.after === null))
+    return [t('timeline.clearPlanting')];
+  if (row.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)) {
+    return [t('timeline.clearMulch')];
+  }
+  return [];
 }
 
 function distinctSorted(values: readonly string[]): string[] {

@@ -81,29 +81,30 @@ function removeDestination(removing: Removing, cropKey: string, { bedId, areaId 
 }
 
 // Every destination must still hold its crop, or the draft changed since the work was planned.
-function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
-  const { destinations } = removing;
-  const beds = document.beds.map((bed) => {
+function bedsAfterRemoval(document: GardenDocument, { destinations }: Removing): Bed[] {
+  requireAll(destinations, document.beds);
+  return document.beds.map((bed) => {
     const targets = destinations.get(bed.id);
     if (!targets) return bed;
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
-    const areas = plan.areas.flatMap((area) => areaAfterRemoval(bed, targets, area));
-    if (targets.size) throw dataError('timeline.sowingRemovalChanged');
-    destinations.delete(bed.id);
-    return { ...bed, areaPlan: { ...plan, areas } };
+    requireAll(targets, plan.areas);
+    return { ...bed, areaPlan: { ...plan, areas: plan.areas.flatMap((area) => areaAfterRemoval(bed, targets, area)) } };
   });
-  if (destinations.size) throw dataError('timeline.sowingRemovalChanged');
-  return beds;
+}
+
+// Each target's id must still name a bed or an area.
+function requireAll(targets: ReadonlyMap<string, unknown>, present: readonly { readonly id: string }[]): void {
+  const ids = new Set(present.map((item) => item.id));
+  if ([...targets.keys()].some((id) => !ids.has(id))) throw dataError('timeline.sowingRemovalChanged');
 }
 
 // An area left empty by a removed transplant is deleted, unless it is mulched.
-function areaAfterRemoval(bed: Bed, targets: Map<string, Set<string>>, area: PlanArea): PlanArea[] {
+function areaAfterRemoval(bed: Bed, targets: ReadonlyMap<string, ReadonlySet<string>>, area: PlanArea): PlanArea[] {
   const crops = targets.get(area.id);
   if (!crops) return [area];
   if (area.kind !== 'rows') throw dataError('timeline.sowingRemovalChanged');
   const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.crop)));
   if ([...crops].some((crop) => !present.has(crop))) throw dataError('timeline.sowingRemovalChanged');
-  targets.delete(area.id);
   const next = removeFromArea(area, crops, bed);
   return next.kind === 'unplanted' && !next.mulch.length ? [] : [next];
 }

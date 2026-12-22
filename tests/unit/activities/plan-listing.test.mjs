@@ -270,6 +270,11 @@ test('cards stand once in the list; a transplant card has work left while a draf
   assert.deepEqual(calendarItems([dated, ...undated, items[2]], cards, free), [undated[0], items[2]]);
   const placed = new Map([...free, ['dated', { batch: batch(['b']), available: ['b'] }]]);
   assert.deepEqual(calendarItems([dated, ...undated], cards, placed), [dated, undated[0]]);
+  const full = new Map(undated.map((item) => [item.id, { batch: batch([]), available: [] }]));
+  assert.deepEqual(calendarItems(undated, cards, full), []);
+  const batched = draft('batched', { plannedDate: '', transplantBatch: batch(['c']) });
+  const withBatch = new Map([...cards, ['batched', { ...days, items: [...undated, batched] }]]);
+  assert.deepEqual(calendarItems([...undated, batched], withBatch, full), [batched]);
 });
 
 test('a transplant is ready for the calendar once it has a date and positions; other rows always are', () => {
@@ -371,6 +376,27 @@ test('a new row carries its suggestion only when the review proposed it; saved d
     ['Mine', 'kept', '2026-04-02', 'seedbed_sowing', '', undefined],
   );
   assert.equal('activityKey' in restored, false);
+});
+
+test('a layout proposal lists one work item for each change, and its recap gives them all', () => {
+  const changes = [
+    { facet: 'area', before: null, after: {} },
+    { facet: 'prepare-area', before: {}, after: {} },
+  ];
+  const suggestion = { type: 'layout', bedId: '', changes };
+
+  const { workRecap, workItems } = newPlannerRow(suggestion, { automatic: true }, context, language);
+
+  assert.deepEqual(
+    workItems.map((item) => item.text),
+    ['timeline.layoutAdd', 'timeline.layoutClear'],
+  );
+  assert.equal(workRecap, 'timeline.layoutAdd\ntimeline.layoutClear');
+  const plain = newPlannerRow({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
+  assert.deepEqual(
+    plain.workItems.map((item) => item.text),
+    ['timeline.layoutInstructions'],
+  );
 });
 
 test('a green manure sowing with a cut planned carries the cut as a row of its own', () => {

@@ -70,6 +70,18 @@ test('removing a transplant whose area no longer holds the crop is refused', () 
   assert.throws(() => removeDraftPlanting(document, [transplant(source('rows-1', 6))]), changed);
 });
 
+test('removing a transplant whose area or bed was deleted since is refused', () => {
+  const areaGone = garden([leekArea('rows-2')], { links: [link('rows-1')], manual: [] });
+  assert.throws(() => removeDraftPlanting(areaGone, [transplant(source('rows-1', 6))]), changed);
+
+  const bedGone = { ...garden([], { links: [link('rows-1', { bedId: 'gone' })], manual: [] }), beds: [] };
+  const fromGone = {
+    activityType: 'transplant',
+    seedbedPlan: [{ crop: leek, planned: 0, buffer: 0, sources: [{ bedId: 'gone', areaId: 'rows-1', count: 6 }] }],
+  };
+  assert.throws(() => removeDraftPlanting(bedGone, [fromGone]), changed);
+});
+
 test('removing one crop of a mixed row drops the positions the new row does not have', () => {
   const crop = component('b').crop;
   // Row 0 holds crop a, row 1 crop b, one position of each planted.
@@ -123,4 +135,20 @@ test('undoing a change that resized the garden gives back the earlier size', () 
   const document = { ...garden([]), dimensions: { widthCm: 800, lengthCm: 500 } };
   const change = { facet: 'garden', before: base.dimensions, after: document.dimensions };
   assert.deepEqual(undoDraftActivityChanges(document, base, [change]).dimensions, base.dimensions);
+});
+
+test('undoing the deletion of a bed brings it back last, and the beds it did not touch stay as they are', () => {
+  const second = { ...bed, id: 'bed-2', name: 'Second', xCm: 200, areaPlan: patternPlan() };
+  const third = { ...bed, id: 'bed-3', name: 'Third', xCm: 400, areaPlan: patternPlan() };
+  const base = { ...garden([]), beds: [bed, second, third] };
+  const document = { ...garden([]), beds: [bed, { ...third, name: 'Renamed' }] };
+  const change = { bed: second.id, facet: 'bed', before: {}, after: null };
+
+  const restored = undoDraftActivityChanges(document, base, [change]);
+
+  assert.deepEqual(
+    restored.beds.map((each) => each.name),
+    [bed.name, 'Renamed', 'Second'],
+  );
+  assert.equal(document.beds.length, 2);
 });
