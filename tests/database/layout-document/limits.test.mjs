@@ -106,7 +106,7 @@ const cases = [
   ],
   ['the name of a seed mixture', 'MAX_NAME_LENGTH', plans, (n) => [sown({ name: text(n) })]],
   ['the notes of a seed mixture', 'MAX_NOTES_LENGTH', plans, (n) => [sown({ notes: text(n) })]],
-  ['the density of a sowing', 'MAX_SOWING_DENSITY', plans, (n) => [broadcast({ density: n })]],
+  ['the density of a sowing', 'MAX_SOWING_DENSITY_G_PER_M2', plans, (n) => [broadcast({ density: n })]],
   [
     'the items of a checklist',
     'MAX_WORK_ITEMS',

@@ -5,14 +5,14 @@
 
 import type { ReactNode } from 'react';
 
-import type { Bed, BedBounds, LayoutFootprint } from '@/domain/layout/bed';
-import type { BedPosition } from '@/domain/layout/bedMovement';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm, PointCm } from '@/domain/layout/geometry';
 import type { Message } from '@/shared/i18n/i18n';
 
 /** Where the beds are drawn: the space they sit in, the scale, the theme and the view's turn. */
 export type BedScene = {
-  readonly garden: GardenDimensions;
+  readonly garden: SizeCm;
   readonly pixelsPerCm: number;
   readonly dark: boolean;
   readonly viewRotationDeg: 0 | 90;
@@ -30,8 +30,8 @@ export type BedSelection = {
 
 /** What may change, and how a move or resize is reported. */
 export type BedEdits = {
-  readonly onMove: (id: string, position: BedPosition) => void;
-  readonly onResize: (id: string, bounds: BedBounds) => void;
+  readonly onMove: (id: string, position: PointCm) => void;
+  readonly onResize: (id: string, bounds: RectCm) => void;
   readonly readOnly?: boolean;
   /** Only this bed can be moved or resized; the others are drawn read-only. */
   readonly editableBedId?: string;
@@ -66,7 +66,7 @@ export type BedAids = {
 
 /** Where a moved or resized bed may go: the space and the footprints it keeps clear of. */
 export type BedRoom = {
-  readonly garden: GardenDimensions;
+  readonly garden: SizeCm;
   readonly beds: readonly LayoutFootprint[];
 };
 
@@ -80,7 +80,7 @@ export type BedAccess = { readonly readOnly?: boolean; readonly allowReadOnlyOpe
 export type BedShapeHandlers = {
   readonly onSelect: (activate: boolean) => void;
   readonly onOpen?: () => void;
-  readonly onMove: (bedId: string, position: BedPosition) => void;
+  readonly onMove: (bedId: string, position: PointCm) => void;
   readonly onMovingChange: (moving: boolean) => void;
   readonly onMovePreview: (bed: Bed) => void;
 };

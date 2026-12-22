@@ -7,8 +7,8 @@
 
 import { useState } from 'react';
 
-import { getPastedArea } from '@/domain/layout/areaClipboard';
-import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import { pastedArea } from '@/domain/layout/areaClipboard';
+import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 
 /** Copying an area and pasting it into a bed. */
@@ -16,7 +16,7 @@ export type AreaClipboard = {
   copy: (area: PlanArea) => void;
   hasCopy: boolean;
   /** The area as it would be pasted, or null when there is no copy or the bed cannot take it. */
-  paste: (bed: Bed, plan: BedAreaPlan) => PlanArea | null;
+  paste: (bed: Bed, plan: AreaPlan) => PlanArea | null;
 };
 
 /** Lives with the garden so areas can be copied between its bed editors. */
@@ -25,6 +25,6 @@ export function useAreaClipboard(): AreaClipboard {
   return {
     copy: (area: PlanArea) => setCopied(structuredClone(area)),
     hasCopy: copied !== null,
-    paste: (bed: Bed, plan: BedAreaPlan) => (copied ? getPastedArea(copied, bed, plan) : null),
+    paste: (bed: Bed, plan: AreaPlan) => (copied ? pastedArea(copied, bed, plan) : null),
   };
 }

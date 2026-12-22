@@ -223,7 +223,7 @@ test('rows keep 15 cm minimum borders and match client capacity in both directio
     const rows = value;
     assert.ok(
       model
-        .getAreaMeasurements(rows.areas[0], model.previewPlan(rows, size))
+        .areaMeasurements(rows.areas[0], model.previewPlan(rows, size))
         .filter((item) => item.kind === 'border')
         .every((item) => item.distanceCm >= 15),
     );
@@ -243,7 +243,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
         const rows = value;
         assert.ok(
           model
-            .getAreaMeasurements(rows.areas[0], model.previewPlan(rows, bed))
+            .areaMeasurements(rows.areas[0], model.previewPlan(rows, bed))
             .filter((item) => item.kind === 'border')
             .every((item) => item.distanceCm >= borderDistanceCm),
         );

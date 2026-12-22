@@ -11,7 +11,7 @@ import { firstPage } from '@/shared/navigation/address';
 import type { GardenWorkspacePage, Place } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import type { DraftChoice } from './useDraftChoice';
 import type { InspectionMoves } from './useInspectionMoves';
@@ -100,7 +100,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
           else enterDraftBed();
         } else send({ type: 'draftsOpened', bedId: bed?.id });
       } else {
-        const today = dayKey();
+        const today = localDay();
         send({ type: 'inspectPageShown', bed, today });
         if (bed) inspection.showDate(today);
       }

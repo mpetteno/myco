@@ -8,7 +8,8 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
 
 import type { ActivityChange } from './draftActivityPlan';
@@ -26,7 +27,7 @@ export function undoDraftActivityChanges(
   });
 }
 
-const bounds = ({ xCm, yCm, widthCm, lengthCm }: BedBounds) => ({ xCm, yCm, widthCm, lengthCm });
+const bounds = ({ xCm, yCm, widthCm, lengthCm }: RectCm) => ({ xCm, yCm, widthCm, lengthCm });
 
 function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
   const common = { id: area.id, name: area.name, ...bounds(area), mulch: area.mulch };

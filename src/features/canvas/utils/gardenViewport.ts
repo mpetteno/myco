@@ -5,13 +5,13 @@
  * See docs/planting.md, "Lay out the garden".
  */
 
-import type { BedBounds } from '@/domain/layout/bed';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm } from '@/domain/layout/geometry';
 import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 
 type ViewportSizePx = { width: number; height: number };
 
-export function getLayoutBounds(garden: GardenDimensions, footprints: readonly BedBounds[]): BedBounds {
+export function getLayoutBounds(garden: SizeCm, footprints: readonly RectCm[]): RectCm {
   let left = 0,
     top = 0,
     right = garden.widthCm,
@@ -25,11 +25,7 @@ export function getLayoutBounds(garden: GardenDimensions, footprints: readonly B
   return { xCm: left, yCm: top, widthCm: right - left, lengthCm: bottom - top };
 }
 
-export function getGardenViewport(
-  garden: GardenDimensions,
-  sizePx: ViewportSizePx,
-  layout?: BedBounds,
-): PlanCamera | null {
+export function getGardenViewport(garden: SizeCm, sizePx: ViewportSizePx, layout?: RectCm): PlanCamera | null {
   const paddingPx = layout ? 28 : 18; // Leave room for labels outside composter footprints.
   const availableWidthPx = sizePx.width - paddingPx * 2;
   const availableHeightPx = sizePx.height - paddingPx * 2;

@@ -480,7 +480,7 @@ lists what breaks them.
      through midnight and woke without telling the page. It is the one other
      file that listens for focus.
      [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
-     `dayKey()` while it renders: the React Compiler may keep the answer, so
+     `localDay()` while it renders: the React Compiler may keep the answer, so
      the day would stay on yesterday. No check holds this yet: the
      workspace and Actual state still do, until their rebuilds, and are
      listed in the follow-ups. A request, or the handler of a press, works

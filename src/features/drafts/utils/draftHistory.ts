@@ -9,7 +9,8 @@ import type { WorkEntry } from '@/domain/activities/workModel';
 import { precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { intersect, subtract } from '@/domain/layout/geometry';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
@@ -17,11 +18,11 @@ import type { BedAreas, GroundSummary, RecordedGround } from '@/features/drafts/
 
 export function describeGround(
   ground: RecordedGround,
-  bounds: readonly BedBounds[],
+  bounds: readonly RectCm[],
   { includePrevious }: { includePrevious: boolean },
 ): GroundSummary {
   const beds = ground.latest?.document.beds ?? [];
-  const overlaps = (area: BedBounds) => bounds.some((target) => intersect(area, target));
+  const overlaps = (area: RectCm) => bounds.some((target) => intersect(area, target));
   const mulch = beds.flatMap((bed) =>
     mulchedAreas(bed.areaPlan)
       .filter((area) => overlaps({ ...area, xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm }))
@@ -39,7 +40,7 @@ export function describeGround(
 }
 
 export function draftBedAreas(bed: Bed, plan = areaPlanFromBed(bed)): BedAreas {
-  let remainder: BedBounds[] = [bed];
+  let remainder: RectCm[] = [bed];
   const areas = plan.areas.map((area) => {
     const bounds = { ...area, xCm: area.xCm + bed.xCm, yCm: area.yCm + bed.yCm };
     remainder = remainder.flatMap((part) => subtract(part, bounds));

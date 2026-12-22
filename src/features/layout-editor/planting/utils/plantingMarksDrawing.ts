@@ -8,7 +8,7 @@
 import type { Context } from 'konva/lib/Context';
 
 import type { CropIdentity } from '@/domain/layout/cropColors';
-import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 /** A plant to draw: where it stands, in its row and area, and its crop. */

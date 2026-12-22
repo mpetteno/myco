@@ -7,8 +7,8 @@
 import { companionAdvice } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { rowAreas } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { PlantingAdvice, PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { CompanionPair, PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 
 // The notes of every rule that applies to a pair of crops, joined, are cut at this length.
@@ -17,11 +17,11 @@ const MAX_ADVICE_NOTES_LENGTH = 4000;
 type AreaCrop = { readonly area: { readonly id: string }; readonly crop: PlantSnapshot };
 
 /** Each pair of different crops once per pair of areas, naming both crops. Two areas of one crop are not a pair. */
-export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdvice[] {
+export function areaCompanionAdvice(plan: AreaPlan, catalogue: Catalogue): CompanionPair[] {
   const entries: AreaCrop[] = rowAreas(plan)
     .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, crop: entry.crop })))
     .filter((entry) => entry.crop.id);
-  const advice: PlantingAdvice[] = [];
+  const advice: CompanionPair[] = [];
   const seen = new Set<string>();
   for (const [first, second] of pairs(entries)) {
     if (first.crop.id === second.crop.id && first.crop.cultivarId === second.crop.cultivarId) continue;

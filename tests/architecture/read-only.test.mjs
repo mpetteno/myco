@@ -173,8 +173,8 @@ test('an exported domain type has read-only fields and read-only lists', () => {
 test('the check catches writable fields, lists and collections, in types and interfaces, and leaves working types alone', () => {
   const files = {
     'src/domain/layout/bed.ts': [
-      'export type BedBounds = { readonly xCm: number; readonly yCm: number };',
-      'export type Bed = BedBounds & {',
+      'export type RectCm = { readonly xCm: number; readonly yCm: number };',
+      'export type Bed = RectCm & {',
       '  readonly id: string;',
       '  /** Shown on the plan. */',
       '  name: string;',

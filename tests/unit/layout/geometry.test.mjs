@@ -35,8 +35,8 @@ test('rounds fractional spacing up to the grid and supports denser plan-specific
 });
 
 test('free ground is found beside an area and enlarging the bed does not expand saved areas', () => {
-  assert.equal(model.freeArea(bed, [row()]), null);
-  assert.ok(model.freeArea(bed, [row({ lengthCm: 100 })]));
+  assert.equal(model.newAreaRectangle(bed, [row()]), null);
+  assert.ok(model.newAreaRectangle(bed, [row({ lengthCm: 100 })]));
   assert.equal(
     model.previewPlan(areaPlan(rows()), { widthCm: 150, lengthCm: 250 }).points.length,
     model.previewPlan(areaPlan(rows()), bed).points.length,
@@ -60,7 +60,7 @@ test('companion cautions are advice and never block a plan', () => {
       },
     ],
   };
-  const advice = model.planAdvice(draft, catalogue);
+  const advice = model.areaCompanionAdvice(draft, catalogue);
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].notes, 'Fixture warning');
   assert.equal(model.validateAreaPlan(draft, bed), null);
@@ -90,8 +90,8 @@ test('two areas of the same crop give no companion advice, with or without a mix
     ],
   };
   const sameCrop = (advice) => advice.filter((item) => item.firstAreaId === 'area-a' && item.secondAreaId === 'area-b');
-  assert.deepEqual(sameCrop(model.planAdvice(areaPlan(first, second), catalogue)), []);
-  assert.deepEqual(sameCrop(model.planAdvice(areaPlan(first, second, mixed), catalogue)), []);
+  assert.deepEqual(sameCrop(model.areaCompanionAdvice(areaPlan(first, second), catalogue)), []);
+  assert.deepEqual(sameCrop(model.areaCompanionAdvice(areaPlan(first, second, mixed), catalogue)), []);
 });
 
 test('invalid inputs and oversized plans fail promptly without partial counts or enormous allocations', () => {

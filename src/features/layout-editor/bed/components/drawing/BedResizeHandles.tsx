@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { Circle } from 'react-konva';
 
 import type { Bed } from '@/domain/layout/bed';
-import { getResizedBed, getResizeHandlePosition, RESIZE_HANDLES } from '@/domain/layout/bedResize';
+import { resizedBed, resizeHandlePosition, RESIZE_HANDLES } from '@/domain/layout/bedResize';
 import type { ResizeHandle } from '@/domain/layout/bedResize';
 import type { BedRoom } from '@/features/layout-editor/bed/types/bedDrawing';
 import type { Message } from '@/shared/i18n/i18n';
@@ -29,12 +29,12 @@ export function BedResizeHandles({ bed, room, look, handlers }: Props) {
   const gesture = useRef({ original: bed, lastValid: bed });
 
   function resize(node: Konva.Node, handle: ResizeHandle, { reportBlocked = true }: { reportBlocked?: boolean } = {}) {
-    const result = getResizedBed(gesture.current.original, handle, { xCm: node.x(), yCm: node.y() }, { garden, beds });
+    const result = resizedBed(gesture.current.original, handle, { xCm: node.x(), yCm: node.y() }, { garden, beds });
     if (result && reportBlocked) onBlocked?.('error' in result ? result.error : null);
     const proposed = result && 'bed' in result ? result.bed : null;
     const resized = proposed && (!canResize || canResize(proposed)) ? proposed : gesture.current.lastValid;
     gesture.current.lastValid = resized;
-    const position = getResizeHandlePosition(resized, handle);
+    const position = resizeHandlePosition(resized, handle);
     node.position({ x: position.xCm, y: position.yCm });
     onPreview(resized);
     return resized;
@@ -43,7 +43,7 @@ export function BedResizeHandles({ bed, room, look, handlers }: Props) {
   return (
     <>
       {RESIZE_HANDLES.map((handle) => {
-        const position = getResizeHandlePosition(bed, handle);
+        const position = resizeHandlePosition(bed, handle);
         return (
           <Circle
             key={handle}

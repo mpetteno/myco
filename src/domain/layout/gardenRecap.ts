@@ -8,7 +8,7 @@
 import type { Mutable } from '@/shared/types/mutable';
 
 import { mulchedAreas, sowingQuantity, seedLabel } from './areaPlan';
-import type { BedAreaPlan, PlanArea, SeedSelection } from './areaPlan';
+import type { AreaPlan, PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
 import { plantTotalsByType, previewPlan } from './planPreview';
@@ -40,7 +40,7 @@ export type GardenRecapTotals = {
   readonly plants: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
-export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultLabels): GardenRecapTotals {
+export function gardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultLabels): GardenRecapTotals {
   const byType = new Map<string, { id: string; name: string; plants: number }>();
   const invalidBeds: string[] = [];
   const sowings: Mutable<GardenRecapTotals['sowings'][number]>[] = [];
@@ -79,7 +79,7 @@ export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defau
 }
 
 // The seed to sow in each broadcast area of a bed.
-function bedSowings(bed: Bed, plan: BedAreaPlan, labels: RecapLabels): GardenRecapTotals['sowings'] {
+function bedSowings(bed: Bed, plan: AreaPlan, labels: RecapLabels): GardenRecapTotals['sowings'] {
   return plan.areas.flatMap((area) =>
     area.kind === 'broadcast'
       ? [

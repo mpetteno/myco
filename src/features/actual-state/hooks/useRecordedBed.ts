@@ -8,7 +8,7 @@
 import { useState } from 'react';
 
 import { emptyAreaPlan } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { AreaPreview } from '@/domain/layout/planPreview';
@@ -28,7 +28,7 @@ export type RecordedBed = {
   readonly camera: CanvasCamera;
   /** Turns pan off, as picking plants does. */
   readonly stopPanning: () => void;
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly selectedId: string | null;
   readonly area: PlanArea | undefined;
   readonly details: RecordedAreaShown | undefined;

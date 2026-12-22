@@ -19,7 +19,7 @@ import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { fetchWithPlants, referenceRead } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import { isoDay, monthNumberOf, parseDay } from '@/shared/units/days';
+import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';
 
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
 // list of records, which it keeps as its owner.
@@ -88,7 +88,7 @@ export function useHarvestCalendar({
     const days = singleDay
       ? [singleDay]
       : monthGridDates(month)
-          .map((date) => isoDay(date))
+          .map((date) => utcDay(date))
           .filter(parseDay);
     return harvestSnapshotsByDay(
       gardens.map((garden) => garden.id),

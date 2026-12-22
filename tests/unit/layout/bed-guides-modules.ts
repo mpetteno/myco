@@ -1,2 +1,2 @@
-export { getBedClearances } from '@/domain/layout/bedClearances';
-export { getBedAlignments } from '@/domain/layout/bedAlignments';
+export { bedClearances } from '@/domain/layout/bedClearances';
+export { bedAlignments } from '@/domain/layout/bedAlignments';

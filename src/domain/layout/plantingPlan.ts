@@ -17,10 +17,10 @@ export const DEFAULT_AREA_ROWS = 2;
 /** The row spacing of a crop the catalogue gives none for: the closest rows the grid allows. */
 export const FALLBACK_ROW_SPACING_CM = GRID_SIZE_CM;
 
-export const MAX_PREVIEW_PLANTS = 20000;
+export const MAX_PLANTS_PER_BED = 20000;
 
 /** An area never has more rows than a plan has plants. */
-export const MAX_AREA_ROWS = MAX_PREVIEW_PLANTS;
+export const MAX_AREA_ROWS = MAX_PLANTS_PER_BED;
 
 /** The side of the area its rows run along. */
 export const rowDirections = ['width', 'length'] as const;
@@ -51,7 +51,7 @@ export type CropIdentity = Pick<
   'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
 >;
 
-export type PlantingAdvice = {
+export type CompanionPair = {
   readonly firstAreaId: string;
   readonly secondAreaId: string;
   readonly relationship: CompanionVerdict;

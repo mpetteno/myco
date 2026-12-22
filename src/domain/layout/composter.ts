@@ -13,9 +13,9 @@ import { CM3_PER_LITRE } from '@/shared/units/volume';
 
 import { findFreePosition } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
-import type { BedPosition } from './bedMovement';
 import { GRID_SIZE_CM, snapToGridCm } from './garden';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
+import type { PointCm } from './geometry';
 import { overlaps } from './geometry';
 
 export type ComposterShape =
@@ -33,7 +33,7 @@ export const composterShapeLabels = {
 
 export type ComposterDetails = ComposterShape & { readonly name: string };
 
-export type Composter = ComposterDetails & BedPosition & { readonly id: string };
+export type Composter = ComposterDetails & PointCm & { readonly id: string };
 
 // oxlint-disable-next-line no-magic-numbers -- the list is the definition: how full a composter can be recorded, in percent
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;
@@ -66,11 +66,11 @@ export function composterBounds(composter: Composter): LayoutFootprint {
   return { id: composter.id, xCm: composter.xCm, yCm: composter.yCm, widthCm: size, lengthCm: size };
 }
 
-export function getComposterMovePosition(
+export function composterMovePosition(
   bounds: LayoutFootprint,
-  proposed: BedPosition,
+  proposed: PointCm,
   occupied: readonly LayoutFootprint[],
-): BedPosition | null {
+): PointCm | null {
   const position = { xCm: snapToGridCm(proposed.xCm), yCm: snapToGridCm(proposed.yCm) };
   if (!validPosition(position, bounds.widthCm)) return null;
   const moved = { ...bounds, ...position };
@@ -80,9 +80,9 @@ export function getComposterMovePosition(
 /** A free place inside the garden or, failing that, beside its top edge: right first, then left. */
 export function findComposterPosition(
   size: number,
-  garden: GardenDimensions,
+  garden: SizeCm,
   occupied: readonly LayoutFootprint[],
-): BedPosition | null {
+): PointCm | null {
   const inside = findFreePosition({ widthCm: size, lengthCm: size }, garden, occupied);
   if (inside) return inside;
 
@@ -124,8 +124,7 @@ export function saveComposterInLayout(
   const position = existing ?? findComposterPosition(footprintSize(details), dimensions, occupied);
   if (!position) return { error: { key: 'composter.noSpace' } };
   const bin = { ...details, name, id, xCm: position.xCm, yCm: position.yCm };
-  if (!getComposterMovePosition(composterBounds(bin), position, occupied))
-    return { error: { key: 'composter.overlap' } };
+  if (!composterMovePosition(composterBounds(bin), position, occupied)) return { error: { key: 'composter.overlap' } };
   return { composters: existing ? composters.map((item) => (item.id === id ? bin : item)) : [...composters, bin] };
 }
 
@@ -203,7 +202,7 @@ export function validateComposters(
   return null;
 }
 
-function validPosition({ xCm, yCm }: BedPosition, size: number) {
+function validPosition({ xCm, yCm }: PointCm, size: number) {
   return [xCm, yCm].every(
     (value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0 && Number.isSafeInteger(value + size),
   );

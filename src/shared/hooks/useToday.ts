@@ -4,12 +4,12 @@
  * minute, when the window regains focus and when the page is shown again: a timer does not run
  * while the computer sleeps, so after a sleep the midnight timer is late, and a computer can
  * wake without telling the page. It runs while a part reads it, with one pair of timers for
- * all of them. A request works out the day when it starts (`dayKey()`).
+ * all of them. A request works out the day when it starts (`localDay()`).
  */
 
 import { useSyncExternalStore } from 'react';
 
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 // Who is told to look at the day again.
 const readers = new Set<() => void>();
@@ -27,7 +27,7 @@ export function useToday(): string {
   return useSyncExternalStore(subscribe, today);
 }
 
-const today = (): string => dayKey();
+const today = (): string => localDay();
 
 function look(): void {
   for (const reader of readers) reader();

@@ -3,9 +3,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { Circle, Group, Rect, Text } from 'react-konva';
 
 import type { LayoutFootprint } from '@/domain/layout/bed';
-import type { BedPosition } from '@/domain/layout/bedMovement';
-import { composterBounds, getComposterMovePosition } from '@/domain/layout/composter';
+import { composterBounds, composterMovePosition } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
+import type { PointCm } from '@/domain/layout/geometry';
 import type { PlanCamera } from '@/features/canvas/utils/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
@@ -19,14 +19,14 @@ type Props = {
   selected: boolean;
   movable: boolean;
   onSelect: (activate: boolean) => void;
-  onMove: (position: BedPosition) => void;
+  onMove: (position: PointCm) => void;
 };
 
 export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onSelect, onMove }: Props) {
   const { dark, view, widthPx: canvasWidthPx } = canvas;
   const colors = canvasPalette(dark);
   const group = useRef<Konva.Group>(null);
-  const lastValid = useRef<BedPosition>(bin);
+  const lastValid = useRef<PointCm>(bin);
   const bounds = composterBounds(bin);
   const size = bounds.widthCm;
   const { pixelsPerCm, rotationDeg } = view;
@@ -47,7 +47,7 @@ export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onS
   }, [bin, movable]);
 
   function constrain(node: Konva.Node) {
-    const next = getComposterMovePosition(bounds, { xCm: node.x(), yCm: node.y() }, occupied) ?? lastValid.current;
+    const next = composterMovePosition(bounds, { xCm: node.x(), yCm: node.y() }, occupied) ?? lastValid.current;
     lastValid.current = next;
     node.position({ x: next.xCm, y: next.yCm });
     return next;

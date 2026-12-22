@@ -13,7 +13,7 @@ area, autosave and history flows as other row areas.
 ## Implementation status
 
 Row patterns are implemented in `rowPattern.ts`, `patternLayout.ts` and
-`patternGeometry.ts`, on the plan model in `areaPlan.ts`, and previewed by
+`planPreviewRows.ts`, on the plan model in `areaPlan.ts`, and previewed by
 `previewPlan` (`planPreview.ts`). They cover
 snapshot-preserving copies, per-component counts, spacing warnings and crop
 occupancy regions.

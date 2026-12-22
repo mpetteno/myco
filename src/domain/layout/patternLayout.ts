@@ -6,12 +6,12 @@
 
 import type { Message } from '@/shared/i18n/i18n';
 
-import { patternMinimum } from './areaPlan';
+import { minimumBorderCm } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
 import { rowFitError, rowPositions, spread } from './balancedAreaLayout';
 import type { RowPositions, Spread } from './balancedAreaLayout';
 import type { RowFrame } from './geometry';
-import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS } from './plantingPlan';
+import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 import type { RowComponent } from './rowPattern';
 
@@ -49,7 +49,7 @@ export function layoutRowAreas(areas: readonly PatternRowArea[]): {
     if (item.error) return fail(item.error);
     if (item.rows > MAX_AREA_ROWS) return fail({ key: 'planting.validation.tooManyRows' });
     candidates += item.candidates;
-    if (!Number.isSafeInteger(candidates) || candidates > MAX_PREVIEW_PLANTS)
+    if (!Number.isSafeInteger(candidates) || candidates > MAX_PLANTS_PER_BED)
       return fail({ key: 'planting.validation.tooManyPlants' });
   }
   if (areas.length && !candidates) return fail({ key: 'planting.validation.noRowPlants' });
@@ -81,7 +81,7 @@ function candidateCount(
 function layoutPatternRows(area: PatternRowArea): PatternRowLayout {
   const entries = patternComponents(area.pattern),
     first = entries[0];
-  const positions = rowPositions({ ...area, minimumClearanceCm: patternMinimum(area) });
+  const positions = rowPositions({ ...area, minimumClearanceCm: minimumBorderCm(area) });
   const bands = entries.map((entry) => band(entry, positions));
   const inRowBand =
     area.pattern.kind === 'in-row'

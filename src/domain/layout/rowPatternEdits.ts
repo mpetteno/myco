@@ -8,19 +8,19 @@
 import type { Message } from '@/shared/i18n/i18n';
 
 import { copyAreaPlan, MAX_AREAS } from './areaPlan';
-import type { BedAreaPlan, PlanArea, PatternRowArea } from './areaPlan';
+import type { AreaPlan, PlanArea, PatternRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import { GRID_SIZE_CM, halfOnGridCm } from './garden';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
 import type { RowPattern, RowComponent } from './rowPattern';
 import { patternComponents, MAX_ROW_COMPONENTS } from './rowPattern';
 
 export function changeRowPattern(
-  plan: BedAreaPlan,
+  plan: AreaPlan,
   areaId: string,
   kind: RowPattern['kind'],
   retainedId?: string,
-): BedAreaPlan {
+): AreaPlan {
   const current = plan.areas.find((area) => area.id === areaId);
   if (!current || current.kind !== 'rows') return plan;
   const old = current.pattern;
@@ -66,10 +66,10 @@ export function reorderRowComponent(pattern: RowPattern, index: number, step: nu
  * cannot be cut, or nothing when the plan has no such area or no room for another.
  */
 export function splitPlanArea(
-  plan: BedAreaPlan,
+  plan: AreaPlan,
   id: string,
-  bed: GardenDimensions,
-): { readonly plan: BedAreaPlan; readonly selectedId: string } | { readonly error: Message } | null {
+  bed: SizeCm,
+): { readonly plan: AreaPlan; readonly selectedId: string } | { readonly error: Message } | null {
   const selected = plan.areas.find((area) => area.id === id);
   if (!selected || plan.areas.length >= MAX_AREAS) return null;
   const width = selected.widthCm >= selected.lengthCm,
@@ -104,6 +104,6 @@ const blank = (first: RowComponent): RowComponent => ({
   plantSpacingCm: 0,
 });
 
-function replaceArea(plan: BedAreaPlan, next: PlanArea): BedAreaPlan {
+function replaceArea(plan: AreaPlan, next: PlanArea): AreaPlan {
   return { ...plan, areas: plan.areas.map((area) => (area.id === next.id ? next : area)) };
 }

@@ -15,7 +15,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
-import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY, parseDay } from '@/shared/units/days';
+import { utcDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY, parseDay } from '@/shared/units/days';
 
 import { moonDirectionAtNoon } from './moonCalendar';
 import type { MoonDirection } from './moonCalendar';
@@ -93,7 +93,7 @@ export function suggestedDay(range: DateRange): string {
     if (!isWeekend(day)) return nearest;
     return nearest === undefined || Math.abs(index - middle) < Math.abs(nearest - middle) ? index : nearest;
   }, undefined);
-  return isoDay(days[weekend ?? Math.floor(middle)]);
+  return utcDay(days[weekend ?? Math.floor(middle)]);
 }
 
 export function recommendActivityTiming(
@@ -145,17 +145,17 @@ function monthlySegments(from: string) {
   const anniversaryMonthEnd = new Date(anniversary);
   anniversaryMonthEnd.setUTCMonth(anniversaryMonthEnd.getUTCMonth() + 1, 0);
   anniversary.setUTCDate(Math.min(start.getUTCDate(), anniversaryMonthEnd.getUTCDate()) - 1);
-  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : isoDay(anniversary);
+  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : utcDay(anniversary);
   const segments: MonthSegment[] = [];
   for (
     const cursor = new Date(first);
-    cursor.getUTCFullYear() <= MAX_YEAR && isoDay(cursor) <= limit;
+    cursor.getUTCFullYear() <= MAX_YEAR && utcDay(cursor) <= limit;
     cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   ) {
     const next = new Date(cursor);
     next.setUTCMonth(next.getUTCMonth() + 1, 0);
-    const firstDay = isoDay(cursor),
-      lastDay = isoDay(next);
+    const firstDay = utcDay(cursor),
+      lastDay = utcDay(next);
     segments.push({
       month: cursor.getUTCMonth() + 1,
       range: { start: firstDay < from ? from : firstDay, end: lastDay > limit ? limit : lastDay },
@@ -202,7 +202,7 @@ function lunarTiming(
   const [preference] = preferences;
   if (preferences.size > 1) return { recommended: [eligible], lunar: 'conflict' };
   if (!preference) return { recommended: [eligible], lunar: undefined };
-  const days = rangeDays(eligible).map(isoDay);
+  const days = rangeDays(eligible).map(utcDay);
   const directions = days.map(moonDirectionAtNoon);
   if (directions.some((direction) => !direction)) return { recommended: [eligible], lunar: 'unavailable', preference };
   const matching: DateRange[] = [];

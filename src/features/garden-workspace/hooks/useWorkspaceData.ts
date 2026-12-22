@@ -33,7 +33,7 @@ import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 /** What the workspace shows of the server's data, and the reads it asks for. */
 export type WorkspaceData = WorkspaceActual & Omit<WorkspaceWork, 'today'>;
@@ -122,7 +122,7 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
 
   async function readLatestRecord(shownEvents: readonly WorkEvent[], first: boolean) {
     // A request works the day out when it starts.
-    const event = latestRecorded(shownEvents, dayKey());
+    const event = latestRecorded(shownEvents, localDay());
     if (!event) {
       setAsked((current) => ({ ...current, record: undefined }));
       return undefined;
@@ -144,7 +144,7 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
   }
 
   async function fetchLatestRecord(storedEvents: readonly WorkEvent[]) {
-    const event = latestRecorded(storedEvents, dayKey());
+    const event = latestRecorded(storedEvents, localDay());
     if (event) await client.fetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion));
   }
 

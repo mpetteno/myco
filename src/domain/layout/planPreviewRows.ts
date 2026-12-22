@@ -8,11 +8,10 @@ import type { Mutable } from '@/shared/types/mutable';
 
 import type { PatternRowArea } from './areaPlan';
 import type { Stretch } from './balancedAreaLayout';
-import type { BedBounds } from './bed';
 import { framePoint } from './geometry';
-import type { PointCm } from './geometry';
+import type { PointCm, RectCm } from './geometry';
 import type { Band, PatternRowLayout } from './patternLayout';
-import { withoutUnplanted } from './plantedPreview';
+import { plantedOnly } from './planPreviewPlanted';
 import type { PlantSnapshot } from './plantingPlan';
 import { inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
 import type { InRowSequence, RowComponent } from './rowPattern';
@@ -47,7 +46,7 @@ export type PatternWarning = {
   readonly recommendedCm: number;
 };
 
-export type PatternRegion = BedBounds & {
+export type PatternRegion = RectCm & {
   readonly areaId: string;
   readonly componentId: string;
   readonly crop: PlantSnapshot;
@@ -100,7 +99,7 @@ type SpacingCheck = {
 export function drawPatternRows(areas: readonly PatternRowArea[], layouts: readonly PatternRowLayout[]): PatternRows {
   const result: Mutable<PatternRows> = { points: [], rowGuides: [], regions: [], warnings: [], counts: [] };
   for (const [index, area] of areas.entries()) drawArea(result, area, layouts[index]);
-  return withoutUnplanted(result, areas);
+  return plantedOnly(result, areas);
 }
 
 function drawArea(result: Mutable<PatternRows>, area: PatternRowArea, item: PatternRowLayout): void {

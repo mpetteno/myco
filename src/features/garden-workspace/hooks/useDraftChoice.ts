@@ -15,7 +15,7 @@ import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 
@@ -136,7 +136,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
   }
 
   async function initialDocument(): Promise<GardenDocument> {
-    const current = latestRecorded(ws.events, dayKey());
+    const current = latestRecorded(ws.events, localDay());
     return current
       ? (await loadRecord(metadata.id, current.id)).document
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };
@@ -157,7 +157,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
         surface: duplicate ? undefined : 'picker',
         garden: { ...metadata, ...documentOf(document) },
         title: duplicate ? (ws.selectedDraft()?.title ?? metadata.name) : metadata.name,
-        date: selection?.date ?? dayKey(),
+        date: selection?.date ?? localDay(),
       };
       send({ type: 'copyStarted', action, inPicker: !duplicate });
     });
@@ -170,7 +170,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
 
   function beginDraft(
     kind: TimelineAction,
-    { date = dayKey(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
+    { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
   ) {
     guarded(async () => {
       const current = editor.current?.getCurrent();

@@ -1,14 +1,14 @@
 import { Group, Label, Line, Tag, Text } from 'react-konva';
 
 import type { Bed } from '@/domain/layout/bed';
-import { getBedClearances } from '@/domain/layout/bedClearances';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import { bedClearances } from '@/domain/layout/bedClearances';
+import type { SizeCm } from '@/domain/layout/garden';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type BedDistanceGuidesProps = {
   bed: Bed;
   beds: readonly Bed[];
-  garden: GardenDimensions;
+  garden: SizeCm;
   pixelsPerCm: number;
   dark: boolean;
   viewRotationDeg: 0 | 90;
@@ -22,7 +22,7 @@ export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, viewRo
 
   return (
     <Group listening={false}>
-      {getBedClearances(bed, garden, beds).map(({ side, kind, distanceCm, start, end }) => {
+      {bedClearances(bed, garden, beds).map(({ side, kind, distanceCm, start, end }) => {
         const horizontal = side === 'left' || side === 'right';
         const color = kind === 'border' ? colors.borderGuide : colors.neighbourGuide;
         const text = `${distanceCm} cm`;

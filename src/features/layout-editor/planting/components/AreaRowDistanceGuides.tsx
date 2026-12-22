@@ -2,12 +2,12 @@ import { Group, Label, Line, Tag, Text } from 'react-konva';
 
 import { visibleAreaMeasurements } from '@/domain/layout/areaMeasurements';
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type AreaRowDistanceGuidesProps = {
   measurements: readonly AreaMeasurement[];
-  bed: GardenDimensions;
+  bed: SizeCm;
   pixelsPerCm: number;
   dark: boolean;
   viewRotationDeg: 0 | 90;

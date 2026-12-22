@@ -6,14 +6,14 @@
  */
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import type { PointCm } from '@/domain/layout/geometry';
-import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
+import { MULCH_OPENING_RADIUS_CM } from '@/domain/layout/mulchPlan';
 import { mulchColors } from '@/shared/theme/canvasPalette';
 
 /** How a mulch surface is drawn: the bed it covers and the scale. */
 export type MulchSurfaceView = {
-  readonly bed: GardenDimensions;
+  readonly bed: SizeCm;
   readonly pixelsPerCm: number;
 };
 
@@ -39,8 +39,8 @@ export function paintMulch(
   context.globalCompositeOperation = 'destination-out';
   context.beginPath();
   for (const point of points) {
-    context.moveTo(point.xCm + PLANT_CLEARANCE_RADIUS_CM, point.yCm);
-    context.arc(point.xCm, point.yCm, PLANT_CLEARANCE_RADIUS_CM, 0, Math.PI * 2);
+    context.moveTo(point.xCm + MULCH_OPENING_RADIUS_CM, point.yCm);
+    context.arc(point.xCm, point.yCm, MULCH_OPENING_RADIUS_CM, 0, Math.PI * 2);
   }
   context.fill();
   context.globalCompositeOperation = 'source-over';

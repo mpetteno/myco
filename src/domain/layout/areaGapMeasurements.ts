@@ -6,7 +6,7 @@
  */
 
 import type { AreaMeasurement } from './areaMeasurements';
-import { getAreaMeasurements } from './areaMeasurements';
+import { areaMeasurements } from './areaMeasurements';
 import type { PatternRowArea } from './areaPlan';
 import type { LayoutFootprint } from './bed';
 import { facing } from './geometry';
@@ -25,16 +25,16 @@ const axes = {
 // A stretch of one side facing the area `id`, with that area's outermost plants.
 type Stretch = { id: string; start: number; end: number; plants: Extents };
 
-/** Canvas-only distances. Keep getAreaMeasurements' individual border clearances
+/** Canvas-only distances. Keep areaMeasurements' individual border clearances
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
  * normal gap between facing plant envelopes, including any space between areas.
  * `obstacles` are the plan's areas, which stand between a row area and the next. */
-export function getEditorAreaMeasurements(
+export function rowAreaGapGuides(
   area: PatternRowArea,
   preview: PlanPreview,
   obstacles: readonly LayoutFootprint[],
 ): AreaMeasurement[] {
-  const individual = getAreaMeasurements(area, preview);
+  const individual = areaMeasurements(area, preview);
   if (!individual.length) return individual;
   const extents = plantExtents(preview);
   const selected = extents.get(area.id);

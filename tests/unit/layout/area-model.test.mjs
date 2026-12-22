@@ -116,14 +116,14 @@ test('resizing and copying keep mixed-area content and give areas and mulch inde
   assert.notEqual(copy.areas[0].mulch[0].id, 'layer');
   copy.areas[1].sowing.mixture.components[0].percentage = 1;
   assert.equal(source.areas[1].sowing.mixture.components[0].percentage, 60);
-  const pasted = model.getPastedBed(
+  const pasted = model.pastedBed(
     { name: 'Seed bed', widthCm: 100, lengthCm: 200, areaPlan: source },
     { widthCm: 500, lengthCm: 500 },
     [],
     { id: 'copy' },
   );
   assert.notEqual(pasted.areaPlan.areas[1].id, 'sown');
-  const recap = model.getGardenRecap([{ ...bed, areaPlan: source }]);
+  const recap = model.gardenRecap([{ ...bed, areaPlan: source }]);
   assert.equal(recap.totalPlants, 0);
 });
 
@@ -131,19 +131,19 @@ test('a pasted bed is named in the language it is given, and a bed clearance nam
   const italian = (key, values) => (key === 'editor.bedCopyName' ? `${values.name} copia` : key);
   const garden = { widthCm: 500, lengthCm: 500 };
   const copied = { name: 'Orto', widthCm: 100, lengthCm: 100 };
-  const first = model.getPastedBed(copied, garden, [], { id: 'copy-1', t: italian });
+  const first = model.pastedBed(copied, garden, [], { id: 'copy-1', t: italian });
   assert.equal(first.name, 'Orto copia');
-  const second = model.getPastedBed(copied, garden, [first], { id: 'copy-2', t: italian });
+  const second = model.pastedBed(copied, garden, [first], { id: 'copy-2', t: italian });
   assert.equal(second.name, 'Orto copia 2');
-  assert.ok(model.getBedClearances(first, garden, []).every((guide) => !('target' in guide)));
+  assert.ok(model.bedClearances(first, garden, []).every((guide) => !('target' in guide)));
 });
 
 test('a pasted copy of a long-named bed has a name within the limit, still unique', () => {
   const garden = { widthCm: 500, lengthCm: 500 };
   const copied = { name: 'B'.repeat(98), widthCm: 100, lengthCm: 100 };
-  const first = model.getPastedBed(copied, garden, [], { id: 'copy-1' });
+  const first = model.pastedBed(copied, garden, [], { id: 'copy-1' });
   assert.equal(first.name, `${'B'.repeat(95)} copy`);
-  const second = model.getPastedBed(copied, garden, [first], { id: 'copy-2' });
+  const second = model.pastedBed(copied, garden, [first], { id: 'copy-2' });
   assert.equal(second.name, `${'B'.repeat(93)} copy 2`);
   for (const pasted of [first, second]) assert.ok(pasted.name.length <= 100, pasted.name);
 });

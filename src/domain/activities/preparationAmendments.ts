@@ -15,7 +15,8 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect } from '@/domain/layout/geometry';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -55,7 +56,7 @@ type AmendmentCrop = { readonly crop: SeedbedPlant; readonly transplant: boolean
 export type AmendmentTarget = {
   readonly areaId?: string;
   readonly number?: number;
-  readonly bounds: BedBounds;
+  readonly bounds: RectCm;
   readonly crops: readonly AmendmentCrop[];
 };
 
@@ -69,7 +70,7 @@ export type AmendmentAdvice = {
 
 type AmendmentHistory = {
   readonly crops: readonly GroundObservation[];
-  readonly organicCover: readonly BedBounds[];
+  readonly organicCover: readonly RectCm[];
 };
 
 // An estimate is shown to this precision, which hides the noise of the arithmetic.
@@ -190,7 +191,7 @@ export function amendmentRate(category: ProductCategory | undefined): number | u
   return validAmount(grams) ? grams : undefined;
 }
 
-export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds): number | undefined {
+export function estimatedAmendmentGrams(rate: number | undefined, bounds: RectCm): number | undefined {
   if (rate === undefined) return;
   const amount = doseTotal({ basis: 'area', unit: 'g', amount: rate }, bounds);
   return validAmount(amount) ? Number(amount.toPrecision(AMOUNT_SIGNIFICANT_DIGITS)) : undefined;

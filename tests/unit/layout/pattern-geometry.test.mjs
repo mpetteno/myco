@@ -16,10 +16,10 @@ const preview = (area, size = area) => {
 };
 
 // The measurements of one row area of a plan, and the editor's, as the canvas asks for them.
-const measured = (plan, area, size) => model.getAreaMeasurements(area, model.previewPlan(plan, size));
+const measured = (plan, area, size) => model.areaMeasurements(area, model.previewPlan(plan, size));
 
 const editorGaps = (plan, area, size, obstacles = model.rowAreas(plan)) =>
-  model.getEditorAreaMeasurements(area, model.previewPlan(plan, size), obstacles);
+  model.rowAreaGapGuides(area, model.previewPlan(plan, size), obstacles);
 
 // Each entry's colour index, as a screen reads it: its crop's among the colours of the pattern's crops.
 function entryColors(pattern, scope) {
@@ -214,7 +214,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
   const area = patternArea('alternating'),
     plan = patternPlan(area),
     current = { ...bed, areaPlan: plan };
-  const recap = model.getGardenRecap([current]);
+  const recap = model.gardenRecap([current]);
   assert.equal(recap.totalPlants, 15);
   assert.deepEqual(
     recap.plants.map((plant) => plant.plants),
@@ -245,7 +245,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     relationship: 'caution',
     notes: 'Fixture caution',
   };
-  const advice = model.planAdvice(plan, { plants: [], families: [], rules: [rule] });
+  const advice = model.areaCompanionAdvice(plan, { plants: [], families: [], rules: [rule] });
   assert.equal(advice.length, 1);
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].firstAreaId, advice[0].secondAreaId);
@@ -337,7 +337,7 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     const plan = patternPlan(area),
       size = { ...bed, widthCm: 200, lengthCm: 300 },
       original = structuredClone(plan);
-    const pasted = model.getPastedArea(area, size, plan);
+    const pasted = model.pastedArea(area, size, plan);
     assert.ok(pasted);
     assert.equal(pasted.pattern.sequence, sequence);
     assert.deepEqual(
@@ -496,7 +496,7 @@ test('editor area gaps sum both actual borders and intervening space without cha
       assert.equal(guide.distanceCm, 40 + space);
       const reverse = editorGaps(rows, rows.areas[1], size).find((item) => item.kind === 'area-gap');
       assert.equal(reverse.distanceCm, guide.distanceCm);
-      const borders = model.actualClearances(measured(rows, rows.areas[0], size), rows.areas[0]);
+      const borders = model.measuredClearances(measured(rows, rows.areas[0], size), rows.areas[0]);
       assert.equal(borders[direction === 'length' ? 'right' : 'bottom'], 15);
       assert.equal(
         model

@@ -7,13 +7,13 @@ import type { SeedbedReferences } from '@/features/seedbed/hooks/useSeedbedRefer
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import { SeedbedSeason } from './SeedbedSeason';
 
 export function SeedbedAdvice({ location, crop: plant }: { location?: GardenLocation; crop: SeedbedPlant }) {
   const { t } = useI18n();
-  const [date, setDate] = useState(dayKey);
+  const [date, setDate] = useState(localDay);
   const region = location?.regionCode;
   const { references, retry } = useSeedbedReferences(region);
   return (

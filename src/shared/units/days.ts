@@ -37,10 +37,10 @@ export type DayStyle = 'medium' | 'long';
 export type MonthStyle = 'short' | 'long';
 
 /** The UTC day of a date. */
-export const isoDay = (date: Date): string => date.toISOString().slice(0, DAY_TEXT_LENGTH);
+export const utcDay = (date: Date): string => date.toISOString().slice(0, DAY_TEXT_LENGTH);
 
 /** The UTC month of a date. */
-export const isoMonth = (date: Date): string => date.toISOString().slice(0, MONTH_TEXT_LENGTH);
+export const utcMonth = (date: Date): string => date.toISOString().slice(0, MONTH_TEXT_LENGTH);
 
 /** The day part of a timestamp such as '2026-05-01T08:00'. */
 export const dayOf = (timestamp: string): string => timestamp.slice(0, DAY_TEXT_LENGTH);
@@ -65,7 +65,7 @@ export function shiftYears(day: string, years: number): string {
 }
 
 /** Today, or the given moment, as a day in the device's time zone. */
-export function dayKey(date = new Date()): string {
+export function localDay(date = new Date()): string {
   return `${yearText(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
@@ -76,7 +76,7 @@ export function parseDay(value: string): Date | null {
     date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   date.setUTCHours(0, 0, 0, 0);
-  return isoDay(date) === value ? date : null;
+  return utcDay(date) === value ? date : null;
 }
 
 /**
@@ -89,7 +89,7 @@ export function addDays(day: string, days: number): string | null {
   date.setUTCDate(date.getUTCDate() + days);
   // Further than a date can hold, there is no day to write.
   if (!Number.isFinite(date.getTime())) return null;
-  const value = isoDay(date);
+  const value = utcDay(date);
   return parseDay(value) ? value : null;
 }
 
@@ -103,11 +103,11 @@ export function dayInMonth(day: string, month: string): string | null {
   last.setUTCDate(0);
   const date = Math.min(previous.getUTCDate(), last.getUTCDate());
   first.setUTCDate(date);
-  return isoDay(first);
+  return utcDay(first);
 }
 
 /** The first instant after `day` in the browser's time zone, as ISO text. */
-export function endOfInspectionDay(day: string): string {
+export function endOfDay(day: string): string {
   const parsed = parseDay(day);
   if (!parsed) throw new RangeError('Invalid inspection date.');
   const next = new Date(0);
@@ -125,7 +125,7 @@ export function formatDay(day: string, locale: string, style: DayStyle = 'medium
 /** The day an instant (ISO text) falls on where the person is, as `formatDay` writes it. Text that is not an instant is returned as it is. */
 export function formatInstantDay(at: string, locale: string): string {
   const date = new Date(at);
-  return Number.isNaN(date.getTime()) ? at : formatDay(dayKey(date), locale);
+  return Number.isNaN(date.getTime()) ? at : formatDay(localDay(date), locale);
 }
 
 /** A month (`2026-03`) and its year as a person reads them. Text that is not a month is returned as it is. */

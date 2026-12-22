@@ -9,10 +9,10 @@ import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture, SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
-import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
+import type { AreaKind, AreaPurpose, AreaPlan, PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import { MAX_AREAS, emptyMixtureSelection } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { freeArea } from '@/domain/layout/plantingAreas';
+import { newAreaRectangle } from '@/domain/layout/newAreaRectangle';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import {
   DEFAULT_AREA_ROWS,
@@ -36,7 +36,7 @@ export type AreaSources = {
 export type AreaEdit =
   | { readonly values: Partial<PlanArea> }
   | { readonly area: PlanArea }
-  | { readonly plan: BedAreaPlan }
+  | { readonly plan: AreaPlan }
   | { readonly error: Message }
   | null;
 
@@ -116,7 +116,7 @@ export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources:
 export function newArea(areas: readonly PlanArea[], sources: AreaSources, loading: boolean): AreaEdit {
   const { catalogue, mixtures, bed } = sources;
   if (areas.length >= MAX_AREAS) return null;
-  const position = freeArea(bed, areas);
+  const position = newAreaRectangle(bed, areas);
   if (!position) return { error: { key: 'editor.noAreaSpace' } };
   const base = { ...position, id: crypto.randomUUID(), name: '', purpose: 'crop' as const, mulch: [] };
   const plant = firstCrop(catalogue);
@@ -140,7 +140,7 @@ export function newArea(areas: readonly PlanArea[], sources: AreaSources, loadin
  * plan it was made for; elsewhere it rebuilds the area around the suggested crop or mixture.
  */
 export function suggestionChange(
-  plan: BedAreaPlan,
+  plan: AreaPlan,
   target: PlanArea,
   { suggestion, componentId }: { suggestion: PlantingSuggestion; componentId: string | null },
   sources: AreaSources,
@@ -203,7 +203,7 @@ function singleRowArea(base: AreaShape & { readonly purpose: AreaPurpose }, plan
 
 // A crop swap inside a mixed pattern, refused when the suggestion was made for another plan.
 function patternSwap(
-  plan: BedAreaPlan,
+  plan: AreaPlan,
   target: PlanArea,
   { action, componentId }: { action: PlantingSuggestion['action']; componentId: string | null },
   { catalogue, bed }: AreaSources,

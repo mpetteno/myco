@@ -1,12 +1,12 @@
 import { areaClearances } from '@/domain/layout/areaMeasurements';
 import { rowAreas } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearances';
 import type { ClearanceSide } from '@/domain/layout/plantClearances';
-import type { PlantingAdvice, PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { CompanionPair, PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
@@ -22,10 +22,10 @@ export function PlantingSummary({
   advice,
   bed,
 }: {
-  plan: BedAreaPlan;
+  plan: AreaPlan;
   preview: PlanPreview;
-  advice: readonly PlantingAdvice[];
-  bed: GardenDimensions;
+  advice: readonly CompanionPair[];
+  bed: SizeCm;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();

@@ -15,7 +15,7 @@ import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { DialogAction } from '@/features/actual-state/types/timelineAction';
 import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
 import type { Message } from '@/shared/i18n/i18n';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 /** A transplant being recorded: the positions planted and where the plants came from. */
 export type TransplantCheck = {
@@ -76,7 +76,7 @@ function formProblem(
   if (problem || (action === 'done' && !confirmed))
     return problem ?? { key: cut ? 'greenManure.confirmCut' : 'timeline.doneHelp' };
   // Work done and corrections of records are past only.
-  if ((action === 'done' || action === 'correct') && event.date > dayKey())
+  if ((action === 'done' || action === 'correct') && event.date > localDay())
     return { key: recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate' };
   return null;
 }

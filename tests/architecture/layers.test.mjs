@@ -290,12 +290,12 @@ test('the clock check catches the time now and today, not a date that is given o
   const files = {
     'src/domain/a.ts': 'const at = new Date();',
     'src/domain/b.ts': 'const stamp = Date.now();',
-    'src/domain/c.ts': 'export function f(today = dayKey()) {}',
-    'src/domain/d.ts': 'const day = dayKey(new Date(at)); const parsed = new Date(text);',
+    'src/domain/c.ts': 'export function f(today = localDay()) {}',
+    'src/domain/d.ts': 'const day = localDay(new Date(at)); const parsed = new Date(text);',
     'src/domain/e.ts': 'export function f(now: () => number = Date.now) {}',
     'src/domain/f.ts': 'const started = performance.now();',
     'src/domain/g.ts': 'const text = Date();',
-    'src/domain/h.ts': '// The caller gives the day rather than reading dayKey() here.\n/* not new Date() */',
+    'src/domain/h.ts': '// The caller gives the day rather than reading localDay() here.\n/* not new Date() */',
   };
   assert.deepEqual(
     clockReads(Object.keys(files), (path) => files[path]),

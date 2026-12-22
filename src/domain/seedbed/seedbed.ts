@@ -12,7 +12,7 @@ import { rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { AreaPreview } from '@/domain/layout/planPreview';
-import { MAX_PREVIEW_PLANTS, plantSelectionKey, validCropIdentity } from '@/domain/layout/plantingPlan';
+import { MAX_PLANTS_PER_BED, plantSelectionKey, validCropIdentity } from '@/domain/layout/plantingPlan';
 import type { CropIdentity } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { Mutable } from '@/shared/types/mutable';
@@ -69,7 +69,7 @@ export const emptySeedbed: DraftSeedbed = { links: [], manual: [] };
 export const MAX_MANUAL_SEEDS = DATABASE_INTEGER_MAX;
 
 /** With the lowest survival, one seed in a hundred, every plant of a plan needs a hundred seeds. */
-export const MAX_DESTINATION_SEEDS = MAX_PREVIEW_PLANTS * FULL_PERCENT;
+export const MAX_DESTINATION_SEEDS = MAX_PLANTS_PER_BED * FULL_PERCENT;
 
 /** The longest crop key: a crop's and a cultivar's identifiers joined by one character. */
 export const MAX_CROP_KEY_LENGTH = 2 * MAX_ID_LENGTH + 1;

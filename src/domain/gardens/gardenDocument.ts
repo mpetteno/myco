@@ -11,7 +11,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { validateComposters } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import { contains, overlaps } from '@/domain/layout/geometry';
 import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
@@ -22,7 +22,7 @@ import type { GardenLocation } from './gardenLocation';
 
 export type GardenDocument = {
   readonly name: string;
-  readonly dimensions: GardenDimensions;
+  readonly dimensions: SizeCm;
   readonly beds: readonly Bed[];
   readonly location?: GardenLocation;
   readonly seedbed?: DraftSeedbed;
@@ -33,7 +33,7 @@ export type GardenSummary = {
   readonly id: string;
   readonly ownerId: string;
   readonly name: string;
-  readonly dimensions: GardenDimensions;
+  readonly dimensions: SizeCm;
   readonly version: number;
   readonly updatedAt: string;
   readonly location?: GardenLocation;

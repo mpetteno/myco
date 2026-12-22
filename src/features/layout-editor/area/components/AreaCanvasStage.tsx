@@ -2,7 +2,7 @@ import type Konva from 'konva';
 import type { ReactNode, RefObject } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import type { CanvasSize, PlanCamera } from '@/features/canvas/utils/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
@@ -10,7 +10,7 @@ type Props = {
   stage: RefObject<Konva.Stage | null>;
   size: CanvasSize;
   view: PlanCamera;
-  bed: GardenDimensions;
+  bed: SizeCm;
   dark: boolean;
   onTap: (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
   /** The areas and their marks, drawn in bed centimetres over the soil. */

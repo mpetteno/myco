@@ -6,7 +6,7 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
-import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';

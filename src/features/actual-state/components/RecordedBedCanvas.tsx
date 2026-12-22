@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
@@ -10,7 +10,7 @@ import type { PlantCanvasSelection } from '@/features/layout-editor/planting/uti
 
 type Props = {
   bed: Bed;
-  plan: BedAreaPlan;
+  plan: AreaPlan;
   selection: {
     readonly selectedId: string | null;
     /** Arrow keys move between areas, as in the workspace inspector. */

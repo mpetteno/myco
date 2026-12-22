@@ -20,13 +20,13 @@ const bed = (values = {}) => ({
 });
 
 test('a bed moved past the left border lands on it', () => {
-  assert.deepEqual(model.getBedMovePosition(bed(), { xCm: -20, yCm: 100 }, garden, []), { xCm: 0, yCm: 100 });
+  assert.deepEqual(model.bedMovePosition(bed(), { xCm: -20, yCm: 100 }, garden, []), { xCm: 0, yCm: 100 });
 });
 
 test('a neighbouring bed closer than the border is the clearance shown', () => {
   const placed = bed({ xCm: 30 });
   const neighbour = bed({ id: 'bed-b', name: 'Bed B', xCm: 0, widthCm: 20 });
-  const left = model.getBedClearances(placed, garden, [placed, neighbour]).find((guide) => guide.side === 'left');
+  const left = model.bedClearances(placed, garden, [placed, neighbour]).find((guide) => guide.side === 'left');
   assert.equal(left.kind, 'bed');
   assert.equal(left.distanceCm, 10);
 });

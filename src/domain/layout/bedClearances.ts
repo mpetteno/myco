@@ -6,7 +6,7 @@
  */
 
 import type { Bed } from './bed';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
 import { facing } from './geometry';
 import type { PointCm } from './geometry';
 import type { ClearanceSide } from './plantClearances';
@@ -22,7 +22,7 @@ export type BedClearance = {
   readonly end: PointCm;
 };
 
-export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: readonly Bed[]): BedClearance[] {
+export function bedClearances(bed: Bed, garden: SizeCm, beds: readonly Bed[]): BedClearance[] {
   const guides = borderClearances(bed, garden);
   for (const other of beds) {
     if (other.id === bed.id) continue;
@@ -37,7 +37,7 @@ export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: reado
 }
 
 // The gap from one side of a bed to the garden border, drawn from the middle of that side.
-function borderClearances(bed: Bed, garden: GardenDimensions): BedClearance[] {
+function borderClearances(bed: Bed, garden: SizeCm): BedClearance[] {
   const rightCm = bed.xCm + bed.widthCm;
   const bottomCm = bed.yCm + bed.lengthCm;
   const midX = bed.xCm + bed.widthCm / 2;

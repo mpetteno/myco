@@ -13,7 +13,7 @@ import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { mulchEstimateSettings } from './mulchEstimate';
 
 /** Mulch is left open in a circle of this radius around every plant. */
-export const PLANT_CLEARANCE_RADIUS_CM = 5;
+export const MULCH_OPENING_RADIUS_CM = 5;
 
 export const MAX_MULCH_LAYERS = 8;
 

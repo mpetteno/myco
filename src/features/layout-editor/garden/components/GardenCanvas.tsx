@@ -3,11 +3,11 @@ import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
-import type { Bed, BedBounds } from '@/domain/layout/bed';
-import type { BedPosition } from '@/domain/layout/bedMovement';
+import type { Bed } from '@/domain/layout/bed';
 import { composterBounds } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm, PointCm } from '@/domain/layout/geometry';
 import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import { getLayoutBounds } from '@/features/canvas/utils/gardenViewport';
@@ -35,7 +35,7 @@ const noMode = {};
 const noHandlers = {};
 
 type GardenCanvasProps = {
-  dimensions: GardenDimensions;
+  dimensions: SizeCm;
   beds: readonly Bed[];
   composters?: readonly Composter[];
   selection: { selectedId: string | null; onSelect: SelectObject };
@@ -43,10 +43,10 @@ type GardenCanvasProps = {
   camera?: { handle?: CameraHandle; panning?: boolean };
   /** What the drawing reports; a read-only drawing that opens nothing needs none. */
   handlers?: {
-    onMoveBed?: (bedId: string, position: BedPosition) => void;
-    onResizeBed?: (bedId: string, bounds: BedBounds) => void;
+    onMoveBed?: (bedId: string, position: PointCm) => void;
+    onResizeBed?: (bedId: string, bounds: RectCm) => void;
     onResizeBlocked?: (message: Message | null) => void;
-    onMoveComposter?: (id: string, position: BedPosition) => void;
+    onMoveComposter?: (id: string, position: PointCm) => void;
     onEditBed?: (id: string) => void;
   };
   mode?: {
@@ -226,7 +226,7 @@ function canvasDescription(
     selected,
     readOnly,
   }: {
-    dimensions: GardenDimensions;
+    dimensions: SizeCm;
     beds: readonly Bed[];
     selected: Bed | undefined;
     readOnly: boolean;

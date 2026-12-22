@@ -2,7 +2,7 @@ export { createI18n, english, messageText } from '@/shared/i18n/i18n';
 export { errorText, invalidError } from '@/shared/errors/dataError';
 export { mulchedAreas } from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
-export { getResizedBed } from '@/domain/layout/bedResize';
+export { resizedBed } from '@/domain/layout/bedResize';
 export { validateMulchLayers } from '@/domain/layout/mulchPlan';
 export { previewPlan } from '@/domain/layout/planPreview';
 export { resizeBedContents } from '@/domain/layout/resizeBedContents';

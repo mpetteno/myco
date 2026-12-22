@@ -9,9 +9,9 @@ import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 
 import { areasFit } from './areaPlan';
 import type { Bed, LayoutFootprint } from './bed';
-import type { BedPosition } from './bedMovement';
 import { GRID_SIZE_CM, snapToGridCm, isOnGridCm } from './garden';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
+import type { PointCm } from './geometry';
 import { contains, overlaps } from './geometry';
 import { resizeBedContents } from './resizeBedContents';
 
@@ -29,12 +29,12 @@ export const RESIZE_HANDLES = [
 export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
 
 /** What a resized bed must stay clear of. */
-export type ResizeSurroundings = { readonly garden: GardenDimensions; readonly beds: readonly LayoutFootprint[] };
+export type ResizeSurroundings = { readonly garden: SizeCm; readonly beds: readonly LayoutFootprint[] };
 
 /** The resized bed, or why the resize was refused. */
 export type ResizeResult = { readonly bed: Bed } | { readonly error: Message };
 
-export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosition {
+export function resizeHandlePosition(bed: Bed, handle: ResizeHandle): PointCm {
   return {
     xCm: bed.xCm + handleOffset(handle, ['left', 'right'], bed.widthCm),
     yCm: bed.yCm + handleOffset(handle, ['top', 'bottom'], bed.lengthCm),
@@ -42,14 +42,14 @@ export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosi
 }
 
 /** Whether a rectangle may stand where it is. Pasting a bed and resizing an area ask it too. */
-export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): boolean {
+export function fitsWhereItStands(bed: Bed, garden: SizeCm, beds: readonly LayoutFootprint[]): boolean {
   return bedResizeError(bed, garden, beds) === null;
 }
 
-export function getResizedBed(
+export function resizedBed(
   original: Bed,
   handle: ResizeHandle,
-  pointer: BedPosition,
+  pointer: PointCm,
   { garden, beds }: ResizeSurroundings,
 ): ResizeResult | null {
   if (!Number.isFinite(pointer.xCm) || !Number.isFinite(pointer.yCm)) return null;
@@ -86,7 +86,7 @@ function handleOffset(handle: ResizeHandle, [startSide, endSide]: readonly [stri
 }
 
 // Why a resized bed cannot be placed, as the key of the message to show.
-function bedResizeError(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): TranslationKey | null {
+function bedResizeError(bed: Bed, garden: SizeCm, beds: readonly LayoutFootprint[]): TranslationKey | null {
   const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm);
   if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
   if (!contains(garden, bed)) return 'editor.bedOutside';

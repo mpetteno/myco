@@ -9,20 +9,21 @@ import type { Message } from '@/shared/i18n/i18n';
 
 import { rowAreas } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
-import type { Bed, BedBounds } from './bed';
+import type { Bed } from './bed';
 import { snapToGridCm, GRID_SIZE_CM, isOnGridCm } from './garden';
+import type { RectCm } from './geometry';
 import { previewPlan } from './planPreview';
 
 /**
  * Map shared edges once, rather than rounding area widths independently.
  * This preserves adjacency, gaps and IDs through both expansion and shrinking.
  */
-export function resizeBedContents(original: Bed, bounds: BedBounds): { bed: Bed; error: Message | null } {
+export function resizeBedContents(original: Bed, bounds: RectCm): { bed: Bed; error: Message | null } {
   const bed = { ...original, ...bounds };
   if (![bounds.widthCm, bounds.lengthCm].every((value) => isOnGridCm(value) && value >= GRID_SIZE_CM))
     return { bed, error: { key: 'planting.validation.bedGrid' } };
   if (original.widthCm === bounds.widthCm && original.lengthCm === bounds.lengthCm) return { bed, error: null };
-  function scale<T extends BedBounds>(area: T): T {
+  function scale<T extends RectCm>(area: T): T {
     const edge = (value: number, oldSize: number, newSize: number) =>
       Math.max(0, Math.min(newSize, snapToGridCm((value * newSize) / oldSize)));
     const xCm = edge(area.xCm, original.widthCm, bounds.widthCm),

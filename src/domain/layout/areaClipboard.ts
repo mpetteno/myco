@@ -6,12 +6,12 @@
  */
 
 import { copyAreaPlan, MAX_AREAS } from './areaPlan';
-import type { BedAreaPlan, PlanArea } from './areaPlan';
+import type { AreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import { findFreePosition } from './bed';
 import type { Bed } from './bed';
 
-export function getPastedArea(copied: PlanArea, bed: Bed, plan: BedAreaPlan): PlanArea | null {
+export function pastedArea(copied: PlanArea, bed: Bed, plan: AreaPlan): PlanArea | null {
   if (plan.areas.length >= MAX_AREAS) return null;
   const position = findFreePosition(copied, bed, plan.areas);
   if (!position) return null;

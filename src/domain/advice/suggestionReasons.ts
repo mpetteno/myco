@@ -12,13 +12,14 @@ import type { CalendarSource, PlantingSeason } from '@/domain/catalogue/planting
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import { rotationAdvice } from '@/domain/catalogue/rotationRules';
-import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { Bed } from '@/domain/layout/bed';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm } from '@/domain/layout/geometry';
 import { intersect } from '@/domain/layout/geometry';
-import type { PatternWarning } from '@/domain/layout/patternGeometry';
 import type { PlanPreview } from '@/domain/layout/planPreview';
+import type { PatternWarning } from '@/domain/layout/planPreviewRows';
 import { validateClearances } from '@/domain/layout/plantClearances';
 import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -46,7 +47,7 @@ export type PrecedingEvidence = {
 /** What every reason is weighed against: the area, its ground, its history and the catalogue. */
 export type SuggestionScope = {
   readonly bed: Bed;
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly catalogue: Catalogue;
   readonly references: ReferenceData | null;
   readonly profileId: string | undefined;
@@ -60,7 +61,7 @@ export type SuggestionScope = {
   readonly patternPreview: PlanPreview | undefined;
   readonly planKey: string | undefined;
   /** The ground the advice is for, in garden coordinates. */
-  readonly target: readonly BedBounds[];
+  readonly target: readonly RectCm[];
   readonly preceding: PrecedingEvidence | null;
   /** Crops recorded on the rest of the bed now. */
   readonly recordedNeighbors: readonly PlantSnapshot[];
@@ -76,14 +77,14 @@ type SeasonCheck = {
 // What the rotation of a crop is read against: what grew on the target ground, and when.
 type RotationCheck = {
   readonly references: ReferenceData | null;
-  readonly target: readonly BedBounds[];
+  readonly target: readonly RectCm[];
   readonly date: string;
   readonly history: readonly GroundObservation[];
   readonly preceding: PrecedingEvidence | null;
 };
 
 // What the fit of one crop is read against: the area, unless it holds several crops, and the bed.
-type FitCheck = { readonly area: PlanArea | undefined; readonly mixed: boolean; readonly bed: GardenDimensions };
+type FitCheck = { readonly area: PlanArea | undefined; readonly mixed: boolean; readonly bed: SizeCm };
 
 /** How far a season is from planting now: lower is better. */
 export const seasonWeight = { now: 0, unknown: 1, outside: 2, unavailable: 3 } as const satisfies Record<

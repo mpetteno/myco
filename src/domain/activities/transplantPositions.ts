@@ -8,8 +8,8 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
-import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { previewPlan } from '@/domain/layout/planPreview';
+import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { isObject } from '@/shared/types/isObject';

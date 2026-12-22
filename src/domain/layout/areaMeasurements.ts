@@ -5,13 +5,13 @@
  * See docs/planting.md, "Placement and overrides".
  */
 
-import { rowClearances } from './areaPlan';
+import { rowClearanceSettings } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
 import { framePoint, rowFrame } from './geometry';
 import type { PointCm, RowFrame } from './geometry';
-import type { PatternPoint } from './patternGeometry';
 import type { PlanPreview } from './planPreview';
-import { effectiveClearances } from './plantClearances';
+import type { PatternPoint } from './planPreviewRows';
+import { clearancesOrMinimum } from './plantClearances';
 import type { ClearanceSide } from './plantClearances';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
@@ -33,7 +33,7 @@ const MAX_GAPS_SHOWN = 4;
  * The distances of one row area as a preview of its plan lays it out: borders, row gaps and
  * plant gaps.
  */
-export function getAreaMeasurements(area: PatternRowArea, preview: PlanPreview): AreaMeasurement[] {
+export function areaMeasurements(area: PatternRowArea, preview: PlanPreview): AreaMeasurement[] {
   const points = preview.areas.get(area.id)?.points ?? [];
   if (!points.length) return [];
   const frame = rowFrame(area);
@@ -54,10 +54,10 @@ export function getAreaMeasurements(area: PatternRowArea, preview: PlanPreview):
  * when the plan's rows cannot be laid out.
  */
 export function areaClearances(area: PatternRowArea, planned: PlanPreview): Partial<Record<ClearanceSide, number>> {
-  return actualClearances(getAreaMeasurements(area, planned), area);
+  return measuredClearances(areaMeasurements(area, planned), area);
 }
 
-export function actualClearances(
+export function measuredClearances(
   measurements: readonly AreaMeasurement[],
   area: { rowDirection: RowDirection },
 ): Partial<Record<ClearanceSide, number>> {
@@ -87,7 +87,7 @@ function borderMeasurements(
   across: readonly number[],
 ): AreaMeasurement[] {
   const { alongWidth, alongOrigin, acrossOrigin, alongSize, acrossSize } = frame;
-  const margins = effectiveClearances(rowClearances(area));
+  const margins = clearancesOrMinimum(rowClearanceSettings(area));
   const along = points.map((point) => (alongWidth ? point.xCm : point.yCm));
   const lastRow = across[across.length - 1];
   const centre = alongOrigin + alongSize / 2,

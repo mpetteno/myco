@@ -11,8 +11,9 @@ import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalen
 import type { CareValues, ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
@@ -37,7 +38,7 @@ export type CareReference = {
 
 export type SuggestionInput = {
   readonly bed: Bed;
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly selectedId: string | null;
   readonly componentId?: string | null;
   readonly date: string;
@@ -137,13 +138,13 @@ function componentRegions(
   bed: Bed,
   preview: PlanPreview | undefined,
   { areaId, componentId }: { areaId: string | undefined; componentId: string | undefined },
-): BedBounds[] {
+): RectCm[] {
   return (preview?.areas.get(areaId ?? '')?.regions ?? [])
     .filter((region) => region.componentId === componentId)
     .map((region) => ({ ...region, xCm: bed.xCm + region.xCm, yCm: bed.yCm + region.yCm }));
 }
 
-function precedingEvidence(history: readonly GroundObservation[], target: readonly BedBounds[]): PrecedingEvidence {
+function precedingEvidence(history: readonly GroundObservation[], target: readonly RectCm[]): PrecedingEvidence {
   const crops = new Map<GroundObservation, number>();
   let unknownArea = 0;
   for (const region of target) {
@@ -156,12 +157,8 @@ function precedingEvidence(history: readonly GroundObservation[], target: readon
 }
 
 // Crops still recorded on the part of the bed outside the target.
-function neighbourPlants(
-  history: readonly GroundObservation[],
-  bed: Bed,
-  target: readonly BedBounds[],
-): PlantSnapshot[] {
-  const neighboringGround = target.reduce<readonly BedBounds[]>(
+function neighbourPlants(history: readonly GroundObservation[], bed: Bed, target: readonly RectCm[]): PlantSnapshot[] {
+  const neighboringGround = target.reduce<readonly RectCm[]>(
     (parts, region) => parts.flatMap((part) => subtract(part, region)),
     [bed],
   );

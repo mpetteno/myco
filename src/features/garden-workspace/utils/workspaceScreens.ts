@@ -25,7 +25,7 @@ import {
 } from '@/features/garden-workspace/utils/draftScreens';
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 /** What shows, with the two facts around it that every screen reads. */
 export function screenShown(parts: WorkspaceParts): ScreenShown {
@@ -182,7 +182,7 @@ function inspectionCommands(parts: WorkspaceParts): InspectionCommands {
     closeCalendar: parts.closeInspectionCalendar,
     openFullCalendar: parts.openFullCalendar,
     showDate: (date) => parts.showDate(date),
-    showToday: () => returnToCalendarDay(dayKey()),
+    showToday: () => returnToCalendarDay(localDay()),
     returnToCalendarDay,
     showCalendarRecord: parts.showCalendarRecord,
     openEntry: (entry) =>

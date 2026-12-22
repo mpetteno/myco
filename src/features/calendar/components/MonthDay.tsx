@@ -3,7 +3,7 @@ import type { DayGrid } from '@/features/calendar/types/monthGrid';
 import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { isoDay, parseDay } from '@/shared/units/days';
+import { utcDay, parseDay } from '@/shared/units/days';
 
 type Props = {
   date: Date;
@@ -24,7 +24,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
   const { t } = useI18n();
   const today = useToday();
   const { month, day, minDay, decorate, renderContent } = grid;
-  const key = isoDay(date);
+  const key = utcDay(date);
   const valid = !!parseDay(key);
   const decoration = valid ? decorate?.(key) : undefined;
   const marker = grid.marker?.date === key ? grid.marker : undefined;

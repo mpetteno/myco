@@ -44,7 +44,7 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
 
 `previewPlan(plan, bed)` (`planPreview.ts`) is the one preview every canvas,
 summary, recap, work text and piece of advice reads. It runs the same check on
-the plan's rows and draws them (`patternGeometry.ts`) from the same layouts,
+the plan's rows and draws them (`planPreviewRows.ts`) from the same layouts,
 so a plan that can be saved can always be drawn. It looks at the rows only, so
 a problem in a broadcast area, in the mulch or in the plan's own fields does
 not hide the plants; whether a plan can be saved stays `validateAreaPlan`'s

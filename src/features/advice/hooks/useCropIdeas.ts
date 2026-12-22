@@ -10,7 +10,7 @@ import { useState } from 'react';
 import type { SuggestionResult } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { mixedPattern } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { MixedPattern } from '@/domain/layout/rowPattern';
@@ -22,7 +22,7 @@ import { useIdeaCatalogues } from './useIdeaCatalogues';
 /** The area the ideas are for, in its bed and plan, on the advice date, in the garden. */
 export type CropIdeasScope = {
   readonly bed: Bed;
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly area: PlanArea;
   readonly date: string;
   readonly location: GardenDocument['location'];

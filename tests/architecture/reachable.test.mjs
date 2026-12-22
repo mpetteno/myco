@@ -108,7 +108,7 @@ const testSeams = [
   'src/domain/catalogue/catalogue.ts validateSpacing',
   'src/domain/catalogue/catalogueTranslation.ts catalogueEntities',
   'src/domain/catalogue/catalogueTranslation.ts translatableCatalogueFields',
-  'src/domain/layout/areaMeasurements.ts actualClearances',
+  'src/domain/layout/areaMeasurements.ts measuredClearances',
   'src/domain/layout/composter.ts findComposterPosition',
   'src/domain/layout/mulchEstimate.ts formatMulchQuantity',
   'src/domain/layout/resizeAreas.ts resizeAreas',

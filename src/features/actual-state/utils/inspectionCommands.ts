@@ -7,8 +7,8 @@
 
 import type { ComponentProps, Dispatch } from 'react';
 
-import type { BedPosition } from '@/domain/layout/bedMovement';
-import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
+import { composterBounds, composterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
+import type { PointCm } from '@/domain/layout/geometry';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { InspectionNavigation, InspectionShown } from '@/features/actual-state/types/inspectionPage';
 import type { BedTool, InspectionPanelsEvent } from '@/features/actual-state/utils/inspectionPanels';
@@ -41,7 +41,7 @@ export type InspectionCommands = {
   readonly chooseSeedbedCrop: (key: string | undefined) => void;
   readonly startComposter: () => void;
   readonly saveComposter: ComponentProps<typeof ComposterForm>['onSave'];
-  readonly moveComposter: (id: string, proposed: BedPosition) => void;
+  readonly moveComposter: (id: string, proposed: PointCm) => void;
   /** Absent unless an existing composter is being edited and can be saved. */
   readonly removeComposter?: () => void;
   readonly editComposter: () => void;
@@ -176,11 +176,11 @@ function composterCommands(shown: InspectionShown, send: Send) {
 }
 
 // Moves a composter on today's record to where it fits nearest the proposed place.
-function moveComposter({ document, saveComposters }: InspectionShown, id: string, proposed: BedPosition) {
+function moveComposter({ document, saveComposters }: InspectionShown, id: string, proposed: PointCm) {
   if (!document?.composters || !saveComposters) return;
   const bin = document.composters.find((item) => item.id === id);
   if (!bin) return;
-  const position = getComposterMovePosition(composterBounds(bin), proposed, [
+  const position = composterMovePosition(composterBounds(bin), proposed, [
     ...document.beds,
     ...document.composters.map(composterBounds),
   ]);

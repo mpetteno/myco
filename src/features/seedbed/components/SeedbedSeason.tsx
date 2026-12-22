@@ -7,7 +7,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { DateField } from '@/shared/ui/DateField';
-import { dayKey, monthNumberOf } from '@/shared/units/days';
+import { localDay, monthNumberOf } from '@/shared/units/days';
 
 const seasonMessages = {
   now: 'seedbed.inSeason',
@@ -38,7 +38,7 @@ export function SeedbedSeason({ references, location, crop: plant, date, onDate 
         label={t('suggestions.date')}
         value={date}
         onDay={onDate}
-        onToday={() => onDate(dayKey())}
+        onToday={() => onDate(localDay())}
       />
       <p>{t(seasonMessages[season])}</p>
       {active.map((entry) => {

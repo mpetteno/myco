@@ -16,7 +16,7 @@ import type { WorkEvent } from '@/domain/activities/workModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadDraft } from '@/features/records/api/draftRepository';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import type { InspectionMoves } from './useInspectionMoves';
 
@@ -111,7 +111,7 @@ export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: I
       if (problem && isAlive() && !phone) fail(problem);
     });
     if (mode === 'keepDay' || dayRead.movedSince(day)) return;
-    if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, dayKey(), events));
+    if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, localDay(), events));
     const selected = ws.inspectionRef.current;
     const again = mode === 'first' ? undefined : readAgain(metadata.id, selected, events);
     if (again) void inspect(again);

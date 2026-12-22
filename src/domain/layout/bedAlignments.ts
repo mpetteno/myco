@@ -6,7 +6,7 @@
  */
 
 import type { Bed } from './bed';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
 import type { RectCm } from './geometry';
 
 export type BedAlignment = {
@@ -14,7 +14,7 @@ export type BedAlignment = {
   readonly positionCm: number;
 };
 
-export function getBedAlignments(bed: Bed, garden: GardenDimensions, beds: readonly Bed[]): BedAlignment[] {
+export function bedAlignments(bed: Bed, garden: SizeCm, beds: readonly Bed[]): BedAlignment[] {
   const references = [
     { id: 'garden-border', xCm: 0, yCm: 0, ...garden },
     ...beds.filter((other) => other.id !== bed.id),

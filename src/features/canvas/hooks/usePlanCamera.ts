@@ -10,8 +10,8 @@ import type Konva from 'konva';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import type { BedBounds } from '@/domain/layout/bed';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm } from '@/domain/layout/geometry';
 import type { CameraHandle, CameraMove } from '@/features/canvas/utils/cameraHandle';
 import { getGardenViewport } from '@/features/canvas/utils/gardenViewport';
 import { fitBoundsCamera, panCamera, zoomCamera } from '@/features/canvas/utils/planCamera';
@@ -32,7 +32,7 @@ type CameraNow = {
   targets: readonly CameraTarget[];
 };
 
-type CameraTarget = BedBounds & { id: string };
+type CameraTarget = RectCm & { id: string };
 
 /** The canvas element that takes the gestures and the stage whose drags they cancel. */
 export type CameraSurface = {
@@ -42,10 +42,10 @@ export type CameraSurface = {
 
 /** What the camera shows: the plan's size, what focus can centre on, the canvas size and the laid-out part. */
 export type CameraScene = {
-  readonly dimensions: GardenDimensions | null;
+  readonly dimensions: SizeCm | null;
   readonly targets: readonly CameraTarget[];
   readonly size: CanvasSize;
-  readonly layoutBounds?: BedBounds;
+  readonly layoutBounds?: RectCm;
 };
 
 /** How the camera is driven: the screen's handle, when it has camera controls, and whether a drag pans. */

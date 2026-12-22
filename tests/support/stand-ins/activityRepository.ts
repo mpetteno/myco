@@ -12,7 +12,7 @@ import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type * as Real from '@/features/records/api/activityRepository';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import { wordedBy } from './failures';
 import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
@@ -178,7 +178,7 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
   data.reviewReads = (data.reviewReads ?? 0) + 1;
   await passGate(data.reviewRead, timelineFailure);
   const tasks = data.tasks ?? [];
-  const today = dayKey();
+  const today = localDay();
   const latest = (data.historyEvents ?? [])
     .filter((event) => event.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)

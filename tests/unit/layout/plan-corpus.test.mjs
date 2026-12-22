@@ -44,7 +44,7 @@ function look(plan, bed) {
   });
   return {
     preview,
-    measurements: () => model.rowAreas(plan).map((area) => model.getAreaMeasurements(area, shown).map(ends)),
+    measurements: () => model.rowAreas(plan).map((area) => model.areaMeasurements(area, shown).map(ends)),
   };
 }
 

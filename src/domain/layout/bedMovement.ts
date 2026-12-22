@@ -5,21 +5,17 @@
  */
 
 import type { LayoutFootprint } from './bed';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
 import { snapToGridCm } from './garden';
 import { contains, overlaps } from './geometry';
+import type { PointCm } from './geometry';
 
-export type BedPosition = {
-  readonly xCm: number;
-  readonly yCm: number;
-};
-
-export function getBedMovePosition(
+export function bedMovePosition(
   bed: LayoutFootprint,
-  proposed: BedPosition,
-  garden: GardenDimensions,
+  proposed: PointCm,
+  garden: SizeCm,
   beds: readonly LayoutFootprint[],
-): BedPosition | null {
+): PointCm | null {
   if (!Number.isFinite(proposed.xCm) || !Number.isFinite(proposed.yCm)) return null;
 
   const position = {

@@ -17,7 +17,7 @@ import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
-import { endOfInspectionDay } from '@/shared/units/days';
+import { endOfDay } from '@/shared/units/days';
 
 import { fillLoadTexts, fillSaveTexts } from './composterErrors';
 
@@ -73,7 +73,7 @@ export async function loadFillReadings(
     .select('id,reading_order,percent,recorded_at')
     .eq('garden_id', gardenId)
     .eq('composter_id', binId)
-    .lt('recorded_at', endOfInspectionDay(day))
+    .lt('recorded_at', endOfDay(day))
     .order('reading_order', { ascending: false });
   if (before !== undefined) query = query.lt('reading_order', before);
   const { rows, hasMore } = await readPage(PAGE_SIZE, (limit) => query.limit(limit), fillLoadTexts);

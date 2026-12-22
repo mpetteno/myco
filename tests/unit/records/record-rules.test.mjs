@@ -13,12 +13,12 @@ const rules = await loadModule('tests/unit/records/record-rules-modules.ts', 're
 
 after(cleanupModules);
 
-const today = rules.dayKey();
+const today = rules.localDay();
 
 const dayFromToday = (days) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return rules.dayKey(date);
+  return rules.localDay(date);
 };
 
 // The record dialog: completing work dated today, confirmed, with nothing else to check.

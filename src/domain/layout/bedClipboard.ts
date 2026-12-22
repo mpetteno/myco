@@ -12,12 +12,12 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { copyAreaPlan } from './areaPlan';
 import { findFreePosition } from './bed';
 import type { Bed, BedCopy, LayoutFootprint } from './bed';
-import { canResizeBed } from './bedResize';
-import type { GardenDimensions } from './garden';
+import { fitsWhereItStands } from './bedResize';
+import type { SizeCm } from './garden';
 
-export function getPastedBed(
+export function pastedBed(
   copied: BedCopy,
-  garden: GardenDimensions,
+  garden: SizeCm,
   beds: readonly Bed[],
   {
     id,
@@ -38,7 +38,7 @@ export function getPastedBed(
     id,
     ...(copied.areaPlan ? { areaPlan: copyAreaPlan(copied.areaPlan) } : {}),
   };
-  return canResizeBed(pasted, garden, obstacles) ? pasted : null;
+  return fitsWhereItStands(pasted, garden, obstacles) ? pasted : null;
 }
 
 // The copy's name with its suffix, the source name cut at the end when the whole would pass the limit.

@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { getGardenRecap } from '@/domain/layout/summarizeGarden';
-import type { GardenRecapTotals } from '@/domain/layout/summarizeGarden';
+import { gardenRecap } from '@/domain/layout/gardenRecap';
+import type { GardenRecapTotals } from '@/domain/layout/gardenRecap';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -28,7 +28,7 @@ export function GardenRecap({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   // Kept by hand: the recap checks the plan of every bed.
-  const recap = useMemo(() => getGardenRecap(garden.beds, display), [garden.beds, display]);
+  const recap = useMemo(() => gardenRecap(garden.beds, display), [garden.beds, display]);
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
   const areaOutsideBedsCm2 = surfaceCm2 - recap.occupiedAreaCm2;
   const compost = scope === 'garden' && (

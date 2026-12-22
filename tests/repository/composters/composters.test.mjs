@@ -26,7 +26,7 @@ test('a page of fill readings says there are more when a 21st comes back', async
   assert.equal(page.readings.length, 20);
   assert.equal(page.hasMore, true);
   assert.deepEqual(page.readings[0], { id: 'reading-30', order: 30, percent: 40, recordedAt: '2026-05-01T08:30:00Z' });
-  assert.equal(requests[0].url.searchParams.get('recorded_at'), `lt.${repository.endOfInspectionDay('2026-05-01')}`);
+  assert.equal(requests[0].url.searchParams.get('recorded_at'), `lt.${repository.endOfDay('2026-05-01')}`);
 });
 
 test('the next page of fill readings starts before the last one shown', async () => {

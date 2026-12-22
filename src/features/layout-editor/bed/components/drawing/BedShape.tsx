@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Group, Rect } from 'react-konva';
 
 import type { Bed } from '@/domain/layout/bed';
-import { getBedMovePosition } from '@/domain/layout/bedMovement';
-import type { BedPosition } from '@/domain/layout/bedMovement';
+import { bedMovePosition } from '@/domain/layout/bedMovement';
+import type { PointCm } from '@/domain/layout/geometry';
 import type { BedAccess, BedLook, BedRoom, BedShapeHandlers } from '@/features/layout-editor/bed/types/bedDrawing';
 import { BedPlantingMarks } from '@/features/layout-editor/planting/components/BedPlantingMarks';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
@@ -24,7 +24,7 @@ export function BedShape({ bed, room, look, access, handlers }: Props) {
   const { onSelect, onOpen, onMove, onMovingChange, onMovePreview } = handlers;
   const colors = canvasPalette(dark);
   const groupRef = useRef<Konva.Group>(null);
-  const lastValidPosition = useRef<BedPosition>({ xCm: bed.xCm, yCm: bed.yCm });
+  const lastValidPosition = useRef<PointCm>({ xCm: bed.xCm, yCm: bed.yCm });
   const [isDragging, setIsDragging] = useState(false);
 
   useLayoutEffect(() => {
@@ -34,8 +34,7 @@ export function BedShape({ bed, room, look, access, handlers }: Props) {
 
   function constrainDrag(node: Konva.Node) {
     // Node coordinates are relative to the scaled layer, so they are already cm.
-    const position =
-      getBedMovePosition(bed, { xCm: node.x(), yCm: node.y() }, garden, beds) ?? lastValidPosition.current;
+    const position = bedMovePosition(bed, { xCm: node.x(), yCm: node.y() }, garden, beds) ?? lastValidPosition.current;
     lastValidPosition.current = position;
     // Update the node too: unchanged React props alone will not undo an invalid drag.
     node.position({ x: position.xCm, y: position.yCm });

@@ -7,7 +7,7 @@ import { useMonthGrid } from '@/features/calendar/hooks/monthGridContext';
 import type { DayDecoration, DayGrid, DayMarker } from '@/features/calendar/types/monthGrid';
 import { gridFocusDay } from '@/features/calendar/utils/monthDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { isoDay } from '@/shared/units/days';
+import { utcDay } from '@/shared/units/days';
 
 import { MonthDay } from './MonthDay';
 
@@ -59,10 +59,10 @@ export function MonthDays({ day, onDay, entries = noEntries, decorate, renderCon
         <div className="grid grid-cols-7 gap-1 max-[359px]:gap-0">
           {monthGridDates(month).map((date, index) => (
             <MonthDay
-              key={isoDay(date)}
+              key={utcDay(date)}
               date={date}
               index={index}
-              items={entries.filter((entry) => entry.date === isoDay(date))}
+              items={entries.filter((entry) => entry.date === utcDay(date))}
               grid={grid}
             />
           ))}

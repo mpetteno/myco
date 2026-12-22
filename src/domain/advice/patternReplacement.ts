@@ -5,8 +5,8 @@
  * See docs/suggestions.md, "Replacing one crop in a mixed pattern".
  */
 
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -21,7 +21,7 @@ export type PatternReplacementIssue =
   | 'suggestions.alreadySelected';
 
 export type PatternReplacement =
-  | { readonly plan: BedAreaPlan; readonly preview: PlanPreview; readonly issue?: never }
+  | { readonly plan: AreaPlan; readonly preview: PlanPreview; readonly issue?: never }
   | { readonly issue: PatternReplacementIssue; readonly plan?: never; readonly preview?: never };
 
 /** The entry of a row area whose crop is swapped, and the crop it gets. */
@@ -29,8 +29,8 @@ export type CropSwap = { readonly areaId: string; readonly componentId: string; 
 
 /** Replace one snapshot, retaining all chosen distances, IDs, lengths and other content. */
 export function replacePatternCrop(
-  plan: BedAreaPlan,
-  bed: GardenDimensions,
+  plan: AreaPlan,
+  bed: SizeCm,
   { areaId, componentId, crop: plant }: CropSwap,
 ): PatternReplacement {
   const before = previewPlan(plan, bed);
@@ -44,7 +44,7 @@ export function replacePatternCrop(
   const replace = <T extends RowComponent>(entry: T): T =>
     entry.id === componentId ? { ...entry, crop: plant } : entry;
   const updatedPattern = { ...pattern, components: pattern.components.map(replace) };
-  const next: BedAreaPlan = {
+  const next: AreaPlan = {
     ...plan,
     areas: plan.areas.map((candidate) =>
       candidate.id === areaId

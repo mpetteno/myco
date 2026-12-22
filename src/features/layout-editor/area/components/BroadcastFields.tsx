@@ -1,4 +1,4 @@
-import { MAX_SOWING_DENSITY, sowingQuantity } from '@/domain/layout/areaPlan';
+import { MAX_SOWING_DENSITY_G_PER_M2, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -85,7 +85,7 @@ export function BroadcastFields({
         label={t('editor.sowingDensity')}
         unit="g/m²"
         min={SMALLEST_POSITIVE_AMOUNT}
-        max={MAX_SOWING_DENSITY}
+        max={MAX_SOWING_DENSITY_G_PER_M2}
         step="any"
         required
         value={area.density || ''}

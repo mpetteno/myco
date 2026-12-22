@@ -12,7 +12,7 @@ test('date handling rejects impossible dates and uses the local calendar day ins
   assert.ok(model.parseDay('0001-01-01'));
   assert.equal(model.parseDay('2026-2-1'), null);
   const value = { getFullYear: () => 2026, getMonth: () => 0, getDate: () => 2 };
-  assert.equal(model.dayKey(value), '2026-01-02');
+  assert.equal(model.localDay(value), '2026-01-02');
   assert.ok(model.validateEventDetails({ date: '2026-02-30', title: 'Entry', notes: '' }));
   assert.ok(model.validateEventDetails({ date: '2026-02-10', title: '  ', notes: '' }));
 });

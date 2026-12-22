@@ -5,7 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { getGardenRecap } = await loadModule('src/domain/layout/summarizeGarden.ts', 'garden-recap');
+const { gardenRecap } = await loadModule('src/domain/layout/gardenRecap.ts', 'garden-recap');
 after(cleanupModules);
 const first = { lengthCm: 100 };
 const second = { id: 'area-b', yCm: 100, lengthCm: 100 };
@@ -22,7 +22,7 @@ test('garden recap groups the same type across beds and areas, and includes unpl
     { ...bed, id: 'empty', xCm: 300, widthCm: 50, lengthCm: 100 },
   ];
   const before = structuredClone(beds),
-    recap = getGardenRecap(beds);
+    recap = gardenRecap(beds);
   assert.equal(recap.occupiedAreaCm2, 45000);
   assert.equal(recap.totalPlants, 24);
   assert.deepEqual(recap.plants, [
@@ -35,11 +35,11 @@ test('garden recap groups the same type across beds and areas, and includes unpl
 
 test('recap counts explicit row and spacing overrides', () => {
   const custom = { ...bed, areaPlan: areaPlan(rows({ rowCount: 3, plantSpacingCm: 10 })) };
-  assert.equal(getGardenRecap([custom]).totalPlants, 54);
+  assert.equal(gardenRecap([custom]).totalPlants, 54);
 });
 
 test('empty and invalid plans have explicit recap states without losing the bed footprint', () => {
-  assert.deepEqual(getGardenRecap([]), {
+  assert.deepEqual(gardenRecap([]), {
     occupiedAreaCm2: 0,
     totalPlants: 0,
     invalidBeds: [],
@@ -47,7 +47,7 @@ test('empty and invalid plans have explicit recap states without losing the bed 
     mulchAreas: [],
     plants: [],
   });
-  const result = getGardenRecap([{ ...bed, areaPlan: areaPlan(rows({ plantSpacingCm: 0 })) }]);
+  const result = gardenRecap([{ ...bed, areaPlan: areaPlan(rows({ plantSpacingCm: 0 })) }]);
   assert.equal(result.occupiedAreaCm2, 20000);
   assert.deepEqual(result.invalidBeds, [bed.name]);
 });

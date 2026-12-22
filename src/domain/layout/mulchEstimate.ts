@@ -11,12 +11,12 @@ import type { Mutable } from '@/shared/types/mutable';
 import { CM2_PER_M2, formatSquareMetres } from '@/shared/units/area';
 import { CM3_PER_LITRE, LITRES_PER_M3 } from '@/shared/units/volume';
 
-import type { BedBounds } from './bed';
 import { compostWeightReference } from './composter';
+import type { RectCm } from './geometry';
 import type { MulchLayer } from './mulchPlan';
 
 // An area's size and its layers, as the totals read them.
-type MulchedArea = Pick<BedBounds, 'widthCm' | 'lengthCm'> & { readonly mulch: readonly MulchLayer[] };
+type MulchedArea = Pick<RectCm, 'widthCm' | 'lengthCm'> & { readonly mulch: readonly MulchLayer[] };
 type Settings = { readonly estimateMode: MulchEstimateMode; readonly defaultDepthCm?: number };
 type Unit = 'L' | 'm²';
 
@@ -72,7 +72,7 @@ export function mulchEstimateSettings(material: MulchType): Settings | undefined
 }
 
 export function estimateMulchLayer(
-  area: Pick<BedBounds, 'widthCm' | 'lengthCm'>,
+  area: Pick<RectCm, 'widthCm' | 'lengthCm'>,
   layer: MulchLayer,
 ): MulchLayerEstimate | undefined {
   const settings = mulchEstimateSettings(layer.material);

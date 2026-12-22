@@ -13,7 +13,7 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { dataError } from '@/shared/errors/dataError';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import type { CorrectionFlow } from './useCorrectionFlow';
 import type { DraftChoice } from './useDraftChoice';
@@ -116,7 +116,7 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
         kind,
         garden: { ...garden, ...document },
         title: record?.title ?? task?.title ?? garden.name,
-        date: kind === 'done' ? dayKey() : (record?.date ?? task?.plannedDate ?? selection.date),
+        date: kind === 'done' ? localDay() : (record?.date ?? task?.plannedDate ?? selection.date),
         notes: record?.notes ?? task?.notes,
         record,
         task,

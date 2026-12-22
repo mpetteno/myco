@@ -7,7 +7,7 @@
  * "Persistence and geometry".
  */
 
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
 import type { ClearanceSide } from './plantClearances';
 import type { RowDirection } from './plantingPlan';
 
@@ -15,7 +15,7 @@ import type { RowDirection } from './plantingPlan';
 export type PointCm = { readonly xCm: number; readonly yCm: number };
 
 /** A rectangle, in cm: a bed, an area, a composter, a stretch of ground. */
-export type RectCm = PointCm & GardenDimensions;
+export type RectCm = PointCm & SizeCm;
 
 /** How a rectangle faces a side of another: the gap between them and the stretch of the side they share. */
 export type Facing = { readonly gapCm: number; readonly start: number; readonly end: number };
@@ -72,7 +72,7 @@ export function subtract(a: RectCm, b: RectCm): RectCm[] {
 }
 
 /** Whether a rectangle lies within a size laid from the corner, its edges on the size's included. */
-export function contains(size: GardenDimensions, rect: RectCm): boolean {
+export function contains(size: SizeCm, rect: RectCm): boolean {
   return (
     rect.xCm >= 0 &&
     rect.yCm >= 0 &&

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { PatternWarning } from '@/domain/layout/patternGeometry';
+import type { PatternWarning } from '@/domain/layout/planPreviewRows';
 import { MAX_ROW_COMPONENTS, patternComponents, rowPatternKinds } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';

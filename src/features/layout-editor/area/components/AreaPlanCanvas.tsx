@@ -3,8 +3,9 @@ import { useRef } from 'react';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
@@ -51,7 +52,7 @@ export type AreaCanvasSelection = {
 
 /** What the drawing reports: a moved or resized area, and an area opened with a double tap. A read-only drawing needs neither. */
 export type AreaCanvasHandlers = {
-  readonly onBounds?: (id: string, bounds: BedBounds) => void;
+  readonly onBounds?: (id: string, bounds: RectCm) => void;
   readonly onOpenArea?: (focus: AreaFocus) => void;
 };
 
@@ -69,7 +70,7 @@ export type AreaCanvasMode = {
 
 type Props = {
   bed: Bed;
-  plan: BedAreaPlan;
+  plan: AreaPlan;
   selection: AreaCanvasSelection;
   handlers?: AreaCanvasHandlers;
   camera?: AreaCanvasCamera;
@@ -116,7 +117,7 @@ export function AreaPlanCanvas({
   const select = (id: string | null, activate = true) => {
     if (!plantSelection?.areaId && canInteract()) onSelect(id, { activate });
   };
-  const commit = (id: string, bounds: BedBounds) => {
+  const commit = (id: string, bounds: RectCm) => {
     if (canCommit() && !readOnly) onBounds?.(id, bounds);
   };
   function tapCanvas(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
@@ -231,7 +232,7 @@ export function AreaPlanCanvas({
   );
 }
 
-const rectangles = (plan: BedAreaPlan, t: Translator, display: CatalogueText): Bed[] =>
+const rectangles = (plan: AreaPlan, t: Translator, display: CatalogueText): Bed[] =>
   plan.areas.map((area) => ({ ...area, name: display.area(area, t) }));
 
 // The pointer while panning: a closed hand during a drag, an open one otherwise.

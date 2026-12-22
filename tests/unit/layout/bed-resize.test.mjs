@@ -50,7 +50,7 @@ test('minimum row clearances and chosen rows stop shrinking atomically; broadcas
       'planting.validation.resizeFit',
     );
     assert.equal(
-      model.getResizedBed(
+      model.resizedBed(
         source,
         'bottom-right',
         { xCm: dimensions.widthCm, yCm: dimensions.lengthCm },
@@ -76,7 +76,7 @@ test('every bed handle adjusts areas while keeping the opposite edge and enforci
     ['bottom-middle', 150, 290],
     ['bottom-right', 190, 290],
   ]) {
-    const { bed: next } = model.getResizedBed(source, handle, { xCm, yCm }, { garden, beds: [source] });
+    const { bed: next } = model.resizedBed(source, handle, { xCm, yCm }, { garden, beds: [source] });
     assert.ok(next, handle);
     assert.equal(next.areaPlan.areas[0].widthCm, next.widthCm);
     assert.equal(next.areaPlan.areas[0].lengthCm, next.lengthCm);
@@ -84,7 +84,7 @@ test('every bed handle adjusts areas while keeping the opposite edge and enforci
   }
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
   assert.deepEqual(
-    model.getResizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, { garden, beds: [source, neighbour] }),
+    model.resizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, { garden, beds: [source, neighbour] }),
     { error: { key: 'editor.bedOverlap' } },
   );
 });

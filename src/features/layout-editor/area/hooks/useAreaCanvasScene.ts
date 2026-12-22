@@ -9,10 +9,10 @@
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { getEditorAreaMeasurements } from '@/domain/layout/areaGapMeasurements';
+import { rowAreaGapGuides } from '@/domain/layout/areaGapMeasurements';
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import { rowAreas } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan, PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
+import type { AreaPlan, PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { CropIdentity } from '@/domain/layout/cropColors';
 import { previewPlan } from '@/domain/layout/planPreview';
@@ -23,7 +23,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The plan, its bed, the selected area, and the plan's preview when the screen has it. */
 export type AreaCanvasSceneInput = {
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly bed: Bed;
   readonly selectedId: string | null;
   readonly preview?: PlanPreview;
@@ -32,7 +32,7 @@ export type AreaCanvasSceneInput = {
 /** The plan as drawn, its plants and their colours, and the selected area with its index among the row areas. */
 export type AreaCanvasScene = {
   readonly setTransient: Dispatch<SetStateAction<Bed | null>>;
-  readonly shown: BedAreaPlan;
+  readonly shown: AreaPlan;
   /** The areas with the selected area's move or resize in progress applied, or null while neither is. */
   readonly resized: readonly PlanArea[] | null;
   readonly preview: PlanPreview;
@@ -58,6 +58,6 @@ export function useAreaCanvasScene(
   const selected = shown.areas.find((area) => area.id === selectedId),
     index = rows.findIndex((area) => area.id === selectedId);
   const row: PatternRowArea | undefined = rows[index],
-    measurements = row ? getEditorAreaMeasurements(row, preview, shown.areas) : [];
+    measurements = row ? rowAreaGapGuides(row, preview, shown.areas) : [];
   return { setTransient, shown, resized, preview, cropColor, selected, index, row, measurements };
 }

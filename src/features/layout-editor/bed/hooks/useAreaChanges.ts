@@ -4,9 +4,9 @@
  */
 
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
-import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { AreaKind, AreaPurpose, AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
-import type { BedBounds } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -26,7 +26,7 @@ import type { Message } from '@/shared/i18n/i18n';
 
 /** The plan, the selected area, what changes draw on, and where the changes go. */
 export type AreaChangeOptions = {
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly selected: PlanArea | undefined;
   /** The editing core's reducer, which records each change as one Undo step. */
   readonly send: (event: BedPlanEvent) => void;
@@ -38,7 +38,7 @@ export type AreaChangeOptions = {
 /** Every change the editor makes to the areas. */
 export type AreaChanges = {
   readonly updateArea: (id: string, values: Partial<PlanArea>) => void;
-  readonly bounds: (id: string, next: BedBounds) => Message | null;
+  readonly bounds: (id: string, next: RectCm) => Message | null;
   readonly chooseCrop: (plant: PlantSnapshot) => void;
   readonly chooseMixture: (id: string) => void;
   readonly changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
@@ -64,7 +64,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     else if ('plan' in edit) send({ type: 'planChanged', plan: edit.plan });
     else send({ type: 'areaReplaced', id, area: edit.area });
   }
-  function bounds(id: string, next: BedBounds): Message | null {
+  function bounds(id: string, next: RectCm): Message | null {
     const areas = resizePlanAreas(plan, id, next, sources.bed);
     if (!areas) return { key: 'editor.areaPositionBlocked' };
     send({ type: 'planChanged', plan: { ...plan, areas } });

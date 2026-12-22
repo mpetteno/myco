@@ -9,17 +9,16 @@
 
 import type { Message } from '@/shared/i18n/i18n';
 
-import type { BedBounds } from './bed';
 import { GRID_SIZE_CM, ceilToGridCm, centredOffsetCm } from './garden';
 import { rowFrame } from './geometry';
-import type { RowFrame } from './geometry';
-import { effectiveClearances } from './plantClearances';
-import type { ClearanceArea } from './plantClearances';
+import type { RowFrame, RectCm } from './geometry';
+import { clearancesOrMinimum } from './plantClearances';
+import type { ClearanceSettings } from './plantClearances';
 import type { RowDirection } from './plantingPlan';
 
 /** What laying out the rows of an area depends on, whatever grows in them. */
-export type RowArea = BedBounds &
-  ClearanceArea & {
+export type RowArea = RectCm &
+  ClearanceSettings & {
     readonly rowDirection: RowDirection;
     /** How many rows to place, or null to place as many as the row spacing allows. */
     readonly rowCount: number | null;
@@ -77,7 +76,7 @@ export type RowLayout = {
 
 /** The rows of an area, centred at the chosen spacing inside its clearances; closer only to fit a chosen count. */
 export function rowPositions(area: RowArea): RowPositions {
-  const margins = effectiveClearances(area);
+  const margins = clearancesOrMinimum(area);
   const frame = rowFrame(area);
   const { alongWidth, alongOrigin, acrossOrigin, alongSize, acrossSize } = frame;
   const alongNear = alongWidth ? margins.left : margins.top,

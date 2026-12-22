@@ -13,7 +13,7 @@ import type { WorkspaceNavigation } from '@/features/garden-workspace/types/work
 import { startingModel, startingView, workspaceReducer } from '@/features/garden-workspace/utils/workspaceModel';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useAddress } from '@/shared/navigation/AddressProvider';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 const reduce: (model: WorkspaceModel, event: WorkspaceEvent) => WorkspaceModel = workspaceReducer;
 
@@ -21,7 +21,7 @@ const reduce: (model: WorkspaceModel, event: WorkspaceEvent) => WorkspaceModel =
 export function useWorkspaceModel(gardenId: string, phone: boolean): WorkspaceNavigation {
   const { place, previous } = useAddress();
   const [initialView] = useState(() => startingView(place, previous, gardenId));
-  const [model, send] = useReducer(reduce, initialView, (view) => startingModel(view, { phone, today: dayKey() }));
+  const [model, send] = useReducer(reduce, initialView, (view) => startingModel(view, { phone, today: localDay() }));
   const [phoneVisited, setPhoneVisited] = useState(phone);
   if (phone && !phoneVisited) setPhoneVisited(true);
   const latest = useLatest(model);

@@ -2,7 +2,8 @@
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 
 /** What is recorded on the ground: the latest recorded layout, the crops growing now and those before them. */
@@ -36,7 +37,7 @@ export type HistoryRefresh = { refreshing: boolean; onRefresh: () => void };
 export type PlacedArea = { area: PlanArea; bounds: PlanArea };
 
 /** A bed's areas, and the parts of the bed no area covers. */
-export type BedAreas = { areas: readonly PlacedArea[]; remainder: readonly BedBounds[] };
+export type BedAreas = { areas: readonly PlacedArea[]; remainder: readonly RectCm[] };
 
 /** The bed the history is shown for, its areas and the area chosen, if any. */
 export type BedHistoryScope = { bed: Bed; parts: BedAreas; selected?: PlacedArea };

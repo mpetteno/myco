@@ -1,2 +1,2 @@
 export { changeRowPattern, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
-export { findComposterPosition, getComposterMovePosition } from '@/domain/layout/composter';
+export { findComposterPosition, composterMovePosition } from '@/domain/layout/composter';

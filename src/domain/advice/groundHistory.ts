@@ -7,17 +7,17 @@
 
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { BedBounds } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
-import type { PatternRegion } from '@/domain/layout/patternGeometry';
 import { previewPlan } from '@/domain/layout/planPreview';
+import type { PatternRegion } from '@/domain/layout/planPreviewRows';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { Mutable } from '@/shared/types/mutable';
 
-export type GroundObservation = BedBounds & {
+export type GroundObservation = RectCm & {
   readonly crop: PlantSnapshot;
   readonly since: string;
   readonly lastDate: string;
@@ -26,7 +26,7 @@ export type GroundObservation = BedBounds & {
   readonly order: number;
 };
 
-type GroundCrop = { crop: PlantSnapshot; bounds: BedBounds };
+type GroundCrop = { crop: PlantSnapshot; bounds: RectCm };
 
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
   if (area.kind === 'rows') {
@@ -75,7 +75,7 @@ export function groundHistory(events: readonly GardenEventSnapshot[], date: stri
  */
 export function precedingCrops(
   observations: readonly GroundObservation[],
-  target: BedBounds,
+  target: RectCm,
 ): { crops: readonly { observation: GroundObservation; overlap: number }[]; unknownArea: number } {
   const ordered = [...observations].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order);
   let uncovered = [target];
@@ -94,7 +94,7 @@ export function precedingCrops(
 }
 
 // The ground two rectangles share, in cm².
-function sharedArea(a: BedBounds, b: BedBounds): number {
+function sharedArea(a: RectCm, b: RectCm): number {
   const shared = intersect(a, b);
   return shared ? areaCm2(shared) : 0;
 }
@@ -110,11 +110,7 @@ function eventGround(event: GardenEventSnapshot): GroundCrop[] {
 }
 
 // A row area's crops stand on its drawn regions; any other area's crops share the whole area.
-function areaGround(
-  bed: Pick<BedBounds, 'xCm' | 'yCm'>,
-  area: PlanArea,
-  regions: readonly PatternRegion[],
-): GroundCrop[] {
+function areaGround(bed: Pick<RectCm, 'xCm' | 'yCm'>, area: PlanArea, regions: readonly PatternRegion[]): GroundCrop[] {
   if (area.kind !== 'rows') {
     const bounds = { xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm };
     return areaPlants(area).map((crop) => ({ crop, bounds }));

@@ -7,7 +7,7 @@
 import type { KeyboardEvent } from 'react';
 
 import type { DayDecoration } from '@/features/calendar/types/monthGrid';
-import { DAYS_PER_WEEK, isoMonth, parseDay } from '@/shared/units/days';
+import { DAYS_PER_WEEK, utcMonth, parseDay } from '@/shared/units/days';
 
 /** The background of a day: suggested, recommended, or a possible day. */
 export function dayFill(decoration: DayDecoration | undefined): string {
@@ -40,7 +40,7 @@ export function monthAfter(month: string, delta: number): string | undefined {
   const first = parseDay(`${month}-01`);
   if (!first) return undefined;
   first.setUTCMonth(first.getUTCMonth() + delta);
-  const value = isoMonth(first);
+  const value = utcMonth(first);
   return /^\d{4}-\d{2}$/.test(value) && value >= '0001-01' ? value : undefined;
 }
 

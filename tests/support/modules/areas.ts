@@ -3,13 +3,13 @@ export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 export { resizePlanAreas } from '@/domain/layout/resizeAreas';
 export * from '@/domain/catalogue/seedMixture';
 export { validateGarden } from '@/domain/gardens/gardenDocument';
-export { getPastedBed } from '@/domain/layout/bedOperations';
-export { getBedClearances } from '@/domain/layout/bedClearances';
-export { getGardenRecap } from '@/domain/layout/summarizeGarden';
+export { pastedBed } from '@/domain/layout/bedClipboard';
+export { bedClearances } from '@/domain/layout/bedClearances';
+export { gardenRecap } from '@/domain/layout/gardenRecap';
 
 export { previewPlan } from '@/domain/layout/planPreview';
 
 export { resizeBedContents } from '@/domain/layout/resizeBedContents';
-export { getResizedBed } from '@/domain/layout/bedResize';
-export { actualClearances, getAreaMeasurements } from '@/domain/layout/areaMeasurements';
-export { getPastedArea } from '@/domain/layout/areaClipboard';
+export { resizedBed } from '@/domain/layout/bedResize';
+export { measuredClearances, areaMeasurements } from '@/domain/layout/areaMeasurements';
+export { pastedArea } from '@/domain/layout/areaClipboard';

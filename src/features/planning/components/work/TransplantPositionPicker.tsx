@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { BedBounds } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { positionMarks, positionState, rangeSelection } from '@/features/planning/utils/positionMarks';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -18,7 +18,7 @@ export type TakenPositions = {
 };
 
 type Props = {
-  layout: { area: BedBounds; points: readonly PickerPoint[] };
+  layout: { area: RectCm; points: readonly PickerPoint[] };
   selected: readonly string[];
   selectable?: readonly string[];
   taken?: TakenPositions;

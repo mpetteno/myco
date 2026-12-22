@@ -29,9 +29,9 @@ test('asymmetric minimums stay on bed axes in both row directions and survive ar
       const result = preview(area);
       assert.equal(result.error, null);
       assert.ok(result.points.length);
-      const min = model.effectiveClearances(model.rowClearances(area)),
-        measurements = model.getAreaMeasurements(area, model.previewPlan(areaPlan(area), bed));
-      const actual = model.actualClearances(measurements, area);
+      const min = model.clearancesOrMinimum(model.rowClearanceSettings(area)),
+        measurements = model.areaMeasurements(area, model.previewPlan(areaPlan(area), bed));
+      const actual = model.measuredClearances(measurements, area);
       for (const side of model.clearanceSides)
         assert.ok(actual[side] >= min[side], `${side}: ${actual[side]} >= ${min[side]}`);
       assert.ok(measurements.filter((m) => m.kind === 'border').every((m) => !m.warning && m.recommendedCm >= 15));
@@ -108,7 +108,7 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
   copy.areas[0].clearancesCm.left = 60;
   assert.equal(first.clearancesCm.left, 50);
   const size = { ...bed, widthCm: 300 };
-  const pasted = areas.getPastedArea(first, size, plan);
+  const pasted = areas.pastedArea(first, size, plan);
   assert.ok(pasted);
   assert.notEqual(pasted.id, first.id);
   assert.deepEqual(pasted.clearancesCm, first.clearancesCm);
@@ -118,7 +118,7 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
     [first.clearancesCm, first.clearancesCm],
   );
   const count = model.previewPlan(loaded, size).points.length;
-  assert.equal(areas.getGardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
+  assert.equal(areas.gardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
 });
 
 test('a row gap in an alternating pattern with a crop not planted is judged by the crops of the rows on each side', () => {
@@ -139,7 +139,7 @@ test('a row gap in an alternating pattern with a crop not planted is judged by t
     .map((point) => point.positionId);
   const area = { ...planned, occupiedPlantPositions: planted };
   const gaps = model
-    .getAreaMeasurements(area, model.previewPlan(areaPlan(area), bed))
+    .areaMeasurements(area, model.previewPlan(areaPlan(area), bed))
     .filter((item) => item.kind === 'row-gap');
   assert.equal(gaps.length, 1);
   assert.equal(gaps[0].recommendedCm, 30);

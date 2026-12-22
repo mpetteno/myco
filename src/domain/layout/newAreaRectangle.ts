@@ -6,14 +6,14 @@
  */
 
 import { findFreePosition } from './bed';
-import type { BedBounds } from './bed';
 import { GRID_SIZE_CM, halfOnGridCm } from './garden';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
+import type { RectCm } from './geometry';
 
 // A new area that cannot have the whole bed or half of it is tried at this size.
 const PREFERRED_AREA_SIZE_CM = 100;
 
-export function freeArea(size: GardenDimensions, areas: readonly BedBounds[]): BedBounds | null {
+export function newAreaRectangle(size: SizeCm, areas: readonly RectCm[]): RectCm | null {
   const widths = [
     ...new Set([
       size.widthCm,
