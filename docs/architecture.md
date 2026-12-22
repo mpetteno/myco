@@ -507,11 +507,17 @@ without the person knowing.
   reads, until a read succeeds, and a form opened on that entry again starts
   from it (`keepWritten` and `writtenEntry` in `api/queries.ts`). A removal
   (`hooks/useCatalogueRemoval.ts`) closes and says the same of the lists, and
-  a Refresh that reads takes those words away. The crop editor's refresh
-  (`plants/hooks/useCropLoad.ts`) and an import still say the entry was saved
-  and ask for a refresh before saving again (`catalogueSaved`); the language
-  form marks the catalogue out of date (`marks` of `useSave`) and says nothing
-  of a read that fails. **Refresh catalogue** reads
+  a Refresh that reads takes those words away. The crop editor
+  (`plants/hooks/useCropEditor.ts`) saves on `useSave` too and reads the
+  catalogue again; when that read fails its draft counts as saved and it says
+  so, but `save_crop` answers no versions, so its next save waits for
+  **Refresh saved entry**. Its draft changes through one reducer of named
+  actions (`plants/utils/cropDraftReducer.ts`), and what each row is beside
+  the draft as loaded (`rowStatus` in `plants/utils/cropEditor.ts`) decides
+  the dirty check, the row badges and the changes saved. An import still says
+  the catalogue was saved and asks for a refresh before saving again
+  (`catalogueSaved`); the language form marks the catalogue out of date
+  (`marks` of `useSave`) and says nothing of a read that fails. **Refresh catalogue** reads
   the whole catalogue again in the same way: the button says "Refreshing
   catalogue…" while it reads and, when a read fails, says why under it, and
   the section keeps what it shows (`CatalogueRefresh`).
