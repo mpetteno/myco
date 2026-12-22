@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { DataError, dataError, dataErrorOfKind, errorText, otherwise, toDataError, validationError } = await loadModule(
+const { DataError, dataError, dataErrorOfKind, errorText, invalidError, otherwise, toDataError } = await loadModule(
   'src/shared/errors/dataError.ts',
   'data-error',
 );
@@ -138,12 +138,9 @@ test('the app’s own refusal carries its key, its values and its kind', () => {
   assert.equal(dataError('catalogue.saveConflict', { kind: 'conflict' }).kind, 'conflict');
 });
 
-test('a check worded with a translator becomes an invalid error with the key that worded it', () => {
-  assert.equal(
-    validationError(() => null),
-    null,
-  );
-  const error = validationError((translate) => translate('planting.validation.minimum', { minimum: 30 }));
+test("a check's refusal becomes an invalid error with its key and values", () => {
+  assert.equal(invalidError(null), null);
+  const error = invalidError({ key: 'planting.validation.minimum', values: { minimum: 30 } });
   assert.deepEqual(
     [error.kind, error.messageKey, error.values],
     ['invalid', 'planting.validation.minimum', { minimum: 30 }],

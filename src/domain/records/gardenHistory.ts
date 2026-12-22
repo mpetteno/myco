@@ -5,8 +5,7 @@
 
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { parseDay } from '@/shared/units/days';
 
 import type { PlantOutcome } from './plantOutcomes';
@@ -34,10 +33,10 @@ export type GardenEvent = GardenEventDetails & {
 
 export type GardenEventSnapshot = GardenEvent & { readonly document: GardenDocument };
 
-export function validateEventDetails(details: GardenEventDetails, t: Translator = english): string | null {
-  if (!parseDay(details.date)) return t('validation.eventDate');
-  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return t('validation.eventTitle');
-  if (details.notes.length > MAX_NOTES_LENGTH) return t('validation.eventNotes');
+export function validateEventDetails(details: GardenEventDetails): Message | null {
+  if (!parseDay(details.date)) return { key: 'validation.eventDate' };
+  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'validation.eventTitle' };
+  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'validation.eventNotes' };
   return null;
 }
 

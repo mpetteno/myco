@@ -7,7 +7,7 @@
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
@@ -57,7 +57,7 @@ export async function saveSeedMixture(
   current?: SeedMixture,
   created?: string,
 ): Promise<SeedMixture> {
-  const problem = validationError((t) => validateSeedMixture(details, t));
+  const problem = invalidError(validateSeedMixture(details));
   if (problem) throw problem;
   const saved = await call(
     'save_seed_mixture',

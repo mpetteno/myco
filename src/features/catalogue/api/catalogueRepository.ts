@@ -17,7 +17,7 @@ import type {
   CompanionTarget,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, saveRow } from '@/shared/supabase/database';
@@ -94,7 +94,7 @@ export async function saveFamily(
 
 /** Saves a crop: `current` at its version, or a new one under the id `created`. */
 export async function savePlant(details: PlantDetails, current?: PlantType, created?: string): Promise<PlantType> {
-  const problem = validationError((t) => validatePlantDetails(details, t));
+  const problem = invalidError(validatePlantDetails(details));
   if (problem) throw problem;
   const values = {
     ...detailsPayload(details),
@@ -150,7 +150,7 @@ const rule = (row: Row): CompanionRule => ({
 });
 
 function detailsPayload(details: FamilyDetails) {
-  const problem = validationError((t) => validateDetails(details, t));
+  const problem = invalidError(validateDetails(details));
   if (problem) throw problem;
   return {
     name: details.name.trim(),

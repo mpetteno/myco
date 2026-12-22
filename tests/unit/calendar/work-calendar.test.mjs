@@ -417,7 +417,7 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
     ['Semina 6 g di Miscela da sovescio in My bed · Area 2 (0,5 m²).'],
   );
   assert.doesNotMatch(sow.workRecap, /Basilico/);
-  assert.equal(model.validateWork(sow.workRecap, sow.workItems, language.t), null);
-  assert.equal(model.validateTask(task({ plannedDate: '' }), language.t), 'Scegli una data prevista valida.');
+  assert.equal(model.validateWork(sow.workRecap, sow.workItems), null);
+  assert.deepEqual(model.validateTask(task({ plannedDate: '' })), { key: 'calendar.invalidDate' });
   assert.deepEqual(garden, original);
 });

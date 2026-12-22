@@ -35,11 +35,11 @@ test('missing translations use English and interpolation preserves values litera
   assert.ok(t('workspace.current', { date: '<$&> {another}' }).includes('<$&> {another}'));
 });
 
-test('validation uses the provided language while non-UI callers keep English defaults', () => {
+test("a check's refusal is a key, worded in the language of the screen that shows it", () => {
   const details = { date: '2026-11-17', title: '', notes: '' },
-    t = module.createI18n('it', messages).t;
-  assert.equal(module.validateEventDetails(details, t), 'Inserisci un titolo.');
-  assert.equal(module.validateEventDetails(details), 'Enter a title of 1 to 120 characters.');
+    refusal = module.validateEventDetails(details);
+  assert.equal(module.messageText(module.createI18n('it', messages).t, refusal), 'Inserisci un titolo.');
+  assert.equal(module.messageText(module.english, refusal), 'Enter a title of 1 to 120 characters.');
 });
 
 test('all shipped messages have Italian text and matching interpolation fields', () => {

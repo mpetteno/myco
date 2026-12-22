@@ -10,7 +10,7 @@ import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import type { CatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import { saveMulchType } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import { dataError, validationError } from '@/shared/errors/dataError';
+import { dataError, invalidError } from '@/shared/errors/dataError';
 
 export type MulchFields = {
   readonly categoryId: string;
@@ -80,5 +80,5 @@ function refusal(details: MulchDetails) {
   const { defaultDepthCm } = details;
   if (defaultDepthCm !== undefined && !validMulchMeasurement(defaultDepthCm))
     return dataError('mulch.invalidDepth', { kind: 'invalid' });
-  return validationError((t) => validateMulchDetails(details, t));
+  return invalidError(validateMulchDetails(details));
 }

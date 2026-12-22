@@ -11,7 +11,7 @@ import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/do
 import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import type { CatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import { saveSeedMixture } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 
 export type SeedMixtureFormOptions = {
   readonly catalogue: Catalogue;
@@ -45,7 +45,7 @@ export function useSeedMixtureForm({
         : [{ cropId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],
     }),
     details: ({ name, notes, components }) => ({ name, notes, components }),
-    check: (details) => validationError((t) => validateSeedMixture(details, t)),
+    check: (details) => invalidError(validateSeedMixture(details)),
     save: saveSeedMixture,
     readOnly,
     onDiscard: onCancel,

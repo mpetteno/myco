@@ -13,7 +13,6 @@ const rules = await loadModule('tests/unit/records/record-rules-modules.ts', 're
 
 after(cleanupModules);
 
-const t = rules.english;
 const today = rules.dayKey();
 
 const dayFromToday = (days) => {
@@ -46,37 +45,37 @@ const transplant = (values = {}) => ({
   ...values,
 });
 
-const errorOf = (values) => rules.checkSubmission(submission(values), t).error;
+const errorOf = (values) => rules.checkSubmission(submission(values)).error?.key ?? null;
 
 test('completed work that is not confirmed asks for the confirmation', () => {
-  assert.equal(errorOf({ confirmed: false }), t('timeline.doneHelp'));
+  assert.equal(errorOf({ confirmed: false }), 'timeline.doneHelp');
 });
 
 test('a green manure cut that is not confirmed asks to confirm the cut', () => {
-  assert.equal(errorOf({ confirmed: false, cut: true }), t('greenManure.confirmCut'));
+  assert.equal(errorOf({ confirmed: false, cut: true }), 'greenManure.confirmCut');
 });
 
 test('a field problem is shown before the missing confirmation', () => {
   assert.equal(
     errorOf({ confirmed: false, details: { plannedDate: today, title: ' ', notes: '' } }),
-    t('validation.eventTitle'),
+    'validation.eventTitle',
   );
 });
 
 test('work recorded as done, a correction and a recorded draft cannot be dated after today', () => {
   const tomorrow = { plannedDate: dayFromToday(1), title: 'Water', notes: '' };
-  assert.equal(errorOf({ details: tomorrow }), t('timeline.workFutureDate'));
-  assert.equal(errorOf({ action: 'correct', details: tomorrow }), t('timeline.workFutureDate'));
-  assert.equal(errorOf({ details: tomorrow, recordDraft: true }), t('timeline.recordFutureDate'));
+  assert.equal(errorOf({ details: tomorrow }), 'timeline.workFutureDate');
+  assert.equal(errorOf({ action: 'correct', details: tomorrow }), 'timeline.workFutureDate');
+  assert.equal(errorOf({ details: tomorrow, recordDraft: true }), 'timeline.recordFutureDate');
 });
 
 test('a copy with a title over the limit is refused', () => {
   const title = 'x'.repeat(rules.MAX_TITLE_LENGTH + 1);
-  assert.equal(errorOf({ action: 'copy', details: { plannedDate: today, title, notes: '' } }), t('timeline.invalid'));
+  assert.equal(errorOf({ action: 'copy', details: { plannedDate: today, title, notes: '' } }), 'timeline.invalid');
 });
 
 test('a transplant with no positions chosen is refused', () => {
-  assert.equal(errorOf({ transplant: transplant({ positions: [] }) }), t('timeline.invalidTransplantPositions'));
+  assert.equal(errorOf({ transplant: transplant({ positions: [] }) }), 'timeline.invalidTransplantPositions');
 });
 
 test('a transplant from both sources cannot have more home-grown plants than positions', () => {
@@ -85,12 +84,12 @@ test('a transplant from both sources cannot have more home-grown plants than pos
     homeGrown: 3,
     sourcesConfirmed: true,
   });
-  assert.equal(errorOf({ transplant: both }), t('timeline.confirmTransplantSources'));
+  assert.equal(errorOf({ transplant: both }), 'timeline.confirmTransplantSources');
 });
 
 test('a partial transplant from both sources needs its home-grown count confirmed', () => {
   const partial = { positions: batch.positions.slice(0, 2), homeGrown: 1, plannedHomeGrown: 2 };
-  assert.equal(errorOf({ transplant: transplant(partial) }), t('timeline.confirmTransplantSources'));
+  assert.equal(errorOf({ transplant: transplant(partial) }), 'timeline.confirmTransplantSources');
   assert.equal(errorOf({ transplant: transplant({ ...partial, sourcesConfirmed: true }) }), null);
 });
 
@@ -100,7 +99,6 @@ test('a recorded transplant saves its positions in the batch order and its home-
     submission({
       transplant: transplant({ positions: chosen, homeGrown: 1, sourcesConfirmed: true }),
     }),
-    t,
   );
   assert.deepEqual(split.actual, [
     { positions: ['0:0:0', '0:0:2'], actual: 2, lost: 0, discarded: 0, seedbedCount: 1 },
@@ -110,15 +108,15 @@ test('a recorded transplant saves its positions in the batch order and its home-
 test('a transplant whose loss fields are hidden saves no loss or discard', () => {
   const fields = [{ actual: '', lost: '2', discarded: '1' }];
   const purchased = transplant({ homeGrown: 0, sourcesConfirmed: true });
-  const checked = rules.checkSubmission(submission({ transplant: purchased, fields }), t);
+  const checked = rules.checkSubmission(submission({ transplant: purchased, fields }));
   assert.deepEqual([checked.actual[0].lost, checked.actual[0].discarded], [0, 0]);
-  const homeGrown = rules.checkSubmission(submission({ transplant: { ...purchased, homeGrown: 3 }, fields }), t);
+  const homeGrown = rules.checkSubmission(submission({ transplant: { ...purchased, homeGrown: 3 }, fields }));
   assert.deepEqual([homeGrown.actual[0].lost, homeGrown.actual[0].discarded], [2, 1]);
 });
 
 test('seedbed work recorded with nothing sown is refused', () => {
   const fields = [{ actual: '0', lost: '0', discarded: '0' }];
-  assert.equal(errorOf({ seedbedDone: true, fields }), t('seedbed.checkQuantities'));
+  assert.equal(errorOf({ seedbedDone: true, fields }), 'seedbed.checkQuantities');
 });
 
 test('seedbed work with a blank count is refused', () => {
@@ -126,11 +124,11 @@ test('seedbed work with a blank count is refused', () => {
     { actual: '4', lost: '0', discarded: '0' },
     { actual: ' ', lost: '0', discarded: '0' },
   ];
-  assert.equal(errorOf({ seedbedDone: true, fields }), t('seedbed.checkQuantities'));
+  assert.equal(errorOf({ seedbedDone: true, fields }), 'seedbed.checkQuantities');
 });
 
 test('an accepted completion saves the dialog fields as the record', () => {
-  const checked = rules.checkSubmission(submission(), t);
+  const checked = rules.checkSubmission(submission());
   assert.deepEqual(checked, {
     error: null,
     event: { date: today, title: 'Water', notes: '' },

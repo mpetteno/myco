@@ -11,7 +11,7 @@ import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import type { CatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import { entryFieldsKey, initialEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
 import type { PlantEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 
 /** A family or a crop, as the form saves it. */
@@ -41,9 +41,7 @@ export function usePlantEntryForm({
     compared: entryFieldsKey,
     details: (fields, form) => entryDetails(kind, fields, form),
     check: (details) =>
-      'familyId' in details
-        ? validationError((t) => validatePlantDetails(details, t))
-        : validationError((t) => validateDetails(details, t)),
+      'familyId' in details ? invalidError(validatePlantDetails(details)) : invalidError(validateDetails(details)),
     save: (details, saved, created): Promise<PlantEntry> =>
       'familyId' in details
         ? savePlant(details, saved && 'familyId' in saved ? saved : undefined, created)

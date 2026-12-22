@@ -22,6 +22,8 @@ import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCo
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
+import { messageText } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -70,8 +72,9 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const display = useCatalogueText();
   const save = useSave({ name: 'timeline-dialog', save: (submission: TimelineSubmission) => onSubmit(submission) });
   // What the checks before a save found, which the failure of a save replaces.
-  const [checkError, setCheckError] = useState('');
-  const error = checkError || (save.failure ? errorText(save.failure, t) : '');
+  const [checkError, setCheckError] = useState<Message | null>(null);
+  const failure = save.failure && errorText(save.failure, t);
+  const error = checkError ? messageText(t, checkError) : (failure ?? '');
   const transplant = useTransplantRecording(task, garden, action === 'done');
   const quantities = useSeedbedQuantities(task);
   const [details, setDetails] = useState<TaskDetails>(() => startDetails(garden, start, task, { t, locale, display }));
@@ -94,26 +97,23 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const checked = checkSubmission(
-      {
-        action,
-        details,
-        confirmed,
-        cut: !!cut,
-        recordDraft,
-        transplant: transplanted,
-        fields: quantities.fields,
-        seedbedDone: action === 'done' && !!seedbedType,
-      },
-      t,
-    );
+    const checked = checkSubmission({
+      action,
+      details,
+      confirmed,
+      cut: !!cut,
+      recordDraft,
+      transplant: transplanted,
+      fields: quantities.fields,
+      seedbedDone: action === 'done' && !!seedbedType,
+    });
     if (checked.error !== null) {
       save.clear();
       setCheckError(checked.error);
       focusFirstInvalid(form.current);
       return false;
     }
-    setCheckError('');
+    setCheckError(null);
     const { event: record, actual } = checked;
     const outcome = await save.run({ details, event: record, target: task, actual });
     return outcome.status === 'saved';

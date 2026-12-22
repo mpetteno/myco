@@ -74,25 +74,6 @@ export function dataError(
   return new DataError(kind, { messageKey, values });
 }
 
-/**
- * Runs a check that words its failure with a translator, and returns that failure as an invalid
- * error with the key and values that worded it, so a screen shows it in the reader's language;
- * null when the check passes. A repository runs the domain checks this way before it sends anything.
- */
-export function validationError(check: (t: Translator) => string | null): DataError | null {
-  const worded: { key: TranslationKey; values?: MessageValues; text: string }[] = [];
-  const problem = check((key, values) => {
-    const text = english(key, values);
-    worded.push({ key, values, text });
-    return text;
-  });
-  if (!problem) return null;
-  const source = [...worded].reverse().find((item) => item.text === problem);
-  return source
-    ? dataError(source.key, { kind: 'invalid', values: source.values })
-    : new DataError('invalid', { text: problem });
-}
-
 /** A check's refusal as the invalid error a repository returns, worded where it is shown; null when the check passed. */
 export function invalidError(message: Message | null): DataError | null {
   return message && dataError(message.key, { kind: 'invalid', values: message.values });

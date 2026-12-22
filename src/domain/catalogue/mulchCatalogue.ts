@@ -6,8 +6,7 @@
  */
 
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 import type { Catalogue } from './catalogue';
 import { effectiveCrop } from './catalogue';
@@ -78,10 +77,10 @@ export function validMulchEstimateSettings({ estimateMode, defaultDepthCm }: Mul
   );
 }
 
-export function validateMulchDetails(details: MulchDetails, t: Translator = english): string | null {
-  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH) return t('catalogue.invalidName');
-  if (details.notes.length > MAX_NOTES_LENGTH) return t('catalogue.notesLimit');
-  if (!validMulchEstimateSettings(details)) return t('mulch.invalidSettings');
+export function validateMulchDetails(details: MulchDetails): Message | null {
+  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH) return { key: 'catalogue.invalidName' };
+  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'catalogue.notesLimit' };
+  if (!validMulchEstimateSettings(details)) return { key: 'mulch.invalidSettings' };
   return null;
 }
 

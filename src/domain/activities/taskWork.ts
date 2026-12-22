@@ -18,7 +18,7 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { InRowSequence } from '@/domain/layout/rowPattern';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
@@ -92,9 +92,9 @@ export function validWorkItems(value: unknown): value is readonly WorkItem[] {
   );
 }
 
-export function validateWork(recap: unknown, items: unknown, t: Translator = english): string | null {
-  if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return t('work.recapLength');
-  if (!Array.isArray(items) || items.length > MAX_WORK_ITEMS) return t('work.itemLimit');
+export function validateWork(recap: unknown, items: unknown): Message | null {
+  if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return { key: 'work.recapLength' };
+  if (!Array.isArray(items) || items.length > MAX_WORK_ITEMS) return { key: 'work.itemLimit' };
   const ids = new Set<string>();
   for (const item of items) {
     if (
@@ -110,7 +110,7 @@ export function validateWork(recap: unknown, items: unknown, t: Translator = eng
       item.text.length > MAX_WORK_ITEM_LENGTH ||
       typeof item.done !== 'boolean'
     )
-      return t('work.itemInvalid');
+      return { key: 'work.itemInvalid' };
     ids.add(item.id);
   }
   return null;

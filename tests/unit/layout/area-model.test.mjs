@@ -158,13 +158,15 @@ test('mixture catalogue validates complete weight composition and cultivar-speci
     ],
   };
   assert.equal(model.validateSeedMixture(details), null);
-  assert.match(model.validateSeedMixture({ ...details, components: [details.components[0]] }), /100/);
-  assert.match(
+  assert.deepEqual(model.validateSeedMixture({ ...details, components: [details.components[0]] }), {
+    key: 'catalogue.mixtureTotal',
+  });
+  assert.deepEqual(
     model.validateSeedMixture({
       ...details,
       components: [details.components[0], { ...details.components[0], percentage: 40 }],
     }),
-    /once/,
+    { key: 'catalogue.mixtureInvalidComponent' },
   );
 });
 

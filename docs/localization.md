@@ -189,17 +189,13 @@ and the guide's content. Code passes a message key and the screen translates it:
   `error.conflict`, `error.unknown`); an operation adds a message only to say
   more than those do. See [Error codes](database.md#error-codes). The error's
   `message` is the English text, for logs.
-- A check or an edit of the layout or the garden (`domain/layout`,
-  `domain/gardens`) refuses with a `Message` (`shared/i18n/i18n.ts`): a key
-  and its values, a value being a string, a number or another message, as
-  the fit of an area holds its row count and a refused resize holds why it
-  failed. It takes no translator. A screen words it with `messageText(t,
-  message)`, the message it holds first, so every part is in the reader's
-  language; a repository returns it as its invalid error with
-  `invalidError(message)`, which `errorText` words the same way. The other
-  folders' checks still take a translator; a repository runs one through
-  `validationError`, which returns the check's failure with the key and
-  values that worded it.
+- A domain check or edit refuses with a `Message` (`shared/i18n/i18n.ts`):
+  a key and its values, a value being a string, a number or another
+  message, as the fit of an area holds its row count and a refused resize
+  holds why it failed. It takes no translator. A screen words it with
+  `messageText(t, message)` while it draws; a repository returns it as its
+  invalid error with `invalidError(message)`, which `errorText` words the
+  same way.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message

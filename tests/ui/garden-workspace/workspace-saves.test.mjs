@@ -159,9 +159,7 @@ test('a workspace error shown before a language switch shows in the new language
   );
 });
 
-const checkAfterSwitch = { todo: 'red: the dialog keeps the check as worded when it ran (Stage 6zl-2)' };
-
-test('a dialog check refusal shown before a language switch shows in the new language', checkAfterSwitch, async () => {
+test('a dialog check refusal shown before a language switch shows in the new language', async () => {
   await open({ tasks: [structuredClone(care)] });
   await calendar();
   const entry = agenda().find((item) => item.textContent.includes(care.title));

@@ -14,7 +14,7 @@ import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { DialogAction } from '@/features/actual-state/types/timelineAction';
 import type { ActualFields } from '@/features/seedbed/components/SeedbedCompletionFields';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { dayKey } from '@/shared/units/days';
 
 /** A transplant being recorded: the positions planted and where the plants came from. */
@@ -45,7 +45,7 @@ export type SubmissionCheck = {
 
 /** The problem to show, or what to save. */
 export type CheckedSubmission =
-  | { readonly error: string }
+  | { readonly error: Message }
   | {
       readonly error: null;
       readonly event: GardenEventDetails;
@@ -58,55 +58,49 @@ export function transplantLossesShown({ plannedHomeGrown, homeGrown }: Transplan
 }
 
 /** Checks the dialog and builds the record and the amounts to save. */
-export function checkSubmission(check: SubmissionCheck, t: Translator): CheckedSubmission {
+export function checkSubmission(check: SubmissionCheck): CheckedSubmission {
   const { details } = check;
   const event = { date: details.plannedDate, title: details.title, notes: details.notes };
-  const problem = formProblem(check, event, t) ?? transplantProblem(check.transplant, t);
+  const problem = formProblem(check, event) ?? transplantProblem(check.transplant);
   if (problem !== null) return { error: problem };
   const actual = recordedActual(check);
-  if (actual && !validActuals(actual)) return { error: t('seedbed.checkQuantities') };
+  if (actual && !validActuals(actual)) return { error: { key: 'seedbed.checkQuantities' } };
   return { error: null, event, actual };
 }
 
 function formProblem(
   { action, details, confirmed, cut, recordDraft }: SubmissionCheck,
   event: GardenEventDetails,
-  t: Translator,
-): string | null {
-  const problem = fieldProblem(action, details, event, t);
+): Message | null {
+  const problem = fieldProblem(action, details, event);
   if (problem || (action === 'done' && !confirmed))
-    return problem ?? t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp');
+    return problem ?? { key: cut ? 'greenManure.confirmCut' : 'timeline.doneHelp' };
   // Work done and corrections of records are past only.
   if ((action === 'done' || action === 'correct') && event.date > dayKey())
-    return t(recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate');
+    return { key: recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate' };
   return null;
 }
 
-function fieldProblem(
-  action: DialogAction,
-  details: TaskDetails,
-  event: GardenEventDetails,
-  t: Translator,
-): string | null {
-  if (action === 'revise') return validateTask(details, t);
+function fieldProblem(action: DialogAction, details: TaskDetails, event: GardenEventDetails): Message | null {
+  if (action === 'revise') return validateTask(details);
   if (action === 'copy' || action === 'rename')
-    return !details.title.trim() || details.title.length > MAX_TITLE_LENGTH ? t('timeline.invalid') : null;
-  if (action === 'done' || action === 'correct') return validateEventDetails(event, t);
+    return !details.title.trim() || details.title.length > MAX_TITLE_LENGTH ? { key: 'timeline.invalid' } : null;
+  if (action === 'done' || action === 'correct') return validateEventDetails(event);
   return null;
 }
 
 // A partial transplant whose plants came from both sources needs the home-grown count confirmed.
-function transplantProblem(transplant: TransplantCheck | undefined, t: Translator): string | null {
+function transplantProblem(transplant: TransplantCheck | undefined): Message | null {
   if (!transplant) return null;
   const { batch, placed, positions, homeGrown, plannedHomeGrown, sourcesConfirmed } = transplant;
-  if (!placed || !positions.length) return t('timeline.invalidTransplantPositions');
+  if (!placed || !positions.length) return { key: 'timeline.invalidTransplantPositions' };
   const unconfirmed =
     !sourcesConfirmed &&
     plannedHomeGrown > 0 &&
     plannedHomeGrown < batch.positions.length &&
     positions.length !== batch.positions.length;
   if (!validActual(homeGrown) || homeGrown > positions.length || unconfirmed)
-    return t('timeline.confirmTransplantSources');
+    return { key: 'timeline.confirmTransplantSources' };
   return null;
 }
 

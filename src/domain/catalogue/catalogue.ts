@@ -7,8 +7,7 @@
 
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 
 export type CatalogueRecord = {
   readonly id: string;
@@ -122,30 +121,31 @@ export function parseSpacingCm(value: string): number | null {
   return value.trim() ? Number(value) : null;
 }
 
-export function validateSpacing(spacing: Spacing, t: Translator = english): string | null {
+export function validateSpacing(spacing: Spacing): Message | null {
   return [spacing.plantSpacingCm, spacing.rowSpacingCm].every(
     (value) => value === null || (Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER),
   )
     ? null
-    : t('catalogue.invalidSpacing');
+    : { key: 'catalogue.invalidSpacing' };
 }
 
-export function validateDetails(details: FamilyDetails, t: Translator = english): string | null {
-  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH) return t('catalogue.invalidName');
-  if (details.notes.length > MAX_NOTES_LENGTH) return t('catalogue.notesLimit');
-  return validateSpacing(details, t);
+export function validateDetails(details: FamilyDetails): Message | null {
+  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH) return { key: 'catalogue.invalidName' };
+  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'catalogue.notesLimit' };
+  return validateSpacing(details);
 }
 
-export function validateBorderDistanceCm(value: number, t: Translator = english): string | null {
-  return isOnGridCm(value) && value >= GRID_SIZE_CM ? null : t('catalogue.invalidBorder');
+export function validateBorderDistanceCm(value: number): Message | null {
+  return isOnGridCm(value) && value >= GRID_SIZE_CM ? null : { key: 'catalogue.invalidBorder' };
 }
 
-export function validatePlantDetails(details: PlantDetails, t: Translator = english): string | null {
-  if ((details.scientificName?.length ?? 0) > MAX_SCIENTIFIC_NAME_LENGTH) return t('catalogue.scientificNameLimit');
+export function validatePlantDetails(details: PlantDetails): Message | null {
+  if ((details.scientificName?.length ?? 0) > MAX_SCIENTIFIC_NAME_LENGTH)
+    return { key: 'catalogue.scientificNameLimit' };
   return (
-    validateDetails(details, t) ??
-    (!details.familyId ? t('catalogue.familyRequired') : null) ??
-    validateBorderDistanceCm(details.borderDistanceCm, t)
+    validateDetails(details) ??
+    (!details.familyId ? { key: 'catalogue.familyRequired' } : null) ??
+    validateBorderDistanceCm(details.borderDistanceCm)
   );
 }
 

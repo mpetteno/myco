@@ -8,8 +8,7 @@
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey, snapshotPlant } from '@/domain/layout/plantingPlan';
-import { english } from '@/shared/i18n/i18n';
-import type { Message, Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { Catalogue } from './catalogue';
@@ -39,15 +38,15 @@ export const MAX_MIXTURE_COMPONENTS = 50;
 /** How far from the whole the shares of a mixture may add up, to allow for rounding. */
 export const PERCENTAGE_TOLERANCE = 0.000001;
 
-export function validateSeedMixture(details: SeedMixtureDetails, t: Translator = english): string | null {
+export function validateSeedMixture(details: SeedMixtureDetails): Message | null {
   if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH || details.notes.length > MAX_NOTES_LENGTH)
-    return t('catalogue.mixtureNameNotes');
+    return { key: 'catalogue.mixtureNameNotes' };
   if (
     !Array.isArray(details.components) ||
     !details.components.length ||
     details.components.length > MAX_MIXTURE_COMPONENTS
   )
-    return t('catalogue.mixtureComponentLimit');
+    return { key: 'catalogue.mixtureComponentLimit' };
   const keys = new Set<string>();
   for (const item of details.components) {
     const key = plantSelectionKey({ id: item.cropId, cultivarId: item.cultivarId ?? undefined });
@@ -58,13 +57,13 @@ export function validateSeedMixture(details: SeedMixtureDetails, t: Translator =
       item.percentage > FULL_PERCENT ||
       keys.has(key)
     )
-      return t('catalogue.mixtureInvalidComponent');
+      return { key: 'catalogue.mixtureInvalidComponent' };
     keys.add(key);
   }
   if (
     Math.abs(details.components.reduce((sum, item) => sum + item.percentage, 0) - FULL_PERCENT) > PERCENTAGE_TOLERANCE
   )
-    return t('catalogue.mixtureTotal');
+    return { key: 'catalogue.mixtureTotal' };
   return null;
 }
 
