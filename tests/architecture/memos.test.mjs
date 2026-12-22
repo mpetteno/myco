@@ -19,8 +19,10 @@ const lineComment = /^\s*\/\//;
 // The files with a hand-written memo, and how many each has.
 const kept = {
   'src/features/account/components/AuthServiceProvider.tsx': 1,
+  'src/features/actual-state/components/GardenCalendar.tsx': 1,
   'src/features/actual-state/hooks/useTransplantRecording.ts': 1,
   'src/features/advice/components/AreaIdeas.tsx': 1,
+  'src/features/advice/components/BedCropIdeas.tsx': 1,
   'src/features/advice/hooks/useBedSuggestions.ts': 3,
   'src/features/calendar/hooks/useHarvestCalendar.ts': 3,
   'src/features/catalogue/localization/hooks/useCatalogueTranslations.ts': 1,
@@ -33,10 +35,10 @@ const kept = {
   'src/features/layout-editor/mulch/components/MulchMarks.tsx': 1,
   'src/features/layout-editor/planting/hooks/CropColorContext.tsx': 1,
   'src/features/planning/components/rows/PreparationAmendments.tsx': 1,
-  'src/features/planning/hooks/usePlanModel.ts': 2,
   'src/features/planning/hooks/usePlanView.ts': 1,
   'src/shared/i18n/I18nProvider.tsx': 1,
   'src/shared/navigation/WorkspaceNavigation.tsx': 2,
+  'src/shared/navigation/pageBackContext.ts': 1,
 };
 
 /** The hand-written memos of the app, counted by file, and those with no reason above them, as `path:line`. */
@@ -56,7 +58,9 @@ export function handWrittenMemos(paths = sourceFiles(), read = readSource) {
   return found;
 }
 
-test('only the listed files keep a hand-written memo, each with its reason', () => {
+const listedMemos = { todo: 'red: a memo written with its type, and the three the review found (Stage 6zm)' };
+
+test('only the listed files keep a hand-written memo, each with its reason', listedMemos, () => {
   const { files, unexplained } = handWrittenMemos();
   assert.deepEqual(
     unexplained,
@@ -70,7 +74,9 @@ test('only the listed files keep a hand-written memo, each with its reason', () 
   );
 });
 
-test('the check counts a memo, and finds one with no reason above it', () => {
+const typedMemo = { todo: 'red: a memo written with its type is a memo (Stage 6zm)' };
+
+test('the check counts a memo, and finds one with no reason above it', typedMemo, () => {
   const files = {
     'src/features/x/hooks/useX.ts': [
       "import { useCallback, useMemo } from 'react';",
@@ -82,15 +88,16 @@ test('the check counts a memo, and finds one with no reason above it', () => {
       '  // The plan, checked.',
       '  const again = useCallback(() => check(plan), [plan]);',
       '  // useMemo(() => plan) in a comment is not one.',
-      '  return { checked, again };',
+      '  const typed = useMemo<Plan>(() => plan, [plan]);',
+      '  return { checked, again, typed };',
       '}',
     ].join('\n'),
   };
   assert.deepEqual(
     handWrittenMemos(Object.keys(files), (path) => files[path]),
     {
-      files: { 'src/features/x/hooks/useX.ts': 2 },
-      unexplained: ['src/features/x/hooks/useX.ts:8'],
+      files: { 'src/features/x/hooks/useX.ts': 3 },
+      unexplained: ['src/features/x/hooks/useX.ts:8', 'src/features/x/hooks/useX.ts:10'],
     },
   );
 });
