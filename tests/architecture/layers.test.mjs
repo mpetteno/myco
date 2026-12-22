@@ -243,6 +243,34 @@ test('the pairs of areas that lie on a circle only get fewer', () => {
   );
 });
 
+test(
+  'no feature area is part of an import cycle',
+  { todo: 'red: moves M7, M8 and M9 untie the circle (Stage 6)' },
+  () => {
+    const edges = areaEdges();
+    assert.deepEqual(areasInCycles(edges), [], `Pairs on a circle: ${pairsOnCycle(edges).join(', ')}.`);
+  },
+);
+
+test(
+  'the crop fields, the task preview and the planning references live in the area that owns them',
+  { todo: 'red: moves M7, M8 and M9 (Stage 6)' },
+  () => {
+    const edges = areaEdges();
+    assert.ok(!edges.seedbed.includes('layout-editor'), 'The crop and variety fields live in the catalogue (move M7).');
+    assert.ok(!edges.calendar.includes('planning'), "A task's work preview lives in the calendar (move M8).");
+    assert.ok(!edges.planning.includes('advice'), 'The planning references live in planning (move M9).');
+  },
+);
+
+test('every allowed pair of areas carries its reason', { todo: 'red: a reason beside each pair (Stage 6)' }, () => {
+  for (const [area, pairs] of Object.entries(areaImports)) {
+    assert.ok(!Array.isArray(pairs), `${area} lists its pairs without their reasons.`);
+    for (const [to, reason] of Object.entries(pairs))
+      assert.match(reason, /^[A-Z].{10,}\.$/, `${area} imports ${to}: give the reason in a sentence.`);
+  }
+});
+
 test('the area check reads the area from the path and finds the areas in a cycle', () => {
   const files = {
     'src/features/a/Page.tsx': "import { Panel } from '@/features/b/Panel';\nimport { Row } from './Row';",
