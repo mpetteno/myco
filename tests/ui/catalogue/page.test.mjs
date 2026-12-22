@@ -18,6 +18,7 @@ import {
   openFromMenu,
   showCatalogueSection,
 } from '../../support/ui/catalogue.mjs';
+import { queries } from '../../support/ui/dom.mjs';
 
 function withStore(active) {
   const data = fixture();
@@ -391,6 +392,42 @@ test('a Refresh of the growing calendar that fails says so over the calendar it 
   await click('Refresh calendar');
   assert.equal(alertText(), '');
 });
+
+const storeRead = { todo: 'red: a read the store makes on its own fails quietly over the calendar (Stage 6zi)' };
+
+test(
+  'a read of the growing calendar that the store makes on its own and that fails says nothing over the calendar it keeps',
+  storeRead,
+  async () => {
+    const data = fixture();
+    await open(GrowingCalendar, {}, data);
+    data.referenceLoadError = true;
+    await act(async () =>
+      queries()
+        .refetchQueries({ queryKey: ['catalogue'], type: 'active' })
+        .catch(() => {}),
+    );
+    for (let turn = 0; turn < 5; turn++) await act(async () => {});
+    assert.ok(button('Annual view'), 'the calendar read before stays');
+    assert.equal(alertText(), '');
+  },
+);
+
+const refreshAll = { todo: 'red: the calendar Refresh reads the translated names again too (Stage 6zi)' };
+
+test(
+  "the growing calendar's Refresh reads every catalogue part it shows again, the translated names too",
+  refreshAll,
+  async () => {
+    const data = fixture();
+    await open(GrowingCalendar, {}, data);
+    data.reads.length = 0;
+    await click('Refresh calendar');
+    for (let turn = 0; turn < 5; turn++) await act(async () => {});
+    assert.ok(data.reads.includes('translations'), `read again: ${data.reads.join(', ')}`);
+    assert.ok(data.reads.includes('plants'));
+  },
+);
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
   await open(CataloguePage, { onBack: () => {} });
