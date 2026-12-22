@@ -25,7 +25,7 @@ export function SeedMixturePanel() {
   const display = useCatalogueText();
   const [view, setView] = useState<CatalogueListView<{ current?: SeedMixture }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<SeedMixture>();
-  // What the last save or removal said, worded while the panel draws.
+  // What the last removal said, worded while the panel draws: a saved entry's editor says so itself.
   const [message, setMessage] = useState<TranslationKey | null>(null);
   const [search, setSearch] = useState('');
   const { data, isAdmin, error, reload, refresh } = useSeedMixtures(() => {

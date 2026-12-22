@@ -32,7 +32,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   const [view, setView] = useState<CatalogueListView<{ current?: ReferenceRow }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ReferenceRow>();
   const [search, setSearch] = useState('');
-  // What the last save or removal said, worded while the panel draws.
+  // What the last removal said, worded while the panel draws: a saved entry's editor says so itself.
   const [message, setMessage] = useState<TranslationKey | null>(null);
   const { data, isAdmin, error, reload, refresh } = useReferenceCatalogue(() => {
     setRemoving(undefined);

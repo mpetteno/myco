@@ -28,7 +28,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
   const [search, setSearch] = useState('');
   const [view, setView] = useState<CatalogueListView<CatalogueDetail<GroundEntry>>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ProductCategory>();
-  // What the last save or removal said, worded while the panel draws.
+  // What the last removal said, worded while the panel draws: a saved entry's editor says so itself.
   const [message, setMessage] = useState<TranslationKey | null>(null);
   // A Refresh takes away what the last save or removal said of the lists.
   const { data, isAdmin, error, reload, refresh } = useGroundSection(() => setMessage(null));

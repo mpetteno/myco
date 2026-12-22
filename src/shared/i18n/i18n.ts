@@ -72,7 +72,7 @@ export const catalogues: Catalogues = {
 /** The language in use and the function that writes its messages. */
 export type I18n = { locale: string; t: Translator };
 
-/** English whatever the reader's language: the default of validators, and the text an error keeps for the log. */
+/** English whatever the reader's language: the default of code that writes text kept in a record, and the text an error keeps for the log. */
 export const english = createI18n('en').t;
 
 /** A message in the reader's language, the messages it holds worded first. */

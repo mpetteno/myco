@@ -2,8 +2,12 @@
  * The message catalogs hold one message per key, in English and in Italian, and
  * every message is used. This test reads the catalogs and src and names: a key
  * no code names, a key missing in one language, a key defined twice, and a key
- * built from a template string, which would hide its use from this test.
- * See docs/localization.md, "Fixed frontend messages".
+ * built from a template string, which would hide its use from this test. It
+ * also names a setter whose argument holds worded text (`t`, `errorText`,
+ * `messageText` or `english`) and a state named as a message that is kept as
+ * text, so a message shown is worded again after a language switch.
+ * See docs/localization.md, "Fixed frontend messages" and "Text stays in the
+ * catalogs".
  */
 
 import assert from 'node:assert/strict';
@@ -157,14 +161,26 @@ test('the check catches translated setters and messages kept in string states', 
       "const [feedback, setFeedback] = useState({ text: '', error: false });",
       "setFeedback({ text: t('x.copied', { name: display(item) }), error: false });",
       'setName(format(item.name));',
+      "const [problem, setProblem] = useState('');",
+      "const [loadStatus, setLoadStatus] = useState<string>('');",
+      "const [savedNotice, setSavedNotice] = useState('');",
+      'setCheckError(messageText(t, checked.error));',
+      "setProblem(english('x.saved'));",
+      "setNotice(saved(entry) ? t('x.saved') : null);",
     ].join('\n'),
   };
   assert.deepEqual(keptTranslations(files), [
     'src/features/x/Panel.tsx:5 sets translated text',
     'src/features/x/Panel.tsx:6 sets translated text',
     'src/features/x/Panel.tsx:12 sets translated text',
+    'src/features/x/Panel.tsx:17 sets translated text',
+    'src/features/x/Panel.tsx:18 sets translated text',
+    'src/features/x/Panel.tsx:19 sets translated text',
     'src/features/x/Panel.tsx:1 keeps message as text',
     'src/features/x/Panel.tsx:2 keeps checkError as text',
     'src/features/x/Panel.tsx:11 keeps feedback as text',
+    'src/features/x/Panel.tsx:14 keeps problem as text',
+    'src/features/x/Panel.tsx:15 keeps loadStatus as text',
+    'src/features/x/Panel.tsx:16 keeps savedNotice as text',
   ]);
 });

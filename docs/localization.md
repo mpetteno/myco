@@ -201,7 +201,10 @@ and the guide's content. Code passes a message key and the screen translates it:
   `DataError`, in its state, and words it while it draws: a saved line, a
   refusal, a copied area's name and a notice are worded again after a
   language switch. `tests/architecture/messages.test.mjs` fails on a setter
-  given translated text and on a message kept in a string state.
+  whose argument words text (`t`, `errorText`, `messageText` or `english`)
+  and on a text state named as a message (ending in Error, Message, Notice,
+  Status, Problem or Feedback); text worded earlier and passed through a
+  variable, a reducer or another hook is the reviewer's to find.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message
