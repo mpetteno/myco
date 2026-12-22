@@ -7,7 +7,7 @@ import { GroundCataloguePanel } from '@/features/catalogue/products/components/G
 import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
 import { SeedMixturePanel } from '@/features/catalogue/seed-mixtures/components/SeedMixturePanel';
 import { CatalogueTransferPanel } from '@/features/catalogue/transfer/components/CatalogueTransferPanel';
-import { catalogueGroups, catalogueSectionIds, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
+import { catalogueGroups, catalogueSection, catalogueSectionIds } from '@/features/catalogue/utils/catalogueSections';
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -42,8 +42,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const positions = useRef<Partial<Record<CatalogueSectionId, number>>>({});
   const heading = useRef<HTMLHeadingElement>(null);
   const visibleGroups = catalogueGroups.filter((item) => !('admin' in item) || admin.value);
-  const group = catalogueGroups.find((item) => item.sections.some((entry) => entry.id === section))!;
-  const label = sectionLabel(section);
+  const { label, group } = catalogueSection(section);
   // A detail takes over Back while it is open.
   const back = detailBack ?? {
     label: backLabel ?? t('catalogue.backToGardens'),
@@ -123,7 +122,11 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
           {visited.map((item) => (
             <FieldScope key={item} prefix={item !== section ? `hidden-${item}-` : ''}>
               <PageBackScope enabled={item === section} register={registerBack}>
-                <section hidden={item !== section} inert={item !== section} aria-label={t(sectionLabel(item))}>
+                <section
+                  hidden={item !== section}
+                  inert={item !== section}
+                  aria-label={t(catalogueSection(item).label)}
+                >
                   {/* A visited section stays mounted, as it was left; hidden, the sheets it has open close. */}
                   <ScreenShownScope value={screenShown && item === section}>
                     <SectionPanel section={item} onImported={() => setVisited(['transfer'])} />

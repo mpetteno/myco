@@ -88,6 +88,7 @@ export function bedPlanReducer(state: BedPlanState, event: BedPlanEvent): BedPla
     case 'areaUpdated':
       return withPlan(state, {
         ...plan,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an edit names fields of the area's own kind, and the plan's check refuses an area that mixes kinds; typing each edit by kind waits for the editor's rebuild ("The five screens")
         areas: plan.areas.map((area) => (area.id === event.id ? ({ ...area, ...event.values } as PlanArea) : area)),
       });
     case 'areaReplaced':

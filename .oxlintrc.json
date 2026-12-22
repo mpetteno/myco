@@ -72,10 +72,10 @@
         "import/no-default-export": "error",
         "oxc/no-barrel-file": "error",
         "no-console": "error",
-        // Counted, not errors yet: a cast the compiler cannot check, and a `!`. One that has to
-        // stay is switched off on its line with the reason.
-        "typescript/no-unsafe-type-assertion": "warn",
-        "typescript/no-non-null-assertion": "warn",
+        // A cast the compiler cannot check, and a `!`: a guard or a list narrows instead. One that
+        // has to stay, at the database's edge, is switched off on its line with the reason.
+        "typescript/no-unsafe-type-assertion": "error",
+        "typescript/no-non-null-assertion": "error",
         "no-restricted-imports": [
           "error",
           { "patterns": [{ "group": ["../**"], "message": "Import across folders from the root: @/…" }] }

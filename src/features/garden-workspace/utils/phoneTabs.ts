@@ -10,7 +10,7 @@ export const phoneTabLabels = {
   notes: 'notes.title',
 } as const satisfies Record<PhoneTab, TranslationKey>;
 
-export const phoneTabs = Object.keys(phoneTabLabels) as readonly PhoneTab[];
+export const phoneTabs: readonly PhoneTab[] = ['recap', 'activities', 'notes'];
 
 /** The class of a page that scrolls between the phone's header and its tabs. */
 export const phoneScrollClass = 'phone-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain';

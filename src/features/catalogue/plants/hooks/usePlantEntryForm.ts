@@ -13,6 +13,7 @@ import { entryFieldsKey, initialEntryFields } from '@/features/catalogue/plants/
 import type { PlantEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
 import { invalidError } from '@/shared/errors/dataError';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
+import { isFormControl } from '@/shared/ui/formControl';
 
 /** A family or a crop, as the form saves it. */
 export type PlantEntry = PlantFamily | PlantType;
@@ -73,6 +74,6 @@ function entryDetails(
 
 // A field the browser cannot read (`30cm`) reports an empty value: it is refused, not saved as no spacing.
 function spacingCm(form: HTMLFormElement | null, id: string, value: string): number | null {
-  const field = form?.elements.namedItem(id) as HTMLInputElement | null;
-  return field?.validity.badInput ? Number.NaN : parseSpacingCm(value);
+  const field = form?.elements.namedItem(id);
+  return isFormControl(field) && field.validity.badInput ? Number.NaN : parseSpacingCm(value);
 }

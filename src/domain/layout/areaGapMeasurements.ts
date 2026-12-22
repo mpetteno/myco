@@ -22,7 +22,8 @@ const axes = {
   bottom: { axis: 'yCm', opposite: 'top' },
 } as const;
 
-type Stretch = { id: string; start: number; end: number };
+// A stretch of one side facing the area `id`, with that area's outermost plants.
+type Stretch = { id: string; start: number; end: number; plants: Extents };
 
 /** Canvas-only distances. Keep getAreaMeasurements' individual border clearances
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
@@ -47,7 +48,7 @@ export function getEditorAreaMeasurements(
     if (measurement.kind !== 'border' || !side) return [measurement];
     const facing = facingStretches(area, side, obstacles, extents);
     if (!facing.length) return [measurement];
-    return facing.map((neighbor) => areaGap(side, neighbor, selected, extents.get(neighbor.id)!));
+    return facing.map((neighbor) => areaGap(side, neighbor, selected, neighbor.plants));
   });
 }
 
@@ -87,10 +88,11 @@ function facingStretches(
     const visible = candidates
       .filter((candidate) => candidate.start < mid && candidate.end > mid)
       .sort((a, b) => a.gap - b.gap || a.other.id.localeCompare(b.other.id))[0];
-    if (!visible || !extents.has(visible.other.id)) continue;
+    const plants = visible && extents.get(visible.other.id);
+    if (!plants) continue;
     const previous = stretches.at(-1);
     if (previous?.id === visible.other.id && previous.end === start) previous.end = end;
-    else stretches.push({ id: visible.other.id, start, end });
+    else stretches.push({ id: visible.other.id, start, end, plants });
   }
   return stretches;
 }

@@ -8,6 +8,7 @@
 import type { Catalogue, CompanionVerdict, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
 import { DEFAULT_BORDER_DISTANCE_CM, effectiveCrop, validateBorderDistanceCm } from '@/domain/catalogue/catalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import { isObject } from '@/shared/types/isObject';
 
 import { GRID_SIZE_CM } from './garden';
 
@@ -63,7 +64,8 @@ export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }):
   bed.widthCm >= bed.lengthCm ? 'width' : 'length';
 
 export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?: PlantCultivar): PlantSnapshot {
-  const family = catalogue.families.find((item) => item.id === plant.familyId)!;
+  const family = catalogue.families.find((item) => item.id === plant.familyId);
+  if (!family) throw new Error('The crop’s family is not in the catalogue.');
   const effective = effectiveCrop(plant, cultivar, family);
   return {
     ...(cultivar ? { cultivarId: cultivar.id, cultivarName: cultivar.name, cultivarVersion: cultivar.version } : {}),
@@ -82,28 +84,26 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
 /** Whether a value is a complete saved crop: its names, versions and recommended
  * distances, and its cultivar and border distance when it carries them. */
 export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
-  if (!validCropIdentity(value)) return false;
-  const plant = value as PlantSnapshot;
+  if (!isObject(value)) return false;
+  const { familyId, familyName, familyVersion, plantSpacingCm, rowSpacingCm, borderDistanceCm: border } = value;
   return (
-    [plant.familyId, plant.familyName].every(referenceText) &&
-    Number.isSafeInteger(plant.familyVersion) &&
-    plant.familyVersion > 0 &&
-    [plant.plantSpacingCm, plant.rowSpacingCm].every(
-      (n) => n === null || (Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER),
+    validCropIdentity(value) &&
+    [familyId, familyName].every(referenceText) &&
+    positiveInteger(familyVersion) &&
+    [plantSpacingCm, rowSpacingCm].every(
+      (n) => n === null || (typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER),
     ) &&
-    (!('borderDistanceCm' in plant) || validateBorderDistanceCm(plant.borderDistanceCm!) === null)
+    (!('borderDistanceCm' in value) || (typeof border === 'number' && validateBorderDistanceCm(border) === null))
   );
 }
 
 /** Whether a value names a crop choice as a plant snapshot does. The database's valid_crop_identity checks the same. */
 export function validCropIdentity(value: unknown): value is CropIdentity {
-  if (!value || typeof value !== 'object') return false;
-  const plant = value as CropIdentity;
   return (
-    [plant.id, plant.name].every(referenceText) &&
-    Number.isSafeInteger(plant.typeVersion) &&
-    plant.typeVersion > 0 &&
-    validCultivarReference(plant)
+    isObject(value) &&
+    [value.id, value.name].every(referenceText) &&
+    positiveInteger(value.typeVersion) &&
+    validCultivarReference(value)
   );
 }
 
@@ -155,7 +155,10 @@ export function rowSpacingFor(
 const referenceText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
 
-function validCultivarReference(plant: CropIdentity): boolean {
+const positiveInteger = (value: unknown): boolean =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+function validCultivarReference(plant: Readonly<Record<string, unknown>>): boolean {
   if (!['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant)) return true;
   return (
     typeof plant.cultivarId === 'string' &&
@@ -164,7 +167,6 @@ function validCultivarReference(plant: CropIdentity): boolean {
     typeof plant.cultivarName === 'string' &&
     plant.cultivarName.trim().length > 0 &&
     plant.cultivarName.length <= MAX_NAME_LENGTH &&
-    Number.isSafeInteger(plant.cultivarVersion) &&
-    plant.cultivarVersion! >= 1
+    positiveInteger(plant.cultivarVersion)
   );
 }

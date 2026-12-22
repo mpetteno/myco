@@ -18,7 +18,10 @@ import type { Mutable } from '@/shared/types/mutable';
 
 import type { GardenEvent } from './gardenHistory';
 
-export type PlantOutcomeKind = 'picked' | 'harvested' | 'dead';
+/** What an outcome records of its plants, in the order the tools offer them. */
+export const plantOutcomeKinds = ['picked', 'harvested', 'dead'] as const;
+
+export type PlantOutcomeKind = (typeof plantOutcomeKinds)[number];
 
 export type PlantOutcomeGroupInput = {
   readonly cropKey: string;
@@ -91,11 +94,6 @@ export type ScopedPlantStatistics = { readonly totals: LifecycleTotals; readonly
 export type LifecycleStatistics = ScopedPlantStatistics & {
   readonly forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
 };
-
-/** A record's outcome as stored: `record_garden_plant_outcome` always writes its groups. */
-export function plantOutcomeFromRecord(value: unknown): PlantOutcome | undefined {
-  return value ? (value as PlantOutcome) : undefined;
-}
 
 export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {
   const area = rowAreas(bed.areaPlan).find((row) => row.id === areaId);

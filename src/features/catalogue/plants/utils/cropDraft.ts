@@ -50,6 +50,9 @@ type RowSource = {
   readonly source?: ReferenceRow;
 };
 
+// A relationship row and how far its rule outranks others about the same crop.
+type RankedRow = { readonly row: EditorRow; readonly priority: number };
+
 /**
  * The editor's draft of a crop, or of one of its cultivars when cultivarId is given; nothing when
  * the entry is not in the data (removed since the list was read).
@@ -144,19 +147,23 @@ function depthRows(scope: DraftScope): EditorRow[] {
   });
 }
 
-function companionRows(scope: DraftScope, rules: readonly CompanionRule[]): EditorRow[] {
+function companionRows(scope: DraftScope, rules: readonly CompanionRule[]): RankedRow[] {
   return rules
     .filter((rule) => matches(scope, rule.first) || matches(scope, rule.second))
     .map((rule) => {
       const own = targetKey(rule.first) === scope.ownerKey || targetKey(rule.second) === scope.ownerKey;
       const raw = { ...rule, id: rule.id, version: rule.version } as ReferenceRow;
-      return draftRow({
+      const row = draftRow({
         table: 'companion_rules',
         key: `companion-${rule.id}`,
         values: { target: targetKey(otherSide(scope, rule)), relationship: rule.relationship, notes: rule.notes },
         original: own ? raw : undefined,
         source: own ? undefined : raw,
       });
+      return {
+        row,
+        priority: own ? SAVED_ROW_PRIORITY : targetWeights[rule.first.kind] + targetWeights[rule.second.kind],
+      };
     });
 }
 
@@ -167,18 +174,22 @@ function otherSide(scope: DraftScope, rule: CompanionRule): CompanionTarget {
   return matches(scope, rule.first) ? rule.second : rule.first;
 }
 
-function rotationRows(scope: DraftScope): EditorRow[] {
+function rotationRows(scope: DraftScope): RankedRow[] {
   return scope.data.rotation_rules
     .filter((item) => matches(scope, currentTarget(item)))
     .map((item) => {
       const own = endpoint(item, 'current') === scope.ownerKey;
-      return draftRow({
+      const row = draftRow({
         table: 'rotation_rules',
         key: `rotation-${item.id}`,
         values: { target: endpoint(item, 'previous'), relationship: item.relationship, notes: item.notes },
         original: own ? item : undefined,
         source: own ? undefined : item,
       });
+      const specificity =
+        sideWeight(item.current_cultivar_id, item.current_crop_id) +
+        sideWeight(item.previous_cultivar_id, item.previous_crop_id);
+      return { row, priority: own ? SAVED_ROW_PRIORITY : specificity };
     });
 }
 
@@ -225,32 +236,19 @@ function endpoint(rule: RotationRule, side: RuleSide): string {
 }
 
 // One row per other crop: the saved row first, then the most specific rule, then the warning.
-function uniqueRelationships(rows: readonly EditorRow[]): EditorRow[] {
-  const selected = new Map<string, EditorRow>();
-  for (const row of rows) {
-    const previous = selected.get(row.values.target);
+function uniqueRelationships(rows: readonly RankedRow[]): EditorRow[] {
+  const selected = new Map<string, RankedRow>();
+  for (const item of rows) {
+    const { target, relationship } = item.row.values;
+    const previous = selected.get(target);
     if (
       !previous ||
-      priority(row) > priority(previous) ||
-      (priority(row) === priority(previous) && ['caution', 'avoid_after'].includes(row.values.relationship))
+      item.priority > previous.priority ||
+      (item.priority === previous.priority && ['caution', 'avoid_after'].includes(relationship))
     )
-      selected.set(row.values.target, row);
+      selected.set(target, item);
   }
-  return [...selected.values()];
-}
-
-function priority(row: EditorRow): number {
-  if (row.original) return SAVED_ROW_PRIORITY;
-  const source = row.source!;
-  if (row.table === 'companion_rules') {
-    const first = source.first as CompanionTarget,
-      second = source.second as CompanionTarget;
-    return targetWeights[first.kind] + targetWeights[second.kind];
-  }
-  return (
-    sideWeight(source.current_cultivar_id, source.current_crop_id) +
-    sideWeight(source.previous_cultivar_id, source.previous_crop_id)
-  );
+  return [...selected.values()].map((item) => item.row);
 }
 
 function sideWeight(cultivarId: unknown, cropId: unknown): number {

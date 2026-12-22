@@ -6,7 +6,7 @@ import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearances';
 import type { ClearanceSide } from '@/domain/layout/plantClearances';
-import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
+import type { PlantingAdvice, PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
@@ -37,7 +37,12 @@ export function PlantingSummary({
     clearanceSides
       .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
       .join(' · ');
-  const firstCrop = (areaId: string) => patternComponents(rows.find((area) => area.id === areaId)!.pattern)[0].crop;
+  // A pair's crop: the one it names, else the first of its area's pattern.
+  const pairCrop = (plant: PlantSnapshot | undefined, areaId: string) => {
+    const area = rows.find((row) => row.id === areaId);
+    const crop = plant ?? (area && patternComponents(area.pattern)[0].crop);
+    return crop ? display.plant(crop) : '';
+  };
   return (
     <div className="space-y-3 text-sm">
       <p role="status" className="font-semibold">
@@ -104,8 +109,8 @@ export function PlantingSummary({
             }
           >
             {item.relationship === 'caution' ? t('editor.caution') : t('editor.companion')}:{' '}
-            {display.plant(item.firstPlant ?? firstCrop(item.firstAreaId))} +{' '}
-            {display.plant(item.secondPlant ?? firstCrop(item.secondAreaId))}.{item.notes && ` ${item.notes}`}
+            {pairCrop(item.firstPlant, item.firstAreaId)} + {pairCrop(item.secondPlant, item.secondAreaId)}.
+            {item.notes && ` ${item.notes}`}
           </p>
         );
       })}

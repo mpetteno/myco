@@ -3,8 +3,12 @@ import { useId } from 'react';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { ScopedPlantStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatGrams } from '@/shared/units/mass';
+
+// The counts shown, in order, and the label of each.
+const metricFields = ['sown', 'transplanted', 'harvested', 'dead', 'picked', 'weightGrams'] as const;
 
 const metrics = {
   sown: 'plants.sown',
@@ -13,7 +17,7 @@ const metrics = {
   dead: 'plants.dead',
   picked: 'plants.pickingCount',
   weightGrams: 'plants.weight',
-} as const;
+} as const satisfies Record<(typeof metricFields)[number], TranslationKey>;
 
 export function PlantStatistics({
   statistics,
@@ -64,13 +68,13 @@ function Totals({ totals, scoped }: { totals: ScopedPlantStatistics['totals']; s
   const { t, locale } = useI18n();
   return (
     <dl className="space-y-2">
-      {Object.entries(metrics)
-        .filter(([field]) => !scoped || field !== 'sown')
-        .map(([field, label]) => {
-          const value = totals[field as keyof typeof metrics];
+      {metricFields
+        .filter((field) => !scoped || field !== 'sown')
+        .map((field) => {
+          const value = totals[field];
           return (
             <div key={field} className="flex justify-between gap-3">
-              <dt>{t(label)}</dt>
+              <dt>{t(metrics[field])}</dt>
               <dd className="shrink-0 tabular-nums">{metricText(field, value, locale)}</dd>
             </div>
           );

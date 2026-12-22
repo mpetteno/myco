@@ -175,7 +175,7 @@ function taskEntry(task: GardenTask, byId: ReadonlyMap<string, WorkEvent>, today
     bedName: event?.bedName ?? task.bedName,
     title: event?.title ?? task.title,
     notes: event?.notes ?? (completed ? (task.completedNotes ?? '') : task.notes),
-    date: completed ? (event?.date ?? task.completedDate!) : task.plannedDate,
+    date: completed ? (event?.date ?? task.completedDate ?? task.plannedDate) : task.plannedDate,
     status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
     activityType: task.activityType,
     task,

@@ -41,8 +41,8 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     setRefusal(null);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleSubmit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (!name.trim() || name.trim().length > MAX_NAME_LENGTH || widthCm === null || lengthCm === null) {

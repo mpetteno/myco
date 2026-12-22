@@ -281,8 +281,9 @@ function addWarning(
   references: readonly (number | null)[],
 ): void {
   // A missing member makes the pair's recommendation unknown.
-  if (references.some((reference) => reference === null)) return;
-  const recommendedCm = Math.max(...(references as readonly number[]));
+  const known = references.filter((reference) => reference !== null);
+  if (known.length < references.length) return;
+  const recommendedCm = Math.max(...known);
   if (actualCm < recommendedCm)
     result.warnings.push({ areaId: area.id, rowIndex, componentIds: ids, kind, actualCm, recommendedCm });
 }

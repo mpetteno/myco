@@ -46,8 +46,8 @@ export function AdjustmentForm({
   const selected = plants.find((plant) => plant.key === cropKey);
   const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay;
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     return save({ kind, date, cropKey, count, notes, hasCrop: !!selected });
   }
   const form = useFormLeave({ dirty: dirty || saving, pending: saving, submit, discard: onClose });

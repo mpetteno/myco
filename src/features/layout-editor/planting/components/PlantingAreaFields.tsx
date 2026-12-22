@@ -62,7 +62,10 @@ export function PlantingAreaFields({
             aria-label={t('editor.resetPlants')}
             title={t('editor.restoreSpacing')}
             disabled={crop.crop.plantSpacingCm === null}
-            onClick={() => onPlantSpacing(crop.crop.plantSpacingCm!)}
+            onClick={() => {
+              const spacing = crop.crop.plantSpacingCm;
+              if (spacing !== null) onPlantSpacing(spacing);
+            }}
           >
             {t('editor.reset')}
           </Button>

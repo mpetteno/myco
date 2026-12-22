@@ -10,6 +10,7 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import type { MulchType } from './mulchCatalogue';
 
@@ -139,10 +140,7 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
 }
 
 export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
-  return (
-    Object.hasOwn(translatableCatalogueFields, entity) &&
-    translatableCatalogueFields[entity as CatalogueEntity].includes(field)
-  );
+  return isOneOf(catalogueEntities, entity) && translatableCatalogueFields[entity].includes(field);
 }
 
 function translatedField(

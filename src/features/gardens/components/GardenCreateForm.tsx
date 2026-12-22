@@ -61,8 +61,8 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
     setDiscards((count) => count + 1);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event?.preventDefault();
     const widthCm = parseDimensionCm(width),
       lengthCm = parseDimensionCm(length);
     if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {

@@ -51,7 +51,8 @@ export type FormLeave = {
   dirty: boolean;
   /** True while the form is saving. */
   pending?: boolean;
-  submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>;
+  /** Saves the form: from its own submit, with the event, or from the leave prompt, without one. */
+  submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean | void>;
   discard: () => void;
   /** Why the form cannot be saved now. The leave prompt shows it and turns Save off. */
   saveUnavailable?: string;
@@ -114,7 +115,7 @@ export function useFormLeave({
         // A form that sets noValidate checks its fields in its own submit; any other is checked by the browser.
         const element = form.current;
         if (latest.current.pending || (element && !element.noValidate && !element.reportValidity())) return false;
-        return (await latest.current.submit({ preventDefault() {} } as FormEvent<HTMLFormElement>)) === true;
+        return (await latest.current.submit()) === true;
       },
     });
   }, [register, key, latest, dirty, pending, saveUnavailable, help]);

@@ -30,8 +30,8 @@ export function GardenLocationForm({ initial, pending = false, guarded = false, 
     setDiscards((count) => count + 1);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event?.preventDefault();
     return validGardenLocation(location) ? onSave(location) : false;
   }
 

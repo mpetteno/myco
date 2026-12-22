@@ -10,11 +10,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
+import { isFormControl } from './formControl';
+
 type InvalidFocus = { form: RefObject<HTMLFormElement | null>; refuse: () => void };
 
 /** Focuses the first field of the form that the app marks invalid, else the first the browser would refuse, if any. */
 export function focusFirstInvalid(form: HTMLFormElement | null): void {
-  const fields = [...(form?.elements ?? [])] as HTMLInputElement[];
+  const fields = [...(form?.elements ?? [])].filter(isFormControl);
   const field =
     fields.find((item) => item.getAttribute('aria-invalid') === 'true') ??
     fields.find((item) => item.willValidate && !item.validity.valid);

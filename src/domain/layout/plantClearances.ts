@@ -35,11 +35,8 @@ export type PlantClearances = Partial<Readonly<Record<ClearanceSide, number>>>;
 export type ClearanceArea = { readonly clearancesCm?: PlantClearances; readonly minimumClearanceCm: number };
 
 export function effectiveClearances(area: ClearanceArea): Record<ClearanceSide, number> {
-  const minimum = area.minimumClearanceCm;
-  return Object.fromEntries(clearanceSides.map((side) => [side, area.clearancesCm?.[side] ?? minimum])) as Record<
-    ClearanceSide,
-    number
-  >;
+  const side = (name: ClearanceSide): number => area.clearancesCm?.[name] ?? area.minimumClearanceCm;
+  return { top: side('top'), right: side('right'), bottom: side('bottom'), left: side('left') };
 }
 
 export function validateClearances(area: ClearanceArea): Message | null {

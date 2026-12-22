@@ -22,7 +22,7 @@ import { CropTextField } from './CropTextField';
 type ChoiceLabels = {
   readonly t: Translator;
   readonly text: (value: string) => string;
-  readonly referenceName: (row: ReferenceRow) => string;
+  readonly referenceName: (row: ReferenceRow, table: NonNullable<Field['reference']>) => string;
 };
 
 // What a field's empty first option says: a cultivar's inherited value, unknown, or choose.
@@ -68,7 +68,7 @@ export function CropField({ spec, values, onChange, prefix, inherited, editor }:
   const choices = fieldChoices(spec, data, {
     t,
     text,
-    referenceName: (row) => display.field(spec.reference!, { id: row.id }, 'name', String(row.name)),
+    referenceName: (row, table) => display.field(table, { id: row.id }, 'name', String(row.name)),
   });
   if (choices) {
     const empty = emptyChoice(spec, { t, cultivarId, inherited, inheritedLabel });
@@ -144,8 +144,8 @@ function fieldChoices(spec: Field, data: ReferenceData, { t, text, referenceName
   if (spec.key === 'moon_preference')
     return moonPreferences.map((phase) => ({ value: phase, label: t(moonPreferenceLabels[phase]) }));
   let choices = spec.choices?.map((value) => ({ value, label: text(value) }));
-  if (spec.reference)
-    choices = referencedRows(data, spec.reference).map((row) => ({ value: row.id, label: referenceName(row) }));
+  const table = spec.reference;
+  if (table) choices = referencedRows(data, table).map((row) => ({ value: row.id, label: referenceName(row, table) }));
   if (spec.type === 'boolean')
     choices = [
       { value: 'true', label: t('catalogue.label.yes') },

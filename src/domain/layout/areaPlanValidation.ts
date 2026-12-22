@@ -8,6 +8,7 @@ import { MAX_MIXTURE_COMPONENTS, PERCENTAGE_TOLERANCE } from '@/domain/catalogue
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { Message } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AREA_PLAN_FORMAT, areasFit, MAX_AREAS, MAX_SOWING_DENSITY, rowAreas, rowClearances } from './areaPlan';
@@ -26,6 +27,9 @@ import { patternComponents, validPlantPositionId, validateRowPattern } from './r
 // overlap; it grows as each area passes. The bed is the one the plan is checked for.
 type Checked = { areas: PlanArea[]; layerIds: Set<string>; readonly bed: GardenDimensions };
 
+// A plan's fields checked: why they fail, or the plan they make.
+type CheckedFields = { readonly error: Message } | { readonly error: null; readonly plan: BedAreaPlan };
+
 /** A plan that can be saved, with its row areas and how each is laid out. */
 export type CheckedAreaPlan =
   | { readonly error: Message }
@@ -33,9 +37,9 @@ export type CheckedAreaPlan =
 
 /** Checks a plan and lays out its rows: the one path that saving and drawing both take. */
 export function checkAreaPlan(value: unknown, bed: GardenDimensions): CheckedAreaPlan {
-  const invalid = validateAreaPlanFields(value, bed);
-  if (invalid) return { error: invalid };
-  const rows = rowAreas(value as BedAreaPlan);
+  const fields = checkAreaPlanFields(value, bed);
+  if (fields.error) return { error: fields.error };
+  const rows = rowAreas(fields.plan);
   const { layouts, error } = layoutRowAreas(rows);
   return error ? { error } : { error: null, rows, layouts };
 }
@@ -178,28 +182,28 @@ function validateArea(area: PlanArea, checked: Checked): Message | null {
   return validateAreaMulch(area, checked) ?? (area.kind === 'broadcast' ? validateSowing(area) : null);
 }
 
-// Everything about a plan that can be checked without laying out its rows.
-function validateAreaPlanFields(value: unknown, bed: GardenDimensions): Message | null {
+// Everything about a plan that can be checked without laying out its rows, and the plan once it passes.
+function checkAreaPlanFields(value: unknown, bed: GardenDimensions): CheckedFields {
+  if (!isObject(value)) return { error: { key: 'planting.validation.invalidPlan' } };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the checks below read each field as the plan's before using it, and the plan is handed on only once all of them pass
   const plan = value as BedAreaPlan;
   if (
-    !value ||
-    typeof value !== 'object' ||
     plan.version !== AREA_PLAN_FORMAT ||
     plan.respectAreaSpacing !== false ||
     !Array.isArray(plan.areas) ||
     plan.areas.length > MAX_AREAS
   )
-    return { key: 'planting.validation.invalidPlan' };
+    return { error: { key: 'planting.validation.invalidPlan' } };
   const checked: Checked = { areas: [], layerIds: new Set(), bed };
   for (const area of plan.areas) {
     const error = validateArea(area, checked);
-    if (error) return error;
+    if (error) return { error };
     checked.areas.push(area);
   }
-  if (!areasFit(plan, bed)) return { key: 'planting.validation.areaInside' };
+  if (!areasFit(plan, bed)) return { error: { key: 'planting.validation.areaInside' } };
   for (const area of rowAreas(plan)) {
     const error = validateClearances(rowClearances(area));
-    if (error) return error;
+    if (error) return { error };
   }
-  return null;
+  return { error: null, plan };
 }

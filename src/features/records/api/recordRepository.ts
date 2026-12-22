@@ -9,7 +9,7 @@
 import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot, RecordKind } from '@/domain/records/gardenHistory';
-import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
+import type { PlantOutcome } from '@/domain/records/plantOutcomes';
 import { dataError, dataErrorOfKind } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, readOne } from '@/shared/supabase/database';
@@ -43,7 +43,7 @@ export function recordFromRow(row: Row): GardenEvent {
     bedId: optionalText(row, 'bed_id'),
     plannedDate: optionalText(row, 'activity_planned_date'),
     ...(row.layout_only === true ? { layoutOnly: true } : {}),
-    ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome) } : {}),
+    ...(row.plant_outcome ? { plantOutcome: storedOutcome(row.plant_outcome) } : {}),
   };
 }
 
@@ -99,4 +99,10 @@ function isScene(value: unknown): value is GardenDocument {
   } catch {
     return false;
   }
+}
+
+// A record's outcome as stored: record_garden_plant_outcome always writes its groups.
+function storedOutcome(value: unknown): PlantOutcome {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the outcome whole from the checked input; a guard would be a second model of it (question 6zm-3)
+  return value as PlantOutcome;
 }

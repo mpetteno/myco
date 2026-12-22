@@ -15,7 +15,9 @@ export function BedLabel({ bed, pixelsPerCm, dark, showSize }: BedLabelProps) {
   const colors = canvasPalette(dark);
   const size = showSize ? `${bed.widthCm} × ${bed.lengthCm} cm` : '';
   const measured = useMemo(() => {
-    const context = document.createElement('canvas').getContext('2d')!;
+    const context = document.createElement('canvas').getContext('2d');
+    // Without a 2D context the canvas draws nothing at all, the label included.
+    if (!context) return { nameWidthPx: 0, sizeWidthPx: 0 };
     context.font = '13px system-ui, sans-serif';
     const nameWidthPx = context.measureText(bed.name).width;
     context.font = '11px system-ui, sans-serif';

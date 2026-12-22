@@ -148,12 +148,13 @@ function harvestsByDay(
     const month = monthNumberOf(date);
     const daily: HarvestMatch[] = [];
     for (const event of events) {
-      const snapshot = current.snapshots.get(event.id);
-      if (!snapshot) continue;
+      const snapshot = current.snapshots.get(event.id),
+        garden = byId.get(event.gardenId);
+      if (!snapshot || !garden) continue;
       const key = `${event.id}:${month}`;
       let matches = bySnapshotMonth.get(key);
       if (!matches) {
-        matches = onBed(harvestMatches(byId.get(event.gardenId)!, snapshot, month, current.references), bedKey);
+        matches = onBed(harvestMatches(garden, snapshot, month, current.references), bedKey);
         bySnapshotMonth.set(key, matches);
       }
       daily.push(...matches);

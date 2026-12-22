@@ -76,7 +76,7 @@ export function visibleAreaMeasurements(all: readonly AreaMeasurement[]): readon
   if (gaps.length <= MAX_GAPS_SHOWN) return all;
   const min = gaps.reduce((a, b) => (a.distanceCm <= b.distanceCm ? a : b));
   const max = gaps.reduce((a, b) => (a.distanceCm >= b.distanceCm ? a : b));
-  return [...borders, ...new Map([gaps[0], min, max, gaps.at(-1)!].map((item) => [item.id, item])).values()];
+  return [...borders, ...new Map([gaps[0], min, max, gaps[gaps.length - 1]].map((item) => [item.id, item])).values()];
 }
 
 // From each edge to the nearest plants: across the rows at the area's middle, along them at the middle row.
@@ -89,8 +89,9 @@ function borderMeasurements(
   const { alongWidth, alongOrigin, acrossOrigin, alongSize, acrossSize } = frame;
   const margins = effectiveClearances(rowClearances(area));
   const along = points.map((point) => (alongWidth ? point.xCm : point.yCm));
+  const lastRow = across[across.length - 1];
   const centre = alongOrigin + alongSize / 2,
-    midRow = (across[0] + across.at(-1)!) / 2;
+    midRow = (across[0] + lastRow) / 2;
   return [
     measurement({
       id: 'row-start',
@@ -100,7 +101,7 @@ function borderMeasurements(
     }),
     measurement({
       id: 'row-end',
-      start: framePoint(frame, centre, across.at(-1)!),
+      start: framePoint(frame, centre, lastRow),
       end: framePoint(frame, centre, acrossOrigin + acrossSize),
       recommendedCm: alongWidth ? margins.bottom : margins.right,
     }),
@@ -156,14 +157,17 @@ function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoin
   for (let i = 1; i < firstRow.length; i++) {
     const before = firstRow[i - 1],
       after = firstRow[i];
-    const pair = [before, after].map((point) => entries.find((entry) => entry.id === point.componentId)!);
+    // A crop missing from the pattern makes the pair's recommendation unknown.
+    const spacings = [before, after].map(
+      (point) => entries.find((entry) => entry.id === point.componentId)?.crop.plantSpacingCm ?? null,
+    );
     measurements.push(
       measurement({
         id: `sequence-gap-${i}`,
         kind: 'plant-gap',
         start: before,
         end: after,
-        recommendedCm: recommended(pair.map((entry) => entry.crop.plantSpacingCm)),
+        recommendedCm: recommended(spacings),
       }),
     );
   }
@@ -172,7 +176,8 @@ function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoin
 
 // The widest spacing of the crops, or null when one of them has none.
 function recommended(values: readonly (number | null)[]): number | null {
-  return values.some((value) => value === null) ? null : Math.max(...(values as readonly number[]));
+  const known = values.filter((value) => value !== null);
+  return known.length < values.length ? null : Math.max(...known);
 }
 
 function measurement({

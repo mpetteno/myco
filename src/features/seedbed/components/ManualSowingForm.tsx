@@ -40,8 +40,8 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
     setInvalidCount(false);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (disabled || !plant) return false;
     const number = Number(count);
     if (!Number.isSafeInteger(number) || number < 1 || number > MAX_MANUAL_SEEDS) {

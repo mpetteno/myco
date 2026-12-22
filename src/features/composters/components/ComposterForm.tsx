@@ -61,8 +61,8 @@ export function ComposterForm({
       ? shape.sideCm !== Number(defaults.side)
       : shape.radiusCm !== Number(defaults.radius) || shape.heightCm !== Number(defaults.height));
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (disabled || saving) return false;
     if (bin && !dirty) return true;
     const name = fields.name.trim();

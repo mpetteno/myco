@@ -7,6 +7,7 @@
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
 export const supportedRegions = [
@@ -67,15 +68,15 @@ export function createRegionLocation(regionCode: string, city = ''): GardenLocat
 }
 
 export function validGardenLocation(value: unknown): value is GardenLocation {
-  if (!value || typeof value !== 'object') return false;
-  const location = value as GardenLocation;
+  if (!isObject(value)) return false;
+  const { displayName, city } = value;
   return (
-    typeof location.displayName === 'string' &&
-    !!location.displayName.trim() &&
-    location.displayName.length <= MAX_PLACE_LENGTH &&
-    location.countryCode === 'IT' &&
-    isOneOf(supportedRegions, location.regionCode) &&
-    (location.city === undefined || (typeof location.city === 'string' && location.city.length <= MAX_NAME_LENGTH)) &&
-    Object.keys(location).every((key) => locationKeys.has(key))
+    typeof displayName === 'string' &&
+    !!displayName.trim() &&
+    displayName.length <= MAX_PLACE_LENGTH &&
+    value.countryCode === 'IT' &&
+    isOneOf(supportedRegions, value.regionCode) &&
+    (city === undefined || (typeof city === 'string' && city.length <= MAX_NAME_LENGTH)) &&
+    Object.keys(value).every((key) => locationKeys.has(key))
   );
 }

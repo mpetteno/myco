@@ -96,15 +96,19 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
   async function reloadDraft() {
     if (correctionRef.current) {
       leaveCorrection(() => {
-        const old = correctionRef.current!;
+        const old = correctionRef.current;
+        if (!old) return;
         void run(async () => {
           const event = await loadRecord(metadata.id, old.event.id);
           correctionOpened(event);
         });
       });
-    } else if (ws.selectedDraft())
+      return;
+    }
+    const draft = ws.selectedDraft();
+    if (draft)
       await run(async () => {
-        const value = await loadDraft(ws.selectedDraft()!.id);
+        const value = await loadDraft(draft.id);
         if (!value.closedAt) {
           ws.adoptDraft(value);
           return;

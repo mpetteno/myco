@@ -1,4 +1,4 @@
-import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
+import { plantOutcomeKinds } from '@/domain/records/plantOutcomes';
 import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -66,7 +66,7 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
       )}
       {!!area && (
         <div className="grid gap-1 border-t border-stone-200 pt-2 dark:border-stone-800">
-          {(Object.keys(outcomeActionLabels) as readonly PlantOutcomeKind[]).map((action) => (
+          {plantOutcomeKinds.map((action) => (
             <Button
               key={action}
               type="button"

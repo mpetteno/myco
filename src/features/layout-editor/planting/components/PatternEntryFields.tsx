@@ -62,7 +62,10 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
           variant="secondary"
           disabled={!entry.crop.plantSpacingCm}
           aria-label={t('editor.resetEntrySpacing', { number: index + 1 })}
-          onClick={() => onChange({ ...pattern, entries: withEntry({ plantSpacingCm: entry.crop.plantSpacingCm! }) })}
+          onClick={() => {
+            const spacing = entry.crop.plantSpacingCm;
+            if (spacing) onChange({ ...pattern, entries: withEntry({ plantSpacingCm: spacing }) });
+          }}
         >
           {t('editor.reset')}
         </Button>

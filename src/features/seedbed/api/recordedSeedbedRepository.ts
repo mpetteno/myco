@@ -74,6 +74,7 @@ function seedbedEventFromRow(row: Row): SeedbedEvent {
     date: text(row, 'event_date'),
     kind: checked(row, 'kind', isSeedbedEventKind),
     notes: text(row, 'notes'),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the changes itself, from the checked request (question 6zm-3)
     changes: row.changes as SeedbedEvent['changes'],
   };
 }

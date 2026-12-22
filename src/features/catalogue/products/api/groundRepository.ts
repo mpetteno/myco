@@ -97,5 +97,6 @@ function rateValues(rate: ProductRate | null) {
 
 // The rows of one table as the type that names its columns.
 function typed<T>(rows: readonly Row[]): T[] {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each select names the columns of its table, and the type it is read as names the same (question 6zm-3)
   return rows as T[];
 }

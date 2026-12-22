@@ -11,6 +11,7 @@ import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
+import { sameData } from '@/shared/types/sameData';
 
 export type PatternReplacementIssue =
   | 'suggestions.componentMissing'
@@ -34,17 +35,11 @@ export function replacePatternCrop(
 ): PatternReplacement {
   const before = previewPlan(plan, bed);
   const area = plan.areas.find((area) => area.id === areaId);
-  if (
-    !area ||
-    area.kind !== 'rows' ||
-    area.pattern.kind === 'single' ||
-    !area.pattern.entries.some((entry) => entry.id === componentId)
-  )
-    return { issue: 'suggestions.componentMissing' };
+  if (!area || area.kind !== 'rows' || area.pattern.kind === 'single') return { issue: 'suggestions.componentMissing' };
+  const current = area.pattern.entries.find((entry) => entry.id === componentId);
+  if (!current) return { issue: 'suggestions.componentMissing' };
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
-  const current = area.pattern.entries.find((entry) => entry.id === componentId)!;
-  const keys = Object.keys({ ...current.crop, ...plant }) as readonly (keyof PlantSnapshot)[];
-  if (keys.every((key) => current.crop[key] === plant[key])) return { issue: 'suggestions.alreadySelected' };
+  if (sameData(current.crop, plant)) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
   const replace = <T extends RowComponent>(entry: T): T =>
     entry.id === componentId ? { ...entry, crop: plant } : entry;

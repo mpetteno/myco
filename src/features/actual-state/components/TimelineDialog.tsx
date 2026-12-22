@@ -95,8 +95,8 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
     JSON.stringify(details) !== JSON.stringify(initialDetails) || confirmed || transplant.changed || quantities.changed;
   const form = useFormLeave({ dirty: dirty || save.pending, pending: save.pending, submit, discard: onClose });
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     const checked = checkSubmission({
       action,
       details,

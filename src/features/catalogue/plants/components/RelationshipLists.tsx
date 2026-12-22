@@ -56,12 +56,12 @@ export function RelationshipLists({
   return (
     <div className="space-y-3">
       <div className="grid gap-4 sm:grid-cols-2">
-        {groups.map((group) => (
+        {groups.map((group, index) => (
           <RelationshipGroup
             key={group.value}
             scope={scope}
             group={group}
-            other={groups.find((item) => item.value !== group.value)!}
+            other={groups[1 - index]}
             rows={rows}
             automaticTarget={showAutomatic && group.value === 'avoid_after' ? automaticTarget : undefined}
           />

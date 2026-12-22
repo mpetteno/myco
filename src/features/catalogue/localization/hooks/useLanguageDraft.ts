@@ -113,14 +113,11 @@ function savedRows(
   entry: TranslationEntry,
   translations: readonly CatalogueTranslation[],
 ): Record<ContentLanguage, CatalogueTranslation | undefined> {
-  return Object.fromEntries(
-    contentLanguages.map((language) => [
-      language,
-      translations.find(
-        (row) => row.entity === entry.entity && row.entry_id === entry.entry_id && row.locale === language,
-      ),
-    ]),
-  ) as Record<ContentLanguage, CatalogueTranslation | undefined>;
+  const saved = (language: ContentLanguage) =>
+    translations.find(
+      (row) => row.entity === entry.entity && row.entry_id === entry.entry_id && row.locale === language,
+    );
+  return { en: saved('en'), it: saved('it') };
 }
 
 // Each field of the entry in each language, as saved; null where the original text is used.
@@ -128,12 +125,9 @@ function initialValues(
   entry: TranslationEntry,
   original: Record<ContentLanguage, CatalogueTranslation | undefined>,
 ): LanguageValues {
-  return Object.fromEntries(
-    contentLanguages.map((language) => [
-      language,
-      Object.fromEntries(Object.keys(entry.source).map((key) => [key, original[language]?.fields[key] ?? null])),
-    ]),
-  ) as LanguageValues;
+  const values = (language: ContentLanguage): TranslatedFields =>
+    Object.fromEntries(Object.keys(entry.source).map((key) => [key, original[language]?.fields[key] ?? null]));
+  return { en: values('en'), it: values('it') };
 }
 
 // The languages whose values are not those last saved.
