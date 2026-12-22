@@ -363,6 +363,29 @@ test('closing language drafts protects changes and restores the original form na
   assert.equal(document.getElementById('catalogue-entry-notes').value, 'Unapplied original note');
 });
 
+const sharedPrompt = { todo: 'red: the language form’s Close with changes opens the shared leave prompt (Stage 6zi)' };
+
+test(
+  'the language form’s Close with changes opens the shared leave prompt: Stay keeps the draft, Save and leave saves and closes',
+  sharedPrompt,
+  async () => {
+    setup();
+    await render();
+    await openName();
+    await type('translation-name', 'Carota cambiata');
+    await click('Chiudi editor delle lingue');
+    const titles = () => [...document.querySelectorAll('dialog[open] h2')].map((item) => item.textContent);
+    assert.ok(titles().includes('Modifiche non salvate'), 'the shared prompt opens over the dialog');
+    await click('Resta');
+    assert.equal(element('translation-name').value, 'Carota cambiata');
+    assert.equal(titles().includes('Modifiche non salvate'), false);
+    await click('Chiudi editor delle lingue');
+    await click('Salva ed esci');
+    assert.equal(fixture.calls.length, 1);
+    assert.equal(document.querySelector('dialog'), null);
+  },
+);
+
 test('readers can view field languages without write controls; a failed load leaves original fields intact', async () => {
   setup(false);
   await render();
