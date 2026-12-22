@@ -200,7 +200,7 @@ test('a failed load says so and Reload reads the subscription again', async () =
   const data = await open({
     calendarSubscription: feed(),
     calendarSyncGate: () => {
-      if (failing) throw offline;
+      if (failing) throw unavailable;
     },
   });
   assert.match(text(), /Could not load or update this subscription/);
@@ -209,4 +209,43 @@ test('a failed load says so and Reload reads the subscription again', async () =
   assert.equal(data.calendarSyncRequests.length, 2);
   assert.ok(button('Save sync settings'));
   assert.doesNotMatch(text(), /Could not load/);
+});
+
+// The function's answer when it could not reach the database: a failure with no words of its own.
+const unavailable = { message: 'Edge Function returned a non-2xx status code', status: 503 };
+
+// The function refuses each save with `status`; loads and other changes go through.
+const refuseSaves = (status) => () => {
+  if (globalThis.__fixture.calendarSyncRequests.at(-1).action === 'save') throw { message: 'refused', status };
+};
+
+const redFeed = { todo: 'red: the calendar feed says why it was refused (Stage 6)' };
+
+test('a save refused because another device replaced the feed says so and reads the feed again', redFeed, async () => {
+  const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
+  await click(box('Completed'));
+  await click(button('Save sync settings'));
+  assert.match(text(), /This feed was changed on another device\. It now shows as it is\./);
+  assert.deepEqual(
+    data.calendarSyncRequests.map((request) => request.action),
+    ['load', 'save', 'load'],
+  );
+  assert.equal(box('Completed').checked, false);
+});
+
+test('a save refused because the person is no longer the owner says why', redFeed, async () => {
+  await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(403) });
+  await click(button('Save sync settings'));
+  assert.match(text(), /Only the garden's owner can manage its calendar feed\./);
+});
+
+test('a load with no answer says the connection failed', redFeed, async () => {
+  await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      throw offline;
+    },
+  });
+  assert.match(text(), /Could not connect\. Check your connection and try again\./);
+  assert.ok(button('Reload sync settings'));
 });

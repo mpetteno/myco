@@ -185,3 +185,25 @@ test('the garden list reads every garden past the 1,000 rows of one answer', asy
   fakeSupabase(cappedTables({ gardens }));
   assert.equal((await repository.listGardens()).length, 1001);
 });
+
+const red = { todo: 'red: the gardens data module (Stage 6)' };
+
+test('a garden is created without naming its owner: the database takes the person signed in', red, async () => {
+  const { requests } = fakeSupabase([{ data: row }]);
+  await repository.createGarden(document, row.id);
+  assert.deepEqual(requests[0].body, { id: row.id, name: row.name, width_cm: 500, length_cm: 300, location });
+});
+
+test('a stored location that fails the check is left out of the garden', red, async () => {
+  fakeSupabase([
+    {
+      data: [
+        { ...row, location: { city: 'Milano' } },
+        { ...row, id: 'garden-2', location },
+      ],
+    },
+  ]);
+  const [unchecked, checked] = await repository.listGardens();
+  assert.equal('location' in unchecked, false);
+  assert.deepEqual(checked.location, location);
+});
