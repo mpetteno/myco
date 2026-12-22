@@ -18,6 +18,7 @@ import {
   canvasProps,
   change,
   click,
+  closeCalendar,
   closeDialog,
   currentForm,
   day,
@@ -199,6 +200,53 @@ test('work done from the full calendar shows in Actual state back in the garden,
   await settle();
   assert.equal(selectedPage(), 'inspect');
   assert.doesNotMatch(document.body.textContent, nothingRecorded, 'the record reached Actual state');
+});
+
+const workKept = {
+  todo: 'red: a record from the full calendar keeps the finished work Actual state shows (Stage 6zl)',
+};
+
+test('work done from the full calendar keeps the finished work Actual state was showing', workKept, async () => {
+  // Work finished with no record of the garden, shown in Actual state before the full calendar opens.
+  const weeded = {
+    ...structuredClone(care),
+    id: 'weeded',
+    title: 'Weeded the herbs',
+    status: 'completed',
+    completedDate: day(),
+    draftActivity: true,
+    recordsLayout: false,
+    order: 2,
+  };
+  await open({ tasks: [structuredClone(care), weeded], historyEvents: [] });
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.textContent.includes(weeded.title))
+      .click(),
+  );
+  await settle();
+  const shown = () => visible('h2').map((item) => item.textContent);
+  assert.ok(shown().includes(weeded.title), 'the finished work is shown');
+  await closeCalendar();
+  await click('App menu');
+  await click('Calendar');
+  await settle();
+  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  await act(async () =>
+    [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await settle();
+  await click('Back to work calendar');
+  await settle();
+  await click('Back to garden');
+  await settle();
+  assert.equal(selectedPage(), 'inspect');
+  assert.ok(shown().includes(weeded.title), 'the finished work is still shown');
 });
 
 test('work done from the full calendar on a day already recorded shows its newer record in Actual state', async () => {
