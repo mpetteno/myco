@@ -13,7 +13,7 @@ import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { CalendarFilterValues, CalendarOwner } from '@/features/catalogue/reference/types/growingCalendar';
+import type { CalendarFilterValues, CalendarOwner } from '@/features/catalogue/growing-calendar/types/growingCalendar';
 
 /** What the list of crops is worked out from. */
 export type CalendarQuery = {

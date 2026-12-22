@@ -804,13 +804,14 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
   await click('Annual view');
   await click('Plan an activity');
   const screen = () => visible('[data-workspace-screen="calendar"]')[0];
-  assert.match(screen().querySelector('[role="alert"]').textContent, /Check your connection/);
+  const alerts = () => [...screen().querySelectorAll('[role="alert"]')].map((item) => item.textContent).join(' ');
+  assert.match(alerts(), /Check your connection/);
   f().timelineLoad = undefined;
   const refresh = [...screen().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar');
   await act(async () => refresh.click());
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.ok(screen(), 'the calendar stays open');
-  assert.equal(screen().querySelector('[role="alert"]'), null);
+  assert.equal(alerts().trim(), '');
 });
 
 test('a family renamed in the catalogue shows its new name in the open bed editor', async () => {

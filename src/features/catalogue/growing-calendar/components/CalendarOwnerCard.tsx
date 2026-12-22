@@ -1,5 +1,5 @@
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import type { CalendarOwner } from '@/features/catalogue/reference/types/growingCalendar';
+import type { CalendarOwner } from '@/features/catalogue/growing-calendar/types/growingCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

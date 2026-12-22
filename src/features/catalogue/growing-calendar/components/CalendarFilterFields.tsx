@@ -1,18 +1,22 @@
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
-import type { CalendarFilters } from '@/features/catalogue/reference/types/growingCalendar';
+import type {
+  CalendarFilterChange,
+  CalendarFilterValues,
+} from '@/features/catalogue/growing-calendar/types/growingCalendar';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 type Props = {
-  filters: CalendarFilters;
+  filters: CalendarFilterValues;
+  onChange: CalendarFilterChange;
   activities: readonly CalendarActivity[];
   /** Whether the calendar is shown for a garden, which offers its crops only. */
   inGarden: boolean;
 };
 
-export function CalendarFilterFields({ filters, activities, inGarden }: Props) {
+export function CalendarFilterFields({ filters, onChange, activities, inGarden }: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -22,13 +26,13 @@ export function CalendarFilterFields({ filters, activities, inGarden }: Props) {
           label={t('seasonal.cropSearch')}
           type="search"
           value={filters.search}
-          onChange={(event) => filters.setSearch(event.target.value)}
+          onChange={(event) => onChange({ search: event.target.value })}
         />
         <SelectField
           id="growing-activity"
           label={t('timeline.type')}
           value={filters.activity}
-          onChange={(event) => filters.setActivity(event.target.value)}
+          onChange={(event) => onChange({ activity: event.target.value })}
         >
           <option value="">{t('calendar.allActivities')}</option>
           {activities.map((value) => (
@@ -43,7 +47,7 @@ export function CalendarFilterFields({ filters, activities, inGarden }: Props) {
           <input
             type="checkbox"
             checked={filters.gardenOnly}
-            onChange={(event) => filters.setGardenOnly(event.target.checked)}
+            onChange={(event) => onChange({ gardenOnly: event.target.checked })}
           />
           {t('seasonal.inGarden')}
         </label>

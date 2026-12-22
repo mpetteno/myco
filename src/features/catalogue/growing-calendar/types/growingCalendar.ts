@@ -27,11 +27,5 @@ export type CalendarFilterValues = {
   readonly gardenOnly: boolean;
 };
 
-/** The calendar filters and their setters. */
-export type CalendarFilters = CalendarFilterValues & {
-  readonly setMonth: (month: number) => void;
-  readonly setAnnual: (annual: boolean) => void;
-  readonly setSearch: (search: string) => void;
-  readonly setActivity: (activity: string) => void;
-  readonly setGardenOnly: (gardenOnly: boolean) => void;
-};
+/** A change of some of the filters; the others stay. */
+export type CalendarFilterChange = (change: Partial<CalendarFilterValues>) => void;

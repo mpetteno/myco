@@ -1,17 +1,22 @@
-import type { CalendarFilters } from '@/features/catalogue/reference/types/growingCalendar';
+import { MonthField } from '@/features/catalogue/components/MonthField';
+import type {
+  CalendarFilterChange,
+  CalendarFilterValues,
+} from '@/features/catalogue/growing-calendar/types/growingCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { MONTHS_PER_YEAR } from '@/shared/units/days';
 
-import { MonthField } from './MonthField';
-
 type Props = {
-  filters: CalendarFilters;
+  filters: CalendarFilterValues;
+  onChange: CalendarFilterChange;
 };
 
-export function CalendarViewControls({ filters }: Props) {
+export function CalendarViewControls({ filters, onChange }: Props) {
   const { t } = useI18n();
-  const { annual, setAnnual, month, setMonth } = filters;
+  const { annual, month } = filters;
+  const setAnnual = (value: boolean) => onChange({ annual: value });
+  const setMonth = (value: number) => onChange({ month: value });
   return (
     <>
       <div className="grid grid-cols-2 gap-2" aria-label={t('seasonal.view')}>

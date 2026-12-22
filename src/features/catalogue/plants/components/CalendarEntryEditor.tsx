@@ -1,8 +1,8 @@
 import { MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
+import { MonthField } from '@/features/catalogue/components/MonthField';
 import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
-import { MonthField } from '@/features/catalogue/reference/components/MonthField';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { dangerText, fieldGroup } from '@/shared/ui/classNames';

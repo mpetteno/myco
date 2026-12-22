@@ -141,7 +141,6 @@ const hooksWithSetters = [
   'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',
   'src/features/calendar/hooks/useWorkLoad.ts useWorkLoad: setError',
-  'src/features/catalogue/reference/hooks/useCalendarFilters.ts useCalendarFilters: setMonth, setAnnual, setSearch, setActivity, setGardenOnly',
   'src/features/catalogue/reference/hooks/useReferenceListState.ts useReferenceListState: setSearch, setMessage',
   'src/features/drafts/hooks/useDraftPickerView.ts useDraftPickerView: setChoice',
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',

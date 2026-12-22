@@ -122,18 +122,18 @@ export function useFormLeave({
 }
 
 /**
- * For a sheet: `close` closes it, after the leave prompt when a form inside `dialog` has changes,
- * and `guarded` says whether one has. Outside the workspace there is no prompt, and `close`
- * closes at once.
+ * For a sheet, or a form's own Close inside one: `close` closes it, after the leave prompt when a
+ * form inside `within` has changes, and `guarded` says whether one has. Outside the workspace
+ * there is no prompt, and `close` closes at once.
  */
 export function useGuardedClose(
-  dialog: RefObject<HTMLDialogElement | null>,
+  within: RefObject<Element | null>,
   onClose: () => void,
 ): { close: () => void; guarded: () => boolean } {
   const navigation = useWorkspaceNavigation();
   return {
-    guarded: () => !!navigation?.changedWithin(dialog.current),
-    close: () => (navigation ? navigation.request(onClose, dialog.current) : onClose()),
+    guarded: () => !!navigation?.changedWithin(within.current),
+    close: () => (navigation ? navigation.request(onClose, within.current) : onClose()),
   };
 }
 
