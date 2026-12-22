@@ -167,7 +167,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - Write the return type of every exported function and hook, so what a caller
   gets is read from the first line and a change to it shows in review. Give a
   return type that does not fit on that line a name beside the function
-  (`RowLayout`, `BedEditor`) and use that name elsewhere, not
+  (`RowLayout`, `BedPlanEditor`) and use that name elsewhere, not
   `ReturnType<typeof …>` or `Parameters<typeof …>`. The handle of a timer is
   the one exception (`ReturnType<typeof setTimeout>`). Components are exempt.
   [lint in logic files; `return-types.test.mjs` for hooks and helpers that

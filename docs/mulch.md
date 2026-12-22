@@ -104,7 +104,9 @@ representative sheet weights.
 Each material's estimate type and default depth are catalogue settings that
 administrators can edit. Saved layers retain their settings.
 Select **Use current catalogue settings** to adopt a different estimate type
-or default depth for a saved layer.
+or default depth for a saved layer; it shows only while the catalogue's
+settings differ from the layer's, and keeps the measurements that still fit
+how the material is estimated.
 
 Use the bed or garden summary to review materials and estimated quantities
 for the displayed arrangement.

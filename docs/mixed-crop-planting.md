@@ -140,7 +140,7 @@ One target row distance applies to the entire area. On initial mixed-pattern
 setup it defaults to the largest available captured row recommendation; if any
 entry lacks a recommendation, require an explicit target before saving. Later
 crop changes retain the chosen target. Reset uses the captured recommendations
-and requires manual input if any are missing.
+and requires manual input if any are missing, as for an entry with no crop yet.
 
 Automatic rows use the shared target and outside clearances with the current
 balanced-row algorithm. Explicit row counts keep that target when it fits and
