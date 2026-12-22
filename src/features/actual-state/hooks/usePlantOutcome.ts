@@ -8,18 +8,14 @@
 import { useReducer } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { OutcomeLayout, PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { outcomeReducer, outcomeStart } from '@/features/actual-state/utils/plantOutcome';
-import type { OutcomeFields, OutcomeState } from '@/features/actual-state/utils/plantOutcome';
+import type { OutcomeFields, OutcomeState, PickedCrop } from '@/features/actual-state/utils/plantOutcome';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useToday } from '@/shared/hooks/useToday';
-
-/** One crop of the picked area and the positions it holds. */
-export type PickedCrop = { readonly crop: PlantSnapshot; readonly positions: string[] };
 
 /** Where the outcome reads the bed from, and how it tells the bed which area it picked. */
 export type PlantOutcomeOptions = {

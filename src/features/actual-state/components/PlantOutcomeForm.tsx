@@ -8,8 +8,7 @@ import type {
   PlantOutcomeKind,
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
-import type { PickedCrop } from '@/features/actual-state/hooks/usePlantOutcome';
-import type { OutcomeFields } from '@/features/actual-state/utils/plantOutcome';
+import type { OutcomeFields, PickedCrop } from '@/features/actual-state/utils/plantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';

@@ -6,7 +6,13 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
+import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
+
+/** One crop of the picked area and the positions it holds. */
+export type PickedCrop = { readonly crop: PlantSnapshot; readonly positions: string[] };
 
 /** The fields of the outcome form: the day, the notes and a weight for each crop. */
 export type OutcomeFields = { date: string; notes: string; weights: Record<string, string> };
@@ -60,6 +66,25 @@ export function outcomeStart(today: string): OutcomeState {
     cropKey: '',
     positionList: false,
   };
+}
+
+/**
+ * The plants picked, by crop: each crop with its picked positions, in the order of its first
+ * picked plant as the area draws them. A crop with none picked is left out.
+ */
+export function pickedCrops(
+  points: readonly Pick<PatternPoint, 'positionId' | 'crop'>[],
+  picked: ReadonlySet<string>,
+): Map<string, PickedCrop> {
+  const groups = new Map<string, PickedCrop>();
+  for (const point of points) {
+    if (!picked.has(point.positionId)) continue;
+    const key = plantSelectionKey(point.crop);
+    const group = groups.get(key) ?? { crop: point.crop, positions: [] };
+    group.positions.push(point.positionId);
+    groups.set(key, group);
+  }
+  return groups;
 }
 
 export function outcomeReducer(state: OutcomeState, event: OutcomeEvent): OutcomeState {
