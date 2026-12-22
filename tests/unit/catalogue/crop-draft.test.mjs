@@ -56,49 +56,37 @@ const withRow = (draft, key, change) => ({
 
 const depthValues = (depth) => ({ planting_method: 'seed', depth_cm: depth, notes: '' });
 
-const status = { todo: 'red: one row status for the dirty check, the badges and the changes (Stage 6zh)' };
+test('each row of a crop draft is unchanged, changed, overridden, new or removed beside the draft as loaded', () => {
+  const of = (draft, key) =>
+    model.rowStatus(
+      draft.rows.find((row) => row.key === key),
+      initial,
+    );
+  assert.equal(of(initial, 'depth'), 'unchanged');
+  assert.equal(of(withRow(initial, 'depth', { values: depthValues('3') }), 'depth'), 'changed');
+  assert.equal(of(withRow(initial, 'entry', { windows: [{ start_month: 4, end_month: 7 }] }), 'entry'), 'changed');
+  const moved = { target: 'plant:other', relationship: 'caution', notes: '' };
+  assert.equal(of(withRow(initial, 'rule', { values: moved }), 'rule'), 'overridden');
+  assert.equal(of(withRow(initial, 'depth', { removed: true }), 'depth'), 'removed');
+  const added = {
+    ...initial,
+    rows: [
+      ...initial.rows,
+      { key: 'new', table: 'plant_depths', values: depthValues('1'), inherited: false, removed: false, windows: [] },
+    ],
+  };
+  assert.equal(of(added, 'new'), 'new');
+});
 
-test(
-  'each row of a crop draft is unchanged, changed, overridden, new or removed beside the draft as loaded',
-  status,
-  () => {
-    const of = (draft, key) =>
-      model.rowStatus(
-        draft.rows.find((row) => row.key === key),
-        initial,
-      );
-    assert.equal(of(initial, 'depth'), 'unchanged');
-    assert.equal(of(withRow(initial, 'depth', { values: depthValues('3') }), 'depth'), 'changed');
-    assert.equal(of(withRow(initial, 'entry', { windows: [{ start_month: 4, end_month: 7 }] }), 'entry'), 'changed');
-    const moved = { target: 'plant:other', relationship: 'caution', notes: '' };
-    assert.equal(of(withRow(initial, 'rule', { values: moved }), 'rule'), 'overridden');
-    assert.equal(of(withRow(initial, 'depth', { removed: true }), 'depth'), 'removed');
-    const added = {
-      ...initial,
-      rows: [
-        ...initial.rows,
-        { key: 'new', table: 'plant_depths', values: depthValues('1'), inherited: false, removed: false, windows: [] },
-      ],
-    };
-    assert.equal(of(added, 'new'), 'new');
-  },
-);
+test('a crop draft has changed when a detail or a row differs from the draft as loaded, and not once changed back', () => {
+  assert.equal(model.draftChanged(structuredClone(initial), initial), false);
+  assert.equal(model.draftChanged({ ...initial, details: { ...initial.details, name: 'Melon' } }, initial), true);
+  const changed = withRow(initial, 'depth', { values: depthValues('3') });
+  assert.equal(model.draftChanged(changed, initial), true);
+  assert.equal(model.draftChanged(withRow(changed, 'depth', { values: depthValues('2') }), initial), false);
+});
 
-test(
-  'a crop draft has changed when a detail or a row differs from the draft as loaded, and not once changed back',
-  status,
-  () => {
-    assert.equal(model.draftChanged(structuredClone(initial), initial), false);
-    assert.equal(model.draftChanged({ ...initial, details: { ...initial.details, name: 'Melon' } }, initial), true);
-    const changed = withRow(initial, 'depth', { values: depthValues('3') });
-    assert.equal(model.draftChanged(changed, initial), true);
-    assert.equal(model.draftChanged(withRow(changed, 'depth', { values: depthValues('2') }), initial), false);
-  },
-);
-
-const reducer = { todo: 'red: the crop draft changes through one reducer of named actions (Stage 6zh)' };
-
-test('the crop draft reducer makes each named change and resets to the draft as loaded', reducer, async () => {
+test('the crop draft reducer makes each named change and resets to the draft as loaded', async () => {
   const { cropDraftReducer } = await reducerModule();
   assert.equal(cropDraftReducer(undefined, { type: 'changeDetail', key: 'name', value: 'Melon' }), undefined);
   let state = cropDraftReducer(undefined, { type: 'loaded', initial });
@@ -130,7 +118,7 @@ test('the crop draft reducer makes each named change and resets to the draft as 
   assert.notEqual(state.draft, initial, 'the draft is a copy of the one loaded');
 });
 
-test('two changes made in one event both reach the crop draft', reducer, async () => {
+test('two changes made in one event both reach the crop draft', async () => {
   const { cropDraftReducer } = await reducerModule();
   const loaded = cropDraftReducer(undefined, { type: 'loaded', initial });
   const state = [

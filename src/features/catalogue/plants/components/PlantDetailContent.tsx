@@ -20,16 +20,20 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
   // The catalogue every screen shares: a family saved here shows in the list behind.
   const { data: catalogue, error, reload } = usePlantCatalogue(() => {});
   const container = useRef<HTMLDivElement>(null);
-  const reveal = useCallback(() => {
+  // A crop's editor focuses its own heading once it shows, then asks only to be brought into view.
+  const bringIntoView = useCallback(() => {
     const element = container.current;
     const scroller = element?.closest('[data-page-scroll]');
     if (element && scroller)
       scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    const heading = element?.querySelector<HTMLElement>('h3');
+  }, []);
+  useEffect(() => {
+    bringIntoView();
+    if (target.kind !== 'family') return;
+    const heading = container.current?.querySelector<HTMLElement>('h3');
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
-  }, []);
-  useEffect(reveal, [target.kind, target.id, reveal]);
+  }, [target.kind, target.id, bringIntoView]);
 
   function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) {
     const action = () => {
@@ -51,7 +55,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           name={target.name}
           onBack={onBack}
           navigation={links}
-          onReady={reveal}
+          onReady={bringIntoView}
         />
       </div>
     );

@@ -133,8 +133,6 @@ export function settersHandedOut(files = sourceFiles(), read = readSource) {
 const rawSetterFiles = {
   'src/features/calendar/hooks/useOpenEntry.ts': 1,
   'src/features/calendar/hooks/useWorkLoad.ts': 1,
-  'src/features/catalogue/plants/hooks/useCropLoad.ts': 1,
-  'src/features/catalogue/plants/utils/draftEdits.ts': 1,
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
   'src/shared/photos/usePhotoDraft.ts': 1,
 };
@@ -143,7 +141,6 @@ const hooksWithSetters = [
   'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',
   'src/features/calendar/hooks/useWorkLoad.ts useWorkLoad: setError',
-  'src/features/catalogue/plants/hooks/useCropLoad.ts useCropLoad: setDraft',
   'src/features/catalogue/reference/hooks/useCalendarFilters.ts useCalendarFilters: setMonth, setAnnual, setSearch, setActivity, setGardenOnly',
   'src/features/catalogue/reference/hooks/useReferenceListState.ts useReferenceListState: setSearch, setMessage',
   'src/features/drafts/hooks/useDraftPickerView.ts useDraftPickerView: setChoice',

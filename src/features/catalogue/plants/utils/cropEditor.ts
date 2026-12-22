@@ -1,6 +1,7 @@
 /*
- * The crop editor's draft and what is saved from it. Only rows that differ from the loaded
- * draft become changes, in the shape the save_crop function reads; cropDraft.ts builds the draft.
+ * The crop editor's draft and what is saved from it. What each row is beside the loaded draft
+ * (rowStatus) decides whether the draft has changed, the row's badge, and whether it becomes a
+ * change, in the shape the save_crop function reads; cropDraft.ts builds the draft.
  * See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
@@ -37,6 +38,12 @@ type ChangeScope = { readonly owner: CompanionTarget; readonly cropId: string; r
 
 export type CropDraft = { details: Record<string, string>; rows: readonly EditorRow[] };
 
+/**
+ * A row beside the draft as loaded: as loaded, changed, an inherited row changed for this entry
+ * (overridden), added by the draft, or a saved row the draft removes.
+ */
+export type RowStatus = 'unchanged' | 'changed' | 'overridden' | 'new' | 'removed';
+
 export type CropChange = {
   table: EditorTable;
   id: string | null;
@@ -64,6 +71,24 @@ export function formText(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** What `row` is beside the draft `initial` it was loaded in; see RowStatus. */
+export function rowStatus(row: EditorRow, initial: CropDraft): RowStatus {
+  const before = initial.rows.find((item) => item.key === row.key);
+  if (!before) return 'new';
+  if (row.removed && !before.removed) return 'removed';
+  if (JSON.stringify(row) === JSON.stringify(before)) return 'unchanged';
+  return row.inherited ? 'overridden' : 'changed';
+}
+
+/** Whether `draft` differs from `initial`: a detail, or a row that is not as loaded. */
+export function draftChanged(draft: CropDraft, initial: CropDraft): boolean {
+  return (
+    JSON.stringify(draft.details) !== JSON.stringify(initial.details) ||
+    draft.rows.length !== initial.rows.length ||
+    draft.rows.some((row) => rowStatus(row, initial) !== 'unchanged')
+  );
+}
+
 export function cropDetailsPayload(draft: CropDraft): Record<string, string | number | boolean | null> {
   return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key, detailValue(key, value)]));
 }
@@ -71,9 +96,12 @@ export function cropDetailsPayload(draft: CropDraft): Record<string, string | nu
 export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string, cultivarId?: string): CropChange[] {
   const scope: ChangeScope = { owner: editorOwner(cropId, cultivarId), cropId, cultivarId };
   return draft.rows.flatMap((row) => {
-    const before = initial.rows.find((item) => item.key === row.key);
-    if (JSON.stringify(before) === JSON.stringify(row) || (row.removed && !row.original)) return [];
-    return rowChange(row, before, scope);
+    if (rowStatus(row, initial) === 'unchanged' || (row.removed && !row.original)) return [];
+    return rowChange(
+      row,
+      initial.rows.find((item) => item.key === row.key),
+      scope,
+    );
   });
 }
 

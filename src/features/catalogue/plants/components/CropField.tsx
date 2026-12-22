@@ -1,28 +1,36 @@
-import { MAX_SCIENTIFIC_NAME_LENGTH } from '@/domain/catalogue/catalogue';
+import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
+import { DEFAULT_SEEDBED_SURVIVAL } from '@/domain/catalogue/cropGuidance';
+import { seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
 import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
-import { fieldPlaceholder, inheritedText } from '@/features/catalogue/plants/utils/cropFieldText';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
 
-import { ChoiceSelect } from './ChoiceSelect';
 import { CropTextField } from './CropTextField';
-import { MoonPreferenceSelect } from './MoonPreferenceSelect';
 
 // How a choice field names its options.
 type ChoiceLabels = {
   readonly t: Translator;
   readonly text: (value: string) => string;
   readonly referenceName: (row: ReferenceRow) => string;
+};
+
+// What a field's empty first option says: a cultivar's inherited value, unknown, or choose.
+type EmptyChoice = {
+  readonly t: Translator;
+  readonly cultivarId: string | undefined;
+  readonly inherited: unknown;
+  readonly inheritedLabel: string;
 };
 
 type Props = {
@@ -57,23 +65,22 @@ export function CropField({ spec, values, onChange, prefix, inherited, editor }:
   };
   const change = (next: string) => onChange(spec.key, next);
   const inheritedLabel = inheritedText(t, text, inherited);
-  if (spec.key === 'moon_preference')
-    return <MoonPreferenceSelect field={field} inherited={inherited} inheritable={!!cultivarId} onChange={change} />;
   const choices = fieldChoices(spec, data, {
     t,
     text,
     referenceName: (row) => display.field(spec.reference!, { id: row.id }, 'name', String(row.name)),
   });
   if (choices) {
-    const emptyLabel = cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : t('catalogue.label.unknown');
-    const emptyChoice = spec.required ? t('catalogue.label.choose') : emptyLabel;
+    const empty = emptyChoice(spec, { t, cultivarId, inherited, inheritedLabel });
     return (
-      <ChoiceSelect
-        field={field}
-        choices={choices}
-        emptyChoice={!spec.required || spec.reference ? emptyChoice : undefined}
-        onChange={change}
-      />
+      <SelectField {...field} onChange={(event) => change(event.target.value)}>
+        {empty !== undefined && <option value="">{empty}</option>}
+        {choices.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
+          </option>
+        ))}
+      </SelectField>
     );
   }
   const placeholder = fieldPlaceholder(t, spec, inherited, inheritedLabel);
@@ -131,8 +138,11 @@ function fieldEntity(prefix: string, cultivarId: string | undefined, draftRow: E
   return cultivarId ? 'plant_cultivars' : 'crops';
 }
 
-// The options of a choice field: the field's own values, a reference table's rows, or yes and no.
+// The options of a choice field: the moon's phases, the field's own values, a reference table's
+// rows, or yes and no.
 function fieldChoices(spec: Field, data: ReferenceData, { t, text, referenceName }: ChoiceLabels) {
+  if (spec.key === 'moon_preference')
+    return moonPreferences.map((phase) => ({ value: phase, label: t(moonPreferenceLabels[phase]) }));
   let choices = spec.choices?.map((value) => ({ value, label: text(value) }));
   if (spec.reference)
     choices = referencedRows(data, spec.reference).map((row) => ({ value: row.id, label: referenceName(row) }));
@@ -142,4 +152,32 @@ function fieldChoices(spec: Field, data: ReferenceData, { t, text, referenceName
       { value: 'false', label: t('catalogue.label.no') },
     ];
   return choices;
+}
+
+// The empty first option of a choice field, when it has one. A cultivar's moon preference may
+// take the crop's; a field that names another table, or that may stay empty, starts empty.
+function emptyChoice(spec: Field, { t, cultivarId, inherited, inheritedLabel }: EmptyChoice): string | undefined {
+  if (spec.key === 'moon_preference') {
+    const phase = inherited === 'waxing' || inherited === 'waning' ? inherited : 'any';
+    return cultivarId ? t('planning.inheritMoon', { phase: t(moonPreferenceLabels[phase]) }) : undefined;
+  }
+  if (spec.required && !spec.reference) return undefined;
+  if (spec.required) return t('catalogue.label.choose');
+  return cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : t('catalogue.label.unknown');
+}
+
+// An inherited value in words: yes or no, a reference value's name, or unknown when there is none.
+function inheritedText(t: Translator, text: (value: string) => string, inherited: unknown): string {
+  if (inherited === '') return '';
+  if (inherited == null) return t('catalogue.label.unknown');
+  if (typeof inherited === 'boolean') return t(inherited ? 'catalogue.label.yes' : 'catalogue.label.no');
+  return text(formText(inherited));
+}
+
+// What an empty field shows: the inherited value, or the seedbed survival default.
+function fieldPlaceholder(t: Translator, spec: Field, inherited: unknown, inheritedLabel: string): string {
+  if (inherited != null && inherited !== '') return `${t('catalogue.inherited')}: ${inheritedLabel}`;
+  return spec.key === seedbedSurvivalKey
+    ? t('planning.seedbedSurvivalDefault', { rate: DEFAULT_SEEDBED_SURVIVAL })
+    : '';
 }

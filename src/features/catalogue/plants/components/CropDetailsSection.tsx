@@ -1,7 +1,7 @@
 import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { Field } from '@/domain/catalogue/referenceModel';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
@@ -26,11 +26,11 @@ const cropOnlyFields: Field[] = [
 
 type Props = {
   editor: CropEditorView;
-  edits: CropDraftEdits;
+  actions: CropEditorActions;
   photo: PhotoDraft;
 };
 
-export function CropDetailsSection({ editor, edits, photo }: Props) {
+export function CropDetailsSection({ editor, actions, photo }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const { draft, catalogue, cultivarId, owner, admin, locked } = editor;
@@ -52,7 +52,7 @@ export function CropDetailsSection({ editor, edits, photo }: Props) {
                 value={draft.details.family_id}
                 required
                 disabled={!admin || locked}
-                onChange={(e) => edits.changeDetails(spec.key, e.target.value)}
+                onChange={(e) => actions.changeDetail(spec.key, e.target.value)}
               >
                 <option value="">{t('catalogue.label.choose')}</option>
                 {catalogue.families.map((row) => (
@@ -71,7 +71,7 @@ export function CropDetailsSection({ editor, edits, photo }: Props) {
                 ...(spec.key === 'living_mulch_enabled' ? { required: !cultivarId } : {}),
               }}
               values={draft.details}
-              onChange={edits.changeDetails}
+              onChange={actions.changeDetail}
               prefix="details"
               inherited={detailInherited(editor, spec.key)}
               editor={editor}
@@ -83,10 +83,7 @@ export function CropDetailsSection({ editor, edits, photo }: Props) {
         <PhotoField
           path={typeof owner.photo_path === 'string' ? owner.photo_path : null}
           value={photo.value}
-          onChange={(value) => {
-            edits.clearMessage();
-            photo.change(value);
-          }}
+          onChange={actions.changePhoto}
           onBlocked={photo.setBlocked}
           readOnly={!admin}
           disabled={locked}

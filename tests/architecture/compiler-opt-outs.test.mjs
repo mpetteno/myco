@@ -19,7 +19,6 @@ const reason = /^[ \t]*\/\/ The React Compiler cannot compile this: \S.*\.$/;
 const leftOut = [
   'src/features/calendar/hooks/useOpenEntry.ts',
   'src/features/calendar/hooks/useWorkLoad.ts',
-  'src/features/catalogue/plants/hooks/useCropSave.ts',
   'src/features/composters/components/ComposterForm.tsx',
   'src/features/drafts/hooks/useDraftPickerView.ts',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',

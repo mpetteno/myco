@@ -17,6 +17,7 @@ import {
   createElement,
   fixture,
   I18nProvider,
+  navigationFixture,
   open,
   root,
   showCatalogueSection,
@@ -33,9 +34,7 @@ async function editCrop(data) {
   await click('Edit');
 }
 
-const unread = { todo: 'red: a crop saved while the catalogue cannot be read again counts as saved (Stage 6zh)' };
-
-test('a crop saved while the catalogue cannot be read again counts as saved: Back asks nothing', unread, async () => {
+test('a crop saved while the catalogue cannot be read again counts as saved: Back asks nothing', async () => {
   const data = fixture();
   data.afterCropSave = () => {
     data.referenceLoadError = true;
@@ -74,9 +73,7 @@ test('after a crop saved while the catalogue cannot be read again, Refresh saved
   );
 });
 
-const focusOnce = { todo: 'red: opening a crop moves the focus once (Stage 6zh)' };
-
-test('opening a crop puts the focus on its heading once', focusOnce, async () => {
+test('opening a crop, and the next one, puts the focus on its heading once', async () => {
   const focused = [];
   const { focus } = window.HTMLElement.prototype;
   window.HTMLElement.prototype.focus = function (...args) {
@@ -84,20 +81,22 @@ test('opening a crop puts the focus on its heading once', focusOnce, async () =>
     return focus.apply(this, args);
   };
   try {
-    await open(CataloguePage, { onBack() {} }, fixture());
+    await open(CataloguePage, { onBack() {} }, navigationFixture());
     await showCatalogueSection('plants');
     focused.length = 0;
-    await click('Edit');
-    assert.deepEqual(focused, ['Watermelon']);
-    assert.equal(document.activeElement.textContent, 'Watermelon');
+    await click('Edit Melon');
+    assert.deepEqual(focused, ['Melon']);
+    // The next crop opens with the catalogue already read: the editor shows at once.
+    focused.length = 0;
+    await click('Next');
+    assert.deepEqual(focused, ['Tomato']);
+    assert.equal(document.activeElement.textContent, 'Tomato');
   } finally {
     window.HTMLElement.prototype.focus = focus;
   }
 });
 
-const worded = { todo: "red: a crop save's refusal is worded while it shows (Stage 6zh)" };
-
-test("a crop save's refusal follows a language switch", worded, async () => {
+test("a crop save's refusal follows a language switch", async () => {
   const data = fixture();
   await open(InLanguage, { locale: 'en', onBack() {} }, data);
   await showCatalogueSection('plants');
@@ -108,4 +107,13 @@ test("a crop save's refusal follows a language switch", worded, async () => {
   assert.match(alertText(), /Only catalogue administrators can make changes/);
   await act(async () => root.render(createElement(InLanguage, { locale: 'it', onBack() {} })));
   assert.match(alertText(), /Solo gli amministratori del catalogo possono apportare modifiche/);
+});
+
+test('a planting depth emptied takes its notes with it', async () => {
+  await editCrop(fixture());
+  const depth = document.querySelector('input[id$="-depth_cm"]');
+  const notes = depth.id.replace('-depth_cm', '-notes');
+  await change(notes, 'Shallow');
+  await change(depth.id, '');
+  assert.equal(document.getElementById(notes).value, '');
 });

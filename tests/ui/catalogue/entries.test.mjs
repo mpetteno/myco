@@ -176,7 +176,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
   await click('Edit');
   await change('details-name', 'Saved draft');
   await click('Save');
-  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
+  assert.match(document.body.textContent, /Saved, but the catalogue could not be read again/);
   assert.equal(document.getElementById('details-name').value, 'Saved draft');
   assert.equal(button('Save').disabled, true);
   assert.equal(data.writes.length, 1);

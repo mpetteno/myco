@@ -24,13 +24,7 @@ const rawButtons = [
   'src/features/calendar/components/WorkAgenda.tsx',
   'src/features/canvas/components/CanvasControl.tsx',
   'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx',
-  'src/features/catalogue/plants/components/CalendarEntryEditor.tsx',
-  'src/features/catalogue/plants/components/CropCalendarSection.tsx',
-  'src/features/catalogue/plants/components/CropEditorFooter.tsx',
   'src/features/catalogue/plants/components/CropSearchField.tsx',
-  'src/features/catalogue/plants/components/EditorRowHeader.tsx',
-  'src/features/catalogue/plants/components/RelationshipEntry.tsx',
-  'src/features/catalogue/plants/components/RelationshipGroup.tsx',
   'src/features/catalogue/reference/components/CalendarOwnerCard.tsx',
   'src/features/garden-workspace/components/header/WorkspaceDraftButtons.tsx',
   'src/features/garden-workspace/components/header/WorkspaceNotesButton.tsx',
@@ -141,7 +135,6 @@ const rawStatusLines = [
 const handGuards = [
   'src/features/calendar/hooks/useOpenEntry.ts',
   'src/features/calendar/hooks/useWorkLoad.ts',
-  'src/features/catalogue/plants/hooks/useCropSave.ts',
   'src/features/composters/components/ComposterForm.tsx',
 ];
 
