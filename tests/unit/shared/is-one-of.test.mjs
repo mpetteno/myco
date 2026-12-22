@@ -22,11 +22,3 @@ test('a value of the list is told from any other', async () => {
   assert.equal(isOneOf(units, 0), false);
   assert.equal(isOneOf(['', 'pest'], ''), true, 'an empty choice is a value when the list names it');
 });
-
-test("a select's choice is one of the list, or '' for its any option and for text the list does not name", async () => {
-  const { oneOfOrAny } = await loadModule('src/shared/types/isOneOf.ts', 'one-of-or-any');
-  const statuses = ['planned', 'overdue'];
-  assert.equal(oneOfOrAny(statuses, 'overdue'), 'overdue');
-  assert.equal(oneOfOrAny(statuses, ''), '');
-  assert.equal(oneOfOrAny(statuses, 'lost'), '');
-});

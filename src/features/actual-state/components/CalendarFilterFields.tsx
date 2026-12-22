@@ -1,8 +1,11 @@
 import { activityTypes, activityTypeLabels, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { oneOfOrAny } from '@/shared/types/isOneOf';
 import { SelectField } from '@/shared/ui/SelectField';
+
+// Every status or activity first, as ''.
+const statusChoices = ['', ...workStatuses] as const;
+const activityChoices = ['', ...activityTypes] as const;
 
 type Props = {
   values: CalendarFilterValues;
@@ -21,7 +24,8 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
         id="timeline-status"
         label={t('workspace.activityStatus')}
         value={values.status}
-        onChange={(event) => onChange({ ...values, status: oneOfOrAny(workStatuses, event.target.value) })}
+        values={statusChoices}
+        onChoose={(status) => onChange({ ...values, status })}
       >
         <option value="">{t('workspace.allStatuses')}</option>
         {workStatuses.map((value) => (
@@ -34,7 +38,8 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
         id="timeline-activity"
         label={t('timeline.type')}
         value={values.activity}
-        onChange={(event) => onChange({ ...values, activity: oneOfOrAny(activityTypes, event.target.value) })}
+        values={activityChoices}
+        onChoose={(activity) => onChange({ ...values, activity })}
       >
         <option value="">{t('workspace.allActivities')}</option>
         {activityTypes.map((value) => (

@@ -65,7 +65,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
           ?.filter((line) => !line.sources.length)
           .map((line) => (
             <CountField
-              key={line.crop.id}
+              key={plantSelectionKey(line.crop)}
               label={t('timeline.sowingSeedQuantity')}
               count={line.buffer}
               minimum={1}

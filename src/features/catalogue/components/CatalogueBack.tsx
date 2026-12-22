@@ -5,7 +5,7 @@ import { usePageBackLabel } from '@/shared/navigation/pageBackContext';
 type Props = {
   onBack: () => void;
   disabled?: boolean;
-  /** Where Back goes; else the name the enclosing screen gives it, else Cancel. */
+  /** Where Back goes; else the name the enclosing screen gives it, else "Back to catalogue". */
   label?: string;
 };
 

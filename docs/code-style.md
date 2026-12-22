@@ -343,9 +343,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A select that offers a list of the app's values takes the list as `values`
   and its handler as `onChoose`, both or neither: the handler gets a value of
   the list, typed, and is not called for anything else, so no screen casts
-  `event.target.value`. The calendar's work filters still compare the text
-  themselves; they go with "Values of a fixed set are typed as plain text"
-  ([follow-ups](follow-ups.md)). A list of choices written by hand for a
+  `event.target.value`. Where it also offers "any", the list starts with
+  `''` (`['', ...workStatuses]`). A list of choices written by hand for a
   type's values is `everyValue<T>()([…])` (`shared/types/everyValue.ts`): the
   type checker refuses it with a value left out or one too many. Where a text
   must be one of a list anywhere else, `isOneOf(list, value)`
@@ -580,9 +579,9 @@ Beside these:
   type derived from the list, and a table gives each value its message. The
   list is in `src/domain`, in `shared/units` for a unit (`massUnits`), or
   beside the one screen that offers it (the work calendar's
-  `calendarScopes`). A value of a set is typed by the set, never `string`;
-  a select's choice becomes one with `isOneOf`, or `oneOfOrAny` where the
-  field also offers "any" as `''`. No `enum`, no class of static members. See
+  `calendarScopes`). A value of a set is typed by the set, never `string`; a
+  select hands one over through `values` and `onChoose` (see [React](#react)).
+  No `enum`, no class of static members. See
   [A value names its message through a table](localization.md#a-value-names-its-message-through-a-table).
   [`value-sets.test.mjs`, `messages.test.mjs`]
 - **Numbers.** Give a number with a meaning one name, with its unit, in the
