@@ -462,3 +462,84 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   assert.equal(editor().dirty, true);
   assert.ok(editor().validation);
 });
+
+test(
+  'an edit back to the saved plan keeps the problem shown',
+  { todo: 'red: a plan equal to the saved one is not unsaved (Stage 6)' },
+  async () => {
+    await openBed();
+    await click('Add area');
+    await type('planting-row-count', '0');
+    await click('Add area');
+    const bar = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+    assert.match(bar(), /No free space/);
+    await type('planting-row-count', '2');
+    assert.match(bar(), /No free space/);
+  },
+);
+
+test(
+  'two changes in one action reach the garden as the plan the editor shows',
+  { todo: 'red: each change starts from the one before (Stage 6)' },
+  async () => {
+    const offered = [];
+    function Harness() {
+      globalThis.__planEditor = useBedEditor({
+        bed: { ...bed, areaPlan: areaPlan(rows({ lengthCm: 100 }), rows({ id: 'area-b', yCm: 100, lengthCm: 100 })) },
+        onSavePlan: (plans) => {
+          offered.push(structuredClone(plans.areaPlan));
+          return null;
+        },
+        beforeLeaving: async () => null,
+        onBack() {},
+      });
+      return null;
+    }
+    setRoot(createRoot(document.getElementById('root')));
+    await act(async () => root.render(createElement(Harness)));
+    const editor = () => globalThis.__planEditor;
+    await act(async () => {
+      editor().draft.updateArea('area-a', { name: 'One' });
+      editor().draft.updateArea('area-b', { name: 'Two' });
+    });
+    assert.deepEqual(
+      offered.at(-1).areas.map((area) => area.name),
+      ['One', 'Two'],
+    );
+    assert.deepEqual(offered.at(-1), editor().draft.plan);
+    assert.equal(editor().dirty, false);
+    await act(async () => editor().draft.selectArea('area-a'));
+    await act(async () => {
+      editor().draft.selectArea('area-b');
+      editor().draft.removeSelected();
+    });
+    assert.deepEqual(
+      offered.at(-1).areas.map((area) => area.id),
+      ['area-a'],
+    );
+    assert.deepEqual(offered.at(-1), editor().draft.plan);
+  },
+);
+
+test('Discard keeps the bed as saved when leaving then fails', async () => {
+  await openBed();
+  globalThis.__fixture.failing('saveGarden', Error('Offline fixture'));
+  await click('Add area');
+  await selectArea();
+  await type('planting-plant-spacing', '');
+  await click('Back to garden');
+  await click('Discard and return');
+  assert.ok(document.querySelector('[data-testid="bed-canvas"]'), 'the failed save keeps the editor');
+  assert.equal(document.getElementById('planting-plant-spacing'), null, 'the unfinished field is discarded');
+  await click('Back to garden');
+  assert.equal(document.querySelector('section[aria-label="Unapplied area changes"]'), null);
+});
+
+test('while the editor leaves, the bed waits: Add area and Back are held', async () => {
+  await openBed();
+  globalThis.__fixture.save = () => new Promise(() => {});
+  await click('Add area');
+  await click('Back to garden');
+  assert.equal(button('Add area').disabled, true);
+  assert.equal(button('Back to garden').disabled, true);
+});

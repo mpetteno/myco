@@ -866,4 +866,24 @@ test('an area being resized stops when History covers the bed editor, and when a
   await click('Catalogue');
   await clickBack('Back to bed');
   assert.equal(resizing(), false);
+  await click('Resize area');
+  assert.equal(resizing(), true);
+  await switchPage('inspect');
+  await switchPage('drafts');
+  assert.equal(resizing(), false, 'Actual state hides the editor, which keeps the bed open');
+});
+
+test('a draft whose open bed has unfinished area fields keeps the Calendar from opening over it', async () => {
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single')) }] };
+  await open({ drafts: [draft('draft-a', 'Spring', planted)] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await act(async () => canvasProps().selection.onSelect(canvasProps().plan.areas[0].id));
+  await change(document.getElementById('planting-plant-spacing'), '');
+  await click('App menu');
+  await click('Calendar');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+  assert.match(document.body.textContent, /Complete or discard the area settings/);
+  assert.equal(document.getElementById('planting-plant-spacing').value, '');
 });

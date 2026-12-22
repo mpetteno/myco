@@ -240,3 +240,18 @@ test('Undo and Redo drop the problem shown: the save that follows reports its ow
   );
   assert.equal(play(refused, { type: 'restored', direction: 'undo' }).error, '');
 });
+
+test(
+  'a change back to the saved content is the saved plan itself, one more step',
+  { todo: 'red: a plan equal to the saved one is not unsaved (Stage 6)' },
+  () => {
+    const changed = play(model.startBedPlan(plan), {
+      type: 'planChanged',
+      plan: areaPlan({ ...first, name: 'North' }),
+    });
+    const back = play(changed, { type: 'planChanged', plan: structuredClone(plan) });
+    assert.equal(planOf(back), plan);
+    assert.equal(model.planUnsaved(back), false);
+    assert.equal(back.history.past.length, 2);
+  },
+);
