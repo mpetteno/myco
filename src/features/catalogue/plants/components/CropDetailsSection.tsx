@@ -4,7 +4,6 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { CropDraftEdits, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
-import { downloadPhoto } from '@/shared/photos/photoRepository';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { SelectField } from '@/shared/ui/SelectField';
 
@@ -84,7 +83,6 @@ export function CropDetailsSection({ editor, edits, photo }: Props) {
         <PhotoField
           path={typeof owner.photo_path === 'string' ? owner.photo_path : null}
           value={photo.value}
-          download={downloadPhoto}
           onChange={(value) => {
             edits.clearMessage();
             photo.change(value);

@@ -31,7 +31,6 @@ const leftOut = [
   'src/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm.ts',
   'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
   'src/features/composters/components/ComposterForm.tsx',
-  'src/features/composters/hooks/useFillReadings.ts',
   'src/features/drafts/hooks/useDraftPickerView.ts',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/hooks/useDraftChoice.ts',

@@ -1,14 +1,19 @@
 /*
- * Loads a composter's fill readings up to the inspected day and records a new fill level
- * through useSave. A reading refused because another one was recorded first turns into a
- * conflict that only a refresh clears; a retried save, even from the form opened again,
- * reuses its request id.
+ * A composter's fill readings up to the inspected day, read through the store of loaded data a
+ * page at a time, and a new fill level recorded through useSave. A reading refused because
+ * another one was recorded first turns into a conflict that only a refresh clears; a retried
+ * save, even from the form opened again, reuses its request id, and the form opened again reads
+ * the readings anew after a failed save. A refresh reads the latest page again and drops the
+ * older ones shown. See docs/architecture.md, "Loaded data".
  */
 
-import { useEffect, useState } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import type { InfiniteData } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import type { FillLevel } from '@/domain/layout/composter';
 import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
+import { fillReadingsKey, fillReadingsQuery } from '@/features/composters/api/queries';
 import type { FillPage, FillReading, RecordedLayout } from '@/features/composters/types/fillReadings';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -16,6 +21,9 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 // A reading as it is sent: the layout it was chosen on, the latest reading it replaces, its level.
 type FillChoice = { readonly layout: RecordedLayout; readonly expected: string | null; readonly percent: FillLevel };
+
+// The readings as the store keeps them: the pages read so far, and where each one started.
+type FillPages = InfiniteData<FillPage, number | undefined>;
 
 /** The composter whose readings are shown, and what the fill form may do. */
 export type FillOptions = {
@@ -46,15 +54,12 @@ export type FillReadings = {
 };
 
 export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefresh }: FillOptions): FillReadings {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
-  const [page, setPage] = useState<FillPage>();
+  const client = useQueryClient();
+  const read = useInfiniteQuery(fillReadingsQuery(gardenId, binId, day));
   const [choice, setChoice] = useState<FillLevel>();
-  const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
   const [conflict, setConflict] = useState(false);
-  const [loadError, setLoadError] = useState('');
   const recording = useSave<FillChoice, FillReading>({
     name: 'fill reading',
     requestIds: 1,
@@ -63,65 +68,79 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
     save: ({ layout: seen, expected, percent: level }, [requestId]) =>
       recordFillReading({ gardenId, binId, layout: seen }, { expected, requestId, percent: level, day }),
   });
+  // Reading older readings, or the latest page again: one at a time, its failure held.
+  const reading = useSave<boolean, void>({
+    name: 'fill readings read',
+    save: (older) => (older ? readOlder() : readAgain()),
+  });
+  const pages = read.data?.pages;
+  const page = pages && { readings: pages.flatMap((each) => each.readings), hasMore: !!pages.at(-1)?.hasMore };
   const latest = page?.readings[0];
   const percent = latest?.percent;
   const selected = choice ?? percent;
+  const loading = read.isPending || reading.pending;
   const saving = recording.pending;
-  const error = recording.failure ? errorText(recording.failure, t) : loadError;
+  const failure = recording.failure ?? reading.failure ?? (page || reading.pending ? undefined : read.error);
+  const error = failure ? errorText(failure, t) : '';
 
-  useEffect(() => {
-    let active = true;
-    loadFillReadings(gardenId, binId, day)
-      .then((value) => {
-        if (active) setPage(value);
-      })
-      .catch((problem: unknown) => {
-        if (active) setLoadError(errorText(problem, t));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [gardenId, binId, day, t]);
+  async function readOlder() {
+    await read.fetchNextPage({ throwOnError: true });
+  }
+
+  // After a conflict the layout is read again first: the reading is made against it.
+  async function readAgain() {
+    if (conflict) await onRefresh?.();
+    await client.cancelQueries({ queryKey: fillReadingsKey(gardenId, binId, day), exact: true });
+    const first = await loadFillReadings(gardenId, binId, day);
+    client.setQueryData<FillPages>(fillReadingsKey(gardenId, binId, day), { pages: [first], pageParams: [undefined] });
+  }
 
   function choose(level: FillLevel | undefined) {
     setChoice(level);
     setSaved(false);
-    setLoadError('');
     recording.clear();
+    reading.clear();
   }
 
   async function load(older = false) {
-    setLoading(true);
-    setLoadError('');
     recording.clear();
-    try {
-      if (conflict) await onRefresh?.();
-      const next = await loadFillReadings(gardenId, binId, day, older ? page?.readings.at(-1)?.order : undefined);
-      setPage(older ? { ...next, readings: [...(page?.readings ?? []), ...next.readings] } : next);
-      if (!older) {
-        setChoice(undefined);
-        setConflict(false);
-      }
-    } catch (problem) {
-      setLoadError(errorText(problem, t));
-    } finally {
-      setLoading(false);
+    const outcome = await reading.run(older);
+    if (outcome.status === 'saved' && !older) {
+      setChoice(undefined);
+      setConflict(false);
     }
   }
 
   async function save() {
     if (!layout || disabled || !page || selected === undefined || selected === percent || loading || conflict) return;
-    setLoadError('');
+    reading.clear();
     const outcome = await recording.run({ layout, expected: latest?.id ?? null, percent: selected });
     if (outcome.status === 'saved') {
-      setPage({ ...page, readings: [outcome.result, ...page.readings] });
+      await client.cancelQueries({ queryKey: fillReadingsKey(gardenId, binId, day), exact: true });
+      client.setQueryData<FillPages>(
+        fillReadingsKey(gardenId, binId, day),
+        (held) => held && withReading(held, outcome.result),
+      );
       setChoice(undefined);
       setSaved(true);
-    } else if (outcome.status === 'failed') setConflict(outcome.failure.kind === 'conflict');
+    } else if (outcome.status === 'failed') {
+      setConflict(outcome.failure.kind === 'conflict');
+      // Another reading came first, or the answer was lost after the reading was made: the form
+      // opened again reads them anew. The one open keeps its page until it is refreshed.
+      await client.invalidateQueries({
+        queryKey: fillReadingsKey(gardenId, binId, day),
+        exact: true,
+        refetchType: 'none',
+      });
+    }
   }
 
   return { page, percent, selected, loading, saving, saved, conflict, error, choose, load, save };
+}
+
+// The pages with `reading` put first, as the latest.
+function withReading(held: FillPages, reading: FillReading): FillPages {
+  const [first, ...rest] = held.pages;
+  if (!first) return held;
+  return { ...held, pages: [{ ...first, readings: [reading, ...first.readings] }, ...rest] };
 }

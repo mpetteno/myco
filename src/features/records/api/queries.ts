@@ -3,14 +3,19 @@
  * record of a garden, so the screens that read the history share one copy and one read; one
  * holds the garden's planned and recorded work; one holds the garden as its latest record left
  * it, keyed by that record's id and version, so a newer record is a read of its own; one
- * holds the garden's drafts, as the picker lists them. See docs/architecture.md, "Loaded data".
+ * holds the garden's drafts, as the picker lists them; one holds a draft's review, as of a day
+ * and of the history it was read after. See docs/architecture.md, "Loaded data".
  */
 
-import type { GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
+import { skipToken } from '@tanstack/react-query';
+
+import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
+import type { DraftSource, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { Query } from '@/shared/types/query';
 
+import { reviewDraftActivities } from './activityRepository';
 import { listDrafts } from './draftRepository';
 import { loadRecord, loadRecords } from './recordRepository';
 import { loadGardensWork } from './taskRepository';
@@ -53,4 +58,26 @@ export const draftsKey = (gardenId: string) => ['garden', gardenId, 'drafts'] as
 export const draftsQuery = (gardenId: string): Query<readonly GardenDraftSummary[]> => ({
   queryKey: draftsKey(gardenId),
   queryFn: () => listDrafts(gardenId),
+});
+
+/**
+ * What a draft would do to the garden, as of `today`, after the history `revision` names;
+ * nothing without a draft. It is kept under the draft and version it is of, the day and the
+ * revision.
+ */
+export const draftReviewQuery = (
+  source: DraftSource | undefined,
+  today: string,
+  revision: string,
+): Query<ActivityReview> => ({
+  queryKey: [
+    'garden',
+    source?.garden.id ?? '',
+    'draft-review',
+    source?.draftId ?? '',
+    String(source?.version ?? 0),
+    today,
+    revision,
+  ],
+  queryFn: source ? () => reviewDraftActivities(source) : skipToken,
 });

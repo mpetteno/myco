@@ -5,15 +5,12 @@ type Props = {
   view: PhoneNoteView;
   notes: PhoneNotesScope;
   active: boolean;
-  revision: number;
   backLabel: string | undefined;
   onClose: () => void;
-  /** A note changed, so the notes tab reads again. */
-  onChange: () => void;
   onSaved: () => void;
 };
 
-export function PhoneNoteOverlay({ view, notes, active, revision, backLabel, onClose, onChange, onSaved }: Props) {
+export function PhoneNoteOverlay({ view, notes, active, backLabel, onClose, onSaved }: Props) {
   return (
     <GardenNotes
       garden={notes.garden}
@@ -24,9 +21,8 @@ export function PhoneNoteOverlay({ view, notes, active, revision, backLabel, onC
         backLabel,
       }}
       display={{ phone: true, active }}
-      revision={revision}
       onClose={onClose}
-      events={{ onChange, onSaved, onChooseGardens: notes.onChooseGardens }}
+      events={{ onSaved, onChooseGardens: notes.onChooseGardens }}
     />
   );
 }

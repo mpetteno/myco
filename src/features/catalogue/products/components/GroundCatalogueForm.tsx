@@ -11,7 +11,6 @@ import { type GroundSection, type GroundEntry, isProduct } from '@/features/cata
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
-import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -124,7 +123,6 @@ export function GroundCatalogueForm({
             <PhotoField
               path={existingProduct?.photo_path}
               value={photo.value}
-              download={downloadPhoto}
               onChange={entry.changePhoto}
               onBlocked={photo.setBlocked}
               disabled={pending}

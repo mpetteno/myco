@@ -135,9 +135,7 @@ test('a plan Record done whose rows could not be saved says so after the review 
   assert.match(shown('[role="alert"]'), /Check your connection/);
 });
 
-const reviewAcrossLanguages = { todo: 'red: a language switch reads a failed planner review no more (Stage 6zf)' };
-
-test("a language switch after the planner's review failed does not read it again", reviewAcrossLanguages, async () => {
+test("a language switch after the planner's review failed does not read it again", async () => {
   await open();
   await editDraft();
   f().reviewRead = () => {

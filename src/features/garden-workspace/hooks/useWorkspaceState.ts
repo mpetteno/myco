@@ -10,7 +10,6 @@ import type { NotesLocation, WorkspaceNotes } from '@/features/garden-workspace/
 /** The notes panel, and the focus it gives back when it closes. */
 export function useWorkspaceNotes(): WorkspaceNotes {
   const [notes, setNotes] = useState<NotesLocation>();
-  const [externalNoteRevision, setExternalNoteRevision] = useState(0);
   const notesOrigin = useRef<HTMLElement>(null);
 
   function openNotes(location: NotesLocation, origin?: HTMLElement) {
@@ -27,9 +26,7 @@ export function useWorkspaceNotes(): WorkspaceNotes {
 
   return {
     notes,
-    externalNoteRevision,
     openNotes,
     closeNotes: () => setNotes(undefined),
-    noteChanged: () => setExternalNoteRevision((value) => value + 1),
   };
 }

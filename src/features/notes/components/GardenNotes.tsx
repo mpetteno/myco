@@ -14,14 +14,12 @@ type Props = {
   garden: NotesGarden;
   opening?: NotesOpening;
   display?: NotesDisplay;
-  /** Changes when a note changed elsewhere, so the list reads again. */
-  revision?: number;
   onClose: () => void;
   events?: NotesEvents;
 };
 
 /** The notes of a garden: the list with its filters, and the screens to add, edit or delete a note. */
-export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, onClose, events = {} }: Props) {
+export function GardenNotes({ garden, opening = {}, display = {}, onClose, events = {} }: Props) {
   // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
   'use no memo';
   const { t } = useI18n();
@@ -77,7 +75,6 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
       garden={garden}
       filters={{ target: target ?? location, kind, category }}
       onAction={notes.openScreen}
-      revision={`${revision}:${notes.refresh}`}
       phone={phone}
     />
   );

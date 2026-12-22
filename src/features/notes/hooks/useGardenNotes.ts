@@ -1,16 +1,18 @@
 /*
  * The state of a garden's notes screen: the form shown over the list or the note a delete is
  * asked about, the save in progress, the filters, and the focus and Back handling. Leaving a
- * changed form asks first.
- * See docs/saved-gardens.md, "Garden Notes".
+ * changed form asks first. A deleted note, or a refresh, reads every list of the garden's notes
+ * again. See docs/saved-gardens.md, "Garden Notes".
  */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import { deleteNote } from '@/features/notes/api/noteRepository';
+import { notesKey } from '@/features/notes/api/queries';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
@@ -50,10 +52,9 @@ export type NotesScreenState = {
   readonly dirty: boolean;
   /** The phone shows that a note was saved. */
   readonly saved: boolean;
-  /** Changes whenever the list has to be read again. */
-  readonly refresh: number;
   readonly setPending: (pending: boolean) => void;
   readonly markDirty: () => void;
+  /** Reads the garden's notes again. */
   readonly reload: () => void;
   readonly openScreen: (next: Screen) => void;
   /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
@@ -71,7 +72,8 @@ export type NotesScreenState = {
 
 export function useGardenNotes({ garden, opening, display, onClose, events }: NotesScreenOptions): NotesScreenState {
   const { phone, active = true } = display;
-  const { onScreenChange, onSaved, onChange } = events;
+  const { onScreenChange, onSaved } = events;
+  const client = useQueryClient();
   const heading = useRef<HTMLHeadingElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement>(null);
@@ -81,7 +83,6 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   );
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [refresh, setRefresh] = useState(0);
   const [saved, setSaved] = useState(false);
   const note = screen && 'note' in screen ? screen.note : undefined;
   const original = note?.target ?? filters.applied.location ?? opening.defaultTarget ?? opening.target ?? wholeGarden;
@@ -106,6 +107,11 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   }, [active, phone, screen]);
 
   useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
+
+  // Every list of the garden's notes: those on screen are read again before this answers.
+  function readAgain() {
+    return client.invalidateQueries({ queryKey: notesKey(garden.id) });
+  }
 
   function openScreen(next: Screen) {
     const returns = phone || next.kind === 'delete';
@@ -142,21 +148,18 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   }
 
   function noteSaved() {
-    onChange?.();
     if (phone && direct && onSaved) {
       onSaved();
       return;
     }
     setSaved(!!phone);
-    setRefresh((value) => value + 1);
     showFeed();
   }
 
   async function remove() {
     if (!note) return;
     await deleteNote(garden.id, note);
-    onChange?.();
-    setRefresh((value) => value + 1);
+    await readAgain();
     // The note's own button goes with it, so the focus returns to the title.
     returnFocus.current = null;
     showFeed();
@@ -175,10 +178,9 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     pending,
     dirty,
     saved,
-    refresh,
     setPending,
     markDirty: () => setDirty(true),
-    reload: () => setRefresh((value) => value + 1),
+    reload: () => void readAgain(),
     openScreen,
     goBack,
     beforeMenu,

@@ -101,6 +101,37 @@ test('phone notes remain usable after the activity feed fails to load', async ()
   }
 });
 
+test('on a phone, a note added from the recap shows in the notes tab opened before', async () => {
+  const restore = emulatePhone();
+  const older = {
+    id: 'older-note',
+    version: 1,
+    target: { kind: 'garden' },
+    body: 'Older observation',
+    date: addDays(day(), -1),
+    createdAt: addDays(day(), -1),
+    category: null,
+    imagePath: null,
+  };
+  const bodies = () =>
+    visible('[data-notes-page] article').map(
+      (item) => item.textContent.match(/Older observation|New leaves after rain/)?.[0],
+    );
+  try {
+    await open({ notes: [older] });
+    await click('Notes');
+    assert.deepEqual(bodies(), ['Older observation']);
+    await click('Recap');
+    await click('Add note');
+    await change(field('Note'), 'New leaves after rain');
+    await submit();
+    await click('Notes');
+    assert.deepEqual(bodies(), ['New leaves after rain', 'Older observation']);
+  } finally {
+    restore();
+  }
+});
+
 test('phone garden and bed notes open the matching scope from paired actions', async () => {
   const restore = emulatePhone();
   const bed = garden.beds[0];

@@ -8,7 +8,6 @@ import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { PhotoField } from '@/shared/photos/PhotoField';
-import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
 
@@ -57,7 +56,6 @@ export function ReferenceForm({ table, data, current, onCancel, onSaved }: Props
         <PhotoField
           path={typeof save.savedEntry?.photo_path === 'string' ? save.savedEntry.photo_path : null}
           value={photo.value}
-          download={downloadPhoto}
           onChange={(value) => {
             save.clearMessage();
             photo.change(value);

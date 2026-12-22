@@ -149,8 +149,6 @@ const handGuards = [
   'src/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm.ts',
   'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
   'src/features/composters/components/ComposterForm.tsx',
-  'src/features/composters/hooks/useFillReadings.ts',
-  'src/features/gardens/hooks/useGardenMembers.ts',
 ];
 
 // What a `finally` of a save guard does, as a statement or a promise's `.finally()`: it calls a

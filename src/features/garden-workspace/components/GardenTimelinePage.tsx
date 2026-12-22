@@ -56,10 +56,7 @@ export function GardenTimelinePage(props: WorkspaceProps) {
             opening={notes}
             display={{ phone }}
             onClose={commands.closeNotes}
-            events={{
-              onChange: phone ? commands.noteChanged : undefined,
-              onChooseGardens: commands.chooseGardens,
-            }}
+            events={{ onChooseGardens: commands.chooseGardens }}
           />
         )}
         <WorkspaceDrafts

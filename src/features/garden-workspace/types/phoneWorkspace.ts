@@ -54,8 +54,6 @@ export type PhoneWork = {
   readonly entries: readonly WorkEntry[];
   readonly seedbedEvents?: readonly SeedbedEvent[];
   readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
-  /** Grows when a note changes elsewhere, so open note lists read again. */
-  readonly externalNoteRevision: number;
   readonly loadActivity: (entry: WorkEntry) => Promise<GardenInspection>;
 };
 

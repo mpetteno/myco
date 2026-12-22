@@ -36,25 +36,15 @@ export function focusListeners(files = sourceFiles(), read = readSource) {
 // that reads through a query hook leaves the list. Stage 6 empties it.
 const componentsThatImportData = [
   'src/features/account/components/AuthServiceProvider.tsx',
-  'src/features/actual-state/components/SeedbedRecordPreview.tsx',
-  'src/features/advice/components/UpcomingWork.tsx',
   'src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx',
   'src/features/catalogue/mulch-materials/components/MulchTypeDetail.tsx',
-  'src/features/catalogue/plants/components/CropDetailsSection.tsx',
   'src/features/catalogue/plants/components/PlantCatalogueEditor.tsx',
   'src/features/catalogue/plants/components/PlantDetailContent.tsx',
   'src/features/catalogue/plants/components/PlantRemovalDialog.tsx',
-  'src/features/catalogue/products/components/GroundCatalogueForm.tsx',
   'src/features/catalogue/products/components/GroundCataloguePanel.tsx',
-  'src/features/catalogue/reference/components/ReferenceForm.tsx',
   'src/features/catalogue/reference/components/ReferenceRemovalDialog.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
   'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
-  'src/features/garden-workspace/components/screens/WorkspaceFullCalendar.tsx',
-  'src/features/gardens/components/GardenSharingPanel.tsx',
-  'src/features/notes/components/NoteForm.tsx',
-  'src/features/notes/components/NotePhoto.tsx',
-  'src/features/notes/components/NotesFeed.tsx',
 ];
 
 // Where the reload policy is set: it tells the query library that the window has its focus back.

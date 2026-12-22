@@ -468,9 +468,7 @@ test('a composter with no reading yet offers an empty choice, and its first read
   assert.equal(button('Save fill level').disabled, true, 'the level saved is the one shown');
 });
 
-const fillAcrossLanguages = { todo: 'red: a language switch reads no fill readings again (Stage 6zf)' };
-
-test("a language switch does not read a composter's fill readings again", fillAcrossLanguages, async () => {
+test("a language switch does not read a composter's fill readings again", async () => {
   const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
   await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
   await switchPage('inspect');

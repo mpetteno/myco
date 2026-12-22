@@ -119,7 +119,7 @@ export type PhoneRecapScreen = {
   readonly data: {
     readonly place: PhonePlace;
     readonly status: PhoneStatus;
-    readonly work: Pick<PhoneWork, 'entries' | 'seedbedEvents' | 'externalNoteRevision'>;
+    readonly work: Pick<PhoneWork, 'entries' | 'seedbedEvents'>;
     readonly statistics: PlantStatisticsData;
   };
   readonly commands: PhoneActions;
@@ -246,7 +246,6 @@ export type PageCommands = {
   /** Keeps the correction's changes. */
   readonly stay: () => void;
   readonly closeNotes: () => void;
-  readonly noteChanged: () => void;
   readonly chooseGardens: () => void;
   /** Opens the full calendar from a menu of the garden, after the workspace's own steps. */
   readonly openCalendar: () => void;

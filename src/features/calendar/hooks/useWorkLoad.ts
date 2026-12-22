@@ -10,6 +10,7 @@ import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument
 import type { TimelineWorkCalendar, WorkData } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { listGardens } from '@/features/gardens/api/gardenRepository';
+import { loadGardensWork } from '@/features/records/api/taskRepository';
 import { dataError, errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -55,13 +56,13 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
     loaded: data.loaded,
     onPlan: plan.onPlan,
   });
-  // The timeline and translator of the render that starts a load, without making them triggers.
-  const loadContext = useEffectEvent(() => ({ current: timeline, translate: t, dropPlan }));
+  // The translator of the render that starts a load, without making it a trigger.
+  const loadContext = useEffectEvent(() => ({ translate: t, dropPlan }));
   useEffect(() => {
     if (!visible) return;
     const token = ++generation.current;
     let active = true;
-    const { current, translate, dropPlan: drop } = loadContext();
+    const { translate, dropPlan: drop } = loadContext();
     // Reset here, not in render: a plan request sent with the switch to this view must not wait
     // for a load that render would mark as started one update early. The lint no longer flags
     // this reset because it follows an effect-event call; it is kept on purpose.
@@ -73,7 +74,7 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
     };
     void (async () => {
       try {
-        const { available, data: result } = await loadWork({ gardenId: garden.id, scope, selectedKey }, current);
+        const { available, data: result } = await loadWork({ gardenId: garden.id, scope, selectedKey });
         settle(() => {
           setGardens(available);
           setData({ ...result, loaded: true });
@@ -95,10 +96,15 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
 }
 
 // Checks the chosen gardens still exist, then loads their work.
-async function loadWork(
-  { gardenId, scope, selectedKey }: { gardenId: string; scope: string; selectedKey: string },
-  timeline: TimelineWorkCalendar,
-): Promise<LoadResult> {
+async function loadWork({
+  gardenId,
+  scope,
+  selectedKey,
+}: {
+  gardenId: string;
+  scope: string;
+  selectedKey: string;
+}): Promise<LoadResult> {
   const available = await listGardens();
   const chosen = scopeGardenIds(scope, {
     all: available.map((item) => item.id),
@@ -106,5 +112,5 @@ async function loadWork(
     current: gardenId,
   });
   if (chosen.some((id) => !available.some((item) => item.id === id))) throw dataError('calendar.selectionStale');
-  return { available, data: await timeline.load(chosen) };
+  return { available, data: await loadGardensWork(chosen) };
 }

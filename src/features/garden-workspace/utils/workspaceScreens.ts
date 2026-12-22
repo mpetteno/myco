@@ -56,7 +56,6 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       },
       stay: () => send({ type: 'discardAnswered' }),
       closeNotes: parts.closeNotes,
-      noteChanged: parts.noteChanged,
       chooseGardens: parts.chooseGardens,
       openCalendar: parts.openCalendarFromMenu,
       retryLocations: parts.refreshPhone,
@@ -217,7 +216,6 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
       work: {
         entries: parts.entries,
         seedbedEvents: parts.seedbedEvents,
-        externalNoteRevision: parts.externalNoteRevision,
       },
       statistics: { value: parts.statistics, loaded: workLoaded, incomplete: parts.seedbedError || workError },
     },

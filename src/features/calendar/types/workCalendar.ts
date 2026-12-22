@@ -8,10 +8,9 @@ import type { GardenTask, WorkEntry, WorkEvent } from '@/domain/activities/workM
 /** The work of the chosen gardens; loaded is set once a load has finished. */
 export type WorkData = { tasks: readonly GardenTask[]; events: readonly WorkEvent[]; loaded?: boolean };
 
-/** How the calendar reaches the workspace: loading work, opening an entry, planning on a day. */
+/** How the calendar reaches the workspace: the revision its work is read again at, opening an entry, planning on a day. */
 export type TimelineWorkCalendar = {
   revision: number;
-  load: (gardenIds: readonly string[]) => Promise<WorkData>;
   initialDay?: string;
   onEntry: (entry: WorkEntry) => Promise<void>;
   onPlan: (day: string, title?: string) => void;

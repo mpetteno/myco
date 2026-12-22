@@ -12,6 +12,7 @@ import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { loadDraftActivities } from '@/features/records/api/draftRepository';
 import type { DraftActivities } from '@/features/records/api/draftRepository';
+import type { DataError } from '@/shared/errors/dataError';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -35,7 +36,8 @@ export function useDraftPlanReading(source: DraftSource): DraftPlanReading {
   const { t } = useI18n();
   const [reading, setReading] = useState({ source, attempt: 0 });
   const [opened, setOpened] = useState<DraftPlanReading['opened']>();
-  const [error, setError] = useState('');
+  // The failure is kept, and worded while rendering, so a language switch reads nothing again.
+  const [failure, setFailure] = useState<DataError>();
   useEffect(() => {
     if (opened) return;
     let active = true;
@@ -48,19 +50,19 @@ export function useDraftPlanReading(source: DraftSource): DraftPlanReading {
         if (active) setOpened({ source: at, review, stored });
       },
       (problem) => {
-        if (active) setError(errorText(toDataError(problem), t));
+        if (active) setFailure(toDataError(problem));
       },
     );
     return () => {
       active = false;
     };
-  }, [reading, t, opened]);
+  }, [reading, opened]);
 
   function readAt(next: DraftSource) {
     setOpened(undefined);
-    setError('');
+    setFailure(undefined);
     setReading((current) => ({ source: next, attempt: current.attempt + 1 }));
   }
 
-  return { opened, error, readAgain: () => readAt(reading.source), readAt };
+  return { opened, error: failure ? errorText(failure, t) : '', readAgain: () => readAt(reading.source), readAt };
 }

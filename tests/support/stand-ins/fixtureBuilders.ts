@@ -62,6 +62,7 @@ const recordKeys = [
   'draftListReads',
   'planSave',
   'reviewRead',
+  'reviewReads',
   'planWrites',
   'scheduleRequests',
   'activityProposals',
@@ -87,6 +88,7 @@ const recordKeys = [
   'adjustmentSave',
   'composterSave',
   'fillReadings',
+  'fillReads',
   'fillWrites',
   'fillSave',
 ] as const satisfies readonly (keyof StandInFixture)[];

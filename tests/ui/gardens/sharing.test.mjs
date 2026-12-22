@@ -136,20 +136,22 @@ test('a member list read for a garden left behind does not replace the list of t
   let firstGardenReads = 0;
   const other = { user_id: 'editor-2', email: 'other@example.test' };
   fakeSupabase((request) => {
+    if (rpc(request) !== 'list_garden_members') return { data: null };
     if (request.body.p_garden_id === 'garden-2') return { data: [other] };
     firstGardenReads += 1;
     return firstGardenReads === 1 ? { data: [] } : held.then(() => ({ data: [editor] }));
   });
   let list;
   function Probe({ gardenId }) {
-    list = m.useGardenMembers(gardenId, true);
+    list = m.useGardenSharing(gardenId, true);
     return null;
   }
   await render(h(Probe, { gardenId: 'garden-1' }));
   await act(tick);
+  await act(async () => list.typeEmail('editor@example.test'));
   let reading;
   await act(async () => {
-    reading = list.reload();
+    reading = list.add();
   });
   await render(h(Probe, { gardenId: 'garden-2' }));
   await act(tick);
@@ -167,9 +169,7 @@ test('a member list read for a garden left behind does not replace the list of t
   );
 });
 
-const keptWhileRead = { todo: 'red: the list stays on screen while it is read again (Stage 6zf)' };
-
-test('after a change of access the list stays on screen while it is read again', keptWhileRead, async () => {
+test('after a change of access the list stays on screen while it is read again', async () => {
   let release;
   const held = new Promise((resolve) => {
     release = resolve;

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import { CalendarPage } from '@/features/calendar/components/CalendarPage';
 import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
-import { loadGardensWork } from '@/features/records/api/taskRepository';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { WorkspaceFullOverlay } from './WorkspaceFullOverlay';
@@ -26,7 +25,6 @@ export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, fo
         onBack={commands.close}
         timeline={{
           revision: data.revision,
-          load: loadGardensWork,
           initialDay: data.initialDay,
           onEntry: commands.openEntry,
           onPlan: commands.plan,
