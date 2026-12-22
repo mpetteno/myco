@@ -168,7 +168,8 @@ preference, saves it and falls back to the browser language.
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.
 Display-formatted numbers use the resolved locale; numeric input values and
-stored centimetres/densities stay unchanged. Pure validators retain English
+stored centimetres/densities stay unchanged. The layout's and the garden's
+checks return a message, never text; the other pure validators keep English
 defaults for non-UI callers.
 
 ### Text stays in the catalogs
@@ -185,8 +186,18 @@ and the guide's content. Code passes a message key and the screen translates it:
   and an answer the app has no words for have one text each (`error.offline`,
   `error.conflict`, `error.unknown`); an operation adds a message only to say
   more than those do. See [Error codes](database.md#error-codes). The error's
-  `message` is the English text, for logs. A repository runs a domain check through `validationError`, which
-  returns the check's failure with the key and values that worded it.
+  `message` is the English text, for logs.
+- A check or an edit of the layout or the garden (`domain/layout`,
+  `domain/gardens`) refuses with a `Message` (`shared/i18n/i18n.ts`): a key
+  and its values, a value being a string, a number or another message, as
+  the fit of an area holds its row count and a refused resize holds why it
+  failed. It takes no translator. A screen words it with `messageText(t,
+  message)`, the message it holds first, so every part is in the reader's
+  language; a repository returns it as its invalid error with
+  `invalidError(message)`, which `errorText` words the same way. The other
+  folders' checks still take a translator; a repository runs one through
+  `validationError`, which returns the check's failure with the key and
+  values that worded it.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message

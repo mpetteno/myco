@@ -136,7 +136,7 @@ Visual check pending: determine whether the 45% panels remain comfortable with a
 
 ### 8. Medium: areas lack stable, distinguishable display names
 
-`areaLabel` derives the display name from the crop, cultivar, or seed mixture. Two areas using the same selection therefore have the same visible name. The selector adds an index, but the focused page heading uses the derived name alone. Changing crops also changes the area's displayed identity.
+The area label (`areaLabel` then, the catalogue text's `area` now) derives the display name from the crop, cultivar, or seed mixture. Two areas using the same selection therefore have the same visible name. The selector adds an index, but the focused page heading uses the derived name alone. Changing crops also changes the area's displayed identity.
 
 Evidence: `src/features/area-editor/areaPlan.ts:25`, `src/features/bed-editor/BedAreaControls.tsx:12`, `src/features/area-editor/AreaEditorPage.tsx:28`.
 

@@ -1,7 +1,7 @@
 /*
  * The edits of a garden document, as one pure function: each change is checked against the
  * document it is made on and gives the new document, with the id of a bed or composter it
- * added, or the reason it is refused, worded with the translator. A drag that may not go
+ * added, or the message of why it is refused, worded where it is shown. A drag that may not go
  * anywhere gives the same document back. A change to the beds also drops the seedbed links to a
  * bed, area or crop that is gone. See docs/planting.md, "Lay out the garden".
  */

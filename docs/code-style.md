@@ -546,8 +546,10 @@ Beside these:
   its failure, not several flags. A save too (`GardenSaveStatus`): what
   follows from the failure, a conflict, is read from it (`conflicted`), not
   kept beside it. [`document-session.test.mjs`]
-- State holds a message key or a failure, not translated text; the text is
-  made while rendering.
+- State holds a message (`{ key, values }`), a message key or a failure, not
+  translated text; the text is made while rendering. The garden view keeps
+  a refused resize as a message, and the same refusal again changes
+  nothing (`sameMessage`). [`garden-view.test.mjs`]
 - A screen that is hidden is hidden in one place; nothing below it needs its
   own "am I visible" prop.
 - The width of the window is asked with `usePhoneLayout()` or
