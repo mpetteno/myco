@@ -28,6 +28,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   useStartAfterSignOut(session);
   if (session === 'loading')
     return beforeWorkspace(
+      createClient,
       <AuthShell title={t('auth.welcome')}>
         <Hint size="sm" role="status">
           {t('auth.checkingSession')}
@@ -36,6 +37,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
     );
   if (session === 'failed')
     return beforeWorkspace(
+      createClient,
       <AuthShell title={t('auth.sessionFailed')}>
         <ErrorText role="alert">{t('auth.sessionUnavailable')}</ErrorText>
         <Button type="button" onClick={retry}>
@@ -43,12 +45,10 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
         </Button>
       </AuthShell>,
     );
-  // Before the workspace nothing is loaded: the store is there for the saves of these two screens.
   if (session === 'signed-out' || session.user.mustChangePassword)
     return beforeWorkspace(
-      <AccountQueries key="nobody" createClient={createClient}>
-        {session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />}
-      </AccountQueries>,
+      createClient,
+      session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />,
     );
   const { user } = session;
   return (
@@ -61,8 +61,14 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
 }
 
 // The pages before the workspace go nowhere; their sheets and Help work as the workspace's.
-function beforeWorkspace(page: ReactNode) {
-  return <WorkspaceNavigation destination={null}>{page}</WorkspaceNavigation>;
+// Nothing is loaded there: the store is for the saves, the leave prompt's included, and one
+// store stays from the session check to the sign-in.
+function beforeWorkspace(createClient: () => QueryClient, page: ReactNode) {
+  return (
+    <AccountQueries key="nobody" createClient={createClient}>
+      <WorkspaceNavigation destination={null}>{page}</WorkspaceNavigation>
+    </AccountQueries>
+  );
 }
 
 // Signing out puts the address back to the start and forgets the garden the tab had open, so
