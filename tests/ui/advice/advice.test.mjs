@@ -196,6 +196,28 @@ test('Retry in garden crop ideas reads the history again after it failed', async
   assert.doesNotMatch(ideas(), /Rotation advice is unavailable/, 'the history is read again');
 });
 
+const ideasAlert = { todo: "red: the crop ideas' failures are alerts, as the bed editor's (Stage 6zj)" };
+
+test("a failed read of the garden's crop ideas is said as an alert", ideasAlert, async () => {
+  const area = patternArea('single', { lengthCm: 100 });
+  const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    suggestionHistoryLoad: async () => {
+      throw Error('History offline');
+    },
+  });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), doc.beds[0].id);
+  await change(document.getElementById('advice-area'), area.id);
+  const alerts = [...visible('#garden-advice [role="alert"]')].map((item) => item.textContent).join(' | ');
+  assert.match(alerts, /Rotation advice is unavailable/);
+});
+
 test('a stale activity from Garden Advice cannot be scheduled', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };

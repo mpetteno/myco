@@ -279,6 +279,27 @@ test('green-manure suggestions require an explicit density before autosave', asy
   assert.equal(saved.id, original.id);
 });
 
+const suggestionAlerts = { todo: "red: the bed editor's suggestion failures are alerts (Stage 6zj)" };
+
+test("the bed editor's suggestion failures are said as alerts", suggestionAlerts, async () => {
+  await openBed(
+    { ...bed, areaPlan: areaPlan(rows()) },
+    {
+      ...suggestionOptions(),
+      referenceLoad: async () => {
+        throw Error('Reference offline');
+      },
+      suggestionHistoryLoad: async () => {
+        throw Error('History offline');
+      },
+    },
+  );
+  await click('Suggestions');
+  const alerts = [...suggestionsPanel().querySelectorAll('[role="alert"]')].map((item) => item.textContent).join(' | ');
+  assert.match(alerts, /Reference guidance could not be loaded/);
+  assert.match(alerts, /Rotation advice is unavailable/);
+});
+
 test('suggestion failures retry independently without blocking editing or claiming safe rotation', async () => {
   await openBed(
     { ...bed, areaPlan: areaPlan(rows()) },
