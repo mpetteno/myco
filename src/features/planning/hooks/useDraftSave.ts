@@ -17,7 +17,7 @@ import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { saveDraft } from '@/features/records/api/draftRepository';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 
 import type { DraftRefresh } from './useDraftRefresh';
 
@@ -53,7 +53,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
       edit({ type: 'draftKept', rows: nextRows });
       return true;
     }
-    const problem = validationError((check) => validateGarden(document, check));
+    const problem = invalidError(validateGarden(document));
     if (problem) throw problem;
     const key = JSON.stringify(['save-draft-plan', source.version, document]);
     const draft = { id: draftId, currentVersion: source.version, title: source.title, document };

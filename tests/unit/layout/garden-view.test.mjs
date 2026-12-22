@@ -219,17 +219,28 @@ test('a paste closes the panel and the history', () => {
   assert.equal(viewAfter([{ type: 'panelToggled', panel: 'recap' }, { type: 'pasted' }]).panel, null);
 });
 
+// Why a resize was refused, made anew each time the handle moves.
+const overlap = () => ({ key: 'planting.validation.resizeFit', values: { error: { key: 'editor.bedOverlap' } } });
+
 test("a refused resize's message stays until the selection or the bed being resized changes", () => {
-  const refused = viewAfter([pick('bed-a'), { type: 'resizeToggled' }, { type: 'resizeRefused', message: 'Too big' }]);
-  assert.equal(refused.resizeError, 'Too big');
+  const refused = viewAfter([pick('bed-a'), { type: 'resizeToggled' }, { type: 'resizeRefused', message: overlap() }]);
+  assert.deepEqual(refused.resizeError, overlap());
   assert.equal(
     viewAfter([{ type: 'panelToggled', panel: 'settings' }, { type: 'panelClosed' }], refused).resizeError,
     null,
   );
-  assert.equal(viewAfter([{ type: 'historyClosed' }], refused).resizeError, 'Too big');
-  assert.equal(viewAfter([pick('bed-a')], refused).resizeError, 'Too big');
+  assert.deepEqual(viewAfter([{ type: 'historyClosed' }], refused).resizeError, overlap());
+  assert.deepEqual(viewAfter([pick('bed-a')], refused).resizeError, overlap());
   assert.equal(viewAfter([pick('bed-b')], refused).resizeError, null);
   assert.equal(viewAfter([{ type: 'resizeToggled' }], refused).resizeError, null);
+});
+
+test('the same refusal again, as a handle moves on, gives the same state back', () => {
+  const refused = viewAfter([pick('bed-a'), { type: 'resizeToggled' }, { type: 'resizeRefused', message: overlap() }]);
+  assert.equal(gardenViewReducer(refused, { type: 'resizeRefused', message: overlap() }), refused);
+  const other = { key: 'planting.validation.resizeFit', values: { error: { key: 'editor.bedOutside' } } };
+  assert.deepEqual(gardenViewReducer(refused, { type: 'resizeRefused', message: other }).resizeError, other);
+  assert.equal(gardenViewReducer(refused, { type: 'resizeRefused', message: null }).resizeError, null);
 });
 
 test('a hidden editor ends a resize; an event that changes nothing gives the same state back', () => {

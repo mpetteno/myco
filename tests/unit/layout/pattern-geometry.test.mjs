@@ -144,7 +144,7 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
     assert.deepEqual(result.points, []);
   }
   const huge = patternArea('alternating', { widthCm: 10000, lengthCm: 10000, rowCount: null, rowSpacingCm: 5 });
-  assert.match(preview(huge).error, /20,000/);
+  assert.deepEqual(preview(huge).error, { key: 'planting.validation.tooManyPlants' });
 });
 
 test('copying creates fresh IDs and the preview draws the pattern geometry', () => {
@@ -307,7 +307,7 @@ test('within-row spacing uses the largest chosen grid gap, complete first cycles
   const large = patternArea('in-row', { widthCm: 10000, lengthCm: 10000, rowCount: null, rowSpacingCm: 5 });
   large.pattern.entries.forEach((entry) => (entry.plantSpacingCm = 5));
   assert.deepEqual(preview(large).points, []);
-  assert.match(preview(large).error, /20,000/);
+  assert.deepEqual(preview(large).error, { key: 'planting.validation.tooManyPlants' });
 });
 
 test('within-row copy, area/bed resize, splitting, measurements and work/history retain all three arrangements', () => {

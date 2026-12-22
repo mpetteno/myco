@@ -180,7 +180,7 @@ test('removing a bed move saves the original position and retains other draft ed
   const area = patternArea('single', { lengthCm: 100 });
   const originalBed = { ...garden.beds[0], areaPlan: patternPlan(area) };
   const recorded = { ...garden, beds: [originalBed] };
-  const updatedArea = { ...area, mulch: mulchArea().layers };
+  const updatedArea = { ...area, mulch: mulchArea().mulch };
   const draftBed = { ...originalBed, areaPlan: patternPlan(updatedArea) };
   await open({
     garden: recorded,
@@ -316,10 +316,10 @@ test('removing an activity that resized the garden saves the earlier size', asyn
 });
 
 test('removing planting and mulch activities restores only those editor objects', async () => {
-  const original = patternArea('single', { lengthCm: 100, mulch: [mulchArea().layers[0]] });
+  const original = patternArea('single', { lengthCm: 100, mulch: [mulchArea().mulch[0]] });
   const edited = {
     ...original,
-    mulch: mulchArea().layers,
+    mulch: mulchArea().mulch,
     pattern: { ...original.pattern, crop: { ...original.pattern.crop, id: 'new-crop', name: 'New crop' } },
   };
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(original) }] };

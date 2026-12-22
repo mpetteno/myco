@@ -6,8 +6,7 @@
  */
 
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { everyValue } from '@/shared/types/everyValue';
 import { isOneOf } from '@/shared/types/isOneOf';
 
@@ -64,20 +63,20 @@ export function inRowComponentIndex(sequence: InRowSequence, row: number, column
   return column % entries;
 }
 
-export function validateRowPattern(value: unknown, t: Translator = english): string | null {
+export function validateRowPattern(value: unknown): Message | null {
   if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row'].includes(value.kind))
-    return t('planting.validation.choosePattern');
+    return { key: 'planting.validation.choosePattern' };
   if (value.kind === 'single') {
     if (
       Object.keys(value).some((key) => !['kind', 'crop', 'plantSpacingCm'].includes(key)) ||
       !validPlantSnapshot(value.crop)
     )
-      return t('planting.validation.invalidSingle');
+      return { key: 'planting.validation.invalidSingle' };
     // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
-    return distance(value.plantSpacingCm) ? null : t('planting.validation.plantingFields');
+    return distance(value.plantSpacingCm) ? null : { key: 'planting.validation.plantingFields' };
   }
   if (value.kind === 'in-row' && !isOneOf(IN_ROW_SEQUENCES, value.sequence))
-    return t('planting.validation.chooseArrangement');
+    return { key: 'planting.validation.chooseArrangement' };
   if (
     Object.keys(value).some(
       (key) => !['kind', 'entries', ...(value.kind === 'in-row' ? ['sequence'] : [])].includes(key),
@@ -86,7 +85,7 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
     value.entries.length < 2 ||
     value.entries.length > MAX_ROW_COMPONENTS
   )
-    return t('planting.validation.componentCount');
+    return { key: 'planting.validation.componentCount' };
   const ids = new Set<string>(),
     crops = new Set<string>();
   for (const entry of value.entries) {
@@ -100,11 +99,11 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
       !validPlantSnapshot(entry.crop) ||
       !distance(entry.plantSpacingCm)
     )
-      return t('planting.validation.invalidRowComponent');
+      return { key: 'planting.validation.invalidRowComponent' };
     ids.add(entry.id);
     crops.add(plantSelectionKey(entry.crop));
   }
-  return crops.size < 2 ? t('planting.validation.differentCrops') : null;
+  return crops.size < 2 ? { key: 'planting.validation.differentCrops' } : null;
 }
 
 const object = (value: unknown): value is Record<string, unknown> =>

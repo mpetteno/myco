@@ -11,6 +11,7 @@ import { editGarden } from '@/domain/gardens/gardenEdits';
 import type { GardenChange, GardenEditContext } from '@/domain/gardens/gardenEdits';
 import { GardenSaveQueue } from '@/features/gardens/utils/GardenSaveQueue';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
+import type { Message } from '@/shared/i18n/i18n';
 import { recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
 import type { UndoHistory } from '@/shared/undo/undoHistory';
 
@@ -33,7 +34,7 @@ export type GardenDocumentCallbacks = {
 };
 
 /** A change taken, with the id of the bed or composter it added; or why it is refused. */
-export type GardenEditOutcome = { readonly id: string | undefined } | { readonly error: string };
+export type GardenEditOutcome = { readonly id: string | undefined } | { readonly error: Message };
 
 export class GardenDocumentSession {
   private history: UndoHistory<GardenDocument>;

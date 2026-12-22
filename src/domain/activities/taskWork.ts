@@ -9,7 +9,7 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
+import { mulchedAreas, rowAreas, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import { previewPlanting, areaPlantCounts } from '@/domain/layout/plantingGeometry';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
@@ -180,10 +180,8 @@ function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope 
   for (const area of bed.areaPlan?.areas ?? []) {
     if (area.kind === 'broadcast' && inScope(area)) lines.push(`${writer.seed(area)} · ${writer.seedQuantity(area)}`);
   }
-  const mulched = (savedMulchPlan(bed)?.areas ?? []).filter(inScope);
-  const materials = [
-    ...new Set(mulched.flatMap((area) => area.layers.map((layer) => writer.material(layer.material)))),
-  ];
+  const mulched = mulchedAreas(bed.areaPlan).filter(inScope);
+  const materials = [...new Set(mulched.flatMap((area) => area.mulch.map((layer) => writer.material(layer.material))))];
   if (materials.length) lines.push(t('work.mulchSummary', { materials: materials.join(', ') }));
   return lines;
 }
@@ -266,13 +264,11 @@ function sowingInstructions(
 
 function mulchInstructions(writer: WorkWriter, { bed, inScope }: BedWork): string[] {
   const { t, number } = writer;
-  return (savedMulchPlan(bed)?.areas ?? []).flatMap((area, index) => {
+  const areas = bed.areaPlan?.areas ?? [];
+  return mulchedAreas(bed.areaPlan).flatMap((area) => {
     if (!inScope(area)) return [];
-    const location = t(bed.areaPlan ? 'work.area' : 'work.mulchArea', {
-      bed: bed.name,
-      number: number(bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) + 1 : index + 1),
-    });
-    const materials = area.layers.map((layer) => writer.material(layer.material)).join(' → ');
+    const location = t('work.area', { bed: bed.name, number: number(areas.indexOf(area) + 1) });
+    const materials = area.mulch.map((layer) => writer.material(layer.material)).join(' → ');
     return [
       t('work.applyMulch', { location, materials, surface: formatArea(area.widthCm * area.lengthCm, writer.locale) }),
     ];

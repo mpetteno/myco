@@ -40,7 +40,7 @@ const edit = (document, change) => editGarden(document, change, context());
 
 test('a size that leaves a bed outside is refused, and one that keeps every bed inside is taken', () => {
   assert.deepEqual(edit(garden(), { kind: 'dimensions', dimensions: { widthCm: 150, lengthCm: 400 } }), {
-    error: t('editor.outsideGarden'),
+    error: { key: 'editor.outsideGarden' },
   });
   const { document } = edit(garden(), { kind: 'dimensions', dimensions: { widthCm: 300, lengthCm: 300 } });
   assert.deepEqual(document.dimensions, { widthCm: 300, lengthCm: 300 });
@@ -63,7 +63,7 @@ test('a new bed takes the next id and a free place, and a full garden refuses it
   );
   const full = garden({ dimensions: { widthCm: 100, lengthCm: 200 }, beds: [bed({ xCm: 0, yCm: 0 })] });
   assert.deepEqual(edit(full, { kind: 'bed-saved', details: { name: 'Bed B', widthCm: 100, lengthCm: 100 } }), {
-    error: t('editor.noBedSpace'),
+    error: { key: 'editor.noBedSpace' },
   });
 });
 
@@ -78,7 +78,7 @@ test('a bed saved with a new size and name keeps its place, and one that would o
   assert.deepEqual(
     edit(two, { kind: 'bed-saved', bedId: 'bed-a', details: { name: 'Bed A', widthCm: 200, lengthCm: 200 } }),
     {
-      error: t('editor.bedOverlap'),
+      error: { key: 'editor.bedOverlap' },
     },
   );
 });
@@ -110,10 +110,10 @@ test('a resize over a neighbour gives the same document back', () => {
 test('a bed placed exactly on another is refused; an unknown bed asks for one', () => {
   const two = garden({ beds: [bed(), bed({ id: 'bed-b', name: 'Bed B', xCm: 300 })] });
   assert.deepEqual(edit(two, { kind: 'bed-positioned', bedId: 'bed-a', position: { xCm: 300, yCm: 100 } }), {
-    error: t('editor.positionBlocked'),
+    error: { key: 'editor.positionBlocked' },
   });
   assert.deepEqual(edit(two, { kind: 'bed-positioned', bedId: 'gone', position: { xCm: 0, yCm: 0 } }), {
-    error: t('editor.selectBedFirst'),
+    error: { key: 'editor.selectBedFirst' },
   });
   const placed = edit(two, { kind: 'bed-positioned', bedId: 'bed-a', position: { xCm: 0, yCm: 0 } }).document;
   assert.deepEqual([placed.beds[0].xCm, placed.beds[0].yCm], [0, 0]);
@@ -142,7 +142,7 @@ test('a pasted bed takes the next id and a free place, and a full garden refuses
   assert.ok(apart, 'the copy does not overlap the bed');
   const full = garden({ dimensions: { widthCm: 100, lengthCm: 200 }, beds: [bed({ xCm: 0, yCm: 0 })] });
   assert.deepEqual(edit(full, { kind: 'bed-pasted', copied: { name: 'Bed A', widthCm: 100, lengthCm: 200 } }), {
-    error: t('editor.noBedSpace'),
+    error: { key: 'editor.noBedSpace' },
   });
 });
 
@@ -151,22 +151,22 @@ test('a bed may not grow onto a composter', () => {
   const withBin = garden({ composters: [bin] });
   assert.deepEqual(
     edit(withBin, { kind: 'bed-saved', bedId: 'bed-a', details: { name: 'Bed A', widthCm: 150, lengthCm: 200 } }),
-    { error: t('composter.overlap') },
+    { error: { key: 'composter.overlap' } },
   );
 });
 
 test('a garden name is trimmed, and an empty or overlong one is refused', () => {
   assert.equal(edit(garden(), { kind: 'renamed', name: '  Allotment ' }).document.name, 'Allotment');
-  assert.deepEqual(edit(garden(), { kind: 'renamed', name: '  ' }), { error: t('editor.gardenNameInvalid') });
+  assert.deepEqual(edit(garden(), { kind: 'renamed', name: '  ' }), { error: { key: 'editor.gardenNameInvalid' } });
   assert.deepEqual(edit(garden(), { kind: 'renamed', name: 'x'.repeat(101) }), {
-    error: t('editor.gardenNameInvalid'),
+    error: { key: 'editor.gardenNameInvalid' },
   });
 });
 
 test('a bed plan for a bed that is gone is refused, and with a size the bed takes it in the same change', () => {
   const plans = { areaPlan: { version: 6, respectAreaSpacing: false, areas: [] } };
   assert.deepEqual(edit(garden(), { kind: 'bed-planned', bedId: 'gone', plans }), {
-    error: t('editor.selectBedFirst'),
+    error: { key: 'editor.selectBedFirst' },
   });
   const { document } = edit(garden(), {
     kind: 'bed-planned',
@@ -178,7 +178,7 @@ test('a bed plan for a bed that is gone is refused, and with a size the bed take
   assert.deepEqual(
     edit(garden(), { kind: 'bed-planned', bedId: 'bed-a', plans, size: { widthCm: 450, lengthCm: 200 } }),
     {
-      error: t('editor.bedOutside'),
+      error: { key: 'editor.bedOutside' },
     },
   );
 });

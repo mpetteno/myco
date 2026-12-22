@@ -5,8 +5,7 @@
  * See docs/areas.md, "Editor".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { isOneOf } from '@/shared/types/isOneOf';
 
 import { isOnGridCm } from './garden';
@@ -43,7 +42,7 @@ export function effectiveClearances(area: ClearanceArea): Record<ClearanceSide, 
   >;
 }
 
-export function validateClearances(area: ClearanceArea, t: Translator = english): string | null {
+export function validateClearances(area: ClearanceArea): Message | null {
   if (area.clearancesCm === undefined) return null;
   const values = area.clearancesCm,
     minimum = area.minimumClearanceCm;
@@ -54,6 +53,6 @@ export function validateClearances(area: ClearanceArea, t: Translator = english)
     Object.keys(values).some((key) => !isOneOf(clearanceSides, key)) ||
     Object.values(values).some((value) => !isOnGridCm(value) || value < minimum)
   )
-    return t('planting.validation.minimum', { minimum });
+    return { key: 'planting.validation.minimum', values: { minimum } };
   return null;
 }

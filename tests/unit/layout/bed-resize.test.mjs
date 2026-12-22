@@ -45,15 +45,18 @@ test('minimum row clearances and chosen rows stop shrinking atomically; broadcas
     { widthCm: 30, lengthCm: 30 },
     { widthCm: 35, lengthCm: 25 },
   ]) {
-    assert.match(model.resizeBedContents(source, { ...source, ...dimensions }).error, /more space/);
+    assert.equal(
+      model.resizeBedContents(source, { ...source, ...dimensions }).error.key,
+      'planting.validation.resizeFit',
+    );
     assert.equal(
       model.getResizedBed(
         source,
         'bottom-right',
         { xCm: dimensions.widthCm, yCm: dimensions.lengthCm },
         { garden: { widthCm: 500, lengthCm: 500 }, beds: [source] },
-      ),
-      null,
+      ).error.key,
+      'planting.validation.resizeFit',
     );
   }
   const cover = { ...bed, areaPlan: areaPlan(broadcast()) };
@@ -73,16 +76,16 @@ test('every bed handle adjusts areas while keeping the opposite edge and enforci
     ['bottom-middle', 150, 290],
     ['bottom-right', 190, 290],
   ]) {
-    const next = model.getResizedBed(source, handle, { xCm, yCm }, { garden, beds: [source] });
+    const { bed: next } = model.getResizedBed(source, handle, { xCm, yCm }, { garden, beds: [source] });
     assert.ok(next, handle);
     assert.equal(next.areaPlan.areas[0].widthCm, next.widthCm);
     assert.equal(next.areaPlan.areas[0].lengthCm, next.lengthCm);
     assert.equal(model.validateAreaPlan(next.areaPlan, next), null);
   }
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
-  assert.equal(
+  assert.deepEqual(
     model.getResizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, { garden, beds: [source, neighbour] }),
-    null,
+    { error: { key: 'editor.bedOverlap' } },
   );
 });
 
@@ -91,39 +94,18 @@ test('a row area whose layout holds no plants does not block a bed resize', () =
   const empty = rows({ id: 'empty', yCm: 160, widthCm: 20, lengthCm: 20, rowCount: null });
   const source = { ...bed, areaPlan: areaPlan(planted, empty) };
   assert.equal(model.validateAreaPlan(source.areaPlan, source), null, 'the plan is valid');
-  const result = model.resizeBedContents(source, { ...source, lengthCm: 105 }, (key) => key);
+  const result = model.resizeBedContents(source, { ...source, lengthCm: 105 });
   assert.equal(result.error, null);
 });
 
 test('a partly planted or fully harvested row area is refused a new size with the message the database gives', () => {
   for (const occupiedPlantPositions of [['0:0:0'], []]) {
     const source = { ...bed, areaPlan: areaPlan(rows({ occupiedPlantPositions })) };
-    const result = model.resizeBedContents(source, { ...source, widthCm: 200 }, (key) => key);
-    assert.equal(result.error, 'planting.validation.resizePlanted', JSON.stringify(occupiedPlantPositions));
+    const result = model.resizeBedContents(source, { ...source, widthCm: 200 });
+    assert.deepEqual(
+      result.error,
+      { key: 'planting.validation.resizePlanted' },
+      JSON.stringify(occupiedPlantPositions),
+    );
   }
-});
-
-test('a refused bed resize reports its reason as a message in the language it is given', () => {
-  const source = { ...bed, xCm: 100, yCm: 100, areaPlan: areaPlan(rows()) };
-  const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
-  const garden = { widthCm: 500, lengthCm: 500 };
-  const reported = [];
-  const blocked = { t: (key) => key, onBlocked: (message) => reported.push(message) };
-
-  const refused = model.getResizedBed(
-    source,
-    'middle-right',
-    { xCm: 210, yCm: 200 },
-    { garden, beds: [source, neighbour], blocked },
-  );
-  const accepted = model.getResizedBed(
-    source,
-    'middle-right',
-    { xCm: 190, yCm: 200 },
-    { garden, beds: [source, neighbour], blocked },
-  );
-
-  assert.equal(refused, null);
-  assert.ok(accepted);
-  assert.deepEqual(reported, ['editor.bedOverlap', null]);
 });

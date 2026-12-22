@@ -59,7 +59,7 @@ export function GroundDetails({
               <ul>
                 {details.mulch.map((area) => (
                   <li key={`${area.bedId}:${area.id}`}>
-                    {area.layers.map((layer) => display.material(layer.material)).join(' → ')}
+                    {area.mulch.map((layer) => display.material(layer.material)).join(' → ')}
                   </li>
                 ))}
               </ul>

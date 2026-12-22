@@ -30,6 +30,7 @@ import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/Cro
 import { errorText } from '@/shared/errors/dataError';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import type { UndoState } from '@/shared/hooks/useUndoState';
+import { messageText } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAreaChanges } from './useAreaChanges';
@@ -165,11 +166,14 @@ export function useBedEditor({
   const rows = useMemo(() => rowAreas(plan), [plan]);
   const preview = useMemo(
     () =>
-      rows.length ? previewPlanting(plan, bed, cropColors, t) : { points: [], rowGuides: [], counts: [], error: null },
-    [plan, rows, bed, cropColors, t],
+      rows.length ? previewPlanting(plan, bed, cropColors) : { points: [], rowGuides: [], counts: [], error: null },
+    [plan, rows, bed, cropColors],
   );
   const advice = useMemo(() => (catalogue ? planAdvice(plan, catalogue) : []), [plan, catalogue]);
-  const validation = useMemo(() => validateAreaPlan(plan, bed, t), [plan, bed, t]);
+  const validation = useMemo(() => {
+    const problem = validateAreaPlan(plan, bed);
+    return problem && messageText(t, problem);
+  }, [plan, bed, t]);
   const { dirty, markSaved, forgetAttempt } = usePlanAutoSave({ plan, validation, onSavePlan, setError });
   const leave = useBedLeave({ beforeLeaving, onBack, setError });
   const sources = { catalogue, mixtures, bed, t };

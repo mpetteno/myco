@@ -9,7 +9,7 @@ import { storedRow } from '@/domain/activities/plannerRows';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
@@ -72,7 +72,7 @@ export async function saveDraft(
   { id, currentVersion, title, document }: DraftChange,
   requestId: string,
 ): Promise<GardenDraft> {
-  const problem = validationError((t) => validateGarden(document, t));
+  const problem = invalidError(validateGarden(document));
   if (problem) throw problem;
   const data = await call(
     'save_garden_draft',

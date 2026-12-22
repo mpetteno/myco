@@ -12,7 +12,7 @@ import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
-import { savedMulchPlan } from '@/domain/layout/areaPlan';
+import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -112,7 +112,7 @@ export function harvestMatches(
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
     const plants = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaPlants) ?? [];
     for (const plant of plants) add({ role: 'crop', crop: plant }, plant.id, plant.cultivarId, location);
-    const materials = (savedMulchPlan(bed)?.areas ?? []).flatMap((area) => area.layers.map((layer) => layer.material));
+    const materials = mulchedAreas(bed.areaPlan).flatMap((area) => area.mulch.map((layer) => layer.material));
     for (const material of materials) {
       if (
         material.cropId &&

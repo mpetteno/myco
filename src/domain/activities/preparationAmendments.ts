@@ -13,7 +13,7 @@ import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { AmendmentKind, GroundCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
+import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { areaCm2, intersect } from '@/domain/layout/geometry';
@@ -125,8 +125,8 @@ export function amendmentHistory(events: readonly GardenEventSnapshot[], through
   const recorded = events.filter((event) => event.status !== 'planned' && event.date <= through).sort(compareEvents);
   const latest = recorded.at(-1);
   const organicCover = (latest?.document.beds ?? []).flatMap((bed) =>
-    (savedMulchPlan(bed)?.areas ?? [])
-      .filter((area) => area.layers.some(({ material }) => material.role && organicCoverRoles.includes(material.role)))
+    mulchedAreas(bed.areaPlan)
+      .filter((area) => area.mulch.some(({ material }) => material.role && organicCoverRoles.includes(material.role)))
       .map((area) => absoluteFootprint(bed, area)),
   );
   return { crops: groundHistory(recorded, through), organicCover };

@@ -7,8 +7,7 @@
  * the database must count them the same way. See docs/planting.md, "Placement and overrides".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 import type { BedBounds } from './bed';
 import { GRID_SIZE_CM, ceilToGridCm, centredOffsetCm } from './garden';
@@ -72,8 +71,8 @@ export type RowLayout = {
   readonly rowPosition: (index: number) => number;
   readonly plantStep: number;
   readonly rowStep: number;
-  /** Why the rows do not fit, in the reader's language; null when they do. */
-  readonly error: string | null;
+  /** Why the rows do not fit; null when they do. */
+  readonly error: Message | null;
 };
 
 /** The rows of an area, centred at the chosen spacing inside its clearances; closer only to fit a chosen count. */
@@ -118,22 +117,19 @@ export function rowFitError(
   area: Pick<RowLayoutArea, 'rowCount' | 'clearancesCm' | 'cropName'>,
   positions: RowPositions,
   plantsAlong: number,
-  t: Translator,
-): string | null {
+): Message | null {
   const requested = area.rowCount;
   const fails =
     (requested !== null && (requested > positions.maxRows || plantsAlong < 1)) ||
     (area.clearancesCm !== undefined && (!positions.rows || !plantsAlong));
-  return fails
-    ? t('planting.validation.fit', {
-        name: area.cropName,
-        rows: requested !== null ? t('planting.validation.withRows', { count: requested }) : '',
-      })
-    : null;
+  if (!fails) return null;
+  const rows: Message | '' =
+    requested !== null ? { key: 'planting.validation.withRows', values: { count: requested } } : '';
+  return { key: 'planting.validation.fit', values: { name: area.cropName, rows } };
 }
 
 /** The rows of one crop: its plants spread over each row. */
-export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english): RowLayout {
+export function balancedAreaLayout(area: RowLayoutArea): RowLayout {
   const positions = rowPositions(area);
   const plants = spread(area.plantSpacingCm, positions.planted);
   return {
@@ -145,6 +141,6 @@ export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english)
     rowPosition: positions.rowPosition,
     plantStep: plants.step,
     rowStep: positions.rowStep,
-    error: rowFitError(area, positions, plants.count, t),
+    error: rowFitError(area, positions, plants.count),
   };
 }

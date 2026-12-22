@@ -11,10 +11,10 @@ import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
-import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
+import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { intersect, subtract } from '@/domain/layout/geometry';
-import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
@@ -36,7 +36,7 @@ export type GroundSummary = {
   recorded: boolean;
   current: readonly GroundObservation[];
   previous: readonly GroundObservation[];
-  mulch: readonly (MulchArea & { bedId: string })[];
+  mulch: readonly (PlanArea & { bedId: string })[];
 };
 
 /** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
@@ -68,7 +68,7 @@ export function describeGround(
   const beds = ground.latest?.document.beds ?? [];
   const overlaps = (area: BedBounds) => bounds.some((target) => intersect(area, target));
   const mulch = beds.flatMap((bed) =>
-    (savedMulchPlan(bed)?.areas ?? [])
+    mulchedAreas(bed.areaPlan)
       .filter((area) => overlaps({ ...area, xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm }))
       .map((area) => ({ bedId: bed.id, ...area })),
   );

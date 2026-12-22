@@ -21,7 +21,7 @@ import type { GardenDimensions } from '@/domain/layout/garden';
 import { contains, overlaps } from '@/domain/layout/geometry';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
 import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message, Translator } from '@/shared/i18n/i18n';
 
 /** One change to a garden document. */
 export type GardenChange =
@@ -49,10 +49,16 @@ export type GardenChange =
   | { readonly kind: 'composter-deleted'; readonly id: string };
 
 /** The document a change gives, with the id of what it added; or why it is refused. */
-export type GardenEditResult = { readonly document: GardenDocument; readonly id?: string } | { readonly error: string };
+export type GardenEditResult =
+  | { readonly document: GardenDocument; readonly id?: string }
+  | { readonly error: Message };
 
 /** What an edit needs besides the document: the reader's words and the next new id. */
-export type GardenEditContext = { readonly t: Translator; readonly newId: () => string };
+export type GardenEditContext = {
+  readonly newId: () => string;
+  /** Names a pasted bed's copy in the reader's language; English when left out. */
+  readonly t?: Translator;
+};
 
 /** The document after one change, or why the change is refused. */
 export function editGarden(
@@ -60,16 +66,15 @@ export function editGarden(
   change: GardenChange,
   context: GardenEditContext,
 ): GardenEditResult {
-  const { t } = context;
   switch (change.kind) {
     case 'dimensions':
-      return withDimensions(document, change.dimensions, t);
+      return withDimensions(document, change.dimensions);
     case 'bed-saved':
       return withBedSaved(document, change.details, change.bedId, context);
     case 'bed-moved':
       return withBeds(document, movedBeds(document, change.bedId, change.proposed));
     case 'bed-positioned':
-      return withBedPositioned(document, change.bedId, change.position, t);
+      return withBedPositioned(document, change.bedId, change.position);
     case 'bed-resized':
       return withBeds(document, resizedBeds(document, change.bedId, change.bounds));
     case 'bed-pasted':
@@ -80,9 +85,9 @@ export function editGarden(
         document.beds.filter((bed) => bed.id !== change.bedId),
       );
     case 'renamed':
-      return withName(document, change.name, t);
+      return withName(document, change.name);
     case 'bed-planned':
-      return withBedPlan(document, change, t);
+      return withBedPlan(document, change);
     case 'composter-saved':
       return withComposterSaved(document, change.details, change.id, context);
     case 'composter-moved':
@@ -104,18 +109,14 @@ function withBeds(document: GardenDocument, beds: readonly Bed[]): GardenEditRes
   return { document: withoutStaleLinks({ ...document, beds }) };
 }
 
-function withDimensions(document: GardenDocument, dimensions: GardenDimensions, t: Translator): GardenEditResult {
-  if (document.beds.some((bed) => !contains(dimensions, bed))) return { error: t('editor.outsideGarden') };
+function withDimensions(document: GardenDocument, dimensions: GardenDimensions): GardenEditResult {
+  if (document.beds.some((bed) => !contains(dimensions, bed))) return { error: { key: 'editor.outsideGarden' } };
   return { document: { ...document, dimensions } };
 }
 
-function withBedAdded(
-  document: GardenDocument,
-  details: BedDetails,
-  { t, newId }: GardenEditContext,
-): GardenEditResult {
+function withBedAdded(document: GardenDocument, details: BedDetails, { newId }: GardenEditContext): GardenEditResult {
   const position = findFreePosition(details, document.dimensions, obstacles(document));
-  if (!position) return { error: t('editor.noBedSpace') };
+  if (!position) return { error: { key: 'editor.noBedSpace' } };
   const id = newId();
   const result = withBeds(document, [...document.beds, { ...details, ...position, id }]);
   return { ...result, id };
@@ -129,11 +130,10 @@ function withBedSaved(
 ): GardenEditResult {
   const current = document.beds.find((bed) => bed.id === bedId);
   if (!current) return withBedAdded(document, details, context);
-  const { t } = context;
-  const resized = resizeBedContents(current, { ...current, ...details }, t);
+  const resized = resizeBedContents(current, { ...current, ...details });
   if (resized.error) return { error: resized.error };
   const updated = { ...resized.bed, name: details.name };
-  const problem = bedPlacementError(document, updated, t);
+  const problem = bedPlacementError(document, updated);
   if (problem) return { error: problem };
   return withBeds(
     document,
@@ -141,16 +141,12 @@ function withBedSaved(
   );
 }
 
-function withBedPositioned(
-  document: GardenDocument,
-  bedId: string,
-  position: BedPosition,
-  t: Translator,
-): GardenEditResult {
+function withBedPositioned(document: GardenDocument, bedId: string, position: BedPosition): GardenEditResult {
   const bed = document.beds.find((item) => item.id === bedId);
-  if (!bed) return { error: t('editor.selectBedFirst') };
+  if (!bed) return { error: { key: 'editor.selectBedFirst' } };
   const next = getBedMovePosition(bed, position, document.dimensions, obstacles(document));
-  if (!next || next.xCm !== position.xCm || next.yCm !== position.yCm) return { error: t('editor.positionBlocked') };
+  if (!next || next.xCm !== position.xCm || next.yCm !== position.yCm)
+    return { error: { key: 'editor.positionBlocked' } };
   return withBeds(
     document,
     document.beds.map((item) => (item.id === bedId ? { ...item, ...next } : item)),
@@ -160,25 +156,24 @@ function withBedPositioned(
 function withBedPasted(document: GardenDocument, copied: BedCopy, { t, newId }: GardenEditContext): GardenEditResult {
   const id = newId();
   const pasted = getPastedBed(copied, document.dimensions, document.beds, { id, obstacles: obstacles(document), t });
-  if (!pasted) return { error: t('editor.noBedSpace') };
+  if (!pasted) return { error: { key: 'editor.noBedSpace' } };
   return { ...withBeds(document, [...document.beds, pasted]), id };
 }
 
-function withName(document: GardenDocument, name: string, t: Translator): GardenEditResult {
+function withName(document: GardenDocument, name: string): GardenEditResult {
   const trimmed = name.trim();
-  if (!trimmed || trimmed.length > MAX_NAME_LENGTH) return { error: t('editor.gardenNameInvalid') };
+  if (!trimmed || trimmed.length > MAX_NAME_LENGTH) return { error: { key: 'editor.gardenNameInvalid' } };
   return { document: { ...document, name: trimmed } };
 }
 
 function withBedPlan(
   document: GardenDocument,
   { bedId, plans, size }: Extract<GardenChange, { kind: 'bed-planned' }>,
-  t: Translator,
 ): GardenEditResult {
   const current = document.beds.find((item) => item.id === bedId);
-  if (!current) return { error: t('editor.selectBedFirst') };
+  if (!current) return { error: { key: 'editor.selectBedFirst' } };
   const bed = size ? { ...current, ...size } : current;
-  const problem = (size ? bedPlacementError(document, bed, t) : null) ?? validateAreaPlan(plans.areaPlan, bed, t);
+  const problem = (size ? bedPlacementError(document, bed) : null) ?? validateAreaPlan(plans.areaPlan, bed);
   if (problem) return { error: problem };
   return withBeds(
     document,
@@ -190,10 +185,10 @@ function withComposterSaved(
   document: GardenDocument,
   details: ComposterDetails,
   id: string | undefined,
-  { t, newId }: GardenEditContext,
+  { newId }: GardenEditContext,
 ): GardenEditResult {
   const binId = id ?? newId();
-  const result = saveComposterInLayout(document, details, { id: binId, editing: id !== undefined }, t);
+  const result = saveComposterInLayout(document, details, { id: binId, editing: id !== undefined });
   if (result.error !== undefined) return { error: result.error };
   return { document: { ...document, composters: result.composters }, id: id ? undefined : binId };
 }
@@ -233,9 +228,10 @@ function resizedBeds(document: GardenDocument, bedId: string, bounds: BedBounds)
 }
 
 // Why a bed with a new size cannot stand where it is in the garden, or null.
-function bedPlacementError(document: GardenDocument, bed: Bed, t: Translator): string | null {
-  if (!contains(document.dimensions, bed)) return t('editor.bedOutside');
-  if (document.beds.some((item) => item.id !== bed.id && overlaps(bed, item))) return t('editor.bedOverlap');
-  if (obstacles(document).some((item) => item.id !== bed.id && overlaps(bed, item))) return t('composter.overlap');
+function bedPlacementError(document: GardenDocument, bed: Bed): Message | null {
+  if (!contains(document.dimensions, bed)) return { key: 'editor.bedOutside' };
+  if (document.beds.some((item) => item.id !== bed.id && overlaps(bed, item))) return { key: 'editor.bedOverlap' };
+  if (obstacles(document).some((item) => item.id !== bed.id && overlaps(bed, item)))
+    return { key: 'composter.overlap' };
   return null;
 }

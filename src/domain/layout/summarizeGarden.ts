@@ -7,21 +7,19 @@
 
 import type { Mutable } from '@/shared/types/mutable';
 
-import { rowAreas, savedMulchPlan, sowingQuantity, seedLabel } from './areaPlan';
+import { mulchedAreas, rowAreas, sowingQuantity, seedLabel } from './areaPlan';
 import type { BedAreaPlan, PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
-import type { MulchArea } from './mulchPlan';
 import { previewPlanting, areaPlantCounts } from './plantingGeometry';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, plantLabel } from './plantingPlan';
 
 // The totals a garden's recap shows.
-// How the recap names plants, seed and mulched areas.
+// How the recap names plants and seed.
 type RecapLabels = {
   readonly plant: (plant: PlantSnapshot) => string;
   readonly seed: (selection: SeedSelection) => string;
-  readonly area?: (area: PlanArea) => string;
 };
 
 const defaultLabels: RecapLabels = { plant: plantLabel, seed: seedLabel };
@@ -38,7 +36,7 @@ export type GardenRecapTotals = {
     readonly quantity: number;
     readonly greenManure: boolean;
   }[];
-  readonly mulchAreas: readonly MulchArea[];
+  readonly mulchAreas: readonly PlanArea[];
   readonly plants: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
@@ -46,7 +44,7 @@ export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defau
   const byType = new Map<string, { id: string; name: string; plants: number }>();
   const invalidBeds: string[] = [];
   const sowings: Mutable<GardenRecapTotals['sowings'][number]>[] = [];
-  const mulchAreas: MulchArea[] = [];
+  const mulchAreas: PlanArea[] = [];
   let occupiedAreaCm2 = 0,
     totalPlants = 0;
   for (const bed of beds) {
@@ -58,8 +56,7 @@ export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defau
       }
       sowings.push(...bedSowings(bed, bed.areaPlan, labels));
     }
-    const mulchPlan = savedMulchPlan(bed, labels.area);
-    if (mulchPlan) mulchAreas.push(...mulchPlan.areas);
+    mulchAreas.push(...mulchedAreas(bed.areaPlan));
     const rows = rowAreas(bed.areaPlan);
     if (!bed.areaPlan || !rows.length) continue;
     const preview = previewPlanting(bed.areaPlan, bed);

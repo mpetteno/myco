@@ -38,14 +38,14 @@ test('15 cm of spare room splits into 5 cm before and 10 cm after', () => {
 
 test('two overlapping beds give the overlap message', () => {
   const document = { name: 'Garden', dimensions: garden, beds: [bed(), bed({ id: 'bed-b', xCm: 150 })] };
-  assert.match(model.validateGarden(document), /overlap/i);
+  assert.deepEqual(model.validateGarden(document), { key: 'workspace.overlappingBeds' });
 });
 
 test('a bed name over 100 characters or a bed id over 128 is refused', () => {
   const check = (values) => model.validateGarden({ name: 'Garden', dimensions: garden, beds: [bed(values)] });
   assert.equal(check({ name: 'n'.repeat(100), id: 'i'.repeat(128) }), null);
-  assert.match(check({ name: 'n'.repeat(101) }), /bed/i);
-  assert.match(check({ id: 'i'.repeat(129) }), /bed/i);
+  assert.deepEqual(check({ name: 'n'.repeat(101) }), { key: 'workspace.invalidBed' });
+  assert.deepEqual(check({ id: 'i'.repeat(129) }), { key: 'workspace.invalidBed' });
 });
 
 test('a length snaps to the nearest 5 cm, halves upward', () => {

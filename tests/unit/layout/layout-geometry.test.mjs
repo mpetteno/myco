@@ -126,12 +126,9 @@ test('plants spread over a stretch at their spacing on the grid, centred; none o
   assert.equal(model.spread(25, { start: 30, lengthCm: -5 }).count, 0);
 });
 
-// A translator that shows the key and its values.
-const t = (key, params) => (params ? `${key}${JSON.stringify(params)}` : key);
-
 // The layout of one crop, with the positions of its first rows.
 function layoutOf(input) {
-  const layout = model.balancedAreaLayout(input, t);
+  const layout = model.balancedAreaLayout(input);
   return { ...layout, rowPosition: Array.from({ length: Math.min(layout.rows, 5) }, (_, i) => layout.rowPosition(i)) };
 }
 
@@ -156,7 +153,10 @@ test('one crop is laid out with the values of the layout before the split', () =
     rowPosition: [45, 75],
     plantStep: 25,
     rowStep: 30,
-    error: t('planting.validation.fit', { name: 'Lettuce', rows: t('planting.validation.withRows', { count: 2 }) }),
+    error: {
+      key: 'planting.validation.fit',
+      values: { name: 'Lettuce', rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
+    },
   });
 });
 
@@ -193,8 +193,8 @@ test('a mixed row fits when one grid position does, whatever the first crop spac
     const area = patternArea(kind, { widthCm: 30, rowDirection: 'width', rowCount: null, clearancesCm: {} });
     const [first, second] = area.pattern.entries;
     const pattern = { ...area.pattern, entries: [{ ...first, plantSpacingCm: 5e-324 }, second] };
-    const { error } = model.layoutRowAreas([{ ...area, pattern }], (key) => key);
-    assert.equal(error, 'planting.validation.componentFit', kind);
+    const { error } = model.layoutRowAreas([{ ...area, pattern }]);
+    assert.deepEqual(error, { key: 'planting.validation.componentFit' }, kind);
   }
 });
 
@@ -203,7 +203,7 @@ test('the rows of a mixed pattern carry only what its crops make of them', () =>
     ['alternating', 15, null],
     ['in-row', 12, [6, 45]],
   ]) {
-    const { layouts, error } = model.layoutRowAreas([patternArea(kind, { xCm: 10, yCm: 20 })], (key) => key);
+    const { layouts, error } = model.layoutRowAreas([patternArea(kind, { xCm: 10, yCm: 20 })]);
     assert.equal(error, null, kind);
     const [layout] = layouts;
     assert.deepEqual(

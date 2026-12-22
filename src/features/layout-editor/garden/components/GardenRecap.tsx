@@ -27,10 +27,7 @@ export function GardenRecap({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const recap = useMemo(
-    () => getGardenRecap(garden.beds, { ...display, area: (area) => display.area(area, t) }),
-    [garden.beds, display, t],
-  );
+  const recap = useMemo(() => getGardenRecap(garden.beds, display), [garden.beds, display]);
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
   const areaOutsideBedsCm2 = surfaceCm2 - recap.occupiedAreaCm2;
   const compost = scope === 'garden' && (

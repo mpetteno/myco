@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
+import { messageText } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { GardenBedTools } from './GardenBedTools';
@@ -73,7 +74,7 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
             role="status"
             className="pointer-events-none absolute inset-x-2 bottom-2 z-20 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-2 text-sm text-amber-950 shadow-lg dark:border-amber-800 dark:bg-amber-950/95 dark:text-amber-100"
           >
-            {view.resizeError}
+            {messageText(t, view.resizeError)}
           </p>
         )}
         <GardenCanvas

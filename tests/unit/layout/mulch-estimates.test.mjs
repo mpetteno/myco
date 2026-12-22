@@ -13,7 +13,7 @@ test('estimates add every layer across areas, group by material and unit, and fl
   const bulk = { ...straw, estimateMode: 'bulk', defaultDepthCm: 5 };
   const fabric = { id: 'fabric', name: 'Landscape fabric', estimateMode: 'sheet' };
   const first = mulchArea({
-    layers: [
+    mulch: [
       { id: 'straw-a', material: bulk },
       { id: 'fabric', material: fabric },
       { id: 'straw-b', material: bulk },
@@ -28,7 +28,7 @@ test('estimates add every layer across areas, group by material and unit, and fl
   );
   const second = mulchArea({
     widthCm: 50,
-    layers: [
+    mulch: [
       { id: 'straw-override', material: bulk, depthCm: 2.5 },
       { id: 'straw-missing', material: { ...straw, estimateMode: 'bulk' } },
       { id: 'chips-missing', material: chips },
@@ -87,12 +87,12 @@ test('kilograms use unrounded layer estimates and distinguish missing weights fr
   const single = estimateMulchLayer(smallArea, measured);
   assert.deepEqual(single, { unit: 'L', quantity: 6.25, weightKg: 0.75 });
   assert.equal(formatMulchEstimate(single, 'en'), '6 L · 1 kg');
-  const [total] = totalMulchEstimates([{ ...smallArea, layers: [measured, measured, layer] }]);
+  const [total] = totalMulchEstimates([{ ...smallArea, mulch: [measured, measured, layer] }]);
   assert.equal(total.missingWeight, 1);
   assert.equal(total.missingDepth, 0);
   assert.equal(formatMulchEstimate(total, 'en'), '19 L · 2 kg');
   const sheet = { material: { ...chips, estimateMode: 'sheet' }, weightPerUnit: 0.4 };
-  const [sheetTotal] = totalMulchEstimates([mulchArea({ layers: [sheet, sheet] })]);
+  const [sheetTotal] = totalMulchEstimates([mulchArea({ mulch: [sheet, sheet] })]);
   assert.equal(formatMulchEstimate(sheetTotal, 'en'), '4 m² · 2 kg');
 });
 

@@ -1,5 +1,5 @@
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import { formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
-import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, recapBox } from '@/shared/ui/classNames';
@@ -12,7 +12,7 @@ export function MulchEstimateSummary({
   areas,
   showLayers = false,
 }: {
-  areas: readonly MulchArea[];
+  areas: readonly PlanArea[];
   showLayers?: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -63,10 +63,10 @@ export function MulchEstimateSummary({
           {areas.map((area) => (
             <div key={area.id}>
               <p className="font-medium break-words">
-                {area.name} · {formatArea(area.widthCm * area.lengthCm, locale)}
+                {display.area(area, t)} · {formatArea(area.widthCm * area.lengthCm, locale)}
               </p>
               <ol className="list-decimal space-y-1 pl-5">
-                {area.layers.map((layer) => (
+                {area.mulch.map((layer) => (
                   <li key={layer.id} className="break-words">
                     {display.material(layer.material)}
                     <MulchLayerAmount area={area} layer={layer} />

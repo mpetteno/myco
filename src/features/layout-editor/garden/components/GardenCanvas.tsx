@@ -16,7 +16,7 @@ import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedD
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
@@ -45,7 +45,7 @@ type GardenCanvasProps = {
   handlers?: {
     onMoveBed?: (bedId: string, position: BedPosition) => void;
     onResizeBed?: (bedId: string, bounds: BedBounds) => void;
-    onResizeBlocked?: (message: string | null) => void;
+    onResizeBlocked?: (message: Message | null) => void;
     onMoveComposter?: (id: string, position: BedPosition) => void;
     onEditBed?: (id: string) => void;
   };

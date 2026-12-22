@@ -6,7 +6,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { getResizedBed, getResizeHandlePosition, RESIZE_HANDLES } from '@/domain/layout/bedResize';
 import type { ResizeHandle } from '@/domain/layout/bedResize';
 import type { BedRoom } from '@/features/layout-editor/bed/types/bedDrawing';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { Message } from '@/shared/i18n/i18n';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type Props = {
@@ -17,7 +17,7 @@ type Props = {
     onPreview: (bed: Bed) => void;
     onCommit: (bed: Bed) => void;
     canResize?: (bed: Bed) => boolean;
-    onBlocked?: (message: string | null) => void;
+    onBlocked?: (message: Message | null) => void;
   };
 };
 
@@ -25,17 +25,13 @@ export function BedResizeHandles({ bed, room, look, handlers }: Props) {
   const { garden, beds } = room;
   const { pixelsPerCm, dark = false } = look;
   const { onPreview, onCommit, canResize, onBlocked } = handlers;
-  const { t } = useI18n();
   const colors = canvasPalette(dark);
   const gesture = useRef({ original: bed, lastValid: bed });
 
   function resize(node: Konva.Node, handle: ResizeHandle, { reportBlocked = true }: { reportBlocked?: boolean } = {}) {
-    const proposed = getResizedBed(
-      gesture.current.original,
-      handle,
-      { xCm: node.x(), yCm: node.y() },
-      { garden, beds, blocked: reportBlocked && onBlocked ? { t, onBlocked } : undefined },
-    );
+    const result = getResizedBed(gesture.current.original, handle, { xCm: node.x(), yCm: node.y() }, { garden, beds });
+    if (result && reportBlocked) onBlocked?.('error' in result ? result.error : null);
+    const proposed = result && 'bed' in result ? result.bed : null;
     const resized = proposed && (!canResize || canResize(proposed)) ? proposed : gesture.current.lastValid;
     gesture.current.lastValid = resized;
     const position = getResizeHandlePosition(resized, handle);

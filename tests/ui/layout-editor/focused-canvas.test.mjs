@@ -393,11 +393,15 @@ test('garden handles keep their preview across a drag and resize their areas and
     handle.onDragStart();
     handle.onDragMove({ target: node });
   });
-  assert.match(blocked.at(-1), /more space/);
+  assert.equal(blocked.at(-1).key, 'planting.validation.resizeFit');
   assert.equal(globalThis.__focusShown.widthCm, 100);
   assert.equal(node.x(), 100);
   await act(async () => handle.onDragEnd({ target: node }));
-  assert.match(blocked.at(-1), /more space/, 'restoring the handle on drop retains the explanation');
+  assert.equal(
+    blocked.at(-1).key,
+    'planting.validation.resizeFit',
+    'restoring the handle on drop retains the explanation',
+  );
   await act(async () => handle.onDragStart());
   node.position({ x: 120, y: 200 });
   await act(async () => handle.onDragMove({ target: node }));

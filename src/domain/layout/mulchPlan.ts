@@ -1,21 +1,15 @@
 /*
- * The mulch of a bed as it is drawn, estimated and checked: each mulched area with its layers,
- * bottom to top. It is built from the area plan and never saved by itself: the database
- * refuses a bed that carries a mulch plan. A layer keeps a snapshot of its material.
- * See docs/mulch.md, "Layers attached to an area".
+ * The mulch of an area: its layers, bottom to top, each with a snapshot of its material, saved
+ * in the area's `mulch`. An area's layers are checked here; the drawing, the estimate and the
+ * work read them from the areas that have any (`mulchedAreas`). See docs/mulch.md, "Layers
+ * attached to an area".
  */
 
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { validMulchMeasurement, validMulchEstimateSettings } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 
-import { MAX_AREAS } from './areaPlan';
-import type { BedBounds } from './bed';
-import { GRID_SIZE_CM, isOnGridCm } from './garden';
-import type { GardenDimensions } from './garden';
-import { contains, overlaps } from './geometry';
 import { mulchEstimateSettings } from './mulchEstimate';
 
 /** Mulch is left open in a circle of this radius around every plant. */
@@ -31,66 +25,18 @@ export type MulchLayer = {
   readonly weightPerUnit?: number;
 };
 
-export type MulchArea = BedBounds & {
-  readonly id: string;
-  readonly name: string;
-  readonly layers: readonly MulchLayer[];
-};
-
-export type BedMulchPlan = { readonly version: 1; readonly areas: readonly MulchArea[] };
-
-// The identifiers already taken by the areas and layers checked before.
-type TakenIds = { readonly ids: ReadonlySet<string>; readonly layerIds: Set<string> };
-
-export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Translator = english): string | null {
-  if (!value || typeof value !== 'object') return t('planting.validation.invalidMulch');
-  const plan = value as BedMulchPlan;
-  if (plan.version !== 1 || !Array.isArray(plan.areas) || plan.areas.length < 1 || plan.areas.length > MAX_AREAS)
-    return t('planting.validation.mulchAreaLimit');
-  const ids = new Set<string>(),
-    layerIds = new Set<string>();
-  for (const area of plan.areas) {
-    const error = mulchAreaError(area, plan.areas, { ids, layerIds });
-    if (error) return t(error);
-    ids.add(area.id);
+/** The first problem of an area's layers, bottom to top, then a layer id an earlier area took; null when there is none. */
+export function validateMulchLayers(layers: readonly MulchLayer[], taken: ReadonlySet<string>): Message | null {
+  const own = new Set<string>();
+  for (const layer of layers) {
+    const error = layerError(layer, own);
+    if (error) return { key: error };
+    own.add(layer.id);
   }
-  return mulchAreasFit(plan, size) ? null : t('planting.validation.mulchInside');
+  return layers.some((layer) => taken.has(layer.id)) ? { key: 'planting.validation.layerIds' } : null;
 }
 
-// The first problem of one area, its layers included. Each valid layer's id is taken as it is checked.
-function mulchAreaError(
-  area: MulchArea,
-  areas: readonly MulchArea[],
-  { ids, layerIds }: TakenIds,
-): TranslationKey | null {
-  if (!validAreaFields(area) || ids.has(area.id)) return 'planting.validation.mulchFields';
-  if (!Array.isArray(area.layers) || area.layers.length < 1 || area.layers.length > MAX_MULCH_LAYERS)
-    return 'planting.validation.mulchLayerCount';
-  for (const layer of area.layers) {
-    const error = layerError(layer, layerIds);
-    if (error) return error;
-    layerIds.add(layer.id);
-  }
-  if (areas.some((other) => other && ids.has(other.id) && overlaps(area, other)))
-    return 'planting.validation.mulchOverlap';
-  return null;
-}
-
-function validAreaFields(area: MulchArea): boolean {
-  return (
-    !!area &&
-    validId(area.id) &&
-    typeof area.name === 'string' &&
-    !!area.name.trim() &&
-    area.name.trim().length <= MAX_NAME_LENGTH &&
-    [area.xCm, area.yCm, area.widthCm, area.lengthCm].every(isOnGridCm) &&
-    area.xCm >= 0 &&
-    area.yCm >= 0 &&
-    area.widthCm >= GRID_SIZE_CM &&
-    area.lengthCm >= GRID_SIZE_CM
-  );
-}
-
+// The first problem of one layer: a duplicate of a layer before it, its material, then its amounts.
 function layerError(layer: MulchLayer, layerIds: ReadonlySet<string>): TranslationKey | null {
   const material = layer?.material;
   if (!layer || !validId(layer.id) || layerIds.has(layer.id) || !validMaterial(material))
@@ -127,6 +73,3 @@ function validMaterial(material: MulchType | undefined): material is MulchType {
 function validId(id: unknown): boolean {
   return typeof id === 'string' && !!id.trim() && id.length <= MAX_ID_LENGTH;
 }
-
-const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =>
-  !plan || plan.areas.every((area) => contains(size, area));

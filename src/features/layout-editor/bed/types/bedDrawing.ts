@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import type { Bed, BedBounds, LayoutFootprint } from '@/domain/layout/bed';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import type { Message } from '@/shared/i18n/i18n';
 
 /** Where the beds are drawn: the space they sit in, the scale, the theme and the view's turn. */
 export type BedScene = {
@@ -38,7 +39,7 @@ export type BedEdits = {
   readonly canResize?: (bed: Bed) => boolean;
   /** The beds as they would be after a resize, or null when it is refused. */
   readonly resizePreview?: (bed: Bed) => Bed[] | null;
-  readonly onResizeBlocked?: (message: string | null) => void;
+  readonly onResizeBlocked?: (message: Message | null) => void;
 };
 
 /** What a moved or resized bed keeps clear of: moves default to the drawn beds, resizes to the move obstacles. */

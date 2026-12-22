@@ -77,7 +77,7 @@ test('a change it takes is saved and shown, and Undo and Redo are saved too', as
 test('a refused change, or one that changes nothing, sends nothing and keeps the history', async () => {
   const { made, sent } = session();
   const before = made.getSnapshot();
-  assert.deepEqual(made.edit(rename('  '), context), { error: t('editor.gardenNameInvalid') });
+  assert.deepEqual(made.edit(rename('  '), context), { error: { key: 'editor.gardenNameInvalid' } });
   assert.deepEqual(made.edit(rename('Herb garden'), context), { id: undefined });
   await made.flush();
   assert.equal(made.getSnapshot(), before, 'the snapshot is the same value');

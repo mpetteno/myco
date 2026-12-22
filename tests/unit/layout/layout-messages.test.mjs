@@ -11,9 +11,7 @@ import { areaPlan, bed, rows } from '../../support/fixtures/areas.mjs';
 import { chips, straw } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: no mulch plan format, and the layout checks return messages (Stage 6)' };
-
-const model = await loadModule('tests/unit/layout/layout-messages-modules.ts', 'layout-messages').catch(() => ({}));
+const model = await loadModule('tests/unit/layout/layout-messages-modules.ts', 'layout-messages');
 
 after(cleanupModules);
 
@@ -27,14 +25,14 @@ const fit = (count) => ({
 
 const layer = (id, material = chips) => ({ id, material: { ...material } });
 
-test('a check refuses with a message key, and with values that may hold another message', todo, () => {
+test('a check refuses with a message key, and with values that may hold another message', () => {
   assert.deepEqual(model.validateAreaPlan(null, bed), { key: 'planting.validation.invalidPlan' });
   assert.deepEqual(model.validateAreaPlan(areaPlan(rows({ rowCount: 50 })), bed), fit(50));
   assert.equal(model.validateAreaPlan(areaPlan(rows()), bed), null);
   assert.deepEqual(model.previewPlanting(areaPlan(rows({ rowCount: 50 })), bed).error, fit(50));
 });
 
-test('a refused resize and a refused split hold the message of what failed', todo, () => {
+test('a refused resize and a refused split hold the message of what failed', () => {
   const source = { ...bed, areaPlan: areaPlan(rows({ crop: { ...rows().pattern.crop, borderDistanceCm: 15 } })) };
   assert.deepEqual(model.resizeBedContents(source, { ...source, widthCm: 30, lengthCm: 30 }).error, {
     key: 'planting.validation.resizeFit',
@@ -48,7 +46,7 @@ test('a refused resize and a refused split hold the message of what failed', tod
   });
 });
 
-test('a message is worded in the reader language, the message it holds too', todo, () => {
+test('a message is worded in the reader language, the message it holds too', () => {
   assert.equal(
     model.messageText(model.english, fit(3)),
     'Area Type A: planting does not fit its minimum clearances and the 5 cm grid with 3 rows.',
@@ -63,7 +61,7 @@ test('a message is worded in the reader language, the message it holds too', tod
   );
 });
 
-test('a repository refuses with the check message, shown in the reader language with what it holds', todo, () => {
+test('a repository refuses with the check message, shown in the reader language with what it holds', () => {
   assert.equal(model.invalidError(null), null);
   const error = model.invalidError({ key: 'planting.validation.splitFit', values: { error: fit(2) } });
   assert.deepEqual([error.kind, error.messageKey], ['invalid', 'planting.validation.splitFit']);
@@ -71,7 +69,7 @@ test('a repository refuses with the check message, shown in the reader language 
   assert.match(error.message, /with 2 rows\.$/, 'the log reads English');
 });
 
-test('the layers of an area are checked with the messages of today', todo, () => {
+test('the layers of an area are checked with the messages of today', () => {
   const none = new Set();
   assert.equal(model.validateMulchLayers([layer('a'), layer('b', straw)], none), null);
   assert.deepEqual(model.validateMulchLayers([layer('a'), layer('a')], none), {
@@ -91,20 +89,20 @@ test('the layers of an area are checked with the messages of today', todo, () =>
   });
 });
 
-test('an area with mulch outside the bed is refused as an area outside the bed', todo, () => {
+test('an area with mulch outside the bed is refused as an area outside the bed', () => {
   assert.deepEqual(model.validateAreaPlan(areaPlan(rows({ xCm: 50, mulch: [layer('a')] })), bed), {
     key: 'planting.validation.areaInside',
   });
 });
 
-test('the mulched areas of a plan are its areas with layers, in order', todo, () => {
+test('the mulched areas of a plan are its areas with layers, in order', () => {
   const bare = rows({ widthCm: 50 });
   const covered = rows({ id: 'area-b', xCm: 50, widthCm: 50, mulch: [layer('a')] });
   assert.deepEqual(model.mulchedAreas(areaPlan(bare, covered)), [covered]);
   assert.deepEqual(model.mulchedAreas(undefined), []);
 });
 
-test('a bed resize gives the resized bed or the message of its refusal', todo, () => {
+test('a bed resize gives the resized bed or the message of its refusal', () => {
   const source = { ...bed, xCm: 100, yCm: 100, areaPlan: areaPlan(rows()) };
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
   const surroundings = { garden: { widthCm: 500, lengthCm: 500 }, beds: [source, neighbour] };
@@ -116,7 +114,7 @@ test('a bed resize gives the resized bed or the message of its refusal', todo, (
   assert.equal(model.getResizedBed(source, 'middle-right', { xCm: Number.NaN, yCm: 200 }, surroundings), null);
 });
 
-test('a garden edit refuses with a message, and needs no translator', todo, () => {
+test('a garden edit refuses with a message, and needs no translator', () => {
   const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], composters: [] };
   assert.deepEqual(model.editGarden(document, { kind: 'renamed', name: ' ' }, { newId: () => 'new' }), {
     error: { key: 'editor.gardenNameInvalid' },

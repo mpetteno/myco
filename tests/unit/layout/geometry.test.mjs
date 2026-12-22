@@ -107,7 +107,7 @@ test('invalid inputs and oversized plans fail promptly without partial counts or
     assert.ok(model.validateAreaPlan(bad, bed));
   const huge = { widthCm: 100000000, lengthCm: 100000000 };
   const preview = model.previewPlanting(areaPlan(row({ ...huge, plantSpacingCm: 5, rowSpacingCm: 5 })), huge);
-  assert.match(preview.error, /exceeds/);
+  assert.deepEqual(preview.error, { key: 'planting.validation.tooManyRows' });
   assert.equal(preview.points.length, 0);
   assert.deepEqual(preview.counts, []);
 });

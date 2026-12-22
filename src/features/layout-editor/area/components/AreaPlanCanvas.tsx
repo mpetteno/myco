@@ -2,7 +2,7 @@ import type Konva from 'konva';
 import { useMemo, useRef } from 'react';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { areaMulchPlan } from '@/domain/layout/areaPlan';
+import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
@@ -164,7 +164,7 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
                   <>
                     <AreaSurfaceMarks plan={shown} pixelsPerCm={view.pixelsPerCm} dark={dark} />
                     <MulchMarks
-                      plan={areaMulchPlan(shown)}
+                      areas={mulchedAreas(shown)}
                       points={preview.points}
                       bed={bed}
                       pixelsPerCm={view.pixelsPerCm}

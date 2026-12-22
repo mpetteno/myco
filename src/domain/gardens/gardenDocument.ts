@@ -15,8 +15,7 @@ import type { GardenDimensions } from '@/domain/layout/garden';
 import { contains, overlaps } from '@/domain/layout/geometry';
 import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 import type { GardenLocation } from './gardenLocation';
 
@@ -41,16 +40,17 @@ export type GardenSummary = {
 
 export type SavedGarden = GardenSummary & GardenDocument;
 
-export function validateGarden(document: GardenDocument, t: Translator = english): string | null {
+export function validateGarden(document: GardenDocument): Message | null {
   if (
     document.seedbed !== undefined &&
     (!validDraftSeedbed(document.seedbed) || withoutStaleLinks(document) !== document)
   )
-    return t('workspace.invalidSeedbed');
-  if (!document.name.trim() || document.name.trim().length > MAX_NAME_LENGTH) return t('editor.gardenNameInvalid');
+    return { key: 'workspace.invalidSeedbed' };
+  if (!document.name.trim() || document.name.trim().length > MAX_NAME_LENGTH)
+    return { key: 'editor.gardenNameInvalid' };
   const { widthCm, lengthCm } = document.dimensions;
   if (![widthCm, lengthCm].every((n) => isOnGridCm(n) && n >= GRID_SIZE_CM)) {
-    return t('workspace.invalidDimensions');
+    return { key: 'workspace.invalidDimensions' };
   }
   const ids = new Set<string>();
   for (const bed of document.beds) {
@@ -67,14 +67,15 @@ export function validateGarden(document: GardenDocument, t: Translator = english
       bed.lengthCm < GRID_SIZE_CM ||
       !contains(document.dimensions, bed)
     ) {
-      return t('workspace.invalidBed');
+      return { key: 'workspace.invalidBed' };
     }
-    if (document.beds.some((other) => ids.has(other.id) && overlaps(bed, other))) return t('workspace.overlappingBeds');
+    if (document.beds.some((other) => ids.has(other.id) && overlaps(bed, other)))
+      return { key: 'workspace.overlappingBeds' };
     if (bed.areaPlan !== undefined) {
-      const invalid = validateAreaPlan(bed.areaPlan, bed, t);
+      const invalid = validateAreaPlan(bed.areaPlan, bed);
       if (invalid) return invalid;
     }
     ids.add(bed.id);
   }
-  return validateComposters(document.composters, document.beds, t);
+  return validateComposters(document.composters, document.beds);
 }

@@ -13,8 +13,10 @@ import { CM3_PER_LITRE, LITRES_PER_M3 } from '@/shared/units/volume';
 
 import type { BedBounds } from './bed';
 import { compostWeightReference } from './composter';
-import type { MulchArea, MulchLayer } from './mulchPlan';
+import type { MulchLayer } from './mulchPlan';
 
+// An area's size and its layers, as the totals read them.
+type MulchedArea = Pick<BedBounds, 'widthCm' | 'lengthCm'> & { readonly mulch: readonly MulchLayer[] };
 type Settings = { readonly estimateMode: MulchEstimateMode; readonly defaultDepthCm?: number };
 type Unit = 'L' | 'm²';
 
@@ -91,14 +93,14 @@ export function estimateMulchLayer(
 }
 
 export function totalMulchEstimates(
-  areas: readonly MulchArea[],
+  areas: readonly MulchedArea[],
 ): (MulchLayerEstimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number })[] {
   const totals = new Map<
     string,
     Mutable<MulchLayerEstimate> & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
   >();
   for (const area of areas) {
-    for (const layer of area.layers) {
+    for (const layer of area.mulch) {
       const estimate = estimateMulchLayer(area, layer);
       if (!estimate) continue;
       const key = `${layer.material.id}:${estimate.unit}`;

@@ -10,6 +10,8 @@
 
 import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
 import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
+import { sameMessage } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 /** The area and day a bed was opened for from the advice panel. */
 export type BedAdvice = { readonly areaId?: string; readonly date: string };
@@ -26,7 +28,7 @@ export type GardenViewState = {
   readonly panel: GardenPanel | null;
   readonly historyOpen: boolean;
   readonly panning: boolean;
-  readonly resizeError: string | null;
+  readonly resizeError: Message | null;
 };
 
 /** What a selected id is in the layout. */
@@ -56,7 +58,7 @@ export type GardenViewEvent =
   | { readonly type: 'historyStepped' }
   | { readonly type: 'panToggled' }
   | { readonly type: 'pasted' }
-  | { readonly type: 'resizeRefused'; readonly message: string | null }
+  | { readonly type: 'resizeRefused'; readonly message: Message | null }
   // The editor is no longer shown.
   | { readonly type: 'hidden' };
 
@@ -116,7 +118,7 @@ function changed(state: GardenViewState, event: GardenViewEvent): GardenViewStat
         { type: 'selected', id: null, target: undefined, activate: false },
       );
     case 'resizeRefused':
-      return { ...state, resizeError: event.message };
+      return sameMessage(state.resizeError, event.message) ? state : { ...state, resizeError: event.message };
     case 'hidden':
       return { ...state, resizingId: null };
     default:

@@ -5,8 +5,7 @@
  * See docs/areas.md.
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 import { rowAreas, AREA_PLAN_FORMAT } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
@@ -42,20 +41,15 @@ export type PlantingPreview = {
       readonly plants: number;
     }[];
   }[];
-  readonly error: string | null;
+  readonly error: Message | null;
   readonly patterns?: PatternPreview;
 };
 
 /** Lays out the rows of a plan. Only the rows are looked at, so a problem in
  * another area or in the plan's own fields does not hide the plants. */
-export function previewPlanting(
-  plan: BedAreaPlan,
-  bed: GardenDimensions,
-  scope?: CropColorMap,
-  t: Translator = english,
-): PlantingPreview {
+export function previewPlanting(plan: BedAreaPlan, bed: GardenDimensions, scope?: CropColorMap): PlantingPreview {
   const rows = rowAreas(plan);
-  const patterns = previewRows(rows, bed, t);
+  const patterns = previewRows(rows, bed);
   const indices = new Map(rows.map((area, index) => [area.id, index]));
   const colors = new Map(
     patterns.points.map((point) => [JSON.stringify([point.areaId, point.componentId]), cropColorKey(point.crop)]),
@@ -113,7 +107,7 @@ export function areaPlantCounts(
 }
 
 // The pattern preview of the row areas alone, as a plan of their own.
-function previewRows(rows: readonly PatternRowArea[], bed: GardenDimensions, t: Translator): PatternPreview {
+function previewRows(rows: readonly PatternRowArea[], bed: GardenDimensions): PatternPreview {
   return previewAreaPlan(
     {
       version: AREA_PLAN_FORMAT,
@@ -121,6 +115,5 @@ function previewRows(rows: readonly PatternRowArea[], bed: GardenDimensions, t: 
       areas: rows.map((row) => ({ ...row, purpose: 'crop', name: '', mulch: [] })),
     },
     bed,
-    t,
   );
 }

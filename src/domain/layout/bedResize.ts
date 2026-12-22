@@ -5,8 +5,7 @@
  * See docs/planting.md, "Lay out the garden".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 
 import { areasFit } from './areaPlan';
 import type { Bed, LayoutFootprint } from './bed';
@@ -29,15 +28,11 @@ export const RESIZE_HANDLES = [
 
 export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
 
-// Who hears why a resize was refused, and in which language.
-type BlockedResize = { readonly t: Translator; readonly onBlocked: (message: string | null) => void };
+/** What a resized bed must stay clear of. */
+export type ResizeSurroundings = { readonly garden: GardenDimensions; readonly beds: readonly LayoutFootprint[] };
 
-/** What a resized bed must stay clear of, and who hears why a resize was refused. */
-export type ResizeSurroundings = {
-  readonly garden: GardenDimensions;
-  readonly beds: readonly LayoutFootprint[];
-  readonly blocked?: BlockedResize;
-};
+/** The resized bed, or why the resize was refused. */
+export type ResizeResult = { readonly bed: Bed } | { readonly error: Message };
 
 export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosition {
   return {
@@ -55,8 +50,8 @@ export function getResizedBed(
   original: Bed,
   handle: ResizeHandle,
   pointer: BedPosition,
-  { garden, beds, blocked }: ResizeSurroundings,
-): Bed | null {
+  { garden, beds }: ResizeSurroundings,
+): ResizeResult | null {
   if (!Number.isFinite(pointer.xCm) || !Number.isFinite(pointer.yCm)) return null;
   let leftCm = original.xCm;
   let topCm = original.yCm;
@@ -77,12 +72,10 @@ export function getResizedBed(
     widthCm: rightCm - leftCm,
     lengthCm: bottomCm - topCm,
   };
-  const t = blocked?.t ?? english;
-  const resized = resizeBedContents(original, bounds, t);
+  const resized = resizeBedContents(original, bounds);
   const problem = bedResizeError(resized.bed, garden, beds);
-  const error = resized.error ?? (problem && t(problem));
-  blocked?.onBlocked(error);
-  return error ? null : resized.bed;
+  const error = resized.error ?? (problem && { key: problem });
+  return error ? { error } : { bed: resized.bed };
 }
 
 // How far a handle is from the bed's start on one axis: at the start, at the end or halfway.

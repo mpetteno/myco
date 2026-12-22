@@ -10,7 +10,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
 import type { HistoryDraft } from '@/features/records/types/historyDraft';
-import { validationError } from '@/shared/errors/dataError';
+import { invalidError, validationError } from '@/shared/errors/dataError';
 import { call } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
@@ -31,7 +31,7 @@ export async function saveRecord(
   { eventId, document, details }: RecordChange,
   requestId: string,
 ): Promise<GardenEventSnapshot> {
-  const problem = validationError((t) => validateEventDetails(details, t) ?? validateGarden(document, t));
+  const problem = validationError((t) => validateEventDetails(details, t)) ?? invalidError(validateGarden(document));
   if (problem) throw problem;
   const data = await call(
     'save_garden_record',

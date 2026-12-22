@@ -22,6 +22,7 @@ import {
   purposeChange,
   suggestionChange,
 } from '@/features/layout-editor/bed/utils/areaChanges';
+import { messageText } from '@/shared/i18n/i18n';
 
 import type { AreaSelection } from './useAreaSelection';
 
@@ -100,9 +101,9 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
   function splitSelected() {
     setResizingId(null);
     if (!selected || plan.areas.length >= MAX_AREAS) return;
-    const result = splitPlanArea(plan, selected.id, sources.bed, sources.t);
+    const result = splitPlanArea(plan, selected.id, sources.bed);
     if (result.error) {
-      setError(result.error);
+      setError(messageText(sources.t, result.error));
       return;
     }
     if (result.plan) {

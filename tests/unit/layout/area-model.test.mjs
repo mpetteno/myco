@@ -14,9 +14,9 @@ test('row and broadcast areas save independently; optional mulch follows the are
     assert.equal(model.validateAreaPlan(plan, bed), null);
     assert.equal(model.validateGarden({ name: 'Garden', dimensions: bed, beds: [{ ...bed, areaPlan: plan }] }), null);
     area.mulch.push({ id: 'layer', material: straw });
-    const mulch = model.areaMulchPlan(plan);
-    assert.equal(mulch.areas[0].widthCm, area.widthCm);
-    assert.equal(mulch.areas[0].layers[0].material.name, straw.name);
+    const [mulched] = model.mulchedAreas(plan);
+    assert.equal(mulched.widthCm, area.widthCm);
+    assert.equal(mulched.mulch[0].material.name, straw.name);
     assert.equal(model.validateAreaPlan(plan, bed), null);
     assert.equal(model.rowAreas(plan).length, area.kind === 'rows' ? 1 : 0);
   }
@@ -33,9 +33,10 @@ test('a planted position names a crop of the pattern: its middle number counts t
   assert.equal(verdict('single', ['1:0:0']), null);
   assert.equal(verdict('alternating', ['0:1:0']), null);
   assert.equal(verdict('in-row', ['1:1:3']), null);
-  assert.match(verdict('single', ['0:1:0']), /area/i);
-  assert.match(verdict('alternating', ['0:2:0']), /area/i);
-  assert.match(verdict('in-row', ['0:0:0', '0:7:0']), /area/i);
+  const refused = { key: 'planting.validation.invalidArea' };
+  assert.deepEqual(verdict('single', ['0:1:0']), refused);
+  assert.deepEqual(verdict('alternating', ['0:2:0']), refused);
+  assert.deepEqual(verdict('in-row', ['0:0:0', '0:7:0']), refused);
 });
 
 test('broadcast quantities use the entire surface and weight composition, in grams only', () => {
@@ -48,11 +49,11 @@ test('broadcast quantities use the entire surface and weight composition, in gra
     ],
   });
   assert.equal(model.sowingQuantity({ ...area, widthCm: 50 }).total, 12.5);
-  assert.match(model.validateAreaPlan(areaPlan(broadcast({ densityUnit: 'seeds_m2' })), bed), /grams/);
+  assert.deepEqual(model.validateAreaPlan(areaPlan(broadcast({ densityUnit: 'seeds_m2' })), bed), {
+    key: 'planting.validation.broadcastUnit',
+  });
 });
 
-// Returns the message key, so a case fails when another rule refuses the plan first.
-const keyOf = (key) => key;
 const fiftyNinePercent = mixture();
 fiftyNinePercent.components[0].percentage = 59;
 
@@ -96,7 +97,8 @@ for (const [name, plan, key] of [
   ],
 ]) {
   test(`a plan is refused for ${name}`, () => {
-    assert.equal(model.validateAreaPlan(plan, bed, keyOf), key);
+    // The key alone, so a case fails when another rule refuses the plan first.
+    assert.equal(model.validateAreaPlan(plan, bed)?.key, key);
   });
 }
 
@@ -167,48 +169,27 @@ test('mixture catalogue validates complete weight composition and cultivar-speci
 });
 
 test('plans reject unprepared unplanted areas, green-manure rows and formats older than 5', () => {
-  assert.match(model.validateAreaPlan(areaPlan(unplanted()), bed), /Choose Plant rows or Broadcast sowing/);
+  assert.deepEqual(model.validateAreaPlan(areaPlan(unplanted()), bed), { key: 'planting.validation.chooseMethod' });
   assert.equal(model.validateAreaPlan(areaPlan(unplanted({ prepared: true })), bed), null);
-  assert.match(model.validateAreaPlan(areaPlan(rows({ purpose: 'green_manure' })), bed), /Harvest crop/);
+  assert.deepEqual(model.validateAreaPlan(areaPlan(rows({ purpose: 'green_manure' })), bed), {
+    key: 'planting.validation.rowsPurpose',
+  });
   for (const version of [1, 2, 3, 4]) assert.ok(model.validateAreaPlan({ ...areaPlan(rows()), version }, bed));
 });
 
 test('green manure requires a seed mixture', () => {
   const crop = { kind: 'crop', crop: mixture().components[0].crop };
-  assert.match(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop })), bed), /seed mixture/);
+  assert.deepEqual(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop })), bed), {
+    key: 'planting.validation.greenMixture',
+  });
   assert.equal(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop, purpose: 'crop' })), bed), null);
 });
 
 test('Harvest crop rejects seed mixtures', () => {
-  assert.match(model.validateAreaPlan(areaPlan(broadcast({ purpose: 'crop' })), bed), /Choose a crop for Harvest crop/);
+  assert.deepEqual(model.validateAreaPlan(areaPlan(broadcast({ purpose: 'crop' })), bed), {
+    key: 'planting.validation.harvestCrop',
+  });
   assert.equal(model.validateAreaPlan(areaPlan(broadcast()), bed), null);
-});
-
-test('an unplanted area with a name is labelled with it', () => {
-  assert.equal(model.areaLabel(unplanted({ name: 'Path to the shed' })), 'Path to the shed');
-  assert.equal(model.areaLabel(unplanted()), 'Unplanted');
-  assert.equal(model.areaLabel(rows({ name: 'Old custom name', occupiedPlantPositions: [] })), 'Unplanted');
-});
-
-test('area labels derive from crop, cultivar or mixture rather than old custom names', () => {
-  const named = { name: 'Old custom name' };
-  assert.equal(model.areaLabel(rows(named)), 'Type A');
-  assert.equal(
-    model.areaLabel(
-      rows({
-        ...named,
-        crop: { ...rows().pattern.crop, cultivarId: 'early', cultivarName: 'Early variety', cultivarVersion: 1 },
-      }),
-    ),
-    'Early variety',
-  );
-  assert.equal(model.areaLabel(broadcast(named)), 'Green manure mix');
-  assert.equal(
-    model.areaLabel(broadcast({ ...named, purpose: 'crop', sowing: { kind: 'crop', crop: rows().pattern.crop } })),
-    'Type A',
-  );
-  const covered = rows({ ...named, mulch: [{ id: 'layer', material: straw }] });
-  assert.equal(model.areaMulchPlan(areaPlan(covered)).areas[0].name, 'Type A');
 });
 
 test('area spacing is independent and preserves border distances', () => {
@@ -223,5 +204,7 @@ test('area spacing is independent and preserves border distances', () => {
   );
   assert.equal(model.validateAreaPlan(plan, bed), null);
   assert.ok(preview.points.every((point) => point.xCm === 25 || point.xCm === 75));
-  assert.equal(model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed), 'Invalid area plan.');
+  assert.deepEqual(model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed), {
+    key: 'planting.validation.invalidPlan',
+  });
 });

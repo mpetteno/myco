@@ -4,7 +4,7 @@
  * plan that does not fit or holds too many plants is refused cheaply. See docs/areas.md.
  */
 
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 
 import { patternMinimum } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
@@ -32,27 +32,27 @@ export type PatternRowLayout = {
   readonly inRowBand: Band | null;
   /** How many plants the rows hold across all crops. */
   readonly candidates: number;
-  /** Why the rows do not fit, in the reader's language; null when they do. */
-  readonly error: string | null;
+  /** Why the rows do not fit; null when they do. */
+  readonly error: Message | null;
 };
 
 /** Lays out every row area of a plan, in order. The error says why the rows cannot be planted:
  * one does not fit, there are too many rows or plants, or no plant fits at all. */
-export function layoutRowAreas(
-  areas: readonly PatternRowArea[],
-  t: Translator,
-): { layouts: readonly PatternRowLayout[]; error: string | null } {
-  const layouts = areas.map((area) => layoutPatternRows(area, t));
-  const fail = (error: string) => ({ layouts: [], error });
+export function layoutRowAreas(areas: readonly PatternRowArea[]): {
+  layouts: readonly PatternRowLayout[];
+  error: Message | null;
+} {
+  const layouts = areas.map((area) => layoutPatternRows(area));
+  const fail = (error: Message) => ({ layouts: [], error });
   let candidates = 0;
   for (const item of layouts) {
     if (item.error) return fail(item.error);
-    if (item.rows > MAX_AREA_ROWS) return fail(t('planting.validation.tooManyRows'));
+    if (item.rows > MAX_AREA_ROWS) return fail({ key: 'planting.validation.tooManyRows' });
     candidates += item.candidates;
     if (!Number.isSafeInteger(candidates) || candidates > MAX_PREVIEW_PLANTS)
-      return fail(t('planting.validation.tooManyPlants'));
+      return fail({ key: 'planting.validation.tooManyPlants' });
   }
-  if (areas.length && !candidates) return fail(t('planting.validation.noRowPlants'));
+  if (areas.length && !candidates) return fail({ key: 'planting.validation.noRowPlants' });
   return { layouts, error: null };
 }
 
@@ -78,7 +78,7 @@ function candidateCount(
 }
 
 // The rows of one area and the plants each crop would have along them.
-function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayout {
+function layoutPatternRows(area: PatternRowArea): PatternRowLayout {
   const entries = patternComponents(area.pattern),
     first = entries[0];
   const positions = rowPositions({ ...area, minimumClearanceCm: patternMinimum(area) });
@@ -91,13 +91,13 @@ function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayou
   // One crop fits when its plants do; a mixed row when one grid position does, each crop's own
   // plants being the component check below.
   const plantsAlong = area.pattern.kind === 'single' ? bands[0].count : positions.maxColumns;
-  const fitError = rowFitError({ ...area, cropName: first.crop.name }, positions, plantsAlong, t);
-  const mixedError =
+  const fitError = rowFitError({ ...area, cropName: first.crop.name }, positions, plantsAlong);
+  const mixedError: Message | null =
     area.pattern.kind !== 'single' &&
     (!rows ||
       (inRowBand ? inRowBand.count < entries.length : bands.some((b) => !b.count)) ||
       (area.pattern.kind === 'alternating' && rows < entries.length))
-      ? t('planting.validation.componentFit')
+      ? { key: 'planting.validation.componentFit' }
       : null;
   return {
     frame,

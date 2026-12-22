@@ -15,6 +15,7 @@ import type { BedTool, InspectionPanelsEvent } from '@/features/actual-state/uti
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { ComposterForm } from '@/features/composters/components/ComposterForm';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
+import { messageText } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The page's commands. */
@@ -159,8 +160,8 @@ function composterCommands(shown: InspectionShown, send: Send, t: Translator) {
       const id = editingComposter?.id ?? panels.newComposterId;
       if (!saveComposters || !id) return t('composter.unavailable');
       const layout = document ?? { ...props.screen.garden, beds: [] };
-      const result = saveComposterInLayout(layout, details, { id, editing: !!editingComposter }, t);
-      if (result.error !== undefined) return result.error;
+      const result = saveComposterInLayout(layout, details, { id, editing: !!editingComposter });
+      if (result.error !== undefined) return messageText(t, result.error);
       return saveComposters(
         result.composters,
         editingComposter

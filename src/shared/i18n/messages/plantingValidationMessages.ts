@@ -38,14 +38,8 @@ export const plantingValidationMessages = {
   'planting.validation.tooManyPlants':
     'This plan exceeds 20,000 candidate plants. Increase spacing or use smaller areas.',
   'planting.validation.plantingFields': 'Check planting area dimensions and spacing.',
-  'planting.validation.invalidMulch': 'Invalid mulch plan.',
-  'planting.validation.mulchAreaLimit': 'Use 1 to 12 mulch areas.',
-  'planting.validation.mulchFields': 'Check mulch area names, dimensions and grid positions.',
-  'planting.validation.mulchLayerCount': 'Each mulch area needs 1 to 8 layers.',
   'planting.validation.chooseMulch': 'Choose a mulch type for every layer.',
   'planting.validation.livingMulch': 'Invalid saved living mulch reference.',
-  'planting.validation.mulchOverlap': 'Mulch areas cannot overlap. Use layers to stack materials.',
-  'planting.validation.mulchInside': 'Mulch areas must stay inside the bed.',
   'planting.validation.minimum':
     'Minimum clearances must use multiples of 5 cm and be at least the saved crop minimum ({minimum} cm).',
   'planting.validation.fit': 'Area {name}: planting does not fit its minimum clearances and the 5 cm grid{rows}.',
@@ -96,15 +90,8 @@ export const italianPlantingValidationMessages = {
   'planting.validation.tooManyPlants':
     'Questo piano supera 20.000 piante potenziali. Aumenta le distanze o usa aree più piccole.',
   'planting.validation.plantingFields': 'Controlla le dimensioni e le distanze dell’area di impianto.',
-  'planting.validation.invalidMulch': 'Piano di pacciamatura non valido.',
-  'planting.validation.mulchAreaLimit': 'Usa da 1 a 12 aree di pacciamatura.',
-  'planting.validation.mulchFields': 'Controlla nomi, dimensioni e posizioni delle aree di pacciamatura sulla griglia.',
-  'planting.validation.mulchLayerCount': 'Ogni area di pacciamatura richiede da 1 a 8 strati.',
   'planting.validation.chooseMulch': 'Scegli un tipo di pacciamatura per ogni strato.',
   'planting.validation.livingMulch': 'Riferimento salvato della pacciamatura viva non valido.',
-  'planting.validation.mulchOverlap':
-    'Le aree di pacciamatura non possono sovrapporsi. Usa gli strati per sovrapporre i materiali.',
-  'planting.validation.mulchInside': 'Le aree di pacciamatura devono rimanere all’interno della proda.',
   'planting.validation.minimum':
     'Le distanze minime dai bordi devono essere multipli di 5 cm e non inferiori al minimo salvato per la coltura ({minimum} cm).',
   'planting.validation.fit':

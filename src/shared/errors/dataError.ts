@@ -7,12 +7,10 @@
  * See docs/localization.md, "Text stays in the catalogs".
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { english, messageText } from '@/shared/i18n/i18n';
+import type { Message, MessageValues, TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { errorCodeOf, errorKindOfCode, errorNameOfCode } from '@/shared/supabase/errorCodes';
 import type { ErrorCodeName, ErrorKind } from '@/shared/supabase/errorCodes';
-
-type MessageValues = Readonly<Record<string, string | number>>;
 
 type DataErrorDetails = {
   messageKey?: TranslationKey;
@@ -55,7 +53,7 @@ export class DataError extends Error {
   readonly text?: string;
 
   constructor(kind: ErrorKind, { messageKey, values, refusal, text, message, cause }: DataErrorDetails = {}) {
-    super(messageKey ? english(messageKey, values) : (text ?? message ?? kind), { cause });
+    super(messageKey ? messageText(english, { key: messageKey, values }) : (text ?? message ?? kind), { cause });
     this.name = 'DataError';
     this.kind = kind;
     this.refusal = refusal;
@@ -93,6 +91,11 @@ export function validationError(check: (t: Translator) => string | null): DataEr
   return source
     ? dataError(source.key, { kind: 'invalid', values: source.values })
     : new DataError('invalid', { text: problem });
+}
+
+/** A check's refusal as the invalid error a repository returns, worded where it is shown; null when the check passed. */
+export function invalidError(message: Message | null): DataError | null {
+  return message && dataError(message.key, { kind: 'invalid', values: message.values });
 }
 
 /**
@@ -149,7 +152,7 @@ export function otherwise(key: TranslationKey): ErrorTexts {
  */
 export function errorText(problem: unknown, t: Translator): string {
   const error = toDataError(problem);
-  if (error.messageKey) return t(error.messageKey, error.values);
+  if (error.messageKey) return messageText(t, { key: error.messageKey, values: error.values });
   return error.text ?? t(generalTexts[error.kind]);
 }
 

@@ -572,7 +572,7 @@
   "mulch/living material": [null,null,"12/2","6071b9f4e5af7d51","d53ba2c0466de9a0"],
   "mulch/living material with depth": ["mulch.invalidDepth",null,"12/2","6071b9f4e5af7d51","d53ba2c0466de9a0"],
   "mulch/living material with weight": ["mulch.invalidWeight",null,"12/2","6071b9f4e5af7d51","d53ba2c0466de9a0"],
-  "mulch/on an area past the edge": ["planting.validation.mulchInside","planting.validation.areaInside","","d47db187f2fdb59f",null],
+  "mulch/on an area past the edge": ["planting.validation.areaInside","planting.validation.areaInside","","d47db187f2fdb59f",null],
   "mulch/on a sown area": [null,null,"","b169f7b1a821766e","4f53cda18c2baa0c"],
   "mulch/on an unplanted area": [null,null,"","b169f7b1a821766e","4f53cda18c2baa0c"],
   "mulch/on an unnamed area in the middle": [null,null,"4/2","9bb981abae922e71","75f2212c5533d0d6"],

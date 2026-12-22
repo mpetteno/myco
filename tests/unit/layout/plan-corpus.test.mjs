@@ -19,11 +19,14 @@ after(cleanupModules);
 // Records the message key and its values, so the wording can change freely.
 const messageKey = (key, values) => (values && Object.keys(values).length ? `${key} ${JSON.stringify(values)}` : key);
 
+// A message the model returns, worded by messageKey: the form the records keep.
+const worded = (message) => message && model.messageText(messageKey, message);
+
 // The two ways the app looks at a saved plan today. A change to the plan model
 // may change these adapters, never the records.
 function validate(plan, bed) {
   try {
-    return model.validateAreaPlan(plan, bed, messageKey);
+    return worded(model.validateAreaPlan(plan, bed));
   } catch {
     // Some malformed plans crash the validator instead of being refused; which error is not characterised.
     return 'throws';
@@ -31,9 +34,14 @@ function validate(plan, bed) {
 }
 
 function look(plan, bed) {
-  const preview = model.previewPlanting(plan, bed, undefined, messageKey);
+  const shown = model.previewPlanting(plan, bed);
+  const { patterns } = shown;
   return {
-    preview,
+    preview: {
+      ...shown,
+      error: worded(shown.error),
+      ...(patterns && { patterns: { ...patterns, error: worded(patterns.error) } }),
+    },
     measurements: () => model.rowAreas(plan).map((area) => model.getAreaMeasurements(plan, area, bed)),
   };
 }

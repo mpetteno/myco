@@ -1,4 +1,4 @@
-import { areaMulchPlan, sowingQuantity } from '@/domain/layout/areaPlan';
+import { mulchedAreas, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
@@ -129,7 +129,7 @@ export function BedRecap({
           layers: draft.plan.areas.reduce((total, area) => total + area.mulch.length, 0),
         })}
       </p>
-      <MulchEstimateSummary areas={areaMulchPlan(draft.plan, (area) => display.area(area, t)).areas} showLayers />
+      <MulchEstimateSummary areas={mulchedAreas(draft.plan)} showLayers />
       {!draft.selected && draft.plan.areas.length > 0 && (
         <DeleteAllAreas bedName={bed.name} disabled={areaDeletionDisabled} onDelete={editor.removeAllAreas} />
       )}

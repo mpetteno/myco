@@ -1,48 +1,34 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { chips, mulchArea, mulchPlan } from '../../support/fixtures/mulch.mjs';
-import { bed } from '../../support/fixtures/planting.mjs';
+import { areaPlan, bed, rows } from '../../support/fixtures/areas.mjs';
+import { chips, mulchArea } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/mulch.ts', 'mulch-plans');
 after(cleanupModules);
 
-test('malformed areas, layers, snapshots and oversized documents are rejected', () => {
+test('malformed layers and snapshots are refused, and an area holds 8 layers at most', () => {
   const invalid = [
-    null,
-    {},
-    mulchPlan({ version: 2 }),
-    mulchPlan({ areas: [] }),
-    mulchPlan({ areas: [null] }),
-    mulchPlan({ areas: [mulchArea({ xCm: 1 })] }),
-    mulchPlan({ areas: [mulchArea({ widthCm: 105 })] }),
-    mulchPlan({ areas: [mulchArea({ name: ' ' })] }),
-    mulchPlan({ areas: [mulchArea({ layers: [] })] }),
-    mulchPlan({ areas: [mulchArea({ layers: [null] })] }),
-    mulchPlan({ areas: [mulchArea({ layers: [{ id: 'a', material: { ...chips, version: 0 } }] })] }),
-    mulchPlan({ areas: [mulchArea({ layers: [{ id: 'a', material: { ...chips, notes: 'x'.repeat(2001) } }] })] }),
-    mulchPlan({
-      areas: [
-        mulchArea({
-          layers: [
-            { id: 'a', material: chips },
-            { id: 'a', material: chips },
-          ],
-        }),
-      ],
-    }),
-    mulchPlan({ areas: [mulchArea(), mulchArea({ id: 'other' })] }),
-    mulchPlan({ areas: Array.from({ length: 13 }, (_, index) => mulchArea({ id: `a-${index}` })) }),
-    mulchPlan({
-      areas: [mulchArea({ layers: Array.from({ length: 9 }, (_, index) => ({ id: `l-${index}`, material: chips })) })],
-    }),
+    [null],
+    [{ id: 'a', material: { ...chips, version: 0 } }],
+    [{ id: 'a', material: { ...chips, notes: 'x'.repeat(2001) } }],
+    [
+      { id: 'a', material: chips },
+      { id: 'a', material: chips },
+    ],
   ];
-  for (const value of invalid) assert.ok(model.validateMulchPlan(value, bed));
+  for (const layers of invalid) assert.ok(model.validateMulchLayers(layers, new Set()), JSON.stringify(layers));
+  assert.equal(model.validateMulchLayers(mulchArea().mulch, new Set()), null);
+  const layers = (count) => Array.from({ length: count }, (_, index) => ({ id: `l-${index}`, material: chips }));
+  assert.equal(model.validateAreaPlan(areaPlan(rows({ mulch: layers(8) })), bed), null);
+  assert.deepEqual(model.validateAreaPlan(areaPlan(rows({ mulch: layers(9) })), bed), {
+    key: 'planting.validation.layerLimit',
+  });
 });
 
 test('the top layer gives an area its colour', () => {
-  const plan = mulchPlan(),
+  const areas = [mulchArea()],
     fills = [];
   const context = {
     set fillStyle(value) {
@@ -54,9 +40,9 @@ test('the top layer gives an area its colour', () => {
     arc() {},
     fill() {},
   };
-  assert.equal(plan.areas[0].layers.at(-1).material.name, 'Wood chips');
-  model.paintMulch(context, plan, []);
-  assert.deepEqual(fills, [model.mulchColor(plan.areas[0].layers.at(-1).material.id)]);
+  assert.equal(areas[0].mulch.at(-1).material.name, 'Wood chips');
+  model.paintMulch(context, areas, []);
+  assert.deepEqual(fills, [model.mulchColor(areas[0].mulch.at(-1).material.id)]);
 });
 
 test('mulch rendering punches a union of physical 5 cm circles after all area fills, including edge plants', () => {
@@ -83,13 +69,13 @@ test('mulch rendering punches a union of physical 5 cm circles after all area fi
       assert.equal(args.length, 0);
     },
   };
-  const draft = mulchPlan({ areas: [mulchArea({ widthCm: 50 }), mulchArea({ id: 'other', xCm: 50, widthCm: 50 })] });
+  const areas = [mulchArea({ widthCm: 50 }), mulchArea({ id: 'other', xCm: 50, widthCm: 50 })];
   const points = [
     { xCm: 48, yCm: 20 },
     { xCm: 52, yCm: 20 },
     { xCm: -2, yCm: 30 },
   ];
-  model.paintMulch(context, draft, points);
+  model.paintMulch(context, areas, points);
   assert.deepEqual(order, ['area', 'area', 'path', 'clearance']);
   assert.ok(fills.every((fill) => fill.operation === 'source-over' && fill.color === model.mulchColor(chips.id)));
   assert.deepEqual(
@@ -120,7 +106,7 @@ test('a mulch surface is drawn at the screen resolution of the whole bed', () =>
   globalThis.document = { createElement: () => surface };
   globalThis.window = { devicePixelRatio: 2 };
   try {
-    model.createMulchSurface(mulchPlan(), [], {
+    model.createMulchSurface([mulchArea()], [], {
       bed: { widthCm: 10, lengthCm: 20 },
       pixelsPerCm: 30,
     });

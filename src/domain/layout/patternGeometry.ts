@@ -3,8 +3,7 @@
  * built from the row layouts of a plan that passed its checks. See docs/areas.md.
  */
 
-import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
 
 import type { PatternRowArea } from './areaPlan';
@@ -70,7 +69,7 @@ export type PatternPreview = {
       readonly plants: number;
     }[];
   }[];
-  readonly error: string | null;
+  readonly error: Message | null;
 };
 
 type AreaCount = {
@@ -98,8 +97,8 @@ type SpacingCheck = {
 };
 
 /** Draws the rows of a plan. A plan that cannot be saved has no plants, only the reason. */
-export function previewAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): PatternPreview {
-  const checked = checkAreaPlan(value, bed, t);
+export function previewAreaPlan(value: unknown, bed: GardenDimensions): PatternPreview {
+  const checked = checkAreaPlan(value, bed);
   const result: Mutable<PatternPreview> = {
     points: [],
     rowGuides: [],

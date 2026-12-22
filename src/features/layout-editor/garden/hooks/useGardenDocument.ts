@@ -18,6 +18,7 @@ import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue'
 import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import { errorText } from '@/shared/errors/dataError';
 import { useLatest } from '@/shared/hooks/useLatest';
+import { messageText } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -92,7 +93,7 @@ function gardenLayout(session: GardenDocumentSession, snapshot: GardenDocumentSn
   const edit = (change: GardenChange) => session.edit(change, context);
   const refusal = (change: GardenChange, onCreated?: (id: string) => void): string | null => {
     const outcome = edit(change);
-    if ('error' in outcome) return outcome.error;
+    if ('error' in outcome) return messageText(t, outcome.error);
     if (outcome.id) onCreated?.(outcome.id);
     return null;
   };

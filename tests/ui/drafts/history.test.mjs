@@ -214,7 +214,7 @@ test('draft bed crop history follows the proposed ground while completed work fo
     order: 2,
   };
   const first = record('early', '2026-01-01', layout('Carrot', 'Pea'));
-  const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().layers));
+  const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().mulch));
   await open({
     historyEvents: [first, latest],
     tasks: [
