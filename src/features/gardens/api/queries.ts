@@ -3,13 +3,15 @@
  * garden opened again can drop it all at once. The regions a garden may be in are kept under a
  * catalogue key: they come with the catalogue's planting calendars, and every catalogue save or
  * import reads the catalogue keys again. The people a garden is shared with are kept under the
- * garden. See docs/architecture.md, "Loaded data".
+ * garden. The list of the person's gardens, which the full calendar covers, has a key of its own
+ * beside the gardens' keys. See docs/architecture.md, "Loaded data".
  */
 
+import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import type { RegionCode } from '@/domain/gardens/gardenLocation';
 import type { Query } from '@/shared/types/query';
 
-import { loadCoveredRegions } from './gardenRepository';
+import { listGardens, loadCoveredRegions } from './gardenRepository';
 import { listGardenMembers } from './sharingRepository';
 import type { GardenMember } from './sharingRepository';
 
@@ -17,6 +19,12 @@ import type { GardenMember } from './sharingRepository';
 export const coveredRegionsQuery: Query<RegionCode[]> = {
   queryKey: ['catalogue', 'coverage'],
   queryFn: loadCoveredRegions,
+};
+
+/** The gardens the person can open, for the calendar of several gardens. */
+export const gardenListQuery: Query<readonly GardenSummary[]> = {
+  queryKey: ['garden', 'list'],
+  queryFn: listGardens,
 };
 
 /** The key every query of one garden's data starts with. */

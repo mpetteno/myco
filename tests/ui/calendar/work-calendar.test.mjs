@@ -80,53 +80,41 @@ test("the full calendar shows this garden's work, then every garden's with its n
   assert.ok(!beds.includes(`${garden.id}:${garden.beds[0].id}`), beds.join(', '));
 });
 
-const shownAgain = { todo: 'red: the full calendar shown again reads as the store says (Stage 6zj)' };
+test('the full calendar shown again within a minute reads nothing, and later keeps its work on screen while it reads', async (t) => {
+  await openTwoGardens(t);
+  const reads = f().workReads;
+  await click('Seasonal guidance');
+  await click('Work');
+  await settle();
+  assert.equal(f().workReads, reads, 'shown again within a minute, nothing is read');
+  assert.match(agendaText(), /Water here/);
+  await click('Seasonal guidance');
+  t.mock.timers.tick(2 * 60 * 1000);
+  let release;
+  f().timelineLoad = () => new Promise((resolve) => (release = resolve));
+  await click('Work');
+  await settle();
+  assert.ok(f().workReads > reads, 'older than a minute, it is read again');
+  assert.match(agendaText(), /Water here/, 'what was read stays while it is read again');
+  release();
+  await settle();
+  assert.match(agendaText(), /Water here/);
+});
 
-test(
-  'the full calendar shown again within a minute reads nothing, and later keeps its work on screen while it reads',
-  shownAgain,
-  async (t) => {
-    await openTwoGardens(t);
-    const reads = f().workReads;
-    await click('Seasonal guidance');
-    await click('Work');
-    await settle();
-    assert.equal(f().workReads, reads, 'shown again within a minute, nothing is read');
-    assert.match(agendaText(), /Water here/);
-    await click('Seasonal guidance');
-    t.mock.timers.tick(2 * 60 * 1000);
-    let release;
-    f().timelineLoad = () => new Promise((resolve) => (release = resolve));
-    await click('Work');
-    await settle();
-    assert.ok(f().workReads > reads, 'older than a minute, it is read again');
-    assert.match(agendaText(), /Water here/, 'what was read stays while it is read again');
-    release();
-    await settle();
-    assert.match(agendaText(), /Water here/);
-  },
-);
-
-const refusedRefresh = { todo: 'red: a refused Refresh keeps the work on screen (Stage 6zj)' };
-
-test(
-  'a Refresh of the full calendar that fails says so over the work it keeps, and one that reads takes the words away',
-  refusedRefresh,
-  async (t) => {
-    await openTwoGardens(t);
-    f().timelineLoad = async () => {
-      throw Error('offline');
-    };
-    await click('Refresh calendar');
-    await settle();
-    assert.match(alerts(), /Could not connect/);
-    assert.match(agendaText(), /Water here/, 'the work read before stays');
-    delete f().timelineLoad;
-    await click('Refresh calendar');
-    await settle();
-    assert.equal(alerts(), '');
-  },
-);
+test('a Refresh of the full calendar that fails says so over the work it keeps, and one that reads takes the words away', async (t) => {
+  await openTwoGardens(t);
+  f().timelineLoad = async () => {
+    throw Error('offline');
+  };
+  await click('Refresh calendar');
+  await settle();
+  assert.match(alerts(), /Could not connect/);
+  assert.match(agendaText(), /Water here/, 'the work read before stays');
+  delete f().timelineLoad;
+  await click('Refresh calendar');
+  await settle();
+  assert.equal(alerts(), '');
+});
 
 test("a read of the full calendar's work that the store makes on its own and that fails says nothing over it", async (t) => {
   await openTwoGardens(t);

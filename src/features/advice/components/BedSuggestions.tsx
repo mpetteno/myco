@@ -10,6 +10,7 @@ import { AdviceContent } from './AdviceContent';
 import { AdviceReasons } from './AdviceReasons';
 import { AreaIdeas } from './AreaIdeas';
 import { ComponentPicker } from './ComponentPicker';
+import { SuggestionStatus } from './SuggestionStatus';
 
 export function BedSuggestions({ advice: bedAdvice, onEditMulch }: { advice: BedAdvice; onEditMulch?: () => void }) {
   const advice = bedAdvice.suggestions;
@@ -42,14 +43,12 @@ export function BedSuggestions({ advice: bedAdvice, onEditMulch }: { advice: Bed
           <Hint>{t('suggestions.keepArrangement')}</Hint>
         </div>
       )}
-      {advice.loading && <div role="status">{t('suggestions.loading')}</div>}
-      {advice.referenceError && <div role="status">{t('suggestions.referencesFailed')}</div>}
-      {advice.historyError && <div role="status">{t('suggestions.historyFailed')}</div>}
-      {(advice.referenceError || advice.historyError) && (
-        <Button variant="secondary" width="auto" onClick={advice.retry}>
-          {t('suggestions.retry')}
-        </Button>
-      )}
+      <SuggestionStatus
+        loading={advice.loading}
+        referenceError={advice.referenceError}
+        historyError={advice.historyError}
+        onRetry={advice.retry}
+      />
       {advice.result && (
         <AdviceContent
           key={selected ? `${selected.id}:${bedAdvice.componentId}` : 'bed'}

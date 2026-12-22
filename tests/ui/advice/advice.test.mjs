@@ -196,9 +196,7 @@ test('Retry in garden crop ideas reads the history again after it failed', async
   assert.doesNotMatch(ideas(), /Rotation advice is unavailable/, 'the history is read again');
 });
 
-const ideasAlert = { todo: "red: the crop ideas' failures are alerts, as the bed editor's (Stage 6zj)" };
-
-test("a failed read of the garden's crop ideas is said as an alert", ideasAlert, async () => {
+test("a failed read of the garden's crop ideas is said as an alert", async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
   await open({

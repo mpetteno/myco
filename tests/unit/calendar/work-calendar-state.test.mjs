@@ -10,14 +10,12 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 after(cleanupModules);
 
-const red = { todo: 'red: one reducer for the range and the filters (Stage 6zj)' };
-
 // The reducer's module, built by the tests that use it.
 const calendarState = () => loadModule('src/features/calendar/utils/workCalendarState.ts', 'work-calendar-state');
 
 const thisGarden = { scope: 'current', selected: ['garden'], bed: '', status: '', activity: '' };
 
-test('the calendar opens on the month of its first day, with all dates and this garden', red, async () => {
+test('the calendar opens on the month of its first day, with all dates and this garden', async () => {
   const { initialWorkCalendar } = await calendarState();
   assert.deepEqual(initialWorkCalendar('garden', '2026-11-03'), {
     month: '2026-11',
@@ -26,7 +24,7 @@ test('the calendar opens on the month of its first day, with all dates and this 
   });
 });
 
-test('a month, a day, the whole month and all dates each set the range, and a day sets its month', red, async () => {
+test('a month, a day, the whole month and all dates each set the range, and a day sets its month', async () => {
   const { initialWorkCalendar, workCalendarReducer: reduce } = await calendarState();
   const start = initialWorkCalendar('garden', '2026-11-03');
   const month = reduce(start, { type: 'monthShown', month: '2026-12' });
@@ -38,7 +36,7 @@ test('a month, a day, the whole month and all dates each set the range, and a da
   assert.equal(reduce(day, { type: 'allDatesShown' }).month, '2027-01');
 });
 
-test('choosing overdue work opens all dates unless a day is shown', red, async () => {
+test('choosing overdue work opens all dates unless a day is shown', async () => {
   const { initialWorkCalendar, workCalendarReducer: reduce } = await calendarState();
   const month = reduce(initialWorkCalendar('garden', '2026-11-03'), { type: 'monthShown', month: '2026-12' });
   const overdue = reduce(month, { type: 'filtersChanged', change: { status: 'overdue' } });
@@ -50,24 +48,20 @@ test('choosing overdue work opens all dates unless a day is shown', red, async (
   assert.deepEqual(planned.range, { kind: 'month' });
 });
 
-test(
-  "the phone's draft of the filters changes only the draft, until it is applied, closed or cleared",
-  red,
-  async () => {
-    const { initialWorkCalendar, workCalendarReducer: reduce, activeFilterCount } = await calendarState();
-    const start = reduce(initialWorkCalendar('garden', '2026-11-03'), { type: 'monthShown', month: '2026-11' });
-    const drafting = reduce(start, { type: 'draftStarted' });
-    assert.deepEqual(drafting.draft, thisGarden);
-    const changed = reduce(drafting, { type: 'filtersChanged', change: { status: 'overdue', bed: 'garden:bed' } });
-    assert.deepEqual([changed.filters, changed.range], [thisGarden, { kind: 'month' }], 'the draft only');
-    assert.equal(changed.draft.status, 'overdue');
-    const applied = reduce(changed, { type: 'draftApplied' });
-    assert.deepEqual([applied.draft, applied.filters.status, applied.range], [undefined, 'overdue', { kind: 'all' }]);
-    assert.equal(activeFilterCount(applied.filters), 2);
-    assert.equal(reduce(changed, { type: 'draftClosed' }).draft, undefined);
-    assert.equal(reduce(changed, { type: 'draftClosed' }).filters, thisGarden);
-    const cleared = reduce(reduce(applied, { type: 'draftStarted' }), { type: 'draftCleared', gardenId: 'garden' });
-    assert.deepEqual(cleared.draft, thisGarden);
-    assert.equal(cleared.filters.status, 'overdue', 'clearing changes the draft only');
-  },
-);
+test("the phone's draft of the filters changes only the draft, until it is applied, closed or cleared", async () => {
+  const { initialWorkCalendar, workCalendarReducer: reduce, activeFilterCount } = await calendarState();
+  const start = reduce(initialWorkCalendar('garden', '2026-11-03'), { type: 'monthShown', month: '2026-11' });
+  const drafting = reduce(start, { type: 'draftStarted' });
+  assert.deepEqual(drafting.draft, thisGarden);
+  const changed = reduce(drafting, { type: 'filtersChanged', change: { status: 'overdue', bed: 'garden:bed' } });
+  assert.deepEqual([changed.filters, changed.range], [thisGarden, { kind: 'month' }], 'the draft only');
+  assert.equal(changed.draft.status, 'overdue');
+  const applied = reduce(changed, { type: 'draftApplied' });
+  assert.deepEqual([applied.draft, applied.filters.status, applied.range], [undefined, 'overdue', { kind: 'all' }]);
+  assert.equal(activeFilterCount(applied.filters), 2);
+  assert.equal(reduce(changed, { type: 'draftClosed' }).draft, undefined);
+  assert.deepEqual(reduce(changed, { type: 'draftClosed' }).filters, thisGarden);
+  const cleared = reduce(reduce(applied, { type: 'draftStarted' }), { type: 'draftCleared', gardenId: 'garden' });
+  assert.deepEqual(cleared.draft, thisGarden);
+  assert.equal(cleared.filters.status, 'overdue', 'clearing changes the draft only');
+});

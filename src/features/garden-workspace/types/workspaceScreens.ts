@@ -150,8 +150,6 @@ export type FullCalendarData = {
   /** The name of the workspace's garden, under the title while nothing of another garden is selected. */
   readonly gardenName: string;
   readonly backLabel: string;
-  /** Counts the changes made to the work from the calendar, so it reads the work again. */
-  readonly revision: number;
   /** The day it opens on: the day Actual state shows. */
   readonly initialDay: string;
   /** The activity selected in it. */

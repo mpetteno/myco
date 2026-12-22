@@ -83,7 +83,6 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 /** The full calendar, which the app opens and closes. */
 export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAlive, send }: FullUse): WorkspaceFull {
   const [fullVisit, setFullVisit] = useState(false);
-  const [fullRevision, setFullRevision] = useState(0);
   const [fullSelection, setFullSelection] = useState<FullSelection>();
   const fullOpen = props.fullCalendar.active;
   const fullOpenRef = useLatest(fullOpen);
@@ -135,8 +134,6 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   return {
     fullOpen,
     fullVisit,
-    fullRevision,
-    fullWorkChanged: () => setFullRevision((value) => value + 1),
     fullSelection,
     fullSelectionShows: (value) => setFullSelection((current) => current && { ...current, value }),
     fullSelectionClosed: () => setFullSelection(undefined),

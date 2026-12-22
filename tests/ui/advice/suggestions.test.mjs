@@ -279,9 +279,7 @@ test('green-manure suggestions require an explicit density before autosave', asy
   assert.equal(saved.id, original.id);
 });
 
-const suggestionAlerts = { todo: "red: the bed editor's suggestion failures are alerts (Stage 6zj)" };
-
-test("the bed editor's suggestion failures are said as alerts", suggestionAlerts, async () => {
+test("the bed editor's suggestion failures are said as alerts", async () => {
   await openBed(
     { ...bed, areaPlan: areaPlan(rows()) },
     {

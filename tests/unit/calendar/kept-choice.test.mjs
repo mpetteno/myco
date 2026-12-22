@@ -10,9 +10,7 @@ import { test } from 'node:test';
 
 import { keptOn } from '../../support/kept-on.mjs';
 
-const x = { todo: 'red: the full calendar keeps its choice of gardens (Stage 6zj)' };
-
-test('the full calendar keeps the gardens it covers while the list and the filters stay the same', x, () => {
+test('the full calendar keeps the gardens it covers while the list and the filters stay the same', () => {
   assert.deepEqual(keptOn('src/features/calendar/hooks/useWorkCalendar.ts', 'gardenChoice'), [
     ['data', 'filters.scope', 'filters.selected', 'garden'],
   ]);

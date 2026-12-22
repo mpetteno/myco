@@ -1,6 +1,6 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
-import type { CalendarRange } from '@/features/calendar/hooks/useCalendarRange';
 import type { HarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
@@ -10,7 +10,7 @@ import { HarvestAgenda } from './HarvestAgenda';
 import { WorkEntryCard } from './WorkEntryCard';
 
 type Props = {
-  range: CalendarRange;
+  dates: CalendarDates;
   entries: readonly WorkEntry[];
   status: { loading: boolean; error: string; disabled: boolean };
   harvest?: HarvestCalendar;
@@ -19,7 +19,7 @@ type Props = {
   onOpen: (entry: WorkEntry) => void;
 };
 
-export function WorkAgenda({ range, entries, status, harvest, showGarden, gardenName, onOpen }: Props) {
+export function WorkAgenda({ dates, entries, status, harvest, showGarden, gardenName, onOpen }: Props) {
   const { t, locale } = useI18n();
   return (
     <section aria-label={t('calendar.agenda')} className="min-w-0 space-y-3">
@@ -27,7 +27,7 @@ export function WorkAgenda({ range, entries, status, harvest, showGarden, garden
         <div className="mr-auto min-w-0">
           <h2 className="font-semibold">{t('calendar.activities')}</h2>
           <p className={faintText}>
-            {rangeLabel(range, { t, locale })} ·{' '}
+            {rangeLabel(dates, { t, locale })} ·{' '}
             {t(entries.length === 1 ? 'calendar.activityCount' : 'calendar.activitiesCount', {
               count: entries.length.toLocaleString(locale),
             })}
@@ -36,16 +36,16 @@ export function WorkAgenda({ range, entries, status, harvest, showGarden, garden
         <button
           type="button"
           className="min-h-11 cursor-pointer rounded-lg px-2 text-xs font-medium underline"
-          aria-pressed={!range.day && !range.allDates}
-          onClick={range.showWholeMonth}
+          aria-pressed={dates.range.kind === 'month'}
+          onClick={dates.showWholeMonth}
         >
           {t('calendar.wholeMonth')}
         </button>
         <button
           type="button"
           className="min-h-11 cursor-pointer rounded-lg px-2 text-xs font-medium underline"
-          aria-pressed={range.allDates}
-          onClick={range.showAllDates}
+          aria-pressed={dates.range.kind === 'all'}
+          onClick={dates.showAllDates}
         >
           {t('calendar.allDates')}
         </button>
@@ -69,8 +69,8 @@ export function WorkAgenda({ range, entries, status, harvest, showGarden, garden
 }
 
 // The day, else all dates, else the month the agenda covers.
-function rangeLabel({ day, allDates, month }: CalendarRange, { t, locale }: { t: Translator; locale: string }) {
-  if (day) return formatDay(day, locale);
-  if (allDates) return t('calendar.allDates');
+function rangeLabel({ range, month }: CalendarDates, { t, locale }: { t: Translator; locale: string }) {
+  if (range.kind === 'day') return formatDay(range.day, locale);
+  if (range.kind === 'all') return t('calendar.allDates');
   return parseDay(`${month}-01`)!.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

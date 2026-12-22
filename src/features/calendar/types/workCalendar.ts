@@ -1,16 +1,12 @@
 /*
- * What the work calendar is given by the workspace, what it loads, and the filters of its
+ * What the work calendar is given by the workspace, the dates it shows and the filters of its
  * agenda. See docs/history.md.
  */
 
-import type { GardenTask, WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { WorkEntry } from '@/domain/activities/workModel';
 
-/** The work of the chosen gardens; loaded is set once a load has finished. */
-export type WorkData = { tasks: readonly GardenTask[]; events: readonly WorkEvent[]; loaded?: boolean };
-
-/** How the calendar reaches the workspace: the revision its work is read again at, opening an entry, planning on a day. */
+/** How the calendar reaches the workspace: the day it opens on, opening an entry, planning on a day. */
 export type TimelineWorkCalendar = {
-  revision: number;
   initialDay?: string;
   onEntry: (entry: WorkEntry) => Promise<void>;
   onPlan: (day: string, title?: string) => void;
@@ -23,4 +19,34 @@ export type CalendarFilters = {
   bed: string;
   status: string;
   activity: string;
+};
+
+/** What the agenda lists: one day, the month in the grid, or every date. */
+export type AgendaRange =
+  | { readonly kind: 'day'; readonly day: string }
+  | { readonly kind: 'month' }
+  | { readonly kind: 'all' };
+
+/** The month in the grid and the agenda's range, with the moves between them. */
+export type CalendarDates = {
+  readonly month: string;
+  readonly range: AgendaRange;
+  readonly showMonth: (month: string) => void;
+  readonly showDay: (day: string) => void;
+  readonly showWholeMonth: () => void;
+  readonly showAllDates: () => void;
+};
+
+/** The applied filters, the values the fields show, and the moves of the phone's draft. */
+export type WorkFilterState = {
+  readonly current: CalendarFilters;
+  /** The draft while the phone sheet is open, else the applied filters. */
+  readonly values: CalendarFilters;
+  readonly count: number;
+  readonly drafting: boolean;
+  readonly change: (change: Partial<CalendarFilters>) => void;
+  readonly startDraft: () => void;
+  readonly clearDraft: () => void;
+  readonly closeDraft: () => void;
+  readonly applyDraft: () => void;
 };

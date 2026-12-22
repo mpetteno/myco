@@ -235,10 +235,6 @@ export type WorkspaceFull = {
   fullOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
   fullVisit: boolean;
-  /** Counts the changes made to the work from the full calendar, so it reads the work again. */
-  fullRevision: number;
-  /** The work was changed from the full calendar. */
-  fullWorkChanged: () => void;
   fullSelection: FullSelection | undefined;
   /** The selected activity shows `value`, what a dialog saved, when one is selected. */
   fullSelectionShows: (value: GardenInspection) => void;

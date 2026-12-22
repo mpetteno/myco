@@ -80,11 +80,8 @@ const rawStatusLines = [
   'src/features/actual-state/components/OutcomePlantTools.tsx',
   'src/features/actual-state/components/PlantStatistics.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
-  'src/features/advice/components/AreaCropIdeas.tsx',
-  'src/features/advice/components/BedSuggestions.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
   'src/features/calendar/components/CalendarSync.tsx',
-  'src/features/calendar/components/WorkCalendar.tsx',
   'src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx',
   'src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx',
   'src/features/catalogue/plants/components/CropEditorFooter.tsx',
@@ -129,11 +126,7 @@ const rawStatusLines = [
 ];
 
 // The files with a save guard written by hand: a `finally`, or a promise's `.finally()`, that sets a pending flag back.
-const handGuards = [
-  'src/features/calendar/hooks/useOpenEntry.ts',
-  'src/features/calendar/hooks/useWorkLoad.ts',
-  'src/features/composters/components/ComposterForm.tsx',
-];
+const handGuards = ['src/features/composters/components/ComposterForm.tsx'];
 
 // What a `finally` of a save guard does, as a statement or a promise's `.finally()`: it calls a
 // state setter, clears a ref or reports the pending flag.

@@ -240,7 +240,6 @@ function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarSc
       garden: parts.actualGarden,
       gardenName: parts.metadata.name,
       backLabel: parts.props.fullCalendar.backLabel,
-      revision: parts.fullRevision,
       initialDay: parts.inspection.date,
       selection: fullSelection,
     },
@@ -259,7 +258,6 @@ function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarSc
 function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen {
   const { action, send } = parts;
   // Work changed from the full calendar is read again there.
-  const fromFull = action?.surface === 'full';
   return {
     model: parts.model,
     shown,
@@ -267,13 +265,9 @@ function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen
     commands: {
       close: () => send({ type: 'dialogClosed' }),
       draftChanged: (value) => parts.adoptDraft(value, action?.bedId ?? parts.bedToOpen?.id),
-      unplanned: (id) => {
-        parts.taskRemoved(id);
-        if (fromFull) parts.fullWorkChanged();
-      },
+      unplanned: (id) => parts.taskRemoved(id),
       planSaved: (scheduled, close) => {
         parts.tasksSaved(scheduled);
-        if (fromFull) parts.fullWorkChanged();
         if (close) send({ type: 'dialogClosed' });
         // Work recorded from the plan changes what Actual state shows, so its view is read again.
         void parts.refresh(scheduled.some((task) => task.status === 'completed') ? 'readDayAgain' : 'keepDay');

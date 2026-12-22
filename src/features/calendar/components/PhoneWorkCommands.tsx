@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 
-import type { WorkFilters } from '@/features/calendar/hooks/useWorkFilters';
+import type { WorkFilterState } from '@/features/calendar/types/workCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { Sheet } from '@/shared/ui/Sheet';
 
 type Props = {
-  filters: WorkFilters;
+  filters: WorkFilterState;
   tools: { open: boolean; onOpen: (open: boolean) => void };
   content: { planning: ReactNode; fields: ReactNode; gardenChoice: ReactNode };
   refresh: { disabled: boolean; onRefresh: () => void };

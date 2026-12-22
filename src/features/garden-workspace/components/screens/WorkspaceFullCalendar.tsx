@@ -24,7 +24,6 @@ export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, fo
         backLabel={data.backLabel}
         onBack={commands.close}
         timeline={{
-          revision: data.revision,
           initialDay: data.initialDay,
           onEntry: commands.openEntry,
           onPlan: commands.plan,
