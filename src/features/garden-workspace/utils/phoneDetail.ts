@@ -6,6 +6,9 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { PhoneDetail } from '@/features/garden-workspace/types/phoneWorkspace';
 import type { Translator } from '@/shared/i18n/i18n';
 
+/** The bed or the activity a detail screen names, when it still exists. */
+export type DetailSubject = { readonly bed?: Bed; readonly entry?: WorkEntry };
+
 type Bed = SavedGarden['beds'][number];
 
 /** The bed or the activity a detail screen names, when it still exists. */
@@ -13,7 +16,7 @@ export function detailSubject(
   detail: PhoneDetail | undefined,
   garden: SavedGarden,
   entries: readonly WorkEntry[],
-): { bed?: Bed; entry?: WorkEntry } {
+): DetailSubject {
   const bed = detail && 'bedId' in detail ? garden.beds.find((item) => item.id === detail.bedId) : undefined;
   const entry = detail && 'activityId' in detail ? entries.find((item) => item.id === detail.activityId) : undefined;
   return { bed, entry };

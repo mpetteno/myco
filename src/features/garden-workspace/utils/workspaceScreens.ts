@@ -24,6 +24,7 @@ import {
   draftsScreen,
 } from '@/features/garden-workspace/utils/draftScreens';
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
+import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { dayKey } from '@/shared/units/days';
 
 /** What shows, with the two facts around it that every screen reads. */
@@ -42,8 +43,7 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       draft: parts.draft,
       correction: parts.correction,
       notes: parts.notes,
-      targets: parts.targets,
-      locationsUnavailable: parts.locationsUnavailable,
+      notesGarden: notesGarden(parts, shown),
       phoneVisited: parts.phoneVisited,
       fullOpen: parts.fullOpen,
       fullVisit: parts.fullVisit,
@@ -58,7 +58,6 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       closeNotes: parts.closeNotes,
       chooseGardens: parts.chooseGardens,
       openCalendar: parts.openCalendarFromMenu,
-      retryLocations: parts.refreshPhone,
     },
   };
 }
@@ -80,6 +79,7 @@ export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPag
       correction: parts.correction,
       acting: !!parts.action,
       chooserOpen: parts.chooserOpen,
+      choosingDraft: shown.choosingDraft,
       busy: parts.busy,
       reading: parts.dayRead.reading,
       workLoaded: parts.workLoaded,
@@ -137,6 +137,18 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
   };
 }
 
+// The garden the notes are kept in, the same on every screen: on a phone, places that could not be
+// read are offered to be read again.
+function notesGarden(parts: WorkspaceParts, shown: ScreenShown): NotesGarden {
+  return {
+    id: parts.metadata.id,
+    name: parts.metadata.name,
+    targets: parts.targets,
+    locationsUnavailable: shown.phone && parts.locationsUnavailable,
+    onRetryLocations: parts.refreshPhone,
+  };
+}
+
 function inspectionData(parts: WorkspaceParts): InspectionData {
   const { workLoaded, workError, seedbedError } = parts;
   return {
@@ -161,7 +173,7 @@ function inspectionCommands(parts: WorkspaceParts): InspectionCommands {
   return {
     settings: parts.settings,
     focusBed: (bed) => send({ type: 'bedFocused', bed }),
-    openDrafts: () => parts.openDrafts(),
+    openDrafts: () => parts.changePage('drafts'),
     act: (kind, selection) => {
       if (kind === 'revise') send({ type: 'inspectionCalendarOpened' });
       handleSelection(kind, selection, 'inspection');
@@ -201,8 +213,7 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
         name: parts.metadata.name,
         recordedDate: currentRecap || workError ? actualRecord?.date : undefined,
         settings: parts.settings,
-        targets: parts.targets,
-        locationsUnavailable: parts.locationsUnavailable,
+        notes: notesGarden(parts, shown),
       },
       status: {
         recapLoading: !workLoaded || (!!currentEvent && !currentRecap && !actualReadError && !workError),
@@ -221,7 +232,7 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
     },
     commands: {
       onChooseGarden: parts.chooseGardens,
-      onDrafts: () => parts.openDrafts(),
+      onDrafts: () => parts.changePage('drafts'),
       onEditBed: parts.editPhoneBed,
       onRefresh: parts.refreshPhone,
       onMap: parts.openPhoneMap,

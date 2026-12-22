@@ -268,6 +268,7 @@ export function shown(
     phoneVisible,
     inspectionVisible: page === 'inspect' && !phoneVisible && !covered,
     draftVisible: page === 'drafts' && !covered,
+    choosingDraft: !around.correcting && (chooserOpen || !around.draftId),
     inline: action?.surface && inlineKinds.has(action.kind) ? action.surface : undefined,
     editorActive:
       around.active && !notes && !fullOpen && !around.busy && page === 'drafts' && !correcting && !overEditor,

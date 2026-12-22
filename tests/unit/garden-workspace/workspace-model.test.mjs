@@ -459,6 +459,14 @@ test("the editor underneath is the drafts page's layout with a draft or a correc
   assert.equal(model.shown({ ...at, gardenView: 'seedbed' }, around).editorUnderneath, false);
 });
 
+test('the drafts show their list while the picker is open or no draft is, unless a record is corrected', async () => {
+  const { model, at } = await start({ page: 'drafts' });
+  assert.equal(model.shown(at, around).choosingDraft, false);
+  assert.equal(model.shown({ ...at, chooserOpen: true }, around).choosingDraft, true);
+  assert.equal(model.shown(at, { ...around, draftId: undefined }).choosingDraft, true);
+  assert.equal(model.shown({ ...at, chooserOpen: true }, { ...around, correcting: true }).choosingDraft, false);
+});
+
 test("the address names the page, Actual state's view and the open draft", async () => {
   const { model, at } = await start({ gardenView: 'seedbed' });
   assert.deepEqual(model.addressOf(at, around), { page: 'inspect', view: 'seedbed', draftId: undefined });

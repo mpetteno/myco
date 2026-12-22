@@ -10,7 +10,7 @@ import type {
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
-import { phoneNotesScope, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
+import { showsWork } from '@/features/garden-workspace/utils/phoneTabs';
 import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -62,8 +62,8 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const { tab, detail, noteView, refs } = nav;
   const mainVisible = visible && !detail && !noteView;
   const notesVisible = mainVisible && tab === 'notes';
-  const { bed } = detailSubject(detail, garden, entries);
-  const noteProps = phoneNotesScope(place, actions);
+  const subject = detailSubject(detail, garden, entries);
+  const noteProps = { garden: place.notes, onChooseGardens: actions.onChooseGarden };
   const retryWork = status.workError && (
     <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />
   );
@@ -153,6 +153,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
       {detail && (
         <PhoneDetailScreen
           nav={nav}
+          subject={subject}
           place={place}
           status={status}
           work={work}
@@ -166,7 +167,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
           view={noteView}
           notes={noteProps}
           active={active && visible}
-          backLabel={notesBackLabel(bed, detail, t)}
+          backLabel={notesBackLabel(subject.bed, detail, t)}
           onClose={nav.closeNotes}
           onSaved={noteSaved}
         />

@@ -136,6 +136,8 @@ export type WorkspaceShown = {
   readonly phoneVisible: boolean;
   readonly inspectionVisible: boolean;
   readonly draftVisible: boolean;
+  /** The drafts show their list, not a draft: the picker is open or no draft is, and no record is corrected. */
+  readonly choosingDraft: boolean;
   /** Where a dialog shows inside a screen instead of on its own. */
   readonly inline: WorkspaceAction['surface'];
   readonly editorActive: boolean;

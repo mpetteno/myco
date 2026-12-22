@@ -46,13 +46,7 @@ export function GardenTimelinePage(props: WorkspaceProps) {
         {notes && (
           <GardenNotes
             key={garden.id}
-            garden={{
-              id: garden.id,
-              name: garden.name,
-              targets: data.targets,
-              locationsUnavailable: phone && data.locationsUnavailable,
-              onRetryLocations: commands.retryLocations,
-            }}
+            garden={data.notesGarden}
             opening={notes}
             display={{ phone }}
             onClose={commands.closeNotes}

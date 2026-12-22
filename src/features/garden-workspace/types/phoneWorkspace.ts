@@ -34,8 +34,8 @@ export type PhonePlace = {
   /** The date of the recorded state shown, when there is one. */
   readonly recordedDate?: string;
   readonly settings: GardenSettingsOptions;
-  readonly targets: readonly NoteTarget[];
-  readonly locationsUnavailable: boolean;
+  /** The garden the notes are kept in, and the places a note can be about. */
+  readonly notes: NotesGarden;
 };
 
 /** Where the phone's reads and saves stand. */

@@ -7,7 +7,7 @@ import type {
   PhoneStatus,
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
-import { detailSubject } from '@/features/garden-workspace/utils/phoneDetail';
+import type { DetailSubject } from '@/features/garden-workspace/utils/phoneDetail';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
@@ -21,6 +21,8 @@ import { PhoneEntryDetail } from './PhoneEntryDetail';
 
 type Props = {
   nav: PhoneNavigation;
+  /** The bed or activity the screen shows, when it still exists. */
+  subject: DetailSubject;
   place: PhonePlace;
   status: PhoneStatus;
   work: PhoneWork;
@@ -29,11 +31,11 @@ type Props = {
   onMap: (view: GardenWorkspaceView, bedId?: string) => void;
 };
 
-export function PhoneDetailScreen({ nav, place, status, work, actions, savedNotice, onMap }: Props) {
+export function PhoneDetailScreen({ nav, subject, place, status, work, actions, savedNotice, onMap }: Props) {
   // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
   'use no memo';
   const { t } = useI18n();
-  const { bed, entry } = detailSubject(nav.detail, place.garden, work.entries);
+  const { bed, entry } = subject;
   const { recordPending } = status;
   return (
     <div
@@ -72,7 +74,7 @@ export function PhoneDetailScreen({ nav, place, status, work, actions, savedNoti
           {!bed && entry && (
             <PhoneEntryDetail
               entry={entry}
-              targets={place.targets}
+              targets={place.notes.targets}
               work={work}
               recordPending={recordPending}
               onRecord={actions.onRecord}

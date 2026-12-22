@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type {
   SettingsSection,
@@ -90,16 +91,20 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: 
       {section !== 'menu' && (
         <>
           {!asking && <SettingsBack disabled={pending} onBack={back} />}
-          <GardenSettingsSection
-            section={section}
-            settings={settings}
-            size={size}
-            name={{ value: name, onChange: setName }}
-            saving={saving}
-            sheet={sheet}
-            onMenu={() => setSection('menu')}
-            onClose={onClose}
-          />
+          {section === 'share' ? (
+            garden && <GardenSharingPanel gardenId={garden.id} isOwner={isOwner} />
+          ) : (
+            <GardenSettingsSection
+              section={section}
+              settings={settings}
+              size={size}
+              name={{ value: name, onChange: setName }}
+              saving={saving}
+              sheet={sheet}
+              onMenu={() => setSection('menu')}
+              onClose={onClose}
+            />
+          )}
         </>
       )}
     </>

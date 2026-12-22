@@ -51,14 +51,13 @@ export function useWorkspaceHeader(
     };
   }
   const correction = !!data.correction;
-  const choosingDraft = data.page === 'drafts' && !correction && (data.chooserOpen || !data.draft);
-  const subtitle = headerSubtitle(data, context, choosingDraft, { t, locale });
+  const subtitle = headerSubtitle(data, context, { t, locale });
   const subtitleParts = correction ? [subtitle, context.subtitle] : [context.subtitle, subtitle];
   return {
     ...shared,
     plain: false,
     correction,
-    title: headerTitle(data, context, choosingDraft),
+    title: headerTitle(data, context),
     subtitle: subtitleParts.filter(Boolean).join(' · ') || undefined,
     status: context.status,
     focusKey: context.focusKey,

@@ -42,7 +42,7 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
       <div className="min-h-0 flex-1">
         <GardenDraftPage
           active={shown.draftVisible && shown.active}
-          choosing={!correction && (chooserOpen || !draft)}
+          choosing={shown.choosingDraft}
           correcting={!!correction}
           header={<WorkspacePageHeader page={header} draftPicker />}
           editor={draft && <WorkspaceDraftEditor {...draftEditor} header={header} draft={draft} />}

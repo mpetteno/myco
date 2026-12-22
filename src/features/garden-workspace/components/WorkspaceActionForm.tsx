@@ -38,7 +38,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       garden={action.garden}
       start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
       task={action.task}
-      inline={!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind)}
+      inline={!!shown.inline}
       onClose={commands.close}
       onSubmit={commands.submit}
     />
