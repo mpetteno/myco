@@ -265,6 +265,25 @@ test("a new product's photo changed after a lost answer is the photo it keeps", 
   );
 });
 
+test('a new mulch category corrected after a lost answer is the one category, under the corrected name', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  globalThis.__fixture.losing('saveCatalogueEntry');
+  await showCatalogueSection('mulch_categories');
+  await click('Add entry');
+  await change('reference-name', 'Bark mulch');
+  await change('reference-code', 'synthetic');
+  await click('Save entry');
+  assert.match(alertText(), /Could not connect/);
+  await change('reference-name', 'Bark mulches');
+  await click('Save entry');
+  assert.equal(alertText(), '');
+  assert.deepEqual(
+    data.references.mulch_categories.map((category) => category.name),
+    ['Organic', 'Bark mulches'],
+  );
+});
+
 test('a material added in a new form, after the one a lost answer wrote was renamed, is a new material', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
@@ -349,6 +368,27 @@ for (const [section, work] of [
       await click('Save entry');
       await click('Back to catalogue');
       return () => (data.catalogueLoadError = false);
+    },
+  ],
+  [
+    'a mulch category removed',
+    async (data) => {
+      await showCatalogueSection('mulch_categories');
+      await click('Remove Organic');
+      data.referenceLoadError = true;
+      await click('Remove from catalogue');
+      return () => (data.referenceLoadError = false);
+    },
+  ],
+  [
+    'a product category removed',
+    async (data) => {
+      await showCatalogueSection('products');
+      await click('Configure product categories');
+      await click('Remove Organic');
+      data.groundLoadError = true;
+      await click('Remove from catalogue');
+      return () => (data.groundLoadError = false);
     },
   ],
   [
