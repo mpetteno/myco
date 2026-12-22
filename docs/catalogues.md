@@ -254,7 +254,7 @@ and their months through one lookup, `cropCalendar` in
 own: the crop editor's calendar rows (`calendarRows` in
 `features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
 entry item (`entryWindows` and `activeInMonth` in
-`features/catalogue/reference/utils/growingCalendar.ts`). Calendar entries are
+`features/catalogue/growing-calendar/utils/growingCalendar.ts`). Calendar entries are
 saved only through the crop editor's `save_crop` RPC, which checks each entry's
 revision and replaces its windows in the same transaction. Direct window writes
 are denied even to catalogue administrators.
@@ -396,7 +396,10 @@ restricts results to crops in the latest saved garden plan, including mixtures.
 and label inherited activities. Crop details expose the existing care, depth, and
 calendar editor. Month fields use month names. Regional coverage follows the active
 garden; an explicit reference-profile choice is available when coverage is missing.
-This is recurring seasonal guidance rather than a dated work or harvest prediction.
+**Refresh calendar** reads the catalogue again, with the crops and varieties; the
+calendar on screen stays while it reads, and a read that fails says so above it
+until one succeeds. This is recurring seasonal guidance rather than a dated work or
+harvest prediction.
 
 Saving a calendar entry merges adjacent or overlapping windows, including
 December–January adjacency, while preserving every active month. Separate

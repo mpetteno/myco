@@ -63,8 +63,9 @@ entry atomically, closes the dialog and updates displayed labels. Other original
 fields and saved plans stay unchanged. A conflict in either language rolls back
 the whole request and retains the drafts. An explicit reload discards stale
 translation changes. Pending saves block duplicate requests and closing. Closing
-a dirty dialog offers Save, Discard and Stay; the original form's unsaved-change
-guard remains active afterwards. Dialog forms use a portal and separate scoped
+a dirty dialog, by its Close button, Escape or a press outside, asks with the
+app's shared leave prompt: **Save and leave**, **Discard and leave** or **Stay**;
+the original form's unsaved-change guard remains active afterwards. Dialog forms use a portal and separate scoped
 IDs, so they cannot submit the containing entry form or duplicate its field IDs.
 Routine loading/saving/success messages are hidden; errors remain visible.
 
