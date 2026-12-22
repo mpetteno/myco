@@ -2,6 +2,7 @@ import { noteTargetKindLabels, targetKey } from '@/domain/notes/noteModel';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
 
 import { NoteDeleteConfirm } from './NoteDeleteConfirm';
 import { NoteFilterFields } from './NoteFilterFields';
@@ -80,8 +81,8 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
     />
   );
 
-  if (phone)
-    return (
+  if (phone) {
+    const page = (
       <PhoneNotesPage
         notes={notes}
         parts={{ header, composer, deletion, filters: filterFields, feed }}
@@ -89,6 +90,11 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
         subtitle={subtitle}
       />
     );
+    // The menu leaves the notes as it leaves a sheet that fills the phone: they close first. A tab
+    // of the workspace's page is left with that page.
+    const leaving = { canLeave: !pending, leave: onClose };
+    return display.embedded ? page : <ScreenNavigationScope value={leaving}>{page}</ScreenNavigationScope>;
+  }
 
   return (
     <section data-notes-page className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">

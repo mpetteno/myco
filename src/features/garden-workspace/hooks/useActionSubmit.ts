@@ -65,7 +65,8 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     if (action.surface === 'full') ws.otherWorkChanged();
     send({ type: 'dialogClosed' });
     if (opened.draft) choice.reviewRequestedPlan(opened.draft);
-    void refresh.refresh('keepDay');
+    // A save from the full calendar shows its result there alone: Actual state behind it reads its day again.
+    void refresh.refresh(action.surface === 'full' ? 'readDayAgain' : 'keepDay');
   }
 
   // The change the dialog of `input` sends; planning opens the planner, not a dialog, so it has none.
