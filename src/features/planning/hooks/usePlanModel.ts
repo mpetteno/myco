@@ -16,6 +16,7 @@ import {
   draftRowKey,
   editableSavedRows,
   manualDraftRows,
+  manualSowingCrops,
   savedRow,
   sowingCrop,
   storedProposal,
@@ -27,8 +28,7 @@ import { newPlannerRow, rowWork, withDraftDetails } from '@/domain/activities/pl
 import type { PlanContext, PlanLanguage } from '@/domain/activities/planRowFactory';
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanModelState, ReviewContext, PlanGiven } from '@/features/planning/types/planDraftTypes';
@@ -63,10 +63,7 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
   const { context, seedbedChanges, activityFocus } = model;
   const { source, review, proposals } = context;
   const focusedProposals = activityFocus ? proposals.filter((row) => activityKey(row) === activityFocus) : proposals;
-  const savedSeedbedLinks = useMemo(
-    () => new Map(source.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link])),
-    [source.garden.seedbed],
-  );
+  const savedSeedbedLinks = useMemo(() => seedbedLinksByKey(source.garden.seedbed?.links), [source.garden.seedbed]);
   const garden = useMemo(
     () => gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges),
     [source.garden, savedSeedbedLinks, seedbedChanges],
@@ -181,11 +178,7 @@ function openingPlan(
 function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: Opening) {
   const { bedId, manualTitle, manualDate } = added;
   const manual = activityFocus ? [] : manualDraftRows(cached, source);
-  const manualCrops = new Set(
-    manual
-      .filter((row) => row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
-  );
+  const manualCrops = manualSowingCrops(manual);
   const plannedCrops = new Set(
     garden.seedbed?.links.filter((link) => link.sowingManagedInPlanner).map((link) => link.cropKey),
   );

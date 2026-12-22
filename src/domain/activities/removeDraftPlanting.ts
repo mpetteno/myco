@@ -14,7 +14,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedLink } from '@/domain/seedbed/seedbed';
 import { dataError } from '@/shared/errors/dataError';
 
@@ -40,7 +40,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
   const seedbed = document.seedbed;
   if (!seedbed) throw dataError('timeline.sowingRemovalChanged');
   const removing: Removing = {
-    links: new Map(seedbed.links.map((link) => [seedbedLinkKey(link), link])),
+    links: seedbedLinksByKey(seedbed.links),
     manual: new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.crop), entry])),
     removedLinks: new Set(),
     removedManual: new Set(),

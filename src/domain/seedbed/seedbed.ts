@@ -77,6 +77,11 @@ export const MAX_CROP_KEY_LENGTH = 2 * MAX_ID_LENGTH + 1;
 export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLinkTarget): string =>
   JSON.stringify([bedId, areaId, cropKey]);
 
+/** The links by their `seedbedLinkKey`. */
+export function seedbedLinksByKey(links: readonly SeedbedLink[] | undefined): Map<string, SeedbedLink> {
+  return new Map(links?.map((link) => [seedbedLinkKey(link), link]));
+}
+
 /**
  * The document without the links whose crop no longer grows in that row area: its bed, its area
  * or the crop was removed. The same document when every link is current; the database refuses

@@ -9,7 +9,13 @@
 import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
-import { manualDraftRows, rowActivity, scopedRowSeedbed, sowingCrop } from '@/domain/activities/plannerRows';
+import {
+  manualDraftRows,
+  manualSowingCrops,
+  rowActivity,
+  scopedRowSeedbed,
+  sowingCrop,
+} from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
@@ -50,15 +56,11 @@ export function refreshedPlan(inputs: RefreshInputs): RefreshedPlan {
   const { refresh } = inputs;
   const { mergedTransplants, suggestions } = refreshedSuggestions(inputs);
   const manualRows = refreshedManualRows(inputs, mergedTransplants);
-  const manualSowingCrops = new Set(
-    manualRows
-      .filter((row) => row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
-  );
+  const manualCrops = manualSowingCrops(manualRows);
   return {
     rows: [
       ...suggestions.flatMap((item) =>
-        refresh.keepSowings && !item.previous && item.crop && manualSowingCrops.has(item.crop) ? [] : [item.row],
+        refresh.keepSowings && !item.previous && item.crop && manualCrops.has(item.crop) ? [] : [item.row],
       ),
       ...manualRows,
     ],

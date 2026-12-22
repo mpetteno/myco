@@ -55,7 +55,7 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 
 /** What the plan holds and knows, for planView. */
@@ -160,7 +160,7 @@ export function planView(input: PlanViewInput): PlanView {
     ...shownRows,
     ...supply,
     cancelledCuts,
-    seedbedLinks: new Map(garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link])),
+    seedbedLinks: seedbedLinksByKey(garden.seedbed?.links),
     amendmentScopes: new Map(
       allRows.flatMap((row) => {
         const scope = preparationAmendmentScope(garden, rowActivity(row));

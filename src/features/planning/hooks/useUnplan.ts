@@ -9,7 +9,7 @@ import { activityKey, matchesActivityScope, scopeAreas, scopedSeedbed } from '@/
 import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';
-import { draftRowKey, savedRow, sowingCrop } from '@/domain/activities/plannerRows';
+import { draftRowKey, greenManureDraftFromCut, savedRow, sowingCrop } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
@@ -132,17 +132,7 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
       nextCropDate: task.greenManureCut.nextCropDate,
     },
     greenManureDraft: restoredCut?.greenManureCut
-      ? {
-          profile: restoredCut.greenManureCut.profile,
-          cutDate: restoredCut.plannedDate,
-          nextCropDate: restoredCut.greenManureCut.nextCropDate,
-          cutDetails: {
-            title: restoredCut.title,
-            notes: restoredCut.notes,
-            workRecap: restoredCut.workRecap,
-            workItems: restoredCut.workItems,
-          },
-        }
+      ? greenManureDraftFromCut(restoredCut, restoredCut.greenManureCut.profile)
       : undefined,
   };
 }

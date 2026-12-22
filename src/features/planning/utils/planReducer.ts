@@ -9,7 +9,7 @@
  */
 
 import { activityKey } from '@/domain/activities/draftActivityPlan';
-import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
+import { draftRowKey, greenManureDraftFromCut, savedRow } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
@@ -166,15 +166,7 @@ function changedRow(model: PlanModel, { id, change, hidden, cut }: Extract<PlanE
 // The sowing's draft of its cut, after the cut changed.
 function withCutDraft(row: PlannerRow, cut: PlannerRow): PlannerRow {
   if (!row.greenManureDraft) return row;
-  return {
-    ...row,
-    greenManureDraft: {
-      profile: row.greenManureDraft.profile,
-      cutDate: cut.plannedDate,
-      nextCropDate: cut.greenManureCut?.nextCropDate,
-      cutDetails: { title: cut.title, notes: cut.notes, workRecap: cut.workRecap, workItems: cut.workItems },
-    },
-  };
+  return { ...row, greenManureDraft: greenManureDraftFromCut(cut, row.greenManureDraft.profile) };
 }
 
 function revealedActivity(model: PlanModel, { id, parent, date }: Extract<PlanEdit, { type: 'activityRevealed' }>) {

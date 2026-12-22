@@ -95,10 +95,13 @@ export function isPositionSuggestion(row: Suggestion): boolean {
   return !!row.changes?.some((change) => change.facet === 'transplant-positions');
 }
 
-export function positionCropKey(row: PlannerRow): string | undefined {
-  return (
-    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].crop) : undefined)
-  );
+/**
+ * The crop a transplant's positions are planned for: the row's own, else that of its only seedbed
+ * line. A batch chosen for the row is checked against it (`planChecks.ts`), so the batch does not
+ * come first here.
+ */
+export function positionCropKey(row: Pick<PlannerRow, 'transplantCropKey' | 'seedbedPlan'>): string | undefined {
+  return row.transplantCropKey ?? onlyLineCrop(row.seedbedPlan);
 }
 
 export function positionCropScopeKey(row: PlannerRow): string {
@@ -163,19 +166,32 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
 
 /** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
 export function sowingCrop(suggestion: Suggestion): string | undefined {
-  const line = suggestion.seedbedPlan?.[0];
-  if (suggestion.type === 'seedbed_sowing' && line && suggestion.seedbedPlan?.length === 1)
-    return plantSelectionKey(line.crop);
+  if (suggestion.type === 'seedbed_sowing') return onlyLineCrop(suggestion.seedbedPlan);
 }
 
-/** The crop that puts a sowing beside the transplant it supplies in the plan. */
+/** The crop that puts a sowing beside the transplant it supplies in the plan: a transplant's batch first, as the batch is what it plants. */
 export function companionCrop(activity: Suggestion): string | undefined {
   if (activity.type === 'seedbed_sowing') return sowingCrop(activity);
   if (activity.type !== 'transplant') return;
-  return (
-    activity.transplantBatch?.cropKey ??
-    activity.transplantCropKey ??
-    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].crop) : undefined)
+  return activity.transplantBatch?.cropKey ?? positionCropKey(activity);
+}
+
+/** The draft a green manure sowing keeps of its cut, planted with `profile`. */
+export function greenManureDraftFromCut(cut: PlannerRow, profile: GreenManureDraft['profile']): GreenManureDraft {
+  return {
+    profile,
+    cutDate: cut.plannedDate,
+    nextCropDate: cut.greenManureCut?.nextCropDate,
+    cutDetails: { title: cut.title, notes: cut.notes, workRecap: cut.workRecap, workItems: cut.workItems },
+  };
+}
+
+/** The crops the seedbed sowings among `rows` sow. */
+export function manualSowingCrops(rows: readonly PlannerRow[]): Set<string> {
+  return new Set(
+    rows
+      .filter((row) => row.activityType === 'seedbed_sowing')
+      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
   );
 }
 
@@ -312,3 +328,7 @@ export function storedProposal(cached: readonly SavedPlanRow[], proposal: Sugges
 }
 
 const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());
+
+// The crop of an activity's seedbed lines when there is only one.
+const onlyLineCrop = (lines: readonly SeedbedPlanLine[] | undefined): string | undefined =>
+  lines?.length === 1 ? plantSelectionKey(lines[0].crop) : undefined;
