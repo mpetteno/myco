@@ -27,8 +27,8 @@ function harvestFixture() {
   references.plant_calendar_entries = [{ ...references.plant_calendar_entries[0], activity: 'harvest' }];
   references.calendar_windows[0] = { ...references.calendar_windows[0], start_month: 12, end_month: 1 };
   const area = patternArea('single', { lengthCm: 100 });
-  const plant = area.pattern.crop;
-  Object.assign(plant, { cultivarId: 'winter', cultivarName: 'Winter', cultivarVersion: 1 });
+  const crop = area.pattern.crop;
+  Object.assign(crop, { cultivarId: 'winter', cultivarName: 'Winter', cultivarVersion: 1 });
   const rows = { ...garden.beds[0], name: 'Crop bed', areaPlan: patternPlan(area) };
   const cover = {
     ...garden.beds[0],
@@ -41,8 +41,8 @@ function harvestFixture() {
         material: {
           id: 'living:cultivar:winter',
           name: 'Type A · Winter',
-          cropId: plant.id,
-          cultivarId: plant.cultivarId,
+          cropId: crop.id,
+          cultivarId: crop.cultivarId,
           categoryCode: 'living',
           notes: '',
           version: 1,

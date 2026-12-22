@@ -23,7 +23,11 @@ const coverage = {
   region_code: 'IT-25',
 };
 
-const data = { calendar_profiles: [profile], calendar_coverage: [coverage], plants: { plants: [], cultivars: [] } };
+const data = {
+  calendar_profiles: [profile],
+  calendar_coverage: [coverage],
+  plantCatalogue: { crops: [], cultivars: [] },
+};
 
 const display = text.catalogueText(
   {

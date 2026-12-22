@@ -2,10 +2,10 @@
 
 import type { Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
 
-export type GroundSection = 'products' | 'product_categories';
+export type ProductSection = 'products' | 'product_categories';
 
-export type GroundEntry = Product | ProductCategory;
+export type ProductEntry = Product | ProductCategory;
 
-export function isProduct(entry: GroundEntry): entry is Product {
+export function isProduct(entry: ProductEntry): entry is Product {
   return 'category_id' in entry;
 }

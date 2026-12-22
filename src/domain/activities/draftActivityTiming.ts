@@ -11,13 +11,13 @@ import type {
   DateRange,
   PlantingActivity,
   ReadinessConstraint,
-  TimingPlant,
+  TimingCrop,
 } from '@/domain/advice/activityTiming';
-import { areaPlants } from '@/domain/advice/groundHistory';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import { areaCrops } from '@/domain/advice/groundHistory';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { addDays } from '@/shared/units/days';
@@ -45,7 +45,7 @@ export function plantingActivity(row: Suggestion): PlantingActivity | undefined 
     return 'direct_sowing';
 }
 
-export function activityPlants(garden: GardenDocument, row: Suggestion): TimingPlant[] {
+export function activityCrops(garden: GardenDocument, row: Suggestion): TimingCrop[] {
   if (row.type === 'seedbed_sowing' || row.type === 'transplant')
     return row.seedbedLines?.map((line) => line.crop) ?? [];
   if (row.type !== 'planting') return [];
@@ -54,21 +54,21 @@ export function activityPlants(garden: GardenDocument, row: Suggestion): TimingP
     .flatMap((bed) =>
       areaPlanFromBed(bed)
         .areas.filter((area) => !row.areaId || row.areaId === area.id)
-        .flatMap(areaPlants),
+        .flatMap(areaCrops),
     );
 }
 
 export function draftActivityTiming(
   garden: GardenDocument,
   row: Suggestion,
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   { from, readiness, allowedMonths }: TimingOptions,
 ): ActivityTiming | undefined {
   const activity = plantingActivity(row);
   return activity
     ? recommendActivityTiming(
         { references, location: garden.location },
-        { plants: activityPlants(garden, row), activity, from, readiness, allowedMonths },
+        { crops: activityCrops(garden, row), activity, from, readiness, allowedMonths },
       )
     : undefined;
 }
@@ -112,7 +112,7 @@ export function preparationTiming(
 export function seedbedTiming(
   garden: GardenDocument,
   row: Suggestion,
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   { from: today, readiness }: Omit<TimingOptions, 'allowedMonths'>,
 ): ActivityTiming | undefined {
   const timing = draftActivityTiming(garden, row, references, { from: today, readiness });
@@ -155,14 +155,14 @@ export function seedbedShortages(
   row: Suggestion,
   events: readonly SeedbedEvent[] | undefined,
   today: string,
-): { crop: TimingPlant; needed: number; available: number }[] {
+): { crop: TimingCrop; needed: number; available: number }[] {
   if (row.type !== 'transplant' || !events || !row.seedbedLines?.length) return [];
   const balance = new Map(remainingInSeedbed(events, today).map((entry) => [entry.key, entry.count]));
-  const needed = new Map<string, { crop: TimingPlant; needed: number }>();
-  for (const { crop: plant, planned } of row.seedbedLines) {
-    const key = plantSelectionKey(plant);
+  const needed = new Map<string, { crop: TimingCrop; needed: number }>();
+  for (const { crop, planned } of row.seedbedLines) {
+    const key = cropSelectionKey(crop);
     const previous = needed.get(key);
-    needed.set(key, { crop: plant, needed: planned + (previous?.needed ?? 0) });
+    needed.set(key, { crop, needed: planned + (previous?.needed ?? 0) });
   }
   return [...needed].flatMap(([key, crop]) => {
     const available = balance.get(key) ?? 0;

@@ -50,7 +50,7 @@ function suggestionOptions() {
     location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
     catalogue: {
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-      plants: [crop('type-a', 'Type A'), crop('type-b', 'Type B')],
+      crops: [crop('type-a', 'Type A'), crop('type-b', 'Type B')],
       rules: [],
     },
     references: {

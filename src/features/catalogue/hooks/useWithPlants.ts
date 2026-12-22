@@ -30,15 +30,18 @@ export function useWithPlants<Rows, Data>(
   { enabled = true }: { enabled?: boolean } = {},
 ): ReadWithPlants<Data> {
   const rows = useQuery({ ...read.rows, enabled });
-  const plants = useQuery({ ...plantsQuery, enabled });
+  const plantCatalogue = useQuery({ ...plantsQuery, enabled });
   return {
-    data: rows.data === undefined || plants.data === undefined ? undefined : read.join(rows.data, plants.data),
-    error: rows.error ?? plants.error,
-    isError: rows.isError || plants.isError,
-    isPending: rows.isPending || plants.isPending,
-    isFetching: rows.isFetching || plants.isFetching,
+    data:
+      rows.data === undefined || plantCatalogue.data === undefined
+        ? undefined
+        : read.join(rows.data, plantCatalogue.data),
+    error: rows.error ?? plantCatalogue.error,
+    isError: rows.isError || plantCatalogue.isError,
+    isPending: rows.isPending || plantCatalogue.isPending,
+    isFetching: rows.isFetching || plantCatalogue.isFetching,
     refetch: async () => {
-      await Promise.all([rows.refetch(), plants.refetch()]);
+      await Promise.all([rows.refetch(), plantCatalogue.refetch()]);
     },
   };
 }

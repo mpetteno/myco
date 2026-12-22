@@ -1,4 +1,4 @@
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { CalendarOwner } from '@/features/catalogue/growing-calendar/types/growingCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -7,7 +7,7 @@ import { CalendarEntryItem } from './CalendarEntryItem';
 
 type Props = {
   owner: CalendarOwner;
-  data: ReferenceData;
+  data: ReferenceTablesWithCrops;
   annual: boolean;
   onOpen: (owner: CalendarOwner) => void;
   /** Starts a plan for the crop, where the calendar offers it. */

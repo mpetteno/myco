@@ -164,7 +164,7 @@ test('garden Notes stays in the top bar when reviewing the calendar or working i
 
 test('Notes preselects the map selection and the selected recorded seedbed crop', async () => {
   const area = patternArea('single');
-  const plant = area.pattern.crop;
+  const crop = area.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
@@ -176,7 +176,7 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
         date: day(),
         order: 1,
         kind: 'seedbed_sowing',
-        changes: [{ crop: plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
+        changes: [{ crop, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
       },
     ],
   });
@@ -205,9 +205,9 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   await click('Back to garden');
   await switchView('seedbed');
   await verify('seedbed', 'General seedbed note', true);
-  await click(plant.name);
-  await verify(JSON.stringify(['seedbed_crop', null, plant.id]), 'Crop observation', true);
-  await click(plant.name);
+  await click(crop.name);
+  await verify(JSON.stringify(['seedbed_crop', null, crop.id]), 'Crop observation', true);
+  await click(crop.name);
   await click('Notes');
   assert.match(document.querySelector('[data-notes-page]').textContent, /General seedbed note/);
   assert.match(document.querySelector('[data-notes-page]').textContent, /Crop observation/);
@@ -254,7 +254,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
 
 test('the left sidebar opens Add note immediately for the selected item', async () => {
   const area = patternArea('single');
-  const plant = area.pattern.crop;
+  const crop = area.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
@@ -266,7 +266,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
         date: day(),
         order: 1,
         kind: 'seedbed_sowing',
-        changes: [{ crop: plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
+        changes: [{ crop, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
       },
     ],
   });
@@ -313,11 +313,11 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   await switchView('seedbed');
   await openItemForm('seedbed', 'seedbed');
   await click('Cancel');
-  await click(plant.name);
-  await openItemForm('seedbed', ['seedbed_crop', null, plant.id]);
+  await click(crop.name);
+  await openItemForm('seedbed', ['seedbed_crop', null, crop.id]);
   await change(currentForm().querySelector('textarea'), 'Seedlings look healthy');
   await submit();
-  assert.equal(f().noteWrites.at(-1).note.target.id, plant.id);
+  assert.equal(f().noteWrites.at(-1).note.target.id, crop.id);
   assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
 });
 

@@ -8,16 +8,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
-import type { CatalogueText, TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { CatalogueText, CatalogueTranslations } from '@/domain/catalogue/catalogueTranslation';
 import { translationsQuery } from '@/features/catalogue/api/queries';
 import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The translations as a screen reads them, and the way to read them again. */
-export type CatalogueTranslations = {
+export type CatalogueTranslationsState = {
   /** The entries and their translations as last read; none until a read succeeds. */
-  readonly data: TranslationData;
+  readonly data: CatalogueTranslations;
   /** A read runs. */
   readonly loading: boolean;
   /** Why the last read failed. */
@@ -26,7 +26,7 @@ export type CatalogueTranslations = {
   readonly refresh: () => Promise<void>;
 };
 
-export function useCatalogueTranslations(): CatalogueTranslations {
+export function useCatalogueTranslations(): CatalogueTranslationsState {
   const { data, error, isFetching, refetch } = useQuery(translationsQuery);
   return {
     data: data ?? emptyTranslations,

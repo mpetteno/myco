@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 
 import { CropEditor } from './CropEditor';
 
@@ -11,5 +11,5 @@ type Props = ComponentProps<typeof CropEditor>;
  * to another.
  */
 export function CropGuidancePanel(props: Props) {
-  return <CropEditor key={plantSelectionKey({ id: props.cropId, cultivarId: props.cultivarId })} {...props} />;
+  return <CropEditor key={cropSelectionKey({ id: props.cropId, cultivarId: props.cultivarId })} {...props} />;
 }

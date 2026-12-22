@@ -8,25 +8,25 @@
 import { canvasPalettes } from '@/shared/theme/canvasPalette';
 
 import type { Bed } from './bed';
-import type { PlantSnapshot } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
 import { patternComponents } from './rowPattern';
 
 // Spreads the keys of crops over the colours; any odd prime does.
 const HASH_MULTIPLIER = 31;
 
 /** What tells one crop or cultivar apart when colours are assigned. */
-export type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
+export type CropIdentity = Pick<CropSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
 
 /**
  * The key a crop's colour is worked out from: its plant and its cultivar. The colour is a sum
  * over this text, so a change to it changes the colour of every crop on every canvas.
  */
-export const cropColorKey = (plant: CropIdentity): string => JSON.stringify([plant.id, plant.cultivarId ?? null]);
+export const cropColorKey = (crop: CropIdentity): string => JSON.stringify([crop.id, crop.cultivarId ?? null]);
 
 /** The colour keys of the crops that have been chosen, each once, sorted, as createCropColorMap takes them. */
-export const cropColorKeys = (plants: Iterable<CropIdentity>): string[] =>
-  [...new Set([...plants].filter((plant) => plant.id).map(cropColorKey))].sort();
+export const cropColorKeys = (crops: Iterable<CropIdentity>): string[] =>
+  [...new Set([...crops].filter((crop) => crop.id).map(cropColorKey))].sort();
 
 /** One assignment per crop/cultivar key in the scope, the keys as cropColorKeys gives them. Child
  * drafts retain the garden's existing assignments and allocate unused indices for their additional crops. */

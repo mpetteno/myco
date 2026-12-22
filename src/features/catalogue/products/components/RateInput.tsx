@@ -38,7 +38,7 @@ export function RateInput({
       />
       <SelectField
         id="ground-rate-unit"
-        label={t('ground.unit')}
+        label={t('product.unit')}
         value={unit}
         disabled={readOnly}
         values={productUnits}

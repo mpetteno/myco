@@ -6,7 +6,7 @@ export * as translationRepository from '@/features/catalogue/localization/api/tr
 export * as mulchCatalogueRepository from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 export * as cataloguePhotoRepository from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 export * as cropEditorRepository from '@/features/catalogue/plants/api/cropEditorRepository';
-export * as groundRepository from '@/features/catalogue/products/api/groundRepository';
+export * as productRepository from '@/features/catalogue/products/api/productRepository';
 export * as referenceRepository from '@/features/catalogue/reference/api/referenceRepository';
 export * as seedMixtureRepository from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 export * as catalogueTransferRepository from '@/features/catalogue/transfer/api/catalogueTransferRepository';

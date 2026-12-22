@@ -35,9 +35,9 @@ afterEach(() => db.close());
 after(cleanupModules);
 
 // One crop in rows: the plan a bed gets when a gardener picks a crop for an area.
-const area = ({ crop: plant, plantSpacingCm = 30, ...values } = {}) =>
+const area = ({ crop, plantSpacingCm = 30, ...values } = {}) =>
   patternArea('single', {
-    pattern: { kind: 'single', crop: plant === undefined ? { ...snapshot } : plant, plantSpacingCm },
+    pattern: { kind: 'single', crop: crop === undefined ? { ...snapshot } : crop, plantSpacingCm },
     ...values,
   });
 

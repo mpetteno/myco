@@ -6,7 +6,7 @@
  */
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 
 import type { Suggestion } from './draftActivityPlan';
@@ -20,7 +20,7 @@ import { combineReadiness } from './transplantReadiness';
 type TimingUse = {
   readonly garden: GardenDocument;
   readonly today: string;
-  readonly references: ReferenceData | null;
+  readonly references: ReferenceTablesWithCrops | null;
   /** False until the reference data has loaded: only cuts and preparation are timed before that. */
   readonly loaded: boolean;
   /** Every row of the plan, shown or not. */

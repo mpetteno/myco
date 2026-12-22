@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { PatternWarning } from '@/domain/layout/planPreviewRows';
@@ -31,7 +31,7 @@ const GAP_LABELS = {
   'plant-spacing': 'editor.plantGap',
 } as const satisfies Record<PatternWarning['kind'], TranslationKey>;
 
-type Props = { area: PatternRowArea; bed: Bed; plan: BedPlanView; catalogue: Catalogue; act: BedPlanActions };
+type Props = { area: PatternRowArea; bed: Bed; plan: BedPlanView; catalogue: PlantCatalogue; act: BedPlanActions };
 
 /** How a row area is planted: its rows, its pattern, each entry's crop and gaps, and its clearances. */
 export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
@@ -77,7 +77,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             className="h-3 w-3 shrink-0 rounded-full"
             style={{ backgroundColor: colorFor('single') }}
           />
-          {pattern.crop.id ? display.plant(pattern.crop) : t('editor.chooseCrop')}
+          {pattern.crop.id ? display.crop(pattern.crop) : t('editor.chooseCrop')}
           {totals ? ` · ${t('editor.plants', { count: totals.plants })}` : ''}
         </div>
       )}

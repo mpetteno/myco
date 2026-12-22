@@ -11,7 +11,6 @@ import { composterMessages } from './messages/composterMessages';
 import { editorMessages } from './messages/editorMessages';
 import { gardenWorkspaceMessages } from './messages/gardenWorkspaceMessages';
 import { greenManureMessages } from './messages/greenManureMessages';
-import { groundMessages } from './messages/groundMessages';
 import { guideMessages } from './messages/guideMessages';
 import { languageMessages } from './messages/languageMessages';
 import { mulchMessages } from './messages/mulchMessages';
@@ -20,6 +19,7 @@ import { phoneMessages } from './messages/phoneMessages';
 import { planningMessages } from './messages/planningMessages';
 import { plantingValidationMessages } from './messages/plantingValidationMessages';
 import { plantOutcomeMessages } from './messages/plantOutcomeMessages';
+import { productMessages } from './messages/productMessages';
 import { referenceMessages } from './messages/referenceMessages';
 import { seedbedMessages } from './messages/seedbedMessages';
 import { suggestionMessages } from './messages/suggestionMessages';
@@ -33,7 +33,7 @@ export const en = {
   ...taskWorkMessages,
   ...uiMessages,
   ...calendarSyncMessages,
-  ...groundMessages,
+  ...productMessages,
   ...noteMessages,
   ...composterMessages,
   ...mulchMessages,

@@ -1,4 +1,4 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
@@ -18,7 +18,7 @@ type Props = {
   color: string | undefined;
   /** The plants of this entry, when the preview counts them. */
   plants: number | undefined;
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   onChange: (pattern: RowPattern, extra?: { rowSpacingCm?: number }) => void;
 };
 
@@ -39,8 +39,8 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
         catalogue={catalogue}
         idPrefix={`pattern-${entry.id}`}
         crop={entry.crop.id ? entry.crop : undefined}
-        onCrop={(plant) => {
-          const components = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
+        onCrop={(crop) => {
+          const components = withEntry({ crop, plantSpacingCm: crop.plantSpacingCm ?? 0 });
           // A row gap already set stays; otherwise the widest crop's, once every entry has a crop that names one.
           const rowSpacingCm =
             area.rowSpacingCm > 0 ? area.rowSpacingCm : widestRowSpacingCm({ ...pattern, components });

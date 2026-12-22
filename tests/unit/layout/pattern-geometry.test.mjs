@@ -217,7 +217,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
   const recap = model.gardenRecap([current]);
   assert.equal(recap.totalPlants, 15);
   assert.deepEqual(
-    recap.plants.map((plant) => plant.plants),
+    recap.crops.map((crop) => crop.plants),
     [9, 6],
   );
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
@@ -245,12 +245,12 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     relationship: 'caution',
     notes: 'Fixture caution',
   };
-  const advice = model.areaCompanionAdvice(plan, { plants: [], families: [], rules: [rule] });
+  const advice = model.areaCompanionAdvice(plan, { crops: [], families: [], rules: [rule] });
   assert.equal(advice.length, 1);
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].firstAreaId, advice[0].secondAreaId);
-  assert.equal(advice[0].firstPlant.id, 'crop-a');
-  assert.equal(advice[0].secondPlant.id, 'crop-b');
+  assert.equal(advice[0].firstCrop.id, 'crop-a');
+  assert.equal(advice[0].secondCrop.id, 'crop-b');
 });
 
 test('within-row arrangements repeat, shift or mirror three crops for any row count in both directions', () => {

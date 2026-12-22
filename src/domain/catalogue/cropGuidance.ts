@@ -8,7 +8,7 @@ import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { seedbedGrowingDayKeys, seedbedSurvivalKey } from './referenceModel';
-import type { CareValues, PlantCalendarEntry, PlantDepth, ReferenceData } from './referenceModel';
+import type { CareValues, PlantCalendarEntry, PlantDepth, ReferenceTablesWithCrops } from './referenceModel';
 
 /** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
@@ -17,7 +17,7 @@ export const DEFAULT_SEEDBED_SURVIVAL = 80;
 export type GrowingDays = { readonly minDays: number; readonly maxDays: number };
 
 /** The care a crop, or one of its varieties, is grown with: each value the variety sets, else the crop's. */
-export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarId?: string): CareValues {
+export function effectiveGuidance(data: ReferenceTablesWithCrops, cropId: string, cultivarId?: string): CareValues {
   const crop = data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id);
   const own = cultivarId ? data.plant_guidance.find((row) => row.cultivar_id === cultivarId) : undefined;
   return {
@@ -42,7 +42,11 @@ export function validSeedbedSurvival(values: Record<string, string>): boolean {
   return !value || validSurvivalPercent(Number(value));
 }
 
-export function seedbedSurvivalPercent(data: ReferenceData | null, cropId: string, cultivarId?: string): number {
+export function seedbedSurvivalPercent(
+  data: ReferenceTablesWithCrops | null,
+  cropId: string,
+  cultivarId?: string,
+): number {
   const value = data && effectiveGuidance(data, cropId, cultivarId)[seedbedSurvivalKey];
   return value && validSurvivalPercent(value) ? value : DEFAULT_SEEDBED_SURVIVAL;
 }
@@ -52,13 +56,17 @@ export function validSeedbedGrowingDays(values: Record<string, string>): boolean
   return (!min && !max) || !!growingDaysRange(Number(min), Number(max));
 }
 
-export function seedbedGrowingDays(data: ReferenceData, cropId: string, cultivarId?: string): GrowingDays | undefined {
+export function seedbedGrowingDays(
+  data: ReferenceTablesWithCrops,
+  cropId: string,
+  cultivarId?: string,
+): GrowingDays | undefined {
   const guidance = effectiveGuidance(data, cropId, cultivarId);
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }
 
 /** A crop's planting depths: a variety's own depth replaces its crop's for the same planting method. */
-export function effectiveDepths(data: ReferenceData, cropId: string, cultivarId?: string): PlantDepth[] {
+export function effectiveDepths(data: ReferenceTablesWithCrops, cropId: string, cultivarId?: string): PlantDepth[] {
   const depths = data.plant_depths.filter(
     (depth) => depth.crop_id === cropId && (!depth.cultivar_id || depth.cultivar_id === cultivarId),
   );
@@ -71,7 +79,7 @@ export function effectiveDepths(data: ReferenceData, cropId: string, cultivarId?
 
 /** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
 export function effectiveCalendar(
-  data: ReferenceData,
+  data: ReferenceTablesWithCrops,
   cropId: string,
   profileId: string,
   cultivarId?: string,

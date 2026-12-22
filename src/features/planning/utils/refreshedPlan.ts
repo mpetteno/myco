@@ -20,7 +20,7 @@ import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { RefreshContext, ReviewContext } from '@/features/planning/types/planDraftTypes';
@@ -156,8 +156,8 @@ function refreshedManualRows(
     const seedbedLines = scopedRowSeedbed(nextSource.garden, row.activityType, row);
     if (JSON.stringify(row.seedbedLines) === JSON.stringify(seedbedLines)) return [row];
     if (keepSowings && row.activityType === 'seedbed_sowing') {
-      const crops = new Set(row.seedbedLines?.map((line) => plantSelectionKey(line.crop)));
-      const lines = seedbedLines.filter((line) => crops.has(plantSelectionKey(line.crop)));
+      const crops = new Set(row.seedbedLines?.map((line) => cropSelectionKey(line.crop)));
+      const lines = seedbedLines.filter((line) => crops.has(cropSelectionKey(line.crop)));
       if (lines.length) return [{ ...row, seedbedLines: lines }];
     }
     return [];

@@ -106,7 +106,7 @@ test('inspection bed and area canvases remain read-only and cannot save or expos
 });
 
 test('recorded bed opens area details from the canvas in the shared inspector', async () => {
-  const plant = {
+  const crop = {
     id: 'lettuce',
     name: 'Lettuce',
     typeVersion: 1,
@@ -128,7 +128,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     rowDirection: 'width',
     rowSpacingCm: 25,
     rowCount: 1,
-    pattern: { kind: 'single', crop: plant, plantSpacingCm: 15 },
+    pattern: { kind: 'single', crop, plantSpacingCm: 15 },
     mulch: [],
   };
   const broadcast = {
@@ -142,7 +142,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     purpose: 'crop',
     density: 13.2,
     densityUnit: 'g_m2',
-    sowing: { kind: 'crop', crop: plant },
+    sowing: { kind: 'crop', crop },
     mulch: [],
   };
   const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };

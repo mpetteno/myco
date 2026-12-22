@@ -30,7 +30,7 @@ const early = {
   rowSpacingCm: null,
 };
 
-const catalogue = { families: [family], plants: [crop], cultivars: [early], rules: [] };
+const catalogue = { families: [family], crops: [crop], cultivars: [early], rules: [] };
 
 test('a picker key is read back as the choice it was built from', () => {
   for (const kind of ['crop', 'cultivar', 'mixture'])
@@ -43,11 +43,11 @@ test('a picker key is read back as the choice it was built from', () => {
 
 test('a picker key gives the crop or the cultivar it names, as the catalogue has it', () => {
   const plain = planting.snapshotFromPickerKey(planting.pickerKey('crop', 'crop-a'), catalogue);
-  assert.deepEqual(plain, planting.snapshotPlant(crop, catalogue));
+  assert.deepEqual(plain, planting.snapshotCrop(crop, catalogue));
   assert.equal(plain.cultivarId, undefined);
 
   const cultivar = planting.snapshotFromPickerKey(planting.pickerKey('cultivar', 'cultivar-a'), catalogue);
-  assert.deepEqual(cultivar, planting.snapshotPlant(crop, catalogue, early));
+  assert.deepEqual(cultivar, planting.snapshotCrop(crop, catalogue, early));
   assert.equal(cultivar.cultivarName, 'Early');
   assert.equal(cultivar.plantSpacingCm, 20);
 });

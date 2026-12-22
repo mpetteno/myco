@@ -1,5 +1,5 @@
 import { formatWindows } from '@/domain/catalogue/calendarMonths';
-import type { PlantCalendarEntry, ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { PlantCalendarEntry, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { activeInMonth, entryWindows } from '@/features/catalogue/growing-calendar/utils/growingCalendar';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
@@ -9,7 +9,7 @@ import { AnnualMonthStrip } from './AnnualMonthStrip';
 
 type Props = {
   entry: PlantCalendarEntry;
-  data: ReferenceData;
+  data: ReferenceTablesWithCrops;
   /** Whether the entry is listed under a cultivar, which says if it is the cultivar's own. */
   forCultivar: boolean;
   annual: boolean;

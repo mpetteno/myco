@@ -1,4 +1,4 @@
-import type { Catalogue, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, PlantFamily, Crop } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,10 +11,10 @@ import { CatalogueEntryRow } from './CatalogueEntryRow';
 export type PlantListKind = 'families' | 'plants';
 
 /** An entry of one of those lists. */
-export type PlantListEntry = PlantFamily | PlantType;
+export type PlantListEntry = PlantFamily | Crop;
 
 type Props = {
-  readonly data: Catalogue;
+  readonly data: PlantCatalogue;
   readonly kind: PlantListKind;
   readonly search: string;
   readonly isAdmin: boolean;
@@ -40,7 +40,7 @@ export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove
           name: nameOf,
           texts: (item) => [item.name, nameOf(item), display.field(table, { id: item.id }, 'notes', item.notes)],
         })
-      : searchEntries(data.plants, {
+      : searchEntries(data.crops, {
           search,
           locale,
           name: nameOf,

@@ -22,8 +22,8 @@ const text = (value) => {
 
 const single = (values = {}) => patternArea('single', values);
 
-const withPlant = (plant, values = {}) =>
-  single({ pattern: { kind: 'single', crop: { ...snapshot, ...plant }, plantSpacingCm: 30 }, ...values });
+const withCrop = (crop, values = {}) =>
+  single({ pattern: { kind: 'single', crop: { ...snapshot, ...crop }, plantSpacingCm: 30 }, ...values });
 
 const withPattern = (kind, pattern, values = {}) => {
   const area = patternArea(kind, values);
@@ -111,7 +111,7 @@ export function planCorpus() {
   );
   for (const borderDistanceCm of [5, 35])
     each(`clearance`, `with a ${borderDistanceCm} cm crop minimum, left`, [0, 5, 30, 35], (left) =>
-      patternPlan(withPlant({ borderDistanceCm }, { clearancesCm: { left } })),
+      patternPlan(withCrop({ borderDistanceCm }, { clearancesCm: { left } })),
     );
   for (const kind of ['alternating', 'in-row'])
     each('clearance', `${kind} left`, [10, 15, 30], (left) =>
@@ -152,33 +152,33 @@ export function planCorpus() {
   each('single', 'pattern kind', ['sections', 'other', undefined, 1], (kind) =>
     patternPlan(withPattern('single', { kind })),
   );
-  each('crop', 'value', [null, 'crop', 7, {}], (plant) => patternPlan(withPattern('single', { crop: plant })));
+  each('crop', 'value', [null, 'crop', 7, {}], (crop) => patternPlan(withPattern('single', { crop })));
   for (const field of ['id', 'name', 'familyId', 'familyName'])
     each('crop', field, ['', ' ', 'c'.repeat(128), 'c'.repeat(129), 7, undefined], (value) =>
-      patternPlan(withPlant({ [field]: value })),
+      patternPlan(withCrop({ [field]: value })),
     );
   for (const field of ['typeVersion', 'familyVersion'])
-    each('crop', field, [0, 1, 1.5, '1', undefined], (value) => patternPlan(withPlant({ [field]: value })));
+    each('crop', field, [0, 1, 1.5, '1', undefined], (value) => patternPlan(withCrop({ [field]: value })));
   for (const field of ['plantSpacingCm', 'rowSpacingCm'])
     each('crop', `catalogue ${field}`, [null, 0, -1, 0.5, 10, 100, LARGEST, LARGEST + 2, '30', undefined], (value) =>
-      patternPlan(withPlant({ [field]: value })),
+      patternPlan(withCrop({ [field]: value })),
     );
   each('crop', 'border distance', [0, 3, 5, 7.5, 10, 15, 35, 50, 55, -5, '15', null, undefined], (borderDistanceCm) =>
-    patternPlan(withPlant({ borderDistanceCm })),
+    patternPlan(withCrop({ borderDistanceCm })),
   );
   const cultivar = { cultivarId: 'cultivar-a', cultivarName: 'Cultivar A', cultivarVersion: 1 };
-  add('crop/cultivar', patternPlan(withPlant(cultivar)));
-  add('crop/cultivar id only', patternPlan(withPlant({ cultivarId: 'cultivar-a' })));
-  add('crop/cultivar name only', patternPlan(withPlant({ cultivarName: 'Cultivar A' })));
-  add('crop/cultivar version only', patternPlan(withPlant({ cultivarVersion: 1 })));
+  add('crop/cultivar', patternPlan(withCrop(cultivar)));
+  add('crop/cultivar id only', patternPlan(withCrop({ cultivarId: 'cultivar-a' })));
+  add('crop/cultivar name only', patternPlan(withCrop({ cultivarName: 'Cultivar A' })));
+  add('crop/cultivar version only', patternPlan(withCrop({ cultivarVersion: 1 })));
   each('crop', 'cultivar id', ['', ' ', 'c'.repeat(128), 'c'.repeat(129), 7], (cultivarId) =>
-    patternPlan(withPlant({ ...cultivar, cultivarId })),
+    patternPlan(withCrop({ ...cultivar, cultivarId })),
   );
   each('crop', 'cultivar name', ['', ' ', 'c'.repeat(100), 'c'.repeat(101), 7], (cultivarName) =>
-    patternPlan(withPlant({ ...cultivar, cultivarName })),
+    patternPlan(withCrop({ ...cultivar, cultivarName })),
   );
   each('crop', 'cultivar version', [0, 1.5, 2, '1'], (cultivarVersion) =>
-    patternPlan(withPlant({ ...cultivar, cultivarVersion })),
+    patternPlan(withCrop({ ...cultivar, cultivarVersion })),
   );
 
   // Several crops.
@@ -571,7 +571,7 @@ export function planCorpus() {
   for (const kind of KINDS)
     for (const rowDirection of DIRECTIONS) {
       for (const borderDistanceCm of [5, 25, 50]) {
-        const bordered = (plant) => ({ ...plant, borderDistanceCm });
+        const bordered = (crop) => ({ ...crop, borderDistanceCm });
         const area = patternArea(kind, { rowDirection, rowCount: null });
         add(
           `layout/${kind} ${rowDirection} with a ${borderDistanceCm} cm crop minimum`,

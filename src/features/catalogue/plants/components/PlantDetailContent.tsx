@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
@@ -35,7 +35,9 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
     };
     navigation.request(action);
   }
-  const links = (data: Catalogue) => <PlantDetailLinks data={data} target={target} siblings={siblings} onOpen={open} />;
+  const links = (data: PlantCatalogue) => (
+    <PlantDetailLinks data={data} target={target} siblings={siblings} onOpen={open} />
+  );
   const key = `${target.kind}:${target.id}`;
   if (target.kind !== 'family')
     return (

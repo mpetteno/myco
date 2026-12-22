@@ -13,8 +13,8 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 import type { RowDirection } from './areaRows';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed } from './bed';
-import type { PlantSnapshot } from './cropSnapshot';
-import { plantLabel } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
+import { cropLabel } from './cropSnapshot';
 import type { SizeCm } from './garden';
 import type { RectCm } from './geometry';
 import { contains } from './geometry';
@@ -42,7 +42,7 @@ export const areaPurposes = ['crop', 'green_manure'] as const;
 export type AreaPurpose = (typeof areaPurposes)[number];
 
 export type SeedSelection =
-  | { readonly kind: 'crop'; readonly crop: PlantSnapshot }
+  | { readonly kind: 'crop'; readonly crop: CropSnapshot }
   | { readonly kind: 'mixture'; readonly mixture: SeedMixtureSnapshot };
 
 type AreaBase = RectCm & {
@@ -91,7 +91,7 @@ export const areaKey = ({ bedId, areaId }: AreaScope): string => JSON.stringify(
 export const emptyAreaPlan = (): AreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 
 export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>
-  selection.kind === 'crop' ? plantLabel(selection.crop) : selection.mixture.name || t('editor.chooseMixture');
+  selection.kind === 'crop' ? cropLabel(selection.crop) : selection.mixture.name || t('editor.chooseMixture');
 
 export const emptyMixtureSelection = (): SeedSelection => ({
   kind: 'mixture',
@@ -164,7 +164,7 @@ export function sowingQuantity(area: BroadcastArea): {
     components:
       area.sowing.kind === 'mixture'
         ? area.sowing.mixture.components.map((item) => ({
-            name: plantLabel(item.crop),
+            name: cropLabel(item.crop),
             grams: (total * item.percentage) / FULL_PERCENT,
           }))
         : [],

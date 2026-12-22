@@ -126,7 +126,7 @@ stays readable if the request fails, and the dialog offers a retry.
 `useCatalogueText()` resolves labels at render time. Lists/search, planting
 selectors, mixed-pattern labels/legends, mulch choices, summaries, seasonal
 catalogue names and suggestion display use translations without modifying the
-objects used by `snapshotPlant`, mixtures or persisted plans. Scientific names,
+objects used by `snapshotCrop`, mixtures or persisted plans. Scientific names,
 user-entered garden/bed names, saved work text and historical records stay intact.
 
 Saved references use their captured IDs and source revisions. Matching captured

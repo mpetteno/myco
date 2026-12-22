@@ -6,7 +6,7 @@
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { AreaKind, AreaPurpose, AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -39,7 +39,7 @@ export type AreaChangeOptions = {
 export type AreaChanges = {
   readonly updateArea: (id: string, values: Partial<PlanArea>) => void;
   readonly bounds: (id: string, next: RectCm) => Message | null;
-  readonly chooseCrop: (plant: PlantSnapshot) => void;
+  readonly chooseCrop: (crop: CropSnapshot) => void;
   readonly chooseMixture: (id: string) => void;
   readonly changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
   readonly changeKind: (kind: AreaKind, purpose?: AreaPurpose, retainedId?: string) => void;
@@ -96,8 +96,8 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
   return {
     updateArea,
     bounds,
-    chooseCrop: (plant: PlantSnapshot) => {
-      if (selected) apply(selected.id, cropChoice(selected, plant), { keepError: true });
+    chooseCrop: (crop: CropSnapshot) => {
+      if (selected) apply(selected.id, cropChoice(selected, crop), { keepError: true });
     },
     chooseMixture: (id: string) => {
       if (selected) apply(selected.id, mixtureChoice(selected, id, sources), { keepError: true });

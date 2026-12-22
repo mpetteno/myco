@@ -623,7 +623,7 @@ Beside these:
   what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
   [`days.test.mjs`]
 - **Keys.** A key that names a thing by text is built by one function, and
-  read back by its partner when it is read at all: `plantSelectionKey` (a
+  read back by its partner when it is read at all: `cropSelectionKey` (a
   crop and its cultivar), `pickerKey` and `parsePickerKey` (a picker's options
   and a suggestion's choice; a picker hands back the crop itself), `targetKey` and `parseTargetKey` (a family, a crop or a cultivar of
   the catalogue, in the database's words), `areaKey` (an area of a bed).

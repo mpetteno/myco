@@ -7,7 +7,7 @@
  * own fails quietly while the calendar is shown. See docs/architecture.md, "Loaded data".
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';
@@ -17,7 +17,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type CalendarReferenceLoad = {
   /** The data as last read; undefined until a read succeeds and the flag is known. */
-  readonly data?: ReferenceData;
+  readonly data?: ReferenceTablesWithCrops;
   /** The person administers the catalogue; false while the check fails. */
   readonly isAdmin: boolean;
   /** That the read failed, when there is nothing to show; or empty. */

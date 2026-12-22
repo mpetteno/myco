@@ -36,11 +36,11 @@ export function useAdviceText(): AdviceText {
       const pick = parsePickerKey(candidate.id);
       return candidate.category === 'green_manure' && pick.kind === 'mixture'
         ? display.field('seed_mixtures', { id: pick.id }, 'name', candidate.label)
-        : candidate.plants.map(display.plant).join(', ') || candidate.label;
+        : candidate.crops.map(display.crop).join(', ') || candidate.label;
     },
     reason: (reason: SuggestionReason) => {
       const values = { ...reason.values };
-      if (reason.crop) values.plant = display.plant(reason.crop);
+      if (reason.crop) values.plant = display.crop(reason.crop);
       if (reason.family)
         values.family = display.field(
           'plant_families',

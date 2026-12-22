@@ -115,33 +115,33 @@ test('living choices derive automatically from flags, inherit cultivar eligibili
     borderDistanceCm: null,
     livingMulchEnabled: null,
   };
-  const plants = { families: [], plants: [crop], cultivars: [cultivar], rules: [] };
-  let types = repository.livingMulchTypes(plants, categories);
+  const catalogue = { families: [], crops: [crop], cultivars: [cultivar], rules: [] };
+  let types = repository.livingMulchTypes(catalogue, categories);
   assert.deepEqual(
     types.map((type) => type.id),
     ['living:crop:crop', 'living:cultivar:cultivar'],
   );
   crop.name = 'Renamed';
-  assert.equal(repository.livingMulchTypes(plants, categories)[0].id, types[0].id);
+  assert.equal(repository.livingMulchTypes(catalogue, categories)[0].id, types[0].id);
   cultivar.livingMulchEnabled = false;
-  assert.equal(repository.livingMulchTypes(plants, categories).length, 1);
+  assert.equal(repository.livingMulchTypes(catalogue, categories).length, 1);
   crop.livingMulchEnabled = false;
   cultivar.livingMulchEnabled = true;
   assert.deepEqual(
-    repository.livingMulchTypes(plants, categories).map((type) => type.id),
+    repository.livingMulchTypes(catalogue, categories).map((type) => type.id),
     ['living:cultivar:cultivar'],
   );
   crop.name = 'x'.repeat(100);
   cultivar.name = 'y'.repeat(100);
-  assert.ok(repository.livingMulchTypes(plants, categories)[0].name.length <= 100);
+  assert.ok(repository.livingMulchTypes(catalogue, categories)[0].name.length <= 100);
 });
 
 test('a living choice is managed from the plant catalogue: saving or removing one asks the database nothing', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
   const categories = [{ id: 'living', code: 'living', name: 'Living', notes: '', version: 1 }];
   const crop = { id: 'crop', name: 'Basil', notes: '', version: 1, familyId: 'family', livingMulchEnabled: true };
-  const plants = { families: [], plants: [crop], cultivars: [], rules: [] };
-  const [living] = repository.livingMulchTypes(plants, categories);
+  const catalogue = { families: [], crops: [crop], cultivars: [], rules: [] };
+  const [living] = repository.livingMulchTypes(catalogue, categories);
   assert.equal(living.name, 'Basil');
   await assert.rejects(
     repository.saveMulchType({ name: 'Changed', notes: '' }, living),

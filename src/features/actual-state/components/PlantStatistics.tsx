@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { ScopedPlantStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -31,9 +31,7 @@ export function PlantStatistics({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const heading = useId();
-  const crops = [...statistics.crops].sort((a, b) =>
-    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
-  );
+  const crops = [...statistics.crops].sort((a, b) => display.crop(a.crop).localeCompare(display.crop(b.crop), locale));
   return (
     <section aria-labelledby={heading} className="space-y-2 text-sm">
       <h3 id={heading} className="font-semibold">
@@ -49,8 +47,8 @@ export function PlantStatistics({
             <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('plants.byCrop')}</summary>
             <ul className="space-y-3 pb-3">
               {crops.map((crop) => (
-                <li key={plantSelectionKey(crop.crop)}>
-                  <h4 className="mb-1 font-semibold">{display.plant(crop.crop)}</h4>
+                <li key={cropSelectionKey(crop.crop)}>
+                  <h4 className="mb-1 font-semibold">{display.crop(crop.crop)}</h4>
                   <Totals totals={crop} scoped={scoped} />
                 </li>
               ))}

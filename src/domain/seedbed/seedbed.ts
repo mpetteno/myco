@@ -6,12 +6,12 @@
  */
 
 import { seedbedSurvivalPercent } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { DATABASE_INTEGER_MAX, MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import { MAX_PLANTS_PER_BED } from '@/domain/layout/areaRows';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey, validCropIdentity } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey, validCropIdentity } from '@/domain/layout/cropSnapshot';
 import type { CropIdentity } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { AreaPreview } from '@/domain/layout/planPreview';
@@ -19,7 +19,7 @@ import { patternComponents } from '@/domain/layout/rowPattern';
 import type { Mutable } from '@/shared/types/mutable';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-export type SeedbedPlant = CropIdentity;
+export type SeedbedCrop = CropIdentity;
 
 /** A crop of a row area raised as seedlings for transplanting; the planner mark says the planner also schedules its sowing. */
 export type SeedbedLink = {
@@ -33,7 +33,7 @@ export type SeedbedLink = {
 /** The crop of a row area a link points to. */
 export type SeedbedLinkTarget = Pick<SeedbedLink, 'bedId' | 'areaId' | 'cropKey'>;
 
-export type ManualSowing = { readonly crop: SeedbedPlant; readonly seeds: number };
+export type ManualSowing = { readonly crop: SeedbedCrop; readonly seeds: number };
 
 // Which row areas to count: the linked ones, or every one.
 type SeedbedScope = 'linked' | 'all';
@@ -62,7 +62,7 @@ type Contribution = {
 
 export type SeedbedGroup = {
   readonly key: string;
-  readonly crop: SeedbedPlant;
+  readonly crop: SeedbedCrop;
   readonly sources: readonly Contribution[];
 };
 
@@ -100,15 +100,15 @@ export function withoutStaleLinks<Document extends { readonly beds: readonly Bed
 
 export function seedbedRecommendation(
   target: number,
-  plant: SeedbedPlant,
-  references: ReferenceData | null,
+  crop: SeedbedCrop,
+  references: ReferenceTablesWithCrops | null,
 ): { target: number; rate: number; count: number } {
-  const rate = seedbedSurvivalPercent(references, plant.id, plant.cultivarId);
+  const rate = seedbedSurvivalPercent(references, crop.id, crop.cultivarId);
   return { target, rate, count: Math.ceil((target * FULL_PERCENT) / rate) };
 }
 
-export function seedbedPlant(plant: SeedbedPlant): SeedbedPlant {
-  const { id, name, typeVersion, cultivarId, cultivarName, cultivarVersion } = plant;
+export function seedbedCrop(crop: SeedbedCrop): SeedbedCrop {
+  const { id, name, typeVersion, cultivarId, cultivarName, cultivarVersion } = crop;
   return { id, name, typeVersion, ...(cultivarId ? { cultivarId, cultivarName, cultivarVersion } : {}) };
 }
 
@@ -123,11 +123,11 @@ export function setEstablishment(seedbed: DraftSeedbed, choice: Establishment): 
   return { ...seedbed, links };
 }
 
-export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seeds: number): DraftSeedbed {
-  const key = plantSelectionKey(plant);
-  const manual = seedbed.manual.filter((entry) => plantSelectionKey(entry.crop) !== key);
+export function setManualSowing(seedbed: DraftSeedbed, crop: SeedbedCrop, seeds: number): DraftSeedbed {
+  const key = cropSelectionKey(crop);
+  const manual = seedbed.manual.filter((entry) => cropSelectionKey(entry.crop) !== key);
   if (seeds === 0 && manual.length === seedbed.manual.length) return seedbed;
-  return { ...seedbed, manual: seeds > 0 ? [...manual, { crop: seedbedPlant(plant), seeds }] : manual };
+  return { ...seedbed, manual: seeds > 0 ? [...manual, { crop: seedbedCrop(crop), seeds }] : manual };
 }
 
 /** The seedlings each row area needs, by crop: of the linked areas, or of every row area. */
@@ -175,7 +175,7 @@ export function validDraftSeedbed(value: DraftSeedbed): boolean {
     return false;
   return (
     new Set(value.links.map(seedbedLinkKey)).size === value.links.length &&
-    new Set(value.manual.map((entry) => plantSelectionKey(entry.crop))).size === value.manual.length
+    new Set(value.manual.map((entry) => cropSelectionKey(entry.crop))).size === value.manual.length
   );
 }
 
@@ -189,10 +189,10 @@ function addBedSources(
   if (!bed.areaPlan || preview.error) return;
   const areas = bed.areaPlan.areas;
   for (const area of rowAreas(bed.areaPlan)) {
-    for (const [key, { crop: plant, count: areaCount }] of seedbedAreaCrops(preview.areas.get(area.id))) {
+    for (const [key, { crop, count: areaCount }] of seedbedAreaCrops(preview.areas.get(area.id))) {
       const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
       if (!areaCount || (scope !== 'all' && !links.has(destination))) continue;
-      const group = groups.get(key) ?? { key, crop: plant, sources: [] };
+      const group = groups.get(key) ?? { key, crop, sources: [] };
       group.sources.push({
         bedId: bed.id,
         bedName: bed.name,
@@ -206,14 +206,14 @@ function addBedSources(
 }
 
 // The plants of one row area by crop.
-function seedbedAreaCrops(area: AreaPreview | undefined): Map<string, { crop: SeedbedPlant; count: number }> {
-  const counts = new Map<string, { crop: SeedbedPlant; count: number }>();
-  for (const { crop: plant, plants } of area?.components ?? []) {
-    if (!plant.id) continue;
-    const key = plantSelectionKey(plant);
+function seedbedAreaCrops(area: AreaPreview | undefined): Map<string, { crop: SeedbedCrop; count: number }> {
+  const counts = new Map<string, { crop: SeedbedCrop; count: number }>();
+  for (const { crop, plants } of area?.components ?? []) {
+    if (!crop.id) continue;
+    const key = cropSelectionKey(crop);
     const previous = counts.get(key);
     if (previous) previous.count += plants;
-    else counts.set(key, { crop: plant, count: plants });
+    else counts.set(key, { crop, count: plants });
   }
   return counts;
 }
@@ -223,8 +223,8 @@ function seedbedLinkTargets(beds: readonly Bed[]): Set<string> {
   return new Set(
     beds.flatMap((bed) =>
       rowAreas(bed.areaPlan).flatMap((area) =>
-        patternComponents(area.pattern).map(({ crop: plant }) =>
-          seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: plantSelectionKey(plant) }),
+        patternComponents(area.pattern).map(({ crop }) =>
+          seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: cropSelectionKey(crop) }),
         ),
       ),
     ),

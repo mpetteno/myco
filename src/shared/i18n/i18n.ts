@@ -12,7 +12,6 @@ import { italianComposterMessages } from './messages/composterMessages';
 import { italianEditorMessages } from './messages/editorMessages';
 import { italianGardenWorkspaceMessages } from './messages/gardenWorkspaceMessages';
 import { italianGreenManureMessages } from './messages/greenManureMessages';
-import { italianGroundMessages } from './messages/groundMessages';
 import { italianGuideMessages } from './messages/guideMessages';
 import { italianLanguageMessages } from './messages/languageMessages';
 import { italianMulchMessages } from './messages/mulchMessages';
@@ -21,6 +20,7 @@ import { italianPhoneMessages } from './messages/phoneMessages';
 import { italianPlanningMessages } from './messages/planningMessages';
 import { italianPlantingValidationMessages } from './messages/plantingValidationMessages';
 import { italianPlantOutcomeMessages } from './messages/plantOutcomeMessages';
+import { italianProductMessages } from './messages/productMessages';
 import { italianSeedbedMessages } from './messages/seedbedMessages';
 import { italianAdviceReferenceMessages, italianSuggestionMessages } from './messages/suggestionMessages';
 import { italianTaskWorkMessages } from './messages/taskWorkMessages';
@@ -49,7 +49,7 @@ export const catalogues: Catalogues = {
     ...italianTaskWorkMessages,
     ...italianUiMessages,
     ...italianCalendarSyncMessages,
-    ...italianGroundMessages,
+    ...italianProductMessages,
     ...italianNoteMessages,
     ...italianGardenWorkspaceMessages,
     ...italianLanguageMessages,

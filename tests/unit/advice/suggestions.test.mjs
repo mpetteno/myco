@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import {
   crop,
-  plant,
+  cropSnapshot,
   area,
   plan,
   bed,
@@ -109,15 +109,15 @@ test('seedbed advice uses only regional seedbed sowing windows and respects cult
     ],
     calendar_windows: activities.map((activity) => window({ calendar_entry_id: activity })),
   });
-  const sowing = seedbedWindow(data, location, plant(), 11);
+  const sowing = seedbedWindow(data, location, cropSnapshot(), 11);
   assert.equal(sowing.season, 'now');
   assert.deepEqual(
     sowing.active.map((row) => row.activity),
     ['seedbed_sowing'],
   );
-  assert.equal(seedbedWindow(data, location, plant(), 7).season, 'outside');
-  assert.equal(seedbedWindow(data, location, { ...plant(), cultivarId: 'cultivar' }, 11).season, 'unavailable');
-  assert.equal(seedbedWindow(data, undefined, plant(), 11).season, 'unknown');
+  assert.equal(seedbedWindow(data, location, cropSnapshot(), 7).season, 'outside');
+  assert.equal(seedbedWindow(data, location, { ...cropSnapshot(), cultivarId: 'cultivar' }, 11).season, 'unavailable');
+  assert.equal(seedbedWindow(data, undefined, cropSnapshot(), 11).season, 'unknown');
 });
 
 test('linked areas sum their row counts by cultivar, and a manual sowing is kept or removed on its own', () => {
@@ -132,7 +132,7 @@ test('linked areas sum their row counts by cultivar, and a manual sowing is kept
     kind: 'broadcast',
     purpose: 'crop',
     xCm: 100,
-    sowing: { kind: 'crop', crop: plant() },
+    sowing: { kind: 'crop', crop: cropSnapshot() },
     density: 5,
     densityUnit: 'g_m2',
   };
@@ -165,7 +165,7 @@ test('row fit, missing spacing, missing region and failed history remain explici
   const tiny = area({ widthCm: 20 });
   assert.ok(codes(suggest(input({ plan: plan(tiny) })).candidates[0]).includes('suggestions.noFit'));
   const catalogue = input().catalogue;
-  catalogue.plants[0].plantSpacingCm = null;
+  catalogue.crops[0].plantSpacingCm = null;
   catalogue.families[0].plantSpacingCm = null;
   assert.ok(codes(suggest(input({ catalogue })).candidates[0]).includes('suggestions.spacingUnknown'));
   const result = suggest(input({ location: undefined, history: null }));
@@ -176,14 +176,14 @@ test('row fit, missing spacing, missing region and failed history remain explici
 
 test('ranking puts supported choices first, remains deterministic and cites matched rules', () => {
   const catalogue = input().catalogue;
-  catalogue.plants.push(crop('better'));
+  catalogue.crops.push(crop('better'));
   const data = references({
     plant_calendar_entries: [entry(), entry({ id: 'better-entry', crop_id: 'better' })],
     calendar_windows: [window(), window({ calendar_entry_id: 'better-entry' })],
     rotation_rules: [rotation({ current_family_id: null, current_crop_id: 'crop' })],
   });
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: plant('old', 'old-family') })) })])],
+    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old', 'old-family') })) })])],
     '2026-11-18',
   );
   const result = suggest(input({ catalogue, references: data, history }));
@@ -202,7 +202,7 @@ const candidate = (label, values = {}) => ({
   category: 'planting',
   areaId: 'area',
   label,
-  plants: [],
+  crops: [],
   reasons: [],
   season: 'outside',
   ...values,
@@ -281,11 +281,11 @@ test('an area where no row fits gives "does not fit"', () => {
 test('a crop whose own border distance does not fit the row, or is above the row\'s clearances, gets "does not fit"', () => {
   const noFit = (selected, borderDistanceCm) => {
     const catalogue = input().catalogue;
-    catalogue.plants[0].borderDistanceCm = borderDistanceCm;
+    catalogue.crops[0].borderDistanceCm = borderDistanceCm;
     const [crop] = suggest(input({ catalogue, plan: plan(selected) })).candidates;
     return codes(crop).includes('suggestions.noFit');
   };
-  const other = area({ crop: plant('other') });
+  const other = area({ crop: cropSnapshot('other') });
   assert.equal(noFit(other, 15), false, 'the border distance of the crop in the row fits');
   assert.equal(noFit(other, 50), true, 'two rows do not fit 50 cm from each border of 100 cm');
   const cleared = { ...other, clearancesCm: { top: 20, right: 20, bottom: 20, left: 20 } };
@@ -293,7 +293,7 @@ test('a crop whose own border distance does not fit the row, or is above the row
 });
 
 test('care inheritance preserves false overrides and harvest advice never establishes ripeness', () => {
-  const selected = area({ crop: { ...plant(), cultivarId: 'cultivar', cultivarName: 'Cultivar' } });
+  const selected = area({ crop: { ...cropSnapshot(), cultivarId: 'cultivar', cultivarName: 'Cultivar' } });
   const data = references({
     plant_guidance: [
       {
@@ -337,7 +337,7 @@ test('care inheritance preserves false overrides and harvest advice never establ
 test('broadcast choices do not turn transplant-only windows into direct-sowing advice', () => {
   const broadcast = area({
     kind: 'broadcast',
-    sowing: { kind: 'crop', crop: plant() },
+    sowing: { kind: 'crop', crop: cropSnapshot() },
     density: 10,
     densityUnit: 'g_m2',
   });
@@ -362,34 +362,35 @@ test('activity ranges cross December and treat cultivar methods and missing guid
     calendar_windows: [window(), window({ calendar_entry_id: 'transplant', start_month: 3, end_month: 4 })],
   });
   assert.deepEqual(
-    regionalGrowingWindow({ references: data, location }, plant(), 'direct_sowing', '2026-12-10').windows[0],
+    regionalGrowingWindow({ references: data, location }, cropSnapshot(), 'direct_sowing', '2026-12-10').windows[0],
     {
       start: '2026-12-10',
       end: '2027-02-28',
     },
   );
   assert.deepEqual(
-    regionalGrowingWindow({ references: data, location }, plant(), 'transplant', '2026-12-10').windows[0],
+    regionalGrowingWindow({ references: data, location }, cropSnapshot(), 'transplant', '2026-12-10').windows[0],
     {
       start: '2027-03-01',
       end: '2027-04-30',
     },
   );
   assert.equal(
-    regionalGrowingWindow({ references: data, location }, plant(), 'seedbed_sowing', '2026-12-10').status,
+    regionalGrowingWindow({ references: data, location }, cropSnapshot(), 'seedbed_sowing', '2026-12-10').status,
     'unknown',
   );
   assert.equal(
     regionalGrowingWindow(
       { references: data, location },
-      { ...plant(), cultivarId: 'cultivar' },
+      { ...cropSnapshot(), cultivarId: 'cultivar' },
       'direct_sowing',
       '2026-12-10',
     ).status,
     'unavailable',
   );
   assert.equal(
-    regionalGrowingWindow({ references: data, location }, plant(), 'direct_sowing', '2026-03-02').windows[0].start,
+    regionalGrowingWindow({ references: data, location }, cropSnapshot(), 'direct_sowing', '2026-03-02').windows[0]
+      .start,
     '2026-10-01',
   );
 });
@@ -418,34 +419,34 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
   assert.equal(moonDirectionAtNoon('2035-12-31') !== undefined, true);
   assert.equal(moonDirectionAtNoon('2036-01-01'), undefined);
   const { location } = input();
-  const value = { ...plant(), cultivarId: 'cultivar' };
+  const value = { ...cropSnapshot(), cultivarId: 'cultivar' };
   const data = references({
-    plants: plantCatalogue({
-      plants: [{ id: 'crop', moonPreference: 'waxing' }],
+    plantCatalogue: plantCatalogue({
+      crops: [{ id: 'crop', moonPreference: 'waxing' }],
       cultivars: [{ id: 'cultivar', cropId: 'crop', moonPreference: null }],
     }),
     calendar_windows: [window({ start_month: 6, end_month: 6 })],
   });
   const result = recommendActivityTiming(
     { references: data, location },
-    { plants: [value], activity: 'direct_sowing', from: '2026-06-17' },
+    { crops: [value], activity: 'direct_sowing', from: '2026-06-17' },
   );
   assert.equal(result.lunar, 'preferred');
   assert.deepEqual(result.regional, { start: '2026-06-17', end: '2026-06-30' });
   assert.deepEqual(result.recommended, [{ start: '2026-06-17', end: '2026-06-29' }]);
   assert.equal(result.suggestedDay, '2026-06-21');
 
-  data.plants.cultivars[0].moonPreference = 'waning';
+  data.plantCatalogue.cultivars[0].moonPreference = 'waning';
   const override = recommendActivityTiming(
     { references: data, location },
-    { plants: [value], activity: 'direct_sowing', from: '2026-06-17' },
+    { crops: [value], activity: 'direct_sowing', from: '2026-06-17' },
   );
   assert.equal(override.suggestedDay, '2026-06-30', 'choose the midpoint when the stretch has no weekend');
-  data.plants.cultivars[0].moonPreference = 'any';
+  data.plantCatalogue.cultivars[0].moonPreference = 'any';
   assert.equal(
     recommendActivityTiming(
       { references: data, location },
-      { plants: [value], activity: 'direct_sowing', from: '2026-06-17' },
+      { crops: [value], activity: 'direct_sowing', from: '2026-06-17' },
     ).lunar,
     undefined,
   );
@@ -454,8 +455,8 @@ test('Rome phase boundaries constrain dates and weekends only inside the first r
 test('mixed activities show evidence gaps and fall back to regional days for phase conflicts', () => {
   const { location } = input();
   const data = references({
-    plants: plantCatalogue({
-      plants: [
+    plantCatalogue: plantCatalogue({
+      crops: [
         { id: 'crop', moonPreference: 'waxing' },
         { id: 'other', moonPreference: 'waning' },
       ],
@@ -466,27 +467,27 @@ test('mixed activities show evidence gaps and fall back to regional days for pha
       window({ calendar_entry_id: 'other', start_month: 6, end_month: 7 }),
     ],
   });
-  const plants = [plant(), plant('other')];
+  const plants = [cropSnapshot(), cropSnapshot('other')];
   const recommend = (crops = plants, from = '2026-06-17') =>
-    recommendActivityTiming({ references: data, location }, { plants: crops, activity: 'direct_sowing', from });
+    recommendActivityTiming({ references: data, location }, { crops, activity: 'direct_sowing', from });
   const both = recommend();
   assert.equal(both.lunar, 'conflict');
   assert.deepEqual(both.recommended, [both.regional]);
   assert.equal(both.suggestedDay, '2026-06-21');
-  assert.equal(recommend([plant()], '2026-06-30').lunar, 'noMatch');
-  assert.equal(recommend([plant()], '2036-06-17').lunar, 'unavailable');
+  assert.equal(recommend([cropSnapshot()], '2026-06-30').lunar, 'noMatch');
+  assert.equal(recommend([cropSnapshot()], '2036-06-17').lunar, 'unavailable');
   data.calendar_windows[1].start_month = 7;
   assert.equal(recommend().issue, 'noSharedWindow');
-  const unknown = recommend([plant(), plant('missing')]);
+  const unknown = recommend([cropSnapshot(), cropSnapshot('missing')]);
   assert.equal(unknown.issue, 'incompleteWindow');
   assert.equal(unknown.crops[0].status, 'known');
   assert.equal(unknown.suggestedDay, undefined);
 });
 
 test('transplant readiness matches the exact cultivar and area and inherits or overrides the crop range', () => {
-  const variety = { ...plant(), cultivarId: 'runner' };
+  const variety = { ...cropSnapshot(), cultivarId: 'runner' };
   const target = { bedId: 'bed', areaId: 'area' };
-  const line = (plant, sources, buffer = 0) => ({ crop: plant, sources, buffer, planned: 5 });
+  const line = (cropSnapshot, sources, buffer = 0) => ({ crop: cropSnapshot, sources, buffer, planned: 5 });
   const sowing = (id, date, lines) => ({ id, date, title: id, lines });
   const data = references({
     plant_guidance: [
@@ -500,7 +501,7 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
   });
   const linked = [
     sowing('other-cultivar', '2026-03-20', [line({ ...variety, cultivarId: 'other' }, [target])]),
-    sowing('crop-only', '2026-03-20', [line(plant(), [target])]),
+    sowing('crop-only', '2026-03-20', [line(cropSnapshot(), [target])]),
     sowing('other-bed', '2026-03-20', [line(variety, [{ ...target, bedId: 'east' }])]),
     sowing('unassigned', '2026-03-20', [line(variety, [], 5)]),
     sowing('exact', '2026-04-01', [line(variety, [target])]),
@@ -540,7 +541,7 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
 test('transplant recommendations intersect all seedbed windows with regional dates before using moon phases', () => {
   const { location } = input();
   const data = references({
-    plants: plantCatalogue({ plants: [{ id: 'crop', moonPreference: 'waxing' }, { id: 'other' }] }),
+    plantCatalogue: plantCatalogue({ crops: [{ id: 'crop', moonPreference: 'waxing' }, { id: 'other' }] }),
     plant_calendar_entries: [
       entry({ activity: 'transplant' }),
       entry({ id: 'other', crop_id: 'other', activity: 'transplant' }),
@@ -554,7 +555,7 @@ test('transplant recommendations intersect all seedbed windows with regional dat
     recommendActivityTiming(
       { references: data, location },
       {
-        plants: [plant(), plant('other')],
+        crops: [cropSnapshot(), cropSnapshot('other')],
         activity: 'transplant',
         from: '2026-06-10',
         readiness: { windows, pending },
@@ -578,9 +579,9 @@ test('transplant recommendations intersect all seedbed windows with regional dat
 
 test('seedbed sowing backdates crop and cultivar ranges before applying the regional window and moon preference', () => {
   const { location } = input();
-  const variety = { ...plant(), cultivarId: 'runner' };
+  const variety = { ...cropSnapshot(), cultivarId: 'runner' };
   const data = references({
-    plants: plantCatalogue({ plants: [{ id: 'crop', moonPreference: 'waxing' }] }),
+    plantCatalogue: plantCatalogue({ crops: [{ id: 'crop', moonPreference: 'waxing' }] }),
     plant_calendar_entries: [entry({ activity: 'seedbed_sowing' })],
     calendar_windows: [window({ start_month: 6, end_month: 6 })],
     plant_guidance: [
@@ -593,8 +594,8 @@ test('seedbed sowing backdates crop and cultivar ranges before applying the regi
       },
     ],
   });
-  const lines = [plant(), variety, variety, plant('unknown')].map((plant) => ({
-    crop: plant,
+  const lines = [cropSnapshot(), variety, variety, cropSnapshot('unknown')].map((cropSnapshot) => ({
+    crop: cropSnapshot,
     planned: 5,
     buffer: 0,
     sources: [],
@@ -606,7 +607,7 @@ test('seedbed sowing backdates crop and cultivar ranges before applying the regi
   const recommend = (from, constraint = cultivar) =>
     recommendActivityTiming(
       { references: data, location },
-      { plants: [variety], activity: 'seedbed_sowing', from, readiness: combineReadiness([constraint]) },
+      { crops: [variety], activity: 'seedbed_sowing', from, readiness: combineReadiness([constraint]) },
     );
   assert.deepEqual(recommend('2026-06-18').recommended, [{ start: '2026-06-18', end: '2026-06-25' }]);
   assert.equal(recommend('2026-06-18').lunar, 'preferred');

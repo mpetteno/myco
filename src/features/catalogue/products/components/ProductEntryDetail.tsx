@@ -1,33 +1,33 @@
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
 import { CatalogueSiblingNavigation } from '@/features/catalogue/components/CatalogueSiblingNavigation';
-import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
+import type { ProductEntry, ProductSection } from '@/features/catalogue/products/utils/productEntry';
 import type { CatalogueDetail } from '@/features/catalogue/types/catalogueView';
 import { entriesBeside } from '@/features/catalogue/utils/catalogueList';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
-import { GroundCatalogueForm } from './GroundCatalogueForm';
+import { ProductCatalogueForm } from './ProductCatalogueForm';
 
 type Props = {
-  section: GroundSection;
-  catalogue: GroundCatalogue;
-  detail: CatalogueDetail<GroundEntry>;
+  section: ProductSection;
+  catalogue: ProductCatalogue;
+  detail: CatalogueDetail<ProductEntry>;
   readOnly: boolean;
-  onOpen: (detail: CatalogueDetail<GroundEntry>) => void;
+  onOpen: (detail: CatalogueDetail<ProductEntry>) => void;
   onBack: () => void;
-  onSaved: (entry: GroundEntry) => void;
+  onSaved: (entry: ProductEntry) => void;
 };
 
 /** The form of a product or a category, with links to the previous and next entry of its group. */
-export function GroundEntryDetail({ section, catalogue, detail, readOnly, onOpen, onBack, onSaved }: Props) {
+export function ProductEntryDetail({ section, catalogue, detail, readOnly, onOpen, onBack, onSaved }: Props) {
   const navigation = useWorkspaceNavigation();
-  const entries: readonly GroundEntry[] = section === 'products' ? catalogue.products : catalogue.categories;
+  const entries: readonly ProductEntry[] = section === 'products' ? catalogue.products : catalogue.categories;
   const { previous, next } = entriesBeside(detail, entries);
-  function open(item: GroundEntry) {
+  function open(item: ProductEntry) {
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
     navigation.request(action);
   }
   return (
-    <GroundCatalogueForm
+    <ProductCatalogueForm
       key={detail.key}
       section={section}
       current={detail.current}

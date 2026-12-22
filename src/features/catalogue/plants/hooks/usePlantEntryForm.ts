@@ -4,9 +4,9 @@
  * as no spacing. See docs/catalogues.md, "Using the catalogue".
  */
 
-import { parseSpacingCm, validateDetails, validatePlantDetails } from '@/domain/catalogue/catalogue';
-import type { FamilyDetails, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
-import { saveFamily, savePlant } from '@/features/catalogue/api/catalogueRepository';
+import { parseSpacingCm, validateDetails, validateCropDetails } from '@/domain/catalogue/catalogue';
+import type { FamilyDetails, CropDetails, PlantFamily, Crop } from '@/domain/catalogue/catalogue';
+import { saveFamily, saveCrop } from '@/features/catalogue/api/catalogueRepository';
 import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import type { CatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import { entryFieldsKey, initialEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
@@ -16,7 +16,7 @@ import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { isFormControl } from '@/shared/ui/formControl';
 
 /** A family or a crop, as the form saves it. */
-export type PlantEntry = PlantFamily | PlantType;
+export type PlantEntry = PlantFamily | Crop;
 
 export type PlantEntryFormOptions = {
   readonly kind: 'family' | 'crop';
@@ -42,10 +42,10 @@ export function usePlantEntryForm({
     compared: entryFieldsKey,
     details: (fields, form) => entryDetails(kind, fields, form),
     check: (details) =>
-      'familyId' in details ? invalidError(validatePlantDetails(details)) : invalidError(validateDetails(details)),
+      'familyId' in details ? invalidError(validateCropDetails(details)) : invalidError(validateDetails(details)),
     save: (details, saved, created): Promise<PlantEntry> =>
       'familyId' in details
-        ? savePlant(details, saved && 'familyId' in saved ? saved : undefined, created)
+        ? saveCrop(details, saved && 'familyId' in saved ? saved : undefined, created)
         : saveFamily(details, saved, created),
     readOnly,
     onRefused: focusFirstInvalid,
@@ -59,7 +59,7 @@ function entryDetails(
   kind: 'family' | 'crop',
   fields: PlantEntryFields,
   form: HTMLFormElement | null,
-): FamilyDetails | PlantDetails {
+): FamilyDetails | CropDetails {
   const { name, notes, plant, row } = fields;
   const details = {
     name,

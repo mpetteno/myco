@@ -21,7 +21,7 @@ import {
 } from './areaPlan';
 import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
 import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
-import { plantSelectionKey, validPlantSnapshot } from './cropSnapshot';
+import { cropSelectionKey, validCropSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { SizeCm } from './garden';
 import { contains, overlaps } from './geometry';
@@ -155,13 +155,13 @@ function validateMixture(mixture: SeedMixtureSnapshot): Message | null {
   for (const component of mixture.components) {
     if (
       !component ||
-      !validPlantSnapshot(component.crop) ||
+      !validCropSnapshot(component.crop) ||
       !Number.isFinite(component.percentage) ||
       component.percentage <= 0 ||
       component.percentage > FULL_PERCENT
     )
       return { key: 'planting.validation.invalidComponent' };
-    const crop = plantSelectionKey(component.crop);
+    const crop = cropSelectionKey(component.crop);
     if (crops.has(crop)) return { key: 'planting.validation.uniqueComponents' };
     crops.add(crop);
   }
@@ -174,7 +174,7 @@ function validateSowing(area: BroadcastArea): Message | null {
     return { key: 'planting.validation.density' };
   // The purpose has already settled which of the two an area sows.
   if (area.sowing.kind === 'mixture') return validateMixture(area.sowing.mixture);
-  return validPlantSnapshot(area.sowing.crop) ? null : { key: 'planting.validation.broadcastCrop' };
+  return validCropSnapshot(area.sowing.crop) ? null : { key: 'planting.validation.broadcastCrop' };
 }
 
 function validateArea(area: PlanArea, checked: Checked): Message | null {

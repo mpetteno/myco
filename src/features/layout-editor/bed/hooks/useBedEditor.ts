@@ -12,7 +12,7 @@ import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { areaCompanionAdvice } from '@/domain/advice/bedCompanions';
 import type { CompanionPair } from '@/domain/advice/bedCompanions';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { PatternRowArea, AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
@@ -69,7 +69,7 @@ export type BedPlanView = {
 
 /** What the pickers offer, and whether it loaded. */
 export type BedCatalogues = {
-  readonly catalogue: Catalogue | null;
+  readonly catalogue: PlantCatalogue | null;
   readonly mixtures: readonly SeedMixture[];
   readonly mulch: MulchCatalogue | null;
   readonly loading: boolean;

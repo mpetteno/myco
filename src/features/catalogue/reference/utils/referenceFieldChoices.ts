@@ -4,7 +4,7 @@
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import type { Field, ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -16,7 +16,7 @@ export type FieldChoice = { readonly value: string; readonly label: string };
 
 /** What a field's options are worked out from. */
 export type ChoiceSource = {
-  readonly data: ReferenceData;
+  readonly data: ReferenceTablesWithCrops;
   readonly t: Translator;
   readonly display: CatalogueText;
 };

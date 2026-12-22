@@ -146,7 +146,7 @@ export async function openBed(currentBed = bed, options = {}) {
     mulchCatalogue: { types: [straw, chips] },
     catalogue: {
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-      plants: [
+      crops: [
         {
           id: 'type-a',
           familyId: 'family-a',
@@ -200,7 +200,7 @@ export const mixedOptions = () => ({
   catalogue: {
     rules: [],
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-    plants: [
+    crops: [
       {
         id: 'type-a',
         name: 'Type A',
@@ -230,7 +230,7 @@ export const latestPlan = () => globalThis.__fixture.saves.at(-1).beds[0].areaPl
 
 export const replacementOptions = () => {
   const options = mixedOptions();
-  options.catalogue.plants.push({
+  options.catalogue.crops.push({
     id: 'type-c',
     name: 'Type C',
     familyId: 'family-a',

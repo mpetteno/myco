@@ -8,7 +8,7 @@ import type { Mutable } from '@/shared/types/mutable';
 
 import type { PatternRowArea } from './areaPlan';
 import type { Stretch } from './balancedAreaLayout';
-import type { PlantSnapshot } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
 import { framePoint } from './geometry';
 import type { PointCm, RectCm } from './geometry';
 import type { Band, PatternRowLayout } from './patternLayout';
@@ -22,7 +22,7 @@ export type PatternPoint = {
   readonly areaId: string;
   readonly rowIndex: number;
   readonly componentId: string;
-  readonly crop: PlantSnapshot;
+  readonly crop: CropSnapshot;
   readonly positionId: string;
 };
 
@@ -30,7 +30,7 @@ export type PatternGuide = {
   readonly areaId: string;
   readonly rowIndex: number;
   readonly componentId: string;
-  readonly crop: PlantSnapshot;
+  readonly crop: CropSnapshot;
   readonly x1Cm: number;
   readonly y1Cm: number;
   readonly x2Cm: number;
@@ -49,11 +49,11 @@ export type PatternWarning = {
 export type PatternRegion = RectCm & {
   readonly areaId: string;
   readonly componentId: string;
-  readonly crop: PlantSnapshot;
+  readonly crop: CropSnapshot;
 };
 
 /** The plants of one crop of a row pattern. */
-export type CropCount = { readonly componentId: string; readonly crop: PlantSnapshot; readonly plants: number };
+export type CropCount = { readonly componentId: string; readonly crop: CropSnapshot; readonly plants: number };
 
 /** The plants and rows of one row area, and its plants by crop. */
 export type AreaCount = {

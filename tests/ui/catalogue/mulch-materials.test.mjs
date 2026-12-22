@@ -39,12 +39,12 @@ async function type(id, value) {
 // Every saved material has a category.
 const organic = { id: 'organic', name: 'Organic mulch', code: 'organic' };
 
-// The living mulch choices come from the plant catalogue: `plants` are its crops.
-async function open({ isAdmin = false, ...data }, loadError = false, plants = []) {
+// The living mulch choices come from the plant catalogue: `crops`.
+async function open({ isAdmin = false, ...data }, loadError = false, crops = []) {
   globalThis.__fixture = catalogueFixture({
     catalogueAdmin: isAdmin,
     mulchCatalogue: data,
-    catalogue: { families: [], plants, cultivars: [], rules: [] },
+    catalogue: { families: [], crops, cultivars: [], rules: [] },
     mulchLoadError: loadError,
     writes: [],
     removals: [],

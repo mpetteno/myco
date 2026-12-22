@@ -4,12 +4,12 @@
  * change a saved plan. See docs/planting.md, "Persistence and geometry".
  */
 
-import type { Catalogue, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, Crop, PlantCultivar } from '@/domain/catalogue/catalogue';
 import { DEFAULT_BORDER_DISTANCE_CM, effectiveCrop, validateBorderDistanceCm } from '@/domain/catalogue/catalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { isObject } from '@/shared/types/isObject';
 
-export type PlantSnapshot = {
+export type CropSnapshot = {
   readonly id: string;
   readonly name: string;
   readonly familyId: string;
@@ -26,21 +26,21 @@ export type PlantSnapshot = {
 
 /** The fields that name a crop choice: the crop and its version, with its cultivar if any. A seedbed plant has only these. */
 export type CropIdentity = Pick<
-  PlantSnapshot,
+  CropSnapshot,
   'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
 >;
 
-export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?: PlantCultivar): PlantSnapshot {
-  const family = catalogue.families.find((item) => item.id === plant.familyId);
+export function snapshotCrop(crop: Crop, catalogue: PlantCatalogue, cultivar?: PlantCultivar): CropSnapshot {
+  const family = catalogue.families.find((item) => item.id === crop.familyId);
   if (!family) throw new Error('The crop’s family is not in the catalogue.');
-  const effective = effectiveCrop(plant, cultivar, family);
+  const effective = effectiveCrop(crop, cultivar, family);
   return {
     ...(cultivar ? { cultivarId: cultivar.id, cultivarName: cultivar.name, cultivarVersion: cultivar.version } : {}),
-    id: plant.id,
-    name: plant.name,
-    familyId: plant.familyId,
+    id: crop.id,
+    name: crop.name,
+    familyId: crop.familyId,
     familyName: family.name,
-    typeVersion: plant.version,
+    typeVersion: crop.version,
     familyVersion: family.version,
     borderDistanceCm: effective.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM,
     plantSpacingCm: effective.plantSpacingCm,
@@ -50,7 +50,7 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
 
 /** Whether a value is a complete saved crop: its names, versions and recommended
  * distances, and its cultivar and border distance when it carries them. */
-export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
+export function validCropSnapshot(value: unknown): value is CropSnapshot {
   if (!isObject(value)) return false;
   const { familyId, familyName, familyVersion, plantSpacingCm, rowSpacingCm, borderDistanceCm: border } = value;
   return (
@@ -74,12 +74,12 @@ export function validCropIdentity(value: unknown): value is CropIdentity {
   );
 }
 
-export const plantLabel = (plant: Pick<PlantSnapshot, 'name' | 'cultivarName'>): string =>
-  plant.cultivarName ? `${plant.name} · ${plant.cultivarName}` : plant.name;
+export const cropLabel = (crop: Pick<CropSnapshot, 'name' | 'cultivarName'>): string =>
+  crop.cultivarName ? `${crop.name} · ${crop.cultivarName}` : crop.name;
 
 /** The key of a crop choice: its plant, with its cultivar if any. The database builds the same. */
-export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>): string =>
-  plant.cultivarId ? `${plant.id}:${plant.cultivarId}` : plant.id;
+export const cropSelectionKey = (crop: Pick<CropSnapshot, 'id' | 'cultivarId'>): string =>
+  crop.cultivarId ? `${crop.id}:${crop.cultivarId}` : crop.id;
 
 const referenceText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
@@ -87,15 +87,15 @@ const referenceText = (value: unknown): boolean =>
 const positiveInteger = (value: unknown): boolean =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
-function validCultivarReference(plant: Readonly<Record<string, unknown>>): boolean {
-  if (!['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant)) return true;
+function validCultivarReference(crop: Readonly<Record<string, unknown>>): boolean {
+  if (!['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in crop)) return true;
   return (
-    typeof plant.cultivarId === 'string' &&
-    plant.cultivarId.trim().length > 0 &&
-    plant.cultivarId.length <= MAX_ID_LENGTH &&
-    typeof plant.cultivarName === 'string' &&
-    plant.cultivarName.trim().length > 0 &&
-    plant.cultivarName.length <= MAX_NAME_LENGTH &&
-    positiveInteger(plant.cultivarVersion)
+    typeof crop.cultivarId === 'string' &&
+    crop.cultivarId.trim().length > 0 &&
+    crop.cultivarId.length <= MAX_ID_LENGTH &&
+    typeof crop.cultivarName === 'string' &&
+    crop.cultivarName.trim().length > 0 &&
+    crop.cultivarName.length <= MAX_NAME_LENGTH &&
+    positiveInteger(crop.cultivarVersion)
   );
 }

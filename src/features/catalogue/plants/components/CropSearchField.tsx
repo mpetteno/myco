@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { pickerKey } from '@/domain/layout/pickerKey';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,7 +12,7 @@ type SearchResult = { key: string; name: string; label: string };
 
 type Props = {
   idPrefix: string;
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   /** The crops the family filter leaves, already named. */
   crops: readonly Named[];
   /** Takes the picker key of the crop or variety chosen. */

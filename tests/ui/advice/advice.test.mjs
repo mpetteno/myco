@@ -153,7 +153,7 @@ test('garden crop ideas carry the chosen area and date into Bed Advice', async (
     garden: doc,
     drafts: [draft('draft-a', 'Spring', doc)],
     references: adviceReferences(),
-    catalogue: { families: [family], plants: [crop], cultivars: [], rules: [] },
+    catalogue: { families: [family], crops: [crop], cultivars: [], rules: [] },
   });
   await editDraft();
   await click('Advice');

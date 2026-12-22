@@ -68,7 +68,7 @@ export type PreparationRate = {
   readonly rate_unit: ProductUnit;
 };
 
-export type GroundCatalogue = {
+export type ProductCatalogue = {
   readonly products: readonly Product[];
   readonly categories: readonly ProductCategory[];
   readonly rates: readonly PreparationRate[];

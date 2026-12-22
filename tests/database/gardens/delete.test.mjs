@@ -12,13 +12,13 @@ const owner = '11111111-1111-4111-8111-111111111111',
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 
 const area = patternArea('single'),
-  plant = area.pattern.crop;
+  crop = area.pattern.crop;
 
 const scene = {
   name: 'Delete target',
   dimensions: { widthCm: 500, lengthCm: 500 },
   beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200, areaPlan: patternPlan(area) }],
-  seedbed: { links: [], manual: [{ crop: plant, seeds: 6 }] },
+  seedbed: { links: [], manual: [{ crop: crop, seeds: 6 }] },
 };
 
 const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
@@ -136,7 +136,7 @@ async function fill(id) {
           activityType: 'seedbed_sowing',
           plannedDate: today,
           title: 'Sow',
-          seedbedLines: [{ crop: plant, planned: 6, buffer: 6, sources: [] }],
+          seedbedLines: [{ crop: crop, planned: 6, buffer: 6, sources: [] }],
         },
       ]),
     ])
@@ -155,7 +155,7 @@ async function fill(id) {
     crypto.randomUUID(),
     'seedbed_discard',
     today,
-    plant.id,
+    crop.id,
     1,
     'Discard a weak seedling',
     '',

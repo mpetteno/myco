@@ -13,7 +13,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 export const productSaveTexts: ErrorTexts = {
   ...photoTexts,
   [errorCodes.notAllowed]: 'translation.errorAdmin',
-  [errorCodes.duplicate]: 'ground.invalid',
-  [errorCodes.checkFailed]: 'ground.invalid',
+  [errorCodes.duplicate]: 'product.invalid',
+  [errorCodes.checkFailed]: 'product.invalid',
   conflict: 'catalogue.saveConflict',
 };

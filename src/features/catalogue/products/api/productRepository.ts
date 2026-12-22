@@ -3,13 +3,13 @@
  * from its form's details, straight to their tables; preparation rates arrive only with a
  * catalogue import.
  * A failed read has no words of its own: the screens say only that it failed. A refused save is
- * worded by productSaveTexts (groundErrors.ts), and a save that no row answers is a conflict.
+ * worded by productSaveTexts (productErrors.ts), and a save that no row answers is a conflict.
  * See docs/catalogues.md, "Products and preparation".
  */
 
 import type {
   CategoryDetails,
-  GroundCatalogue,
+  ProductCatalogue,
   PreparationRate,
   Product,
   ProductCategory,
@@ -21,7 +21,7 @@ import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import type { Row } from '@/shared/supabase/rows';
 
-import { productSaveTexts } from './groundErrors';
+import { productSaveTexts } from './productErrors';
 
 // The row a save updates: its id and the version it was read at.
 type Loaded = { readonly id: string; readonly version: number };
@@ -33,7 +33,7 @@ const categoryColumns = 'id,name,rate_amount,rate_unit,preparation_kind,version'
 const rateColumns = 'id,crop_id,cultivar_id,category_id,product_id,rate_amount,rate_unit,version';
 
 /** The products, their categories and the preparation rates. */
-export async function loadGroundCatalogue(): Promise<GroundCatalogue> {
+export async function loadProductCatalogue(): Promise<ProductCatalogue> {
   const client = getSupabaseClient();
   const [products, categories, rates] = await Promise.all([
     readAll((from, to) => client.from('products').select(productColumns).order('name').order('id').range(from, to)),

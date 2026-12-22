@@ -4,11 +4,11 @@
  * See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
-import type { Catalogue, CompanionRule, CompanionTarget, PlantType } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, CompanionRule, CompanionTarget, Crop } from '@/domain/catalogue/catalogue';
 import { targetKey } from '@/domain/catalogue/catalogue';
 import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceData, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceModel';
 import { plantingMethods } from '@/domain/catalogue/referenceOptions';
 import type { RuleSide } from '@/domain/catalogue/rotationRules';
 import { cropColumns, cultivarColumns } from '@/features/catalogue/utils/catalogueColumns';
@@ -34,10 +34,10 @@ const detailKeys = [
 
 // The entry being edited and the crop it belongs to.
 type DraftScope = {
-  readonly data: ReferenceData;
+  readonly data: ReferenceTablesWithCrops;
   readonly cropId: string;
   readonly cultivarId?: string;
-  readonly crop: PlantType;
+  readonly crop: Crop;
   readonly ownerKey: string;
 };
 
@@ -58,12 +58,12 @@ type RankedRow = { readonly row: EditorRow; readonly priority: number };
  * the entry is not in the data (removed since the list was read).
  */
 export function createCropDraft(
-  data: ReferenceData,
-  catalogue: Catalogue,
+  data: ReferenceTablesWithCrops,
+  catalogue: PlantCatalogue,
   cropId: string,
   cultivarId?: string,
 ): CropDraft | undefined {
-  const crop = catalogue.plants.find((item) => item.id === cropId);
+  const crop = catalogue.crops.find((item) => item.id === cropId);
   const cultivar = cultivarId ? catalogue.cultivars?.find((item) => item.id === cultivarId) : undefined;
   if (!crop || (cultivarId && !cultivar)) return undefined;
   // The details as the form names them: by their columns.

@@ -9,7 +9,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export const noteCategories = ['observation', 'pest', 'growth', 'harvest', 'maintenance'] as const;
@@ -87,7 +87,7 @@ export function noteTargets(
   seedbed: {
     events: readonly SeedbedEvent[];
     today: string;
-    plantName: (plant: SeedbedPlant) => string;
+    plantName: (crop: SeedbedCrop) => string;
   },
 ): NoteTarget[] {
   return [

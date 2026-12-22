@@ -31,13 +31,13 @@ const cultivar = {
 
 const catalogue = {
   families: [{ id: crop.familyId, name: 'Cucurbitaceae', version: 1 }],
-  plants: [crop],
+  crops: [crop],
   cultivars: [cultivar],
   rules: [],
 };
 
 test('cultivars inherit independently and snapshots retain crop identity, cultivar identity and effective spacing', () => {
-  const snapshot = model.snapshotPlant(crop, catalogue, cultivar);
+  const snapshot = model.snapshotCrop(crop, catalogue, cultivar);
   assert.equal(snapshot.id, crop.id);
   assert.equal(snapshot.name, crop.name);
   assert.equal(snapshot.cultivarId, cultivar.id);
@@ -242,7 +242,7 @@ test('linked lists deduplicate inherited targets using the most specific relatio
   };
   const catalogue = {
     families: [],
-    plants: [{ id: 'crop', familyId: 'family', name: 'Crop', notes: '', version: 1 }],
+    crops: [{ id: 'crop', familyId: 'family', name: 'Crop', notes: '', version: 1 }],
     cultivars: [{ id: 'variety', cropId: 'crop', name: 'Variety', notes: '', version: 1 }],
     rules: [
       {

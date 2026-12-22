@@ -131,15 +131,15 @@ function PlantTotals({ recap, bedCount }: { recap: GardenRecapTotals; bedCount: 
         {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
       </p>
     );
-  if (recap.plants.length)
+  if (recap.crops.length)
     return (
       <section aria-label={t('editor.gardenPlantsByType')} className="space-y-2">
         <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
         <ul className="space-y-2">
-          {recap.plants.map((plant) => (
-            <li key={plant.id} className="flex justify-between gap-3">
-              <span className="min-w-0 break-words">{plant.name}</span>
-              <span className="shrink-0">{t('editor.plants', { count: plant.plants.toLocaleString(locale) })}</span>
+          {recap.crops.map((crop) => (
+            <li key={crop.id} className="flex justify-between gap-3">
+              <span className="min-w-0 break-words">{crop.name}</span>
+              <span className="shrink-0">{t('editor.plants', { count: crop.plants.toLocaleString(locale) })}</span>
             </li>
           ))}
         </ul>

@@ -6,7 +6,7 @@
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
 import {
@@ -73,7 +73,7 @@ function positionTransplants(
   const { positions } = positionReservations(review, row);
   const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);
   return seedbedLines.flatMap((line) => {
-    const cropKey = plantSelectionKey(line.crop);
+    const cropKey = cropSelectionKey(line.crop);
     if (!positionsForCrop(layout.points, cropKey).some((position) => !unavailable.has(position))) return [];
     return [positionTransplant(row, line, cropKey)];
   });

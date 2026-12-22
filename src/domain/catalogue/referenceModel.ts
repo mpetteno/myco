@@ -9,7 +9,7 @@ import { supportedRegions } from '@/domain/gardens/gardenLocation';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 import { moonPreferences } from './catalogue';
-import type { Catalogue } from './catalogue';
+import type { PlantCatalogue } from './catalogue';
 import {
   calendarActivities,
   type CalendarActivity,
@@ -117,8 +117,8 @@ export type MulchCategoryRow = Revision & {
  * describe, as its own query holds it (queries.ts). Crops, families and varieties are read there
  * only.
  */
-export type ReferenceData = {
-  readonly plants: Catalogue;
+export type ReferenceTablesWithCrops = {
+  readonly plantCatalogue: PlantCatalogue;
   readonly plant_guidance: readonly CareGuidance[];
   readonly plant_depths: readonly PlantDepth[];
   readonly calendar_profiles: readonly CalendarProfile[];
@@ -130,7 +130,7 @@ export type ReferenceData = {
 };
 
 /** The reference tables as read, without the plant catalogue they describe. */
-export type ReferenceTables = Omit<ReferenceData, 'plants'>;
+export type ReferenceTables = Omit<ReferenceTablesWithCrops, 'plantCatalogue'>;
 
 export type Field = {
   readonly key: string;

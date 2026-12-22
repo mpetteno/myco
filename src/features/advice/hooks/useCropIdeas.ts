@@ -8,7 +8,7 @@
 import { useState } from 'react';
 
 import type { SuggestionResult } from '@/domain/advice/suggestionEngine';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { mixedPattern } from '@/domain/layout/areaPlan';
@@ -36,7 +36,7 @@ export type CropIdeas = {
   readonly componentId: string | undefined;
   readonly selectComponent: (id: string) => void;
   readonly result: SuggestionResult | null;
-  readonly references: ReferenceData | null;
+  readonly references: ReferenceTablesWithCrops | null;
   readonly status: {
     readonly loading: boolean;
     /** The catalogue or the mixtures could not be read, as the catalogue words it. */

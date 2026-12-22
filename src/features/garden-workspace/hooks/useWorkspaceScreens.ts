@@ -111,7 +111,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const targets = noteTargets(actualGarden, (area) => display.area(area, t), {
     events: seedbedEvents ?? [],
     today,
-    plantName: display.plant,
+    plantName: display.crop,
   });
   const currentRecap = sameRecord(actualRecord, currentEvent);
   // Kept by hand: it counts the plants of every record.

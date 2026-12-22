@@ -25,7 +25,7 @@ test('garden recap groups the same type across beds and areas, and includes unpl
     recap = gardenRecap(beds);
   assert.equal(recap.occupiedAreaCm2, 45000);
   assert.equal(recap.totalPlants, 24);
-  assert.deepEqual(recap.plants, [
+  assert.deepEqual(recap.crops, [
     { id: 'type-a', name: 'Type A', plants: 18 },
     { id: 'type-b', name: 'Type B', plants: 6 },
   ]);
@@ -45,7 +45,7 @@ test('empty and invalid plans have explicit recap states without losing the bed 
     invalidBeds: [],
     sowings: [],
     mulchAreas: [],
-    plants: [],
+    crops: [],
   });
   const result = gardenRecap([{ ...bed, areaPlan: areaPlan(rows({ plantSpacingCm: 0 })) }]);
   assert.equal(result.occupiedAreaCm2, 20000);

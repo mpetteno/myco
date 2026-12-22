@@ -1,4 +1,4 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -10,7 +10,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 type Props = {
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   component: SeedMixtureComponent;
   /** The row's place in the mixture, which names its fields. */
   index: number;
@@ -36,7 +36,7 @@ export function MixtureComponentRow({ catalogue, component, index, disabled, rem
         onChange={(event) => onUpdate({ cropId: event.target.value, cultivarId: null })}
       >
         <option value="">{t('editor.chooseCrop')}</option>
-        {catalogue.plants.map((crop) => (
+        {catalogue.crops.map((crop) => (
           <option key={crop.id} value={crop.id}>
             {display.name('crops', crop)}
           </option>

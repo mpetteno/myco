@@ -1,8 +1,8 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { singleRowLayout } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
@@ -20,8 +20,8 @@ type PlantingAreaFieldsProps = {
   crop: SingleCrop;
   plan: AreaPlan;
   bed: SizeCm;
-  catalogue: Catalogue;
-  onCrop: (plant: PlantSnapshot) => void;
+  catalogue: PlantCatalogue;
+  onCrop: (crop: CropSnapshot) => void;
   onPlantSpacing: (plantSpacingCm: number) => void;
   onClearances: (values: { clearancesCm: PlantClearances | undefined }) => void;
 };

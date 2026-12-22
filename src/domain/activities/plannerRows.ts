@@ -7,7 +7,7 @@
  */
 
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
@@ -191,7 +191,7 @@ export function manualSowingCrops(rows: readonly PlannerRow[]): Set<string> {
   return new Set(
     rows
       .filter((row) => row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedLines ?? []).map((line) => plantSelectionKey(line.crop))),
+      .flatMap((row) => (row.seedbedLines ?? []).map((line) => cropSelectionKey(line.crop))),
   );
 }
 
@@ -200,7 +200,7 @@ export function sowingDestinations(lines: readonly SeedbedLine[]): SowingDestina
     sources.map((source) => ({
       crop,
       source,
-      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(crop) }),
+      key: seedbedLinkKey({ ...source, cropKey: cropSelectionKey(crop) }),
     })),
   );
 }
@@ -289,7 +289,7 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
       if (lines.length)
         return lines.map((line, index) => {
           const [destination] = line.sources;
-          const transplantCropKey = plantSelectionKey(line.crop);
+          const transplantCropKey = cropSelectionKey(line.crop);
           return {
             ...details,
             id: index === 0 ? row.id : `${row.id}-${index}`,
@@ -318,7 +318,7 @@ export function scopedRowSeedbed(
 ): SeedbedLine[] {
   const lines = scopedSeedbed(garden, type, row);
   return type === 'transplant' && row.transplantCropKey
-    ? lines.filter((line) => plantSelectionKey(line.crop) === row.transplantCropKey)
+    ? lines.filter((line) => cropSelectionKey(line.crop) === row.transplantCropKey)
     : lines;
 }
 
@@ -331,4 +331,4 @@ const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((i
 
 // The crop of an activity's seedbed lines when there is only one.
 const onlyLineCrop = (lines: readonly SeedbedLine[] | undefined): string | undefined =>
-  lines?.length === 1 ? plantSelectionKey(lines[0].crop) : undefined;
+  lines?.length === 1 ? cropSelectionKey(lines[0].crop) : undefined;

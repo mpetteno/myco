@@ -50,7 +50,7 @@ test('companion cautions are advice and never block a plan', () => {
   const draft = areaPlan(first, second);
   const catalogue = {
     families: [],
-    plants: [],
+    crops: [],
     rules: [
       {
         first: { kind: 'family', id: 'family-a' },
@@ -79,7 +79,7 @@ test('two areas of the same crop give no companion advice, with or without a mix
   });
   const catalogue = {
     families: [],
-    plants: [],
+    crops: [],
     rules: [
       {
         first: { kind: 'family', id: 'family-a' },

@@ -10,11 +10,11 @@ import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { everyValue } from '@/shared/types/everyValue';
 import { isOneOf } from '@/shared/types/isOneOf';
 
-import type { PlantSnapshot } from './cropSnapshot';
-import { plantSelectionKey, validPlantSnapshot } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
+import { cropSelectionKey, validCropSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM, ceilToGridCm } from './garden';
 
-export type RowComponent = { readonly id: string; readonly crop: PlantSnapshot; readonly plantSpacingCm: number };
+export type RowComponent = { readonly id: string; readonly crop: CropSnapshot; readonly plantSpacingCm: number };
 
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
 
@@ -28,7 +28,7 @@ export const inRowSequenceLabels = {
 } as const satisfies Record<InRowSequence, TranslationKey>;
 
 export type RowPattern =
-  | { readonly kind: 'single'; readonly crop: PlantSnapshot; readonly plantSpacingCm: number }
+  | { readonly kind: 'single'; readonly crop: CropSnapshot; readonly plantSpacingCm: number }
   | { readonly kind: 'alternating'; readonly components: readonly RowComponent[] }
   | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly components: readonly RowComponent[] };
 
@@ -89,7 +89,7 @@ export function validateRowPattern(value: unknown): Message | null {
   if (value.kind === 'single') {
     if (
       Object.keys(value).some((key) => !['kind', 'crop', 'plantSpacingCm'].includes(key)) ||
-      !validPlantSnapshot(value.crop)
+      !validCropSnapshot(value.crop)
     )
       return { key: 'planting.validation.invalidSingle' };
     // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
@@ -116,12 +116,12 @@ export function validateRowPattern(value: unknown): Message | null {
       !entry.id.trim() ||
       entry.id.length > MAX_ID_LENGTH ||
       ids.has(entry.id) ||
-      !validPlantSnapshot(entry.crop) ||
+      !validCropSnapshot(entry.crop) ||
       !distance(entry.plantSpacingCm)
     )
       return { key: 'planting.validation.invalidRowComponent' };
     ids.add(entry.id);
-    crops.add(plantSelectionKey(entry.crop));
+    crops.add(cropSelectionKey(entry.crop));
   }
   return crops.size < 2 ? { key: 'planting.validation.differentCrops' } : null;
 }

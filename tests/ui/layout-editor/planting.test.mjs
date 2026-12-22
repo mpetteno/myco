@@ -129,7 +129,7 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   await openBed();
   await click('Add area');
   const catalogue = globalThis.__fixture.catalogue;
-  catalogue.plants.push({ ...catalogue.plants[0], id: 'type-b', name: 'Type B' });
+  catalogue.crops.push({ ...catalogue.crops[0], id: 'type-b', name: 'Type B' });
   const cultivar = {
     notes: '',
     version: 2,
@@ -246,7 +246,7 @@ test('area names follow crop, optional cultivar and seed mixture selections with
   await selectArea();
   const fixture = globalThis.__fixture,
     catalogue = fixture.catalogue;
-  catalogue.plants.push({ ...catalogue.plants[0], id: 'type-b', name: 'Type B' });
+  catalogue.crops.push({ ...catalogue.crops[0], id: 'type-b', name: 'Type B' });
   catalogue.cultivars = [
     {
       id: 'var-a',
@@ -304,7 +304,7 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
     livingMulchEnabled: null,
   };
   const catalogue = {
-    plants: [cropA, cropB],
+    crops: [cropA, cropB],
     cultivars: [cultivar],
     rules: [],
     families: [
@@ -347,7 +347,7 @@ test('family filtering narrows crop choices without editing planting and works i
     { ...catalogue.families[0], id: 'family-b', name: 'Family B' },
     { ...catalogue.families[0], id: 'family-empty', name: 'Empty family' },
   );
-  catalogue.plants.push({ ...catalogue.plants[0], id: 'type-b', name: 'Type B', familyId: 'family-b' });
+  catalogue.crops.push({ ...catalogue.crops[0], id: 'type-b', name: 'Type B', familyId: 'family-b' });
   catalogue.cultivars = [
     {
       id: 'var-b',
@@ -409,7 +409,7 @@ test('family filtering retains saved references and safely resets when the selec
   await openBed();
   await click('Add area');
   const catalogue = globalThis.__fixture.catalogue;
-  catalogue.plants = [];
+  catalogue.crops = [];
   await readCatalogueAgain();
   assert.match(document.getElementById('planting-crop').textContent, /Type A \(saved reference\)/);
   const count = globalThis.__fixture.saves.length;
@@ -492,7 +492,7 @@ test('choosing a crop with a larger saved minimum retains overrides for correcti
   const catalogue = {
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
     rules: [],
-    plants: [
+    crops: [
       {
         id: 'type-a',
         familyId: 'family-a',

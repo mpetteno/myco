@@ -6,24 +6,24 @@
  */
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
-import { areaPlants, groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
+import { areaCrops, groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { MulchRole } from '@/domain/catalogue/mulchCatalogue';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
-import type { AmendmentKind, GroundCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { AmendmentKind, ProductCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect } from '@/domain/layout/geometry';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
 import type { Suggestion } from './draftActivityPlan';
@@ -51,7 +51,7 @@ export type AmendmentScope = {
   readonly areas: readonly { readonly area: PlanArea; readonly number: number }[];
 };
 
-type AmendmentCrop = { readonly crop: SeedbedPlant; readonly transplant: boolean };
+type AmendmentCrop = { readonly crop: SeedbedCrop; readonly transplant: boolean };
 
 export type AmendmentTarget = {
   readonly areaId?: string;
@@ -109,7 +109,7 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      crops.push(...areaPlants(area).map((crop) => ({ crop, transplant: false })));
+      crops.push(...areaCrops(area).map((crop) => ({ crop, transplant: false })));
       crops.push(...seedbedTransplants(transplants, bed.id, area.id));
     } else if (area.purpose === 'crop' && area.kind === 'broadcast' && area.sowing.kind === 'crop') {
       crops.push({ crop: area.sowing.crop, transplant: false });
@@ -133,20 +133,20 @@ export function amendmentHistory(events: readonly GardenEventSnapshot[], through
   return { crops: groundHistory(recorded, through), organicCover };
 }
 
-export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget): PlantSnapshot[] =>
+export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget): CropSnapshot[] =>
   history ? precedingCrops(history.crops, target.bounds).crops.map(({ observation }) => observation.crop) : [];
 
 export function amendmentAdvice(
   targets: readonly AmendmentTarget[],
-  catalogue: GroundCatalogue,
-  references: ReferenceData | null,
+  catalogue: ProductCatalogue,
+  references: ReferenceTablesWithCrops | null,
   history?: AmendmentHistory,
 ): AmendmentAdvice | undefined {
   const categories = catalogue.categories.filter(amendmentKind);
   const candidates = targets.flatMap((target) => {
     if (!target.crops.length) return [];
-    const guidance = target.crops.map(({ crop: plant }) => {
-      const care = references && effectiveGuidance(references, plant.id, plant.cultivarId);
+    const guidance = target.crops.map(({ crop }) => {
+      const care = references && effectiveGuidance(references, crop.id, crop.cultivarId);
       return {
         care,
         categories: new Set(
@@ -154,8 +154,8 @@ export function amendmentAdvice(
             .filter(
               (rate) =>
                 rate.category_id &&
-                rate.crop_id === plant.id &&
-                (rate.cultivar_id === null || rate.cultivar_id === plant.cultivarId),
+                rate.crop_id === crop.id &&
+                (rate.cultivar_id === null || rate.cultivar_id === crop.cultivarId),
             )
             .map((rate) => rate.category_id),
         ),
@@ -225,7 +225,7 @@ function uniqueCrops(crops: readonly AmendmentCrop[]) {
   const unique = new Map<string, AmendmentCrop>();
   for (const crop of crops) {
     if (!crop.crop.id) continue;
-    const key = plantSelectionKey(crop.crop);
+    const key = cropSelectionKey(crop.crop);
     if (!unique.has(key) || crop.transplant) unique.set(key, crop);
   }
   return [...unique.values()];

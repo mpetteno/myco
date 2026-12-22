@@ -248,7 +248,7 @@ export function fixture(isAdmin = true) {
   });
   return {
     catalogueAdmin: isAdmin,
-    groundCatalogue: {
+    productCatalogue: {
       categories: [{ id: 'products-organic', name: 'Organic', version: 1 }],
       products: [
         { id: 'product', name: 'Compost tea', category_id: 'products-organic', notes: '', archived: false, version: 1 },
@@ -256,7 +256,7 @@ export function fixture(isAdmin = true) {
     },
     catalogue: {
       families: [family],
-      plants: [crop],
+      crops: [crop],
       cultivars: [cultivar],
       rules: [],
     },
@@ -288,10 +288,10 @@ export async function open(Component, props, data = fixture()) {
 export function navigationFixture(admin = true) {
   const data = fixture(admin);
   const family = { ...data.catalogue.families[0], id: 'family-other', name: 'Solanaceae' };
-  const melon = { ...data.catalogue.plants[0], id: 'melon', name: 'Melon' };
-  const tomato = { ...data.catalogue.plants[0], id: 'tomato', familyId: family.id, name: 'Tomato' };
+  const melon = { ...data.catalogue.crops[0], id: 'melon', name: 'Melon' };
+  const tomato = { ...data.catalogue.crops[0], id: 'tomato', familyId: family.id, name: 'Tomato' };
   data.catalogue.families.push(family);
-  data.catalogue.plants.push(melon, tomato);
+  data.catalogue.crops.push(melon, tomato);
   data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
   return data;
 }

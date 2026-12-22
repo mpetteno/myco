@@ -4,8 +4,8 @@
  * the day it is planned. A sowing takes its windows from the transplants it is chosen for.
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
 import type { RelatedActivity, Suggestion } from './draftActivityPlan';
@@ -28,7 +28,7 @@ export type TransplantPlan = {
   readonly date: string;
   readonly batches: readonly TransplantSupply[];
   readonly windows: readonly SowingWindow[];
-  readonly plants: ReadonlyMap<string, SeedbedLine['crop']>;
+  readonly crops: ReadonlyMap<string, SeedbedLine['crop']>;
 };
 
 /** The sowing windows each sowing was chosen for, and the sowings chosen for a transplant that has no window. */
@@ -42,7 +42,7 @@ type TransplantSupplies = {
   readonly options: readonly SeedbedLine[];
   readonly visibleSowings: readonly PlannedSowing[];
   readonly hiddenSowings: readonly PlannedSowing[];
-  readonly references: ReferenceData | null;
+  readonly references: ReferenceTablesWithCrops | null;
   readonly loaded: boolean;
 };
 
@@ -73,7 +73,7 @@ export function timedTransplant(
     ? {
         ...activity,
         seedbedLines: transplantOptionsIn(options, activity).filter(
-          (line) => !row.transplantCropKey || plantSelectionKey(line.crop) === row.transplantCropKey,
+          (line) => !row.transplantCropKey || cropSelectionKey(line.crop) === row.transplantCropKey,
         ),
       }
     : activity;
@@ -142,9 +142,7 @@ export function transplantSupplyPlans(
         return [];
       const lines = activity.seedbedLines?.length ? activity.seedbedLines : transplantOptionsIn(options, activity);
       if (
-        !lines.some(
-          (line) => !activity.transplantCropKey || plantSelectionKey(line.crop) === activity.transplantCropKey,
-        )
+        !lines.some((line) => !activity.transplantCropKey || cropSelectionKey(line.crop) === activity.transplantCropKey)
       )
         return [];
       const explicit = activity.transplantBatch;
@@ -164,8 +162,8 @@ export function transplantSupplyPlans(
         ...draftBatches,
       ];
       const windows = loaded ? sowingWindowsForTransplant(date, lines, references) : [];
-      const plants = new Map(lines.map(({ crop: plant }) => [plantSelectionKey(plant), plant]));
-      return [[id, { date, batches, windows, plants }] as const];
+      const crops = new Map(lines.map(({ crop }) => [cropSelectionKey(crop), crop]));
+      return [[id, { date, batches, windows, crops }] as const];
     }),
   );
 }
@@ -176,8 +174,8 @@ export function sowingWindowsOf(plans: ReadonlyMap<string, TransplantPlan>): Sow
   for (const { batches, windows } of plans.values()) {
     for (const batch of batches) {
       if (!batch.selected) continue;
-      const crop = plantSelectionKey(batch.crop);
-      const window = windows.find((value) => plantSelectionKey(value.crop) === crop);
+      const crop = cropSelectionKey(batch.crop);
+      const window = windows.find((value) => cropSelectionKey(value.crop) === crop);
       if (!window) {
         linkedUndatedSowings.add(batch.selected.id);
         continue;

@@ -4,11 +4,11 @@
  * chosen profile that match the filters, sorted by name.
  */
 
-import { areaPlants } from '@/domain/advice/groundHistory';
+import { areaCrops } from '@/domain/advice/groundHistory';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { cropCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { CalendarWindow, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { CalendarWindow, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
@@ -17,7 +17,7 @@ import type { CalendarFilterValues, CalendarOwner } from '@/features/catalogue/g
 
 /** What the list of crops is worked out from. */
 export type CalendarQuery = {
-  readonly data: ReferenceData;
+  readonly data: ReferenceTablesWithCrops;
   readonly display: CatalogueText;
   readonly locale: string;
   /** The calendar profile shown, or empty when there is none. */
@@ -44,12 +44,12 @@ export function plantedCropIds(garden: GardenDocument | undefined): Set<string> 
 }
 
 /** The month windows of one calendar entry. */
-export function entryWindows(data: ReferenceData, entry: ReferenceRow): CalendarWindow[] {
+export function entryWindows(data: ReferenceTablesWithCrops, entry: ReferenceRow): CalendarWindow[] {
   return data.calendar_windows.filter((window) => window.calendar_entry_id === entry.id);
 }
 
 /** Whether a calendar entry can be done in a month. */
-export function activeInMonth(data: ReferenceData, entry: ReferenceRow, month: number): boolean {
+export function activeInMonth(data: ReferenceTablesWithCrops, entry: ReferenceRow, month: number): boolean {
   return entryWindows(data, entry).some((window) => monthInWindow(month, window.start_month, window.end_month));
 }
 
@@ -82,7 +82,7 @@ export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
 }
 
 function areaCropIds(area: PlanArea): string[] {
-  if (area.kind === 'rows') return areaPlants(area).map((plant) => plant.id);
+  if (area.kind === 'rows') return areaCrops(area).map((crop) => crop.id);
   if (area.kind !== 'broadcast') return [];
   if (area.sowing.kind === 'crop') return [area.sowing.crop.id];
   return area.sowing.mixture.components.map((component) => component.crop.id);
@@ -90,11 +90,11 @@ function areaCropIds(area: PlanArea): string[] {
 
 // Every crop, then its cultivars that have calendar entries of their own.
 function ownersOf({ data, display }: CalendarQuery): Omit<CalendarOwner, 'entries'>[] {
-  return data.plants.plants.flatMap((crop) => {
+  return data.plantCatalogue.crops.flatMap((crop) => {
     const cropName = display.field('crops', { id: crop.id }, 'name', crop.name);
     return [
       { cropId: crop.id, cultivarId: undefined, name: cropName },
-      ...(data.plants.cultivars ?? [])
+      ...(data.plantCatalogue.cultivars ?? [])
         .filter(
           (cultivar) =>
             cultivar.cropId === crop.id &&

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
-import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { ManualSowing, SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useSowingCatalogue } from '@/features/seedbed/hooks/useSowingCatalogue';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -19,22 +19,22 @@ type Props = {
   disabled: boolean;
   onCancel: () => void;
   /** Answers whether the sowing was saved. */
-  onSave: (plant: SeedbedPlant, count: number) => Promise<boolean>;
+  onSave: (crop: SeedbedCrop, count: number) => Promise<boolean>;
 };
 
 export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: Props) {
   const { t } = useI18n();
   const { catalogue, retry } = useSowingCatalogue(group);
-  const [plant, setPlant] = useState(group?.crop);
+  const [crop, setCrop] = useState(group?.crop);
   const [count, setCount] = useState(group ? String(group.seeds) : '');
   const [dirty, setDirty] = useState(false);
   const [invalidCount, setInvalidCount] = useState(false);
-  const selected = plant && groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(plant));
+  const selected = crop && groups.find((item) => cropSelectionKey(item.crop) === cropSelectionKey(crop));
   const form = useFormLeave({ dirty, submit, discard: onCancel });
 
-  function choose(next: PlantSnapshot) {
-    const matching = groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(next));
-    setPlant(next);
+  function choose(next: CropSnapshot) {
+    const matching = groups.find((item) => cropSelectionKey(item.crop) === cropSelectionKey(next));
+    setCrop(next);
     setCount(matching ? String(matching.seeds) : '');
     setDirty(true);
     setInvalidCount(false);
@@ -42,24 +42,24 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    if (disabled || !plant) return false;
+    if (disabled || !crop) return false;
     const number = Number(count);
     if (!Number.isSafeInteger(number) || number < 1 || number > MAX_MANUAL_SEEDS) {
       setInvalidCount(true);
       return false;
     }
-    return onSave(plant, number);
+    return onSave(crop, number);
   }
 
   return (
     <form ref={form} onSubmit={submit} className="space-y-4">
       {!group &&
         (catalogue ? (
-          <CropCultivarFields catalogue={catalogue} crop={plant} onCrop={choose} idPrefix="seedbed" />
+          <CropCultivarFields catalogue={catalogue} crop={crop} onCrop={choose} idPrefix="seedbed" />
         ) : (
           <CatalogueStatus failed={catalogue === null} retry={retry} />
         ))}
-      {plant && (
+      {crop && (
         <>
           <NumberField
             id="seedbed-manual-quantity"
@@ -85,7 +85,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
             </Button>
           </div>
           {selected && (
-            <Button type="button" variant="secondary" disabled={disabled} onClick={() => onSave(plant, 0)}>
+            <Button type="button" variant="secondary" disabled={disabled} onClick={() => onSave(crop, 0)}>
               {t('seedbed.removeManual')}
             </Button>
           )}

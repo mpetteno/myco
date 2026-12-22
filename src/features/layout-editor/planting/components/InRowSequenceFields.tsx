@@ -41,7 +41,7 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ backgroundColor: colorFor(entry.id) }}
               />
-              {String.fromCharCode(65 + index)}: {entry.crop.id ? display.plant(entry.crop) : t('editor.chooseCrop')}
+              {String.fromCharCode(65 + index)}: {entry.crop.id ? display.crop(entry.crop) : t('editor.chooseCrop')}
             </li>
           ))}
         </ul>

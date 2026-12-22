@@ -32,8 +32,8 @@ const server = async (call, ...values) =>
   ).rows[0].answer;
 
 test('the app and the database build the same key for a crop choice', async () => {
-  for (const plant of [{ id: 'tomato' }, { id: 'tomato', cultivarId: 'san-marzano' }])
-    assert.equal(await server('seedbed_crop_key($1)', plant), app.plantSelectionKey(plant), JSON.stringify(plant));
+  for (const crop of [{ id: 'tomato' }, { id: 'tomato', cultivarId: 'san-marzano' }])
+    assert.equal(await server('seedbed_crop_key($1)', crop), app.cropSelectionKey(crop), JSON.stringify(crop));
 });
 
 const bed = { id: 'bed-a', xCm: 100, yCm: 100, widthCm: 100, lengthCm: 200 };

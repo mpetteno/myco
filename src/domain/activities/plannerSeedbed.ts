@@ -5,7 +5,7 @@
  */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed, Establishment, SeedbedLink, SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 
@@ -65,7 +65,7 @@ export function plannedEstablishment(
       .filter((row) => !row.suggestion && row.activityType === 'seedbed_sowing')
       .flatMap((row) => row.seedbedLines ?? [])
       .filter((line) => line.sources.some(({ bedId, areaId }) => bedId === choice.bedId && areaId === choice.areaId))
-      .map((line) => plantSelectionKey(line.crop)),
+      .map((line) => cropSelectionKey(line.crop)),
   );
   const next = setEstablishment(seedbed, choice);
   return {

@@ -9,7 +9,7 @@ import type {
   CatalogueTranslation,
   ContentLanguage,
   TranslatedFields,
-  TranslationData,
+  CatalogueTranslations,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import type { ErrorTexts } from '@/shared/errors/dataError';
@@ -35,7 +35,7 @@ export type TranslationChange = {
 };
 
 /** Every entry and its translations. */
-export async function loadTranslations(): Promise<TranslationData> {
+export async function loadTranslations(): Promise<CatalogueTranslations> {
   const client = getSupabaseClient();
   const [entries, translations] = await Promise.all([
     readAll(

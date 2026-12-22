@@ -27,7 +27,7 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
       />
     );
   const groups = remainingInSeedbed(seedbedEvents, today).sort((a, b) =>
-    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
+    display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
   const events = seedbedEvents
     .filter((event) => event.date <= today)
@@ -40,7 +40,7 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
           <ul className="space-y-1">
             {groups.map((group) => (
               <li key={group.key}>
-                {display.plant(group.crop)} · {t('seedbed.remaining', { count: group.count })}
+                {display.crop(group.crop)} · {t('seedbed.remaining', { count: group.count })}
               </li>
             ))}
           </ul>

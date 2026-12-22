@@ -3,13 +3,13 @@
  * edited, whether the form can be changed right now, and the named changes its fields make.
  */
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { CareGuidance, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
+import type { CareGuidance, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import type { CropDraftState } from '@/features/catalogue/plants/utils/cropDraftReducer';
 import type { EditorRow, RelationshipLink, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 
 /** The catalogue as read for the editor. */
-export type LoadedCrop = { readonly data: ReferenceData; readonly catalogue: Catalogue };
+export type LoadedCrop = { readonly data: ReferenceTablesWithCrops; readonly catalogue: PlantCatalogue };
 
 /** The entry being edited, read from the loaded catalogue and the draft. */
 export type CropEditorScope = LoadedCrop &

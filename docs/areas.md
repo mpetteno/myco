@@ -40,7 +40,7 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
 - `areaPlanValidation.ts` holds `validateAreaPlan`, the one check
   a plan passes to be saved. It checks the plan's fields, each area and what it
   holds, then asks the layout whether the rows fit. Every crop a plan holds, in
-  a row pattern or in a sowing, passes the same `validPlantSnapshot`.
+  a row pattern or in a sowing, passes the same `validCropSnapshot`.
 
 `previewPlan(plan, bed)` (`planPreview.ts`) is the one preview every canvas,
 summary, recap, work text and piece of advice reads. It runs the same check on

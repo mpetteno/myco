@@ -81,7 +81,7 @@ const areaImports = {
   },
   planning: {
     calendar: "The planner's calendar draws the month grid.",
-    catalogue: "It names crops in the person's language and reads the crops' references and the ground products.",
+    catalogue: "It names crops in the person's language and reads the crops' references and the products.",
     records: 'It reads and saves drafts and activities.',
     seedbed: 'It opens the seedbed and previews its plan from a sowing.',
   },

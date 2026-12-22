@@ -1,4 +1,4 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { CatalogueSiblingNavigation } from '@/features/catalogue/components/CatalogueSiblingNavigation';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
@@ -13,7 +13,7 @@ import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 
 type Props = {
-  data: Catalogue;
+  data: PlantCatalogue;
   target: PlantDetailTarget;
   siblings: readonly PlantDetailTarget[];
   onOpen: (next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) => void;
@@ -24,7 +24,7 @@ export function PlantDetailLinks({ data, target, siblings, onOpen }: Props) {
   const display = useCatalogueText();
   const name = (entry: PlantDetailTarget) => display.name(targetTable[entry.kind], entry);
   const compare = (a: PlantDetailTarget, b: PlantDetailTarget) => name(a).localeCompare(name(b), locale);
-  const crop = data.plants.find((item) => item.id === (target.kind === 'cultivar' ? target.cropId : target.id));
+  const crop = data.crops.find((item) => item.id === (target.kind === 'cultivar' ? target.cropId : target.id));
   const family = data.families.find((item) => item.id === (target.kind === 'family' ? target.id : crop?.familyId));
   const index = siblings.findIndex((item) => item.kind === target.kind && item.id === target.id);
   const previous = index > 0 ? siblings[index - 1] : undefined;

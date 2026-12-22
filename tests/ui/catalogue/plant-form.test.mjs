@@ -55,7 +55,7 @@ test('a spacing the browser cannot read refuses the save with the app message an
   assert.equal(document.activeElement, spacing);
 });
 
-test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
+test('the crop form loads, validates and submits its border-distance property', async () => {
   await render('crop');
   assert.equal(document.getElementById('catalogue-border-distance').value, '15');
   await type('catalogue-entry-name', 'Lettuce');

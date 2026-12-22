@@ -1,4 +1,4 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
@@ -22,7 +22,7 @@ export function SeedMixtureForm({
   onSaved,
   readOnly = false,
 }: {
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   current?: SeedMixture;
   onCancel: () => void;
   readOnly?: boolean;

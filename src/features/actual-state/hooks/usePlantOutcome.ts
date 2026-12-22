@@ -8,7 +8,7 @@
 import { useReducer } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { OutcomeLayout, PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { outcomeReducer, outcomeStart } from '@/features/actual-state/utils/plantOutcome';
@@ -111,7 +111,7 @@ export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcom
 function cropGroups(layout: OutcomeLayout | undefined): [string, PickedCrop][] {
   const groups = new Map<string, PickedCrop>();
   for (const point of layout?.points ?? []) {
-    const key = plantSelectionKey(point.crop);
+    const key = cropSelectionKey(point.crop);
     const group = groups.get(key) ?? { crop: point.crop, positions: [] };
     group.positions.push(point.positionId);
     groups.set(key, group);

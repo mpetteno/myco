@@ -2,7 +2,7 @@ import { scopeAreas, scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import { activityTypeLabels, plannedActivityTypes } from '@/domain/activities/workModel';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -92,10 +92,10 @@ export function DraftRowScope({ row }: { row: PlannerRow }) {
               const [destination] = line.sources;
               return (
                 <option
-                  key={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.crop) })}
-                  value={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.crop) })}
+                  key={seedbedLinkKey({ ...destination, cropKey: cropSelectionKey(line.crop) })}
+                  value={seedbedLinkKey({ ...destination, cropKey: cropSelectionKey(line.crop) })}
                 >
-                  {display.plant(line.crop)}
+                  {display.crop(line.crop)}
                   {!row.areaId && ` · ${scopeLabel(garden, review.base, destination, t)}`}
                 </option>
               );

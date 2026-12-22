@@ -5,7 +5,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { mulchRead, plantsQuery, reloadCatalogue, seedMixturesQuery } from '@/features/catalogue/api/queries';
@@ -15,7 +15,7 @@ import type { DataError } from '@/shared/errors/dataError';
 
 /** The catalogues as read so far, whether a read is running, and why the last one failed. */
 export type EditorReferences = {
-  readonly catalogue: Catalogue | null;
+  readonly catalogue: PlantCatalogue | null;
   readonly mixtures: readonly SeedMixture[];
   readonly mulchCatalogue: MulchCatalogue | null;
   readonly loading: boolean;
@@ -32,14 +32,14 @@ const noMixtures: readonly SeedMixture[] = [];
  */
 export function useEditorReferences(): EditorReferences {
   const client = useQueryClient();
-  const plants = useQuery(plantsQuery);
+  const plantCatalogue = useQuery(plantsQuery);
   const mixtures = useQuery(seedMixturesQuery);
   const mulch = useWithPlants(mulchRead);
-  const parts = [plants, mixtures, mulch];
+  const parts = [plantCatalogue, mixtures, mulch];
   const loading = parts.some((part) => part.isFetching);
-  const problem = plants.error ?? mixtures.error ?? mulch.error;
+  const problem = plantCatalogue.error ?? mixtures.error ?? mulch.error;
   return {
-    catalogue: plants.data ?? null,
+    catalogue: plantCatalogue.data ?? null,
     mixtures: mixtures.data ?? noMixtures,
     mulchCatalogue: mulch.data ?? null,
     loading,

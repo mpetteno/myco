@@ -1,5 +1,5 @@
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { useReferenceSave } from '@/features/catalogue/reference/hooks/useReferenceSave';
@@ -15,7 +15,7 @@ import { ReferenceFieldInput } from './ReferenceFieldInput';
 
 type Props = {
   table: SharedReferenceTable;
-  data: ReferenceData;
+  data: ReferenceTablesWithCrops;
   /** The entry to edit; a new entry when absent. */
   current?: ReferenceRow;
   onCancel: () => void;

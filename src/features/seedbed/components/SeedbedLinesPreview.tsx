@@ -16,7 +16,7 @@ export function SeedbedLinesPreview({ lines, type }: { lines: readonly SeedbedLi
       <ul className="space-y-2 text-sm">
         {keyedByText(lines, seedbedLineKey).map(({ key, item: line }) => (
           <li key={key}>
-            <strong>{display.plant(line.crop)}</strong> ·{' '}
+            <strong>{display.crop(line.crop)}</strong> ·{' '}
             {t(type === 'transplant' ? 'seedbed.plannedTransplants' : 'seedbed.total', { count: line.planned })}
             {line.buffer > 0 && line.sources.length > 0 && (
               <span> · {t('seedbed.bufferCount', { count: line.buffer })}</span>

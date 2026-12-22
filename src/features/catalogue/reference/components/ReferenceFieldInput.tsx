@@ -1,5 +1,5 @@
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
-import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -14,7 +14,7 @@ import { TextField } from '@/shared/ui/TextField';
 type Props = {
   field: Field;
   table: SharedReferenceTable;
-  data: ReferenceData;
+  data: ReferenceTablesWithCrops;
   /** The form's values. */
   values: Record<string, string>;
   /** The entry as last saved, whose translations a text field edits. */

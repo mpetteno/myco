@@ -5,10 +5,10 @@
  */
 
 import { companionAdvice } from '@/domain/catalogue/catalogue';
-import type { Catalogue, CompanionVerdict } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, CompanionVerdict } from '@/domain/catalogue/catalogue';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { patternComponents } from '@/domain/layout/rowPattern';
 
 // The notes of every rule that applies to a pair of crops, joined, are cut at this length.
@@ -20,14 +20,14 @@ export type CompanionPair = {
   readonly secondAreaId: string;
   readonly relationship: CompanionVerdict;
   readonly notes: string;
-  readonly firstPlant?: PlantSnapshot;
-  readonly secondPlant?: PlantSnapshot;
+  readonly firstCrop?: CropSnapshot;
+  readonly secondCrop?: CropSnapshot;
 };
 
-type AreaCrop = { readonly area: { readonly id: string }; readonly crop: PlantSnapshot };
+type AreaCrop = { readonly area: { readonly id: string }; readonly crop: CropSnapshot };
 
 /** Each pair of different crops once per pair of areas, naming both crops. Two areas of one crop are not a pair. */
-export function areaCompanionAdvice(plan: AreaPlan, catalogue: Catalogue): CompanionPair[] {
+export function areaCompanionAdvice(plan: AreaPlan, catalogue: PlantCatalogue): CompanionPair[] {
   const entries: AreaCrop[] = rowAreas(plan)
     .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, crop: entry.crop })))
     .filter((entry) => entry.crop.id);
@@ -49,8 +49,8 @@ export function areaCompanionAdvice(plan: AreaPlan, catalogue: Catalogue): Compa
     advice.push({
       firstAreaId: first.area.id,
       secondAreaId: second.area.id,
-      firstPlant: first.crop,
-      secondPlant: second.crop,
+      firstCrop: first.crop,
+      secondCrop: second.crop,
       relationship: result.relationship,
       notes: adviceNotes(result.rules),
     });

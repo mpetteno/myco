@@ -36,7 +36,7 @@ const view = (details = {}) =>
     references: { data: null, loaded: false },
     transplantOptions: [],
     today: '2026-04-01',
-    language: { t: (key) => key, locale: 'en', display: { plant: (plant) => plant.name } },
+    language: { t: (key) => key, locale: 'en', display: { crop: (crop) => crop.name } },
     ...details,
   });
 

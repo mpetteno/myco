@@ -21,7 +21,7 @@ export function editorScope(
   if (!loaded || !drafts) return undefined;
   const { data, catalogue } = loaded;
   const { draft } = drafts;
-  const cropEntry = catalogue.plants.find((item) => item.id === cropId);
+  const cropEntry = catalogue.crops.find((item) => item.id === cropId);
   const cultivar = cultivarId ? catalogue.cultivars?.find((item) => item.id === cultivarId) : undefined;
   const care = draft.rows.find((row) => row.table === 'plant_guidance');
   if (!cropEntry || (cultivarId && !cultivar) || !care) return undefined;

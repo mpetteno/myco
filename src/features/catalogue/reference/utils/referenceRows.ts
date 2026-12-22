@@ -6,7 +6,7 @@
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
@@ -17,7 +17,7 @@ import { referenceText } from './referenceText';
 
 /** What the list needs to word the rows of one section. */
 export type ReferenceListView = {
-  readonly data: ReferenceData;
+  readonly data: ReferenceTablesWithCrops;
   readonly section: SharedReferenceTable;
   readonly t: Translator;
   readonly display: CatalogueText;
@@ -53,7 +53,7 @@ export function visibleReferenceRows(view: ReferenceListView, search: string): R
 }
 
 // The rows a section lists, under their column names: its varieties come from the plant catalogue.
-function sectionRows(data: ReferenceData, section: SharedReferenceTable): readonly ReferenceRow[] {
+function sectionRows(data: ReferenceTablesWithCrops, section: SharedReferenceTable): readonly ReferenceRow[] {
   return section === 'plant_cultivars' ? referencedRows(data, section) : data[section];
 }
 

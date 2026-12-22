@@ -68,7 +68,7 @@ test('a crop with no row-spacing advice, picked for automatic rows, keeps the ar
         plantSpacingCm: 30,
         rowSpacingCm: null,
       });
-      data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'type-b', familyId: 'family-b', name: 'Type B' });
+      data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'type-b', familyId: 'family-b', name: 'Type B' });
     },
   });
   await click('Add area');
@@ -240,7 +240,7 @@ test('area fields reset independently, omit orientation sizes and automatic-coun
 test('areas cannot be created without a catalogue crop or seed mixture', async () => {
   await openBed(bed, {
     prepare: (data) => {
-      data.catalogue.plants = [];
+      data.catalogue.crops = [];
       data.seedMixtures.length = 0;
     },
   });

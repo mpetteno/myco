@@ -33,7 +33,7 @@ export function SeedbedCompletionLine({ line, type, index, fields, onChange, pos
   const area = type === 'transplant' ? line.sources[0] : undefined;
   return (
     <fieldset className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-      <legend className="px-1 text-sm font-semibold">{display.plant(line.crop)}</legend>
+      <legend className="px-1 text-sm font-semibold">{display.crop(line.crop)}</legend>
       {!positions && (
         <p className="text-sm">
           {area

@@ -82,7 +82,7 @@ export function SeedMixturePanel() {
         onChange={(event) => setSearch(event.target.value)}
       />
       {isAdmin && (
-        <Button disabled={!catalogue.plants.length} onClick={() => setView({ kind: 'editor', editor: {} })}>
+        <Button disabled={!catalogue.crops.length} onClick={() => setView({ kind: 'editor', editor: {} })}>
           {t('translation.addMixture')}
         </Button>
       )}

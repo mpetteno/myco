@@ -18,7 +18,7 @@ export const translationMessages = {
   'translation.view': 'View',
   'translation.spacing': 'Recommended spacing',
   'translation.familySpacingHelp': 'Leave a distance empty to use its family default. Planning will allow exceptions.',
-  'translation.defaultSpacingHelp': 'Optional defaults for this family. Individual plant types can override them.',
+  'translation.defaultSpacingHelp': 'Optional defaults for this family. Individual crops can override them.',
   'translation.noMulchYet': 'No mulch types yet.',
   'translation.refresh': 'Refresh translations',
   'translation.language': 'Language to edit',
@@ -97,7 +97,7 @@ export const translationMessages = {
   'catalogue.saveConflict': 'This entry changed or you can no longer edit it. Reload and try again.',
   'translation.errorDuplicate':
     'This name, guidance entry or relationship already exists. Edit the existing entry instead.',
-  'translation.errorReference': 'A referenced family or plant type is no longer available. Refresh the catalogue.',
+  'translation.errorReference': 'A referenced family or crop is no longer available. Refresh the catalogue.',
   'translation.errorFields': 'Check required fields, spacing, references and living-mulch eligibility.',
 } as const;
 

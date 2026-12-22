@@ -55,7 +55,7 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
 
 test("Reset row spacing takes the widest row spacing of the pattern's crops", async () => {
   const options = mixedOptions();
-  options.catalogue.plants[1] = { ...options.catalogue.plants[1], rowSpacingCm: 55 };
+  options.catalogue.crops[1] = { ...options.catalogue.crops[1], rowSpacingCm: 55 };
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
   await choose('row-pattern', 'alternating');
   const second = currentArea().pattern.components[1];

@@ -8,9 +8,13 @@ import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefre
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useGroundSection } from '@/features/catalogue/products/hooks/useGroundCatalogue';
-import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
-import { groundEntryName, groundGroups, matchingGroundEntries } from '@/features/catalogue/products/utils/groundList';
+import { useProductSection } from '@/features/catalogue/products/hooks/useProductCatalogue';
+import { type ProductSection, type ProductEntry, isProduct } from '@/features/catalogue/products/utils/productEntry';
+import {
+  productEntryName,
+  groundGroups,
+  matchingProductEntries,
+} from '@/features/catalogue/products/utils/productList';
 import type { CatalogueDetail, CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -19,28 +23,28 @@ import { Button } from '@/shared/ui/Button';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
-import { GroundEntryDetail } from './GroundEntryDetail';
+import { ProductEntryDetail } from './ProductEntryDetail';
 
 /** The products or their categories: the list by category, or an entry's form. */
-export function GroundCataloguePanel({ section }: { section: GroundSection }) {
+export function ProductCataloguePanel({ section }: { section: ProductSection }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<CatalogueListView<CatalogueDetail<GroundEntry>>>({ kind: 'list' });
+  const [view, setView] = useState<CatalogueListView<CatalogueDetail<ProductEntry>>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ProductCategory>();
   // What the last removal said, worded while the panel draws: a saved entry's editor says so itself.
   const [message, setMessage] = useState<TranslationKey | null>(null);
   // A Refresh takes away what the last save or removal said of the lists.
-  const { data, isAdmin, error, reload, refresh } = useGroundSection(() => setMessage(null));
+  const { data, isAdmin, error, reload, refresh } = useProductSection(() => setMessage(null));
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
   const container = useDetailFocus(view.kind === 'editor' ? view.editor.key : undefined);
   if (!data) return <CatalogueLoadState loading="translation.loadingProducts" error={error} onRetry={reload} />;
-  const name = (entry: GroundEntry) => groundEntryName(entry, display);
+  const name = (entry: ProductEntry) => productEntryName(entry, display);
   if (view.kind === 'editor') {
     const detail = view.editor;
     return (
       <div ref={container}>
-        <GroundEntryDetail
+        <ProductEntryDetail
           section={section}
           catalogue={data}
           detail={detail}
@@ -56,7 +60,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
     );
   }
   const list = { catalogue: data, section, display };
-  const filtered = matchingGroundEntries({ ...list, search, locale });
+  const filtered = matchingProductEntries({ ...list, search, locale });
   const groups = groundGroups(list, filtered, t('catalogue.unclassified'));
   return (
     <div className="space-y-4">
@@ -76,7 +80,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
       <CatalogueDescription isAdmin={isAdmin} />
       <TextField
         id={`search-${section}`}
-        label={t(section === 'products' ? 'ground.searchProducts' : 'ground.searchCategories')}
+        label={t(section === 'products' ? 'product.searchProducts' : 'product.searchCategories')}
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -89,7 +93,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
             setView({ kind: 'editor', editor: { sequence: [], key: 'new' } });
           }}
         >
-          {t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory')}
+          {t(section === 'products' ? 'product.addProduct' : 'product.addCategory')}
         </Button>
       )}
       <SuccessText role="status">{message && t(message)}</SuccessText>
@@ -103,7 +107,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
               {group.items.map((entry) => (
                 <CatalogueEntryRow
                   key={entry.id}
-                  title={isProduct(entry) && entry.archived ? `${name(entry)} · ${t('ground.archived')}` : name(entry)}
+                  title={isProduct(entry) && entry.archived ? `${name(entry)} · ${t('product.archived')}` : name(entry)}
                   titleLevel={group.label ? 4 : 3}
                   actions={
                     <>

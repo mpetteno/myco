@@ -107,7 +107,7 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
 test('Suggestions explains blocked replacements without saving or changing a mixed pattern', async () => {
   const area = replacementArea(),
     options = replacementOptions();
-  options.catalogue.plants[2].borderDistanceCm = 30;
+  options.catalogue.crops[2].borderDistanceCm = 30;
   await openBed({ ...bed, areaPlan: patternPlan(area) }, options);
   await click('Suggestions');
   const article = [...document.querySelectorAll('article')].find(

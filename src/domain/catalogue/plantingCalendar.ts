@@ -5,11 +5,11 @@
  */
 
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './cropGuidance';
-import type { CalendarProfile, CalendarWindow, PlantCalendarEntry, ReferenceData } from './referenceModel';
+import type { CalendarProfile, CalendarWindow, PlantCalendarEntry, ReferenceTablesWithCrops } from './referenceModel';
 import type { CalendarActivity } from './referenceOptions';
 
 /** How a month stands against a crop's calendar: in its months, outside them, without any month in the
@@ -30,7 +30,10 @@ export type CropCalendar = {
 };
 
 /** The catalogue and the regional calendar profile to read a crop's months from. */
-export type CalendarSource = { readonly references: ReferenceData | null; readonly profileId: string | undefined };
+export type CalendarSource = {
+  readonly references: ReferenceTablesWithCrops | null;
+  readonly profileId: string | undefined;
+};
 
 /** The calendar entries of a crop for some kinds of work, and those open in the month asked about. */
 export type PlantingWindow = {
@@ -40,7 +43,7 @@ export type PlantingWindow = {
 };
 
 export function regionalCalendar(
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   location?: GardenLocation,
 ): CalendarProfile | undefined {
   const coverage = references?.calendar_coverage.find(
@@ -52,12 +55,12 @@ export function regionalCalendar(
 /** A crop's entries for the kinds of work in `activities`, a variety's own in place of its crop's, and their months. */
 export function cropCalendar(
   { references, profileId }: CalendarSource,
-  plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
   activities: readonly CalendarActivity[],
 ): CropCalendar {
   const entries =
     references && profileId
-      ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter((entry) =>
+      ? effectiveCalendar(references, crop.id, profileId, crop.cultivarId).filter((entry) =>
           activities.includes(entry.activity),
         )
       : [];
@@ -76,22 +79,22 @@ export function cropCalendar(
 
 export function plantingWindow(
   source: CalendarSource,
-  plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
   month: number,
   activities: readonly CalendarActivity[],
 ): PlantingWindow {
-  const calendar = cropCalendar(source, plant, activities);
+  const calendar = cropCalendar(source, crop, activities);
   const active = calendar.entries.filter((entry) => calendar.contains(month, entry));
   return { entries: calendar.entries, active, season: plantingSeason(calendar.status, active.length) };
 }
 
 export function seedbedWindow(
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   location: GardenLocation | undefined,
-  plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
   month: number,
 ): PlantingWindow {
-  return plantingWindow({ references, profileId: regionalCalendar(references, location)?.id }, plant, month, [
+  return plantingWindow({ references, profileId: regionalCalendar(references, location)?.id }, crop, month, [
     'seedbed_sowing',
   ]);
 }

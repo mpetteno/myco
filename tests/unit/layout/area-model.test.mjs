@@ -195,8 +195,8 @@ test('Harvest crop rejects seed mixtures', () => {
 });
 
 test('area spacing is independent and preserves border distances', () => {
-  const plant = { ...rows().pattern.crop, rowSpacingCm: 100, borderDistanceCm: 15 };
-  const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, crop: plant });
+  const crop = { ...rows().pattern.crop, rowSpacingCm: 100, borderDistanceCm: 15 };
+  const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, crop });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
   const plan = areaPlan(first, second);
   const preview = model.previewPlan(plan, bed);

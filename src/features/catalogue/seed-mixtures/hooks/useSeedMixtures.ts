@@ -5,20 +5,25 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { plantsQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
 
 /** The mixtures and the plant catalogue whose crops they hold. */
-export type MixturesAndPlants = { readonly catalogue: Catalogue; readonly mixtures: readonly SeedMixture[] };
+export type MixturesAndPlants = { readonly catalogue: PlantCatalogue; readonly mixtures: readonly SeedMixture[] };
 
 /** The mixtures and their plant catalogue; `onReset` runs before each reload the section asks for. */
 export function useSeedMixtures(onReset: () => void): CatalogueSectionLoad<MixturesAndPlants> {
-  const plants = useQuery(plantsQuery);
+  const plantCatalogue = useQuery(plantsQuery);
   const mixtures = useQuery(seedMixturesQuery);
-  const data = plants.data && mixtures.data ? { catalogue: plants.data, mixtures: mixtures.data } : undefined;
-  const read = { data, error: plants.error ?? mixtures.error, isFetching: plants.isFetching || mixtures.isFetching };
+  const data =
+    plantCatalogue.data && mixtures.data ? { catalogue: plantCatalogue.data, mixtures: mixtures.data } : undefined;
+  const read = {
+    data,
+    error: plantCatalogue.error ?? mixtures.error,
+    isFetching: plantCatalogue.isFetching || mixtures.isFetching,
+  };
   return useCatalogueSection(read, onReset);
 }

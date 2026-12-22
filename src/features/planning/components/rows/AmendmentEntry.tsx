@@ -85,7 +85,7 @@ export function AmendmentEntry({
       {!advice && (
         <div className="grid gap-2 sm:grid-cols-2">
           <label>
-            {t('ground.category')}
+            {t('product.category')}
             <Select
               className="mt-1 w-full"
               value={categoryId}
@@ -94,7 +94,7 @@ export function AmendmentEntry({
                 amountState.reset();
               }}
             >
-              <option value="">{t('ground.none')}</option>
+              <option value="">{t('product.none')}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {display.productCategory(category)}

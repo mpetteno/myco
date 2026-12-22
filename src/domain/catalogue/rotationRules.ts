@@ -5,7 +5,7 @@
  * See docs/suggestions.md, "What history establishes".
  */
 
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { targetKey } from './catalogue';
 import type { RotationRule } from './referenceModel';
@@ -17,7 +17,7 @@ const VARIETY_RULE_WEIGHT = 3;
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
 
-type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
+type RotationCrop = Pick<CropSnapshot, 'id' | 'familyId' | 'cultivarId'>;
 
 /** What the rotation rules say about growing one crop after another. */
 export type RotationAdvice = {
@@ -36,8 +36,8 @@ export const automaticFamilyPredecessor = (familyId: string | undefined): string
  * Preserve the existing specificity weights and caution-first tie breaking.
  */
 export function rotationAdvice(
-  current: RotationPlant,
-  previous: RotationPlant,
+  current: RotationCrop,
+  previous: RotationCrop,
   rules: readonly RotationRule[],
 ): RotationAdvice {
   const score = (rule: RotationRule) =>
@@ -55,10 +55,10 @@ export function rotationAdvice(
 }
 
 // A rule side names a variety, a crop or a family; the most specific one it names must match.
-function ruleMatches(rule: RotationRule, side: RuleSide, plant: RotationPlant): boolean {
-  if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === plant.cultivarId;
-  if (rule[`${side}_crop_id`]) return rule[`${side}_crop_id`] === plant.id;
-  return rule[`${side}_family_id`] === plant.familyId;
+function ruleMatches(rule: RotationRule, side: RuleSide, crop: RotationCrop): boolean {
+  if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === crop.cultivarId;
+  if (rule[`${side}_crop_id`]) return rule[`${side}_crop_id`] === crop.id;
+  return rule[`${side}_family_id`] === crop.familyId;
 }
 
 function sideWeight(cultivarId: string | null | undefined, cropId: string | null | undefined): number {

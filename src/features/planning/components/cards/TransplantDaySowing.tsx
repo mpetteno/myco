@@ -6,7 +6,7 @@ import {
 } from '@/domain/activities/transplantReadiness';
 import type { SowingWindowIssue } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
@@ -41,9 +41,9 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
   const suggested = estimate?.suggestedDay;
   const missingKey = noSuggestionKey(window?.issue, estimate, reference.loaded);
   const noSuggestion = missingKey ? t(missingKey) : undefined;
-  const cropKey = plantSelectionKey(line.crop);
+  const cropKey = cropSelectionKey(line.crop);
   const options = sowings.filter(
-    (sowing) => sowing.lines.length === 1 && plantSelectionKey(sowing.lines[0].crop) === cropKey,
+    (sowing) => sowing.lines.length === 1 && cropSelectionKey(sowing.lines[0].crop) === cropKey,
   );
   const linked = options.find((sowing) => (sowing.batchId ?? sowing.id) === entry.batch.sowingBatchId);
   const outside =

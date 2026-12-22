@@ -14,10 +14,10 @@ import type { Product, ProductDetails, ProductUnit } from '@/domain/catalogue/pr
 import { readCatalogueAgain } from '@/features/catalogue/api/queries';
 import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
-import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
-import { archiveProduct, saveProduct, saveProductCategory } from '@/features/catalogue/products/api/groundRepository';
-import { isProduct } from '@/features/catalogue/products/utils/groundEntry';
-import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
+import { productSaveTexts } from '@/features/catalogue/products/api/productErrors';
+import { archiveProduct, saveProduct, saveProductCategory } from '@/features/catalogue/products/api/productRepository';
+import { isProduct } from '@/features/catalogue/products/utils/productEntry';
+import type { ProductEntry, ProductSection } from '@/features/catalogue/products/utils/productEntry';
 import { savedKey, saveWords } from '@/features/catalogue/utils/saveWords';
 import type { SaveWords } from '@/features/catalogue/utils/saveWords';
 import { dataError } from '@/shared/errors/dataError';
@@ -27,7 +27,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
-export type GroundFields = {
+export type ProductFields = {
   readonly name: string;
   /** The id of the product's category. */
   readonly category: string;
@@ -37,20 +37,20 @@ export type GroundFields = {
   readonly unit: ProductUnit;
 };
 
-export type GroundEntryFormOptions = {
-  readonly section: GroundSection;
-  readonly current: GroundEntry | undefined;
+export type ProductEntryFormOptions = {
+  readonly section: ProductSection;
+  readonly current: ProductEntry | undefined;
   readonly readOnly: boolean;
   readonly onBack: () => void;
   /** Called with the entry as saved, and whether the catalogue was read again after it. */
-  readonly onSaved: (entry: GroundEntry, readAgain: boolean) => void;
+  readonly onSaved: (entry: ProductEntry, readAgain: boolean) => void;
 };
 
-export type GroundEntryForm = {
-  readonly fields: GroundFields;
+export type ProductEntryForm = {
+  readonly fields: ProductFields;
   /** The entry as saved last, or the newest version of it the form knows; none before a new entry's first save. */
-  readonly entry: GroundEntry | undefined;
-  readonly change: (values: Partial<GroundFields>) => void;
+  readonly entry: ProductEntry | undefined;
+  readonly change: (values: Partial<ProductFields>) => void;
   readonly photo: PhotoDraft;
   /** Changes the photo and clears the last message. */
   readonly changePhoto: (value: File | null) => void;
@@ -65,16 +65,16 @@ export type GroundEntryForm = {
 };
 
 // What the form saves of a product or a category; a category has no category nor notes.
-type GroundDetails = Omit<ProductDetails, 'photoPath'>;
+type ProductFormDetails = Omit<ProductDetails, 'photoPath'>;
 
 /** The edited product or category and its save. */
-export function useGroundEntryForm({
+export function useProductEntryForm({
   section,
   current,
   readOnly,
   onBack,
   onSaved,
-}: GroundEntryFormOptions): GroundEntryForm {
+}: ProductEntryFormOptions): ProductEntryForm {
   const { t } = useI18n();
   const client = useQueryClient();
   const photo = usePhotoDraft();
@@ -85,9 +85,9 @@ export function useGroundEntryForm({
     current,
     initial: initialFields,
     compared: comparedFields,
-    details: groundDetails,
-    check: (details) => (valid(details, section) ? null : dataError('ground.invalid', { kind: 'invalid' })),
-    save: async (details: GroundDetails, saved: GroundEntry | undefined, created) => {
+    details: productFormDetails,
+    check: (details) => (valid(details, section) ? null : dataError('product.invalid', { kind: 'invalid' })),
+    save: async (details: ProductFormDetails, saved: ProductEntry | undefined, created) => {
       if (section === 'product_categories') return saveProductCategory(details, saved, created);
       return saveProduct({ ...details, photoPath: await photo.resolve(stage) }, saved, created);
     },
@@ -113,7 +113,7 @@ export function useGroundEntryForm({
   // words stand in for the form's, which tell of an earlier save.
   const [archived, setArchived] = useState<{ readonly said?: TranslationKey }>();
   const pending = form.pending || archiving.pending;
-  function change(values: Partial<GroundFields>) {
+  function change(values: Partial<ProductFields>) {
     setArchived(undefined);
     archiving.clear();
     form.change(values);
@@ -157,7 +157,7 @@ export function useGroundEntryForm({
   };
 }
 
-function initialFields(current: GroundEntry | undefined): GroundFields {
+function initialFields(current: ProductEntry | undefined): ProductFields {
   const existingProduct = current && isProduct(current) ? current : undefined;
   return {
     name: current?.name ?? '',
@@ -169,12 +169,12 @@ function initialFields(current: GroundEntry | undefined): GroundFields {
 }
 
 // What the form compares to tell whether it has unsaved changes; the unit counts only with an amount.
-function comparedFields({ name, category, notes, amount, unit }: GroundFields): unknown {
+function comparedFields({ name, category, notes, amount, unit }: ProductFields): unknown {
   return [name, category, notes, amount, amount ? unit : null];
 }
 
 // What a save sends: the name and notes trimmed, and a rate only with an amount.
-function groundDetails({ name, category, notes, amount, unit }: GroundFields): GroundDetails {
+function productFormDetails({ name, category, notes, amount, unit }: ProductFields): ProductFormDetails {
   return {
     name: name.trim(),
     categoryId: category,
@@ -184,6 +184,6 @@ function groundDetails({ name, category, notes, amount, unit }: GroundFields): G
 }
 
 // A name, a category for a product, and a rate the catalogue accepts, if one is given.
-function valid({ name, categoryId, rate }: GroundDetails, section: GroundSection): boolean {
+function valid({ name, categoryId, rate }: ProductFormDetails, section: ProductSection): boolean {
   return !!name && (section !== 'products' || !!categoryId) && (rate === null || validAmount(rate.amount));
 }

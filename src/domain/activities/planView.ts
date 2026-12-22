@@ -51,9 +51,9 @@ import { preparationAmendmentScope } from '@/domain/activities/preparationAmendm
 import type { AmendmentScope } from '@/domain/activities/preparationAmendments';
 import type { PlannedSowing, SowingWindow } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
@@ -80,7 +80,7 @@ export type PlanViewInput = {
     /** The rows kept for the draft, whose details the hidden rows take. */
     readonly stored: readonly SavedPlanRow[];
   };
-  readonly references: { readonly data: ReferenceData | null; readonly loaded: boolean };
+  readonly references: { readonly data: ReferenceTablesWithCrops | null; readonly loaded: boolean };
   /** The seedlings the draft's seedbed offers for transplanting. */
   readonly transplantOptions: readonly SeedbedLine[];
   readonly today: string;
@@ -175,7 +175,7 @@ export function planView(input: PlanViewInput): PlanView {
     scheduleRows: rowsReadyToSchedule(visibleRows, positionPlans),
     transplantOptionsByLink: new Map(
       transplantOptions.map((line) => [
-        seedbedLinkKey({ ...line.sources[0], cropKey: plantSelectionKey(line.crop) }),
+        seedbedLinkKey({ ...line.sources[0], cropKey: cropSelectionKey(line.crop) }),
         line,
       ]),
     ),

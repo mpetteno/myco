@@ -1,12 +1,12 @@
 /*
- * The stand-in for groundRepository in the UI tests: the product catalogue is the fixture's
- * `groundCatalogue` (`groundLoadError` fails its load, `groundLoadWait` holds it), and a save is logged in `writes` and
+ * The stand-in for productRepository in the UI tests: the product catalogue is the fixture's
+ * `productCatalogue` (`productLoadError` fails its load, `productLoadWait` holds it), and a save is logged in `writes` and
  * stored as the database would keep it.
  */
 
 import type { Product, ProductCategory, ProductUnit } from '@/domain/catalogue/productCatalogue';
-import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
-import type * as Real from '@/features/catalogue/products/api/groundRepository';
+import { productSaveTexts } from '@/features/catalogue/products/api/productErrors';
+import type * as Real from '@/features/catalogue/products/api/productRepository';
 import { dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 
 import { wordedBy } from './failures';
@@ -22,13 +22,13 @@ import {
   standsInFor,
 } from './fixture';
 
-export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => {
+export const loadProductCatalogue: typeof Real.loadProductCatalogue = async () => {
   noteRead('products');
-  await fixture().groundLoadWait?.();
-  const { groundCatalogue, groundLoadError } = fixture();
-  if (groundLoadError) throw toDataError(offline);
-  if (!groundCatalogue) throw new Error('No product catalogue in the stand-in fixture');
-  return clone(groundCatalogue);
+  await fixture().productLoadWait?.();
+  const { productCatalogue, productLoadError } = fixture();
+  if (productLoadError) throw toDataError(offline);
+  if (!productCatalogue) throw new Error('No product catalogue in the stand-in fixture');
+  return clone(productCatalogue);
 };
 
 // The columns a form's details save, as the real repository writes them.
@@ -58,13 +58,13 @@ async function keep<Entry extends { readonly id: string; readonly name: string; 
     mapError,
   );
   const data = fixture();
-  const stored = (data.groundCatalogue?.[section] ?? []) as readonly Entry[];
+  const stored = (data.productCatalogue?.[section] ?? []) as readonly Entry[];
   const changed = () => dataErrorOfKind('conflict', productSaveTexts);
   const base = current ?? createdBefore(stored, { created, name: values.name }, { mapError, changed });
   const saved = { ...base, ...values, ...savedRevision(base, created ?? 'new-product') } as unknown as Entry;
-  if (data.groundCatalogue)
-    data.groundCatalogue = {
-      ...data.groundCatalogue,
+  if (data.productCatalogue)
+    data.productCatalogue = {
+      ...data.productCatalogue,
       [section]: [...stored.filter((item) => item.id !== saved.id), saved],
     };
   answer('saveCatalogueEntry', mapError);
@@ -93,4 +93,4 @@ export const saveProductCategory: typeof Real.saveProductCategory = async (detai
 export const archiveProduct: typeof Real.archiveProduct = async (current, archived) =>
   keep<Product>('products', { values: { name: current.name, archived }, current });
 
-standsInFor<typeof Real>({ loadGroundCatalogue, saveProduct, saveProductCategory, archiveProduct });
+standsInFor<typeof Real>({ loadProductCatalogue, saveProduct, saveProductCategory, archiveProduct });

@@ -12,8 +12,8 @@ import type { Mutable } from '@/shared/types/mutable';
 import { AREA_PLAN_FORMAT, plannedLayout, rowAreas } from './areaPlan';
 import type { AreaPlan, PatternRowArea } from './areaPlan';
 import { checkAreaPlan } from './areaPlanValidation';
-import type { PlantSnapshot } from './cropSnapshot';
-import { plantSelectionKey } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
+import { cropSelectionKey } from './cropSnapshot';
 import type { SizeCm } from './garden';
 import { drawPatternRows } from './planPreviewRows';
 import type {
@@ -87,12 +87,12 @@ export function previewPlan(
 }
 
 /** The plants and areas of each crop of a preview, in the plan's order; an area counts once for a crop it holds twice. */
-export function plantTotalsByType(preview: PlanPreview, label: (crop: PlantSnapshot) => string): PlantTotal[] {
+export function plantTotalsByType(preview: PlanPreview, label: (crop: CropSnapshot) => string): PlantTotal[] {
   const totals = new Map<string, Mutable<PlantTotal>>();
   for (const area of preview.areas.values()) {
     const held = new Set<string>();
     for (const { crop, plants } of area.components) {
-      const id = plantSelectionKey(crop),
+      const id = cropSelectionKey(crop),
         total = totals.get(id) ?? { id, name: label(crop), plants: 0, areas: 0 };
       total.plants += plants;
       if (!held.has(id)) total.areas++;

@@ -22,12 +22,12 @@ const a = { id: 'type-a', familyId: 'a', plantSpacingCm: null, rowSpacingCm: 50 
 const b = { id: 'type-b', familyId: 'b', plantSpacingCm: 35, rowSpacingCm: null };
 const rule = (first, second, relationship) => ({ first, second, relationship });
 const family = (id) => ({ kind: 'family', id });
-const plant = (id) => ({ kind: 'crop', id });
+const crop = (id) => ({ kind: 'crop', id });
 
 test('inherits each missing spacing independently', () => {
-  const spacing = (plant) => {
-    const family = families.find((item) => item.id === plant.familyId);
-    const { plantSpacingCm, rowSpacingCm } = model.effectiveCrop(plant, undefined, family);
+  const spacing = (crop) => {
+    const family = families.find((item) => item.id === crop.familyId);
+    const { plantSpacingCm, rowSpacingCm } = model.effectiveCrop(crop, undefined, family);
     return { plantSpacingCm, rowSpacingCm };
   };
   assert.deepEqual(spacing(a), { plantSpacingCm: 30, rowSpacingCm: 50 });
@@ -36,20 +36,20 @@ test('inherits each missing spacing independently', () => {
 });
 
 test('companion advice is symmetric, specific type rules override family rules and unknown remains unknown', () => {
-  const rules = [rule(family('a'), family('b'), 'caution'), rule(plant(a.id), family('b'), 'companion')];
+  const rules = [rule(family('a'), family('b'), 'caution'), rule(crop(a.id), family('b'), 'companion')];
   assert.equal(model.companionAdvice(a, b, rules).relationship, 'companion');
   assert.equal(model.companionAdvice(b, a, rules).relationship, 'companion');
-  rules.push(rule(plant(a.id), plant(b.id), 'caution'));
+  rules.push(rule(crop(a.id), crop(b.id), 'caution'));
   assert.equal(model.companionAdvice(a, b, rules).relationship, 'caution');
   assert.equal(model.companionAdvice(a, b, []).relationship, 'unknown');
 });
 
 test('conflicting guidance at equal specificity produces a warning without prohibiting a plan', () => {
-  const rules = [rule(plant(a.id), family('b'), 'companion'), rule(family('a'), plant(b.id), 'caution')];
+  const rules = [rule(crop(a.id), family('b'), 'companion'), rule(family('a'), crop(b.id), 'caution')];
   const advice = model.companionAdvice(a, b, rules);
   assert.equal(advice.relationship, 'caution');
   assert.equal(advice.rules.length, 2);
-  assert.deepEqual(model.orderedTargets(family('a'), plant(b.id)), [plant(b.id), family('a')]);
+  assert.deepEqual(model.orderedTargets(family('a'), crop(b.id)), [crop(b.id), family('a')]);
 });
 
 test('catalogue distances are positive centimetre recommendations; blank means inherit and decimals are preserved', () => {
@@ -62,7 +62,7 @@ test('catalogue distances are positive centimetre recommendations; blank means i
 
 test('cultivar companion overrides are symmetric and isolated to that cultivar', () => {
   const rules = [
-    rule(plant(a.id), plant(b.id), 'caution'),
+    rule(crop(a.id), crop(b.id), 'caution'),
     rule({ kind: 'cultivar', id: 'variety' }, family('b'), 'companion'),
   ];
   assert.equal(model.companionAdvice({ ...a, cultivarId: 'variety' }, b, rules).relationship, 'companion');
@@ -101,9 +101,9 @@ test('a crop is keyed as the database keys it, so the sides of a rule are sent i
   assert.equal(model.targetKey({ kind: 'crop', id: 'leek' }), 'crop:leek');
   assert.equal(model.targetKey({ kind: 'family', id: 'alliums' }), 'family:alliums');
   assert.equal(model.targetKey({ kind: 'cultivar', id: 'early' }), 'cultivar:early');
-  assert.deepEqual(model.orderedTargets(plant('leek'), family('alliums')), [plant('leek'), family('alliums')]);
-  assert.deepEqual(model.orderedTargets({ kind: 'cultivar', id: 'early' }, plant('leek')), [
-    plant('leek'),
+  assert.deepEqual(model.orderedTargets(crop('leek'), family('alliums')), [crop('leek'), family('alliums')]);
+  assert.deepEqual(model.orderedTargets({ kind: 'cultivar', id: 'early' }, crop('leek')), [
+    crop('leek'),
     { kind: 'cultivar', id: 'early' },
   ]);
 });

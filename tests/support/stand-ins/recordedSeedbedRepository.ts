@@ -4,7 +4,7 @@
  * database would. `addSeedbedEvent` is shared with the activity stand-in.
  */
 
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
 import type * as Real from '@/features/seedbed/api/recordedSeedbedRepository';
@@ -36,10 +36,10 @@ export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = asyn
   // The database replays a request it knows: the adjustment's task has the request's id.
   const replayed = data.tasks?.find((task) => task.id === requestId);
   if (replayed) return clone(replayed);
-  const plant = (data.seedbedEvents ?? [])
+  const crop = (data.seedbedEvents ?? [])
     .flatMap((event) => event.changes)
-    .find((change) => plantSelectionKey(change.crop) === details.cropKey)?.crop;
-  if (!plant) throw timelineFailure(refusal(errorCodes.invalidInput));
+    .find((change) => cropSelectionKey(change.crop) === details.cropKey)?.crop;
+  if (!crop) throw timelineFailure(refusal(errorCodes.invalidInput));
   const task = {
     id: requestId,
     gardenId,
@@ -63,7 +63,7 @@ export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = asyn
     kind: details.kind,
     changes: [
       {
-        crop: plant,
+        crop,
         sown: 0,
         transplanted: 0,
         lost: details.kind === 'seedbed_loss' ? details.count : 0,

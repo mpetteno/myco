@@ -37,8 +37,8 @@ const crop = {
   scientificName: 'Daucus carota',
 };
 
-const catalogue = { families: [family], plants: [crop], cultivars: [], rules: [] };
-const snapshot = m.snapshotPlant(crop, catalogue);
+const catalogue = { families: [family], crops: [crop], cultivars: [], rules: [] };
+const snapshot = m.snapshotCrop(crop, catalogue);
 
 const entry = {
   entity: 'crops',
@@ -155,7 +155,7 @@ function Probe() {
   return h(
     'div',
     null,
-    h('p', { id: 'saved-reference' }, text.plant(snapshot)),
+    h('p', { id: 'saved-reference' }, text.crop(snapshot)),
     h('button', { onClick: () => nav.navigate('gardens') }, 'Leave catalogue'),
   );
 }
@@ -244,15 +244,15 @@ test('translated choices and saved references preserve canonical snapshots and d
   assert.equal(document.getElementById('saved-reference').textContent, 'Carota');
   const text = m.catalogueText(fixture.data, 'it-IT');
   assert.equal(
-    text.plant({ ...snapshot, typeVersion: 1 }),
+    text.crop({ ...snapshot, typeVersion: 1 }),
     'Carota',
     'same captured source text permits spacing-only revisions',
   );
-  assert.equal(text.plant({ ...snapshot, name: 'An older name', typeVersion: 1 }), 'An older name');
+  assert.equal(text.crop({ ...snapshot, name: 'An older name', typeVersion: 1 }), 'An older name');
   assert.equal(text.field('crops', { id: 'missing', version: 1 }, 'name', 'Saved removed crop'), 'Saved removed crop');
   assert.equal(text.field('crops', { id: crop.id, version: 4 }, 'notes', 'Original note'), 'Nota italiana');
   assert.deepEqual(catalogue, before);
-  assert.deepEqual(m.snapshotPlant(crop, catalogue), saved);
+  assert.deepEqual(m.snapshotCrop(crop, catalogue), saved);
   assert.equal(fixture.calls.length, 0);
 });
 

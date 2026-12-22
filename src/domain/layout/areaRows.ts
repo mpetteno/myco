@@ -4,7 +4,7 @@
  * See docs/planting.md, "Persistence and geometry".
  */
 
-import type { PlantSnapshot } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM } from './garden';
 
 export const DEFAULT_AREA_ROWS = 2;
@@ -30,9 +30,9 @@ export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }):
  * have, else the fallback. A new area has no rows yet.
  */
 export function rowSpacingFor(
-  plant: Pick<PlantSnapshot, 'rowSpacingCm'>,
+  crop: Pick<CropSnapshot, 'rowSpacingCm'>,
   area: { readonly kind: string; readonly rowSpacingCm?: number } | undefined,
 ): number {
   const current = area?.kind === 'rows' ? area.rowSpacingCm : undefined;
-  return plant.rowSpacingCm ?? (current && current > 0 ? current : FALLBACK_ROW_SPACING_CM);
+  return crop.rowSpacingCm ?? (current && current > 0 ? current : FALLBACK_ROW_SPACING_CM);
 }

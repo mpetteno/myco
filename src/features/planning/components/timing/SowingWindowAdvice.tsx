@@ -1,6 +1,6 @@
 import { sowingWindowIssueMessages } from '@/domain/activities/transplantReadiness';
 import type { SowingWindow } from '@/domain/activities/transplantReadiness';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -32,9 +32,9 @@ export function SowingWindowAdvice({
       aria-label={t('planning.sowingWindowAdvice')}
       className="space-y-3 rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800"
     >
-      {windows.map(({ crop: plant, transplantDate, window, issue, suggestedDay, noSuggestedDay, actions }) => (
-        <div key={JSON.stringify([plantSelectionKey(plant), transplantDate])} className="space-y-1">
-          <p className="font-medium">{display.plant(plant)}</p>
+      {windows.map(({ crop, transplantDate, window, issue, suggestedDay, noSuggestedDay, actions }) => (
+        <div key={JSON.stringify([cropSelectionKey(crop), transplantDate])} className="space-y-1">
+          <p className="font-medium">{display.crop(crop)}</p>
           {showTransplantDate && transplantDate && (
             <p>{t('planning.linkedTransplantDate', { date: formatDay(transplantDate, locale) })}</p>
           )}

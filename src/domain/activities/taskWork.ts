@@ -11,8 +11,8 @@ import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas, rowAreas, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea, PatternRowArea } from '@/domain/layout/areaPlan';
-import { plantLabel } from '@/domain/layout/cropSnapshot';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropLabel } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { InRowSequence } from '@/domain/layout/rowPattern';
@@ -46,7 +46,7 @@ export const MAX_WORK_RECAP_LENGTH = 4000;
 export type WorkLanguage = {
   readonly t: Translator;
   readonly locale: string;
-  readonly display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
+  readonly display?: Pick<CatalogueText, 'crop' | 'seed' | 'material'>;
 };
 
 /** Which work to write: one bed, or every bed when `bedId` is empty; one area of it when `areaId` is set. */
@@ -63,7 +63,7 @@ type WorkWriter = {
   readonly t: Translator;
   readonly locale: string;
   readonly number: (value: number) => string;
-  readonly plant: (plant: PlantSnapshot) => string;
+  readonly crop: (crop: CropSnapshot) => string;
   readonly seed: (area: BroadcastArea) => string;
   readonly seedQuantity: (area: BroadcastArea) => string;
   readonly material: (material: MulchType) => string;
@@ -158,7 +158,7 @@ function workWriter({ t, locale, display }: WorkLanguage): WorkWriter {
     t,
     locale,
     number: (value) => value.toLocaleString(locale, { maximumFractionDigits: 20 }),
-    plant: display?.plant ?? plantLabel,
+    crop: display?.crop ?? cropLabel,
     seed: (area) => display?.seed(area.sowing) || seedLabel(area.sowing, t),
     seedQuantity: (area) => formatGrams(sowingQuantity(area).total, locale),
     material: (material) => display?.material(material) ?? material.name,
@@ -178,7 +178,7 @@ function bedWork(bed: SavedGarden['beds'][number], areaId: string | undefined): 
 
 // The recap lines of one bed: its size and plant count, its crops, its sowings and its mulch.
 function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope }: BedWork): string[] {
-  const { t, number, plant } = writer;
+  const { t, number } = writer;
   // A bed without rows has no row plants to count.
   const valid = rows.length && !preview.error ? preview : null;
   const rowPlants = areaId ? (preview.areas.get(areaId)?.plants ?? 0) : preview.points.length;
@@ -191,9 +191,9 @@ function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope 
   const lines = [`${t('work.bedSize', dimensions)}${plantCount}`];
   const rowLabels = rows.flatMap((area) => {
     if (!inScope(area)) return [];
-    if (!valid) return patternComponents(area.pattern).map((entry) => plant(entry.crop));
+    if (!valid) return patternComponents(area.pattern).map((entry) => writer.crop(entry.crop));
     return (valid.areas.get(area.id)?.components ?? []).map((component) =>
-      t('work.cropCount', { crop: plant(component.crop), count: plantCountText(writer, component.plants) }),
+      t('work.cropCount', { crop: writer.crop(component.crop), count: plantCountText(writer, component.plants) }),
     );
   });
   if (rowLabels.length) lines.push(rowLabels.join(', '));
@@ -238,7 +238,7 @@ function rowInstructions(
       ? (preview.areas.get(area.id)?.components ?? [])
       : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
     return components.map((component, componentIndex) => {
-      const crop = writer.plant(component.crop);
+      const crop = writer.crop(component.crop);
       if (activity === 'care') return t('work.care', { crop, location });
       if (activity === 'harvest') return t('work.harvest', { crop, location });
       const quantity =

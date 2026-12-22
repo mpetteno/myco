@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { useCropEditor } from '@/features/catalogue/plants/hooks/useCropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -20,7 +20,7 @@ type Props = {
   cultivarId?: string;
   name: string;
   onBack: () => void;
-  navigation?: (catalogue: Catalogue) => ReactNode;
+  navigation?: (catalogue: PlantCatalogue) => ReactNode;
   onReady?: () => void;
 };
 

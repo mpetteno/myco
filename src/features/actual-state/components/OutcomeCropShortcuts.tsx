@@ -21,9 +21,9 @@ export function OutcomeCropShortcuts({ outcome, disabled }: Props) {
         onChange={(event) => outcome.chooseCrop(event.target.value)}
       >
         <option value="">{t('editor.chooseCrop')}</option>
-        {[...crops].map(([key, { crop: plant }]) => (
+        {[...crops].map(([key, { crop }]) => (
           <option key={key} value={key}>
-            {display.plant(plant)}
+            {display.crop(crop)}
           </option>
         ))}
       </SelectField>

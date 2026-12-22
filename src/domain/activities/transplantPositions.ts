@@ -8,7 +8,7 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
@@ -64,7 +64,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: AreaSc
 }
 
 export function positionsForCrop(points: readonly PatternPoint[], cropKey: string): string[] {
-  return points.filter((point) => plantSelectionKey(point.crop) === cropKey).map((point) => point.positionId);
+  return points.filter((point) => cropSelectionKey(point.crop) === cropKey).map((point) => point.positionId);
 }
 
 export function plantedPositions(target: TransplantArea, current?: TransplantArea): readonly string[] {
@@ -80,7 +80,7 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
     const other = targetPoints.get(point.positionId);
     return (
       other &&
-      plantSelectionKey(other.crop) === plantSelectionKey(point.crop) &&
+      cropSelectionKey(other.crop) === cropSelectionKey(point.crop) &&
       other.xCm - target.area.xCm === point.xCm - current.area.xCm &&
       other.yCm - target.area.yCm === point.yCm - current.area.yCm
     );
@@ -94,7 +94,7 @@ export function transplantBatchLines(
   batch: TransplantBatch,
 ): SeedbedLine[] | undefined {
   return lines
-    ?.filter((line) => plantSelectionKey(line.crop) === batch.cropKey)
+    ?.filter((line) => cropSelectionKey(line.crop) === batch.cropKey)
     .map((line) => ({
       ...line,
       planned: batch.positions.length,

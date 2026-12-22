@@ -1,7 +1,7 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
+import { activityCrops, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { AreaScope } from '@/domain/layout/areaPlan';
@@ -86,7 +86,7 @@ export function UpcomingWork({
         </div>
       )}
       {items.map(({ row, activity, timing, key }) => {
-        const plants = [...new Set(activityPlants(garden, row).map(display.plant))];
+        const plants = [...new Set(activityCrops(garden, row).map(display.crop))];
         return (
           <article key={key} className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700">
             <h3 className="text-sm font-semibold">

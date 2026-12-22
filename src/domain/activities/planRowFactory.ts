@@ -120,7 +120,7 @@ function rowTitle(activity: TitledActivity, context: PlanContext, { t, display }
   const crop =
     (activity.type === 'seedbed_sowing' || activity.transplantCropKey || activity.transplantBatch) &&
     activity.seedbedLines?.length === 1
-      ? display.plant(activity.seedbedLines[0].crop)
+      ? display.crop(activity.seedbedLines[0].crop)
       : undefined;
   const name = t(activityNameKey(activity, garden));
   const scoped = activity.type !== 'seedbed_sowing' || !crop;

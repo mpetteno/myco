@@ -4,14 +4,14 @@
  * retry reads again.
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 
 /** The references as read and a way to read them again. */
 export type SeedbedReferences = {
   /** Undefined while reading, null after a failed read. */
-  readonly references: ReferenceData | null | undefined;
+  readonly references: ReferenceTablesWithCrops | null | undefined;
   readonly retry: () => void;
 };
 

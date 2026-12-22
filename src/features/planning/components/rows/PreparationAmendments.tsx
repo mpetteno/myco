@@ -13,7 +13,7 @@ import type { WorkItem } from '@/domain/activities/taskWork';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { CropIdentity } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
+import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useProductCatalogue';
 import type { AmendmentHistoryState } from '@/features/planning/hooks/useAmendmentHistory';
 import type { PlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
@@ -60,7 +60,7 @@ export function PreparationAmendments({
   const finding = !!categories.length && (!reference.loaded || history.loading);
   const advice =
     catalogue.data && !finding ? amendmentAdvice(targets, catalogue.data, reference.references, recorded) : undefined;
-  const names = (plants: readonly CropIdentity[]) => [...new Set(plants.map(display.plant))].join(', ');
+  const names = (crops: readonly CropIdentity[]) => [...new Set(crops.map(display.crop))].join(', ');
   const prior = advice ? names(priorAmendmentCrops(recorded, advice.target)) : '';
   const references = reference.references;
   const plantingHole = references
@@ -68,10 +68,10 @@ export function PreparationAmendments({
         targets.flatMap((target) =>
           target.crops
             .filter(
-              ({ crop: plant, transplant }) =>
-                transplant && effectiveGuidance(references, plant.id, plant.cultivarId).feed_in_planting_hole === true,
+              ({ crop, transplant }) =>
+                transplant && effectiveGuidance(references, crop.id, crop.cultivarId).feed_in_planting_hole === true,
             )
-            .map(({ crop: plant }) => plant),
+            .map(({ crop }) => crop),
         ),
       )
     : '';
@@ -86,7 +86,7 @@ export function PreparationAmendments({
       {!catalogue.data && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
       {catalogue.error && (
         <div>
-          <p>{t('ground.unavailable')}</p>
+          <p>{t('product.unavailable')}</p>
           <Button type="button" width="auto" variant="secondary" onClick={catalogue.retry}>
             {t('suggestions.retry')}
           </Button>
@@ -123,7 +123,7 @@ export function PreparationAmendments({
               </p>
               <p>
                 {t(advice.explicit ? 'amendment.cropCategory' : 'amendment.organicFeed', {
-                  crops: names(advice.target.crops.map(({ crop: plant }) => plant)),
+                  crops: names(advice.target.crops.map(({ crop }) => crop)),
                 })}
               </p>
               {prior && <p>{t('amendment.preceding', { crops: prior })}</p>}

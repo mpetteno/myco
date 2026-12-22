@@ -10,11 +10,11 @@
  */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
+import type { CatalogueTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceTables } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -76,18 +76,18 @@ export type StandInFixture = {
   /** The regions `loadCoveredRegions` leaves out: none, so every supported region is covered. */
   uncoveredRegions?: string[];
 
-  // The catalogue (catalogueRepository, referenceRepository, groundRepository,
+  // The catalogue (catalogueRepository, referenceRepository, productRepository,
   // mulchCatalogueRepository, seedMixtureRepository, translationRepository,
   // catalogueRemovalRepository, cropEditorRepository, cataloguePhotoRepository). Each catalogue
   // is written as a screen reads it.
   /** The person administers the catalogue; false when left out. */
   catalogueAdmin?: boolean;
-  catalogue?: Catalogue;
+  catalogue?: PlantCatalogue;
   catalogueLoadError?: boolean;
   /** Holds each read of the plant catalogue until it resolves. */
   catalogueLoadWait?: Gate;
   /** The reference tables; the plant catalogue they describe is `catalogue`. */
-  references?: Omit<ReferenceData, 'plants'>;
+  references?: ReferenceTables;
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
@@ -95,17 +95,17 @@ export type StandInFixture = {
   adminCheckError?: boolean;
   /** Holds each read of the administrator flag until it resolves. */
   adminCheckWait?: Gate;
-  groundCatalogue?: GroundCatalogue;
-  groundLoadError?: boolean;
+  productCatalogue?: ProductCatalogue;
+  productLoadError?: boolean;
   /** Holds each read of the product catalogue until it resolves. */
-  groundLoadWait?: Gate;
+  productLoadWait?: Gate;
   /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
   mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
   seedMixtures?: Awaited<ReturnType<typeof SeedMixtures.loadSeedMixtures>>;
   mixtureLoadError?: boolean;
   /** The entries and their translations; none when left out. */
-  translations?: TranslationData;
+  translations?: CatalogueTranslations;
   /** The name of every catalogue read a stand-in answered, in order: `plants`, `reference`, … */
   reads?: string[];
   /** Catalogue writes are allowed only when this list exists; each one is added to it. */

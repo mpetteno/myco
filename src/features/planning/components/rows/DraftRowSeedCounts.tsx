@@ -1,6 +1,6 @@
 import { scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import {
   MAX_DESTINATION_SEEDS,
@@ -26,7 +26,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
             const link = {
               bedId: destination.bedId,
               areaId: destination.areaId,
-              cropKey: plantSelectionKey(line.crop),
+              cropKey: cropSelectionKey(line.crop),
             };
             const key = seedbedLinkKey(link);
             const target = destination.transplantTarget;
@@ -65,7 +65,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
           ?.filter((line) => !line.sources.length)
           .map((line) => (
             <CountField
-              key={plantSelectionKey(line.crop)}
+              key={cropSelectionKey(line.crop)}
               label={t('timeline.sowingSeedQuantity')}
               count={line.buffer}
               minimum={1}

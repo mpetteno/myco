@@ -10,7 +10,7 @@ import { precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { intersect, subtract } from '@/domain/layout/geometry';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
@@ -75,7 +75,7 @@ function cropsByLastObservation(observations: readonly GroundObservation[]) {
   for (const observation of [...observations].sort(
     (a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order,
   )) {
-    const key = plantSelectionKey(observation.crop);
+    const key = cropSelectionKey(observation.crop);
     if (!crops.has(key)) crops.set(key, observation);
   }
   return [...crops.values()];

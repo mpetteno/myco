@@ -7,7 +7,7 @@ export { fillLoadTexts, fillSaveTexts } from '@/features/composters/api/composte
 export { authTexts } from '@/features/account/api/authErrors';
 export { catalogueTexts, removalTexts } from '@/features/catalogue/api/catalogueErrors';
 export { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
-export { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
+export { productSaveTexts } from '@/features/catalogue/products/api/productErrors';
 export { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 export { importCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 export { gardenDeleteTexts, gardenSettingsTexts, gardenTexts, sharingTexts } from '@/features/gardens/api/gardenErrors';

@@ -6,13 +6,13 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 
 /** One crop of the picked area and the positions it holds. */
-export type PickedCrop = { readonly crop: PlantSnapshot; readonly positions: string[] };
+export type PickedCrop = { readonly crop: CropSnapshot; readonly positions: string[] };
 
 /** The fields of the outcome form: the day, the notes and a weight for each crop. */
 export type OutcomeFields = { date: string; notes: string; weights: Record<string, string> };
@@ -79,7 +79,7 @@ export function pickedCrops(
   const groups = new Map<string, PickedCrop>();
   for (const point of points) {
     if (!picked.has(point.positionId)) continue;
-    const key = plantSelectionKey(point.crop);
+    const key = cropSelectionKey(point.crop);
     const group = groups.get(key) ?? { crop: point.crop, positions: [] };
     group.positions.push(point.positionId);
     groups.set(key, group);

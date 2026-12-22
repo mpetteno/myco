@@ -3,13 +3,13 @@
  * their shared queries. `loaded` is true after a failure too, with `error` set; retry reads again.
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 
 /** The reference catalogue as a screen reads it, and the way to read it again after a failure. */
 export type PlanningReferences = {
-  references: ReferenceData | null;
+  references: ReferenceTablesWithCrops | null;
   /** The read failed and there is nothing to show. */
   error: boolean;
   /** An answer came, good or not. */

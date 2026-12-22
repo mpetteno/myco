@@ -66,7 +66,7 @@ test('a crop saved while the catalogue cannot be read again says to press the bu
 test('after a crop saved while the catalogue cannot be read again, Refresh saved entry reads it and the next save names its version', async () => {
   const data = fixture();
   data.afterCropSave = (draft) => {
-    const crop = data.catalogue.plants[0];
+    const crop = data.catalogue.crops[0];
     crop.name = draft.details.name;
     crop.version++;
     data.referenceLoadError = data.writes.length === 1;

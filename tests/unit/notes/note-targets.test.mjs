@@ -20,7 +20,7 @@ const garden = {
 };
 
 const targets = (events, today = '2026-03-10') =>
-  noteTargets(garden, () => 'Area 1', { events, today, plantName: (plant) => plant.name });
+  noteTargets(garden, () => 'Area 1', { events, today, plantName: (crop) => crop.name });
 
 test('a note can be about the garden, the seedbed, each bed and area, and each composter', () => {
   assert.deepEqual(targets([]), [

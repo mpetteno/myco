@@ -124,7 +124,7 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
   const left = rows({ id: 'area-a', widthCm: 50, lengthCm: 100 }),
     right = rows({ id: 'area-c', xCm: 50, widthCm: 50, lengthCm: 100 });
   const preview = model.previewPlan(areaPlan(left, second, right), bed);
-  const key = (crop) => model.plantSelectionKey(crop);
+  const key = (crop) => model.cropSelectionKey(crop);
   assert.deepEqual(
     model.plantTotalsByType(preview, (crop) => crop.name.toUpperCase()),
     [

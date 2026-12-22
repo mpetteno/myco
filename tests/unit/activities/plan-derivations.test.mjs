@@ -58,13 +58,13 @@ test('a transplant added by hand adds its link, managed by the plan and for tran
 
 const leek = { id: 'leek', name: 'Leek' };
 
-const sowing = (id, plants, kind = 'draft') => ({
+const sowing = (id, crops, kind = 'draft') => ({
   id,
   kind,
   row: {
     id,
     ...(kind === 'draft' ? { activityType: 'seedbed_sowing' } : { type: 'seedbed_sowing' }),
-    seedbedLines: plants.map((plant) => ({ crop: plant, planned: 4, buffer: 0, sources: [] })),
+    seedbedLines: crops.map((crop) => ({ crop, planned: 4, buffer: 0, sources: [] })),
   },
 });
 
@@ -247,8 +247,8 @@ test('an area has transplant work once one is scheduled or done there, or a draf
 
 const chard = { id: 'chard', name: 'Chard' };
 
-const supply = (plant, bedId = 'bed', areaId = 'rows', count = 6) => ({
-  crop: plant,
+const supply = (crop, bedId = 'bed', areaId = 'rows', count = 6) => ({
+  crop,
   planned: count,
   buffer: 0,
   sources: [{ bedId, areaId, count }],
@@ -333,7 +333,7 @@ test('seedbed sowings come from the rows and the scheduled or done activities th
 });
 
 test('a transplant is supplied by the sowing for its destination; a hidden sowing only where no visible one is', () => {
-  const sowingOf = (id, plant, date = '2026-03-01') => ({ id, date, title: id, lines: [supply(plant)] });
+  const sowingOf = (id, crop, date = '2026-03-01') => ({ id, date, title: id, lines: [supply(crop)] });
   const outdoor = [
     {
       id: 'leeks',
@@ -375,7 +375,7 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
     plans.get('chards').batches.map((batch) => [batch.selected.id, batch.window]),
     [['hidden-chard', undefined]],
   );
-  assert.deepEqual([...plans.get('leeks').plants.keys()], ['leek']);
+  assert.deepEqual([...plans.get('leeks').crops.keys()], ['leek']);
 
   const { windowsBySowing, linkedUndatedSowings } = sowingWindowsOf(plans);
   assert.equal(windowsBySowing.size, 0);

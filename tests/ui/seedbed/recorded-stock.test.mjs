@@ -33,15 +33,15 @@ import {
 
 test('Garden shows recorded seedbed stock by date after sowing, actual transplants, losses and discards', async () => {
   const row = patternArea('single');
-  const plant = row.pattern.crop;
+  const crop = row.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(row) };
   const withSeedbed = draft();
   withSeedbed.document = {
     ...withSeedbed.document,
     beds: [bed],
     seedbed: {
-      links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id, transplantOnly: true }],
-      manual: [{ crop: plant, seeds: 4 }],
+      links: [{ bedId: bed.id, areaId: row.id, cropKey: crop.id, transplantOnly: true }],
+      manual: [{ crop, seeds: 4 }],
     },
   };
   await open({ drafts: [withSeedbed], historyEvents: [] });
@@ -116,7 +116,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await click('Record loss or discard');
     await change(field('Date'), date);
     await change(field('Activity'), kind);
-    await change(field('Crop'), plant.id);
+    await change(field('Crop'), crop.id);
     await change(field(label), count);
     await submit();
   }

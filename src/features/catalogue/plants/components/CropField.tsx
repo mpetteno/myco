@@ -2,7 +2,7 @@ import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } fro
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import { DEFAULT_SEEDBED_SURVIVAL } from '@/domain/catalogue/cropGuidance';
 import { seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
-import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
@@ -140,7 +140,7 @@ function fieldEntity(prefix: string, cultivarId: string | undefined, draftRow: E
 
 // The options of a choice field: the moon's phases, the field's own values, a reference table's
 // rows, or yes and no.
-function fieldChoices(spec: Field, data: ReferenceData, { t, text, referenceName }: ChoiceLabels) {
+function fieldChoices(spec: Field, data: ReferenceTablesWithCrops, { t, text, referenceName }: ChoiceLabels) {
   if (spec.key === 'moon_preference')
     return moonPreferences.map((phase) => ({ value: phase, label: t(moonPreferenceLabels[phase]) }));
   let choices = spec.choices?.map((value) => ({ value, label: text(value) }));

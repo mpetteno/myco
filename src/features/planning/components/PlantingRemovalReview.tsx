@@ -1,7 +1,7 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -35,7 +35,7 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
     row.suggestion?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
   );
   const headingKey = removalHeadingKey(removals);
-  const crops = new Map<
+  const removedCrops = new Map<
     string,
     {
       crop: SeedbedLine['crop'];
@@ -43,12 +43,12 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
       sources: Map<string, SeedbedLine['sources'][number]>;
     }
   >();
-  for (const { crop: plant, buffer, sources } of removals.flatMap((row) => row.seedbedLines ?? [])) {
-    const key = plantSelectionKey(plant);
-    const crop = crops.get(key) ?? { crop: plant, buffer: 0, sources: new Map() };
-    crop.buffer = Math.max(crop.buffer, buffer);
-    for (const source of sources) crop.sources.set(areaKey(source), source);
-    crops.set(key, crop);
+  for (const { crop, buffer, sources } of removals.flatMap((row) => row.seedbedLines ?? [])) {
+    const key = cropSelectionKey(crop);
+    const removal = removedCrops.get(key) ?? { crop, buffer: 0, sources: new Map() };
+    removal.buffer = Math.max(removal.buffer, buffer);
+    for (const source of sources) removal.sources.set(areaKey(source), source);
+    removedCrops.set(key, removal);
   }
 
   return (
@@ -67,9 +67,9 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
       {editsLayout && <p className="text-sm">{t('timeline.removeLayoutHelp')}</p>}
       {editsAreas && !removesTransplants && <p className="text-sm">{t('timeline.removeAreaWorkHelp')}</p>}
       <ul className="space-y-2 text-sm">
-        {[...crops].map(([key, { crop: plant, buffer, sources }]) => (
+        {[...removedCrops].map(([key, { crop, buffer, sources }]) => (
           <li key={key}>
-            <strong>{display.plant(plant)}</strong>
+            <strong>{display.crop(crop)}</strong>
             {!!sources.size && (
               <ul className="pl-3">
                 {[...sources].map(([id, source]) => (

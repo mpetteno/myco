@@ -242,7 +242,7 @@ test('both calendars show scheduled titles as saved and the location separately'
 test('Plan groups work by bed, puts transplants first and shows remaining and total activities', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = withManualSowing(transplantReadinessFixture());
-  const { bed, area, crop: plant } = fixture;
+  const { bed, area, crop } = fixture;
   const secondArea = patternArea('single', { id: 'second-area', lengthCm: 100 });
   const secondBed = { ...bed, id: 'bed-b', name: 'Greens', xCm: 150, areaPlan: patternPlan(secondArea) };
   fixture.garden.beds.push(secondBed);
@@ -250,7 +250,7 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
   fixture.drafts[0].document.seedbed.links.push({
     bedId: secondBed.id,
     areaId: secondArea.id,
-    cropKey: plant.id,
+    cropKey: crop.id,
     transplantOnly: true,
   });
   fixture.activityProposals.unshift(

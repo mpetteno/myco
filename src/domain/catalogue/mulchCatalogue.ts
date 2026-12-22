@@ -8,7 +8,7 @@
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { Message } from '@/shared/i18n/i18n';
 
-import type { Catalogue } from './catalogue';
+import type { PlantCatalogue } from './catalogue';
 import { effectiveCrop } from './catalogue';
 
 // A living mulch is named "crop · variety". Too long, the crop keeps up to this many characters
@@ -55,7 +55,7 @@ export type StoredMulch = {
 export type MulchCatalogue = {
   readonly types: readonly MulchType[];
   readonly categories?: readonly MulchCategory[];
-  readonly plants?: Catalogue;
+  readonly plantCatalogue?: PlantCatalogue;
 };
 
 export type MulchCategory = {
@@ -88,11 +88,11 @@ export function snapshotMulchMaterial(material: MulchType): MulchType {
   return structuredClone(material);
 }
 
-export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCategory[]): MulchType[] {
+export function livingMulchTypes(plantCatalogue: PlantCatalogue, categories: readonly MulchCategory[]): MulchType[] {
   const category = categories.find((item) => item.code === 'living');
   if (!category) return [];
   const base = { notes: '', categoryId: category.id, categoryCode: 'living' };
-  const crops: MulchType[] = plants.plants
+  const crops: MulchType[] = plantCatalogue.crops
     .filter((crop) => crop.livingMulchEnabled)
     .map((crop) => ({
       ...base,
@@ -102,8 +102,8 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
       cropId: crop.id,
       cultivarId: null,
     }));
-  const cultivars: MulchType[] = (plants.cultivars ?? []).flatMap((cultivar) => {
-    const crop = plants.plants.find((item) => item.id === cultivar.cropId);
+  const cultivars: MulchType[] = (plantCatalogue.cultivars ?? []).flatMap((cultivar) => {
+    const crop = plantCatalogue.crops.find((item) => item.id === cultivar.cropId);
     if (!crop || !effectiveCrop(crop, cultivar).livingMulchEnabled) return [];
     const name = livingMulchName(crop.name, cultivar.name);
     return [

@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
-import { useGroundEntryForm } from '@/features/catalogue/products/hooks/useGroundEntryForm';
-import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
+import { useProductEntryForm } from '@/features/catalogue/products/hooks/useProductEntryForm';
+import { type ProductSection, type ProductEntry, isProduct } from '@/features/catalogue/products/utils/productEntry';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
@@ -21,7 +21,7 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { RateInput } from './RateInput';
 
-export function GroundCatalogueForm({
+export function ProductCatalogueForm({
   section,
   current: given,
   catalogue,
@@ -30,17 +30,17 @@ export function GroundCatalogueForm({
   readOnly,
   navigation,
 }: {
-  section: GroundSection;
-  current?: GroundEntry;
-  catalogue: GroundCatalogue;
+  section: ProductSection;
+  current?: ProductEntry;
+  catalogue: ProductCatalogue;
   onBack: () => void;
-  onSaved: (entry: GroundEntry, readAgain: boolean) => void;
+  onSaved: (entry: ProductEntry, readAgain: boolean) => void;
   readOnly: boolean;
   navigation?: ReactNode;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const form = useGroundEntryForm({ section, current: given, readOnly, onBack, onSaved });
+  const form = useProductEntryForm({ section, current: given, readOnly, onBack, onSaved });
   // The entry as saved last, which the catalogue may not show yet.
   const current = form.entry;
   const { fields, change, photo, pending, formRef } = form;
@@ -89,7 +89,7 @@ export function GroundCatalogueForm({
               disabled={readOnly}
               onChange={(event) => change({ category: event.target.value })}
             >
-              <option value="">{t('ground.none')}</option>
+              <option value="">{t('product.none')}</option>
               {catalogue.categories.map((item) => (
                 <option key={item.id} value={item.id}>
                   {display.productCategory(item)}
@@ -131,10 +131,10 @@ export function GroundCatalogueForm({
           onAmount={(value) => change({ amount: value })}
           onUnit={(value) => change({ unit: value })}
           readOnly={readOnly}
-          label={t(section === 'products' ? 'ground.rate' : 'phase.categoryRate')}
+          label={t(section === 'products' ? 'product.rate' : 'preparation.categoryRate')}
         />
       </fieldset>
-      {existingProduct?.archived && <p className="text-sm">{t('ground.archived')}</p>}
+      {existingProduct?.archived && <p className="text-sm">{t('product.archived')}</p>}
       <ErrorText role="alert">{form.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
         {form.message}
@@ -146,7 +146,7 @@ export function GroundCatalogueForm({
           </Button>
           {existingProduct && (
             <Button type="button" variant="secondary" disabled={pending || form.dirty} onClick={form.archive}>
-              {t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}
+              {t(existingProduct.archived ? 'product.restore' : 'product.archive')}
             </Button>
           )}
         </div>
@@ -162,11 +162,11 @@ function entryTitle({
   display,
   t,
 }: {
-  current: GroundEntry | undefined;
-  section: GroundSection;
+  current: ProductEntry | undefined;
+  section: ProductSection;
   display: CatalogueText;
   t: Translator;
 }): string {
-  if (!current) return t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory');
+  if (!current) return t(section === 'products' ? 'product.addProduct' : 'product.addCategory');
   return isProduct(current) ? display.name('products', current) : display.productCategory(current);
 }

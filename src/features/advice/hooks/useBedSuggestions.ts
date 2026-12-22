@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { groundHistory } from '@/domain/advice/groundHistory';
 import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggestionEngine';
 import { suggest } from '@/domain/advice/suggestionEngine';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
@@ -35,7 +35,7 @@ export type BedSuggestionState = {
   today: () => void;
   result: SuggestionResult | null;
   forArea: (areaId: string | null, componentId?: string | null) => SuggestionResult | null;
-  references: ReferenceData | null;
+  references: ReferenceTablesWithCrops | null;
   loading: boolean;
   referenceError: boolean;
   historyError: boolean;

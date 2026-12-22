@@ -502,7 +502,7 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
   const draftWithoutBed = draft('draft-a', 'Different layout', { ...garden, beds: [] });
   const catalogue = {
     families: [{ id: 'herbs', name: 'Herbs', notes: '', version: 1, plantSpacingCm: 20, rowSpacingCm: 25 }],
-    plants: [
+    crops: [
       {
         id: 'basil',
         familyId: 'herbs',

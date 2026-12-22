@@ -4,7 +4,7 @@
  */
 
 import { DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/catalogue';
-import type { MoonPreference, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import type { MoonPreference, PlantFamily, Crop } from '@/domain/catalogue/catalogue';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 /** What the family and crop form holds while it is edited. */
@@ -21,7 +21,7 @@ export type PlantEntryFields = {
 };
 
 /** The form's values for a saved family or crop, or for a new entry. */
-export function initialEntryFields(current?: PlantFamily | PlantType): PlantEntryFields {
+export function initialEntryFields(current?: PlantFamily | Crop): PlantEntryFields {
   const crop = current && 'familyId' in current ? current : undefined;
   return {
     name: current?.name ?? '',

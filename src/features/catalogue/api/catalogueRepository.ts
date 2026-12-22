@@ -5,14 +5,14 @@
  * may no longer write. See docs/catalogues.md, "Database and administrators".
  */
 
-import { moonPreferences, validateDetails, validatePlantDetails } from '@/domain/catalogue/catalogue';
+import { moonPreferences, validateDetails, validateCropDetails } from '@/domain/catalogue/catalogue';
 import type {
-  Catalogue,
+  PlantCatalogue,
   FamilyDetails,
   PlantCultivar,
-  PlantDetails,
+  CropDetails,
   PlantFamily,
-  PlantType,
+  Crop,
   CompanionRule,
   CompanionTarget,
   MoonPreference,
@@ -33,7 +33,7 @@ const isRelationship = oneOf<CompanionRule['relationship']>(['companion', 'cauti
 
 const familyColumns = 'id,name,notes,plant_spacing_cm,row_spacing_cm,version';
 
-const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference`;
+const cropColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference`;
 
 const ruleColumns =
   'id,family_a_id,crop_a_id,family_b_id,crop_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
@@ -54,15 +54,15 @@ export async function isCatalogueAdmin(): Promise<boolean> {
 }
 
 /** The plant catalogue's four lists. */
-export async function loadCatalogue(): Promise<Catalogue> {
+export async function loadCatalogue(): Promise<PlantCatalogue> {
   const client = getSupabaseClient();
-  const [families, plants, rules, cultivars] = await Promise.all([
+  const [families, crops, rules, cultivars] = await Promise.all([
     readAll(
       (from, to) => client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
       catalogueTexts,
     ),
     readAll(
-      (from, to) => client.from('crops').select(plantColumns).order('name').order('id').range(from, to),
+      (from, to) => client.from('crops').select(cropColumns).order('name').order('id').range(from, to),
       catalogueTexts,
     ),
     readAll(
@@ -76,7 +76,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
   ]);
   return {
     families: families.map(family),
-    plants: plants.map(plant),
+    crops: crops.map(crop),
     rules: rules.map(rule),
     cultivars: cultivars.map(cultivar),
   };
@@ -93,8 +93,8 @@ export async function saveFamily(
 }
 
 /** Saves a crop: `current` at its version, or a new one under the id `created`. */
-export async function savePlant(details: PlantDetails, current?: PlantType, created?: string): Promise<PlantType> {
-  const problem = invalidError(validatePlantDetails(details));
+export async function saveCrop(details: CropDetails, current?: Crop, created?: string): Promise<Crop> {
+  const problem = invalidError(validateCropDetails(details));
   if (problem) throw problem;
   const values = {
     ...detailsPayload(details),
@@ -104,7 +104,7 @@ export async function savePlant(details: PlantDetails, current?: PlantType, crea
     living_mulch_enabled: details.livingMulchEnabled ?? false,
     ...(details.moonPreference && { moon_preference: details.moonPreference }),
   };
-  return plant(await saveRow('crops', plantColumns, { values, loaded: current, created }, saveTexts));
+  return crop(await saveRow('crops', cropColumns, { values, loaded: current, created }, saveTexts));
 }
 
 const family = (row: Row): PlantFamily => ({
@@ -116,7 +116,7 @@ const family = (row: Row): PlantFamily => ({
   version: integer(row, 'version'),
 });
 
-const plant = (row: Row): PlantType => ({
+const crop = (row: Row): Crop => ({
   ...family(row),
   familyId: text(row, 'family_id'),
   borderDistanceCm: number(row, 'border_distance_cm'),

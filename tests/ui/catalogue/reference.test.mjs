@@ -67,7 +67,7 @@ function referenceFixture({ isAdmin = false, crops = [], plant_families = [], pl
       plantSpacingCm: row.plant_spacing_cm ?? null,
       rowSpacingCm: row.row_spacing_cm ?? null,
     })),
-    plants: crops.map((row) => ({
+    crops: crops.map((row) => ({
       ...row,
       familyId: row.family_id,
       plantSpacingCm: row.plant_spacing_cm ?? null,

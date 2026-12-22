@@ -5,16 +5,16 @@
  * See docs/suggestions.md, "Choosing plants and green manure".
  */
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { effectiveDepths, effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { CareValues, ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { CareValues, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { plantLabel, plantSelectionKey } from '@/domain/layout/cropSnapshot';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropLabel, cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import { previewPlan } from '@/domain/layout/planPreview';
@@ -24,14 +24,14 @@ import { monthNumberOf } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { GroundObservation } from './groundHistory';
-import { areaPlants, precedingCrops } from './groundHistory';
+import { areaCrops, precedingCrops } from './groundHistory';
 import { cropCandidates, mixtureCandidates, sortCandidates } from './suggestionCandidates';
 import type { PlantingSuggestion } from './suggestionCandidates';
-import { addPatternWarnings, evaluatePlants } from './suggestionReasons';
+import { addPatternWarnings, evaluateCrops } from './suggestionReasons';
 import type { PrecedingEvidence, SuggestionReason, SuggestionScope } from './suggestionReasons';
 
 export type CareReference = {
-  readonly crop: PlantSnapshot;
+  readonly crop: CropSnapshot;
   readonly guidance: CareValues;
   readonly reasons: readonly SuggestionReason[];
 };
@@ -43,8 +43,8 @@ export type SuggestionInput = {
   readonly componentId?: string | null;
   readonly date: string;
   readonly location?: GardenLocation;
-  readonly catalogue: Catalogue;
-  readonly references: ReferenceData | null;
+  readonly catalogue: PlantCatalogue;
+  readonly references: ReferenceTablesWithCrops | null;
   readonly mixtures: readonly SeedMixture[];
   readonly history: readonly GroundObservation[] | null;
 };
@@ -79,17 +79,17 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       ? [...cropCandidates(scope, selected), ...mixtureCandidates(scope, selected, mixed ? [] : input.mixtures)]
       : [];
   sortCandidates(candidates);
-  const selectedPlants = shownPlants(scope);
-  const care = references ? careReferences(references, scope, selected ? areaPlants(selected) : selectedPlants) : [];
+  const selectedCrops = shownCrops(scope);
+  const care = references ? careReferences(references, scope, selected ? areaCrops(selected) : selectedCrops) : [];
   const current =
-    selected && selectedPlants.length
+    selected && selectedCrops.length
       ? {
           id: 'current',
           category: selected.purpose === 'green_manure' ? ('green_manure' as const) : ('planting' as const),
-          label: selectedPlants.map(plantLabel).join(', '),
-          plants: selectedPlants,
+          label: selectedCrops.map(cropLabel).join(', '),
+          crops: selectedCrops,
           areaId: selected.id,
-          ...evaluatePlants(scope, selectedPlants, { mixture: selected.purpose === 'green_manure' }),
+          ...evaluateCrops(scope, selectedCrops, { mixture: selected.purpose === 'green_manure' }),
         }
       : null;
   if (current && mixed) {
@@ -124,7 +124,7 @@ function suggestionScope(input: SuggestionInput): SuggestionScope {
     planKey: mixed ? JSON.stringify(plan) : undefined,
     target,
     preceding: history && target.length ? precedingEvidence(history, target) : null,
-    recordedNeighbors: neighbourPlants(history ?? [], bed, target),
+    recordedNeighbors: neighbourCrops(history ?? [], bed, target),
   };
 }
 
@@ -157,7 +157,7 @@ function precedingEvidence(history: readonly GroundObservation[], target: readon
 }
 
 // Crops still recorded on the part of the bed outside the target.
-function neighbourPlants(history: readonly GroundObservation[], bed: Bed, target: readonly RectCm[]): PlantSnapshot[] {
+function neighbourCrops(history: readonly GroundObservation[], bed: Bed, target: readonly RectCm[]): CropSnapshot[] {
   const neighboringGround = target.reduce<readonly RectCm[]>(
     (parts, region) => parts.flatMap((part) => subtract(part, region)),
     [bed],
@@ -184,7 +184,7 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
       crop: observation.crop,
       values: {
-        plant: plantLabel(observation.crop),
+        plant: cropLabel(observation.crop),
         date: observation.lastDate,
         percent: Math.round((overlapCm2 / targetSurface) * FULL_PERCENT),
       },
@@ -194,7 +194,7 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
       rotation.push({
         code: 'suggestions.ongoing',
         crop: observation.crop,
-        values: { plant: plantLabel(observation.crop) },
+        values: { plant: cropLabel(observation.crop) },
         sourceIds: [observation.eventId],
       });
   }
@@ -202,17 +202,17 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
 }
 
 // The crops the advice describes as grown now: the chosen pattern crop, the area's or the bed's.
-function shownPlants({ mixed, component, selected, plan }: SuggestionScope): readonly PlantSnapshot[] {
+function shownCrops({ mixed, component, selected, plan }: SuggestionScope): readonly CropSnapshot[] {
   if (mixed) return component?.crop.id ? [component.crop] : [];
-  return selected ? areaPlants(selected) : plan.areas.flatMap(areaPlants);
+  return selected ? areaCrops(selected) : plan.areas.flatMap(areaCrops);
 }
 
 function careReferences(
-  references: ReferenceData,
+  references: ReferenceTablesWithCrops,
   { profileId, month }: SuggestionScope,
-  plants: readonly PlantSnapshot[],
+  crops: readonly CropSnapshot[],
 ): CareReference[] {
-  const unique = [...new Map(plants.map((plant) => [plantSelectionKey(plant), plant])).values()];
+  const unique = [...new Map(crops.map((crop) => [cropSelectionKey(crop), crop])).values()];
   return unique.map((crop) => {
     const reasons: SuggestionReason[] = [];
     if (cropCalendar({ references, profileId }, crop, ['harvest']).contains(month))

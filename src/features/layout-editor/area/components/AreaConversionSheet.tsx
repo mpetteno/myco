@@ -33,7 +33,7 @@ export function AreaConversionSheet({ conversion, entries, retained, onRetain, o
           >
             {entries.map((entry, index) => (
               <option key={entry.id} value={entry.id}>
-                {index + 1}. {entry.crop.id ? display.plant(entry.crop) : t('editor.chooseCrop')}
+                {index + 1}. {entry.crop.id ? display.crop(entry.crop) : t('editor.chooseCrop')}
               </option>
             ))}
           </SelectField>

@@ -15,7 +15,7 @@ import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { fetchWithPlants, readCatalogueAgain, referenceRead, reloadCatalogue } from '@/features/catalogue/api/queries';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
@@ -105,10 +105,10 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   const [said, setSaid] = useState<TranslationKey>();
   const [refusal, setRefusal] = useState<TranslationKey>();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  function adopt(data: ReferenceData) {
-    const initial = createCropDraft(data, data.plants, cropId, cultivarId);
+  function adopt(data: ReferenceTablesWithCrops) {
+    const initial = createCropDraft(data, data.plantCatalogue, cropId, cultivarId);
     if (!initial) return setMissing(true);
-    setLoaded({ data, catalogue: data.plants });
+    setLoaded({ data, catalogue: data.plantCatalogue });
     dispatch({ type: 'loaded', initial });
   }
   // What the editor works on is the first answer that is not being read again, once the flag is
@@ -135,7 +135,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     setSaid(undefined);
     dispatch(action);
   }
-  function saved(data: ReferenceData | undefined, photoPath?: string | null) {
+  function saved(data: ReferenceTablesWithCrops | undefined, photoPath?: string | null) {
     photo.change();
     if (data) adopt(data);
     else dispatch({ type: 'saved' });
@@ -232,7 +232,7 @@ function writtenOwner(owner: ReferenceRow, written: Written | undefined): Refere
 }
 
 // The reference data once the catalogue was read again after a save; none when a read failed.
-async function readSaved(client: QueryClient): Promise<ReferenceData | undefined> {
+async function readSaved(client: QueryClient): Promise<ReferenceTablesWithCrops | undefined> {
   if (!(await readCatalogueAgain(client))) return undefined;
   return fetchWithPlants(client, referenceRead).catch(() => undefined);
 }

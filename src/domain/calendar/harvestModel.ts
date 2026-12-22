@@ -6,21 +6,21 @@
  */
 
 import type { WorkEvent } from '@/domain/activities/workModel';
-import { areaPlants } from '@/domain/advice/groundHistory';
+import { areaCrops } from '@/domain/advice/groundHistory';
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { Mutable } from '@/shared/types/mutable';
 import { monthOf } from '@/shared/units/days';
 
 type HarvestSource =
-  | { readonly role: 'crop'; readonly crop: PlantSnapshot }
+  | { readonly role: 'crop'; readonly crop: CropSnapshot }
   | { readonly role: 'mulch'; readonly material: MulchType };
 
 export type HarvestBed = { readonly gardenId: string; readonly id: string; readonly name: string };
@@ -81,7 +81,7 @@ export function harvestMatches(
   garden: GardenSummary,
   snapshot: GardenEventSnapshot,
   month: number,
-  references: ReferenceData,
+  references: ReferenceTablesWithCrops,
 ): HarvestMatch[] {
   const profileId = regionalCalendar(references, garden.location)?.id;
   if (!profileId) return [];
@@ -115,8 +115,8 @@ export function harvestMatches(
 
   for (const bed of snapshot.document.beds) {
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
-    const plants = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaPlants) ?? [];
-    for (const plant of plants) add({ role: 'crop', crop: plant }, plant.id, plant.cultivarId, location);
+    const crops = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaCrops) ?? [];
+    for (const crop of crops) add({ role: 'crop', crop }, crop.id, crop.cultivarId, location);
     const materials = mulchedAreas(bed.areaPlan).flatMap((area) => area.mulch.map((layer) => layer.material));
     for (const material of materials) {
       if (

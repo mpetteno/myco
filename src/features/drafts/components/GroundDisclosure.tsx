@@ -8,7 +8,7 @@ import { GroundDetails } from './GroundDetails';
 export function GroundDisclosure({ title, details }: { title: string; details: GroundSummary }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const cropNames = details.current.map(({ crop }) => display.plant(crop)).join(', ');
+  const cropNames = details.current.map(({ crop }) => display.crop(crop)).join(', ');
   const description = cropNames
     ? `${t('draftHistory.crops')} · ${cropNames}`
     : t(details.recorded ? 'draftHistory.noRecordedCrops' : 'draftHistory.noRecordedGround');

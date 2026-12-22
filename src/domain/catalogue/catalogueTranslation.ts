@@ -6,7 +6,7 @@
  */
 
 import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
@@ -61,22 +61,19 @@ export type TranslationEntry = {
   readonly context: Readonly<Record<string, string | null>>;
 };
 
-export type TranslationData = {
+export type CatalogueTranslations = {
   readonly entries: readonly TranslationEntry[];
   readonly translations: readonly CatalogueTranslation[];
 };
 
-export const emptyTranslations: TranslationData = { entries: [], translations: [] };
+export const emptyTranslations: CatalogueTranslations = { entries: [], translations: [] };
 
 /** A catalogue entry by id, with the source revision a saved reference captured. */
 export type EntryRevision = { readonly id: string; readonly version?: number };
 
 type NamedEntry = EntryRevision & { readonly name: string };
 
-type SavedPlant = Pick<
-  PlantSnapshot,
-  'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
->;
+type SavedCrop = Pick<CropSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
 
 type FieldText = CatalogueText['field'];
 
@@ -84,7 +81,7 @@ type FieldText = CatalogueText['field'];
 export type CatalogueText = {
   readonly field: (entity: CatalogueEntity, entry: EntryRevision, key: string, fallback: string) => string;
   readonly name: (entity: CatalogueEntity, entry: NamedEntry) => string;
-  readonly plant: (saved: SavedPlant) => string;
+  readonly crop: (saved: SavedCrop) => string;
   /** `captured: false` for an entry read from the catalogue itself, which is always current. */
   readonly material: (saved: MulchType, options?: { readonly captured?: boolean }) => string;
   readonly seed: (selection: SeedSelection) => string;
@@ -113,7 +110,7 @@ export const translatableCatalogueFields: Record<CatalogueEntity, readonly strin
  * The caller supplies the captured source revision for saved references. Never replace
  * their identity, geometry, recommendations, names or notes in the underlying object.
  */
-export function catalogueText(data: TranslationData, locale: string): CatalogueText {
+export function catalogueText(data: CatalogueTranslations, locale: string): CatalogueText {
   const language = locale.toLowerCase().split('-')[0];
   const index = new Map(
     data.translations.filter((row) => row.locale === language).map((row) => [`${row.entity}:${row.entry_id}`, row]),
@@ -122,12 +119,12 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
     translatedField(index.get(`${entity}:${entry.id}`), key, fallback, entry.version);
   const name = (entity: CatalogueEntity, entry: NamedEntry) =>
     field(entity, { id: entry.id, version: entry.version }, 'name', entry.name);
-  const plant = (saved: SavedPlant) => plantName(field, saved);
+  const crop = (saved: SavedCrop) => plantName(field, saved);
   const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) =>
     materialName(field, data.entries, saved, captured);
   const seed = (selection: SeedSelection) =>
     selection.kind === 'crop'
-      ? plant(selection.crop)
+      ? crop(selection.crop)
       : field(
           'seed_mixtures',
           { id: selection.mixture.id, version: selection.mixture.version },
@@ -136,7 +133,7 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
         );
   const area = (value: PlanArea, t: Translator = english) => areaName(value, field, seed, t);
   const productCategory = (entry: NamedEntry) => name('product_categories', entry);
-  return { field, name, plant, material, seed, area, productCategory };
+  return { field, name, crop, material, seed, area, productCategory };
 }
 
 export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
@@ -159,7 +156,7 @@ function translatedField(
 }
 
 // The crop's name, followed by its variety's when one is chosen.
-function plantName(field: FieldText, saved: SavedPlant): string {
+function plantName(field: FieldText, saved: SavedCrop): string {
   const cropName = field('crops', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
   return saved.cultivarId && saved.cultivarName
     ? `${cropName} · ${field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)}`
@@ -167,7 +164,7 @@ function plantName(field: FieldText, saved: SavedPlant): string {
 }
 
 // The variety's name when one is chosen, otherwise the crop's.
-function cultivarOrCropName(field: FieldText, saved: SavedPlant): string {
+function cultivarOrCropName(field: FieldText, saved: SavedCrop): string {
   return saved.cultivarId && saved.cultivarName
     ? field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)
     : field('crops', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);

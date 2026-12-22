@@ -39,7 +39,7 @@ test('a split gives the new plan and the area to select, its problem, or nothing
 test('a mixture naming a crop the catalogue lacks returns that problem instead of throwing it', () => {
   const catalogue = {
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1 }],
-    plants: [],
+    crops: [],
     cultivars: [],
     rules: [],
   };

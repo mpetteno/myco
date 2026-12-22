@@ -45,7 +45,7 @@ async function open(beds = [bed], options = {}) {
     mulchCatalogue: { types: [straw, chips] },
     catalogue: {
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-      plants: [
+      crops: [
         {
           id: 'type-a',
           familyId: 'family-a',

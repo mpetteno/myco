@@ -97,7 +97,7 @@ export function useInspectionPage(props: InspectionProps): InspectionPage {
         ? selectedComposter
         : undefined,
     noteTarget: currentCrop
-      ? { kind: 'seedbed_crop', id: currentCrop.key, label: display.plant(currentCrop.crop) }
+      ? { kind: 'seedbed_crop', id: currentCrop.key, label: display.crop(currentCrop.crop) }
       : noteTarget({ showingSeedbed, currentScene: access.currentScene, bed, selectedBed, selectedComposter }, tool),
     panels,
     bedTool: tool.tool,

@@ -2,7 +2,7 @@ import type { CompanionPair } from '@/domain/advice/bedCompanions';
 import { areaClearances } from '@/domain/layout/areaMeasurements';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
@@ -39,10 +39,10 @@ export function PlantingSummary({
       .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
       .join(' · ');
   // A pair's crop: the one it names, else the first of its area's pattern.
-  const pairCrop = (plant: PlantSnapshot | undefined, areaId: string) => {
+  const pairCrop = (named: CropSnapshot | undefined, areaId: string) => {
     const area = rows.find((row) => row.id === areaId);
-    const crop = plant ?? (area && patternComponents(area.pattern)[0].crop);
-    return crop ? display.plant(crop) : '';
+    const crop = named ?? (area && patternComponents(area.pattern)[0].crop);
+    return crop ? display.crop(crop) : '';
   };
   return (
     <div className="space-y-3 text-sm">
@@ -63,7 +63,7 @@ export function PlantingSummary({
             <span className="min-w-0 break-words">
               {t('editor.areaNumber', { number: index + 1 })}:{' '}
               {plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
-                .map((entry) => display.plant(entry.crop))
+                .map((entry) => display.crop(entry.crop))
                 .join(' → ')}{' '}
               ·{' '}
               {t('editor.areaPlantCount', {
@@ -79,7 +79,7 @@ export function PlantingSummary({
                         className="h-3 w-3 shrink-0 rounded-full"
                         style={{ backgroundColor: cropColor(component.crop) }}
                       />
-                      {display.plant(component.crop)}: {component.plants}
+                      {display.crop(component.crop)}: {component.plants}
                     </span>
                   ))}
                 </span>
@@ -98,7 +98,7 @@ export function PlantingSummary({
       </ul>
       {keyedByText(
         advice.filter((item) => item.relationship !== 'unknown'),
-        (item) => JSON.stringify([item.firstAreaId, item.secondAreaId, item.firstPlant, item.secondPlant]),
+        (item) => JSON.stringify([item.firstAreaId, item.secondAreaId, item.firstCrop, item.secondCrop]),
       ).map(({ key, item }) => {
         return (
           <p
@@ -110,7 +110,7 @@ export function PlantingSummary({
             }
           >
             {item.relationship === 'caution' ? t('editor.caution') : t('editor.companion')}:{' '}
-            {pairCrop(item.firstPlant, item.firstAreaId)} + {pairCrop(item.secondPlant, item.secondAreaId)}.
+            {pairCrop(item.firstCrop, item.firstAreaId)} + {pairCrop(item.secondCrop, item.secondAreaId)}.
             {item.notes && ` ${item.notes}`}
           </p>
         );

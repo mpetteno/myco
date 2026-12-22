@@ -67,12 +67,11 @@ export const saveFamily: typeof Real.saveFamily = async (details, current, creat
   return saved;
 };
 
-export const savePlant: typeof Real.savePlant = async (details, current, created?: string) => {
+export const saveCrop: typeof Real.saveCrop = async (details, current, created?: string) => {
   const data = fixture();
-  const crops = (data.catalogue?.plants ?? []).filter((item) => item.familyId === details.familyId);
+  const crops = (data.catalogue?.crops ?? []).filter((item) => item.familyId === details.familyId);
   const saved = await save('plants', { details, current, created }, crops);
-  if (data.catalogue)
-    (data.catalogue as Mutable<typeof data.catalogue>).plants = withSaved(data.catalogue.plants, saved);
+  if (data.catalogue) (data.catalogue as Mutable<typeof data.catalogue>).crops = withSaved(data.catalogue.crops, saved);
   answer('saveCatalogueEntry', wordedBy(catalogueTexts));
   return saved;
 };
@@ -85,4 +84,4 @@ function withSaved<Entry extends { readonly id: string; readonly name: string }>
   return [...list.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-standsInFor<typeof Real>({ isCatalogueAdmin, loadCatalogue, saveFamily, savePlant });
+standsInFor<typeof Real>({ isCatalogueAdmin, loadCatalogue, saveFamily, saveCrop });

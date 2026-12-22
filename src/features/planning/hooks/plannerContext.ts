@@ -24,7 +24,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { AreaScope } from '@/domain/layout/areaPlan';
 import type { SeedbedEvent, SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
+import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useProductCatalogue';
 import type { PlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 

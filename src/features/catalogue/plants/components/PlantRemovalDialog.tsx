@@ -1,11 +1,11 @@
-import type { PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import type { PlantFamily, Crop } from '@/domain/catalogue/catalogue';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 type Props = {
   section: 'families' | 'plants';
-  entry: PlantFamily | PlantType;
+  entry: PlantFamily | Crop;
   onCancel: () => void;
   onRemoved: (said: TranslationKey) => void;
 };

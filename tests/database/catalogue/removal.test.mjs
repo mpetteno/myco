@@ -63,7 +63,7 @@ const setup = databaseCopies(async () => {
 // A garden whose draft and record both hold snapshots of the crop, cultivar and material.
 async function documents(fixture, areas) {
   const { db, crop, cultivar, material, family } = fixture;
-  const plant = {
+  const snapshot = {
     id: crop.id,
     name: 'Tomato',
     familyId: family,
@@ -86,7 +86,7 @@ async function documents(fixture, areas) {
         areaPlan: {
           version: 6,
           respectAreaSpacing: false,
-          areas: areas?.(plant) ?? [
+          areas: areas?.(snapshot) ?? [
             {
               id: 'area-a',
               name: '',
@@ -99,7 +99,7 @@ async function documents(fixture, areas) {
               rowDirection: 'length',
               rowCount: 2,
               rowSpacingCm: 80,
-              pattern: { kind: 'single', crop: plant, plantSpacingCm: 50 },
+              pattern: { kind: 'single', crop: snapshot, plantSpacingCm: 50 },
               mulch: [
                 {
                   id: 'layer',
@@ -146,7 +146,7 @@ async function documents(fixture, areas) {
     null,
   ]);
   await db.as();
-  return { document, draft, crop: plant };
+  return { document, draft, crop: snapshot };
 }
 
 async function snapshots(db) {
@@ -427,7 +427,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
       [mix.id, crop.id, cultivar.id],
     );
     await db.exec('commit;');
-    await documents(fixture, (plant) => [
+    await documents(fixture, (crop) => [
       {
         id: 'cover',
         name: '',
@@ -447,7 +447,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
             name: mix.name,
             notes: '',
             version: Number(mix.version),
-            components: [{ crop: plant, percentage: 100 }],
+            components: [{ crop: crop, percentage: 100 }],
           },
         },
       },

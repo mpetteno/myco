@@ -11,7 +11,7 @@ import { plannedEstablishment } from '@/domain/activities/plannerSeedbed';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
@@ -78,7 +78,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
 
   function chooseEstablishment(scope: Suggestion, method: 'direct' | 'transplant') {
     if (!scope.bedId || !scope.areaId) return;
-    const cropKeys = plan.scopedTransplantOptions(scope).map((line) => plantSelectionKey(line.crop));
+    const cropKeys = plan.scopedTransplantOptions(scope).map((line) => cropSelectionKey(line.crop));
     if (!cropKeys.length) return;
     void savePlan(
       plannedEstablishment(

@@ -5,14 +5,14 @@
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
-import { isProduct } from '@/features/catalogue/products/utils/groundEntry';
-import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
+import { isProduct } from '@/features/catalogue/products/utils/productEntry';
+import type { ProductEntry, ProductSection } from '@/features/catalogue/products/utils/productEntry';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 
-export type GroundListOptions = {
-  readonly catalogue: GroundCatalogue;
-  readonly section: GroundSection;
+export type ProductListOptions = {
+  readonly catalogue: ProductCatalogue;
+  readonly section: ProductSection;
   /** The search as typed. */
   readonly search: string;
   readonly display: CatalogueText;
@@ -23,25 +23,25 @@ export type GroundListOptions = {
 export type GroundGroup = {
   readonly id: string;
   readonly label: string | undefined;
-  readonly items: readonly GroundEntry[];
+  readonly items: readonly ProductEntry[];
 };
 
 /** The name of a product or a category in the reader's language. */
-export function groundEntryName(entry: GroundEntry, display: CatalogueText): string {
+export function productEntryName(entry: ProductEntry, display: CatalogueText): string {
   return isProduct(entry) ? display.name('products', entry) : display.productCategory(entry);
 }
 
 /** The entries of the section that the search finds in a name, a product's category or its notes, sorted by name. */
-export function matchingGroundEntries({
+export function matchingProductEntries({
   catalogue,
   section,
   search,
   display,
   locale,
-}: GroundListOptions): GroundEntry[] {
+}: ProductListOptions): ProductEntry[] {
   const { categories, products } = catalogue;
-  const entries: readonly GroundEntry[] = section === 'products' ? products : categories;
-  const name = (entry: GroundEntry) => groundEntryName(entry, display);
+  const entries: readonly ProductEntry[] = section === 'products' ? products : categories;
+  const name = (entry: ProductEntry) => productEntryName(entry, display);
   return searchEntries(entries, {
     search,
     locale,
@@ -57,8 +57,8 @@ export function matchingGroundEntries({
 
 /** Products by category, then those whose category is gone under `unclassified`; categories in one group. */
 export function groundGroups(
-  { catalogue, section, display }: Pick<GroundListOptions, 'catalogue' | 'section' | 'display'>,
-  filtered: readonly GroundEntry[],
+  { catalogue, section, display }: Pick<ProductListOptions, 'catalogue' | 'section' | 'display'>,
+  filtered: readonly ProductEntry[],
   unclassified: string,
 ): GroundGroup[] {
   if (section !== 'products') return [{ id: 'all', label: undefined, items: filtered }];

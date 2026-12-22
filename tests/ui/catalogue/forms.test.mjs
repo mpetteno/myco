@@ -197,7 +197,7 @@ test('a product archived after a save, while its list cannot be read again, says
   await change('ground-name', 'Compost brew');
   await click('Save entry');
   assert.match(document.body.textContent, /Catalogue saved\./);
-  data.groundLoadError = true;
+  data.productLoadError = true;
   await click('Archive');
   assert.match(alertText(), /Saved, but the catalogue could not be read again/);
   assert.doesNotMatch(document.querySelector('form').textContent, /Catalogue saved\./);
@@ -256,7 +256,7 @@ test("a new product's photo changed after a lost answer is the photo it keeps", 
   await choosePhoto('second');
   await click('Save entry');
   assert.equal(alertText(), '');
-  const stored = data.groundCatalogue.products.filter((product) => product.name === 'New product');
+  const stored = data.productCatalogue.products.filter((product) => product.name === 'New product');
   assert.deepEqual(
     stored.map((product) => product.photo_path),
     [data.writes.at(-1).details.photo_path],
@@ -384,9 +384,9 @@ for (const [section, work] of [
       await showCatalogueSection('products');
       await click('Configure product categories');
       await click('Remove Organic');
-      data.groundLoadError = true;
+      data.productLoadError = true;
       await click('Remove from catalogue');
-      return () => (data.groundLoadError = false);
+      return () => (data.productLoadError = false);
     },
   ],
   [

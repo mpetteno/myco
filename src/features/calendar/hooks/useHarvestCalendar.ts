@@ -14,7 +14,7 @@ import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from '@/domain/calendar/harvestModel';
 import type { HarvestBed, HarvestMatch, SnapshotsByDay } from '@/domain/calendar/harvestModel';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { fetchWithPlants, referenceRead } from '@/features/catalogue/api/queries';
@@ -25,14 +25,14 @@ import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';
 // list of records, which it keeps as its owner.
 type HarvestCache = {
   owner: { userId: string; visible: boolean; events: readonly WorkEvent[] };
-  references?: Promise<ReferenceData>;
+  references?: Promise<ReferenceTablesWithCrops>;
   snapshots: Map<string, Promise<GardenEventSnapshot>>;
 };
 
 type Loaded = {
   cache: HarvestCache;
   requested: SnapshotsByDay;
-  references?: ReferenceData;
+  references?: ReferenceTablesWithCrops;
   snapshots: Map<string, GardenEventSnapshot>;
   uncovered: readonly GardenSummary[];
   failed: boolean;

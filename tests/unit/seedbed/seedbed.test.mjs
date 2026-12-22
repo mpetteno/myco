@@ -8,7 +8,7 @@ const seedbed = await loadModule('tests/unit/seedbed/seedbed-modules.ts', 'seedb
 
 after(cleanupModules);
 
-const plant = { id: 'tomato', name: 'Tomato', typeVersion: 1 };
+const crop = { id: 'tomato', name: 'Tomato', typeVersion: 1 };
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'tomato', transplantOnly: true };
 
 // Reference data in which the tomato's seedlings survive at `percent`.
@@ -16,7 +16,7 @@ const survivingAt = (percent) => ({
   plant_guidance: [{ crop_id: 'tomato', cultivar_id: null, seedbed_survival_percent: percent }],
 });
 
-const change = (values) => ({ crop: plant, sown: 0, transplanted: 0, lost: 0, discarded: 0, ...values });
+const change = (values) => ({ crop, sown: 0, transplanted: 0, lost: 0, discarded: 0, ...values });
 
 test('the links are found by their bed, area and crop, and a garden with no seedbed has none', () => {
   const lettuce = { ...link, cropKey: 'lettuce' };
@@ -53,7 +53,7 @@ test('links whose bed, area or crop is gone are dropped; a document with every l
 });
 
 test('five seedlings at 80 % survival need seven seeds', () => {
-  assert.equal(seedbed.seedbedRecommendation(5, plant, survivingAt(80)).count, 7);
+  assert.equal(seedbed.seedbedRecommendation(5, crop, survivingAt(80)).count, 7);
 });
 
 test('a crop whose seedlings were all transplanted is no longer in the seedbed', () => {

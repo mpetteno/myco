@@ -33,7 +33,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     dates[0];
   const item = card.items.find((item) => item.id === active?.id);
   const line = item?.row.seedbedLines?.[0];
-  const title = line ? `${t('timeline.seedbed_sowing')} · ${display.plant(line.crop)}` : t('timeline.seedbed_sowing');
+  const title = line ? `${t('timeline.seedbed_sowing')} · ${display.crop(line.crop)}` : t('timeline.seedbed_sowing');
   const assignDate = (id: string, date: string) => {
     changeRow(id, { plannedDate: date });
     showSowing(card.id, id);

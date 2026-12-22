@@ -58,9 +58,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
             draft={seedbed.garden}
             location={seedbed.garden.location}
             disabled={seedbed.disabled}
-            onSave={(plant, count) =>
-              seedbed.save(setManualSowing(seedbed.garden.seedbed ?? emptySeedbed, plant, count))
-            }
+            onSave={(crop, count) => seedbed.save(setManualSowing(seedbed.garden.seedbed ?? emptySeedbed, crop, count))}
           />
         </details>
         {record && props.draft.recordDialog(record)}

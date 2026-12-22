@@ -60,9 +60,9 @@ test('loads the app-wide catalogue; the administrator read asks for the rows the
   const data = await repository.loadCatalogue();
   assert.equal('isAdmin' in data, false, 'the flag is its own read');
   assert.ok(!requests.some((item) => item.url.pathname.endsWith('catalogue_administrators')));
-  assert.equal(data.plants[0].familyId, familyRow.id);
-  assert.equal(data.plants[0].plantSpacingCm, null);
-  assert.equal(data.plants[0].borderDistanceCm, 25);
+  assert.equal(data.crops[0].familyId, familyRow.id);
+  assert.equal(data.crops[0].plantSpacingCm, null);
+  assert.equal(data.crops[0].borderDistanceCm, 25);
   assert.deepEqual(data.rules[0].first, { kind: 'crop', id: plantRow.id });
   // The table's row rule shows a person only their own row, so the read names nobody.
   assert.equal(await repository.isCatalogueAdmin(), true);
@@ -79,16 +79,16 @@ test('writes trimmed family and plant details and protects updates with the load
   const family = await repository.saveFamily(details);
   assert.equal(family.name, familyRow.name);
   assert.deepEqual(requests[0].body, { name: 'Family A', notes: '', plant_spacing_cm: 30, row_spacing_cm: 40 });
-  const plant = await repository.savePlant({
+  const crop = await repository.saveCrop({
     ...details,
     name: 'Type A',
     familyId: familyRow.id,
     plantSpacingCm: null,
   });
-  assert.equal(plant.plantSpacingCm, null);
-  assert.equal(plant.borderDistanceCm, 25);
+  assert.equal(crop.plantSpacingCm, null);
+  assert.equal(crop.borderDistanceCm, 25);
   assert.equal(requests[1].body.border_distance_cm, 25);
-  await repository.savePlant({ ...details, name: 'Updated', familyId: familyRow.id }, plant);
+  await repository.saveCrop({ ...details, name: 'Updated', familyId: familyRow.id }, crop);
   assert.equal(requests[2].url.searchParams.get('id'), 'eq.plant-a');
   assert.equal(requests[2].url.searchParams.get('version'), 'eq.1');
   assert.ok(!('version' in requests[2].body));
@@ -97,9 +97,9 @@ test('writes trimmed family and plant details and protects updates with the load
 test('validates before writes and reports permission, duplicate and stale-entry errors', async () => {
   const { requests } = fakeSupabase(() => ({ data: { code: '42501' }, status: 403 }));
   await assert.rejects(repository.saveFamily({ ...details, plantSpacingCm: -1 }), /positive distance/);
-  await assert.rejects(repository.savePlant({ ...details, familyId: '' }), /Choose a plant family/);
+  await assert.rejects(repository.saveCrop({ ...details, familyId: '' }), /Choose a plant family/);
   await assert.rejects(
-    repository.savePlant({ ...details, familyId: familyRow.id, borderDistanceCm: 12 }),
+    repository.saveCrop({ ...details, familyId: familyRow.id, borderDistanceCm: 12 }),
     /Border distance/,
   );
   assert.equal(requests.length, 0);

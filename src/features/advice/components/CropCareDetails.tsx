@@ -12,7 +12,7 @@ import { subduedText } from '@/shared/ui/classNames';
 
 import { AdviceReasons } from './AdviceReasons';
 
-export function CropCareDetails({ crop: plant, guidance, reasons }: CareReference) {
+export function CropCareDetails({ crop, guidance, reasons }: CareReference) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const translations = useCatalogueTranslations();
@@ -36,11 +36,11 @@ export function CropCareDetails({ crop: plant, guidance, reasons }: CareReferenc
       const entries = translations.data.entries.filter(
         (entry) =>
           entry.entity === 'plant_guidance' &&
-          entry.context.crop_id === plant.id &&
+          entry.context.crop_id === crop.id &&
           entry.source.watering_notes === value,
       );
       const entry =
-        entries.find((entry) => plant.cultivarId && entry.context.cultivar_id === plant.cultivarId) ??
+        entries.find((entry) => crop.cultivarId && entry.context.cultivar_id === crop.cultivarId) ??
         entries.find((entry) => !entry.context.cultivar_id);
       return entry
         ? display.field('plant_guidance', { id: entry.entry_id, version: entry.source_version }, key, value)

@@ -6,7 +6,7 @@
  */
 
 import type { AreaPlan } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
@@ -25,13 +25,13 @@ export type PatternReplacement =
   | { readonly issue: PatternReplacementIssue; readonly plan?: never; readonly preview?: never };
 
 /** The entry of a row area whose crop is swapped, and the crop it gets. */
-export type CropSwap = { readonly areaId: string; readonly componentId: string; readonly crop: PlantSnapshot };
+export type CropSwap = { readonly areaId: string; readonly componentId: string; readonly crop: CropSnapshot };
 
 /** Replace one snapshot, retaining all chosen distances, IDs, lengths and other content. */
 export function replacePatternCrop(
   plan: AreaPlan,
   bed: SizeCm,
-  { areaId, componentId, crop: plant }: CropSwap,
+  { areaId, componentId, crop }: CropSwap,
 ): PatternReplacement {
   const before = previewPlan(plan, bed);
   const area = plan.areas.find((area) => area.id === areaId);
@@ -39,10 +39,9 @@ export function replacePatternCrop(
   const current = area.pattern.components.find((entry) => entry.id === componentId);
   if (!current) return { issue: 'suggestions.componentMissing' };
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
-  if (sameData(current.crop, plant)) return { issue: 'suggestions.alreadySelected' };
+  if (sameData(current.crop, crop)) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
-  const replace = <T extends RowComponent>(entry: T): T =>
-    entry.id === componentId ? { ...entry, crop: plant } : entry;
+  const replace = <T extends RowComponent>(entry: T): T => (entry.id === componentId ? { ...entry, crop } : entry);
   const updatedPattern = { ...pattern, components: pattern.components.map(replace) };
   const next: AreaPlan = {
     ...plan,

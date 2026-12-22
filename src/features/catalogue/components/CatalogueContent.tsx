@@ -3,7 +3,7 @@ import { use, useState, useRef } from 'react';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { MulchCataloguePanel } from '@/features/catalogue/mulch-materials/components/MulchCataloguePanel';
 import { PlantCataloguePanel } from '@/features/catalogue/plants/components/PlantCataloguePanel';
-import { GroundCataloguePanel } from '@/features/catalogue/products/components/GroundCataloguePanel';
+import { ProductCataloguePanel } from '@/features/catalogue/products/components/ProductCataloguePanel';
 import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
 import { SeedMixturePanel } from '@/features/catalogue/seed-mixtures/components/SeedMixturePanel';
 import { CatalogueTransferPanel } from '@/features/catalogue/transfer/components/CatalogueTransferPanel';
@@ -146,7 +146,7 @@ function SectionPanel({ section, onImported }: { section: CatalogueSectionId; on
   if (section === 'families' || section === 'plants') return <PlantCataloguePanel section={section} />;
   if (section === 'seed_mixtures') return <SeedMixturePanel />;
   if (section === 'materials') return <MulchCataloguePanel />;
-  if (section === 'products' || section === 'product_categories') return <GroundCataloguePanel section={section} />;
+  if (section === 'products' || section === 'product_categories') return <ProductCataloguePanel section={section} />;
   if (section === 'transfer') return <CatalogueTransferPanel onImported={onImported} />;
   return <ReferenceCataloguePanel section={section} />;
 }

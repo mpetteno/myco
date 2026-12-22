@@ -4,10 +4,10 @@
  * See docs/code-style.md, "Values".
  */
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 
-import { snapshotPlant } from './cropSnapshot';
-import type { PlantSnapshot } from './cropSnapshot';
+import { snapshotCrop } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
 
 /** What a crop picker offers: a crop, one of its cultivars, or a seed mixture. */
 export type PickKind = 'crop' | 'cultivar' | 'mixture';
@@ -29,11 +29,14 @@ export function parsePickerKey(key: string): { readonly kind: PickKind; readonly
  * The crop or cultivar a picker key names, as a snapshot. Undefined when the catalogue lacks
  * it, when there is no catalogue, and for a seed mixture, which is not one crop.
  */
-export function snapshotFromPickerKey(key: string, catalogue: Catalogue | null | undefined): PlantSnapshot | undefined {
+export function snapshotFromPickerKey(
+  key: string,
+  catalogue: PlantCatalogue | null | undefined,
+): CropSnapshot | undefined {
   const { kind, id } = parsePickerKey(key);
   if (!catalogue || kind === 'mixture') return undefined;
   const cultivar = kind === 'cultivar' ? catalogue.cultivars?.find((item) => item.id === id) : undefined;
   if (kind === 'cultivar' && !cultivar) return undefined;
-  const crop = catalogue.plants.find((item) => item.id === (cultivar?.cropId ?? id));
-  return crop ? snapshotPlant(crop, catalogue, cultivar) : undefined;
+  const crop = catalogue.crops.find((item) => item.id === (cultivar?.cropId ?? id));
+  return crop ? snapshotCrop(crop, catalogue, cultivar) : undefined;
 }

@@ -36,7 +36,7 @@ export function BedRecap({ bed, plan, removeDisabled, onRemoveAll }: Props) {
   const { areaPlan, rows, preview, advice, validation } = plan;
   const surface = bed.widthCm * bed.lengthCm,
     assigned = areaPlan.areas.reduce((total, area) => total + area.widthCm * area.lengthCm, 0);
-  const totals = plantTotalsByType(preview, display.plant);
+  const totals = plantTotalsByType(preview, display.crop);
   return (
     <div className="space-y-4 text-sm">
       <p className="font-medium">

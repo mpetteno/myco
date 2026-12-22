@@ -42,8 +42,8 @@ export function AdjustmentForm({
   const [count, setCount] = useState('');
   const [notes, setNotes] = useState('');
   const { error, saving, save } = useAdjustmentSave(onSave, onClose);
-  const plants = remainingInSeedbed(events, date);
-  const selected = plants.find((plant) => plant.key === cropKey);
+  const crops = remainingInSeedbed(events, date);
+  const selected = crops.find((crop) => crop.key === cropKey);
   const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay;
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
@@ -83,9 +83,9 @@ export function AdjustmentForm({
             <option value="" disabled>
               {t('catalogue.choosePlant')}
             </option>
-            {plants.map((plant) => (
-              <option key={plant.key} value={plant.key}>
-                {display.plant(plant.crop)}
+            {crops.map((crop) => (
+              <option key={crop.key} value={crop.key}>
+                {display.crop(crop.crop)}
               </option>
             ))}
           </SelectField>
@@ -112,7 +112,7 @@ export function AdjustmentForm({
         </fieldset>
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
-          <Button type="submit" disabled={saving || !plants.length}>
+          <Button type="submit" disabled={saving || !crops.length}>
             {t('catalogue.save')}
           </Button>
         </div>

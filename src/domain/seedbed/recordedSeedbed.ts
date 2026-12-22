@@ -6,11 +6,11 @@
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isObject } from '@/shared/types/isObject';
 
-import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
-import type { SeedbedGroup, SeedbedPlant } from './seedbed';
+import { MAX_MANUAL_SEEDS, seedbedCrop, summarizeSeedbed } from './seedbed';
+import type { SeedbedGroup, SeedbedCrop } from './seedbed';
 
 export type SeedbedActivityType = 'seedbed_sowing' | 'transplant';
 
@@ -19,7 +19,7 @@ export type SeedbedAdjustment = 'seedbed_loss' | 'seedbed_discard';
 type AreaContribution = SeedbedGroup['sources'][number];
 
 export type SeedbedLine = {
-  readonly crop: SeedbedPlant;
+  readonly crop: SeedbedCrop;
   readonly planned: number;
   readonly buffer: number;
   readonly sources: readonly AreaContribution[];
@@ -34,7 +34,7 @@ export type SeedbedActual = {
 };
 
 export type SeedbedChange = {
-  readonly crop: SeedbedPlant;
+  readonly crop: SeedbedCrop;
   readonly sown: number;
   readonly transplanted: number;
   readonly lost: number;
@@ -54,7 +54,7 @@ export type SeedbedEvent = {
 };
 
 /** A crop still in the seedbed on a day, with how many plants remain. */
-export type RemainingCrop = { readonly key: string; readonly crop: SeedbedPlant; readonly count: number };
+export type RemainingCrop = { readonly key: string; readonly crop: SeedbedCrop; readonly count: number };
 
 export const isSeedbedActivityType = (type: string): type is SeedbedActivityType =>
   type === 'seedbed_sowing' || type === 'transplant';
@@ -87,7 +87,7 @@ export function validSeedbedLines(value: unknown): value is readonly SeedbedLine
 
 /** A line is known by its crop and the areas it is for, never by its counts, which change while they are typed. */
 export const seedbedLineKey = (line: SeedbedLine): string =>
-  JSON.stringify([plantSelectionKey(line.crop), ...line.sources.map((source) => [source.bedId, source.areaId])]);
+  JSON.stringify([cropSelectionKey(line.crop), ...line.sources.map((source) => [source.bedId, source.areaId])]);
 
 export function transplantCandidates(beds: readonly Bed[]): SeedbedLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
@@ -96,8 +96,8 @@ export function transplantCandidates(beds: readonly Bed[]): SeedbedLine[] {
 export function seedbedLinesFor(draft: GardenDocument, type: SeedbedActivityType, bedId = ''): SeedbedLine[] {
   if (type === 'transplant') return transplantLines(summarizeSeedbed(draft.beds, draft.seedbed, 'linked'), bedId);
   // Seeds sown for the garden are planned with their transplants, so a sowing of the draft is a manual one.
-  return (draft.seedbed?.manual ?? []).map(({ crop: plant, seeds }) => ({
-    crop: seedbedPlant(plant),
+  return (draft.seedbed?.manual ?? []).map(({ crop, seeds }) => ({
+    crop: seedbedCrop(crop),
     planned: seeds,
     buffer: seeds,
     sources: [],
@@ -109,7 +109,7 @@ export function remainingInSeedbed(events: readonly SeedbedEvent[], date: string
   for (const event of events) {
     if (event.date > date) continue;
     for (const change of event.changes) {
-      const key = plantSelectionKey(change.crop);
+      const key = cropSelectionKey(change.crop);
       const delta = change.sown - change.transplanted - change.lost - change.discarded;
       const previous = groups.get(key);
       groups.set(key, { key, crop: change.crop, count: (previous?.count ?? 0) + delta });
@@ -122,9 +122,9 @@ export const validActual = (count: number): boolean =>
   Number.isSafeInteger(count) && count >= 0 && count <= MAX_MANUAL_SEEDS;
 
 function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedLine[] {
-  return groups.flatMap(({ crop: plant, sources }) =>
+  return groups.flatMap(({ crop, sources }) =>
     sources
       .filter((source) => !bedId || source.bedId === bedId)
-      .map((source) => ({ crop: seedbedPlant(plant), planned: source.count, buffer: 0, sources: [source] })),
+      .map((source) => ({ crop: seedbedCrop(crop), planned: source.count, buffer: 0, sources: [source] })),
   );
 }

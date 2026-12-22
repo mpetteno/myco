@@ -169,8 +169,8 @@ const expected = {
     ...everywhere,
     40001: 'catalogue.saveConflict',
     42501: 'translation.errorAdmin',
-    23505: 'ground.invalid',
-    23514: 'ground.invalid',
+    23505: 'product.invalid',
+    23514: 'product.invalid',
   },
   removal: { ...everywhere, 42501: 'catalogue.removalAdminOnly', 23503: 'catalogue.cropInUse' },
   translations: {

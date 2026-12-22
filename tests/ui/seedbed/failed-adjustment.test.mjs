@@ -17,7 +17,7 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-const plant = patternArea('single').pattern.crop;
+const crop = patternArea('single').pattern.crop;
 
 const sown = {
   id: 'sowing',
@@ -26,7 +26,7 @@ const sown = {
   date: '2026-03-01',
   notes: '',
   kind: 'seedbed_sowing',
-  changes: [{ crop: plant, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
+  changes: [{ crop, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
 };
 
 test('a seedbed loss that fails to save keeps the form as filled in and says why', async () => {
@@ -36,7 +36,7 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
   await click('Record loss or discard');
   await change(field('Date'), '2026-03-14');
   await change(field('Activity'), 'seedbed_loss');
-  await change(field('Crop'), plant.id);
+  await change(field('Crop'), crop.id);
   await change(field('Lost'), '2');
   f().failing('saveSeedbedAdjustment');
   await submit();
@@ -53,7 +53,7 @@ test('a seedbed loss refuses a day after today', async (t) => {
   await click('Record loss or discard');
   assert.equal(field('Date').max, '2026-03-10');
   await change(field('Date'), '2026-03-11');
-  await change(field('Crop'), plant.id);
+  await change(field('Crop'), crop.id);
   await change(field('Lost'), '2');
   // The browser's own check on the date stops the save and says why.
   assert.equal(field('Date').validity.rangeOverflow, true);
@@ -82,7 +82,7 @@ test('a loss form left open through midnight accepts the new day', async (t) => 
   await switchPage('inspect');
   await switchView('seedbed');
   await click('Record loss or discard');
-  await change(field('Crop'), plant.id);
+  await change(field('Crop'), crop.id);
   await change(field('Lost'), '2');
   assert.equal(field('Date').max, '2026-03-10');
 
@@ -102,7 +102,7 @@ test('a seedbed loss whose answer was lost, its form closed and filled in again,
     await click('Record loss or discard');
     await change(field('Date'), '2026-03-14');
     await change(field('Activity'), 'seedbed_loss');
-    await change(field('Crop'), plant.id);
+    await change(field('Crop'), crop.id);
     await change(field('Lost'), '2');
   };
   await fillIn();

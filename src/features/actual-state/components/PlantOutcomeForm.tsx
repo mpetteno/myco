@@ -99,7 +99,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
         <p className="text-sm">{t(kind === 'picked' ? 'plants.keepPlants' : 'plants.retirePlants')}</p>
         <ul className="space-y-2 text-sm">
           {[...groups.entries()].map(([key, group], index) => {
-            const crop = display.plant(group.crop);
+            const crop = display.crop(group.crop);
             const count = group.positions.length;
             return (
               <li key={key} className="space-y-1">

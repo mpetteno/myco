@@ -298,7 +298,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   await db.as(owner);
   const gardenId = await garden();
   const otherGarden = await garden();
-  const plant = { id: 'tomato', name: 'Tomato', cultivarId: 'roma', cultivarName: 'Roma', typeVersion: 1 };
+  const crop = { id: 'tomato', name: 'Tomato', cultivarId: 'roma', cultivarName: 'Roma', typeVersion: 1 };
   const stock = { kind: 'seedbed_crop', target: 'tomato:roma', label: 'Tomato Roma' };
   const addEvent = async (date, action, sown, discarded) => {
     const id = crypto.randomUUID();
@@ -314,7 +314,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
         date,
         action === 'seedbed_discard'
           ? null
-          : JSON.stringify([{ crop: plant, buffer: sown, planned: sown, sources: [] }]),
+          : JSON.stringify([{ crop: crop, buffer: sown, planned: sown, sources: [] }]),
         action === 'seedbed_discard'
           ? null
           : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
@@ -323,7 +323,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
     await db.query(
       `insert into public.garden_seedbed_events(id,garden_id,activity_id,event_date,kind,notes,changes)
       values($1,$2,$1,$3,$4,'',$5)`,
-      [id, gardenId, date, action, JSON.stringify([{ crop: plant, sown, transplanted: 0, lost: 0, discarded }])],
+      [id, gardenId, date, action, JSON.stringify([{ crop: crop, sown, transplanted: 0, lost: 0, discarded }])],
     );
     await db.as(owner);
   };

@@ -85,7 +85,7 @@ const rawStatusLines = [
   'src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx',
   'src/features/catalogue/plants/components/CropEditorFooter.tsx',
   'src/features/catalogue/plants/components/PlantEntryForm.tsx',
-  'src/features/catalogue/products/components/GroundCatalogueForm.tsx',
+  'src/features/catalogue/products/components/ProductCatalogueForm.tsx',
   'src/features/catalogue/reference/components/ReferenceForm.tsx',
   'src/features/catalogue/seed-mixtures/components/MixtureComponentFields.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx',

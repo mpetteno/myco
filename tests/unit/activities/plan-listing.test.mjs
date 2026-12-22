@@ -338,7 +338,7 @@ test('rows are left alone without seedbed changes, and a transplant added by han
   );
 });
 
-const language = { t: (key) => key, locale: 'en', display: { plant: (plant) => plant.name } };
+const language = { t: (key) => key, locale: 'en', display: { crop: (crop) => crop.name } };
 
 const context = {
   source: { garden: { id: 'garden', beds: [] }, version: 3 },

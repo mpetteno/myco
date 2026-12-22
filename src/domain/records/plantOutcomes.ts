@@ -9,11 +9,11 @@ import type { ActivityType, TaskStatus } from '@/domain/activities/workModel';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { areaKey, rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import type { SeedbedEvent, SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import type { Mutable } from '@/shared/types/mutable';
 
 import type { GardenEvent } from './gardenHistory';
@@ -37,7 +37,7 @@ export type PlantOutcomeInput = {
   readonly groups: readonly PlantOutcomeGroupInput[];
 };
 
-type PlantOutcomeGroup = { readonly crop: SeedbedPlant; readonly count: number; readonly weightGrams: number | null };
+type PlantOutcomeGroup = { readonly crop: SeedbedCrop; readonly count: number; readonly weightGrams: number | null };
 
 export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurredOn'> & {
   readonly groups: readonly PlantOutcomeGroup[];
@@ -72,7 +72,7 @@ type TransplantRecord = {
   readonly areaId?: string;
 };
 
-type CropTotals = LifecycleTotals & { readonly crop: SeedbedPlant };
+type CropTotals = LifecycleTotals & { readonly crop: SeedbedCrop };
 
 // The counts of one garden, bed or area while the records are added up.
 type Totals = { totals: Mutable<LifecycleTotals>; crops: Map<string, Mutable<CropTotals>> };
@@ -200,19 +200,19 @@ function atScope({ garden, beds, areas }: Tally, bedId?: string, areaId?: string
 }
 
 // Adds to a crop's count and to the scope's total.
-function addCount(scope: Totals, plant: SeedbedPlant, field: keyof LifecycleTotals, count: number): void {
+function addCount(scope: Totals, crop: SeedbedCrop, field: keyof LifecycleTotals, count: number): void {
   if (!count) return;
-  addToCrop(scope, plant, field, count);
+  addToCrop(scope, crop, field, count);
   scope.totals[field] = (scope.totals[field] ?? 0) + count;
 }
 
 // Adds to a crop's count only.
-function addToCrop(scope: Totals, plant: SeedbedPlant, field: keyof LifecycleTotals, count: number): void {
+function addToCrop(scope: Totals, crop: SeedbedCrop, field: keyof LifecycleTotals, count: number): void {
   if (!count) return;
-  const key = plantSelectionKey(plant);
-  const crop = scope.crops.get(key) ?? { crop: plant, ...emptyTotals() };
-  crop[field] = (crop[field] ?? 0) + count;
-  scope.crops.set(key, crop);
+  const key = cropSelectionKey(crop);
+  const totals = scope.crops.get(key) ?? { crop, ...emptyTotals() };
+  totals[field] = (totals[field] ?? 0) + count;
+  scope.crops.set(key, totals);
 }
 
 const emptyTotals = (): LifecycleTotals => ({

@@ -1,6 +1,6 @@
 import { isPreparationActivity } from '@/domain/activities/activityTitle';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
-import { activityPlants, plantingActivity } from '@/domain/activities/draftActivityTiming';
+import { activityCrops, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
@@ -73,7 +73,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
   const outsideReadiness =
     !!outdoorsOn && !!readiness?.windows.some((window) => outdoorsOn < window.start || outdoorsOn > window.end);
   const outsideTiming = !!row.plannedDate && !!timing?.recommended.length && !isRecommendedDay(timing, row.plannedDate);
-  const crops = row.suggestion && isPlanting ? [...new Set(activityPlants(garden, activity).map(display.plant))] : [];
+  const crops = row.suggestion && isPlanting ? [...new Set(activityCrops(garden, activity).map(display.crop))] : [];
   const overview = rowOverview(row, crops);
   return (
     <fieldset

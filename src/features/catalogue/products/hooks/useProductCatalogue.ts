@@ -7,14 +7,14 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
 import { productsQuery } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
 
 /** The product catalogue: the last one read, whether a read runs or failed, and the way to read again. */
 export type ProductCatalogueState = {
-  data: GroundCatalogue | undefined;
+  data: ProductCatalogue | undefined;
   /** The read failed and there is nothing to show. */
   error: boolean;
   /** A read runs and there is nothing to show yet. */
@@ -23,7 +23,7 @@ export type ProductCatalogueState = {
 };
 
 /** Reads the product catalogue; nothing is read while `enabled` is false. */
-export function useGroundCatalogue({ enabled = true }: { readonly enabled?: boolean } = {}): ProductCatalogueState {
+export function useProductCatalogue({ enabled = true }: { readonly enabled?: boolean } = {}): ProductCatalogueState {
   const { data, isError, isFetching, refetch } = useQuery({ ...productsQuery, enabled });
   return {
     data,
@@ -34,6 +34,6 @@ export function useGroundCatalogue({ enabled = true }: { readonly enabled?: bool
 }
 
 /** The product catalogue of the catalogue's Products sections; `onReset` runs before each reload they ask for. */
-export function useGroundSection(onReset: () => void): CatalogueSectionLoad<GroundCatalogue> {
+export function useProductSection(onReset: () => void): CatalogueSectionLoad<ProductCatalogue> {
   return useCatalogueSection(useQuery(productsQuery), onReset);
 }

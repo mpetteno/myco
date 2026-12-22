@@ -10,7 +10,7 @@ import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { ActivityType } from '@/domain/activities/workModel';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
@@ -63,7 +63,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
     scope: Suggestion | Pick<Suggestion, 'bedId' | 'areaId'>,
     line?: SeedbedLine,
   ) {
-    const cropKey = line && plantSelectionKey(line.crop);
+    const cropKey = line && cropSelectionKey(line.crop);
     const destination = line?.sources[0];
     edit({
       type: 'manualTransplantChosen',

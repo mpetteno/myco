@@ -133,7 +133,7 @@ test('the growing calendar waits for the administrator flag: no calendar without
 
 test('in Crops, a search may run from the scientific name into the family, as it did', async () => {
   const data = fixture();
-  data.catalogue.plants[0] = { ...data.catalogue.plants[0], scientificName: 'Citrullus lanatus' };
+  data.catalogue.crops[0] = { ...data.catalogue.crops[0], scientificName: 'Citrullus lanatus' };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');
   await change('catalogue-search', 'lanatus cucurbitaceae');
@@ -156,7 +156,7 @@ const reads = [
   ['families', 'catalogueLoadError', 'Edit Cucurbitaceae'],
   ['seed_mixtures', 'mixtureLoadError', 'Edit Cover mix'],
   ['materials', 'mulchLoadError', 'Edit Straw'],
-  ['products', 'groundLoadError', 'Edit Compost tea'],
+  ['products', 'productLoadError', 'Edit Compost tea'],
   ['plant_cultivars', 'referenceLoadError', 'Add entry'],
 ];
 
@@ -179,7 +179,7 @@ test('the products say they load products while they are read', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   const read = gate();
-  data.groundLoadWait = read.wait;
+  data.productLoadWait = read.wait;
   await showCatalogueSection('products');
   assert.match(statusText(), /Loading products…/);
   assert.doesNotMatch(statusText(), /reference guidance/);

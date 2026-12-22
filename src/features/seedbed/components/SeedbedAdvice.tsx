@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { useSeedbedReferences } from '@/features/seedbed/hooks/useSeedbedReferences';
 import type { SeedbedReferences } from '@/features/seedbed/hooks/useSeedbedReferences';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,7 +11,7 @@ import { localDay } from '@/shared/units/days';
 
 import { SeedbedSeason } from './SeedbedSeason';
 
-export function SeedbedAdvice({ location, crop: plant }: { location?: GardenLocation; crop: SeedbedPlant }) {
+export function SeedbedAdvice({ location, crop }: { location?: GardenLocation; crop: SeedbedCrop }) {
   const { t } = useI18n();
   const [date, setDate] = useState(localDay);
   const region = location?.regionCode;
@@ -23,7 +23,7 @@ export function SeedbedAdvice({ location, crop: plant }: { location?: GardenLoca
     >
       <h3 className="font-semibold">{t('seedbed.sowingAdvice')}</h3>
       {region && references ? (
-        <SeedbedSeason references={references} location={location} crop={plant} date={date} onDate={setDate} />
+        <SeedbedSeason references={references} location={location} crop={crop} date={date} onDate={setDate} />
       ) : (
         <AdviceStatus region={region} references={references} retry={retry} />
       )}

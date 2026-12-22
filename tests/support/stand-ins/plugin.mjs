@@ -17,7 +17,7 @@ export const standIns = [
   'cropEditorRepository',
   'draftRepository',
   'gardenRepository',
-  'groundRepository',
+  'productRepository',
   'mulchCatalogueRepository',
   'noteRepository',
   'photoRepository',

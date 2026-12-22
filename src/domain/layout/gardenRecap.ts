@@ -11,17 +11,17 @@ import { mulchedAreas, sowingQuantity, seedLabel } from './areaPlan';
 import type { AreaPlan, PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
-import type { PlantSnapshot } from './cropSnapshot';
-import { plantLabel } from './cropSnapshot';
+import type { CropSnapshot } from './cropSnapshot';
+import { cropLabel } from './cropSnapshot';
 import { plantTotalsByType, previewPlan } from './planPreview';
 
 // How the recap names plants and seed.
 type RecapLabels = {
-  readonly plant: (plant: PlantSnapshot) => string;
+  readonly crop: (crop: CropSnapshot) => string;
   readonly seed: (selection: SeedSelection) => string;
 };
 
-const defaultLabels: RecapLabels = { plant: plantLabel, seed: seedLabel };
+const defaultLabels: RecapLabels = { crop: cropLabel, seed: seedLabel };
 
 /** The totals a garden's recap shows. */
 export type GardenRecapTotals = {
@@ -37,7 +37,7 @@ export type GardenRecapTotals = {
     readonly greenManure: boolean;
   }[];
   readonly mulchAreas: readonly PlanArea[];
-  readonly plants: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
+  readonly crops: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
 export function gardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultLabels): GardenRecapTotals {
@@ -63,7 +63,7 @@ export function gardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultL
       continue;
     }
     totalPlants += preview.points.length;
-    for (const { id, name, plants } of plantTotalsByType(preview, labels.plant)) {
+    for (const { id, name, plants } of plantTotalsByType(preview, labels.crop)) {
       const known = byType.get(id);
       byType.set(id, { id, name: known?.name ?? name, plants: (known?.plants ?? 0) + plants });
     }
@@ -74,7 +74,7 @@ export function gardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultL
     invalidBeds,
     sowings,
     mulchAreas,
-    plants: [...byType.values()].sort((first, second) => first.name.localeCompare(second.name)),
+    crops: [...byType.values()].sort((first, second) => first.name.localeCompare(second.name)),
   };
 }
 

@@ -73,7 +73,7 @@ test('the reference data takes the plant catalogue from its query, which is read
   await settle();
   assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
   const reference = await fetchWithPlants(client, referenceRead);
-  assert.equal(reference.plants, client.getQueryData(plantsQuery.queryKey));
+  assert.equal(reference.plantCatalogue, client.getQueryData(plantsQuery.queryKey));
 });
 
 test('a catalogue save asks for the plants once, also when the reads that use them came first', async () => {

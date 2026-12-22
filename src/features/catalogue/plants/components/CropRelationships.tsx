@@ -19,7 +19,7 @@ export function CropRelationships({ table, rows, editor, actions }: Props) {
   const display = useCatalogueText();
   const { initial, catalogue, cropId, family, admin, locked } = editor;
   const targets = [
-    ...catalogue.plants.map((row) => ({
+    ...catalogue.crops.map((row) => ({
       value: targetKey({ kind: 'crop', id: row.id }),
       label: display.name('crops', row),
       familyId: row.id === cropId ? family?.id : row.familyId,
@@ -27,7 +27,7 @@ export function CropRelationships({ table, rows, editor, actions }: Props) {
     // A crop's varieties together: by the label, which starts with the crop's name.
     ...(catalogue.cultivars ?? [])
       .map((row) => {
-        const parent = catalogue.plants.find((item) => item.id === row.cropId);
+        const parent = catalogue.crops.find((item) => item.id === row.cropId);
         return {
           value: targetKey({ kind: 'cultivar', id: row.id }),
           label: `${parent ? display.field('crops', { id: parent.id }, 'name', parent.name) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', row.name)}`,

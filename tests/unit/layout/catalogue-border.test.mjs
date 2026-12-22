@@ -11,7 +11,7 @@ after(cleanupModules);
 test('plant-type border distance is captured with the reference and remains independent of later catalogue edits', () => {
   const catalogue = {
     families: [{ id: 'family-a', name: 'Family A', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-    plants: [
+    crops: [
       {
         id: 'type-a',
         familyId: 'family-a',
@@ -23,8 +23,8 @@ test('plant-type border distance is captured with the reference and remains inde
       },
     ],
   };
-  const plant = model.snapshotPlant(catalogue.plants[0], catalogue);
-  const area = rows({ rowCount: 2, crop: plant }),
+  const crop = model.snapshotCrop(catalogue.crops[0], catalogue);
+  const area = rows({ rowCount: 2, crop }),
     plan = areaPlan(area);
   const before = model.previewPlan(plan, bed);
   assert.deepEqual(
@@ -37,7 +37,7 @@ test('plant-type border distance is captured with the reference and remains inde
     bottom: 35,
     left: 35,
   });
-  catalogue.plants[0].borderDistanceCm = 5;
+  catalogue.crops[0].borderDistanceCm = 5;
   assert.deepEqual(model.previewPlan(structuredClone(plan), bed), before);
-  assert.equal(model.snapshotPlant(catalogue.plants[0], catalogue).borderDistanceCm, 5);
+  assert.equal(model.snapshotCrop(catalogue.crops[0], catalogue).borderDistanceCm, 5);
 });

@@ -25,7 +25,7 @@ export function GroundRotationHistory({
   const { observations, rotation: rotationNotes } = notices;
   if (!observations.length && !rotationNotes.length && !cover) return null;
   const cropName = (reason: SuggestionReason) =>
-    reason.crop ? display.plant(reason.crop) : String(reason.values?.plant ?? '');
+    reason.crop ? display.crop(reason.crop) : String(reason.values?.plant ?? '');
   const crops = [...new Set(observations.map(cropName))].filter(Boolean);
   const summary = new Intl.ListFormat(locale).format(crops);
   const percentFormat = new Intl.NumberFormat(locale, { style: 'percent' });

@@ -6,14 +6,14 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { ManualSowing } from '@/domain/seedbed/seedbed';
 import { plantsQuery } from '@/features/catalogue/api/queries';
 
 /** The catalogue as read and a way to read it again. */
 export type SowingCatalogue = {
   /** Undefined while reading, null after a failed read. */
-  readonly catalogue: Catalogue | null | undefined;
+  readonly catalogue: PlantCatalogue | null | undefined;
   readonly retry: () => void;
 };
 

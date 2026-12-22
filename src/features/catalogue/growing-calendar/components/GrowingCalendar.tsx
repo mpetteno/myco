@@ -4,7 +4,7 @@ import { monthName } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { AdminCheckAlert } from '@/features/catalogue/components/AdminCheckAlert';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { useCalendarReference } from '@/features/catalogue/growing-calendar/hooks/useCalendarReference';
@@ -120,7 +120,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
       <ul className="space-y-4">
         {owners.map((owner) => (
           <CalendarOwnerCard
-            key={plantSelectionKey({ id: owner.cropId, cultivarId: owner.cultivarId })}
+            key={cropSelectionKey({ id: owner.cropId, cultivarId: owner.cultivarId })}
             owner={owner}
             data={data}
             annual={filters.annual}

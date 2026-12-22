@@ -58,7 +58,7 @@ const rows = {
     isCatalogueAdmin: (m) => m.isCatalogueAdmin(),
     loadCatalogue: (m) => m.loadCatalogue(),
     saveFamily: (m) => m.saveFamily(family),
-    savePlant: (m) => m.savePlant({ ...family, familyId: 'family-a', borderDistanceCm: 10 }),
+    saveCrop: (m) => m.saveCrop({ ...family, familyId: 'family-a', borderDistanceCm: 10 }),
   },
   translationRepository: {
     loadTranslations: (m) => m.loadTranslations(),
@@ -82,8 +82,8 @@ const rows = {
         { draft: { details: {}, rows: [] }, initial: { details: {}, rows: [] } },
       ),
   },
-  groundRepository: {
-    loadGroundCatalogue: (m) => m.loadGroundCatalogue(),
+  productRepository: {
+    loadProductCatalogue: (m) => m.loadProductCatalogue(),
     saveProduct: (m) =>
       m.saveProduct({ name: 'Pine biochar', categoryId: 'organic', notes: '', rate: null }, undefined, 'product-a'),
     saveProductCategory: (m) => m.saveProductCategory({ name: 'Organic', rate: null }, entry),

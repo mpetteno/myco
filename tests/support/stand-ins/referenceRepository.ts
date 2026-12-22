@@ -5,7 +5,7 @@
  * loses the answer of the next one.
  */
 
-import type { Catalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/reference/api/referenceRepository';
@@ -53,7 +53,7 @@ export const saveReference: typeof Real.saveReference = async (table, details, c
 // A variety is read with the plant catalogue: what the next read answers is the saved one there,
 // in the order of the names, under the app's names. The row the save answers stays as it is.
 function keepCultivar(row: ReferenceRow): ReferenceRow {
-  const catalogue = fixture().catalogue as Mutable<Catalogue> | undefined;
+  const catalogue = fixture().catalogue as Mutable<PlantCatalogue> | undefined;
   if (!catalogue) return row;
   const value = (column: string) => (row[column] ?? null) as never;
   const cultivar: PlantCultivar = {

@@ -1,4 +1,4 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
 import type { SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/Button';
 import { MixtureComponentRow } from './MixtureComponentRow';
 
 type Props = {
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   components: readonly SeedMixtureComponent[];
   disabled: boolean;
   onUpdate: (index: number, values: Partial<SeedMixtureComponent>) => void;

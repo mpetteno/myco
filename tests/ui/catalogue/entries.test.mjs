@@ -142,7 +142,7 @@ test('discard restores the entire draft and pending saves block duplicate reques
 test('crop saves preserve the mounted form, scroll and current revisions across repeated saves', async () => {
   const data = fixture();
   data.afterCropSave = (draft) => {
-    const crop = data.catalogue.plants[0];
+    const crop = data.catalogue.crops[0];
     crop.name = draft.details.name;
     crop.version++;
   };
@@ -530,7 +530,7 @@ test('mulch sibling controls are disabled during save and Discard navigation res
 
 function livingLinkFixture(admin = true) {
   const data = fixture(admin);
-  data.catalogue.plants[0].livingMulchEnabled = true;
+  data.catalogue.crops[0].livingMulchEnabled = true;
   // The living choices are built from the plants that allow it: the crop, and its cultivar that inherits.
   data.mulchCatalogue.categories.push({ id: 'living', name: 'Living mulch', code: 'living', version: 1 });
   return data;
@@ -580,7 +580,7 @@ test('the mulch materials offer a living crop the list shows after it read the p
   await showCatalogueSection('materials');
   // Another administrator adds a crop that allows living mulch; over an hour after their read,
   // the seed mixtures read the plants again.
-  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'clover', name: 'Clover' });
+  data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'clover', name: 'Clover' });
   t.mock.timers.tick(31 * 60_000);
   await showCatalogueSection('seed_mixtures');
   await showCatalogueSection('plants');
@@ -593,7 +593,7 @@ test('living plant navigation guards edits and refreshes the mulch list after di
   const data = livingLinkFixture();
   data.afterCropSave = (draft) => {
     const enabled = draft.details.living_mulch_enabled === 'true';
-    data.catalogue.plants[0].livingMulchEnabled = enabled;
+    data.catalogue.crops[0].livingMulchEnabled = enabled;
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('materials');
@@ -821,8 +821,8 @@ test('automatic family follows draft selection, Discard and saved family changes
   await click('Discard changes');
   await change('details-family_id', 'family-other');
   data.afterCropSave = (draft) => {
-    data.catalogue.plants[0].familyId = draft.details.family_id;
-    data.catalogue.plants[0].version++;
+    data.catalogue.crops[0].familyId = draft.details.family_id;
+    data.catalogue.crops[0].version++;
   };
   await click('Save');
   assert.deepEqual(data.writes[0].changes, []);
@@ -864,7 +864,7 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   await showCatalogueSection('plants');
   // Another administrator removed the crop after the list loaded, over an hour ago: the editor
   // reads the catalogue again and finds it gone.
-  data.catalogue.plants = [];
+  data.catalogue.crops = [];
   t.mock.timers.tick(61 * 60_000);
   await click('Edit');
   assert.match(document.body.textContent, /This entry is no longer available/);
@@ -885,7 +885,7 @@ test('a crop the list shows after it read the plants again opens in the editor',
   await click('Back to catalogue');
   // Another administrator adds a crop; over an hour after their read, the seed mixtures read
   // the plants again.
-  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'melon', name: 'Melon' });
+  data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'melon', name: 'Melon' });
   t.mock.timers.tick(31 * 60_000);
   await showCatalogueSection('seed_mixtures');
   await showCatalogueSection('plants');
@@ -916,7 +916,7 @@ test('a crop removed while its save reloads it leaves on Back without a prompt',
   const data = fixture();
   // Another administrator removes the crop as the save completes.
   data.afterCropSave = () => {
-    data.catalogue.plants = [];
+    data.catalogue.crops = [];
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');

@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { planView } from '@/domain/activities/planView';
 import { transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
+import { useProductCatalogue } from '@/features/catalogue/products/hooks/useProductCatalogue';
 import { usePlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanCards, PlanInputs, PlanModelState, PlanViewState } from '@/features/planning/types/planDraftTypes';
@@ -44,7 +44,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
     language: { t, locale, display },
   });
   const amendments = view.amendmentScopes.size > 0;
-  const amendmentCatalogue = useGroundCatalogue({ enabled: amendments });
+  const amendmentCatalogue = useProductCatalogue({ enabled: amendments });
   const amendmentHistory = useAmendmentHistory(garden.id, amendments);
   const hasRemovals = stagedRemovals.length > 0;
   const disabled = plan.pending || !!plan.refreshContext || plan.reviewRefreshNeeded;
