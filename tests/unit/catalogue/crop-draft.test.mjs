@@ -30,7 +30,7 @@ const initial = {
     {
       key: 'rule',
       table: 'companion_rules',
-      values: { target: 'plant:other', relationship: 'companion', notes: '' },
+      values: { target: 'crop:other', relationship: 'companion', notes: '' },
       source: { id: 'rule', version: 1, relationship: 'companion', notes: '' },
       inherited: true,
       removed: false,
@@ -65,7 +65,7 @@ test('each row of a crop draft is unchanged, changed, overridden, new or removed
   assert.equal(of(initial, 'depth'), 'unchanged');
   assert.equal(of(withRow(initial, 'depth', { values: depthValues('3') }), 'depth'), 'changed');
   assert.equal(of(withRow(initial, 'entry', { windows: [{ start_month: 4, end_month: 7 }] }), 'entry'), 'changed');
-  const moved = { target: 'plant:other', relationship: 'caution', notes: '' };
+  const moved = { target: 'crop:other', relationship: 'caution', notes: '' };
   assert.equal(of(withRow(initial, 'rule', { values: moved }), 'rule'), 'overridden');
   assert.equal(of(withRow(initial, 'depth', { removed: true }), 'depth'), 'removed');
   const added = {
@@ -109,7 +109,7 @@ test('the crop draft reducer makes each named change and resets to the draft as 
   );
   step({ type: 'removeRow', key: 'depth' });
   assert.equal(state.draft.rows[0].removed, true, 'a saved row is marked removed');
-  step({ type: 'linkRelationship', table: 'companion_rules', target: 'plant:other', relationship: 'caution' });
+  step({ type: 'linkRelationship', table: 'companion_rules', target: 'crop:other', relationship: 'caution' });
   assert.equal(state.draft.rows[1].values.relationship, 'caution');
   step({ type: 'removeRelationship', key: 'rule' });
   assert.deepEqual(state.draft.rows[1], initial.rows[1], 'an inherited rule comes back as loaded');
@@ -153,7 +153,7 @@ test('a crop draft saved but not read again drops its removed rows and holds its
   step({
     type: 'linkRelationship',
     table: 'companion_rules',
-    target: 'plant:other',
+    target: 'crop:other',
     relationship: 'caution',
     key: 'k',
   });

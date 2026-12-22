@@ -20,7 +20,7 @@ export function CropRelationships({ table, rows, editor, actions }: Props) {
   const { initial, catalogue, cropId, family, admin, locked } = editor;
   const targets = [
     ...catalogue.plants.map((row) => ({
-      value: targetKey({ kind: 'plant', id: row.id }),
+      value: targetKey({ kind: 'crop', id: row.id }),
       label: display.name('crops', row),
       familyId: row.id === cropId ? family?.id : row.familyId,
     })),

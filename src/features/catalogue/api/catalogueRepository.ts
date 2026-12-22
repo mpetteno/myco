@@ -167,7 +167,7 @@ function companionTarget(row: Row, side: 'a' | 'b'): CompanionTarget {
   if (cultivarId) return { kind: 'cultivar', id: cultivarId };
   const familyId = nullable(row, `family_${side}_id`, text);
   if (familyId) return { kind: 'family', id: familyId };
-  return { kind: 'plant', id: text(row, `crop_${side}_id`) };
+  return { kind: 'crop', id: text(row, `crop_${side}_id`) };
 }
 
 function moonPreference(row: Row, column: string): MoonPreference {

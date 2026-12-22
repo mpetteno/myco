@@ -118,8 +118,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   options.catalogue.rules = [
     {
       id: 'recorded-neighbor',
-      first: { kind: 'plant', id: 'type-b' },
-      second: { kind: 'plant', id: 'recorded-neighbor' },
+      first: { kind: 'crop', id: 'type-b' },
+      second: { kind: 'crop', id: 'recorded-neighbor' },
       relationship: 'caution',
       notes: 'Recorded companion caution',
     },

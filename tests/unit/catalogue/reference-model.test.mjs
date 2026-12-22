@@ -249,15 +249,15 @@ test('linked lists deduplicate inherited targets using the most specific relatio
         id: 'broad',
         version: 1,
         first: { kind: 'family', id: 'family' },
-        second: { kind: 'plant', id: 'other' },
+        second: { kind: 'crop', id: 'other' },
         relationship: 'caution',
         notes: '',
       },
       {
         id: 'specific',
         version: 1,
-        first: { kind: 'plant', id: 'crop' },
-        second: { kind: 'plant', id: 'other' },
+        first: { kind: 'crop', id: 'crop' },
+        second: { kind: 'crop', id: 'other' },
         relationship: 'companion',
         notes: '',
       },
@@ -269,16 +269,16 @@ test('linked lists deduplicate inherited targets using the most specific relatio
   assert.equal(draft.rows.filter((row) => row.table === 'rotation_rules').length, 1);
   assert.equal(draft.rows.find((row) => row.table === 'rotation_rules').values.relationship, 'favourable_after');
   const moved = model.linkCropRelationship(draft, draft, 'companion_rules', {
-    target: 'plant:other',
+    target: 'crop:other',
     relationship: 'caution',
   });
   const changes = model.cropChanges(moved, draft, 'crop', 'variety');
   assert.equal(changes.length, 1);
   assert.equal(changes[0].id, null);
   assert.equal(changes[0].source_id, 'specific');
-  assert.equal(changes[0].details.cultivar_a_id, 'variety');
+  assert.equal(changes[0].details.cultivar_b_id, 'variety');
   assert.deepEqual(
-    model.linkCropRelationship(moved, draft, 'companion_rules', { target: 'plant:other', relationship: 'companion' }),
+    model.linkCropRelationship(moved, draft, 'companion_rules', { target: 'crop:other', relationship: 'companion' }),
     draft,
   );
   assert.deepEqual(

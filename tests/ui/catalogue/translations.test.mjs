@@ -181,7 +181,7 @@ async function render(locale = 'it', extras = {}) {
               },
             },
             h(m.PlantEntryForm, {
-              kind: 'plant',
+              kind: 'crop',
               families: catalogue.families,
               current: extras.newEntry ? undefined : crop,
               readOnly: !fixture.admin,

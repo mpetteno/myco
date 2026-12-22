@@ -22,7 +22,7 @@ const a = { id: 'type-a', familyId: 'a', plantSpacingCm: null, rowSpacingCm: 50 
 const b = { id: 'type-b', familyId: 'b', plantSpacingCm: 35, rowSpacingCm: null };
 const rule = (first, second, relationship) => ({ first, second, relationship });
 const family = (id) => ({ kind: 'family', id });
-const plant = (id) => ({ kind: 'plant', id });
+const plant = (id) => ({ kind: 'crop', id });
 
 test('inherits each missing spacing independently', () => {
   const spacing = (plant) => {
@@ -49,7 +49,7 @@ test('conflicting guidance at equal specificity produces a warning without prohi
   const advice = model.companionAdvice(a, b, rules);
   assert.equal(advice.relationship, 'caution');
   assert.equal(advice.rules.length, 2);
-  assert.deepEqual(model.orderedTargets(plant(b.id), family('a')), [family('a'), plant(b.id)]);
+  assert.deepEqual(model.orderedTargets(family('a'), plant(b.id)), [plant(b.id), family('a')]);
 });
 
 test('catalogue distances are positive centimetre recommendations; blank means inherit and decimals are preserved', () => {
@@ -83,27 +83,27 @@ test('an unplanted area with a name is called by its name', () => {
 });
 
 test('parseTargetKey reads back what targetKey writes, and refuses an unknown kind', () => {
-  for (const kind of ['family', 'plant', 'cultivar']) {
+  for (const kind of ['family', 'crop', 'cultivar']) {
     const target = { kind, id: 'some-id' };
     assert.deepEqual(model.parseTargetKey(model.targetKey(target)), target);
   }
   assert.equal(model.parseTargetKey('weed:leek'), null);
-  assert.equal(model.parseTargetKey('plant'), null);
-  assert.equal(model.parseTargetKey('plant:'), null);
+  assert.equal(model.parseTargetKey('crop'), null);
+  assert.equal(model.parseTargetKey('crop:'), null);
   assert.equal(model.parseTargetKey(':leek'), null);
   assert.equal(model.parseTargetKey(''), null);
 });
 
 test('a crop is keyed as the database keys it, so the sides of a rule are sent in its order', () => {
   // companion_rules.first_key and second_key are written with these words, and the table
-  // refuses a pair whose first key sorts after its second. Another word for a crop, such as
-  // `crop`, would sort before `family` and turn every family and crop pair around.
-  assert.equal(model.targetKey({ kind: 'plant', id: 'leek' }), 'plant:leek');
+  // refuses a pair whose first key sorts after its second. Another word for a kind could sort
+  // elsewhere and turn pairs around.
+  assert.equal(model.targetKey({ kind: 'crop', id: 'leek' }), 'crop:leek');
   assert.equal(model.targetKey({ kind: 'family', id: 'alliums' }), 'family:alliums');
   assert.equal(model.targetKey({ kind: 'cultivar', id: 'early' }), 'cultivar:early');
-  assert.deepEqual(model.orderedTargets(plant('leek'), family('alliums')), [family('alliums'), plant('leek')]);
-  assert.deepEqual(model.orderedTargets(plant('leek'), { kind: 'cultivar', id: 'early' }), [
-    { kind: 'cultivar', id: 'early' },
+  assert.deepEqual(model.orderedTargets(plant('leek'), family('alliums')), [plant('leek'), family('alliums')]);
+  assert.deepEqual(model.orderedTargets({ kind: 'cultivar', id: 'early' }, plant('leek')), [
     plant('leek'),
+    { kind: 'cultivar', id: 'early' },
   ]);
 });

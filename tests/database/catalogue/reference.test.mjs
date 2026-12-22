@@ -341,7 +341,7 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
   );
   const pair = (
     await db.query(
-      "insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($1,$2,'companion') returning id,version",
+      "insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($2,$1,'companion') returning id,version",
       [cultivar, otherCrop],
     )
   ).rows[0];
@@ -350,14 +350,14 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
     version + 1,
   );
   await rejectsWith(
-    db.query("insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($1,$2,'caution')", [
+    db.query("insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($2,$1,'caution')", [
       cultivar,
       otherCrop,
     ]),
     '23505',
   );
   await rejectsWith(
-    db.query("insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($1,$2,'caution')", [
+    db.query("insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($2,$1,'caution')", [
       otherCrop,
       cultivar,
     ]),
@@ -383,7 +383,7 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
   );
   await db.as(reader);
   await rejectsWith(
-    db.query("insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+    db.query("insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($2,$1,'companion')", [
       cultivar,
       crop,
     ]),
@@ -504,11 +504,11 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
       change('plant_calendar_entries', entry, { windows: [{ start_month: 3, end_month: 5 }] }),
       change('companion_rules', {
         family_a_id: null,
-        crop_a_id: null,
-        cultivar_a_id: variety.id,
+        crop_a_id: otherCrop,
+        cultivar_a_id: null,
         family_b_id: null,
-        crop_b_id: otherCrop,
-        cultivar_b_id: null,
+        crop_b_id: null,
+        cultivar_b_id: variety.id,
         relationship: 'companion',
         notes: '',
       }),
@@ -587,7 +587,7 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
     );
     assert.equal((await db.query('select id from public.plant_depths where id=$1', [baseDepth.id])).rows.length, 1);
     assert.equal(
-      (await db.query('select id from public.companion_rules where cultivar_a_id=$1', [variety.id])).rows.length,
+      (await db.query('select id from public.companion_rules where cultivar_b_id=$1', [variety.id])).rows.length,
       1,
     );
     assert.equal(

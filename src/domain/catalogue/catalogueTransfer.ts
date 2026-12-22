@@ -2,7 +2,7 @@
  * The catalogue file an administrator exports and imports: its shape, the check a chosen file
  * passes before it is sent, and its name. Production is the source: the file is exported there
  * and imported into local or dev, where the database replaces the catalogue and keeps
- * production's ids. The format number is 3 here and in the database, and both refuse any other.
+ * production's ids. The format number is 1 here and in the database, and both refuse any other.
  * See docs/catalogues.md, "Source of truth and transfer".
  */
 
@@ -10,7 +10,7 @@ import { dataError } from '@/shared/errors/dataError';
 import { isObject } from '@/shared/types/isObject';
 
 // The format this app and its database write and read.
-const CATALOGUE_FORMAT_VERSION = 3;
+const CATALOGUE_FORMAT_VERSION = 1;
 
 export type CatalogueRow = Readonly<Record<string, unknown>>;
 

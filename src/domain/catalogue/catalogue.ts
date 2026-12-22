@@ -44,11 +44,8 @@ export const DEFAULT_BORDER_DISTANCE_CM = 15;
 
 export const MAX_SCIENTIFIC_NAME_LENGTH = 200;
 
-/**
- * What a companion or rotation rule can be about, from the widest to the narrowest. A crop is
- * called `plant` here because the database is: see `targetKey`.
- */
-export const targetKinds = ['family', 'plant', 'cultivar'] as const;
+/** What a companion or rotation rule can be about, from the widest to the narrowest. */
+export const targetKinds = ['family', 'crop', 'cultivar'] as const;
 
 export type CompanionTarget = { readonly kind: (typeof targetKinds)[number]; readonly id: string };
 
@@ -161,7 +158,7 @@ export function companionAdvice(
   );
   // A cultivar endpoint outranks even two crop endpoints.
   const specificity = (rule: CompanionRule) =>
-    ({ family: 0, plant: 1, cultivar: 3 })[rule.first.kind] + { family: 0, plant: 1, cultivar: 3 }[rule.second.kind];
+    ({ family: 0, crop: 1, cultivar: 3 })[rule.first.kind] + { family: 0, crop: 1, cultivar: 3 }[rule.second.kind];
   const priority = Math.max(-1, ...matching.map(specificity));
   const applicable = matching.filter((rule) => specificity(rule) === priority);
   return { relationship: companionVerdict(applicable), rules: applicable };
@@ -185,7 +182,7 @@ export function effectiveCrop(crop: PlantType, variety?: PlantCultivar, family?:
 
 function targetMatches(target: CompanionTarget, plant: CompanionPlant): boolean {
   if (target.kind === 'cultivar') return target.id === plant.cultivarId;
-  if (target.kind === 'plant') return target.id === plant.id;
+  if (target.kind === 'crop') return target.id === plant.id;
   return target.id === plant.familyId;
 }
 

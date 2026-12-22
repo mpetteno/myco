@@ -1,11 +1,12 @@
 /*
- * Converts a catalogue export made before the crops rename (format 2) into one this database
- * imports (format 3): plant_types becomes crops, every plant_type column becomes crop, and so
- * does the translations' entity. It also marks, from their English names, the amendment kind of
+ * Converts a catalogue export of the two older formats, 2 and 3, into one this database imports,
+ * whose format number is 1 again. In a format 2 file plant_types becomes crops, every plant_type
+ * column becomes crop, and so does the translations' entity. In both, a companion rule about a
+ * crop and something else names the crop first, as the database orders them. It also marks, from their English names, the amendment kind of
  * the Fertilizer, Manure, Compost and Soil amendment categories and the role of the compost and
  * green manure cuttings materials, when nothing has that kind or role yet. It lists pairs of
  * values where only one is filled: the database refuses them, so fix them in the output by hand.
- *   node scripts/data/convert-catalogue.mjs <format 2 file> <output file>
+ *   node scripts/data/convert-catalogue.mjs <older file> <output file>
  * It exits with 1, after writing the output, when a pair needs fixing.
  * See docs/deployment.md, "Catalogue transfer".
  */
@@ -33,6 +34,18 @@ function renameRows(table, rows) {
     if (table === 'catalogue_translations' && typeof next.entity === 'string') next.entity = renamed(next.entity);
     return next;
   });
+}
+
+// The database orders the two sides of a companion rule by the words crop, cultivar, family.
+// Before, a crop was a `plant` and came last, so a rule that names one second is turned around.
+function cropFirst(rule) {
+  if (!filled(rule.crop_b_id) || filled(rule.crop_a_id)) return rule;
+  const turned = { ...rule };
+  for (const side of ['family', 'crop', 'cultivar']) {
+    turned[`${side}_a_id`] = rule[`${side}_b_id`];
+    turned[`${side}_b_id`] = rule[`${side}_a_id`];
+  }
+  return turned;
 }
 
 // Gives each row of `table` named in `names` its value in `column`, unless it has one or another
@@ -70,34 +83,34 @@ function halfFilledPairs(tables) {
   );
 }
 
-/** Converts a parsed format 2 export. Returns the format 3 export and what it changed or found. */
+/** Converts a parsed export of format 2 or 3. Returns the export in today's format and what it changed or found. */
 export function convertCatalogue(data) {
   if (
     !data ||
     typeof data !== 'object' ||
     data.format !== 'myco-catalogue' ||
-    data.formatVersion !== 2 ||
+    ![2, 3].includes(data.formatVersion) ||
     !data.tables ||
     typeof data.tables !== 'object' ||
     Array.isArray(data.tables) ||
     !Object.values(data.tables).every(Array.isArray)
   ) {
-    throw new Error('Only a format 2 Myco catalogue export can be converted.');
+    throw new Error('Only a Myco catalogue export of format 2 or 3 can be converted.');
   }
   const tables = Object.fromEntries(
     Object.entries(data.tables).map(([table, rows]) => [renamed(table), renameRows(table, rows)]),
   );
+  if (tables.companion_rules) tables.companion_rules = tables.companion_rules.map(cropFirst);
   const marked = [
     ...mark(tables, 'product_categories', 'preparation_kind', kinds),
     ...mark(tables, 'mulch_types', 'role', roles),
   ];
-  return { data: { ...data, formatVersion: 3, tables }, marked, halfFilled: halfFilledPairs(tables) };
+  return { data: { ...data, formatVersion: 1, tables }, marked, halfFilled: halfFilledPairs(tables) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [input, output] = process.argv.slice(2);
-  if (!input || !output)
-    throw new Error('Usage: node scripts/data/convert-catalogue.mjs <format 2 file> <output file>');
+  if (!input || !output) throw new Error('Usage: node scripts/data/convert-catalogue.mjs <older file> <output file>');
   const { data, marked, halfFilled } = convertCatalogue(JSON.parse(await readFile(input, 'utf8')));
   await writeFile(output, `${JSON.stringify(data, null, 2)}\n`);
   for (const line of marked) console.log(`Marked ${line}`);

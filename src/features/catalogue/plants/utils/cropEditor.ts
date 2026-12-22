@@ -56,7 +56,7 @@ export type CropChange = {
 };
 
 export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarget => ({
-  kind: cultivarId ? 'cultivar' : 'plant',
+  kind: cultivarId ? 'cultivar' : 'crop',
   id: cultivarId ?? cropId,
 });
 

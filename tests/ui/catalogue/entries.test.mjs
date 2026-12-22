@@ -59,7 +59,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   await change('care-monthly_feed', 'false');
   await change('depth-seed-depth_cm', '3');
   await change('depth-seed-notes', 'Shallow sowing');
-  await change('companion_rules-companion-add', 'plant:crop');
+  await change('companion_rules-companion-add', 'crop:crop');
   data.saveError = '40001';
   await click('Save');
   assert.match(document.body.textContent, /changed/);
@@ -92,7 +92,7 @@ test('cultivar edits preserve inheritance and save care, depths, rotation and ca
   assert.equal(document.getElementById('depth-seed-depth_cm').placeholder, 'Inherited: 2');
   await change('care-monthly_feed', 'false');
   await change('depth-seed-depth_cm', '4');
-  await change('rotation_rules-favourable_after-add', 'plant:crop');
+  await change('rotation_rules-favourable_after-add', 'crop:crop');
   assert.match(document.getElementById('crop-rotation-heading').closest('section').textContent, /Unsaved override/);
   await change('calendar-entry-window-0-start_month', '5');
   await click('Save');
@@ -119,7 +119,7 @@ test('discard restores the entire draft and pending saves block duplicate reques
   await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Discard me');
-  await change('companion_rules-companion-add', 'plant:crop');
+  await change('companion_rules-companion-add', 'crop:crop');
   await click('Discard changes');
   assert.equal(document.getElementById('details-name').value, 'Watermelon');
   assert.equal(button('Save').disabled, true);
@@ -629,7 +629,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
     {
       id: 'pair',
       version: 4,
-      first: { kind: 'plant', id: 'crop' },
+      first: { kind: 'crop', id: 'crop' },
       second: { kind: 'family', id: 'family' },
       relationship: 'companion',
       notes: 'Existing explanation retained in storage',
@@ -671,7 +671,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   await change('companion_rules-caution-add', 'cultivar:cultivar');
   assert.equal(companions.querySelectorAll('li').length, 2);
   assert.match(document.getElementById('companion_rules-caution-heading').parentElement.textContent, /Crimson Sweet/);
-  await change('rotation_rules-favourable_after-add', 'plant:crop');
+  await change('rotation_rules-favourable_after-add', 'crop:crop');
   assert.match(rotations.textContent, /Unsaved override/);
   await clickLabel('Remove Watermelon');
   assert.match(document.getElementById('rotation_rules-avoid_after-heading').parentElement.textContent, /Inherited/);
@@ -680,7 +680,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   assert.equal(data.writes[0].changes.length, 1);
   assert.equal(data.writes[0].changes[0].details.relationship, 'caution');
   assert.equal(data.writes[0].changes[0].details.notes, '');
-  assert.equal(data.writes[0].changes[0].details.cultivar_a_id, 'cultivar');
+  assert.equal(data.writes[0].changes[0].details.cultivar_b_id, 'cultivar');
 });
 
 const rotationGroup = (relationship) => document.getElementById(`rotation_rules-${relationship}-heading`).parentElement;

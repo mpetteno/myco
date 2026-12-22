@@ -101,7 +101,7 @@ const rows = {
   catalogueTransferRepository: {
     exportCatalogue: (m) => m.exportCatalogue(),
     catalogueImportEnabled: (m) => m.catalogueImportEnabled(),
-    importCatalogue: (m) => m.importCatalogue({ format: 'myco-catalogue', formatVersion: 3, tables: {} }),
+    importCatalogue: (m) => m.importCatalogue({ format: 'myco-catalogue', formatVersion: 1, tables: {} }),
   },
   composterRepository: {
     saveActualComposters: (m) =>

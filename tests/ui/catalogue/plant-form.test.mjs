@@ -35,7 +35,7 @@ const render = (kind) =>
   );
 
 test('a border distance off the 5 cm grid shows the app message', async () => {
-  await render('plant');
+  await render('crop');
   await type('catalogue-entry-name', 'Lettuce');
   await choose('catalogue-family', 'family-a');
   await type('catalogue-border-distance', '12');
@@ -56,7 +56,7 @@ test('a spacing the browser cannot read refuses the save with the app message an
 });
 
 test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
-  await render('plant');
+  await render('crop');
   assert.equal(document.getElementById('catalogue-border-distance').value, '15');
   await type('catalogue-entry-name', 'Lettuce');
   await choose('catalogue-family', 'family-a');

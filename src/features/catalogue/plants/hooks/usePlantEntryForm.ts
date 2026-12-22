@@ -19,7 +19,7 @@ import { isFormControl } from '@/shared/ui/formControl';
 export type PlantEntry = PlantFamily | PlantType;
 
 export type PlantEntryFormOptions = {
-  readonly kind: 'family' | 'plant';
+  readonly kind: 'family' | 'crop';
   readonly current: PlantEntry | undefined;
   readonly readOnly: boolean;
   readonly onCancel: () => void;
@@ -56,7 +56,7 @@ export function usePlantEntryForm({
 
 // What a save sends of a family, or of a crop with its family and traits.
 function entryDetails(
-  kind: 'family' | 'plant',
+  kind: 'family' | 'crop',
   fields: PlantEntryFields,
   form: HTMLFormElement | null,
 ): FamilyDetails | PlantDetails {

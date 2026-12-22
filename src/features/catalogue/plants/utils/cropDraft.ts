@@ -20,7 +20,7 @@ import type { CropDraft, EditorRow, EditorTable } from './cropEditor';
 const SAVED_ROW_PRIORITY = 100;
 
 // How specific a rule's side is: a variety outranks a crop, a crop outranks a family.
-const targetWeights: Record<CompanionTarget['kind'], number> = { family: 0, plant: 1, cultivar: 3 };
+const targetWeights: Record<CompanionTarget['kind'], number> = { family: 0, crop: 1, cultivar: 3 };
 
 const detailKeys = [
   'name',
@@ -108,7 +108,7 @@ function owns({ cropId, cultivarId }: DraftScope, row: ReferenceRow): boolean {
 // Whether a rule's side names this entry, its crop or its family.
 function matches({ cropId, cultivarId, crop }: DraftScope, target: CompanionTarget): boolean {
   if (target.kind === 'cultivar') return target.id === cultivarId;
-  if (target.kind === 'plant') return target.id === cropId;
+  if (target.kind === 'crop') return target.id === cropId;
   return target.id === crop.familyId;
 }
 
@@ -197,7 +197,7 @@ function rotationRows(scope: DraftScope): RankedRow[] {
 function currentTarget(rule: RotationRule): CompanionTarget {
   const id = String(rule.current_cultivar_id ?? rule.current_crop_id ?? rule.current_family_id);
   if (rule.current_cultivar_id) return { kind: 'cultivar', id };
-  if (rule.current_crop_id) return { kind: 'plant', id };
+  if (rule.current_crop_id) return { kind: 'crop', id };
   return { kind: 'family', id };
 }
 
@@ -231,7 +231,7 @@ function endpoint(rule: RotationRule, side: RuleSide): string {
   const cultivar = rule[`${side}_cultivar_id`];
   if (cultivar) return targetKey({ kind: 'cultivar', id: cultivar });
   const crop = rule[`${side}_crop_id`];
-  if (crop) return targetKey({ kind: 'plant', id: crop });
+  if (crop) return targetKey({ kind: 'crop', id: crop });
   return targetKey({ kind: 'family', id: String(rule[`${side}_family_id`]) });
 }
 
@@ -253,5 +253,5 @@ function uniqueRelationships(rows: readonly RankedRow[]): EditorRow[] {
 
 function sideWeight(cultivarId: unknown, cropId: unknown): number {
   if (cultivarId) return targetWeights.cultivar;
-  return cropId ? targetWeights.plant : targetWeights.family;
+  return cropId ? targetWeights.crop : targetWeights.family;
 }

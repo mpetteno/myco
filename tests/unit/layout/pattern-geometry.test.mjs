@@ -240,8 +240,8 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
   const rule = {
     id: 'rule',
     version: 1,
-    first: { kind: 'plant', id: 'crop-a' },
-    second: { kind: 'plant', id: 'crop-b' },
+    first: { kind: 'crop', id: 'crop-a' },
+    second: { kind: 'crop', id: 'crop-b' },
     relationship: 'caution',
     notes: 'Fixture caution',
   };

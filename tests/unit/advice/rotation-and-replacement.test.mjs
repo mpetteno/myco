@@ -210,8 +210,8 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
     {
       id: 'caution',
       version: 1,
-      first: { kind: 'plant', id: 'crop' },
-      second: { kind: 'plant', id: 'other' },
+      first: { kind: 'crop', id: 'crop' },
+      second: { kind: 'crop', id: 'other' },
       relationship: 'caution',
       notes: 'Rule',
     },
@@ -273,8 +273,8 @@ test('draft living mulch does not add companion warnings, but proposed mixture c
     {
       id: 'caution',
       version: 1,
-      first: { kind: 'plant', id: 'crop' },
-      second: { kind: 'plant', id: 'other' },
+      first: { kind: 'crop', id: 'crop' },
+      second: { kind: 'crop', id: 'other' },
       relationship: 'caution',
       notes: 'Rule',
     },
@@ -517,8 +517,8 @@ test('mixed replacements use recorded companions outside the selected entry as d
     {
       id: 'recorded-neighbor',
       version: 1,
-      first: { kind: 'plant', id: 'new' },
-      second: { kind: 'plant', id: recordedNeighbor.id },
+      first: { kind: 'crop', id: 'new' },
+      second: { kind: 'crop', id: recordedNeighbor.id },
       relationship: 'caution',
       notes: 'Recorded neighbor',
     },

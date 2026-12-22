@@ -227,7 +227,7 @@ test('an export imported into a fresh database reproduces the catalogue with the
   await source.as(admin);
   const exported = await exportCatalogue(source);
   assert.equal(exported.format, 'myco-catalogue');
-  assert.equal(exported.formatVersion, 3);
+  assert.equal(exported.formatVersion, 1);
   const empty = Object.entries(exported.tables)
     .filter(([, rows]) => rows.length === 0)
     .map(([table]) => table);
@@ -271,9 +271,10 @@ test('invalid files are rejected without changing the catalogue', async () => {
   const invalid = [
     null,
     { ...valid, format: 'something-else' },
-    { ...valid, formatVersion: 1 },
     { ...valid, formatVersion: 2 },
-    { ...valid, formatVersion: 4 },
+    { ...valid, formatVersion: 3 },
+    // A file of the first format 1, from before the crops rename.
+    { ...valid, tables: { ...valid.tables, plant_types: [] } },
     { ...valid, tables: [] },
     { ...valid, tables: { ...valid.tables, gardens: [] } },
     { ...valid, tables: { ...valid.tables, plant_families: {} } },
@@ -321,7 +322,7 @@ test('a successful import turns import off; a refused one leaves it on', async (
   await target.as();
   await enableImport(target);
   await target.as(admin);
-  await rejectsWith(importCatalogue(target, { ...data, formatVersion: 1 }), '22023');
+  await rejectsWith(importCatalogue(target, { ...data, formatVersion: 2 }), '22023');
   assert.equal(await enabled(), true, 'a refused import leaves import on');
   await importCatalogue(target, data);
   assert.equal(await enabled(), false);

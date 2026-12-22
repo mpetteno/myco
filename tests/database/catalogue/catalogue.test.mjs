@@ -25,7 +25,7 @@ const setup = databaseCopies(async () => {
   ).rows[0].id;
   plantB = (await db.query("insert into public.crops(name,family_id) values ('Type B',$1) returning id", [familyB]))
     .rows[0].id;
-  ruleId = (await insertRule(['plant', plantA], ['family', familyB])).rows[0].id;
+  ruleId = (await insertRule(['crop', plantA], ['family', familyB])).rows[0].id;
   return { db, familyA, familyB, plantA, plantB, ruleId };
 });
 
@@ -39,9 +39,9 @@ async function insertRule(first, second, relationship = 'companion') {
     'insert into public.companion_rules(family_a_id,crop_a_id,family_b_id,crop_b_id,relationship) values($1,$2,$3,$4,$5) returning id',
     [
       parts[0][0] === 'family' ? parts[0][1] : null,
-      parts[0][0] === 'plant' ? parts[0][1] : null,
+      parts[0][0] === 'crop' ? parts[0][1] : null,
       parts[1][0] === 'family' ? parts[1][1] : null,
-      parts[1][0] === 'plant' ? parts[1][1] : null,
+      parts[1][0] === 'crop' ? parts[1][1] : null,
       relationship,
     ],
   );
@@ -155,18 +155,18 @@ test('checks references, positive spacing, names, canonical pairs and case-insen
   await rejectsWith(db.query("insert into public.plant_families(name) values ('  ')"), '23514');
   await rejectsWith(db.query("insert into public.crops(name,family_id) values ('Missing',gen_random_uuid())"), '23503');
   await rejectsWith(db.query("insert into public.crops(name,family_id) values ('TYPE A',$1)", [familyA]), '23505');
-  await rejectsWith(insertRule(['family', familyB], ['plant', plantA]), '23505');
+  await rejectsWith(insertRule(['family', familyB], ['crop', plantA]), '23505');
   await rejectsWith(
-    db.query("insert into public.companion_rules(crop_a_id,family_b_id,relationship) values ($1,$2,'caution')", [
-      plantB,
+    db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values ($1,$2,'caution')", [
       familyA,
+      plantB,
     ]),
     '23514',
   );
   await rejectsWith(db.query("insert into public.companion_rules(relationship) values ('companion')"), '23514');
   await rejectsWith(insertRule(['family', familyA], ['family', familyB], 'blocked'), '23514');
   await insertRule(['family', familyA], ['family', familyB], 'caution');
-  await insertRule(['plant', plantA], ['plant', plantB]);
+  await insertRule(['crop', plantA], ['crop', plantB]);
   await insertRule(['family', familyA], ['family', familyA]);
 });
 

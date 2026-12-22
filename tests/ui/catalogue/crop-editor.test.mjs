@@ -198,7 +198,7 @@ test('overrides saved while the catalogue cannot be read again show as the culti
   const inherited = (element) =>
     [...element.querySelectorAll('span, p, div')].filter((item) => item.textContent.trim() === 'Inherited').length;
   const before = { rotations: inherited(rotations()), calendar: inherited(calendar()) };
-  await change('rotation_rules-favourable_after-add', 'plant:crop');
+  await change('rotation_rules-favourable_after-add', 'crop:crop');
   await change('calendar-entry-window-0-start_month', '5');
   await click('Save');
   assert.match(alertText(), /could not be read again/);

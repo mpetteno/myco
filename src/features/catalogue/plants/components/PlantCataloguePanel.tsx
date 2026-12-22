@@ -59,7 +59,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
     return (
       <PlantEntryForm
         readOnly={!isAdmin}
-        kind={section === 'families' ? 'family' : 'plant'}
+        kind={section === 'families' ? 'family' : 'crop'}
         families={data.families}
         current={view.editor.current}
         onCancel={() => setView({ kind: 'list' })}

@@ -344,7 +344,7 @@ test('crop removal cleans owned guidance and relationships and never changes sav
     await db.query('insert into public.calendar_windows(calendar_entry_id,start_month,end_month) values($1,5,8)', [
       entry.id,
     ]);
-    await db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+    await db.query("insert into public.companion_rules(crop_a_id,family_b_id,relationship) values($2,$1,'companion')", [
       family,
       crop.id,
     ]);
@@ -393,7 +393,7 @@ test('a crop or cultivar takes the rows that describe it along, and removing suc
     await rejectsWith(db.query('delete from public.crops where id=$1', [crop.id]), '23503');
     await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
     await db.query("insert into public.plant_depths(crop_id,planting_method,depth_cm) values($1,'seed',2)", [crop.id]);
-    await db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+    await db.query("insert into public.companion_rules(crop_a_id,family_b_id,relationship) values($2,$1,'companion')", [
       family,
       crop.id,
     ]);

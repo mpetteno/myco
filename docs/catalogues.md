@@ -132,8 +132,8 @@ production's IDs, so saved snapshots in new gardens reference the same entries
 as production. The database's checks stay on, so a file that breaks one is
 refused as a whole. Administrators, gardens and
 accounts are not part of the file. Photo paths are cleared. The file carries
-`formatVersion: 3`, and the import refuses any other version (a format 2 file is
-converted first; see the transfer guide). After an import the
+`formatVersion: 1`, and the import refuses any other version (a file of the older
+formats 2 and 3 is converted first; see the transfer guide). After an import the
 app loads the catalogue translations again, so names in other languages are the
 imported ones.
 

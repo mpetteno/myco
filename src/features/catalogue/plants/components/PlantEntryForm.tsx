@@ -22,7 +22,7 @@ import { CropTraitFields } from './CropTraitFields';
 import { SpacingFields } from './SpacingFields';
 
 type PlantEntryFormProps = {
-  kind: 'family' | 'plant';
+  kind: 'family' | 'crop';
   families: readonly PlantFamily[];
   current?: PlantEntry;
   onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
@@ -77,7 +77,7 @@ export function PlantEntryForm({
           onChange={(event) => change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
-      {kind === 'plant' && (
+      {kind === 'crop' && (
         <SelectField
           id="catalogue-family"
           label={t('catalogue.label.family')}
@@ -94,16 +94,16 @@ export function PlantEntryForm({
           ))}
         </SelectField>
       )}
-      {kind === 'plant' && <CropTraitFields fields={fields} disabled={pending || readOnly} onChange={change} />}
+      {kind === 'crop' && <CropTraitFields fields={fields} disabled={pending || readOnly} onChange={change} />}
       <SpacingFields
         plant={plant}
         row={row}
         onPlant={(value) => change({ plant: value })}
         onRow={(value) => change({ row: value })}
         disabled={pending || readOnly}
-        inherits={kind === 'plant'}
+        inherits={kind === 'crop'}
       />
-      {kind === 'plant' && (
+      {kind === 'crop' && (
         <NumberField
           id="catalogue-border-distance"
           label={t('translation.minimumBorder')}
