@@ -3,16 +3,17 @@ import { useState } from 'react';
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { PlantDetailNavigator } from '@/features/catalogue/plants/components/PlantDetailNavigator';
+import { PlantDetailContent } from '@/features/catalogue/plants/components/PlantDetailContent';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
 import { useReferenceCatalogue } from '@/features/catalogue/reference/hooks/useReferenceCatalogue';
-import { useReferenceListState } from '@/features/catalogue/reference/hooks/useReferenceListState';
 import { referenceRowTitle, visibleReferenceRows } from '@/features/catalogue/reference/utils/referenceRows';
 import type { ReferenceListView } from '@/features/catalogue/reference/utils/referenceRows';
 import { showsInheritance } from '@/features/catalogue/reference/utils/referenceSections';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
+import type { CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -22,47 +23,46 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { ReferenceEntryActions } from './ReferenceEntryActions';
 import { ReferenceForm } from './ReferenceForm';
-import { ReferenceLoadState } from './ReferenceLoadState';
 import { ReferenceRemovalDialog } from './ReferenceRemovalDialog';
 
+/** A section of the reference editor: its list, an entry's form, or a variety's page. */
 export function ReferenceCataloguePanel({ section }: { section: SharedReferenceTable }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const [editing, setEditing] = useState<{ current?: ReferenceRow }>();
-  const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
+  const [view, setView] = useState<CatalogueListView<{ current?: ReferenceRow }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ReferenceRow>();
-  const list = useReferenceListState();
-  const { data, error, reload, refresh } = useReferenceCatalogue(() => {
+  const [search, setSearch] = useState('');
+  const [message, setMessage] = useState('');
+  const { data, isAdmin, error, reload, refresh } = useReferenceCatalogue(() => {
     setRemoving(undefined);
-    list.setMessage('');
+    setMessage('');
   });
-  const detailScroll = useDetailScroll(!guidance && !!data);
-  if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
-  if (guidance)
+  const detailScroll = useDetailScroll(view.kind !== 'plant' && !!data);
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onRetry={reload} />;
+  if (view.kind === 'plant')
     return (
-      <PlantDetailNavigator
-        initial={guidance.target}
-        siblings={guidance.siblings}
+      <PlantDetailContent
+        initial={view.page.target}
+        siblings={view.page.siblings}
         onBack={() => {
           detailScroll.restore();
-          setGuidance(undefined);
-          setEditing(undefined);
+          setView({ kind: 'list' });
         }}
       />
     );
-  if (editing && data.isAdmin)
+  if (view.kind === 'editor' && isAdmin)
     return (
       <ReferenceForm
         table={section}
         data={data}
-        current={editing.current}
-        onCancel={() => setEditing(undefined)}
-        onSaved={(row) => setEditing({ current: row })}
+        current={view.editor.current}
+        onCancel={() => setView({ kind: 'list' })}
+        onSaved={(row) => setView({ kind: 'editor', editor: { current: row } })}
       />
     );
-  const view: ReferenceListView = { data, section, t, display, locale };
-  const title = (row: ReferenceRow) => referenceRowTitle(view, row);
-  const rows = visibleReferenceRows(view, list.search);
+  const words: ReferenceListView = { data, section, t, display, locale };
+  const title = (row: ReferenceRow) => referenceRowTitle(words, row);
+  const rows = visibleReferenceRows(words, search);
   function openCultivar(row: ReferenceRow) {
     const target = (item: ReferenceRow): PlantDetailTarget => ({
       kind: 'cultivar',
@@ -71,15 +71,15 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
       name: String(item.name),
     });
     detailScroll.remember();
-    setGuidance({ target: target(row), siblings: rows.map(target) });
+    setView({ kind: 'plant', page: { target: target(row), siblings: rows.map(target) } });
   }
   function removed(said: TranslationKey) {
     setRemoving(undefined);
-    list.setMessage(t(said));
+    setMessage(t(said));
   }
   return (
     <div className="space-y-4">
-      {data.isAdmin && removing && (
+      {isAdmin && removing && (
         <ReferenceRemovalDialog
           key={removing.id}
           row={removing}
@@ -89,17 +89,17 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
           onRemoved={removed}
         />
       )}
-      <CatalogueDescription isAdmin={data.isAdmin} />
+      <CatalogueDescription isAdmin={isAdmin} />
       {showsInheritance(section) && <p className="text-sm">{t('catalogue.inheritance')}</p>}
       <TextField
         id="reference-search"
         label={t('catalogue.search')}
         type="search"
-        value={list.search}
-        onChange={(e) => list.setSearch(e.target.value)}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
       />
-      {data.isAdmin && <Button onClick={() => setEditing({})}>{t('catalogue.addEntry')}</Button>}
-      <SuccessText role="status">{list.message}</SuccessText>
+      {isAdmin && <Button onClick={() => setView({ kind: 'editor', editor: {} })}>{t('catalogue.addEntry')}</Button>}
+      <SuccessText role="status">{message}</SuccessText>
       <ul className="space-y-3">
         {rows.map((row) => (
           <CatalogueEntryRow
@@ -109,13 +109,13 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
               <ReferenceEntryActions
                 row={row}
                 section={section}
-                isAdmin={data.isAdmin}
+                isAdmin={isAdmin}
                 title={title(row)}
                 onOpen={openCultivar}
-                onEdit={(current) => setEditing({ current })}
+                onEdit={(current) => setView({ kind: 'editor', editor: { current } })}
                 onRemove={(current) => {
                   setRemoving(current);
-                  list.setMessage('');
+                  setMessage('');
                 }}
               />
             }

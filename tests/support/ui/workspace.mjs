@@ -454,7 +454,6 @@ export function adviceReferences() {
     plant_depths: [],
     rotation_rules: [],
     mulch_categories: [],
-    isAdmin: false,
   };
 }
 
@@ -463,7 +462,6 @@ export const adviceCatalogue = () => ({
   families: [],
   plants: [{ ...crop('type-a', 'family-a'), name: 'Type A', moonPreference: 'waxing' }],
   rules: [],
-  isAdmin: false,
 });
 
 /** The fixture with seeds sown by hand for its crop: the planner proposes their sowing. */
@@ -540,7 +538,7 @@ function startingFixture(shown, options) {
     drafts: [draft()],
     tasks: [],
     historyEvents: [record('existing', '2026-01-01')],
-    catalogue: { families: [], plants: [], rules: [], isAdmin: false },
+    catalogue: { families: [], plants: [], rules: [] },
     gardens: [shown],
     ...values,
   });

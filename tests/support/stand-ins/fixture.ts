@@ -79,8 +79,9 @@ export type StandInFixture = {
   // The catalogue (catalogueRepository, referenceRepository, groundRepository,
   // mulchCatalogueRepository, seedMixtureRepository, translationRepository,
   // catalogueRemovalRepository, cropEditorRepository, cataloguePhotoRepository). Each catalogue
-  // is written as a screen reads it, with `isAdmin`: the person administers the catalogue when
-  // every catalogue the fixture holds says so.
+  // is written as a screen reads it.
+  /** The person administers the catalogue; false when left out. */
+  catalogueAdmin?: boolean;
   catalogue?: Catalogue;
   catalogueLoadError?: boolean;
   /** Holds each read of the plant catalogue until it resolves. */

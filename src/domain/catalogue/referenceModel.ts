@@ -127,11 +127,10 @@ export type ReferenceData = {
   readonly rotation_rules: readonly RotationRule[];
   readonly mulch_categories: readonly MulchCategoryRow[];
   readonly calendar_windows: readonly CalendarWindow[];
-  readonly isAdmin: boolean;
 };
 
 /** The reference tables as read, without the plant catalogue they describe. */
-export type ReferenceTables = Omit<ReferenceData, 'isAdmin' | 'plants'>;
+export type ReferenceTables = Omit<ReferenceData, 'plants'>;
 
 export type Field = {
   readonly key: string;

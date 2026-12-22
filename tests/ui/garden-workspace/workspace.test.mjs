@@ -824,7 +824,8 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
   await open({
     garden: planted,
     drafts: [draft('draft-a', 'Spring', planted)],
-    catalogue: { families: [family], plants: [crop], rules: [], isAdmin: true },
+    catalogueAdmin: true,
+    catalogue: { families: [family], plants: [crop], rules: [] },
     writes: [],
   });
   await editDraft();

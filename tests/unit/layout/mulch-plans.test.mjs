@@ -143,7 +143,7 @@ test('a living mulch name cuts only the part that is too long, and marks only th
 });
 
 test('the materials a catalogue offers, by id, and none without a catalogue', () => {
-  const offered = model.availableMaterials({ isAdmin: false, types: [straw, chips] });
+  const offered = model.availableMaterials({ types: [straw, chips] });
   assert.deepEqual([...offered.keys()], [straw.id, chips.id]);
   assert.equal(offered.get(chips.id), chips);
   assert.equal(model.availableMaterials(null).size, 0);

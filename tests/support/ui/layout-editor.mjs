@@ -143,9 +143,8 @@ export async function openBed(currentBed = bed, options = {}) {
         components: [{ cropId: 'type-a', cultivarId: null, percentage: 100 }],
       },
     ],
-    mulchCatalogue: { isAdmin: false, types: [straw, chips] },
+    mulchCatalogue: { types: [straw, chips] },
     catalogue: {
-      isAdmin: false,
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
       plants: [
         {
@@ -197,7 +196,6 @@ export const suggestionsPanel = () => document.querySelector('section[aria-label
 
 export const mixedOptions = () => ({
   catalogue: {
-    isAdmin: false,
     rules: [],
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
     plants: [

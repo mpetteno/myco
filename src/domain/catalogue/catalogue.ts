@@ -67,7 +67,6 @@ export type Catalogue = {
   readonly plants: readonly PlantType[];
   readonly rules: readonly CompanionRule[];
   readonly cultivars?: readonly PlantCultivar[];
-  readonly isAdmin: boolean;
 };
 
 export type FamilyDetails = Omit<PlantFamily, 'id' | 'version'>;

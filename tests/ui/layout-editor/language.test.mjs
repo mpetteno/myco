@@ -158,10 +158,7 @@ test('catalogue language updates change mixed crop labels without autosaving or 
     version: 1,
     fields: { name: `Coltura ${index + 1}` },
   }));
-  await openBed(
-    { ...bed, areaPlan: original },
-    { locale: 'it', translationData: { entries: [], translations, isAdmin: true } },
-  );
+  await openBed({ ...bed, areaPlan: original }, { locale: 'it', translationData: { entries: [], translations } });
   await selectArea();
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura 1/);
   assert.equal(globalThis.__fixture.saves.length, 0);

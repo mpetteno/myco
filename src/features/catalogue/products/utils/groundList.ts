@@ -8,12 +8,13 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
 import { isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
+import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 
 export type GroundListOptions = {
   readonly catalogue: GroundCatalogue;
   readonly section: GroundSection;
-  /** The search, trimmed and in lower case. */
-  readonly query: string;
+  /** The search as typed. */
+  readonly search: string;
   readonly display: CatalogueText;
   readonly locale: string;
 };
@@ -34,26 +35,23 @@ export function groundEntryName(entry: GroundEntry, display: CatalogueText): str
 export function matchingGroundEntries({
   catalogue,
   section,
-  query,
+  search,
   display,
   locale,
 }: GroundListOptions): GroundEntry[] {
   const { categories, products } = catalogue;
   const entries: readonly GroundEntry[] = section === 'products' ? products : categories;
-  const name = (entry: GroundEntry) => groundEntryName(entry, display);
-  return entries
-    .filter((entry) => {
-      const category = isProduct(entry) ? categories.find((item) => item.id === entry.category_id) : undefined;
-      return [
-        entry.name,
-        name(entry),
-        category && display.productCategory(category),
-        isProduct(entry)
-          ? display.field('products', { id: entry.id, version: entry.version }, 'notes', entry.notes)
-          : undefined,
-      ].some((part) => part?.toLocaleLowerCase(locale).includes(query));
-    })
-    .sort((a, b) => name(a).localeCompare(name(b), locale));
+  return searchEntries(entries, {
+    search,
+    locale,
+    name: (entry) => groundEntryName(entry, display),
+    texts: (entry) => {
+      if (!isProduct(entry)) return [entry.name];
+      const category = categories.find((item) => item.id === entry.category_id);
+      const notes = display.field('products', { id: entry.id, version: entry.version }, 'notes', entry.notes);
+      return [entry.name, category && display.productCategory(category), notes];
+    },
+  });
 }
 
 /** Products by category, then those whose category is gone under `unclassified`; categories in one group. */

@@ -34,7 +34,6 @@ const catalogue = {
   plants: [crop],
   cultivars: [cultivar],
   rules: [],
-  isAdmin: false,
 };
 
 test('cultivars inherit independently and snapshots retain crop identity, cultivar identity and effective spacing', () => {

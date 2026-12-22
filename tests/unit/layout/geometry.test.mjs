@@ -51,7 +51,6 @@ test('companion cautions are advice and never block a plan', () => {
   const catalogue = {
     families: [],
     plants: [],
-    isAdmin: false,
     rules: [
       {
         first: { kind: 'family', id: 'family-a' },
@@ -81,7 +80,6 @@ test('two areas of the same crop give no companion advice, with or without a mix
   const catalogue = {
     families: [],
     plants: [],
-    isAdmin: false,
     rules: [
       {
         first: { kind: 'family', id: 'family-a' },

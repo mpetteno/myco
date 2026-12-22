@@ -513,7 +513,6 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
       },
     ],
     rules: [],
-    isAdmin: false,
   };
   try {
     await open({ drafts: [draftWithoutBed], catalogue });

@@ -138,7 +138,6 @@ const rawSetterFiles = {
 const hooksWithSetters = [
   'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
   'src/features/actual-state/hooks/useCalendarFilters.ts useCalendarFilters: setFilters, setFiltersOpen, setStaged',
-  'src/features/catalogue/reference/hooks/useReferenceListState.ts useReferenceListState: setSearch, setMessage',
   'src/features/drafts/hooks/useDraftPickerView.ts useDraftPickerView: setChoice',
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
   'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',

@@ -9,11 +9,14 @@ import { cropColumns, cultivarColumns, familyColumns } from '@/features/catalogu
 
 import type { CropDraftState } from './cropDraftReducer';
 
-/** The editor's scope, or nothing while the catalogue is loading or when the entry is not in it. */
+/**
+ * The editor's scope, or nothing while the catalogue is loading or when the entry is not in it;
+ * `admin` says whether the person administers the catalogue.
+ */
 export function editorScope(
   loaded: LoadedCrop | undefined,
   drafts: CropDraftState | undefined,
-  { cropId, cultivarId }: { readonly cropId: string; readonly cultivarId?: string },
+  { cropId, cultivarId, admin }: { readonly cropId: string; readonly cultivarId?: string; readonly admin: boolean },
 ): CropEditorScope | undefined {
   if (!loaded || !drafts) return undefined;
   const { data, catalogue } = loaded;
@@ -35,6 +38,6 @@ export function editorScope(
     family: family && familyColumns(family),
     baseCare: data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id),
     care,
-    admin: data.isAdmin && catalogue.isAdmin,
+    admin,
   };
 }

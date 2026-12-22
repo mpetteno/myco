@@ -49,7 +49,6 @@ function suggestionOptions() {
   return {
     location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
     catalogue: {
-      isAdmin: false,
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
       plants: [crop('type-a', 'Type A'), crop('type-b', 'Type B')],
       rules: [],
@@ -59,7 +58,6 @@ function suggestionOptions() {
       plant_depths: [],
       rotation_rules: [],
       mulch_categories: [],
-      isAdmin: false,
       calendar_profiles: [{ id: 'profile', name: 'Regional', code: 'regional', version: 1 }],
       calendar_coverage: [{ id: 'coverage', country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
       plant_calendar_entries: ['type-a', 'type-b'].map((id) => ({

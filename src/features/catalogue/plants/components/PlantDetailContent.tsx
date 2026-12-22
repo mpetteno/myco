@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
-import { Button } from '@/shared/ui/Button';
 
 import { CropGuidancePanel } from './CropGuidancePanel';
 import { PlantDetailLinks } from './PlantDetailLinks';
 import { PlantEntryForm } from './PlantEntryForm';
 
+/** A family's form or a crop's editor, with links to the entries beside it in the list it was opened from. */
 export function PlantDetailContent({ initial, siblings: initialSiblings, onBack }: PlantDetailProps) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
   const [target, setTarget] = useState(initial);
   const [siblings, setSiblings] = useState(initialSiblings);
   // The catalogue every screen shares: a family saved here shows in the list behind.
-  const { data: catalogue, error, reload } = usePlantCatalogue(() => {});
+  const { data: catalogue, isAdmin, error, reload } = usePlantCatalogue(() => {});
   const container = useRef<HTMLDivElement>(null);
   // A crop's editor focuses its own heading once it shows, then asks only to be brought into view.
   const bringIntoView = useCallback(() => {
@@ -69,22 +69,17 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           kind="family"
           families={catalogue.families}
           current={family}
-          readOnly={!catalogue.isAdmin}
+          readOnly={!isAdmin}
           onCancel={onBack}
           navigation={links(catalogue)}
         />
       ) : (
-        <div className="space-y-3">
-          <CatalogueBack onBack={onBack} />
-          <p role={error || catalogue ? 'alert' : 'status'}>
-            {error || (catalogue ? t('catalogue.entryUnavailable') : t('catalogue.loadingReference'))}
-          </p>
-          {error && (
-            <Button variant="secondary" onClick={reload}>
-              {t('catalogue.refresh')}
-            </Button>
-          )}
-        </div>
+        <CatalogueLoadState
+          loading="translation.loadingPlants"
+          error={error || (catalogue ? t('catalogue.entryUnavailable') : '')}
+          onRetry={catalogue ? undefined : reload}
+          onBack={onBack}
+        />
       )}
     </div>
   );

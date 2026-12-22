@@ -48,7 +48,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   const data = fixture();
   await open(CataloguePage, { onBack: () => {} }, data);
   await showCatalogueSection('plants');
-  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogueAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('form').length, 1);
   assert.equal(document.querySelectorAll('button[type="submit"]').length, 1);
   assert.equal(button('Save').disabled, true);
@@ -275,7 +275,7 @@ test('product creation and editing support photos and readers have preview-only 
   await click('Save entry');
   assert.notEqual(data.writes.at(-1).details.photo_path, firstPath);
   await unmount();
-  data.groundCatalogue.isAdmin = false;
+  data.catalogueAdmin = false;
   await open(CataloguePage, { onBack() {} }, data);
   await click('Products');
   await click('View New product');
@@ -337,7 +337,6 @@ test('translated catalogue order and detail navigation use the displayed names',
   const data = navigationFixture(false);
   const translations = {
     entries: [],
-    isAdmin: false,
     translations: [
       {
         entity: 'crops',
@@ -638,7 +637,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   ];
   await open(CataloguePage, { onBack: () => {} }, data);
   await showCatalogueSection('plants');
-  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogueAdmin ? 'Edit' : 'View');
   const companions = document.getElementById('crop-companions-heading').closest('section');
   const rotations = document.getElementById('crop-rotation-heading').closest('section');
   assert.deepEqual(

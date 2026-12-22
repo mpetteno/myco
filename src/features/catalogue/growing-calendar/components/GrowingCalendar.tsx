@@ -4,6 +4,7 @@ import { monthName } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { useCalendarReference } from '@/features/catalogue/growing-calendar/hooks/useCalendarReference';
 import type {
   CalendarFilterValues,
@@ -18,7 +19,6 @@ import {
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropGuidancePanel } from '@/features/catalogue/plants/components/CropGuidancePanel';
 import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
-import { ReferenceLoadState } from '@/features/catalogue/reference/components/ReferenceLoadState';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
@@ -57,10 +57,10 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
   const [filters, setFilters] = useState(currentMonth);
   const scroll = useRef(0);
   const list = useRef<HTMLDivElement>(null);
-  const { data, error, reload, refresh } = useCalendarReference();
+  const { data, isAdmin, error, reload, refresh } = useCalendarReference();
   const contextLocation = garden?.location;
   if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
-  if (!data) return <ReferenceLoadState error={error} retryLabel={t('translation.retry')} onRetry={reload} />;
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onRetry={reload} />;
   const regional = regionalCalendar(data, contextLocation);
   const profile =
     data.calendar_profiles.find((row) => row.id === (profileId || regional?.id)) ?? data.calendar_profiles[0];
@@ -131,7 +131,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
       <Button variant="secondary" disabled={refresh.running} onClick={refresh.run}>
         {t('calendar.refresh')}
       </Button>
-      {data.isAdmin && <CalendarSettings onOpen={setConfiguration} />}
+      {isAdmin && <CalendarSettings onOpen={setConfiguration} />}
     </div>
   );
 }

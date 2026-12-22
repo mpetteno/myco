@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { useCropEditor } from '@/features/catalogue/plants/hooks/useCropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -12,7 +13,6 @@ import { CropDetailsSection } from './CropDetailsSection';
 import { CropEditorFooter } from './CropEditorFooter';
 import { CropEditorHeading } from './CropEditorHeading';
 import { CropEditorSection } from './CropEditorSection';
-import { CropLoading } from './CropLoading';
 import { CropRelationships } from './CropRelationships';
 
 type Props = {
@@ -29,8 +29,16 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
   // The refs are taken out of what the hook answers: the compiler reads them only so.
   const { status, error, retry, view, rows, actions, photo, save, dirty, formRef, headingRef, submit, discard } =
     useCropEditor({ cropId, cultivarId, onReady });
-  if (status === 'missing') return <CropLoading error={t('catalogue.entryUnavailable')} onBack={onBack} />;
-  if (!view) return <CropLoading error={error} onBack={onBack} onRetry={retry} />;
+  if (status === 'missing')
+    return (
+      <CatalogueLoadState
+        loading="catalogue.loadingReference"
+        error={t('catalogue.entryUnavailable')}
+        onBack={onBack}
+      />
+    );
+  if (!view)
+    return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onBack={onBack} onRetry={retry} />;
   return (
     <form ref={formRef} onSubmit={submit} className="space-y-5 pb-3">
       <CropEditorHeading editor={view} name={name} headingRef={headingRef} onBack={onBack} />

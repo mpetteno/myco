@@ -472,7 +472,6 @@ const mixedInput = (kind = 'alternating', values = {}) => {
     plan: next,
     selectedId: 'area',
     catalogue: {
-      isAdmin: false,
       families: [{ ...crop('family-a'), id: 'family-a' }],
       plants: [crop('new', 'family-a')],
       rules: [],

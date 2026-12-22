@@ -56,9 +56,10 @@ export const translationMessages = {
   'translation.loadingPlants': 'Loading plant catalogue…',
   'translation.loadingMulch': 'Loading mulch catalogue…',
   'translation.loadingMixtures': 'Loading seed mixtures…',
+  'translation.loadingProducts': 'Loading products…',
   'translation.retry': 'Try again',
   'catalogue.adminCheckFailed':
-    'Could not check your catalogue administrator access, so the administrator sections are hidden.',
+    'Could not check your catalogue administrator access, so the administrator sections are hidden and the catalogue can only be viewed.',
   'translation.catalogueSaved': 'Catalogue saved.',
   'translation.materialSaved': 'Mulch type saved.',
   'translation.searchCatalogue': 'Search catalogue',
@@ -155,9 +156,10 @@ export const italianCatalogueMessages = {
   'translation.loadingPlants': 'Caricamento del catalogo delle piante…',
   'translation.loadingMulch': 'Caricamento del catalogo della pacciamatura…',
   'translation.loadingMixtures': 'Caricamento dei miscugli di semi…',
+  'translation.loadingProducts': 'Caricamento dei prodotti…',
   'translation.retry': 'Riprova',
   'catalogue.adminCheckFailed':
-    'Impossibile verificare il tuo accesso da amministratore del catalogo: le sezioni da amministratore sono nascoste.',
+    'Impossibile verificare il tuo accesso da amministratore del catalogo: le sezioni da amministratore sono nascoste e il catalogo si può solo consultare.',
   'translation.catalogueSaved': 'Catalogo salvato.',
   'translation.materialSaved': 'Tipo di pacciamatura salvato.',
   'translation.searchCatalogue': 'Cerca nel catalogo',

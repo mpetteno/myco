@@ -1,6 +1,12 @@
 import { use, useState, useRef } from 'react';
 
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
+import { MulchCataloguePanel } from '@/features/catalogue/mulch-materials/components/MulchCataloguePanel';
+import { PlantCataloguePanel } from '@/features/catalogue/plants/components/PlantCataloguePanel';
+import { GroundCataloguePanel } from '@/features/catalogue/products/components/GroundCataloguePanel';
+import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
+import { SeedMixturePanel } from '@/features/catalogue/seed-mixtures/components/SeedMixturePanel';
+import { CatalogueTransferPanel } from '@/features/catalogue/transfer/components/CatalogueTransferPanel';
 import { catalogueGroups, catalogueSectionIds, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -21,7 +27,6 @@ import { Select } from '@/shared/ui/Select';
 import { StatusText } from '@/shared/ui/StatusText';
 
 import { CatalogueNavigation } from './CatalogueNavigation';
-import { CatalogueSectionPanel } from './CatalogueSectionPanel';
 
 export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
 
@@ -37,8 +42,8 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const positions = useRef<Partial<Record<CatalogueSectionId, number>>>({});
   const heading = useRef<HTMLHeadingElement>(null);
-  const shown = catalogueGroups.filter((item) => !('admin' in item) || admin.value);
-  const group = catalogueGroups.find((item) => item.sections.some((item) => item.id === section))!;
+  const visibleGroups = catalogueGroups.filter((item) => !('admin' in item) || admin.value);
+  const group = catalogueGroups.find((item) => item.sections.some((entry) => entry.id === section))!;
   const label = sectionLabel(section);
   // A detail takes over Back while it is open.
   const back = detailBack ?? {
@@ -82,7 +87,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
               values={catalogueSectionIds}
               onChoose={choose}
             >
-              {shown.map((item) => (
+              {visibleGroups.map((item) => (
                 <optgroup key={item.label} label={t(item.label)}>
                   {item.sections
                     .filter((entry) => !('admin' in entry) || admin.value)
@@ -107,7 +112,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             <>
               <Hint size="sm">{t('catalogue.description')}</Hint>
               <CatalogueNavigation
-                shown={shown}
+                shown={visibleGroups}
                 group={group}
                 section={section}
                 admin={admin.value}
@@ -129,7 +134,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
                 <section hidden={item !== section} inert={item !== section} aria-label={t(sectionLabel(item))}>
                   {/* A visited section stays mounted, as it was left; hidden, the sheets it has open close. */}
                   <ScreenShownScope value={screenShown && item === section}>
-                    <CatalogueSectionPanel section={item} onImported={() => setVisited(['transfer'])} />
+                    <SectionPanel section={item} onImported={() => setVisited(['transfer'])} />
                   </ScreenShownScope>
                 </section>
               </PageBackScope>
@@ -139,4 +144,14 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
       </div>
     </EditorScreen>
   );
+}
+
+// The panel that lists and edits the entries of one section.
+function SectionPanel({ section, onImported }: { section: CatalogueSectionId; onImported: () => void }) {
+  if (section === 'families' || section === 'plants') return <PlantCataloguePanel section={section} />;
+  if (section === 'seed_mixtures') return <SeedMixturePanel />;
+  if (section === 'materials') return <MulchCataloguePanel />;
+  if (section === 'products' || section === 'product_categories') return <GroundCataloguePanel section={section} />;
+  if (section === 'transfer') return <CatalogueTransferPanel onImported={onImported} />;
+  return <ReferenceCataloguePanel section={section} />;
 }

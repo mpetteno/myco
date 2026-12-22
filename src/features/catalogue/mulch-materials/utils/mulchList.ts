@@ -1,32 +1,12 @@
 /*
- * The mulch material list: the materials a search finds, grouped by category, the plant page a
- * living material opens, and a saved material put in its place. See docs/mulch.md, "Categories and living mulch".
+ * The mulch material list: the materials grouped by category, and the plant page a living
+ * material opens. See docs/mulch.md, "Categories and living mulch".
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import type { MulchCatalogue, MulchType } from '@/domain/catalogue/mulchCatalogue';
-import type { MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchEditing';
+import type { MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchGroup';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
-
-export type MulchListOptions = {
-  readonly data: MulchCatalogue;
-  /** The search, trimmed and in lower case. */
-  readonly query: string;
-  readonly display: CatalogueText;
-  readonly locale: string;
-};
-
-/** The materials the search finds, by name in the reader's language. */
-export function matchingMaterials({ data, query, display, locale }: MulchListOptions): MulchType[] {
-  const name = (item: MulchType) => display.material(item, { captured: false });
-  return data.types
-    .filter((item) =>
-      `${item.name} ${name(item)} ${display.field('mulch_types', { id: item.id }, 'notes', item.notes)}`
-        .toLocaleLowerCase(locale)
-        .includes(query),
-    )
-    .sort((a, b) => name(a).localeCompare(name(b), locale));
-}
 
 /** A group for each category. */
 export function mulchGroups(data: MulchCatalogue, matches: readonly MulchType[], display: CatalogueText): MulchGroup[] {

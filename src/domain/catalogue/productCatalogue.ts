@@ -70,7 +70,6 @@ export type GroundCatalogue = {
   readonly products: readonly Product[];
   readonly categories: readonly ProductCategory[];
   readonly rates: readonly PreparationRate[];
-  readonly isAdmin: boolean;
 };
 
 export const validAmount = (value: number): boolean =>

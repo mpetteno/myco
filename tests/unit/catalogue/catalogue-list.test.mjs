@@ -11,8 +11,6 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 after(cleanupModules);
 
-const red = { todo: 'red: the catalogue lists share their search and their Previous and Next (Stage 6zk)' };
-
 // The helpers' module, built by the tests that use it.
 const catalogueList = () => loadModule('src/features/catalogue/utils/catalogueList.ts', 'catalogue-list');
 
@@ -30,30 +28,26 @@ const search = (text, locale = 'it') => ({
   texts: (entry) => [entry.name, entry.notes],
 });
 
-test(
-  'a search finds the shown name and the other texts, whatever their case and the spaces around it',
-  red,
-  async () => {
-    const { searchEntries } = await catalogueList();
-    assert.deepEqual(
-      searchEntries(entries, search('  BIETOLA ')).map((entry) => entry.id),
-      ['beet', 'chard'],
-    );
-    assert.deepEqual(
-      searchEntries(entries, search('come again')).map((entry) => entry.id),
-      ['chard'],
-      'a note',
-    );
-    assert.deepEqual(
-      searchEntries(entries, search('endive')).map((entry) => entry.id),
-      ['endive'],
-      'the stored name',
-    );
-    assert.deepEqual(searchEntries(entries, search('kale')), []);
-  },
-);
+test('a search finds the shown name and the other texts, whatever their case and the spaces around it', async () => {
+  const { searchEntries } = await catalogueList();
+  assert.deepEqual(
+    searchEntries(entries, search('  BIETOLA ')).map((entry) => entry.id),
+    ['beet', 'chard'],
+  );
+  assert.deepEqual(
+    searchEntries(entries, search('come again')).map((entry) => entry.id),
+    ['chard'],
+    'a note',
+  );
+  assert.deepEqual(
+    searchEntries(entries, search('endive')).map((entry) => entry.id),
+    ['endive'],
+    'the stored name',
+  );
+  assert.deepEqual(searchEntries(entries, search('kale')), []);
+});
 
-test('an empty search keeps every entry, in the order of the shown names in the reader’s language', red, async () => {
+test('an empty search keeps every entry, in the order of the shown names in the reader’s language', async () => {
   const { searchEntries } = await catalogueList();
   assert.deepEqual(
     searchEntries(entries, search('')).map((entry) => entry.shown),
@@ -62,7 +56,7 @@ test('an empty search keeps every entry, in the order of the shown names in the 
   assert.equal(entries[0].id, 'chard', 'the list given is left as it was');
 });
 
-test('the entries beside the open one follow the order it was opened from', red, async () => {
+test('the entries beside the open one follow the order it was opened from', async () => {
   const { entriesBeside } = await catalogueList();
   const sequence = ['beet', 'chard', 'endive'];
   const [chard, beet, endive] = entries;
@@ -80,7 +74,7 @@ test('the entries beside the open one follow the order it was opened from', red,
   });
 });
 
-test('a new entry, or one no longer in the list it was opened from, has none beside it', red, async () => {
+test('a new entry, or one no longer in the list it was opened from, has none beside it', async () => {
   const { entriesBeside } = await catalogueList();
   const [chard] = entries;
   assert.deepEqual(entriesBeside({ current: undefined, sequence: ['chard'], key: 'new' }, entries), {

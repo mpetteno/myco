@@ -15,6 +15,7 @@ import type {
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import { catalogueKey } from '@/features/catalogue/api/queries';
+import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import type { TranslationChange } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -37,6 +38,8 @@ export type LanguageDraft = {
   readonly fields: LanguageValues;
   /** The languages whose values differ from those last saved. */
   readonly changed: readonly ContentLanguage[];
+  /** The person administers the catalogue, so the form offers its Save. */
+  readonly isAdmin: boolean;
   readonly pending: boolean;
   readonly error: string;
   /** The last save met a newer version, so the form offers to reload. */
@@ -54,6 +57,7 @@ export type LanguageDraft = {
 export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): LanguageDraft {
   const { t } = useI18n();
   const state = useCatalogueTranslations();
+  const isAdmin = useCatalogueAdmin().value;
   const [original, setOriginal] = useState(() => savedRows(entry, state.data.translations));
   const initial = () => initialValues(entry, original);
   const [baseline, setBaseline] = useState(initial);
@@ -69,13 +73,13 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
   const { pending, failure } = save;
   const changed = changedLanguages(fields, baseline);
   const dirty = changed.length > 0;
-  const disabled = readOnly || !state.data.isAdmin || pending;
+  const disabled = readOnly || !isAdmin || pending;
   const reset = () => {
     setFields(structuredClone(baseline));
     setBlank(false);
     save.clear();
   };
-  const formRef = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
+  const formRef = useFormLeave({ dirty: !readOnly && isAdmin && dirty, pending, submit, discard: reset });
   function change(language: ContentLanguage, field: string, value: string | null) {
     setFields((previous) => ({ ...previous, [language]: { ...previous[language], [field]: value } }));
   }
@@ -101,7 +105,7 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
   const failed = failure ? errorText(failure, t) : '';
   const error = blank ? t('translation.invalid') : failed;
   const conflict = failure?.kind === 'conflict';
-  return { original, fields, changed, pending, error, conflict, dirty, disabled, formRef, change, submit };
+  return { original, fields, changed, isAdmin, pending, error, conflict, dirty, disabled, formRef, change, submit };
 }
 
 // The saved row of the entry in each content language.

@@ -278,7 +278,7 @@ test('ordinary users browse groups without administrator configuration or editin
 test('readers see the whole page without editing or saving controls', async () => {
   await open(CataloguePage, { onBack: () => {} }, fixture(false));
   await showCatalogueSection('plants');
-  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogueAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('h4').length, 6);
   assert.equal(button('Save'), undefined);
   assert.equal(button('Add companion'), undefined);

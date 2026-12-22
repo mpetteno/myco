@@ -1,10 +1,8 @@
 import { useState } from 'react';
 
-import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
+import { contentLanguageLabels, contentLanguages } from '@/domain/catalogue/catalogueTranslation';
 import type { ContentLanguage, TranslationEntry } from '@/domain/catalogue/catalogueTranslation';
-import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { LanguageDraft } from '@/features/catalogue/localization/hooks/useLanguageDraft';
-import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -30,8 +28,7 @@ type Props = {
  * same leave prompt as the sheet's own close.
  */
 export function LanguageForm({ entry, draft, initialField, readOnly, sourceChanged, onClose, onReload }: Props) {
-  const { t, locale } = useI18n(),
-    state = useCatalogueTranslations();
+  const { t, locale } = useI18n();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
   const { fields, changed, original, pending, error, dirty, submit, formRef } = draft;
   const { close } = useGuardedClose(formRef, onClose);
@@ -57,7 +54,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       >
         {contentLanguages.map((value) => (
           <option key={value} value={value}>
-            {t(languageNameKey[value])}
+            {t(contentLanguageLabels[value])}
             {changed.includes(value) ? ' *' : ''}
           </option>
         ))}
@@ -79,13 +76,13 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
           />
         ))}
       <ErrorText role="alert">{error}</ErrorText>
-      {!state.data.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
+      {!draft.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
       {draft.conflict && (
         <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
           {t('language.reloadDiscard')}
         </Button>
       )}
-      {!readOnly && state.data.isAdmin && (
+      {!readOnly && draft.isAdmin && (
         <div data-phone-form-actions>
           <Button type="submit" disabled={pending || !dirty}>
             {t('translation.save')}

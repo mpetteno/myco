@@ -2,97 +2,94 @@ import { useState } from 'react';
 
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntries } from '@/features/catalogue/components/CatalogueEntries';
-import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/components/CatalogueEntries';
+import type { PlantListEntry, PlantListKind } from '@/features/catalogue/components/CatalogueEntries';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
+import type { CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { savedKey } from '@/features/catalogue/utils/saveWords';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
-import { PlantCatalogueEditor } from './PlantCatalogueEditor';
-import { PlantDetailNavigator } from './PlantDetailNavigator';
+import { PlantDetailContent } from './PlantDetailContent';
+import { PlantEntryForm } from './PlantEntryForm';
 import { PlantRemovalDialog } from './PlantRemovalDialog';
 
 // The button that adds an entry to each section.
 const addLabels = {
   families: 'translation.addFamily',
   plants: 'translation.addCrop',
-} as const satisfies Record<CatalogueSection, TranslationKey>;
+} as const satisfies Record<PlantListKind, TranslationKey>;
 
-export function PlantCataloguePanel({ section }: { section: CatalogueSection }) {
+/** The families or the crops: the list, a new entry's form, or an entry's page. */
+export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
-  const [removing, setRemoving] = useState<CatalogueSelection>();
+  const [view, setView] = useState<CatalogueListView<{ current?: PlantListEntry }>>({ kind: 'list' });
+  const [removing, setRemoving] = useState<PlantListEntry>();
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
-  const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [message, setMessage] = useState('');
-  const { data, loading, error, reload, refresh } = usePlantCatalogue(() => {
-    setEditing(null);
+  const { data, isAdmin, error, reload, refresh } = usePlantCatalogue(() => {
+    setView({ kind: 'list' });
     setRemoving(undefined);
     setMessage('');
   });
-  const detailScroll = useDetailScroll(!detail && !editing && !loading);
-  if (loading)
+  const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
+  if (!data) return <CatalogueLoadState loading="translation.loadingPlants" error={error} onRetry={reload} />;
+  if (view.kind === 'plant')
     return (
-      <p role="status" className="text-sm">
-        {t('translation.loadingPlants')}
-      </p>
-    );
-  if (error || !data)
-    return (
-      <div className="space-y-3">
-        <ErrorText role="alert">{error}</ErrorText>
-        <Button onClick={reload}>{t('translation.retry')}</Button>
-      </div>
-    );
-
-  if (detail)
-    return (
-      <PlantDetailNavigator
-        initial={detail.target}
-        siblings={detail.siblings}
+      <PlantDetailContent
+        initial={view.page.target}
+        siblings={view.page.siblings}
         onBack={() => {
           detailScroll.restore();
-          setDetail(undefined);
+          setView({ kind: 'list' });
         }}
       />
     );
-
-  function saved(entry: CatalogueSelection, readAgain: boolean) {
-    setEditing({ current: entry });
-    setMessage(t(savedKey(readAgain)));
-  }
-  if (editing)
+  if (view.kind === 'editor')
     return (
-      <PlantCatalogueEditor
-        section={section}
-        data={data}
-        current={editing.current}
-        onCancel={() => setEditing(null)}
-        onSaved={saved}
+      <PlantEntryForm
+        readOnly={!isAdmin}
+        kind={section === 'families' ? 'family' : 'plant'}
+        families={data.families}
+        current={view.editor.current}
+        onCancel={() => setView({ kind: 'list' })}
+        onSaved={(entry, readAgain) => {
+          setView({ kind: 'editor', editor: { current: entry } });
+          setMessage(t(savedKey(readAgain)));
+        }}
       />
     );
   const cannotAdd = section === 'plants' && data.families.length === 0;
   const description = (
     <>
-      <CatalogueDescription isAdmin={data.isAdmin} />
+      <CatalogueDescription isAdmin={isAdmin} />
       <Hint size="sm" className="leading-relaxed">
         {t('catalogue.planningGuidance')}
       </Hint>
     </>
   );
+  // An entry's page, with the entries the list shows beside it.
+  function open(entry: PlantListEntry, shown: readonly PlantListEntry[]) {
+    const target = (item: PlantListEntry): PlantDetailTarget => ({
+      kind: section === 'families' ? 'family' : 'crop',
+      id: item.id,
+      name: item.name,
+    });
+    detailScroll.remember();
+    setView({ kind: 'plant', page: { target: target(entry), siblings: shown.map(target) } });
+  }
   return (
     <div className="space-y-4">
-      {data.isAdmin && removing && (
+      {isAdmin && removing && (
         <PlantRemovalDialog
           section={section}
           entry={removing}
@@ -112,37 +109,26 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
         onChange={(event) => setSearch(event.target.value)}
       />
       {phone && description}
-      {data.isAdmin && (
+      {isAdmin && (
         <Button
           disabled={cannotAdd}
           onClick={() => {
-            setEditing({});
+            setView({ kind: 'editor', editor: {} });
             setMessage('');
           }}
         >
           {t(addLabels[section])}
         </Button>
       )}
-      {data.isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
+      {isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
       <SuccessText role="status">{message}</SuccessText>
       <CatalogueEntries
-        onRemove={setRemoving}
-        onOpen={(entry, entries) => {
-          const target = (item: CatalogueSelection): PlantDetailTarget => ({
-            kind: section === 'families' ? 'family' : 'crop',
-            id: item.id,
-            name: item.name,
-          });
-          detailScroll.remember();
-          setDetail({ target: target(entry), siblings: entries.map(target) });
-        }}
         data={data}
-        section={section}
+        kind={section}
         search={search}
-        onEdit={(current) => {
-          setEditing({ current });
-          setMessage('');
-        }}
+        isAdmin={isAdmin}
+        onOpen={open}
+        onRemove={setRemoving}
       />
       <CatalogueRefresh refresh={refresh} />
     </div>

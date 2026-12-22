@@ -1,39 +1,38 @@
 import type { MulchCatalogue, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { CatalogueSiblingNavigation } from '@/features/catalogue/components/CatalogueSiblingNavigation';
-import type { MulchEditing } from '@/features/catalogue/mulch-materials/types/mulchEditing';
+import type { CatalogueDetail } from '@/features/catalogue/types/catalogueView';
+import { entriesBeside } from '@/features/catalogue/utils/catalogueList';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 import { MulchTypeForm } from './MulchTypeForm';
 
 type Props = {
   data: MulchCatalogue;
-  editing: MulchEditing;
-  onOpen: (editing: MulchEditing) => void;
+  detail: CatalogueDetail<MulchType>;
+  readOnly: boolean;
+  onOpen: (detail: CatalogueDetail<MulchType>) => void;
   onCancel: () => void;
   onSaved: (entry: MulchType, readAgain: boolean) => void;
 };
 
 /** A material's form, with links to the previous and next material of its group. */
-export function MulchTypeDetail({ data, editing, onOpen, onCancel, onSaved }: Props) {
+export function MulchTypeDetail({ data, detail, readOnly, onOpen, onCancel, onSaved }: Props) {
   const navigation = useWorkspaceNavigation();
-  const sequence = editing.sequence ?? [];
-  const index = sequence.indexOf(editing.current?.id ?? '');
-  const previous = index > 0 ? data.types.find((item) => item.id === sequence[index - 1]) : undefined;
-  const next = index >= 0 ? data.types.find((item) => item.id === sequence[index + 1]) : undefined;
+  const { previous, next } = entriesBeside(detail, data.types);
   function open(item: MulchType) {
-    const action = () => onOpen({ current: item, sequence, formKey: item.id });
+    const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
     if (navigation) navigation.request(action);
     else action();
   }
   return (
     <MulchTypeForm
-      key={editing.formKey}
-      readOnly={!data.isAdmin}
+      key={detail.key}
+      readOnly={readOnly}
       catalogue={data}
-      current={editing.current}
+      current={detail.current}
       onCancel={onCancel}
       navigation={
-        editing.current && sequence.length ? (
+        detail.current && detail.sequence.length ? (
           <CatalogueSiblingNavigation
             onPrevious={previous ? () => open(previous) : undefined}
             onNext={next ? () => open(next) : undefined}

@@ -44,7 +44,7 @@ test('mulch layers belong to the selected area and save in bottom-to-top order',
 test('area, bed and garden mulch estimates follow saved layers, overrides, resizing and copying', async () => {
   const bulk = { ...straw, estimateMode: 'bulk', defaultDepthCm: 5 };
   const sheet = { ...chips, name: 'Cardboard', estimateMode: 'sheet' };
-  await openBed(bed, { mulchCatalogue: { isAdmin: false, types: [bulk, sheet] } });
+  await openBed(bed, { mulchCatalogue: { types: [bulk, sheet] } });
   await click('Add area');
   for (let index = 0; index < 3; index++) await click('Add mulch layer');
   const area = canvasProps().plan.areas[0];
@@ -129,7 +129,7 @@ test('an older custom mulch layer can adopt an updated catalogue default explici
   await openBed(
     { ...bed, areaPlan: areaPlan(savedArea) },
     {
-      mulchCatalogue: { isAdmin: false, types: [{ ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 }] },
+      mulchCatalogue: { types: [{ ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 }] },
     },
   );
   await click('Summary');
@@ -151,7 +151,7 @@ test("a layer whose settings are the catalogue's offers none, and one whose mate
   const savedArea = rows({ mulch: layers });
   await openBed(
     { ...bed, areaPlan: areaPlan(savedArea) },
-    { mulchCatalogue: { isAdmin: false, types: [{ ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 }] } },
+    { mulchCatalogue: { types: [{ ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 }] } },
   );
   await selectArea(savedArea.id);
   assert.equal(button('Use current catalogue settings'), undefined);
@@ -170,7 +170,7 @@ test("a layer whose settings are the catalogue's offers none, and one whose mate
 });
 
 test('Add mulch layer waits for a material', async () => {
-  await openBed(undefined, { mulchCatalogue: { isAdmin: false, types: [] } });
+  await openBed(undefined, { mulchCatalogue: { types: [] } });
   await click('Add area');
   assert.equal(button('Add mulch layer').disabled, true);
 });

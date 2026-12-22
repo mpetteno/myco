@@ -32,8 +32,8 @@ const categoryColumns = 'id,name,rate_amount,rate_unit,preparation_kind,version'
 
 const rateColumns = 'id,crop_id,cultivar_id,category_id,product_id,rate_amount,rate_unit,version';
 
-/** The products, their categories and the preparation rates; the administrator flag is read apart (queries.ts). */
-export async function loadGroundCatalogue(): Promise<Omit<GroundCatalogue, 'isAdmin'>> {
+/** The products, their categories and the preparation rates. */
+export async function loadGroundCatalogue(): Promise<GroundCatalogue> {
   const client = getSupabaseClient();
   const [products, categories, rates] = await Promise.all([
     readAll((from, to) => client.from('products').select(productColumns).order('name').order('id').range(from, to)),

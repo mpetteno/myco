@@ -28,7 +28,6 @@ const data = { calendar_profiles: [profile], calendar_coverage: [coverage], plan
 const display = text.catalogueText(
   {
     entries: [],
-    isAdmin: false,
     translations: [
       {
         entity: 'calendar_profiles',

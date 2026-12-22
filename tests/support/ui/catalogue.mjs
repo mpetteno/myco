@@ -194,7 +194,6 @@ export function fixture(isAdmin = true) {
     ].map((table) => [table, []]),
   );
   Object.assign(references, {
-    isAdmin,
     plant_guidance: [{ id: 'care', crop_id: crop.id, cultivar_id: null, sun_requirement: 'full_sun', version: 1 }],
     plant_depths: [
       {
@@ -237,15 +236,14 @@ export function fixture(isAdmin = true) {
     mulch_categories: [{ id: 'category', name: 'Organic', code: 'organic', notes: '', version: 1 }],
   });
   return {
+    catalogueAdmin: isAdmin,
     groundCatalogue: {
-      isAdmin,
       categories: [{ id: 'products-organic', name: 'Organic', version: 1 }],
       products: [
         { id: 'product', name: 'Compost tea', category_id: 'products-organic', notes: '', archived: false, version: 1 },
       ],
     },
     catalogue: {
-      isAdmin,
       families: [family],
       plants: [crop],
       cultivars: [cultivar],
@@ -253,7 +251,6 @@ export function fixture(isAdmin = true) {
     },
     references,
     mulchCatalogue: {
-      isAdmin,
       categories: references.mulch_categories,
       types: [{ id: 'straw', name: 'Straw', notes: '', categoryId: 'category', version: 1 }],
     },

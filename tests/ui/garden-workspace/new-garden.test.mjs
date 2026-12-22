@@ -38,7 +38,7 @@ const exported = {
 
 const rpc = (request) => request.url.pathname.replace('/rest/v1/rpc/', '');
 const sheet = () => document.querySelector('dialog[open]');
-const administrator = { catalogue: { families: [], plants: [], rules: [], isAdmin: true } };
+const administrator = { catalogueAdmin: true, catalogue: { families: [], plants: [], rules: [] } };
 
 const text = () => document.getElementById('root').textContent;
 const noCalendar = /No region has a planting calendar yet, so no garden can be created\./;

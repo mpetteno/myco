@@ -85,7 +85,6 @@ export const plantCatalogue = (values = {}) => ({
   plants: [],
   cultivars: [],
   rules: [],
-  isAdmin: false,
   ...values,
 });
 
@@ -95,7 +94,6 @@ export const references = (values = {}) => ({
   plant_depths: [],
   rotation_rules: [],
   mulch_categories: [],
-  isAdmin: false,
   calendar_profiles: [{ id: 'profile', code: 'italy', name: 'Italy', version: 1 }],
   calendar_coverage: [
     { id: 'coverage', country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile', version: 1 },
@@ -112,7 +110,6 @@ export const input = (values = {}) => ({
   date: '2026-11-18',
   location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
   catalogue: {
-    isAdmin: false,
     families: [{ ...crop('family'), id: 'family' }],
     plants: [crop()],
     cultivars: [],

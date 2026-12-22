@@ -34,8 +34,8 @@ export type TranslationChange = {
   readonly fields: TranslatedFields;
 };
 
-/** Every entry and its translations; the administrator flag is read apart (queries.ts). */
-export async function loadTranslations(): Promise<Omit<TranslationData, 'isAdmin'>> {
+/** Every entry and its translations. */
+export async function loadTranslations(): Promise<TranslationData> {
   const client = getSupabaseClient();
   const [entries, translations] = await Promise.all([
     readAll(

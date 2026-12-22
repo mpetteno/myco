@@ -39,10 +39,11 @@ async function type(id, value) {
 const organic = { id: 'organic', name: 'Organic mulch', code: 'organic' };
 
 // The living mulch choices come from the plant catalogue: `plants` are its crops.
-async function open(data, loadError = false, plants = []) {
+async function open({ isAdmin = false, ...data }, loadError = false, plants = []) {
   globalThis.__fixture = catalogueFixture({
+    catalogueAdmin: isAdmin,
     mulchCatalogue: data,
-    catalogue: { families: [], plants, cultivars: [], rules: [], isAdmin: data.isAdmin },
+    catalogue: { families: [], plants, cultivars: [], rules: [] },
     mulchLoadError: loadError,
     writes: [],
     removals: [],
@@ -53,7 +54,6 @@ async function open(data, loadError = false, plants = []) {
 
 test('readers can search names and notes without seeing editing controls', async () => {
   await open({
-    isAdmin: false,
     categories: [organic],
     types: [
       { id: 'straw', name: 'Straw', notes: 'Dry material', version: 1, categoryId: 'organic' },
@@ -117,7 +117,7 @@ test('load retry and refreshed administrator revocation remove editing controls'
   assert.match(document.body.textContent, /Only catalogue administrators/);
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw revised');
   await click('Back to catalogue');
-  globalThis.__fixture.mulchCatalogue = { ...data, isAdmin: false };
+  globalThis.__fixture.catalogueAdmin = false;
   await click('Refresh catalogue');
   assert.equal(button('Add mulch type'), undefined);
   assert.equal(button('Edit Straw'), undefined);

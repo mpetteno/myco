@@ -57,9 +57,8 @@ const empty = () =>
 
 // The stand-ins' fixture for the rows `data`: its crops, families and varieties, written as columns,
 // become the plant catalogue as loadCatalogue reads them; the rest are the reference tables.
-function referenceFixture({ crops = [], plant_families = [], plant_cultivars = [], ...references }) {
+function referenceFixture({ isAdmin = false, crops = [], plant_families = [], plant_cultivars = [], ...references }) {
   const catalogue = {
-    isAdmin: references.isAdmin,
     rules: [],
     families: plant_families.map((row) => ({
       ...row,
@@ -81,7 +80,7 @@ function referenceFixture({ crops = [], plant_families = [], plant_cultivars = [
       livingMulchEnabled: row.living_mulch_enabled ?? null,
     })),
   };
-  return catalogueFixture({ references, catalogue, writes: [], removals: [] });
+  return catalogueFixture({ catalogueAdmin: isAdmin, references, catalogue, writes: [], removals: [] });
 }
 
 async function open(Component, props, data) {
@@ -93,7 +92,6 @@ async function open(Component, props, data) {
 test('readers browse cultivar guidance without management controls; admin errors preserve overrides', async () => {
   const data = {
     ...empty(),
-    isAdmin: false,
     crops: [{ id: 'melon', name: 'Watermelon' }],
     plant_cultivars: [
       {
@@ -322,7 +320,6 @@ test('an existing garden keeps its location until its fields are edited', async 
 test('changing the session language updates cultivar details, inherited guidance and catalogue removal names', async () => {
   const data = {
     ...empty(),
-    isAdmin: false,
     plant_families: [{ id: 'mallow', name: 'Mallow family', version: 1 }],
     crops: [{ id: 'okra', name: 'Okra', family_id: 'mallow', version: 1 }],
     plant_cultivars: [{ id: 'okra-variety', name: 'Okra variety', crop_id: 'okra', version: 1 }],
@@ -354,7 +351,6 @@ test('changing the session language updates cultivar details, inherited guidance
   };
   const translations = {
     entries: [],
-    isAdmin: true,
     translations: [
       ['plant_families', 'mallow', 'name', 'Famiglia delle malve'],
       ['crops', 'okra', 'name', 'Gombo'],
@@ -396,9 +392,8 @@ test('changing the session language updates cultivar details, inherited guidance
   await render('en', GrowingCalendar, 'seasonal');
   assert.match(document.body.textContent, /Start in a heated seedbed\./);
 
-  // The person becomes an administrator: both catalogues the fixture holds say so.
-  const { references, catalogue } = globalThis.__fixture;
-  references.isAdmin = catalogue.isAdmin = true;
+  // The person becomes an administrator.
+  globalThis.__fixture.catalogueAdmin = true;
   await readAgain();
   await render('it', ReferenceCataloguePanel, 'admin-preview');
   await act(async () => document.querySelector('[data-detail-entry="okra-variety"]').click());

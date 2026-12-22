@@ -2,8 +2,8 @@
  * The stand-in for catalogueRepository in the UI tests: the catalogue is the fixture's
  * `catalogue` (`catalogueLoadError` fails its load, `catalogueLoadWait` holds it, `adminCheckError`
  * fails the administrator check, `adminCheckWait` holds it), and a save is logged in `writes` and kept in the fixture's catalogue, in the order of the names,
- * as the database shows it on the next load. The person administers the catalogue when every
- * catalogue the fixture holds says so, and never without a fixture.
+ * as the database shows it on the next load. The person administers the catalogue when the
+ * fixture's `catalogueAdmin` says so, and never without a fixture.
  */
 
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
@@ -40,9 +40,7 @@ export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
   if (!data) return false;
   await data.adminCheckWait?.();
   if (data.adminCheckError) throw toDataError(offline, catalogueTexts);
-  const held = [data.catalogue, data.references, data.mulchCatalogue, data.groundCatalogue, data.translations];
-  const flags = held.flatMap((catalogue) => (catalogue ? [catalogue.isAdmin] : []));
-  return flags.length > 0 && flags.every(Boolean);
+  return data.catalogueAdmin ?? false;
 };
 
 // A save of a family or a crop, logged in `writes` whatever it answers: a new one named `created`

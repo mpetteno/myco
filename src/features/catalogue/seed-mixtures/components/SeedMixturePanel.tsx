@@ -3,57 +3,55 @@ import { useState } from 'react';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
+import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSeedMixtures } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtures';
+import type { CatalogueListView } from '@/features/catalogue/types/catalogueView';
+import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { SeedMixtureForm } from './SeedMixtureForm';
 
+/** The seed mixtures: the list that a search finds, or a mixture's form. */
 export function SeedMixturePanel() {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
+  const [view, setView] = useState<CatalogueListView<{ current?: SeedMixture }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<SeedMixture>();
   const [message, setMessage] = useState('');
-  const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [search, setSearch] = useState('');
-  const { data, error, reload, refresh } = useSeedMixtures(() => {
+  const { data, isAdmin, error, reload, refresh } = useSeedMixtures(() => {
     setRemoving(undefined);
     setMessage('');
   });
-  if (!data)
-    return (
-      <div className="space-y-3">
-        <p role={error ? 'alert' : 'status'}>{error || t('translation.loadingMixtures')}</p>
-        {error && <Button onClick={reload}>{t('translation.retry')}</Button>}
-      </div>
-    );
+  if (!data) return <CatalogueLoadState loading="translation.loadingMixtures" error={error} onRetry={reload} />;
   const { catalogue, mixtures } = data;
-  if (editing)
+  if (view.kind === 'editor')
     return (
       <SeedMixtureForm
-        readOnly={!catalogue.isAdmin}
+        readOnly={!isAdmin}
         catalogue={catalogue}
-        current={editing.current}
-        onCancel={() => setEditing(undefined)}
-        onSaved={(mixture) => setEditing({ current: mixture })}
+        current={view.editor.current}
+        onCancel={() => setView({ kind: 'list' })}
+        onSaved={(mixture) => setView({ kind: 'editor', editor: { current: mixture } })}
       />
     );
   const name = (mixture: SeedMixture) => display.name('seed_mixtures', mixture);
-  const matches = mixtures
-    .filter((mixture) =>
-      `${mixture.name} ${name(mixture)} ${display.field('seed_mixtures', { id: mixture.id }, 'notes', mixture.notes)}`
-        .toLocaleLowerCase(locale)
-        .includes(search.trim().toLocaleLowerCase(locale)),
-    )
-    .sort((a, b) => name(a).localeCompare(name(b), locale));
+  const shown = searchEntries(mixtures, {
+    search,
+    locale,
+    name,
+    texts: (mixture) => [mixture.name, display.field('seed_mixtures', { id: mixture.id }, 'notes', mixture.notes)],
+  });
   return (
     <div className="space-y-4">
-      {catalogue.isAdmin && removing && (
+      {isAdmin && removing && (
         <CatalogueRemovalDialog
           name={name(removing)}
           onCancel={() => setRemoving(undefined)}
@@ -65,10 +63,8 @@ export function SeedMixturePanel() {
           }}
         />
       )}
-      <p role="status" className="text-sm empty:hidden">
-        {message}
-      </p>
-      <CatalogueDescription isAdmin={catalogue.isAdmin} />
+      <SuccessText role="status">{message}</SuccessText>
+      <CatalogueDescription isAdmin={isAdmin} />
       <Hint size="sm" className="leading-relaxed">
         {t('catalogue.mixtureGuidance')}
       </Hint>
@@ -79,28 +75,26 @@ export function SeedMixturePanel() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {catalogue.isAdmin && (
-        <Button disabled={!catalogue.plants.length} onClick={() => setEditing({})}>
+      {isAdmin && (
+        <Button disabled={!catalogue.plants.length} onClick={() => setView({ kind: 'editor', editor: {} })}>
           {t('translation.addMixture')}
         </Button>
       )}
       <ul className="space-y-3">
-        {matches.map((mixture) => (
+        {shown.map((mixture) => (
           <CatalogueEntryRow
             key={mixture.id}
-            title={display.name('seed_mixtures', mixture)}
+            title={name(mixture)}
             actions={
               <>
                 <Button
                   variant="secondary"
-                  aria-label={t(catalogue.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', {
-                    name: display.name('seed_mixtures', mixture),
-                  })}
-                  onClick={() => setEditing({ current: mixture })}
+                  aria-label={t(isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: name(mixture) })}
+                  onClick={() => setView({ kind: 'editor', editor: { current: mixture } })}
                 >
-                  {t(catalogue.isAdmin ? 'catalogue.edit' : 'translation.view')}
+                  {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
                 </Button>
-                {catalogue.isAdmin && (
+                {isAdmin && (
                   <Button
                     type="button"
                     variant="danger"
@@ -115,7 +109,7 @@ export function SeedMixturePanel() {
           />
         ))}
       </ul>
-      {!matches.length && <p className="text-sm">{t('translation.noMixtures')}</p>}
+      {!shown.length && <p className="text-sm">{t('translation.noMixtures')}</p>}
       <CatalogueRefresh refresh={refresh} />
     </div>
   );

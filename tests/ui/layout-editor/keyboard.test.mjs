@@ -40,9 +40,8 @@ async function open(beds = [bed], options = {}) {
     historyEvents: [],
     historyDocument: document,
     seedMixtures: [],
-    mulchCatalogue: { isAdmin: false, types: [straw, chips] },
+    mulchCatalogue: { types: [straw, chips] },
     catalogue: {
-      isAdmin: false,
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
       plants: [
         {

@@ -17,6 +17,7 @@ import type { FormEvent, RefObject } from 'react';
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { fetchWithPlants, readCatalogueAgain, referenceRead, reloadCatalogue } from '@/features/catalogue/api/queries';
+import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveCropEditor } from '@/features/catalogue/plants/api/cropEditorRepository';
@@ -95,6 +96,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   const { t } = useI18n();
   const client = useQueryClient();
   const reference = useWithPlants(referenceRead);
+  const admin = useCatalogueAdmin();
   const photo = usePhotoDraft();
   const [loaded, setLoaded] = useState<LoadedCrop>();
   const [drafts, dispatch] = useReducer(cropDraftReducer, undefined);
@@ -109,9 +111,9 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     setLoaded({ data, catalogue: data.plants });
     dispatch({ type: 'loaded', initial });
   }
-  // What the editor works on is the first answer that is not being read again: a copy the store
-  // holds out of date is not edited.
-  if (!loaded && !missing && !reference.isFetching && reference.data) adopt(reference.data);
+  // What the editor works on is the first answer that is not being read again, once the flag is
+  // known: a copy the store holds out of date is not edited.
+  if (!loaded && !missing && !reference.isFetching && reference.data && admin.known) adopt(reference.data);
   const write = useSave({
     name: 'crop',
     save: async ({ entry, edit }: Press) => {
@@ -125,7 +127,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     save: () => reloadCatalogue(client).then(() => fetchWithPlants(client, referenceRead)),
   });
   const pending = write.pending || reading.pending;
-  const scope = editorScope(loaded, drafts, { cropId, cultivarId });
+  const scope = editorScope(loaded, drafts, { cropId, cultivarId, admin: admin.value });
   const unread = written !== undefined;
   const view = scope && { ...scope, owner: writtenOwner(scope.owner, written), pending, locked: pending || unread };
   const dirty = !missing && !!drafts && (draftChanged(drafts.draft, drafts.initial) || photo.dirty);

@@ -53,8 +53,8 @@ export async function isCatalogueAdmin(): Promise<boolean> {
   return !!(await dataOf(query.maybeSingle(), catalogueTexts));
 }
 
-/** The plant catalogue's four lists; the administrator flag is read apart (queries.ts). */
-export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
+/** The plant catalogue's four lists. */
+export async function loadCatalogue(): Promise<Catalogue> {
   const client = getSupabaseClient();
   const [families, plants, rules, cultivars] = await Promise.all([
     readAll(

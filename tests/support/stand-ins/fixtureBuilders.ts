@@ -24,6 +24,7 @@ const gardenKeys = [
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 const catalogueKeys = [
+  'catalogueAdmin',
   'catalogue',
   'catalogueLoadError',
   'catalogueLoadWait',

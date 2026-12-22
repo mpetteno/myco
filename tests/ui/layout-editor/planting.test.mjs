@@ -307,7 +307,6 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
     plants: [cropA, cropB],
     cultivars: [cultivar],
     rules: [],
-    isAdmin: false,
     families: [
       { id: 'family-a', name: 'Family A' },
       { id: 'family-b', name: 'Family B' },
@@ -491,7 +490,6 @@ test('minimums follow bed edges through row direction changes; summaries and ref
 
 test('choosing a crop with a larger saved minimum retains overrides for correction without saving an invalid layout', async () => {
   const catalogue = {
-    isAdmin: false,
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
     rules: [],
     plants: [

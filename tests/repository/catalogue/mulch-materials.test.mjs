@@ -115,7 +115,7 @@ test('living choices derive automatically from flags, inherit cultivar eligibili
     borderDistanceCm: null,
     livingMulchEnabled: null,
   };
-  const plants = { families: [], plants: [crop], cultivars: [cultivar], rules: [], isAdmin: false };
+  const plants = { families: [], plants: [crop], cultivars: [cultivar], rules: [] };
   let types = repository.livingMulchTypes(plants, categories);
   assert.deepEqual(
     types.map((type) => type.id),
@@ -140,7 +140,7 @@ test('a living choice is managed from the plant catalogue: saving or removing on
   const { requests } = fakeSupabase(() => ({ data: [] }));
   const categories = [{ id: 'living', code: 'living', name: 'Living', notes: '', version: 1 }];
   const crop = { id: 'crop', name: 'Basil', notes: '', version: 1, familyId: 'family', livingMulchEnabled: true };
-  const plants = { families: [], plants: [crop], cultivars: [], rules: [], isAdmin: false };
+  const plants = { families: [], plants: [crop], cultivars: [], rules: [] };
   const [living] = repository.livingMulchTypes(plants, categories);
   assert.equal(living.name, 'Basil');
   await assert.rejects(

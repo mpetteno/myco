@@ -57,7 +57,6 @@ export type MulchCatalogue = {
   readonly types: readonly MulchType[];
   readonly categories?: readonly MulchCategory[];
   readonly plants?: Catalogue;
-  readonly isAdmin: boolean;
 };
 
 export type MulchCategory = {

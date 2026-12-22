@@ -34,6 +34,9 @@ export type CatalogueEntity = (typeof catalogueEntities)[number];
 
 export const contentLanguages = ['en', 'it'] as const;
 
+/** The message that names each content language. */
+export const contentLanguageLabels = { en: 'translation.english', it: 'translation.italian' } as const;
+
 export type ContentLanguage = (typeof contentLanguages)[number];
 
 export type TranslatedFields = Readonly<Record<string, string | null>>;
@@ -60,10 +63,9 @@ export type TranslationEntry = {
 export type TranslationData = {
   readonly entries: readonly TranslationEntry[];
   readonly translations: readonly CatalogueTranslation[];
-  readonly isAdmin: boolean;
 };
 
-export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
+export const emptyTranslations: TranslationData = { entries: [], translations: [] };
 
 /** A catalogue entry by id, with the source revision a saved reference captured. */
 export type EntryRevision = { readonly id: string; readonly version?: number };
