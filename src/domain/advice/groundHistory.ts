@@ -36,7 +36,9 @@ export function areaCrops(area: PlanArea): CropSnapshot[] {
       .filter((crop) => crop.id);
   }
   if (area.kind !== 'broadcast') return [];
-  return area.sowing.kind === 'crop' ? [area.sowing.crop] : area.sowing.mixture.components.map((c) => c.crop);
+  return area.sowing.kind === 'crop'
+    ? [area.sowing.crop]
+    : area.sowing.mixture.components.map((component) => component.crop);
 }
 
 /**
@@ -82,17 +84,17 @@ export function precedingCrops(
   const ordered = [...observations].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order);
   let uncovered = [target];
   const result: { observation: GroundObservation; overlapCm2: number }[] = [];
-  for (let i = 0; i < ordered.length;) {
-    const first = ordered[i],
+  for (let index = 0; index < ordered.length;) {
+    const first = ordered[index],
       group: GroundObservation[] = [];
-    while (i < ordered.length && ordered[i].recordId === first.recordId) group.push(ordered[i++]);
+    while (index < ordered.length && ordered[index].recordId === first.recordId) group.push(ordered[index++]);
     for (const observation of group) {
-      const overlapCm2 = uncovered.reduce((sum, r) => sum + sharedArea(r, observation), 0);
+      const overlapCm2 = uncovered.reduce((sum, piece) => sum + sharedArea(piece, observation), 0);
       if (overlapCm2) result.push({ observation, overlapCm2 });
     }
-    for (const observation of group) uncovered = uncovered.flatMap((r) => subtract(r, observation));
+    for (const observation of group) uncovered = uncovered.flatMap((piece) => subtract(piece, observation));
   }
-  return { crops: result, unknownAreaCm2: uncovered.reduce((sum, r) => sum + areaCm2(r), 0) };
+  return { crops: result, unknownAreaCm2: uncovered.reduce((sum, piece) => sum + areaCm2(piece), 0) };
 }
 
 // The ground two rectangles share, in cm².

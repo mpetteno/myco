@@ -223,10 +223,10 @@ function relationshipDetails(row: EditorRow, owner: CompanionTarget): Record<str
   // A row is made from a listed target, so its other side reads; one that did not would name no entry.
   const sides = other && companion ? orderedTargets(owner, other) : [owner, other];
   const details: Record<string, unknown> = { relationship: row.values.relationship, notes: row.values.notes };
-  sides.forEach((target, index) => {
-    const keys = companion ? companionColumns(index) : rotationColumns(index);
-    targetKinds.forEach((kind, i) => {
-      details[keys[i]] = target?.kind === kind ? target.id : null;
+  sides.forEach((target, side) => {
+    const keys = companion ? companionColumns(side) : rotationColumns(side);
+    targetKinds.forEach((kind, index) => {
+      details[keys[index]] = target?.kind === kind ? target.id : null;
     });
   });
   return details;

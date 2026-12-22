@@ -23,7 +23,7 @@ type HeaderNotes = Pick<
 >;
 
 type Props = {
-  notes: HeaderNotes;
+  notesScreen: HeaderNotes;
   heading: RefObject<HTMLHeadingElement | null>;
   subtitle: string;
   /** Names where Back goes from the list. */
@@ -34,10 +34,18 @@ type Props = {
 };
 
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
-export function NotesHeader({ notes, heading, subtitle, backLabel, phoneLayout, onClose, onChooseGardens }: Props) {
+export function NotesHeader({
+  notesScreen,
+  heading,
+  subtitle,
+  backLabel,
+  phoneLayout,
+  onClose,
+  onChooseGardens,
+}: Props) {
   const { t } = useI18n();
-  const { direct, pending, screenOpen, goBack } = notes;
-  const kind = notes.screen?.kind;
+  const { direct, pending, screenOpen, goBack } = notesScreen;
+  const kind = notesScreen.screen?.kind;
   const form = kind === 'delete' ? undefined : kind;
 
   return (
@@ -55,11 +63,11 @@ export function NotesHeader({ notes, heading, subtitle, backLabel, phoneLayout, 
             phoneMenu
             onChooseGardens={onChooseGardens}
             disabled={pending}
-            beforeNavigate={screenOpen ? notes.beforeMenu : undefined}
+            beforeNavigate={screenOpen ? notesScreen.beforeMenu : undefined}
           />
         ) : (
           !form && (
-            <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>
+            <Button type="button" onClick={() => notesScreen.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>
           )

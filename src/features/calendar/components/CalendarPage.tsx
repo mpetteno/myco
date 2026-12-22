@@ -27,13 +27,13 @@ export function CalendarPage({
   backLabel,
   onBack,
   active,
-  timeline: host,
+  host,
 }: {
   garden: SavedGarden;
   backLabel: string;
   onBack: () => void;
   active: boolean;
-  timeline: CalendarHost & { overlay?: ReactNode };
+  host: CalendarHost & { overlay?: ReactNode };
 }) {
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();

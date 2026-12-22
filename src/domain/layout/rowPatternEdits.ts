@@ -49,7 +49,7 @@ export function addRowComponent({ pattern }: PatternRowArea): RowPattern {
 
 export function removeRowComponent({ pattern }: PatternRowArea, index: number): RowPattern {
   if (pattern.kind === 'single' || pattern.components.length <= 2) return pattern;
-  return { ...pattern, components: pattern.components.filter((_, i) => i !== index) };
+  return { ...pattern, components: pattern.components.filter((_, other) => other !== index) };
 }
 
 export function reorderRowComponent(pattern: RowPattern, index: number, step: number): RowPattern {

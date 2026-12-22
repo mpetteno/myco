@@ -30,7 +30,7 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
           disabled={disabled}
           removable={components.length > 1}
           onUpdate={(values) => onUpdate(index, values)}
-          onRemove={() => onChange(components.filter((_, i) => i !== index))}
+          onRemove={() => onChange(components.filter((_, other) => other !== index))}
         />
       ))}
       <p role="status" className="text-sm">

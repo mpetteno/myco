@@ -16,7 +16,7 @@ const filters = { statuses: ['planned'], activityTypes: ['harvest'] };
 
 const refused = (status, kind, messageKey) => async () => {
   const { requests } = fakeSupabase([{ data: null, status }]);
-  await assert.rejects(repository.subscriptionRequest('garden-1', 'save', 'feed-1', filters), (error) => {
+  await assert.rejects(repository.saveFeed('garden-1', 'feed-1', filters), (error) => {
     assert.equal(error.kind, kind);
     assert.equal(error.messageKey, messageKey);
     return true;

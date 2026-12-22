@@ -62,7 +62,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
     month: monthOf(day),
     day,
     today,
-    showMonth: false,
+    span: 'day',
     bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined,
   });
   // Kept by hand: it sorts every record of the garden, and compiled without it the list is sorted again on every render.

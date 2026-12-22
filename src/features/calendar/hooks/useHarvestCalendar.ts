@@ -65,7 +65,7 @@ export function useHarvestCalendar({
   day,
   today,
   bedKey,
-  showMonth = true,
+  span = 'month',
 }: {
   userId: string;
   visible: boolean;
@@ -75,13 +75,14 @@ export function useHarvestCalendar({
   day: string;
   today: string;
   bedKey?: string;
-  showMonth?: boolean;
+  /** Whether it reads the harvests of the whole month, or of the day alone. */
+  span?: 'month' | 'day';
 }): HarvestCalendar {
   const client = useQueryClient();
   const [loaded, setLoaded] = useState<Loaded>();
   // Kept by hand: one cache for each person, view and set of records; a new one reads every record again.
   const cache = useMemo(() => newCache({ userId, visible, records }), [userId, visible, records]);
-  const singleDay = showMonth ? '' : day;
+  const singleDay = span === 'month' ? '' : day;
   // Kept by hand: the read's effect and the answer it keeps are matched by this value.
   const requested = useMemo(() => {
     const days = singleDay

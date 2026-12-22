@@ -15,7 +15,7 @@ import { useState } from 'react';
 import { activityTypes } from '@/domain/activities/activities';
 import type { ActivityType } from '@/domain/activities/activities';
 import type { CalendarStatus } from '@/domain/calendar/calendarEntries';
-import { calendarFeedUrl, subscriptionRequest } from '@/features/calendar/api/calendarSyncRepository';
+import { calendarFeedUrl, disableFeed, resetFeed, saveFeed } from '@/features/calendar/api/calendarSyncRepository';
 import { calendarFeedKey, calendarFeedQuery } from '@/features/calendar/api/queries';
 import type { FeedChange, FeedFilters, FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import { toDataError } from '@/shared/errors/dataError';
@@ -28,11 +28,11 @@ const defaultFilters: FeedFilters = { statuses: ['planned'], activityTypes: [...
 // The filters edited and the feed read when they were: a feed read again with other values drops them.
 type Draft = { readonly from: FeedSubscription | null; readonly filters: FeedFilters };
 
-// What one change sends: the feed it was made against, and for a save the filters.
+// A change: the feed it was made against, and the filters shown, which a save sends.
 type Sent = {
   readonly action: FeedChange;
   readonly expectedFeedId: string | undefined;
-  readonly filters?: FeedFilters;
+  readonly filters: FeedFilters;
 };
 
 /** The garden's feed, the filters being edited and the request in flight. */
@@ -66,15 +66,13 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
   const reading = useSave<void, void>({ name: 'calendarFeedRead', save: readAgain });
   const saving = useSave<Sent, FeedSubscription | null>({
     name: 'calendarFeed',
-    save: async ({ action, expectedFeedId, filters }) => {
-      const result = await subscriptionRequest(gardenId, action, expectedFeedId, filters).catch(
-        async (problem: unknown) => {
-          const failure = toDataError(problem);
-          // The sheet says the feed changed once it shows the feed as it is; a failed read says why instead.
-          if (failure.kind === 'conflict') await readAgain();
-          throw failure;
-        },
-      );
+    save: async (sent) => {
+      const result = await sendChange(gardenId, sent).catch(async (problem: unknown) => {
+        const failure = toDataError(problem);
+        // The sheet says the feed changed once it shows the feed as it is; a failed read says why instead.
+        if (failure.kind === 'conflict') await readAgain();
+        throw failure;
+      });
       // A read that started before the change answered may hold the feed as it was.
       await client.cancelQueries({ queryKey: calendarFeedKey(gardenId), exact: true });
       client.setQueryData(calendarFeedKey(gardenId), result);
@@ -107,7 +105,7 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
     const outcome = await saving.run({
       action,
       expectedFeedId: subscription?.feedId,
-      ...(action === 'save' ? { filters: { statuses: filters.statuses, activityTypes: filters.activityTypes } } : {}),
+      filters: { statuses: filters.statuses, activityTypes: filters.activityTypes },
     });
     if (outcome.status === 'busy') return;
     if (outcome.status === 'failed') {
@@ -143,4 +141,9 @@ function shown(draft: Draft | undefined, subscription: FeedSubscription | null |
 
 function toggle<T>(values: readonly T[], item: T): readonly T[] {
   return values.includes(item) ? values.filter((value) => value !== item) : [...values, item];
+}
+
+function sendChange(gardenId: string, { action, expectedFeedId, filters }: Sent): Promise<FeedSubscription | null> {
+  if (action === 'save') return saveFeed(gardenId, expectedFeedId, filters);
+  return action === 'reset' ? resetFeed(gardenId, expectedFeedId) : disableFeed(gardenId, expectedFeedId);
 }

@@ -94,9 +94,5 @@ function watch(observe: ObserveSession, set: (next: Session) => void): () => voi
 
 function sameSession(held: Session, next: Session): boolean {
   if (typeof held === 'string' || typeof next === 'string') return held === next;
-  const a = held.user,
-    b = next.user;
-  return (
-    a.id === b.id && a.email === b.email && a.language === b.language && a.mustChangePassword === b.mustChangePassword
-  );
+  return (['id', 'email', 'language', 'mustChangePassword'] as const).every((key) => held.user[key] === next.user[key]);
 }

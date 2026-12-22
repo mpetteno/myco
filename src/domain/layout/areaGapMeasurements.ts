@@ -81,9 +81,9 @@ function facingStretches(
     (a, b) => a - b,
   );
   const stretches: Stretch[] = [];
-  for (let i = 1; i < boundaries.length; i++) {
-    const startCm = boundaries[i - 1],
-      endCm = boundaries[i],
+  for (let index = 1; index < boundaries.length; index++) {
+    const startCm = boundaries[index - 1],
+      endCm = boundaries[index],
       midCm = (startCm + endCm) / 2;
     const visible = candidates
       .filter((candidate) => candidate.startCm < midCm && candidate.endCm > midCm)

@@ -48,7 +48,10 @@ const rows = {
     toAppUser: asksNothing,
   },
   calendarSyncRepository: {
-    subscriptionRequest: (m) => m.subscriptionRequest('garden-a', 'load'),
+    loadFeed: (m) => m.loadFeed('garden-a'),
+    saveFeed: (m) => m.saveFeed('garden-a', 'feed-1', { statuses: [], activityTypes: [] }),
+    resetFeed: (m) => m.resetFeed('garden-a', 'feed-1'),
+    disableFeed: (m) => m.disableFeed('garden-a', 'feed-1'),
     calendarFeedUrl: asksNothing,
   },
   catalogueRemovalRepository: {

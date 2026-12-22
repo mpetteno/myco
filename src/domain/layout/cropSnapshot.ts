@@ -58,7 +58,9 @@ export function validCropSnapshot(value: unknown): value is CropSnapshot {
     [familyId, familyName].every(storedOptionText) &&
     positiveInteger(familyVersion) &&
     [plantSpacingCm, rowSpacingCm].every(
-      (n) => n === null || (typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER),
+      (spacing) =>
+        spacing === null ||
+        (typeof spacing === 'number' && Number.isFinite(spacing) && spacing > 0 && spacing <= Number.MAX_SAFE_INTEGER),
     ) &&
     (!('borderDistanceCm' in value) || (typeof border === 'number' && validateBorderDistanceCm(border) === null))
   );

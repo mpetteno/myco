@@ -1371,53 +1371,21 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 - **One `useClipboard`** in `shared/hooks` keeps the copy for beds and for areas. Only beds say what a copy or paste did, as before.
 - **Already done before this part:** the crop picker hands back the crop, not a key with its kind inside.
 
+### Part 7i, done: the calendar, advice, notes, composters and the seedbed
+
+- **A composter is a composter** in all of the client; only the screen's "compost bin" and the SQL's "bins" keep the other word.
+- **A note has a photo and an `observedOn`,** as its table does.
+- **The calendar feed has a function for each action:** `loadFeed`, `saveFeed`, `resetFeed` and `disableFeed`.
+- **`CalendarHost`** is how the full calendar reaches the workspace, and `MonthGrid` the one month grid of every screen. A harvest calendar reads a `span`, a month or a day.
+- **No name is exported twice any more:** the list in `unique-names.test.mjs` is gone and the test refuses every pair.
+- **Abbreviations:** `t` for the translator, `a` and `b` in a sort and `e` in a handler on one line; the code style says so. The other single letters have names.
+- **Already done before this part:** `WorkData`, `referenceAttempt`, the `setData` functions, the second `transplantDays.ts` and most of the "scene", "row" and "metadata" names.
+
 ### What is left
 
-The screens mostly use one word for each idea; the code often uses three to six, so a search finds only part of the code and an auto-import can pick the wrong one of two types that share a name. Names come after the rebuild because a module gets its names when it is written: do each area's renames in the same change as its rebuild in Stage 6, and the rest as one mechanical change per area. The SQL side of these names (tables, columns, functions, error codes, the version counter) is in Stage 4. When this stage is done, the code uses the words of the screen and the database, no exported name is defined twice, and each message key sits in the namespace of the place that shows it.
+The messages: when this stage is done, each message key sits in the namespace of the place that shows it, and each subject has one file with both languages.
 
-Skip any rename whose code Stage 3 deleted.
-
-### The vocabulary
-
-One word per idea, from the database to the screen. "Files" counts the files in `src` (and `tests` where given) that hold the words to change.
-
-| Idea | Words in use today | Keep | Files |
-| --- | --- | --- | --- |
-| The photo of a note | photo, image | **photo** | 7 src + 5 tests |
-| A composter | composter, bin | **composter** in the client (SQL's "bins" is a matter of taste) | 26 src + 10 tests |
-| The tables of UI messages | catalogue (`Catalogues` in `i18n.ts`) | **message tables** | `i18n.ts` and 1 importer |
-
-### Renames across areas
-
-- **The client and SQL name the same values differently.** A value followed from the screen to SQL is translated at almost every step. Action: rename the client side as below; Stage 4 renamed the SQL side. Size: M (about 15 src files).
-
-  | Where | Client today | Rename to |
-  | --- | --- | --- |
-  | `src/features/notes/api/noteRepository.ts:66` | `imagePath`, `imageId`, `stageNoteImage` | `photoPath`, `photoId`, `stageNotePhoto` |
-  | `src/features/notes/api/noteRepository.ts` | `note.date` (SQL `observed_on`) | `observedOn` |
-  | `src/features/calendar/api/calendarSyncRepository.ts` | `subscriptionRequest(action)` | one function per action, as the SQL has since Stage 4 (`load_`, `save_`, `reset_` and `delete_garden_calendar_subscription`) |
-
-- **Some words name two or more ideas.** "Scene" is a record's document, the derived state of a screen (`gardenEditorScene.ts`, `useAreaCanvasScene`, and the `scene` Actual state's parts read from `useInspectionShown`), what the camera frames (`CameraScene`) and the drawing context of a bed (`BedScene`). "Row" is a line of plants, an area kind, a plan line, a database row and a ground-work line. "Catalogue" is the plant catalogue and the message tables. "Summary" is the totals panel and a row without its document (`GardenSummary`, `GardenDraftSummary`). "Record" is a dated state, "Record done", `ActivityRecord` and `CatalogueRecord`. "Metadata" is the saved garden, extra activity columns, a block of JSX and auth metadata. Where: `src/shared/i18n/i18n.ts:44`, `src/domain/layout/bed.ts:23`, `src/features/records/api/activityRepository.ts:68`. Action: "scene" only for a record's document: Actual state's parts name what they read `shown`, `CameraScene` → `CameraFrame`, `gardenEditorScene` → `editorSelection`, `BedScene` named for the drawing context it is (for example `BedDrawingContext`). "Row" only for a line of plants; "row area" for the area kind; the plan's lines as above; `DatabaseRow` for a database row. `Catalogues`/`catalogues` → `MessageTables`/`messageTables`. "Summary" only for the panel: rename `GardenSummary` and `GardenDraftSummary` (for example `GardenListItem`, `DraftListItem`). Size: M.
-
-- **Repository names that still say something else.** A repository's exported names are the contract a backend rewrite keeps. The record repositories took their names when they moved into the `records` area (Stage 5): `loadActivity`, `loadGardensWork`, `reviseActivity` and `cancelActivity`, `completeActivity`, `loadRecord`, `loadRecords`, `saveRecord`, `deleteRecord`, `recordWithSceneFromRow`, and the files `recordRepository.ts`, `recordCorrectionRepository.ts` and `recordingRepository.ts`. Left: the rows below. Action: rename as in the table. Size: S to M (2 to 17 files per name).
-
-  | Where | Today | Rename to |
-  | --- | --- | --- |
-  | `src/features/calendar/types/calendarFeed.ts` | `Filters`, `Subscription`, `Action`, `Change` | `FeedFilters`, `FeedSubscription`, `FeedAction`, `FeedChange` |
-
-- **Twenty-two exported names are defined twice for different things.** An import suggestion can pick the wrong one, and the type checker notices only when the shapes differ. `tests/architecture/unique-names.test.mjs` lists them and refuses a new one. Action: rename one of each pair by what it holds, and take it off that list. Size: S (2 to 10 files each).
-
-  | Name | First | Second | Rename |
-  | --- | --- | --- | --- |
-  | `CalendarFilters` (two shapes) | `src/features/actual-state/hooks/useCalendarFilters.ts:16` | `src/features/calendar/types/workCalendar.ts:21` | follow the merge of the work filters (the catalogue's went in part 6zi) |
-  | `ComposterDetails` | `src/domain/layout/composter.ts:34` (a type) | `src/features/composters/components/ComposterDetails.tsx:9` (a component) | rename the component, for example `ComposterDetailsPanel` |
-  | file names | `recordedSeedbed.ts`, `transplantDays.ts` each exist twice (for example `src/features/planning/utils/transplantDayStatus.ts` and `src/features/planning/types/transplantDays.ts`) | | rename one of each pair with its main export |
-
-  `uniqueCrops` ( and `src/domain/activities/preparationAmendments.ts:236`) went with `preparation.ts` in Stage 3; the work calendar's filter state is `WorkFilterState` since part 6zj. The exported `loadWork` became `loadGardensWork` in part 6ze, which left the private one alone, and the near copy of `eventFromRow` is gone: the calendar's records are read by `recordFromRow`.
-
-- **Generic names for specific things.** Left: `loadReferenceData` and each `setData` by what it sets; `WorkData` → `CalendarWork`. Size: S.
-
-- **Abbreviations beyond `t`.** The code style allows only `t`. Counted over `src`: `spec` 56 in 5 files, `n` 24 in 5, `boxW`/`boxH`/`midX`/`midY` 16 in 2, `i`/`j` 38 in 11; comparator `a`/`b` about 350 in 49 files and event `e` 61 in 19. Where: `src/features/catalogue/plants/components/CropField.tsx:191`, `src/features/catalogue/plants/components/CalendarEntryEditor.tsx:62`, `src/domain/advice/groundHistory.ts:39`. Action: `spec` → `field`, `boxW`/`boxH` → `labelWidthCm`/`labelHeightCm`, `c` → `component`, `i`/`j` → `entryIndex`. Write the exception for comparator `a`/`b` and event `e` into `docs/code-style.md` beside `t`. Size: S.
+- **"Catalogue" is the plant catalogue and the tables of messages.** Where: `src/shared/i18n/i18n.ts:44`. Action: `Catalogues`/`catalogues` → `MessageTables`/`messageTables`. The photo of a note still has message keys that say image (`notes.imageFailed`): photo. Size: S.
 
 ### Message files and keys
 
@@ -1426,45 +1394,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 - **Error tables are named like message files, and two namespaces are named for old ideas.** There are 16 error tables in 15 files; five carry the exact name of an export or file in `src/shared/i18n/messages`. Plant-catalogue errors live under `translation.*`, and mulch reuses one. `phase.*` (8 keys) names preparation rates and steps; `timeline.*` (182 keys, 103 src files) names activities and records. Where: `src/features/records/api/recordingRepository.ts:28`, `src/features/notes/api/noteRepository.ts:38`, `src/features/catalogue/mulch-materials/api/mulchCatalogueErrors.ts:10`, `src/features/catalogue/localization/api/translationRepository.ts:21`, `src/shared/i18n/messages/catalogueMessages.ts:7` (English exported as `translationMessages`), `src/features/catalogue/api/catalogueErrors.ts:14`, `src/shared/i18n/messages/productMessages.ts:36`. Action: name every error table `<x>ErrorMessages`. Export the English catalogue messages as `catalogueMessages`. Move the plant-catalogue error keys (`translation.error*`) to `catalogue.*`. Rename `phase.*` to `preparation.*` now (6 files). Rename `timeline.*` area by area, in the same change as that area's activity and record renames. Size: S, then M spread over the areas. (Default: the review's recommendation.)
 
 - **App-wide controls use keys of the catalogue, language, editor and phone namespaces.** Editing a `catalogue.` or `translation.` text silently changes the shell. Where: `src/features/gardens/components/GardensPicker.tsx:112` (`catalogue.backToGardens`), `src/app/App.tsx:33` (the app-wide Retry is `translation.retry`, 12 callers, among them `src/features/garden-workspace/components/phone/PhoneRetry.tsx:20`), `src/shared/i18n/messages/catalogueMessages.ts:8` (the leave prompt), `src/features/account/components/PasswordChangeScreen.tsx:80` (`language.signOut`), `src/shared/ui/Sheet.tsx:106` (`editor.close` for every sheet); also `workspace.mulchOrder` in the layout editor (`src/features/layout-editor/mulch/components/MulchEstimateSummary.tsx:62`), `timeline.type` in the catalogue, and `timeline.sowingRemovalRefreshFailed` after any plan save (`src/features/planning/hooks/useDraftRefresh.ts:66`). Action: move these keys to `common.` (retry, close, back), `leave.` (the prompt) and `account.` (sign out, account, help title), each in one file with both languages; `workspace.mulchOrder` → `mulch.layerOrder`; `timeline.sowingRemovalRefreshFailed` → `timeline.planRefreshFailed`. Size: M.
-
-### Renames by area
-
-Each table lists the remaining names the review found in that area; the names already listed above are not repeated. Do each table in the change named under its heading.
-
-#### Domain: records, activities, calendar and notes
-
-With the records area move (Stage 5) and the rebuild of the planner core (Stage 6).
-
-| Where | Today | Rename to |
-| --- | --- | --- |
-| `src/domain/notes/notes.ts:93` | `bin` | `composter` (a matter of taste: SQL also says bins) |
-
-#### Domain: layout and advice
-
-With the domain cores of Stage 6. Start with `BedBounds`, `GardenDimensions`, `BedPosition` and `canResizeBed`, which spread the most confusion; most of the rest is the editor's rename.
-
-| Where | Today | Rename to |
-| --- | --- | --- |
-
-#### Calendar, advice, notes, seedbed and composters
-
-With the work calendar and crop ideas modules (Stage 6), or as one change per folder.
-
-| Where | Today | Rename to |
-| --- | --- | --- |
-| `src/features/calendar/types/workCalendar.ts:11` | `TimelineWorkCalendar`, prop `timeline` | `CalendarHost` (the workspace's connection to the calendar) |
-| `src/features/calendar/types/workCalendar.ts:24` | `bed`; `selected` | `bedKey` (as `src/features/calendar/hooks/useWorkCalendar.ts:114` already calls it); `selectedGardenIds` (holds a `garden:bed` key; generic) |
-| `src/features/calendar/components/WorkMonthGrid.tsx:19` | `WorkMonthGrid` | `MonthGrid` (a general date grid used by planning and actual state) |
-| `src/features/calendar/hooks/useHarvestCalendar.ts:88` | `showMonth` | `span: 'month' \| 'day'` (means month or a single day) |
-| `src/features/advice/types/gardenAdvice.ts:18` | `AdviceScope`; `revision` | `AdviceRequester`; `historyRevision` (who and which garden; callers say historyRevision (`src/features/layout-editor/bed/hooks/useBedPage.ts:184`)) |
-| `src/features/advice/components/UpcomingWork.tsx:32` | `scope` | `BedAreaScope` (the bed and area) |
-| `src/features/advice/components/UpcomingWork.tsx:70` | `items` | `activities` (generic) |
-| `src/features/advice/hooks/useBedSuggestions.ts:62` | `override`; `normalized` (line 75); `referenceAttempt` (line 59) | `chosenDate`; `groundObservations`; `catalogueAttempt` (unclear) |
-| `src/features/notes/components/GardenNotes.tsx:29` | `notes` | `screen` (holds screen state, not notes) |
-| `src/features/notes/types/gardenNotes.ts:18` | `Screen` | `NoteScreen` (generic) |
-| `src/features/composters/hooks/useComposterReadings.ts:33` | `binId` (also `src/features/composters/components/ComposterDetails.tsx:9`, `src/features/notes/components/NoteLocationField.tsx:29`) | `composterId` (the database says `composter_id`) |
-| `src/features/seedbed/components/RecordedSeedbed.tsx:37` | `groups` | `remainingCrops` (`RemainingCrop[]` here, `SeedbedGroup[]` in `src/features/seedbed/components/SeedbedPage.tsx:36`) |
-| `src/features/seedbed/components/RecordedSeedbed.tsx:16` | prop `record` | `seedbedLoad` (a load state) |
 
 ## Stage 8. Interface
 

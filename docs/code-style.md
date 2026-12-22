@@ -113,7 +113,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   what both need into a third file, or pass it in. [lint: `import/no-cycle`]
 - Types are written with `type` and imported with `import type`. [lint]
 - A name says what the value is and carries its unit: `widthCm`,
-  `GRID_SIZE_CM`. No abbreviations, except `t` for the translator.
+  `GRID_SIZE_CM`. No abbreviations, except `t` for the translator, `a` and `b` for the two
+  values a sort compares, and `e` for the event of a handler on one line.
 
 ## Inside a file
 

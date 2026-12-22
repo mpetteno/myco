@@ -157,16 +157,16 @@ function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoin
   const components = patternComponents(area.pattern);
   const firstRow = points.filter((point) => point.rowIndex === 0);
   const measurements: AreaMeasurement[] = [];
-  for (let i = 1; i < firstRow.length; i++) {
-    const before = firstRow[i - 1],
-      after = firstRow[i];
+  for (let index = 1; index < firstRow.length; index++) {
+    const before = firstRow[index - 1],
+      after = firstRow[index];
     // A crop missing from the pattern makes the pair's recommendation unknown.
     const spacings = [before, after].map(
       (point) => components.find((component) => component.id === point.componentId)?.crop.plantSpacingCm ?? null,
     );
     measurements.push(
       measurement({
-        id: `sequence-gap-${i}`,
+        id: `sequence-gap-${index}`,
         kind: 'plant-gap',
         start: before,
         end: after,

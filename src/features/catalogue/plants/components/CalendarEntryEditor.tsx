@@ -47,21 +47,21 @@ export function CalendarEntryEditor({ row, label, view, actions }: Props) {
       </div>
       <div className="space-y-2">
         <p className="text-sm font-medium">{t('catalogue.monthWindows')}</p>
-        {row.windows.map((window, i) => (
+        {row.windows.map((window, index) => (
           // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
-          <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+          <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
             {(['start_month', 'end_month'] as const).map((key) => (
               <MonthField
                 key={key}
-                id={`${row.key}-window-${i}-${key}`}
+                id={`${row.key}-window-${index}-${key}`}
                 label={t(key === 'start_month' ? 'catalogue.startMonth' : 'catalogue.endMonth')}
                 required
                 value={window[key]}
                 disabled={!admin || locked}
                 onChange={(e) =>
                   actions.changeRow(row.key, {
-                    windows: row.windows.map((item, j) =>
-                      j === i ? { ...item, [key]: Number(e.target.value) } : item,
+                    windows: row.windows.map((item, other) =>
+                      other === index ? { ...item, [key]: Number(e.target.value) } : item,
                     ),
                   })
                 }
@@ -71,7 +71,9 @@ export function CalendarEntryEditor({ row, label, view, actions }: Props) {
               <IconButton
                 label={t('catalogue.removeWindow')}
                 disabled={locked}
-                onClick={() => actions.changeRow(row.key, { windows: row.windows.filter((_, j) => j !== i) })}
+                onClick={() =>
+                  actions.changeRow(row.key, { windows: row.windows.filter((_, other) => other !== index) })
+                }
               >
                 <span className={dangerText}>×</span>
               </IconButton>

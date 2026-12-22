@@ -6,7 +6,7 @@
 import type { FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import type { Query } from '@/shared/types/query';
 
-import { subscriptionRequest } from './calendarSyncRepository';
+import { loadFeed } from './calendarSyncRepository';
 
 /** The key of a garden's calendar feed. */
 export const calendarFeedKey = (gardenId: string) => ['garden', gardenId, 'calendarFeed'] as const;
@@ -14,5 +14,5 @@ export const calendarFeedKey = (gardenId: string) => ['garden', gardenId, 'calen
 /** A garden's calendar feed; null when it has none. */
 export const calendarFeedQuery = (gardenId: string): Query<FeedSubscription | null> => ({
   queryKey: calendarFeedKey(gardenId),
-  queryFn: () => subscriptionRequest(gardenId, 'load'),
+  queryFn: () => loadFeed(gardenId),
 });

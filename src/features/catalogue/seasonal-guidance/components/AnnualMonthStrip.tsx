@@ -17,13 +17,13 @@ export function AnnualMonthStrip({ label, isActive }: Props) {
   const { locale } = useI18n();
   return (
     <div role="img" aria-label={label} className="grid grid-cols-12 gap-0.5">
-      {Array.from({ length: MONTHS_PER_YEAR }, (_, i) => (
+      {Array.from({ length: MONTHS_PER_YEAR }, (_, monthIndex) => (
         <span
-          key={i}
-          title={monthName(i + 1, locale, 'long')}
-          className={`rounded py-2 text-center text-[10px] sm:text-xs ${isActive(i + 1) ? activeClass : inactiveClass}`}
+          key={monthIndex}
+          title={monthName(monthIndex + 1, locale, 'long')}
+          className={`rounded py-2 text-center text-[10px] sm:text-xs ${isActive(monthIndex + 1) ? activeClass : inactiveClass}`}
         >
-          {monthName(i + 1, locale).slice(0, 1)}
+          {monthName(monthIndex + 1, locale).slice(0, 1)}
         </span>
       ))}
     </div>

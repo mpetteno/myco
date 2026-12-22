@@ -19,20 +19,20 @@ import { LAST_DAY } from '@/shared/units/days';
 
 export function UpcomingWork({
   source,
-  revision: recordsRevision,
+  recordsRevision,
   saving,
   saveFailed,
   saveConflict,
   session,
-  scope,
+  bedArea,
 }: {
   source?: DraftSource;
-  revision: string;
+  recordsRevision: string;
   saving: boolean;
   saveFailed?: boolean;
   saveConflict?: boolean;
   session: GardenAdviceSession;
-  scope?: AreaScope;
+  bedArea?: AreaScope;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
@@ -65,7 +65,7 @@ export function UpcomingWork({
   if (review.recorded) return <p className="text-sm">{t('timeline.draftVersionRecorded')}</p>;
   const chronological = draftProposals(garden, review)
     .flatMap((unscoped) => {
-      const proposal = scopedActivity(unscoped, scope);
+      const proposal = scopedActivity(unscoped, bedArea);
       if (!proposal) return [];
       const activity = plantingActivity(proposal);
       const timing = activity && draftActivityTiming(garden, proposal, reference.references, { from: today });
@@ -112,9 +112,10 @@ export function UpcomingWork({
   );
 }
 
-function scopedActivity(proposal: ActivityProposal, scope?: AreaScope): ActivityProposal | undefined {
-  if (!scope?.bedId) return proposal;
-  const matches = (item: AreaScope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
+function scopedActivity(proposal: ActivityProposal, bedArea?: AreaScope): ActivityProposal | undefined {
+  if (!bedArea?.bedId) return proposal;
+  const matches = (item: AreaScope) =>
+    item.bedId === bedArea.bedId && (!bedArea.areaId || item.areaId === bedArea.areaId);
   if (proposal.type === 'seedbed_sowing') {
     const seedbedLines = (proposal.seedbedLines ?? []).flatMap((line) => {
       const sources = line.sources.filter(matches);
@@ -122,7 +123,7 @@ function scopedActivity(proposal: ActivityProposal, scope?: AreaScope): Activity
         ? [{ ...line, sources, buffer: 0, planned: sources.reduce((total, source) => total + source.count, 0) }]
         : [];
     });
-    return seedbedLines.length ? { ...proposal, ...scope, seedbedLines } : undefined;
+    return seedbedLines.length ? { ...proposal, ...bedArea, seedbedLines } : undefined;
   }
   return matches(proposal) ? proposal : undefined;
 }

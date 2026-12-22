@@ -48,7 +48,7 @@ export function BedEditorInspector({
   const display = useCatalogueText();
   const { selected } = plan;
   // The work the advice plans for, on this bed and its selected area.
-  const scope = { bedId: bed.id, areaId: selected?.id };
+  const bedArea = { bedId: bed.id, areaId: selected?.id };
   const focusTarget = tool === 'area' ? 'bed-area-canvas' : `bed-tool-${tool}`;
   const titles = {
     area: t('editor.areas'),
@@ -94,7 +94,7 @@ export function BedEditorInspector({
               onSelect={panel.selectArea}
             />
             {planning && panel.adviceView === 'upcoming' ? (
-              <UpcomingWork {...planning} revision={panel.recordsRevision ?? ''} scope={scope} />
+              <UpcomingWork {...planning} recordsRevision={panel.recordsRevision ?? ''} bedArea={bedArea} />
             ) : (
               <BedSuggestions advice={suggestions} />
             )}

@@ -71,10 +71,10 @@ function rowPlantCount(
   if (inRowBand) return rowCount * inRowBand.count;
   if (kind === 'alternating')
     return bands.reduce(
-      (sum, b, i) => sum + Math.max(0, Math.floor((rowCount - 1 - i) / bands.length) + 1) * b.count,
+      (sum, band, index) => sum + Math.max(0, Math.floor((rowCount - 1 - index) / bands.length) + 1) * band.count,
       0,
     );
-  return rowCount * bands.reduce((sum, b) => sum + b.count, 0);
+  return rowCount * bands.reduce((sum, band) => sum + band.count, 0);
 }
 
 // The rows of one area and the plants each crop would have along them.
@@ -98,7 +98,7 @@ function layoutPatternRows(area: PatternRowArea): PatternRowLayout {
   const mixedError: Message | null =
     area.pattern.kind !== 'single' &&
     (!rows ||
-      (inRowBand ? inRowBand.count < components.length : bands.some((b) => !b.count)) ||
+      (inRowBand ? inRowBand.count < components.length : bands.some((band) => !band.count)) ||
       (area.pattern.kind === 'alternating' && rows < components.length))
       ? { key: 'planting.validation.componentFit' }
       : null;
