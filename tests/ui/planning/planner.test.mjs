@@ -1010,11 +1010,7 @@ test('Actual state shows work recorded from the planner without a reload', async
   assert.ok(button('Select fixture bed'));
 });
 
-const plannerDayRecorded = {
-  todo: 'red: work recorded from the planner on a day already recorded reaches Actual state (Stage 6zl)',
-};
-
-test('Actual state shows work recorded from the planner on a day already recorded', plannerDayRecorded, async () => {
+test('Actual state shows work recorded from the planner on a day already recorded', async () => {
   // The garden was recorded this morning with no bed; the draft's layout work records its bed.
   await open({ historyEvents: [record('morning', day(), { ...garden, beds: [] })] });
   await switchPage('inspect');

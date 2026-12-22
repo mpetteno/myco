@@ -201,32 +201,26 @@ test('work done from the full calendar shows in Actual state back in the garden,
   assert.doesNotMatch(document.body.textContent, nothingRecorded, 'the record reached Actual state');
 });
 
-const dayAlreadyRecorded = { todo: 'red: a newer record of the day reaches Actual state (Stage 6zl)' };
-
-test(
-  'work done from the full calendar on a day already recorded shows its newer record in Actual state',
-  dayAlreadyRecorded,
-  async () => {
-    // The garden was recorded this morning with no bed; the care task records it with its beds.
-    await open({ tasks: [structuredClone(care)], historyEvents: [record('morning', day(), { ...garden, beds: [] })] });
-    await switchPage('inspect');
-    assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
-    await click('App menu');
-    await click('Calendar');
-    await settle();
-    const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
-    await act(async () =>
-      [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
-    );
-    await click('Record done');
-    await act(async () => field('I confirm').click());
-    await submit();
-    await settle();
-    await click('Back to work calendar');
-    await settle();
-    await click('Back to garden');
-    await settle();
-    assert.equal(selectedPage(), 'inspect');
-    assert.equal(canvasProps('garden').beds.length, garden.beds.length, 'the day shows its newer record');
-  },
-);
+test('work done from the full calendar on a day already recorded shows its newer record in Actual state', async () => {
+  // The garden was recorded this morning with no bed; the care task records it with its beds.
+  await open({ tasks: [structuredClone(care)], historyEvents: [record('morning', day(), { ...garden, beds: [] })] });
+  await switchPage('inspect');
+  assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
+  await click('App menu');
+  await click('Calendar');
+  await settle();
+  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  await act(async () =>
+    [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await settle();
+  await click('Back to work calendar');
+  await settle();
+  await click('Back to garden');
+  await settle();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(canvasProps('garden').beds.length, garden.beds.length, 'the day shows its newer record');
+});

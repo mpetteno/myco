@@ -39,15 +39,20 @@ export async function readDate(
 
 /**
  * The read that shows `selected` again once the work is `events`: its record, while the work
- * still has it, or its task as it is now. Nothing for a day or a record gone: its day is read again.
- * A record that took the place of an older one keeps that scene while its version is the same.
+ * still has it, or its task as it is now. Nothing for a day, a record read as its day (the day
+ * may have a newer one now) or a record gone: its day is read again. A record that took the
+ * place of an older one keeps that scene while its version is the same.
  */
 export function readAgain(
   gardenId: string,
   selected: GardenInspection,
   events: readonly WorkEvent[],
 ): (() => Promise<GardenInspection>) | undefined {
-  if (selected.kind === 'recorded' && events.some((value) => value.id === selected.event.id && !value.deleted))
+  if (
+    selected.kind === 'recorded' &&
+    !selected.latestOfDay &&
+    events.some((value) => value.id === selected.event.id && !value.deleted)
+  )
     return async () => {
       const { follows, ...shown } = selected;
       const event = await loadRecord(gardenId, selected.event.id);
