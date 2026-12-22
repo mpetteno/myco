@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantArea, TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';

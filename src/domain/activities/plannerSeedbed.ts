@@ -9,7 +9,7 @@ import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed, Establishment, SeedbedLink, SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 
-import type { DraftSource } from './gardenTimeline';
+import type { DraftSource } from './drafts';
 import { scopedRowSeedbed } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 

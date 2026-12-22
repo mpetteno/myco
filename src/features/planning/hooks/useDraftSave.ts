@@ -5,12 +5,11 @@
  */
 
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import { documentOf, sameDocument } from '@/domain/activities/gardenTimeline';
 import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
 import { plannedEstablishment } from '@/domain/activities/plannerSeedbed';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
-import { validateGarden } from '@/domain/gardens/gardenDocument';
+import { documentOf, sameDocument, validateGarden } from '@/domain/gardens/gardenDocument';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';

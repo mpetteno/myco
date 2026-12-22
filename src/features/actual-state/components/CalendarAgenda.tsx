@@ -1,4 +1,4 @@
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { CalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';

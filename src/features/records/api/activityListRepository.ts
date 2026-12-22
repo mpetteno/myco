@@ -8,11 +8,11 @@
  */
 
 import { activityTypes, activityStatuses } from '@/domain/activities/activities';
-import type { ListedActivity, ListedRecord } from '@/domain/activities/activities';
+import type { ListedActivity, Activity } from '@/domain/activities/activities';
 import { validWorkItems } from '@/domain/activities/activityWork';
 import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
-import type { Activity } from '@/domain/activities/gardenTimeline';
 import { validGreenManureCut } from '@/domain/activities/greenManurePlan';
+import type { ListedRecord } from '@/domain/records/records';
 import { validSeedbedLines } from '@/domain/seedbed/recordedSeedbed';
 import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';

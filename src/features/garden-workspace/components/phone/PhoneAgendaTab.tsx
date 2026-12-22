@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { PhoneStatus } from '@/features/garden-workspace/types/phoneWorkspace';
 import { phoneScrollClass, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -11,7 +11,7 @@
 import { isPreparationActivity } from '@/domain/activities/activityTitle';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { ActivityReview, RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import {
   calendarItems,
   groupedPlanItems,

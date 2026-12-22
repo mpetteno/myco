@@ -5,7 +5,7 @@
  * `recordedLayout` is shared with the other timeline stand-ins.
  */
 
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/recordingRepository';

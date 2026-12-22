@@ -1,6 +1,6 @@
 /* What the Advice sidebar is opened with: the draft it plans into and the bed chosen for crop ideas. */
 
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 

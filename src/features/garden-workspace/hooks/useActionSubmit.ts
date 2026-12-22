@@ -4,7 +4,7 @@
  * dialog closes, a plan asked for earlier opens in a new draft, and the work is loaded again.
  */
 
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { TimelineSubmission, TimelineSubmit } from '@/features/actual-state/types/timelineAction';

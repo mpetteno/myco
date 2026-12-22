@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { useMonthGrid } from '@/features/calendar/hooks/monthGridContext';
 import type { DayDecoration, DayGrid, DayMarker } from '@/features/calendar/types/monthGrid';

@@ -1,5 +1,5 @@
 import type { ActivityReview, RelatedActivity } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/plannerRows';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import type { TranslationKey } from '@/shared/i18n/i18n';

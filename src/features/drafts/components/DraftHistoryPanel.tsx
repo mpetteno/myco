@@ -1,4 +1,4 @@
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useDraftHistory } from '@/features/drafts/hooks/useDraftHistory';
 import type { BedHistoryScope, HistoryRefresh, LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';

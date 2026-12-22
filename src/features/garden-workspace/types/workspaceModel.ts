@@ -4,7 +4,7 @@
  * workspaceTypes.ts can name them without importing the reducer.
  */
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';

@@ -8,7 +8,7 @@
 
 import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import {
   manualDraftRows,
   manualSowingCrops,

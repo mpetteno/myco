@@ -7,8 +7,8 @@
 
 import { useMemo } from 'react';
 
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import { groundHistory } from '@/domain/advice/groundHistory';
+import { latestRecorded } from '@/domain/records/records';
 import type { LayoutsRead, RecordedGround } from '@/features/drafts/types/historyPanel';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 

@@ -1,4 +1,5 @@
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { ListedRecord } from '@/domain/records/records';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthLegend } from '@/features/calendar/components/MonthLegend';

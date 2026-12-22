@@ -17,6 +17,7 @@ import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Message } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
+import { sameData } from '@/shared/types/sameData';
 
 import type { GardenLocation } from './gardenLocation';
 
@@ -95,3 +96,24 @@ export function validateGarden(document: GardenDocument): Message | null {
   }
   return validateComposters(document.composters, document.beds);
 }
+
+/** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
+export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
+  name,
+  dimensions: structuredClone(dimensions),
+  beds: structuredClone(beds),
+  ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
+  ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),
+});
+
+/** Whether two documents store the same garden. The location is not compared, and no composters are an empty list. */
+export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean => sameData(storedParts(a), storedParts(b));
+
+// What `documentOf` copies, uncopied, to be compared.
+const storedParts = ({ name, dimensions, beds, seedbed, composters }: GardenDocument) => ({
+  name,
+  dimensions,
+  beds,
+  seedbed,
+  composters: composters ?? [],
+});

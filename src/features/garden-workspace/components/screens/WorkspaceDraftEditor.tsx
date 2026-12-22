@@ -1,4 +1,4 @@
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { DraftEditorScreen } from '@/features/garden-workspace/types/draftScreens';

@@ -5,7 +5,7 @@
  * list is refused. See docs/database.md.
  */
 
-import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
 import { storedRow, validSavedPlanRows } from '@/domain/activities/plannerRows';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';

@@ -9,7 +9,8 @@
  * that wrote the row, with the same content (`replayed`).
  */
 
-import type { GardenDraft, Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { CatalogueTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';

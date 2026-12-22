@@ -1,6 +1,6 @@
 /* The bed or activity a phone detail screen shows, and the notes reached from it. */
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { PhoneDetail } from '@/features/garden-workspace/types/phoneWorkspace';

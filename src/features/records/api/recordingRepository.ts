@@ -4,7 +4,7 @@
  * the caller and what the person last saw. See docs/database.md, "Functions the app calls".
  */
 
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordDetails, RecordWithScene } from '@/domain/records/records';
 import { call } from '@/shared/supabase/database';

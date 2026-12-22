@@ -8,11 +8,12 @@
 
 import type { RefObject } from 'react';
 
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
-import type { GardenDraft, Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
+import type { GardenDraft } from '@/domain/activities/drafts';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { LifecycleStatistics, PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import type { RecordWithScene } from '@/domain/records/records';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';

@@ -5,7 +5,7 @@
  */
 
 import { isWorkOnlyCompletion } from '@/domain/activities/activities';
-import { documentOf } from '@/domain/activities/gardenTimeline';
+import { documentOf } from '@/domain/gardens/gardenDocument';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceChange, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { cancelActivity, completeActivity, reviseActivity } from '@/features/records/api/activityRepository';

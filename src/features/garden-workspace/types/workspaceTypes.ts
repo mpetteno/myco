@@ -6,11 +6,12 @@
 
 import type { RefObject } from 'react';
 
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
-import type { GardenDraft, DraftListItem, Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { RecordWithScene } from '@/domain/records/records';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';

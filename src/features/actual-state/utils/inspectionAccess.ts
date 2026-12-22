@@ -4,9 +4,8 @@
  * or a day from it is under review. See docs/history.md.
  */
 
-import { sameRecord } from '@/domain/activities/gardenTimeline';
-import type { RecordVersion } from '@/domain/activities/gardenTimeline';
-import type { RecordWithScene } from '@/domain/records/records';
+import { sameRecord } from '@/domain/records/records';
+import type { RecordVersion, RecordWithScene } from '@/domain/records/records';
 import type {
   InspectionComposters,
   OpenItemNotes,

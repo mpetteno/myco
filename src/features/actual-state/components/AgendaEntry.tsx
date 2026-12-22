@@ -1,5 +1,5 @@
-import type { CalendarEntry } from '@/domain/activities/activities';
-import { workStatusLabels } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';

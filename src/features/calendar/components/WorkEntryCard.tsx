@@ -1,5 +1,6 @@
-import { activityTypeLabels, workStatusLabels } from '@/domain/activities/activities';
-import type { CalendarEntry, WorkStatus } from '@/domain/activities/activities';
+import { activityTypeLabels } from '@/domain/activities/activities';
+import { workStatusLabels } from '@/domain/calendar/calendarEntries';
+import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -8,14 +8,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { combineWork } from '@/domain/activities/activities';
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
-import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
+import { combineWork } from '@/domain/calendar/calendarEntries';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { noteTargets } from '@/domain/notes/noteModel';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
-import type { RecordWithScene } from '@/domain/records/records';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
+import { latestRecorded, sameRecord } from '@/domain/records/records';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';

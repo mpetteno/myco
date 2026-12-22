@@ -5,8 +5,8 @@
  * it sends, so after a lost answer the same save goes again as the same request.
  */
 
-import { documentOf } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
+import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordWithScene } from '@/domain/records/records';

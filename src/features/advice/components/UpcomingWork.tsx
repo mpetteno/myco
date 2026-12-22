@@ -2,7 +2,7 @@ import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { activityCrops, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { AreaScope } from '@/domain/layout/areaPlan';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';

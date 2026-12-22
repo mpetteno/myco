@@ -5,7 +5,7 @@
 
 import type { ReactNode } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';

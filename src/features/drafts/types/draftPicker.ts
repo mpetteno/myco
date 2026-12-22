@@ -1,6 +1,6 @@
 /* The drafts the picker lists and what it can do with them. */
 
-import type { DraftListItem } from '@/domain/activities/gardenTimeline';
+import type { DraftListItem } from '@/domain/activities/drafts';
 
 /** The garden's drafts, whether they have loaded, and the error of the last load. */
 export type DraftList = {

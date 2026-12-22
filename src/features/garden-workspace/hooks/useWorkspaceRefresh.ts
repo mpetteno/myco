@@ -11,8 +11,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import type { ListedRecord } from '@/domain/activities/activities';
-import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
+import type { ListedRecord } from '@/domain/records/records';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadDraft } from '@/features/records/api/draftRepository';

@@ -3,8 +3,7 @@
  * instead of a dialog; every other action has its dialog. See docs/history.md.
  */
 
-import type { ActivityDetails } from '@/domain/activities/activities';
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { ActivityDetails, Activity } from '@/domain/activities/activities';
 import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 

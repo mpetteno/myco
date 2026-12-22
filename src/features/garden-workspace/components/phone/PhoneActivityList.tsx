@@ -1,4 +1,4 @@
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';

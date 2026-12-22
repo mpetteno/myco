@@ -1,5 +1,5 @@
 import { activityTypeLabels } from '@/domain/activities/activities';
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { Bed } from '@/domain/layout/bed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';

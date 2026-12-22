@@ -1,4 +1,4 @@
-import type { CalendarEntry, WorkStatus } from '@/domain/activities/activities';
+import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
 import type { DayGrid } from '@/features/calendar/types/monthGrid';
 import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
 import { useToday } from '@/shared/hooks/useToday';

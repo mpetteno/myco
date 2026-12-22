@@ -3,7 +3,8 @@
  * agenda. See docs/history.md.
  */
 
-import type { ActivityType, CalendarEntry, WorkStatus } from '@/domain/activities/activities';
+import type { ActivityType } from '@/domain/activities/activities';
+import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
 import type { CalendarScope } from '@/features/calendar/utils/workScope';
 
 /** How the calendar reaches the workspace: the day it opens on, opening an entry, planning on a day. */

@@ -5,8 +5,8 @@
  */
 
 import type { ActivityDetails } from '@/domain/activities/activities';
-import { documentOf } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
+import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
 import type { WorkspaceNotices } from '@/features/garden-workspace/types/workspaceHeader';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';

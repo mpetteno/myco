@@ -4,9 +4,10 @@
  * plan asked for before a draft was chosen opens once one is.
  */
 
-import { documentOf, latestRecorded } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
+import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { latestRecorded } from '@/domain/records/records';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';

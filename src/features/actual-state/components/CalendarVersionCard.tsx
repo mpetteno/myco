@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
-import { workStatusLabels } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
 import { inspectionDocument, plannedSowing } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';

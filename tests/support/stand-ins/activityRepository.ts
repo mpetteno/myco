@@ -5,9 +5,8 @@
  * or a draft version already recorded, is refused through the app's own activity error.
  */
 
-import type { ActivityDetails } from '@/domain/activities/activities';
+import type { ActivityDetails, Activity } from '@/domain/activities/activities';
 import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { Activity } from '@/domain/activities/gardenTimeline';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/activityRepository';

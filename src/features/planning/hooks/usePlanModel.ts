@@ -11,7 +11,7 @@ import { useReducer } from 'react';
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import {
   draftRowKey,
   editableSavedRows,

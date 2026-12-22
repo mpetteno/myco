@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { compareRecords } from '@/domain/records/records';
 import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';

@@ -6,10 +6,10 @@
  * "Functions the app calls".
  */
 
-import type { ActivityDetails } from '@/domain/activities/activities';
+import type { ActivityDetails, Activity } from '@/domain/activities/activities';
 import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
 import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, Activity } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { RecordDetails, RecordWithScene } from '@/domain/records/records';

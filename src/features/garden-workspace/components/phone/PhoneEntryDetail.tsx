@@ -1,4 +1,4 @@
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';

@@ -6,9 +6,10 @@
 
 import type { ReactNode } from 'react';
 
+import type { Activity } from '@/domain/activities/activities';
 import type { ActivityWork } from '@/domain/activities/activityWork';
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, GardenDraft, Activity } from '@/domain/activities/gardenTimeline';
+import type { DraftSource, GardenDraft } from '@/domain/activities/drafts';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
 import type { PlanView } from '@/domain/activities/planView';

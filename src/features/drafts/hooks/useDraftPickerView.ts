@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 
-import type { DraftListItem } from '@/domain/activities/gardenTimeline';
+import type { DraftListItem } from '@/domain/activities/drafts';
 import type { DraftPickerView } from '@/features/drafts/types/draftPicker';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';

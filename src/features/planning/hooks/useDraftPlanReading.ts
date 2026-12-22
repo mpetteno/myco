@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { loadDraftActivities } from '@/features/records/api/draftRepository';
 import type { DraftActivities } from '@/features/records/api/draftRepository';

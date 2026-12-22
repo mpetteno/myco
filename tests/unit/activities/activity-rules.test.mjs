@@ -17,10 +17,9 @@ const { greenManureCutWindow } = await loadModule('src/domain/activities/greenMa
 
 const { transplantSourceCounts } = await loadModule('src/domain/activities/transplantPositions.ts', 'rules-transplant');
 
-const { sameDocument, withListedCreator } = await loadModule(
-  'src/domain/activities/gardenTimeline.ts',
-  'rules-timeline',
-);
+const { sameDocument } = await loadModule('src/domain/gardens/gardenDocument.ts', 'rules-document');
+
+const { withListedCreator } = await loadModule('src/domain/activities/drafts.ts', 'rules-drafts');
 
 const { monthGridDates } = await loadModule('src/domain/calendar/calendarMonth.ts', 'rules-month');
 

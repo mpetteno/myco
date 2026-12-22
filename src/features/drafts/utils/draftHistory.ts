@@ -5,9 +5,9 @@
  * bed id. See docs/history.md, "Drafts: design and schedule".
  */
 
-import type { CalendarEntry } from '@/domain/activities/activities';
 import { precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';

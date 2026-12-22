@@ -9,7 +9,7 @@
 
 import type { ReactNode } from 'react';
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { missingMessage } from '@/features/actual-state/utils/gardenInspection';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

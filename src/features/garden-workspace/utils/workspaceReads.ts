@@ -4,9 +4,10 @@
  */
 
 import { isWorkOnlyCompletion } from '@/domain/activities/activities';
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { ListedRecord } from '@/domain/records/records';
+import { latestRecorded } from '@/domain/records/records';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { sceneKey } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';

@@ -10,8 +10,8 @@ import { sameData } from '@/shared/types/sameData';
 import { parseDay } from '@/shared/units/days';
 
 import { validateActivity } from './activities';
+import type { Activity } from './activities';
 import type { RelatedActivity, ScheduleRow } from './draftActivityPlan';
-import type { Activity } from './gardenTimeline';
 import { positionCropKey, savedRow } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';

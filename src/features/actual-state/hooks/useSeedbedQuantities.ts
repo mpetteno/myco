@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
 
 export type SeedbedQuantities = {

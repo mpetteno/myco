@@ -5,7 +5,7 @@
  * a correction takes the steps its row of `leaveSteps` names, in that order.
  */
 
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';

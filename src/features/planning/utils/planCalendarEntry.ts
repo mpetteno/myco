@@ -7,7 +7,7 @@
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
 import { scopeLabel } from '@/domain/activities/draftActivityPlan';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { itemActivity } from '@/domain/activities/plannerRows';
 import type { PlanItem } from '@/domain/activities/plannerRows';
 import type { DraftCalendarEntry } from '@/features/planning/types/planScreen';

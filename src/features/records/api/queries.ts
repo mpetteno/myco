@@ -11,10 +11,10 @@
 import { skipToken } from '@tanstack/react-query';
 import type { Query as StoredQuery } from '@tanstack/react-query';
 
-import type { ListedRecord } from '@/domain/activities/activities';
+import type { Activity } from '@/domain/activities/activities';
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, DraftListItem, Activity } from '@/domain/activities/gardenTimeline';
-import type { RecordWithScene } from '@/domain/records/records';
+import type { DraftSource, DraftListItem } from '@/domain/activities/drafts';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { Query } from '@/shared/types/query';
 
 import { loadGardensWork } from './activityListRepository';

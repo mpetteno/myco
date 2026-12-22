@@ -5,7 +5,6 @@
  * See docs/activities.md, "Preparation, maintenance and harvest".
  */
 
-import type { ListedRecord } from '@/domain/activities/activities';
 import { areaCrops } from '@/domain/advice/groundHistory';
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
@@ -14,8 +13,8 @@ import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel
 import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import { compareRecords } from '@/domain/records/records';
-import type { RecordWithScene } from '@/domain/records/records';
 import type { Mutable } from '@/shared/types/mutable';
 import { monthOf } from '@/shared/units/days';
 

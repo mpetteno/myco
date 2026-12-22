@@ -7,8 +7,9 @@
 
 import type { RefObject } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
-import type { DraftListItem, Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
+import type { DraftListItem } from '@/domain/activities/drafts';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';

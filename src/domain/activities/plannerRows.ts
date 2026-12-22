@@ -15,10 +15,11 @@ import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
 import { activityTypes } from './activities';
+import type { Activity } from './activities';
 import type { WorkItem } from './activityWork';
 import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
-import type { DraftSource, Activity } from './gardenTimeline';
+import type { DraftSource } from './drafts';
 import type { GreenManureDraft } from './greenManurePlan';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';

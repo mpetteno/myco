@@ -9,14 +9,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { ListedRecord } from '@/domain/activities/activities';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { harvestMatches, harvestMatchesInMonth, harvestRecordsByDay } from '@/domain/calendar/harvestSeason';
 import type { HarvestBed, HarvestMatch, RecordsByDay } from '@/domain/calendar/harvestSeason';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenListItem } from '@/domain/gardens/gardenDocument';
-import type { RecordWithScene } from '@/domain/records/records';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import { fetchWithPlantCatalogue, referenceRead } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';

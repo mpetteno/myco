@@ -6,7 +6,8 @@
 
 import { useReducer, useState } from 'react';
 
-import type { ActivityType, WorkStatus } from '@/domain/activities/activities';
+import type { ActivityType } from '@/domain/activities/activities';
+import type { WorkStatus } from '@/domain/calendar/calendarEntries';
 import { filterDraft } from '@/shared/ui/filterDraft';
 
 /** The status and activity the agenda shows, each '' for every one, and its bed. */

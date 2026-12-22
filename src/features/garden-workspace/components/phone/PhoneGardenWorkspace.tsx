@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { usePhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
 import type {
   PhoneActions,

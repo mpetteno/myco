@@ -15,7 +15,7 @@ import { generateActivityWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RE
 import type { ActivityWork } from './activityWork';
 import { activityAreaLabel, suggestionInstructions } from './draftActivityPlan';
 import type { ActivityReview, ScheduleRow, Suggestion } from './draftActivityPlan';
-import type { DraftSource } from './gardenTimeline';
+import type { DraftSource } from './drafts';
 import { greenManureArea, greenManureCutWork } from './greenManurePlan';
 import type { PlannerRow, SavedPlanRow } from './plannerRows';
 

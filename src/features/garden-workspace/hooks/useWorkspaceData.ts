@@ -12,11 +12,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useRef, useState } from 'react';
 
-import type { ListedRecord } from '@/domain/activities/activities';
-import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { RecordWithScene } from '@/domain/records/records';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
+import { latestRecorded, sameRecord } from '@/domain/records/records';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';

@@ -3,7 +3,7 @@
  * planned, in the same garden, from the same draft, or the plan refuses to go on.
  */
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { dataError } from '@/shared/errors/dataError';

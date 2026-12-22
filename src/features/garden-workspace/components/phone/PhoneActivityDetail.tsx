@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 
-import type { CalendarEntry, WorkStatus } from '@/domain/activities/activities';
-import { workStatusLabels, activityTypeLabels } from '@/domain/activities/activities';
+import { activityTypeLabels } from '@/domain/activities/activities';
+import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
+import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import { TimelinePreview } from '@/features/actual-state/components/TimelinePreview';

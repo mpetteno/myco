@@ -1,4 +1,4 @@
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import { DraftActions } from '@/features/drafts/components/DraftActions';
 import type { DraftActionsScreen } from '@/features/garden-workspace/types/draftScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';

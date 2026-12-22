@@ -31,7 +31,6 @@ const sharedNames = [
   'InspectionCommands',
   'InspectionScreen',
   'PlantOutcome',
-  'SeedbedChange',
   'WorkCalendar',
   'WorkspaceNavigation',
   'addressOf',

@@ -13,7 +13,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { activityTypes } from '@/domain/activities/activities';
-import type { ActivityType, CalendarStatus } from '@/domain/activities/activities';
+import type { ActivityType } from '@/domain/activities/activities';
+import type { CalendarStatus } from '@/domain/calendar/calendarEntries';
 import { calendarFeedUrl, subscriptionRequest } from '@/features/calendar/api/calendarSyncRepository';
 import { calendarFeedKey, calendarFeedQuery } from '@/features/calendar/api/queries';
 import type { Change, Filters, Subscription } from '@/features/calendar/types/calendarFeed';

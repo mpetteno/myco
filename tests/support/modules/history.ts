@@ -10,4 +10,4 @@ export { activityTexts } from '@/features/records/api/activityErrors';
 export { toDataError } from '@/shared/errors/dataError';
 export { lifecycleStatistics, outcomeLayout } from '@/domain/records/plantOutcomes';
 export { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
-export { combineWork } from '@/domain/activities/activities';
+export { combineWork } from '@/domain/calendar/calendarEntries';

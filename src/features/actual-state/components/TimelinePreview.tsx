@@ -4,7 +4,7 @@
  * the preview's own bed and garden; a seedbed record shows its seedbed instead.
  */
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument, inspectionKey } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';

@@ -9,8 +9,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { ListedRecord } from '@/domain/records/records';
 import type {
   FullSelection,
   WorkspaceChange,

@@ -1,6 +1,6 @@
 /* The tabs at the foot of the phone workspace, in the order they are shown, and what each one shows. */
 
-import type { CalendarEntry } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { PhoneStatus, PhoneTab } from '@/features/garden-workspace/types/phoneWorkspace';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 

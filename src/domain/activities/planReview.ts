@@ -6,7 +6,7 @@
  */
 
 import type { ActivityReview, RelatedActivity } from './draftActivityPlan';
-import type { DraftSource } from './gardenTimeline';
+import type { DraftSource } from './drafts';
 import type { PlanItem, PlannerRow } from './plannerRows';
 
 /** The calendar activities of a review, by what became of them. */

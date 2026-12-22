@@ -8,10 +8,10 @@
 
 import { createContext, useContext } from 'react';
 
-import type { ActivityType } from '@/domain/activities/activities';
+import type { ActivityType, Activity } from '@/domain/activities/activities';
 import type { ActivityWork } from '@/domain/activities/activityWork';
 import type { ActivityReview, RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, Activity } from '@/domain/activities/gardenTimeline';
+import type { DraftSource } from '@/domain/activities/drafts';
 import type { GreenManureCutInput } from '@/domain/activities/greenManurePlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { PositionPlan } from '@/domain/activities/planPositions';

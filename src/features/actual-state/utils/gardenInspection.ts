@@ -8,7 +8,7 @@
  * See docs/history.md, "Recorded state by date".
  */
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import type { RecordWithScene } from '@/domain/records/records';

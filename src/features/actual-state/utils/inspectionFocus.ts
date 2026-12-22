@@ -5,7 +5,7 @@
  * InspectionBody. See docs/history.md.
  */
 
-import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
 import { plannedSowing, sceneKey } from './gardenInspection';

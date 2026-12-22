@@ -2,10 +2,9 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { layoutActivityTypes } from '@/domain/activities/activities';
-import type { ActivityDetails } from '@/domain/activities/activities';
+import type { ActivityDetails, Activity } from '@/domain/activities/activities';
 import { generateActivityWork } from '@/domain/activities/activityWork';
 import type { WorkLanguage } from '@/domain/activities/activityWork';
-import type { Activity } from '@/domain/activities/gardenTimeline';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';

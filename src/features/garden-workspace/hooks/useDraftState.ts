@@ -10,8 +10,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 
-import { sameDocument, withListedCreator } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft, DraftListItem } from '@/domain/activities/gardenTimeline';
+import { withListedCreator } from '@/domain/activities/drafts';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
+import { sameDocument } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
 import type {

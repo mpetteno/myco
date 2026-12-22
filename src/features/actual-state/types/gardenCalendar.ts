@@ -3,8 +3,9 @@
  * workspace around it, and where its choices lead. See docs/history.md.
  */
 
-import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { GardenListItem } from '@/domain/gardens/gardenDocument';
+import type { ListedRecord } from '@/domain/records/records';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 
 /** The day shown and the work of the garden. */

@@ -13,8 +13,8 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryObserverResult } from '@tanstack/react-query';
 import { useReducer, useState } from 'react';
 
-import { combineWork, filterWork } from '@/domain/activities/activities';
-import type { CalendarEntry } from '@/domain/activities/activities';
+import { combineWork, filterWork } from '@/domain/calendar/calendarEntries';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { CalendarDates, TimelineWorkCalendar, WorkFilterState } from '@/features/calendar/types/workCalendar';
 import {
