@@ -60,6 +60,31 @@ for (const [section, entry] of lists) {
   });
 }
 
+const failedCheckOpens = { todo: 'red: a failed check keeps the opened entry and is not read in a loop (Stage 6zk)' };
+
+test(
+  'with the administrator check failing, a family opens to view, and the check is not read again and again',
+  failedCheckOpens,
+  async () => {
+    const data = fixture();
+    data.adminCheckError = true;
+    // After six checks the next one never answers, so a loop stops instead of holding the test.
+    let calls = 0;
+    data.adminCheckWait = () => (++calls > 6 ? new Promise(() => {}) : Promise.resolve());
+    await open(CataloguePage, { onBack() {} }, data);
+    await showSection('families');
+    await click('View Cucurbitaceae');
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+    assert.ok(calls <= 6, `checked ${calls} times: not in a loop`);
+    assert.doesNotMatch(statusText(), /Loading plant catalogue…/, 'the family page stays');
+    assert.ok(button('Back to catalogue'), 'the family page shows');
+    assert.match(alertText(), /administrator sections are hidden/, 'the page still says why');
+    const seen = calls;
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+    assert.equal(calls, seen, 'and not again while it is shown');
+  },
+);
+
 test('an administrator sees the families once the flag answered: no View before Edit', async () => {
   const data = fixture();
   const flag = gate();
