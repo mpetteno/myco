@@ -31,7 +31,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
   const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
   const { values, edit, photo, error, submit } = draft;
 
-  const metadata = <NoteDetailsFields draft={draft} garden={garden} pending={pending} />;
+  const details = <NoteDetailsFields draft={draft} garden={garden} pending={pending} />;
   const bodyField = (
     <TextAreaField
       id="note-body"
@@ -78,7 +78,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
               })}
             </p>
             {photoField}
-            {metadata}
+            {details}
           </div>
         </div>
         <div className="shrink-0 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] dark:border-stone-700 dark:bg-stone-900">
@@ -93,7 +93,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
   return (
     <form ref={draft.form} onSubmit={submit} className="space-y-5">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-        {metadata}
+        {details}
         <div className="space-y-5">
           {bodyField}
           {photoField}

@@ -41,7 +41,8 @@ export function replacePatternCrop(
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
   if (sameData(current.crop, crop)) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
-  const replace = <T extends RowComponent>(entry: T): T => (entry.id === componentId ? { ...entry, crop } : entry);
+  const replace = <T extends RowComponent>(component: T): T =>
+    component.id === componentId ? { ...component, crop } : component;
   const updatedPattern = { ...pattern, components: pattern.components.map(replace) };
   const next: AreaPlan = {
     ...plan,
