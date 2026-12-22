@@ -172,4 +172,6 @@ test('work done from the calendar shows the record it made without a read of its
   // The refresh after the save and the day it shows read it; the completion's answer carried it.
   assert.equal(counts[write.request], 2);
   assert.equal(document.querySelector('dialog'), null);
+  // The day shown is the record, not the work alone.
+  assert.match(document.body.textContent, /Recorded on/);
 });

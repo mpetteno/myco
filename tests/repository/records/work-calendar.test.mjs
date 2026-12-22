@@ -154,7 +154,11 @@ test("a garden's work reads its activities once, with their source draft and tra
     };
   });
   const { tasks } = await api.loadGardensWork(['garden']);
-  assert.equal(requests.filter((r) => r.url.pathname.endsWith('garden_activities')).length, 1);
+  const reads = requests.filter((r) => r.url.pathname.endsWith('garden_activities'));
+  assert.equal(reads.length, 1);
+  const columns = reads[0].url.searchParams.get('select').split(',');
+  for (const column of ['source_draft_id', 'source_draft_version', 'completed_transplant_count'])
+    assert.ok(columns.includes(column), `${column} is read`);
   assert.deepEqual(
     tasks.map((task) => [task.sourceDraftId, task.plannedSourceVersion, task.completedTransplantCount]),
     [
@@ -176,3 +180,22 @@ test('an activity of a type the app does not know, or a work list of another sha
   answering({ work_recap: '', work_items: [{ id: 'item', text: 'Weed' }] });
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /work_items/ });
 });
+
+const calendarShapes = { todo: 'red: the calendar read checks changes and seedbed plans by their shape (Stage 6ze)' };
+
+test(
+  "an activity whose changes or seedbed plan have another shape is refused by the calendar's read",
+  calendarShapes,
+  async () => {
+    const answering = (values) =>
+      fakeSupabase(({ url }) => {
+        if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+        if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+        return { data: [{ ...row, ...values }] };
+      });
+    answering({ activity_changes: {} });
+    await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_changes/ });
+    answering({ activity_type: 'transplant', seedbed_plan: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
+    await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_plan/ });
+  },
+);
