@@ -1,4 +1,4 @@
-import type { SuggestionReason } from '@/domain/advice/suggestionEngine';
+import type { SuggestionReason } from '@/domain/advice/suggestionReasons';
 import { useAdviceText } from '@/features/advice/hooks/useAdviceText';
 import { warningText } from '@/shared/ui/classNames';
 import { keyedByText } from '@/shared/ui/listKeys';

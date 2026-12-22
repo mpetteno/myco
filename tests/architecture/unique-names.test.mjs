@@ -13,7 +13,11 @@ import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
 
-const declared = /^export (?:declare )?(?:async )?(?:const|let|function|class|type|interface) (\w+)/gm;
+const declared =
+  /^export (?:declare |abstract )*(?:async )?(?:const|let|var|function|class|type|interface)(?:\* ?| )(\w+)/gm;
+
+// A name passed on from another file, or listed apart from its declaration: the check above would not see it.
+const passedOn = /^export (?:type )?(?:\{|\*).*/gm;
 
 // Rename one of each pair, then take its name off this list.
 const sharedNames = [
@@ -79,15 +83,23 @@ test('no two files of src export the same name', () => {
   );
 });
 
+test('a file of src exports only what it declares, where it declares it', () => {
+  const lines = Object.entries(readAll(sources(join(root, 'src')))).flatMap(([path, text]) =>
+    [...text.matchAll(passedOn)].map(([line]) => `${path}: ${line}`),
+  );
+  assert.deepEqual(lines, [], 'Import the name from the file that declares it.');
+});
+
 test('the check reads every kind of export, and counts a value and its type in one file once', () => {
   const files = {
     'src/a.ts': 'export type Bed = {};\nexport const kinds = [];\nexport type Kind = 1;\nexport const Kind = 1;\n',
     'src/b.tsx': 'export function Bed() {}\nconst kinds = [];\n',
-    'src/c.ts': "export async function load() {}\nexport { Bed } from './a';\n",
-    'src/d.ts': 'export interface load {}\n',
+    'src/c.ts': 'export async function load() {}\nexport abstract class Store {}\n',
+    'src/d.ts': 'export interface load {}\nexport function* Store() {}\n',
   };
   assert.deepEqual(namesExportedTwice(files), [
     { name: 'Bed', paths: ['src/a.ts', 'src/b.tsx'] },
+    { name: 'Store', paths: ['src/c.ts', 'src/d.ts'] },
     { name: 'load', paths: ['src/c.ts', 'src/d.ts'] },
   ]);
 });

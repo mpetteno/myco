@@ -3,7 +3,7 @@
  * adding, splitting, removing, and applying suggestions. See docs/areas.md, "Editor".
  */
 
-import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';

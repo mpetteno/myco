@@ -183,7 +183,7 @@ test('both calendars show daily harvest guidance with bed scope and future recor
   assert.match(dateButton('2026-12-21').getAttribute('aria-label'), /2 entries in harvest season$/);
   assert.match(visible('section[aria-label="Month calendar"]')[0].textContent, /Amber: planned.*In harvest season/);
   assert.equal(button('All dates').getAttribute('aria-pressed'), 'true');
-  assert.match(visible('section[aria-label="Work agenda"]')[0].textContent, /Plant another crop/);
+  assert.match(visible('section[aria-label="Activities agenda"]')[0].textContent, /Plant another crop/);
   await click('Whole month');
   assert.match(harvest().textContent, /Harvest guidance for December 2026/);
   assert.equal(harvest().querySelectorAll('li').length, 2);

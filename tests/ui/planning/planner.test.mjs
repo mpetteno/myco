@@ -230,11 +230,11 @@ test('both calendars show scheduled titles as saved and the location separately'
     titles,
   );
   await click('Open full calendar');
-  const articles = visible('section[aria-label="Work agenda"] li > h3');
+  const articles = visible('section[aria-label="Activities agenda"] li > h3');
   assert.deepEqual(
     articles.map((node) => node.textContent),
     [...titles, 'Record existing'],
-    visible('section[aria-label="Work agenda"]')[0]?.textContent,
+    visible('section[aria-label="Activities agenda"]')[0]?.textContent,
   );
   assert.match(articles[0].closest('li').textContent, /Garden · Herbs · Area 1/);
 });

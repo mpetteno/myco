@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 
 import { planAdvice } from '@/domain/advice/plantingAdvice';
-import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';

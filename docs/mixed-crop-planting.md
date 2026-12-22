@@ -21,7 +21,7 @@ The database runs matching validation on every saved layout; see
 [Database](database.md#layout-documents).
 
 The editor supports pattern selection, component crops/cultivars, spacing,
-entry ordering, conversions and outside clearances. Canvas
+component ordering, conversions and outside clearances. Canvas
 points, crop colours and measurements follow the shared geometry. All row
 patterns, including single crop, use the same solid 5 px
 plant markers without outlines, glow, shadows, crop-coloured backgrounds or
@@ -36,7 +36,7 @@ write.
 Bed/garden summaries, occupied regions in history, companion guidance, seasonal
 crop filtering and generated task quantities enumerate every crop component.
 Existing saved task text remains unchanged. Advice supports component-targeted
-replacement suggestions: choose a stable row entry and replace its
+replacement suggestions: choose a stable row component and replace its
 crop/cultivar snapshot while retaining all chosen distances, IDs, bounds,
 mulch, plant positions and counts. Incompatible candidates have no
 Apply action. Current spacing cautions remain visible. Crop ideas uses the
@@ -71,7 +71,7 @@ unless a mixed-pattern rule below explicitly extends them.
 
 Within-row components repeat along the same axis as the plants. Their first row
 starts at the top for lengthwise rows or the left for widthwise rows. Each row
-must fit every entry once, but its final cycle can be partial. One row with three
+must fit every component once, but its final cycle can be partial. One row with three
 crops is valid. Camera rotation never changes assignment.
 
 Sequence components have stable IDs. Repeated crop selections are
@@ -91,10 +91,10 @@ rows as sequence components, so every component is represented.
 Crop/cultivar colours are assigned once across the whole garden, covering all
 beds and row patterns. Repeated selections use the same colour, including when a
 crop appears in both single and mixed planting. The palette extends beyond eight
-colours instead of cycling; the eight-entry limit applies to an individual mixed
+colours instead of cycling; the eight-component limit applies to an individual mixed
 pattern. Assignment is independent of area/bed order and copy IDs. Active drafts
 inherit the garden's assignments before allocating colours for additional crops.
-Garden, bed and history canvases, entry swatches, summaries and sequence examples
+Garden, bed and history canvases, component swatches, summaries and sequence examples
 share this scope in light and dark mode, each through `useCropColor`; a crop not
 chosen yet has no colour. With the same garden crop selections,
 reorder, copy/paste and reload retain the mapping.
@@ -110,14 +110,14 @@ colour. Colour assignments are never stored in the plan.
 
 All plant centres and row positions use the 5 cm grid.
 Positive chosen plant and row distances round upward to that grid, as they do
-today. Each entry retains its own crop snapshot and chosen plant distance.
+today. Each component retains its own crop snapshot and chosen plant distance.
 Catalogue values are captured references, not live layout dependencies.
 
 ### Outside edges
 
 Mixed areas use one shared set of Top, Right, Bottom and Left minimums. The
 default for each side is the largest captured crop border minimum among all
-entries, using 15 cm for snapshots without a minimum. This conservative rule
+components, using 15 cm for snapshots without a minimum. This conservative rule
 keeps a rectangular planting envelope when crops have different requirements.
 
 Per-edge overrides remain in cm and cannot be below that shared minimum. Reset
@@ -138,9 +138,9 @@ adjacency. These guides stay visible alongside compressed row/plant gap labels.
 
 One target row distance applies to the entire area. On initial mixed-pattern
 setup it defaults to the largest available captured row recommendation; if any
-entry lacks a recommendation, require an explicit target before saving. Later
+component lacks a recommendation, require an explicit target before saving. Later
 crop changes retain the chosen target. Reset uses the captured recommendations
-and requires manual input if any are missing, as for an entry with no crop yet.
+and requires manual input if any are missing, as for a component with no crop yet.
 
 Automatic rows use the shared target and outside clearances with the current
 balanced-row algorithm. Explicit row counts keep that target when it fits and
@@ -151,19 +151,19 @@ requires increasing the count or choosing Automatic.
 
 For alternating rows, compare each actual row gap with the larger captured row
 recommendation of its two crops. For within-row patterns, compare with the largest captured
-row recommendation across the entries. Display smaller actual gaps as advisory
+row recommendation across the components. Display smaller actual gaps as advisory
 warnings. Missing references are shown as unknown rather than inferred.
 
 ### Along alternating rows
 
-Each row fits and centres as many plants as possible at that entry's chosen
+Each row fits and centres as many plants as possible at that component's chosen
 plant distance inside the shared outside clearances. Different crops can have
 different counts and endpoint positions. Each row must contain at least one
 plant. Chosen plant distances below captured recommendations remain advisory.
 
 ### Alternating plants within rows
 
-For entries A/B/C, the available arrangements are:
+For components A/B/C, the available arrangements are:
 
 | Arrangement | First row | Second row | Third row |
 | --- | --- | --- | --- |
@@ -171,22 +171,22 @@ For entries A/B/C, the available arrangements are:
 | Shifted | ABCABC… | BCABCA… | CABCAB… |
 | Mirrored | ABCABC… | CBACBA… | ABCABC… |
 
-Mirrored reverses the entry order, regardless of how many plants fit in a row.
-It does not reverse the already-truncated previous row. Repeated entries allow
-weighted sequences, for example A/A/B/C. Entry IDs and spacing travel with their
+Mirrored reverses the component order, regardless of how many plants fit in a row.
+It does not reverse the already-truncated previous row. Repeated components allow
+weighted sequences, for example A/A/B/C. Component IDs and spacing travel with their
 crop on reorder. Arrangement changes keep every position and only change crop
 assignment; end-of-row partial cycles can affect per-crop counts.
 
 Each row uses a uniform gap: the largest chosen plant distance, rounded up to
 the 5 cm grid. Fit and centre as many positions as possible within the common
-outside clearances. Reject a row shorter than one complete entry cycle. Shared
+outside clearances. Reject a row shorter than one complete component cycle. Shared
 row count, target spacing, minimums and compression follow the existing rules.
 Compare every adjacent plant gap with the larger captured recommendation of
 that pair; compare row gaps with the largest captured row recommendation. A
 missing reference leaves the recommendation unknown; warnings remain advisory.
 
 The controls show a labelled three-row sequence example and the actual uniform
-gap. Number of rows remains explicit or Automatic, independent of entry count.
+gap. Number of rows remains explicit or Automatic, independent of component count.
 
 ## Worked examples
 
@@ -210,9 +210,9 @@ shared Rows run, Number of rows and target row distance controls before Pattern
 (Single crop, Alternating rows and Alternating plants within rows).
 
 Mixed controls show an ordered list with a family filter, crop, optional cultivar,
-plant distance and Reset for each entry. Add, Remove and Move earlier/later
-controls work with mouse, touch and keyboard. Reordering moves the entry and
-its settings together. Removing below two entries is blocked; changing to
+plant distance and Reset for each component. Add, Remove and Move earlier/later
+controls work with mouse, touch and keyboard. Reordering moves the component and
+its settings together. Removing below two components is blocked; changing to
 Single crop is a separate action. Each of these edits is one Undo step.
 
 Row direction, row count (or Automatic) and target row distance where applicable
@@ -222,12 +222,12 @@ exposes its input, including with an explicit row count. The canvas shows crop
 colours, row positions, actual gaps and warnings. Area labels
 include the pattern and crop names; area indices distinguish duplicate areas.
 
-Changing from Single crop retains its selection as the first entry and adds an
-unselected second entry. Converting between mixed modes retains entry IDs,
+Changing from Single crop retains its selection as the first component and adds an
+unselected second component. Converting between mixed modes retains component IDs,
 order, crops and plant distances. Within-row mode starts with Repeat. Switching a mixed area to Single crop
 or Broadcast sowing requires choosing the retained crop (initially the first
-entry) and confirmation before removing the mixed arrangement. Single crop
-retains that entry's plant distance and the common row settings. Broadcast
+component) and confirmation before removing the mixed arrangement. Single crop
+retains that component's plant distance and the common row settings. Broadcast
 sowing requires an explicit density. Switching to Green manure confirms removal
 of the mixed arrangement and requires a seed mixture and explicit density.
 
@@ -247,7 +247,7 @@ Moving an area preserves all pattern settings. Resizing never changes crop
 choices, chosen distances, explicit row counts, sequence order or clearances.
 Automatic rows and plant counts recalculate.
 
-Reject a resize if an alternating-row sequence cannot fit all entries, or a
+Reject a resize if an alternating-row sequence cannot fit all components, or a
 within-row sequence cannot fit one full cycle per row. Do not redistribute space
 according to crop needs or silently remove a component. Apply these rules to
 area resizing, affected neighbours and bed resizing atomically. Dragging stops
@@ -286,15 +286,15 @@ component the full area rectangle. Alternating rows use strips bounded by
 midpoints between neighbouring row
 centres, with outer strips reaching the area edges. Within-row planting subdivides
 each row strip at midpoints between adjacent plant centres, assigning each cell
-to its plant entry. Outer cells reach the area edges, so every part of the area
+to its plant component. Outer cells reach the area edges, so every part of the area
 is assigned once. These derived regions may
 have 2.5 cm boundaries and are not editable grid geometry. Translate them into
 garden coordinates for rotation overlap. Historical single-crop occupancy keeps
 its current interpretation. These regions describe planned occupancy, not root
 spread or inferred sowing/harvest dates.
 
-Suggestions identify the target entry explicitly. Applying a crop suggestion
-changes that entry without replacing other crops or its arrangement. Work
+Suggestions identify the target component explicitly. Applying a crop suggestion
+changes that component without replacing other crops or its arrangement. Work
 recaps/checklists include each crop's count and row sequence.
 Previously saved task text changes only through explicit regeneration; history
 corrections never regenerate it automatically.
@@ -304,7 +304,7 @@ corrections never regenerate it automatically.
 Area-plan format 6 stores a row area as `kind: rows` with a discriminated
 `pattern`: `single`, `alternating` or `in-row`. The database rejects any
 other kind. Common row settings belong to the
-area; mixed entries hold their IDs, plant snapshots and chosen plant distances.
+area; mixed components hold their IDs, plant snapshots and chosen plant distances.
 Within-row patterns additionally store their sequence. The plan persists
 configuration, not generated points, counts or occupancy regions.
 
@@ -315,14 +315,14 @@ to Single crop saves a `single` pattern. Broadcast areas have no pattern.
 
 Code must not assume that one row area has one `crop`; this applies to
 `rowAreas`, `areaPlanFromBed`, summaries, ground history and task generation.
-Never flatten mixed entries into persisted overlapping areas or change their
+Never flatten mixed components into persisted overlapping areas or change their
 stable identity.
 
-The database validates snapshots, entry uniqueness, pattern sizes, lengths,
+The database validates snapshots, component uniqueness, pattern sizes, lengths,
 geometry, planted positions and limits in both draft and record writes. A
 planted position names its row, its crop in the pattern and its column, each
 counted from 0; the crop must be one of the pattern's. The limit is
-12 areas and 20,000 candidate points per bed; pattern entries do not consume
+12 areas and 20,000 candidate points per bed; pattern components do not consume
 extra area slots. Malformed or oversized configurations are rejected without
 partial saves. Owners and shared editors have the same access and revision
 rules as for any other layout change.

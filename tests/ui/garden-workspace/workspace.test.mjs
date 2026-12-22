@@ -432,7 +432,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
   assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
-  await click('Back to work calendar');
+  await click('Back to activities calendar');
   await clickBack('Back to garden');
   assert.equal(selectedPage(), 'drafts');
   assert.ok(historyPanel());

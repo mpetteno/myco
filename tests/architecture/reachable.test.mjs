@@ -104,7 +104,6 @@ export function unusedExports(files = sourceFiles(), read = readSource) {
 
 // Values that only tests import: a part a test drives by itself, or a function a stand-in must match.
 const testSeams = [
-  'src/domain/advice/suggestionEngine.ts rotationAdvice',
   'src/domain/catalogue/calendarMonths.ts normalizeWindows',
   'src/domain/catalogue/catalogue.ts validateSpacing',
   'src/domain/catalogue/catalogueTranslation.ts catalogueEntities',

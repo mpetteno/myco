@@ -1,4 +1,5 @@
-import type { AdviceNotices, SuggestionReason } from '@/domain/advice/suggestionEngine';
+import type { AdviceNotices } from '@/domain/advice/suggestionEngine';
+import type { SuggestionReason } from '@/domain/advice/suggestionReasons';
 import { useCropIdeas } from '@/features/advice/hooks/useCropIdeas';
 import type { CropIdeasScope } from '@/features/advice/hooks/useCropIdeas';
 

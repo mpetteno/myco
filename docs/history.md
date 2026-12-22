@@ -48,7 +48,7 @@ area highlighted. **Summary** and **Bed summary** open beside the canvas on desk
 and below it on phones, in both **Actual state** and **Drafts**. In **Actual state**,
 open **Calendar** or **Summary** to switch between their panels. Selection, pan/zoom,
 area focus, mulch display and summaries do not create saves or Undo entries.
-Double-click a bed to inspect it. **Open full calendar** opens Work and
+Double-click a bed to inspect it. **Open full calendar** opens Activities and
 Seasonal guidance with a Back action to the same editor and panel.
 Use the action controls on today's recorded map to add observations, manage
 composters or [record plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).

@@ -3,7 +3,7 @@
 ## Shipped interface languages
 
 The interface ships in English and Italian. Italian covers sign-in, account
-settings, garden selection, editors, catalogue, advice, the work calendar and
+settings, garden selection, editors, catalogue, advice, the activities calendar and
 recorded history. The message catalogue is tested for key and placeholder parity.
 The planting, pattern, clearance, split and bed-resize checks refuse with a
 message the screen words in the active language, the message it holds too (see
@@ -252,7 +252,7 @@ The [in-app Help](../src/features/guide/components/GuidePage.tsx) loads the matc
 or Italian topic text. Keep topic coverage aligned between both languages.
 
 Newly generated recaps and checklists use the active interface language.
-Quantities use the locale’s number formatting. Crop, variety, seed-mixture and
+Quantities use the locale’s number formatting. Crop, cultivar, seed-mixture and
 mulch labels use the available catalogue translation for their saved reference.
 After generation, the recap and checklist are editable text. Changing the
 interface language leaves saved and in-progress instructions as written, along

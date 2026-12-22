@@ -141,7 +141,7 @@ it. The areas form layers, each importing only the ones below it, top to bottom:
    imports.
 
 A part several areas draw lives in an area below all of them that each already
-imports, or in the lowest of them: the crop and variety fields, which the
+imports, or in the lowest of them: the crop and cultivar fields, which the
 seedbed and the bed editor draw and which read only the plant catalogue, are
 the catalogue's; a task's work preview, which the calendar, Actual state and
 the workspace draw, is the calendar's; the planning references, which the
@@ -174,7 +174,7 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 | Scheduled and recorded work | Planned activities and their frozen snapshots live in `garden_activities`. Completion and direct recording create records through transactional RPCs. `garden_records` stores dated scenes, including bed-scoped records. A scene is the whole garden document a record holds. Inspection uses the effective scene at the selected date. |
 | Plant outcomes | `garden_records.plant_outcome` holds the occurrence date and crop-grouped positions, counts and optional weights. Removal snapshots apply at the current layout date. Activity lists use the occurrence date. Statistics combine active outcome records, completed transplants and seedbed events. |
 | Seedbed | Draft demand is derived from linked areas plus manual sowing. Actual balances follow dated sowing, transplant, loss and discard events. Completion of a transplant records both the garden change and seedbed deductions. |
-| Calendar views and sync | Work reads saved activities and records. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and the feed id. The Edge Function generates the feed when requested. |
+| Calendar views and sync | Activities reads saved activities and records. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and the feed id. The Edge Function generates the feed when requested. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, exposed to the app as `AppUser.language`; theme is per device. |
 | Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
 | Editor presentation | Camera, selection, clipboard, invalid form text and Undo/Redo of the last 20 values are editor state, held in memory. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
@@ -521,7 +521,7 @@ without the person knowing.
   answers (`features/catalogue/hooks/useWithPlants.ts`;
   `fetchWithPlants` outside a screen). No query keeps a copy of another's
   data, so the living choices and the reference data's crops, families and
-  varieties are always the copy the Crops list shows, a Refresh reads both,
+  cultivars are always the copy the Crops list shows, a Refresh reads both,
   and a save asks for each once.
   The flag's read names nobody: the table's row rule shows a person only
   their own row. Every catalogue save, removal and import marks the whole

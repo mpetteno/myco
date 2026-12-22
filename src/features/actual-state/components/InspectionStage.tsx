@@ -18,7 +18,7 @@ export function InspectionStage({ controls }: Props) {
   const { inspection } = shown.props;
   if (shown.showingSeedbed) return <SeedbedStage controls={controls} />;
   // The page draws a planned sowing in its seedbed view; in the garden view it waits for the day.
-  if (shown.sowingLines) return <MissingInspection controls={controls} />;
+  if (shown.sowingActivity) return <MissingInspection controls={controls} />;
   // Today's record keeps the bed's tools through a save; any other day starts them afresh.
   const bedKey = inspection.kind === 'recorded' && inspection.date === today ? bed?.id : shown.bedKey;
   return (

@@ -1,4 +1,5 @@
-import type { AdviceNotices, SuggestionReason } from '@/domain/advice/suggestionEngine';
+import type { AdviceNotices } from '@/domain/advice/suggestionEngine';
+import type { SuggestionReason } from '@/domain/advice/suggestionReasons';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

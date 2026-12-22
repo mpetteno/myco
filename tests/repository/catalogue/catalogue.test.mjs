@@ -22,10 +22,10 @@ const plantRow = {
 
 const ruleRow = {
   id: 'rule-a',
-  family_a_id: familyRow.id,
-  crop_a_id: null,
-  family_b_id: null,
-  crop_b_id: plantRow.id,
+  family_a_id: null,
+  crop_a_id: plantRow.id,
+  family_b_id: familyRow.id,
+  crop_b_id: null,
   cultivar_a_id: null,
   cultivar_b_id: null,
   relationship: 'companion',
@@ -63,7 +63,7 @@ test('loads the app-wide catalogue; the administrator read asks for the rows the
   assert.equal(data.plants[0].familyId, familyRow.id);
   assert.equal(data.plants[0].plantSpacingCm, null);
   assert.equal(data.plants[0].borderDistanceCm, 25);
-  assert.deepEqual(data.rules[0].first, { kind: 'family', id: familyRow.id });
+  assert.deepEqual(data.rules[0].first, { kind: 'crop', id: plantRow.id });
   // The table's row rule shows a person only their own row, so the read names nobody.
   assert.equal(await repository.isCatalogueAdmin(), true);
   const asked = requests.find((item) => item.url.pathname.endsWith('catalogue_administrators'));
@@ -182,18 +182,16 @@ test('a plant catalogue row in a wrong shape fails with its column’s name', as
     ['crops', 'border_distance_cm', '25'],
     ['crops', 'moon_preference', 'full'],
     ['companion_rules', 'relationship', 'friends'],
-    ['companion_rules', 'family_a_id', null],
+    ['companion_rules', 'crop_a_id', null],
     ['plant_cultivars', 'living_mulch_enabled', 'yes'],
   ]) {
     const tables = fullTables();
     if (value === undefined) delete tables[table][0][column];
     else tables[table][0][column] = value;
     fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
-    // A rule whose first side names nothing is refused by the crop column, the last it reads.
-    const named = column === 'family_a_id' ? 'crop_a_id' : column;
     await assert.rejects(
       repository.loadCatalogue(),
-      (error) => error.name === 'DataError' && error.message.includes(named),
+      (error) => error.name === 'DataError' && error.message.includes(column),
       `${table}.${column}`,
     );
   }

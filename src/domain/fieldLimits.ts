@@ -10,7 +10,7 @@ export const MAX_NAME_LENGTH = 100;
 /** Titles of activities and records. */
 export const MAX_TITLE_LENGTH = 120;
 
-/** Identifiers the app makes for areas, layers, pattern entries and checklist items. */
+/** Identifiers the app makes for areas, layers, pattern components and checklist items. */
 export const MAX_ID_LENGTH = 128;
 
 /** Notes on anything. */

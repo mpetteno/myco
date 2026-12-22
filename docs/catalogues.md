@@ -87,7 +87,7 @@ The plant catalogue, the reference data, the mulch materials and the seed
 mixtures read each table with its own list of columns and check each column as
 they read it (`shared/supabase/rows.ts`): a row in a wrong shape fails the read
 with its column's name. The products catalogue and the translations are not
-checked yet: their rows are cast to their types. Crops, families and varieties
+checked yet: their rows are cast to their types. Crops, families and cultivars
 are read only by the plant catalogue, under the app's names
 (`features/catalogue/api/catalogueRepository.ts`). The reference tables keep
 their column names (`features/catalogue/reference/api/referenceRepository.ts`),
@@ -95,7 +95,7 @@ and the reference data is read with the plant catalogue it describes, the copy
 the plants query holds, so the editors and the Crops list show the same crops
 (`features/catalogue/hooks/useWithPlants.ts`). The crop
 editor and the shared reference editor, whose forms are keyed by column, take
-crops, families and varieties under their column names from
+crops, families and cultivars under their column names from
 `features/catalogue/utils/catalogueColumns.ts`.
 
 Administrator membership is managed through a trusted database connection or
@@ -174,14 +174,14 @@ Open it in an ordinary account to verify browsing without editing controls.
 The hierarchy is **Family → Crop
 → Cultivar**, for example **Cucurbitaceae → Watermelon → Crimson Sweet**. A crop
 can carry an optional scientific name; botanical species are not another table.
-Select a crop without specifying a cultivar when the variety is unknown.
+Select a crop without specifying a cultivar when it is unknown.
 
 The catalogue has visible **Plants** and **Mulch** groups. Plants contains crops,
 families, cultivars, and seed mixtures. Mulch contains materials, with category
 configuration available to administrators. Editor **Calendar → Open full calendar → Seasonal guidance** opens the
 calendar; administrators manage profiles and coverage under its **Calendar settings**. One
 shared form, the reference editor (`features/catalogue/reference`), serves four tables:
-creating a variety (editing one opens the crop editor), mulch categories, calendar
+creating a cultivar (editing one opens the crop editor), mulch categories, calendar
 profiles and calendar coverage. Select a crop or cultivar
 name, or **View details**, to open one page containing its identity, spacing, notes,
 **Care guidance**, **Planting depths**, **Companions**, **Rotation rules** and **Growing

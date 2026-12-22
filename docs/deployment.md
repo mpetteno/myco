@@ -438,8 +438,8 @@ verifies the URL signature on reads and uses the caller's Supabase session for
 settings changes. Treat the full subscription URL as a credential, including
 where request URLs are captured in platform logs.
 
-To test it in dev, open a garden you own and go to **Calendar → Work →
-Calendar sync**. On phones, open **Tools** in Work to find it. Enable sync,
+To test it in dev, open a garden you own and go to **Calendar → Activities →
+Calendar sync**. On phones, open **Tools** in Activities to find it. Enable sync,
 copy the link, then use **Other calendars → From URL** on
 Google Calendar desktop or **Add Subscription Calendar** in Apple Calendar.
 On a Mac, use **File → New Calendar Subscription**. With both apps subscribed,

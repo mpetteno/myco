@@ -40,10 +40,10 @@ export function InspectionBody({ inspection, work, document, bed, garden, missin
   const { t } = useI18n();
   const colors = useGardenCropColors(document?.beds ?? []);
   if (inspection.kind === 'work') return <CompletedWork task={inspection.task} date={inspection.date} />;
-  if (work.sowingLines)
+  if (work.sowingActivity)
     return (
       <div className="min-h-0 overflow-y-auto p-4">
-        <SeedbedLinesPreview lines={work.sowingLines.seedbedLines ?? []} type="seedbed_sowing" />
+        <SeedbedLinesPreview lines={work.sowingActivity.seedbedLines ?? []} type="seedbed_sowing" />
       </div>
     );
   const { focusTask: task, transplantPlan } = work;

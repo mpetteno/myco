@@ -5,7 +5,7 @@
  */
 
 import { replacePatternCrop } from '@/domain/advice/patternReplacement';
-import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture, SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';

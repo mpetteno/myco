@@ -57,7 +57,7 @@ test('an activity of another garden cancelled from the full calendar leaves its 
   await act(async () => form.requestSubmit());
   await settle();
   assert.equal(f().tasks.find((item) => item.id === 'there').status, 'cancelled');
-  await click('Back to work calendar');
+  await click('Back to activities calendar');
   await settle();
   assert.doesNotMatch(agendaText(), /Water there/);
   assert.match(agendaText(), /Water here/);

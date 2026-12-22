@@ -96,7 +96,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 - One exported component to a file, named like the file; see [React](#react).
   [lint: `react-budgets/component-file`]
 - No two files export the same name, whether a value, a component or a type: an
-  import suggestion offers both. The names shared today are listed in the test
+  import suggestion offers both. A name is exported where it is declared, never
+  passed on from another file. The names shared today are listed in the test
   and only go. [`unique-names.test.mjs`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
@@ -598,7 +599,7 @@ Beside these:
 - **Sets of values.** A set is defined once, as an `as const` list with its
   type derived from the list, and a table gives each value its message. The
   list is in `src/domain`, in `shared/units` for a unit (`massUnits`), or
-  beside the one screen that offers it (the work calendar's
+  beside the one screen that offers it (the activities calendar's
   `calendarScopes`). A value of a set is typed by the set, never `string`; a
   select hands one over through `values` and `onChoose` (see [React](#react)).
   No `enum`, no class of static members. See
@@ -623,8 +624,8 @@ Beside these:
   [`days.test.mjs`]
 - **Keys.** A key that names a thing by text is built by one function, and
   read back by its partner when it is read at all: `plantSelectionKey` (a
-  crop and its variety), `pickerKey` and `parsePickerKey` (a picker's options
-  and a suggestion's choice; a picker hands back the crop itself), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
+  crop and its cultivar), `pickerKey` and `parsePickerKey` (a picker's options
+  and a suggestion's choice; a picker hands back the crop itself), `targetKey` and `parseTargetKey` (a family, a crop or a cultivar of
   the catalogue, in the database's words), `areaKey` (an area of a bed).
   Code that looks a thing up by such a key, compares two or reads one back
   uses these, and does not write the key with a template or cut it with

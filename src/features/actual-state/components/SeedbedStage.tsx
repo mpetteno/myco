@@ -15,7 +15,7 @@ export function SeedbedStage({ controls }: Props) {
   const scene = useInspectionShown();
   const { chooseSeedbedCrop } = useInspectionCommands();
   const { inspection, screen, calendar, seedbed, onNotes } = scene.props;
-  const { sowingLines, panels, cropNotes } = scene;
+  const { sowingActivity, panels, cropNotes } = scene;
   const record = {
     events: seedbed.events,
     error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
@@ -30,14 +30,14 @@ export function SeedbedStage({ controls }: Props) {
       onOpen={(target, mode, origin) => onNotes(target, mode === 'create' ? 'new' : undefined, origin)}
     />
   );
-  if (sowingLines)
+  if (sowingActivity)
     return (
       <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {noteActions}
         <h2 className="font-semibold">
-          {t('timeline.seedbed_sowing')} · {sowingLines.title}
+          {t('timeline.seedbed_sowing')} · {sowingActivity.title}
         </h2>
-        <SeedbedLinesPreview type="seedbed_sowing" lines={sowingLines.seedbedLines ?? []} />
+        <SeedbedLinesPreview type="seedbed_sowing" lines={sowingActivity.seedbedLines ?? []} />
       </section>
     );
   return (

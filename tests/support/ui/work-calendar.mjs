@@ -22,11 +22,11 @@ export const task = (id, gardenId, title) => ({
   version: 1,
 });
 
-export const agendaText = () => visible('section[aria-label="Work agenda"]')[0]?.textContent ?? '';
+export const agendaText = () => visible('section[aria-label="Activities agenda"]')[0]?.textContent ?? '';
 
 /** The agenda's entry whose text matches `pattern`. */
 export const agendaEntry = (pattern) =>
-  visible('section[aria-label="Work agenda"] li').find((item) => pattern.test(item.textContent));
+  visible('section[aria-label="Activities agenda"] li').find((item) => pattern.test(item.textContent));
 
 export const alerts = () =>
   visible('[data-workspace-screen="calendar"] [role="alert"]')

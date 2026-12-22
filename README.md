@@ -2,7 +2,7 @@
 
 Myco is a browser app for planning a vegetable garden and keeping a dated record
 of what was actually done. It combines a to-scale garden and bed editor, crop
-and material catalogues, a seedbed, a work calendar, plant outcome tracking,
+and material catalogues, a seedbed, an activities calendar, plant outcome tracking,
 composters and shared observation notes.
 
 ## Run locally

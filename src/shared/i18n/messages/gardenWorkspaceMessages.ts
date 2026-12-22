@@ -45,7 +45,7 @@ export const gardenWorkspaceMessages = {
   'workspace.openFullCalendar': 'Open full calendar',
   'workspace.readingVersion': 'Loading garden arrangement…',
   'workspace.preview': 'Read-only preview',
-  'workspace.backWork': 'Back to work calendar',
+  'workspace.backWork': 'Back to activities calendar',
   'workspace.backDraft': 'Back to draft',
   'workspace.backGardenSettings': 'Back to garden settings',
   'workspace.filters': 'Filters',

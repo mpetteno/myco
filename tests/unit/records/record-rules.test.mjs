@@ -268,8 +268,8 @@ test("a plant outcome is under review on an earlier day or from the calendar, no
 
 test('only a planned seedbed sowing is a sowing plan', () => {
   const sowing = task({ activityType: 'seedbed_sowing' });
-  assert.equal(focus({ kind: 'planned', date: today, task: sowing }).sowingLines, sowing);
-  assert.equal(focus({ kind: 'work', date: today, task: sowing }).sowingLines, undefined);
+  assert.equal(focus({ kind: 'planned', date: today, task: sowing }).sowingActivity, sowing);
+  assert.equal(focus({ kind: 'work', date: today, task: sowing }).sowingActivity, undefined);
 });
 
 test('a recorded day shows the seedbed change it made', () => {

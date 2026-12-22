@@ -24,14 +24,10 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { GroundObservation } from './groundHistory';
 import { areaPlants, precedingCrops } from './groundHistory';
-import { addPatternWarnings, evaluatePlants } from './suggestionReasons';
-import type { PrecedingEvidence, SuggestionReason, SuggestionScope } from './suggestionReasons';
-
-export { rotationAdvice } from '@/domain/catalogue/rotationRules';
-export type { SuggestionReason } from './suggestionReasons';
-export type { PlantingSuggestion } from './suggestionCandidates';
 import { cropCandidates, mixtureCandidates, sortCandidates } from './suggestionCandidates';
 import type { PlantingSuggestion } from './suggestionCandidates';
+import { addPatternWarnings, evaluatePlants } from './suggestionReasons';
+import type { PrecedingEvidence, SuggestionReason, SuggestionScope } from './suggestionReasons';
 
 export type CareReference = {
   readonly crop: PlantSnapshot;

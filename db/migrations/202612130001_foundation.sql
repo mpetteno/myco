@@ -81,7 +81,7 @@ language sql immutable set search_path = '' as $$ select length(btrim(p_value)) 
 create function private.valid_title(p_value text) returns boolean
 language sql immutable set search_path = '' as $$ select length(btrim(p_value)) between 1 and 120 $$;
 
--- Identifiers the app makes for areas, layers, pattern entries and checklist
+-- Identifiers the app makes for areas, layers, pattern components and checklist
 -- items: 1 to 128 characters once trimmed.
 create function private.valid_id(p_value text) returns boolean
 language sql immutable set search_path = '' as $$ select length(btrim(p_value)) between 1 and 128 $$;

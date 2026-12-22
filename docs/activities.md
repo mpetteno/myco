@@ -125,7 +125,7 @@ garden snapshot.
 
 Open **Calendar** from the bottom toolbar in **Actual state**. It sits beside
 the drawing on desktop and below it on phones. In a bed, Calendar shows that
-bed’s activities and whole-garden work. **Open full calendar** provides Work and
+bed’s activities and whole-garden work. **Open full calendar** provides Activities and
 Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
 and completed work while keeping the draft drawing editable.
 
@@ -196,7 +196,7 @@ Review the scope, product, dose and timing before scheduling. Layout work uses
 the frozen area change reviewed in Plan. The catalogue
 provides [product and preparation references](catalogues.md#products-and-preparation).
 
-**In harvest season** in the full Work calendar uses the applicable recorded
+**In harvest season** in the full activities calendar uses the applicable recorded
 layout and regional catalogue windows. It includes matching crops and living
 mulch and lists their beds. Future dates use the latest recorded layout
 available as of today. Check plants in the garden before harvesting.
@@ -231,9 +231,9 @@ recorded batches, and final harvest and loss counts measure plants.
 
 ## Calendar sync
 
-The garden owner can open the full **Calendar → Work → Calendar sync** and
+The garden owner can open the full **Calendar → Activities → Calendar sync** and
 choose which activity types and statuses to include. On phones, open
-**Tools** in Work to reach **Calendar sync**. **Enable sync** saves
+**Tools** in Activities to reach **Calendar sync**. **Enable sync** saves
 the subscription and shows a link to add in Google Calendar or Apple Calendar.
 Use **Save sync settings** to change what an existing subscription includes.
 

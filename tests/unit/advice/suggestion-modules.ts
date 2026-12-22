@@ -1,4 +1,5 @@
 export * from '@/domain/advice/suggestionEngine';
+export { rotationAdvice } from '@/domain/catalogue/rotationRules';
 export { sortCandidates } from '@/domain/advice/suggestionCandidates';
 export * from '@/domain/advice/groundHistory';
 export { subtract } from '@/domain/layout/geometry';

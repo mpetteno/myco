@@ -201,7 +201,9 @@ test('work done from the full calendar shows in Actual state back in the garden,
   await click('App menu');
   await click('Calendar');
   await settle();
-  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  const entry = visible('section[aria-label="Activities agenda"] li').find((item) =>
+    item.textContent.includes(care.title),
+  );
   await act(async () =>
     [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
   );
@@ -209,7 +211,7 @@ test('work done from the full calendar shows in Actual state back in the garden,
   await act(async () => field('I confirm').click());
   await submit();
   await settle();
-  await click('Back to work calendar');
+  await click('Back to activities calendar');
   await settle();
   await click('Back to garden');
   await settle();
@@ -244,7 +246,9 @@ test('work done from the full calendar keeps the finished work Actual state was 
   await click('App menu');
   await click('Calendar');
   await settle();
-  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  const entry = visible('section[aria-label="Activities agenda"] li').find((item) =>
+    item.textContent.includes(care.title),
+  );
   await act(async () =>
     [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
   );
@@ -252,7 +256,7 @@ test('work done from the full calendar keeps the finished work Actual state was 
   await act(async () => field('I confirm').click());
   await submit();
   await settle();
-  await click('Back to work calendar');
+  await click('Back to activities calendar');
   await settle();
   await click('Back to garden');
   await settle();
@@ -268,7 +272,9 @@ test('work done from the full calendar on a day already recorded shows its newer
   await click('App menu');
   await click('Calendar');
   await settle();
-  const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+  const entry = visible('section[aria-label="Activities agenda"] li').find((item) =>
+    item.textContent.includes(care.title),
+  );
   await act(async () =>
     [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
   );
@@ -276,7 +282,7 @@ test('work done from the full calendar on a day already recorded shows its newer
   await act(async () => field('I confirm').click());
   await submit();
   await settle();
-  await click('Back to work calendar');
+  await click('Back to activities calendar');
   await settle();
   await click('Back to garden');
   await settle();
