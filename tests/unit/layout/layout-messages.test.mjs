@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { areaPlan, bed, rows } from '../../support/fixtures/areas.mjs';
+import { areaPlan, bed, broadcast, rows, unplanted } from '../../support/fixtures/areas.mjs';
 import { chips, straw } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
@@ -94,6 +94,33 @@ test('an area with mulch outside the bed is refused as an area outside the bed',
     key: 'planting.validation.areaInside',
   });
 });
+
+test(
+  'mulch past the bed edge is refused where its own check stood: after its layers, before the rest of the plan',
+  { todo: 'red: the mulch past the edge keeps its place among the checks (Stage 6)' },
+  () => {
+    const inside = { key: 'planting.validation.areaInside' };
+    // Its sowing, a later area and a layer id an earlier area took are told after it.
+    assert.deepEqual(
+      model.validateAreaPlan(areaPlan(broadcast({ xCm: 50, density: 0, mulch: [layer('a')] })), bed),
+      inside,
+    );
+    const later = unplanted({ id: 'area-b', prepared: true });
+    assert.deepEqual(
+      model.validateAreaPlan(areaPlan(unplanted({ prepared: true, xCm: 50, mulch: [layer('a')] }), later), bed),
+      inside,
+    );
+    const first = unplanted({ prepared: true, widthCm: 50, lengthCm: 100, mulch: [layer('a')] });
+    const past = unplanted({ id: 'area-b', prepared: true, yCm: 150, lengthCm: 100, mulch: [layer('a')] });
+    assert.deepEqual(model.validateAreaPlan(areaPlan(first, past), bed), inside);
+    // A layer's own problem is told first, and an area with no mulch waits for the plan's own check.
+    const broken = unplanted({ prepared: true, xCm: 50, mulch: [layer('a', { ...chips, version: 0 })] });
+    assert.deepEqual(model.validateAreaPlan(areaPlan(broken), bed), { key: 'planting.validation.chooseMulch' });
+    assert.deepEqual(model.validateAreaPlan(areaPlan(broadcast({ xCm: 50, density: 0 })), bed), {
+      key: 'planting.validation.density',
+    });
+  },
+);
 
 test('the mulched areas of a plan are its areas with layers, in order', () => {
   const bare = rows({ widthCm: 50 });

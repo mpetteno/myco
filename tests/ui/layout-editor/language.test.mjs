@@ -183,3 +183,29 @@ test('catalogue language updates change mixed crop labels without autosaving or 
   assert.equal(saved.areas[0].pattern.sequence, 'shifted');
   assert.deepEqual(saved.areas[0].pattern.entries, original.areas[0].pattern.entries);
 });
+
+test('a refused bed resize is told in the reader language, the failure it holds too, and again after a switch', async () => {
+  await openBed();
+  await click('Back to garden');
+  const fit = {
+    key: 'planting.validation.fit',
+    values: { name: 'Type A', rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
+  };
+  await act(async () =>
+    canvasProps('garden').handlers.onResizeBlocked({ key: 'planting.validation.resizeFit', values: { error: fit } }),
+  );
+  const banner = () =>
+    [...document.querySelectorAll('[role="status"]')]
+      .map((node) => node.textContent)
+      .find((text) => text.includes('Type A'));
+  assert.equal(
+    banner(),
+    'The areas need more space for their plants and the 5 cm grid. Area Type A: planting does not fit its minimum clearances and the 5 cm grid with 2 rows.',
+  );
+  // The view keeps the message, so a language switch words it again.
+  await renderEditorLocale('it');
+  assert.equal(
+    banner(),
+    'Le aree richiedono più spazio per le piante e la griglia di 5 cm. Area Type A: l’impianto non rispetta le distanze minime dai bordi e la griglia di 5 cm con 2 file.',
+  );
+});
