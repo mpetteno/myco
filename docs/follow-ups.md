@@ -1265,7 +1265,7 @@ Smaller repeated code:
 
 | Where | Today | Action |
 | --- | --- | --- |
-| `src/features/planning/utils/draftCalendarLook.ts:10`, `src/features/planning/components/PlanActivityList.tsx:18`, `src/features/planning/components/cards/PlanItemCard.tsx:12`, `src/features/planning/components/RecordedPlan.tsx:15`, `src/features/planning/components/cards/SowingDateCard.tsx:20`, `src/features/planning/utils/transplantDays.ts:10` | Six tables label the activity statuses, under four names. | After the Stage 7 name for planned/scheduled: one core table plus the extras each view needs. S |
+| `src/features/planning/utils/draftCalendarLook.ts:10`, `src/features/planning/components/PlanActivityList.tsx:18`, `src/features/planning/components/cards/PlanItemCard.tsx:12`, `src/features/planning/components/RecordedPlan.tsx:15`, `src/features/planning/components/cards/SowingDateCard.tsx:20`, `src/features/planning/utils/transplantDayStatus.ts:10` | Six tables label the activity statuses, under four names. | After the Stage 7 name for planned/scheduled: one core table plus the extras each view needs. S |
 
 ### Shallow wrappers and small files
 
@@ -1407,9 +1407,9 @@ One word per idea, from the database to the screen. "Files" counts the files in 
   | --- | --- | --- | --- |
   | `CalendarFilters` (two shapes) | `src/features/actual-state/hooks/useCalendarFilters.ts:16` | `src/features/calendar/types/workCalendar.ts:21` | follow the merge of the work filters (the catalogue's went in part 6zi) |
   | `ComposterDetails` | `src/domain/layout/composter.ts:34` (a type) | `src/features/composters/components/ComposterDetails.tsx:9` (a component) | rename the component, for example `ComposterDetailsPanel` |
-  | file names | `recordedSeedbed.ts`, `transplantDays.ts` each exist twice (for example `src/features/planning/utils/transplantDays.ts` and `src/features/planning/types/transplantDays.ts`) | | rename one of each pair with its main export |
+  | file names | `recordedSeedbed.ts`, `transplantDays.ts` each exist twice (for example `src/features/planning/utils/transplantDayStatus.ts` and `src/features/planning/types/transplantDays.ts`) | | rename one of each pair with its main export |
 
-  `uniqueCrops` ( and `src/domain/activities/preparationAmendments.ts:233`) went with `preparation.ts` in Stage 3; the work calendar's filter state is `WorkFilterState` since part 6zj. The exported `loadWork` became `loadGardensWork` in part 6ze, which left the private one alone, and the near copy of `eventFromRow` is gone: the calendar's records are read by `recordFromRow`.
+  `uniqueCrops` ( and `src/domain/activities/preparationAmendments.ts:236`) went with `preparation.ts` in Stage 3; the work calendar's filter state is `WorkFilterState` since part 6zj. The exported `loadWork` became `loadGardensWork` in part 6ze, which left the private one alone, and the near copy of `eventFromRow` is gone: the calendar's records are read by `recordFromRow`.
 
 
 
