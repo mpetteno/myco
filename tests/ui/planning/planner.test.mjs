@@ -12,6 +12,7 @@ import {
   assignTransplant,
   button,
   calendar,
+  canvasProps,
   change,
   choosePlanDate,
   click,
@@ -1007,6 +1008,28 @@ test('Actual state shows work recorded from the planner without a reload', async
   await switchPage('inspect');
   assert.doesNotMatch(document.body.textContent, /No completed garden state/);
   assert.ok(button('Select fixture bed'));
+});
+
+const plannerDayRecorded = {
+  todo: 'red: work recorded from the planner on a day already recorded reaches Actual state (Stage 6zl)',
+};
+
+test('Actual state shows work recorded from the planner on a day already recorded', plannerDayRecorded, async () => {
+  // The garden was recorded this morning with no bed; the draft's layout work records its bed.
+  await open({ historyEvents: [record('morning', day(), { ...garden, beds: [] })] });
+  await switchPage('inspect');
+  assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
+  await switchPage('drafts');
+  await editDraft();
+  await click('Plan draft');
+  const row = activityRow('Layout work');
+  await choosePlanDate(row, day());
+  await act(async () => rowButton(row, 'Record done').click());
+  await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
+  await click('Record done');
+  await click('Back to draft');
+  await switchPage('inspect');
+  assert.equal(canvasProps('garden').beds.length, 1, 'the day shows its newer record');
 });
 
 test('Cancel with an unsaved date asks before closing the plan', async () => {
