@@ -28,9 +28,13 @@ export const MILLIS_PER_DAY = 86_400_000;
 
 // One formatter for each language and style: making one is slow, and lists write many days.
 const dayFormats = new Map<string, Intl.DateTimeFormat>();
+const monthFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** How a day is written for a person: with a short month ("5 Mar 2026") or the whole one ("5 March 2026"). */
 export type DayStyle = 'medium' | 'long';
+
+/** How a month is written for a person: short where space is narrow ("Mar 2026"), else whole ("March 2026"). */
+export type MonthStyle = 'short' | 'long';
 
 /** The UTC day of a date. */
 export const isoDay = (date: Date): string => date.toISOString().slice(0, DAY_TEXT_LENGTH);
@@ -118,6 +122,12 @@ export function formatDay(day: string, locale: string, style: DayStyle = 'medium
   return date ? dayFormat(locale, style).format(date) : day;
 }
 
+/** A month (`2026-03`) and its year as a person reads them. Text that is not a month is returned as it is. */
+export function formatMonth(month: string, locale: string, style: MonthStyle = 'long'): string {
+  const date = parseDay(`${month}-01`);
+  return date ? monthFormat(locale, style).format(date) : month;
+}
+
 /**
  * Two days as one range in the medium style, with what they share written once
  * ("5 – 9 Mar 2026"). When either is not a day, each is written as `formatDay` writes it.
@@ -153,6 +163,16 @@ function dayFormat(locale: string, style: DayStyle): Intl.DateTimeFormat {
     const month = style === 'long' ? 'long' : 'short';
     format = new Intl.DateTimeFormat(locale, { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' });
     dayFormats.set(key, format);
+  }
+  return format;
+}
+
+function monthFormat(locale: string, style: MonthStyle): Intl.DateTimeFormat {
+  const key = `${locale} ${style}`;
+  let format = monthFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { month: style, year: 'numeric', timeZone: 'UTC' });
+    monthFormats.set(key, format);
   }
   return format;
 }

@@ -33,8 +33,8 @@ import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationC
 type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
   Pick<WorkspaceNavigation, 'send'> & { phone: boolean; metadata: SavedGarden };
 
-/** The requests of the workspace of one garden. */
-export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
+/** The requests of the workspace of one garden: the page is keyed by its garden (GardensWorkspace). */
+export function useWorkspaceRequests(): WorkspaceRequests {
   const { t } = useI18n();
   const [failure, setFailure] = useState<DataError>();
   const alive = useRef(true);
@@ -56,7 +56,7 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
     return () => {
       living.current = false;
     };
-  }, [gardenId]);
+  }, []);
 
   function fail(problem: unknown) {
     setFailure(toDataError(problem));
@@ -94,11 +94,13 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
     send({ type: 'fullCalendarClosed' });
     setFullSelection(undefined);
   }
+  // Leaving the workspace drops the full calendar's late answers. The page is keyed by its garden
+  // (GardensWorkspace), so it never sees another one.
   useEffect(
     () => () => {
       fullGeneration.current++;
     },
-    [props.garden.id],
+    [],
   );
 
   function openFullCalendar() {

@@ -6,9 +6,10 @@
  */
 
 import type { GardenTask } from '@/domain/activities/workModel';
-import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { activityFromRow } from '@/features/records/api/taskRepository';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
+import type { SeedbedAdjustmentDetails } from '@/features/seedbed/types/seedbedAdjustment';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
@@ -43,7 +44,7 @@ export async function loadRecordedSeedbed(gardenId: string): Promise<SeedbedEven
 export async function recordSeedbedAdjustment(
   gardenId: string,
   requestId: string,
-  details: { kind: SeedbedAdjustment; date: string; cropKey: string; count: number; title: string; notes: string },
+  details: SeedbedAdjustmentDetails,
 ): Promise<GardenTask> {
   const data = await call(
     'record_garden_seedbed_adjustment',

@@ -159,7 +159,7 @@ function MixtureComposition({ mixture, format }: { mixture: SeedMixtureSnapshot;
       <h4 className="font-semibold">{t('workspace.mixtureComposition')}</h4>
       <ul className="mt-1 space-y-1">
         {mixture.components.map((item) => (
-          <li key={`${item.crop.id}:${item.crop.cultivarId ?? ''}`} className="flex justify-between gap-2">
+          <li key={plantSelectionKey(item.crop)} className="flex justify-between gap-2">
             <span className="min-w-0 break-words">{display.plant(item.crop)}</span>
             <span>{format(item.percentage)}%</span>
           </li>

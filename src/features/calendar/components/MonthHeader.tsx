@@ -1,6 +1,6 @@
 import { useMonthGrid } from '@/features/calendar/hooks/monthGridContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { parseDay } from '@/shared/units/days';
+import { formatMonth } from '@/shared/units/days';
 
 type Props = {
   previousLabel: string;
@@ -19,7 +19,6 @@ const arrow =
 export function MonthHeader({ previousLabel, nextLabel, onPrevious, onNext, onToday }: Props) {
   const { t, locale } = useI18n();
   const { month, disabled, compact } = useMonthGrid();
-  const first = parseDay(`${month}-01`)!;
   return (
     <div className="flex items-center gap-2">
       <button
@@ -32,7 +31,7 @@ export function MonthHeader({ previousLabel, nextLabel, onPrevious, onNext, onTo
         ←
       </button>
       <h2 className="min-w-0 flex-1 text-center font-semibold wrap-anywhere" aria-live="polite">
-        {first.toLocaleDateString(locale, { month: compact ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' })}
+        {formatMonth(month, locale, compact ? 'short' : 'long')}
       </h2>
       <button type="button" className={arrow} aria-label={nextLabel} disabled={disabled || !onNext} onClick={onNext}>
         →

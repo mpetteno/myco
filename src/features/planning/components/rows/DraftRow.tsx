@@ -6,6 +6,7 @@ import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import { transplantReadiness } from '@/domain/activities/transplantReadiness';
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
+import { areaKey } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { ActivityDateAdvice } from '@/features/planning/components/timing/ActivityDateAdvice';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
@@ -147,7 +148,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       <DraftRowSeedCounts row={row} />
       {amendmentScope && (
         <PreparationAmendments
-          key={`${row.bedId}:${row.areaId ?? ''}`}
+          key={areaKey(row)}
           scope={amendmentScope}
           transplants={amendmentTransplants}
           through={row.plannedDate && row.plannedDate < today ? row.plannedDate : today}

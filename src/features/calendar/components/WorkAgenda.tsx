@@ -4,7 +4,7 @@ import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
-import { formatDay, parseDay } from '@/shared/units/days';
+import { formatDay, formatMonth } from '@/shared/units/days';
 
 import { HarvestAgenda } from './HarvestAgenda';
 import { WorkEntryCard } from './WorkEntryCard';
@@ -72,5 +72,5 @@ export function WorkAgenda({ dates, entries, status, harvest, showGarden, garden
 function rangeLabel({ range, month }: CalendarDates, { t, locale }: { t: Translator; locale: string }) {
   if (range.kind === 'day') return formatDay(range.day, locale);
   if (range.kind === 'all') return t('calendar.allDates');
-  return parseDay(`${month}-01`)!.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return formatMonth(month, locale);
 }

@@ -52,6 +52,11 @@ export function harvestMatchesInMonth(
   return [...grouped.values()].map(({ match, beds }) => ({ ...match, beds: [...beds.values()] }));
 }
 
+/**
+ * The latest record of each garden on or before each of `days`, which must be in order, earliest
+ * first: one walk through each garden's records serves them all. The map keeps the days' order,
+ * which the month's matches are read in.
+ */
 export function harvestSnapshotsByDay(
   gardenIds: readonly string[],
   events: readonly WorkEvent[],

@@ -1,6 +1,7 @@
 import type { GreenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
 import { greenManureProfiles, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
@@ -43,7 +44,7 @@ export function GreenManureSowing({
       </p>
       <ul className="list-disc space-y-1 pl-5">
         {area.mixture.components.map(({ crop: plant }, index) => (
-          <li key={JSON.stringify([plant.id, plant.cultivarId])}>
+          <li key={plantSelectionKey(plant)}>
             {t('greenManure.component', {
               plant: display.plant(plant),
               weight: formatGrams(components[index].grams, locale, 2),

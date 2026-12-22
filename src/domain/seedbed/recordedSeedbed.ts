@@ -53,6 +53,9 @@ export type SeedbedEvent = {
   readonly changes: readonly SeedbedChange[];
 };
 
+/** A crop still in the seedbed on a day, with how many plants remain. */
+export type RemainingCrop = { readonly key: string; readonly crop: SeedbedPlant; readonly count: number };
+
 export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
   type === 'seedbed_sowing' || type === 'transplant';
 
@@ -101,11 +104,8 @@ export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, b
   }));
 }
 
-export function remainingInSeedbed(
-  events: readonly SeedbedEvent[],
-  date: string,
-): { key: string; crop: SeedbedPlant; count: number }[] {
-  const groups = new Map<string, { key: string; crop: SeedbedPlant; count: number }>();
+export function remainingInSeedbed(events: readonly SeedbedEvent[], date: string): RemainingCrop[] {
+  const groups = new Map<string, RemainingCrop>();
   for (const event of events) {
     if (event.date > date) continue;
     for (const change of event.changes) {

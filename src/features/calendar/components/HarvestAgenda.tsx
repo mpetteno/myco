@@ -3,13 +3,12 @@ import type { HarvestCalendar } from '@/features/calendar/hooks/useHarvestCalend
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
-import { formatDay, parseDay } from '@/shared/units/days';
+import { formatDay, formatMonth } from '@/shared/units/days';
 
 export function HarvestAgenda({ harvest, showGarden = false }: { harvest: HarvestCalendar; showGarden?: boolean }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const names = new Intl.ListFormat(locale);
-  const month = harvest.month && parseDay(`${harvest.month}-01`);
   const byGarden = new Map<string, HarvestMatch[]>();
   for (const match of harvest.matches) {
     const daily = byGarden.get(match.gardenId) ?? [];
@@ -23,13 +22,7 @@ export function HarvestAgenda({ harvest, showGarden = false }: { harvest: Harves
       {!!byGarden.size && (
         <>
           <h3 className="text-sm font-semibold">{t('harvest.title')}</h3>
-          {month && (
-            <Hint>
-              {t('harvest.month', {
-                month: month.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-              })}
-            </Hint>
-          )}
+          {harvest.month && <Hint>{t('harvest.month', { month: formatMonth(harvest.month, locale) })}</Hint>}
           <Hint>{t('harvest.checkPlants')}</Hint>
           {[...byGarden.entries()].map(([id, matches]) => (
             <div key={id} className="space-y-1">

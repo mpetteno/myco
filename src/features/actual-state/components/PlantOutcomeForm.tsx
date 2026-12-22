@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { MAX_HARVEST_GRAMS } from '@/domain/records/plantOutcomes';
 import type {
   PlantOutcomeGroupInput,
@@ -9,7 +8,7 @@ import type {
   PlantOutcomeKind,
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { PickedCrop } from '@/features/actual-state/hooks/usePlantOutcome';
 import type { OutcomeFields } from '@/features/actual-state/utils/plantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { errorText } from '@/shared/errors/dataError';
@@ -30,39 +29,25 @@ export const outcomeActionLabels = {
   dead: 'plants.markDead',
 } as const;
 
-// Why the checks before a save refused it.
-type RefusalKey = 'plants.invalidDate' | 'plants.weightInvalid';
-
-export function PlantOutcomeForm({
-  kind,
-  layout,
-  positions,
-  fields,
-  onFields,
-  onClose,
-  onSave,
-  onReload,
-}: {
+type Props = {
   kind: PlantOutcomeKind;
   layout: OutcomeLayout;
-  positions: ReadonlySet<string>;
+  /** The crops of the picked plants, each with its picked positions. */
+  crops: ReadonlyMap<string, PickedCrop>;
   fields: OutcomeFields;
   onFields: (fields: OutcomeFields) => void;
   onClose: () => void;
   onSave: (outcome: PlantOutcomeInput) => Promise<void>;
   onReload: () => void;
-}) {
+};
+
+// Why the checks before a save refused it.
+type RefusalKey = 'plants.invalidDate' | 'plants.weightInvalid';
+
+export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields, onClose, onSave, onReload }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();
-  const groups = new Map<string, { crop: SeedbedPlant; positions: string[] }>();
-  for (const point of layout.points) {
-    if (!positions.has(point.positionId)) continue;
-    const key = plantSelectionKey(point.crop);
-    const group = groups.get(key) ?? { crop: point.crop, positions: [] };
-    group.positions.push(point.positionId);
-    groups.set(key, group);
-  }
 
   const outcome = useSave({ name: 'plant-outcome', save: (input: PlantOutcomeInput) => onSave(input) });
   const saving = outcome.pending;
