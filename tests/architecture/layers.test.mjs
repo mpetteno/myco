@@ -94,11 +94,12 @@ const areaImports = {
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
 
-// A read of the clock: the time now, or today's day.
-const clockRead = /\bnew Date\(\s*\)|\bDate\.now\(|\bdayKey\(\s*\)/;
+// A read of the clock: the time now (`new Date()`, `Date()`, `Date.now` called or passed on,
+// `performance.now`), or today's day.
+const clockRead = /(?<![\w.$])Date\(\s*\)|\bDate\.now\b|\bperformance\.now\b|\bdayKey\(\s*\)/;
 
-// Two values compared as JSON text, on one line or across two.
-const textCompare = /JSON\.stringify\([^;]*?\)\s*[!=]==|[!=]==\s*JSON\.stringify\(/;
+// The code of a file without its comments, which may name what the code does not do.
+const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -186,15 +187,34 @@ export function clockReads(
   files = sources(join(root, 'src/domain')),
   read = (path) => readFileSync(join(root, path), 'utf8'),
 ) {
-  return files.filter((path) => clockRead.test(read(path)));
+  return files.filter((path) => clockRead.test(withoutComments(read(path))));
 }
 
-/** The domain files that compare values as JSON text. */
+/**
+ * The domain files that compare values as JSON text: a `JSON.stringify` call with `===` or `!==`
+ * right before it or right after its closing parenthesis, on one line or across lines. Two texts
+ * held in variables and compared later are not seen.
+ */
 export function textCompares(
   files = sources(join(root, 'src/domain')),
   read = (path) => readFileSync(join(root, path), 'utf8'),
 ) {
-  return files.filter((path) => textCompare.test(read(path)));
+  return files.filter((path) => comparesJsonText(withoutComments(read(path))));
+}
+
+// Whether `code` has a `JSON.stringify` call compared directly, on either side of it.
+function comparesJsonText(code) {
+  for (const match of code.matchAll(/\bJSON\.stringify\(/g)) {
+    if (/[!=]==\s*$/.test(code.slice(0, match.index))) return true;
+    let depth = 0;
+    let at = match.index + match[0].length - 1;
+    for (; at < code.length; at++) {
+      if (code[at] === '(') depth++;
+      else if (code[at] === ')' && --depth === 0) break;
+    }
+    if (/^\s*[!=]==/.test(code.slice(at + 1))) return true;
+  }
+  return false;
 }
 
 test('no layer imports from a layer above it', () => {
@@ -266,16 +286,20 @@ test('the domain reads no clock: the day or the time comes from its caller', () 
   );
 });
 
-test('the clock check catches the time now and today, not a date that is given', () => {
+test('the clock check catches the time now and today, not a date that is given or a comment', () => {
   const files = {
     'src/domain/a.ts': 'const at = new Date();',
     'src/domain/b.ts': 'const stamp = Date.now();',
     'src/domain/c.ts': 'export function f(today = dayKey()) {}',
     'src/domain/d.ts': 'const day = dayKey(new Date(at)); const parsed = new Date(text);',
+    'src/domain/e.ts': 'export function f(now: () => number = Date.now) {}',
+    'src/domain/f.ts': 'const started = performance.now();',
+    'src/domain/g.ts': 'const text = Date();',
+    'src/domain/h.ts': '// The caller gives the day rather than reading dayKey() here.\n/* not new Date() */',
   };
   assert.deepEqual(
     clockReads(Object.keys(files), (path) => files[path]),
-    ['src/domain/a.ts', 'src/domain/b.ts', 'src/domain/c.ts'],
+    ['src/domain/a.ts', 'src/domain/b.ts', 'src/domain/c.ts', 'src/domain/e.ts', 'src/domain/f.ts', 'src/domain/g.ts'],
   );
 });
 
@@ -283,15 +307,20 @@ test('the domain compares data by what it holds, not as JSON text', () => {
   assert.deepEqual(textCompares(), [], 'Compare with sameData (src/shared/types/sameData.ts).');
 });
 
-test('the text check catches a comparison on one line or across two, not JSON written for a key', () => {
+test('the text check catches a JSON text compared on one line or across lines, not JSON written for a key', () => {
   const files = {
     'src/domain/a.ts': 'const same = JSON.stringify(a) === JSON.stringify(b);',
     'src/domain/b.ts': 'const edited =\n  JSON.stringify(saved(a)) !==\n  JSON.stringify(saved(b));',
-    'src/domain/c.ts': 'const key = JSON.stringify([bed, area]);\nconst found = keys.has(key) === true;',
+    'src/domain/c.ts': 'const same = before === JSON.stringify(after);',
+    'src/domain/d.ts': 'const key = JSON.stringify([bed, area]);\nconst found = keys.has(key) === true;',
+    'src/domain/e.ts': 'return {\n  key: JSON.stringify([a, b]),\n  changed: count(a) !== count(b),\n};',
+    'src/domain/f.ts': 'const found = keys.has(JSON.stringify([bed, area])) && size(rows) !== 0;',
+    'src/domain/g.ts': 'const gone = windows.get(JSON.stringify([crop, day])) === undefined;',
+    'src/domain/h.ts': '// Not JSON.stringify(a) === JSON.stringify(b): fields may come in another order.',
   };
   assert.deepEqual(
     textCompares(Object.keys(files), (path) => files[path]),
-    ['src/domain/a.ts', 'src/domain/b.ts'],
+    ['src/domain/a.ts', 'src/domain/b.ts', 'src/domain/c.ts'],
   );
 });
 
