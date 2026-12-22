@@ -1,5 +1,4 @@
-import { ceilToGridCm } from '@/domain/layout/garden';
-import { IN_ROW_SEQUENCES, inRowComponentIndex } from '@/domain/layout/rowPattern';
+import { IN_ROW_SEQUENCES, inRowComponentIndex, inRowGapCm } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -19,6 +18,7 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const components = pattern.entries;
+  const gap = inRowGapCm(pattern);
   return (
     <>
       <SelectField
@@ -62,15 +62,7 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
           ))}
         </pre>
       </div>
-      <Hint>
-        {t('editor.inRowHelp', {
-          gap: components.every((entry) => entry.plantSpacingCm > 0)
-            ? t('editor.gridGap', {
-                gap: ceilToGridCm(Math.max(...components.map((entry) => entry.plantSpacingCm))),
-              })
-            : '',
-        })}
-      </Hint>
+      <Hint>{t('editor.inRowHelp', { gap: gap === null ? '' : t('editor.gridGap', { gap }) })}</Hint>
     </>
   );
 }

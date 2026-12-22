@@ -10,7 +10,7 @@ import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { everyValue } from '@/shared/types/everyValue';
 import { isOneOf } from '@/shared/types/isOneOf';
 
-import { GRID_SIZE_CM } from './garden';
+import { GRID_SIZE_CM, ceilToGridCm } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
@@ -44,6 +44,26 @@ export const patternComponents = (pattern: RowPattern): readonly RowComponent[] 
   pattern.kind === 'single'
     ? [{ id: 'single', crop: pattern.crop, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
+
+/**
+ * The widest row spacing the pattern's crops name, once every entry has a crop that names one;
+ * 0 while one does not, so that the row target waits for a value. See docs/mixed-crop-planting.md,
+ * "Between rows".
+ */
+export function widestRowSpacingCm(pattern: RowPattern): number {
+  let widest = 0;
+  for (const { crop } of patternComponents(pattern)) {
+    if (!crop.id || crop.rowSpacingCm === null) return 0;
+    widest = Math.max(widest, crop.rowSpacingCm);
+  }
+  return widest;
+}
+
+/** The gap between the plants along an in-row pattern's rows: its widest entry's, on the grid; null while an entry has none. */
+export function inRowGapCm(pattern: Extract<RowPattern, { kind: 'in-row' }>): number | null {
+  const spacings = pattern.entries.map((entry) => entry.plantSpacingCm);
+  return spacings.every((spacing) => spacing > 0) ? ceilToGridCm(Math.max(...spacings)) : null;
+}
 
 /** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
 export const plantPositionId = (row: number, component: number, column: number): string =>

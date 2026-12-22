@@ -2,7 +2,7 @@ import { MAX_SOWING_DENSITY, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedCatalogues, BedPlanActions } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -12,10 +12,18 @@ import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
 
 /** The sowing of a broadcast area: its crop or seed mixture, the density and the seed it needs. */
-export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor: BedEditor }) {
+export function BroadcastFields({
+  area,
+  catalogues,
+  act,
+}: {
+  area: BroadcastArea;
+  catalogues: BedCatalogues;
+  act: BedPlanActions;
+}) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const { draft } = editor;
+  const { catalogue, mixtures } = catalogues;
   const savedMixture =
     area.purpose === 'green_manure' && area.sowing.kind === 'mixture' ? area.sowing.mixture : undefined;
   const quantity =
@@ -25,14 +33,14 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
       : null;
   return (
     <>
-      {area.purpose === 'crop' && draft.catalogue && (
+      {area.purpose === 'crop' && catalogue && (
         <CropCultivarFields
           key={area.id}
           searchable
           idPrefix="broadcast"
-          catalogue={draft.catalogue}
+          catalogue={catalogue}
           crop={area.sowing.kind === 'crop' ? area.sowing.crop : undefined}
-          onCrop={draft.chooseCrop}
+          onCrop={act.chooseCrop}
         />
       )}
       {savedMixture && (
@@ -40,14 +48,14 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
           id="seed-mixture"
           label={t('editor.seedMixture')}
           value={savedMixture.id}
-          onChange={(event) => draft.chooseMixture(event.target.value)}
+          onChange={(event) => act.chooseMixture(event.target.value)}
         >
           {!savedMixture.id && (
             <option value="" disabled>
               {t('editor.chooseMixture')}
             </option>
           )}
-          {savedMixture.id && !draft.mixtures.some((mixture) => mixture.id === savedMixture.id) && (
+          {savedMixture.id && !mixtures.some((mixture) => mixture.id === savedMixture.id) && (
             <option value={savedMixture.id}>
               {t('editor.savedReference', {
                 name: display.field(
@@ -59,7 +67,7 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
               })}
             </option>
           )}
-          {draft.mixtures
+          {mixtures
             .map((mixture) => ({ id: mixture.id, name: display.name('seed_mixtures', mixture) }))
             .sort((a, b) => a.name.localeCompare(b.name, locale))
             .map((mixture) => (
@@ -69,7 +77,7 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
             ))}
         </SelectField>
       )}
-      {savedMixture && !savedMixture.id && !draft.loading && !draft.mixtures.length && (
+      {savedMixture && !savedMixture.id && !catalogues.loading && !mixtures.length && (
         <ErrorText role="alert">{t('editor.noMixtures')}</ErrorText>
       )}
       <NumberField
@@ -81,7 +89,7 @@ export function BroadcastFields({ area, editor }: { area: BroadcastArea; editor:
         step="any"
         required
         value={area.density || ''}
-        onChange={(event) => draft.updateArea(area.id, { density: Number(event.target.value) })}
+        onChange={(event) => act.updateArea(area.id, { density: Number(event.target.value) })}
       />
       {quantity && (
         <div className="space-y-3">

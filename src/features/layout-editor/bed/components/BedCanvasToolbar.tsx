@@ -1,57 +1,60 @@
+import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
+import type { BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedCanvasTools } from '@/features/layout-editor/bed/hooks/useBedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
   camera: CanvasCamera;
-  /** The selected area, which Focus centres on and Resize resizes. */
-  focusId: string | undefined;
-  /** Whether the selected area is resized and the bed settings are open. */
-  state: { resizing: boolean; settingsOpen: boolean };
-  /** disabled stops the camera and resizing; editDisabled stops every edit; canAdd lets an area be added. */
-  access: { disabled: boolean; editDisabled: boolean; canAdd: boolean };
-  actions: {
-    onAdd: () => void;
-    onSettings: () => void;
-    onResize: () => void;
-  };
+  /** The plan: its selected area, which Focus centres on and Resize resizes, and whether more fit. */
+  plan: BedPlanView;
+  tools: BedCanvasTools;
+  /** Stops the camera and resizing while the editor leaves. */
+  leaving: boolean;
+  onAdd: () => void;
+  onResize: () => void;
 };
 
 /** The bed canvas's camera controls, with adding an area, resizing it, and the bed settings. */
-export function BedCanvasToolbar({ camera, focusId, state, access, actions }: Props) {
-  const { resizing, settingsOpen } = state;
-  const { disabled, editDisabled, canAdd } = access;
-  const { onAdd, onSettings, onResize } = actions;
+export function BedCanvasToolbar({ camera, plan, tools, leaving, onAdd, onResize }: Props) {
   const { t } = useI18n();
   const settingsId = useScopedId('bed-tool-bed');
   const inspectorId = useScopedId('bed-inspector');
+  const focusId = plan.selected?.id;
+  const { resizing } = plan;
   return (
     <CanvasNavigation
       scope="Bed"
       camera={camera}
       focusId={focusId}
-      disabled={disabled}
+      disabled={leaving}
       actions={
         <>
-          <CanvasControl icon="add" label={t('editor.addArea')} disabled={editDisabled || !canAdd} onClick={onAdd} />
+          <CanvasControl
+            icon="add"
+            label={t('editor.addArea')}
+            disabled={tools.disabled || plan.areaPlan.areas.length >= MAX_AREAS}
+            onClick={onAdd}
+          />
           <CanvasControl
             icon={resizing ? 'done' : 'resize'}
             label={t(resizing ? 'editor.doneResizing' : 'editor.resizeArea')}
             pressed={resizing}
-            disabled={disabled || editDisabled || !focusId}
+            disabled={leaving || tools.disabled || !focusId}
             onClick={onResize}
           />
           <CanvasControl
             id={settingsId}
             icon="settings"
             label={t('editor.settings')}
-            pressed={settingsOpen}
-            aria-expanded={settingsOpen}
+            pressed={tools.settingsOpen}
+            aria-expanded={tools.settingsOpen}
             aria-controls={inspectorId}
-            disabled={editDisabled}
-            onClick={onSettings}
+            disabled={tools.disabled}
+            onClick={tools.openSettings}
           />
         </>
       }

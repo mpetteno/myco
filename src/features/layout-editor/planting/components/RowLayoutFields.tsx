@@ -1,9 +1,10 @@
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/plantingPlan';
-import { patternComponents } from '@/domain/layout/rowPattern';
+import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
+import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -69,7 +70,7 @@ export function RowLayoutFields({
           <NumberField
             id="planting-row-spacing"
             label={mixed ? t('editor.rowTarget') : t('editor.betweenRows')}
-            min={mixed ? 0.000001 : 0}
+            min={mixed ? SMALLEST_POSITIVE_AMOUNT : 0}
             step="any"
             required
             value={area.rowSpacingCm > 0 ? area.rowSpacingCm : ''}
@@ -79,14 +80,7 @@ export function RowLayoutFields({
             <Button
               variant="secondary"
               aria-label={t('editor.resetRows')}
-              onClick={() => {
-                const entries = patternComponents(pattern);
-                onChange({
-                  rowSpacingCm: entries.every((entry) => entry.crop.rowSpacingCm !== null)
-                    ? Math.max(...entries.map((entry) => entry.crop.rowSpacingCm!))
-                    : 0,
-                });
-              }}
+              onClick={() => onChange({ rowSpacingCm: widestRowSpacingCm(pattern) })}
             >
               {t('editor.reset')}
             </Button>

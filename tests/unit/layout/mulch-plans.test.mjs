@@ -142,16 +142,14 @@ test('a living mulch name cuts only the part that is too long, and marks only th
   assert.equal(named('Clover', 'White'), 'Clover · White');
 });
 
-const red = { todo: 'red: the mulch rules in the domain (Stage 6)' };
-
-test('the materials a catalogue offers, by id, and none without a catalogue', red, () => {
+test('the materials a catalogue offers, by id, and none without a catalogue', () => {
   const offered = model.availableMaterials({ isAdmin: false, types: [straw, chips] });
   assert.deepEqual([...offered.keys()], [straw.id, chips.id]);
   assert.equal(offered.get(chips.id), chips);
   assert.equal(model.availableMaterials(null).size, 0);
 });
 
-test("a layer takes the catalogue's settings for its material only while they differ", red, () => {
+test("a layer takes the catalogue's settings for its material only while they differ", () => {
   const current = { ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 };
   const old = { id: 'layer', material: straw, depthCm: 3, weightPerUnit: 90 };
   assert.deepEqual(model.catalogueLayerUpdate(old, current), {

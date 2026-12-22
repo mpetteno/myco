@@ -3,7 +3,8 @@
  * area, in the editing core's reducer (`utils/bedPlanState.ts`), and the catalogues its pickers
  * offer. The action that makes a new plan hands it to onSavePlan when it fits the bed; a plan
  * that does not fit, or that the garden refused, stays here as a draft, counts as dirty and
- * makes Back and closing the tab ask first. See docs/areas.md, "Editor".
+ * makes Back and closing the tab ask first. It returns a slice for each part: the plan as shown,
+ * the catalogues, the advice, Undo and Redo, leaving, and the changes. See docs/areas.md, "Editor".
  */
 
 import { useEffect, useMemo, useReducer, useRef } from 'react';
@@ -13,16 +14,15 @@ import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import type { PatternRowArea, AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { PatternRowArea, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed, rowAreas } from '@/domain/layout/areaPlan';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
-import type { Bed, BedBounds, BedPlanSave } from '@/domain/layout/bed';
+import type { Bed, BedPlanSave } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
-import type { PlantSnapshot, PlantingAdvice } from '@/domain/layout/plantingPlan';
-import type { RowPattern } from '@/domain/layout/rowPattern';
+import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
@@ -38,78 +38,85 @@ import { errorText } from '@/shared/errors/dataError';
 import { messageText } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
+import type { AreaChanges } from './useAreaChanges';
 import { useAreaChanges } from './useAreaChanges';
 import { useBedLeave } from './useBedLeave';
 import { useEditorReferences } from './useEditorReferences';
+import type { MulchLayerActions } from './useMulchLayers';
 import { useMulchLayers } from './useMulchLayers';
 import { useSuggestionComponent } from './useSuggestionComponent';
 
-/** The plan of a bed while it is edited: its areas, the one selected, and what the catalogue offers. */
-export type AreaPlanDraft = {
-  plan: BedAreaPlan;
-  selected: PlanArea | undefined;
-  selectedId: string | null;
-  /** Selects an area as the person does, hiding the handles of another. */
-  selectArea: (id: string | null) => void;
-  /** Adds a copied area, selected without resize handles. */
-  pasteArea: (area: PlanArea) => void;
-  catalogue: Catalogue | null;
-  mixtures: readonly SeedMixture[];
-  loading: boolean;
+/** The plan as the editor shows it, and what is worked out from it. */
+export type BedPlanView = {
+  readonly areaPlan: BedAreaPlan;
+  readonly selected: PlanArea | undefined;
+  readonly selectedId: string | null;
+  readonly rows: readonly PatternRowArea[];
+  readonly preview: PlanPreview;
+  readonly cropColors: CropColorMap;
+  readonly advice: readonly PlantingAdvice[];
+  /** Why the plan cannot be saved, or null. */
+  readonly validation: string | null;
   /** Why the last action was refused, or empty. */
-  error: string;
-  /** Why the catalogues did not load, or empty; Retry loads them again. */
-  referenceError: string;
-  retry: () => void;
-  updateArea: (id: string, values: Partial<PlanArea>) => void;
-  /** Moves or resizes an area; returns why it was refused, or null. */
-  bounds: (id: string, next: BedBounds) => string | null;
-  chooseCrop: (plant: PlantSnapshot) => void;
-  chooseMixture: (id: string) => void;
-  changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
-  changeKind: (kind: AreaKind, purpose?: AreaPurpose, retainedId?: string) => void;
-  changePurpose: (purpose: AreaPurpose) => void;
-  /** Returns false when the bed cannot take another area. */
-  addArea: () => boolean;
-  splitSelected: () => void;
-  removeSelected: () => void;
+  readonly error: string;
+  /** The plan shown is not the one the garden last took. */
+  readonly dirty: boolean;
+  /** Whether the selected area shows its resize handles. */
+  readonly resizing: boolean;
 };
 
-/** Everything the bed editor shows and can do. */
-export type BedEditor = {
-  bed: Bed;
-  draft: AreaPlanDraft;
-  resizing: boolean;
-  setResizing: (active: boolean) => void;
-  bedAdvice: BedAdvice;
-  rows: readonly PatternRowArea[];
-  preview: PlanPreview;
-  cropColors: CropColorMap;
-  advice: readonly PlantingAdvice[];
-  validation: string | null;
-  /** The plan shown is not the one the garden last took. */
-  dirty: boolean;
-  leaving: boolean;
-  /** Back asked whether to discard an unsaved plan. */
-  confirmLeave: boolean;
+/** What the pickers offer, and whether it loaded. */
+export type BedCatalogues = {
+  readonly catalogue: Catalogue | null;
+  readonly mixtures: readonly SeedMixture[];
+  readonly mulch: MulchCatalogue | null;
+  readonly loading: boolean;
+  /** Why the catalogues did not load, or empty; retry loads them again. */
+  readonly error: string;
+  readonly retry: () => void;
+};
+
+/** Undo and Redo of the plan. */
+export type BedPlanHistory = {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly undo: () => void;
+  readonly redo: () => void;
+};
+
+/** Leaving the editor: Back asks first while the plan is unsaved. */
+export type BedLeave = {
+  readonly leaving: boolean;
+  /** Back asked whether to discard the unsaved plan. */
+  readonly asking: boolean;
+  readonly back: () => void;
+  /** Puts back the plan the garden has, and leaves. */
+  readonly discard: () => void;
   /** Closes the question and stays in the editor. */
-  keepEditing: () => void;
-  mulchCatalogue: MulchCatalogue | null;
-  addLayer: () => void;
-  chooseMaterial: (id: string, materialId: string) => void;
-  setLayerMeasurement: (id: string, field: 'depthCm' | 'weightPerUnit', value: number | undefined) => void;
-  adoptCatalogueSettings: (id: string) => void;
-  removeLayer: (id: string) => void;
-  reorderLayer: (id: string, step: number) => void;
-  canUndo: boolean;
-  canRedo: boolean;
-  undo: () => void;
-  redo: () => void;
-  back: () => void;
-  discardAndBack: () => void;
+  readonly keepEditing: () => void;
+};
+
+/** Every change the editor makes to the plan; a refused one shows why. */
+export type BedPlanActions = Omit<AreaChanges, 'applySuggestion'> & {
+  /** Selects an area as the person does, hiding the handles of another. */
+  readonly selectArea: (id: string | null) => void;
+  /** Adds a copied area, selected without resize handles. */
+  readonly pasteArea: (area: PlanArea) => void;
+  readonly removeAllAreas: () => void;
+  readonly setResizing: (active: boolean) => void;
   /** Takes the bed resized from its settings as one Undo step; Undo and Redo restore the size too. */
-  recordResize: (next: Bed) => void;
-  removeAllAreas: () => void;
+  readonly recordResize: (next: Bed) => void;
+  readonly mulch: MulchLayerActions;
+};
+
+/** The bed editor's core, a slice for each part: see the top of this file. */
+export type BedPlanEditor = {
+  readonly plan: BedPlanView;
+  readonly catalogues: BedCatalogues;
+  readonly suggestions: BedAdvice;
+  readonly history: BedPlanHistory;
+  readonly leave: BedLeave;
+  readonly act: BedPlanActions;
 };
 
 /** The bed to edit, where its plan is saved, and how the editor goes back. */
@@ -131,7 +138,7 @@ export function useBedEditor({
   suggestionContext,
   gardenBeds,
   initialAreaId,
-}: BedEditorOptions): BedEditor {
+}: BedEditorOptions): BedPlanEditor {
   const { t } = useI18n();
   const [state, dispatch] = useReducer(bedPlanReducer, bed, (opened) =>
     startBedPlan(areaPlanFromBed(opened), initialAreaId),
@@ -219,24 +226,28 @@ export function useBedEditor({
   const { applySuggestion, ...areaChanges } = changes;
 
   return {
-    bed,
-    draft: {
-      plan,
+    plan: {
+      areaPlan: plan,
       selected,
       selectedId,
-      selectArea: (id: string | null) => void run({ type: 'selected', id }),
-      pasteArea: (area: PlanArea) => send({ type: 'areaPasted', area }),
+      rows,
+      preview,
+      cropColors,
+      advice,
+      validation,
+      error,
+      dirty,
+      resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
+    },
+    catalogues: {
       catalogue,
       mixtures,
+      mulch: mulchCatalogue,
       loading,
-      error,
-      referenceError: referenceError ? errorText(referenceError, t) : '',
+      error: referenceError ? errorText(referenceError, t) : '',
       retry: references.retry,
-      ...areaChanges,
     },
-    resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
-    setResizing: (active: boolean) => dispatch({ type: 'resizingSet', active }),
-    bedAdvice: {
+    suggestions: {
       suggestions,
       location: suggestionContext?.location,
       componentId: suggestionComponentId,
@@ -248,31 +259,34 @@ export function useBedEditor({
       applyToArea: applySuggestion,
       addArea: changes.addArea,
     },
-    rows,
-    preview,
-    cropColors,
-    advice,
-    validation,
-    dirty,
-    leaving: leave.leaving,
-    confirmLeave: leave.confirmLeave,
-    keepEditing: leave.dismissPrompt,
-    mulchCatalogue,
-    ...layers,
-    canUndo: history.past.length > 0,
-    canRedo: history.future.length > 0,
-    undo: () => restore('undo'),
-    redo: () => restore('redo'),
-    back: () => {
-      if (dirty) leave.askFirst();
-      else void leave.returnToGarden();
+    history: {
+      canUndo: history.past.length > 0,
+      canRedo: history.future.length > 0,
+      undo: () => restore('undo'),
+      redo: () => restore('redo'),
     },
-    discardAndBack: () => {
-      send({ type: 'replacedFromBed', plan: areaPlanFromBed(bed) });
-      leave.dismissPrompt();
-      void leave.returnToGarden();
+    leave: {
+      leaving: leave.leaving,
+      asking: leave.confirmLeave,
+      back: () => {
+        if (dirty) leave.askFirst();
+        else void leave.returnToGarden();
+      },
+      discard: () => {
+        send({ type: 'replacedFromBed', plan: areaPlanFromBed(bed) });
+        leave.dismissPrompt();
+        void leave.returnToGarden();
+      },
+      keepEditing: leave.dismissPrompt,
     },
-    recordResize,
-    removeAllAreas: () => send({ type: 'allRemoved' }),
+    act: {
+      ...areaChanges,
+      selectArea: (id: string | null) => void run({ type: 'selected', id }),
+      pasteArea: (area: PlanArea) => send({ type: 'areaPasted', area }),
+      removeAllAreas: () => send({ type: 'allRemoved' }),
+      setResizing: (active: boolean) => dispatch({ type: 'resizingSet', active }),
+      recordResize,
+      mulch: layers,
+    },
   };
 }

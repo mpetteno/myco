@@ -153,30 +153,30 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Harness)));
   const api = () => globalThis.__componentEditor;
-  await act(async () => api().draft.selectArea(area.id));
-  await act(async () => api().bedAdvice.selectComponent('second-a'));
+  await act(async () => api().act.selectArea(area.id));
+  await act(async () => api().suggestions.selectComponent('second-a'));
   const stale = structuredClone(
-    api().bedAdvice.suggestions.result.candidates.find((candidate) => candidate.id === 'type-c'),
+    api().suggestions.suggestions.result.candidates.find((candidate) => candidate.id === 'type-c'),
   );
   const reject = async () => {
-    const before = structuredClone(api().draft.plan),
+    const before = structuredClone(api().plan.areaPlan),
       count = writes.length;
-    await act(async () => api().bedAdvice.apply(stale));
-    assert.deepEqual(api().draft.plan, before);
+    await act(async () => api().suggestions.apply(stale));
+    assert.deepEqual(api().plan.areaPlan, before);
     assert.equal(writes.length, count);
-    assert.match(api().draft.error, /changed|refreshed/);
+    assert.match(api().plan.error, /changed|refreshed/);
   };
-  await act(async () => api().bedAdvice.selectComponent('a'));
+  await act(async () => api().suggestions.selectComponent('a'));
   await reject();
-  await act(async () => api().bedAdvice.selectComponent('second-a'));
-  await act(async () => api().draft.updateArea(area.id, { rowCount: 4 }));
+  await act(async () => api().suggestions.selectComponent('second-a'));
+  await act(async () => api().act.updateArea(area.id, { rowCount: 4 }));
   await reject();
   await act(async () =>
-    api().draft.updateArea(area.id, {
+    api().act.updateArea(area.id, {
       pattern: { ...area.pattern, entries: area.pattern.entries.filter((entry) => entry.id !== 'second-a') },
     }),
   );
   await reject();
-  await act(async () => api().draft.changePattern('single', 'a'));
+  await act(async () => api().act.changePattern('single', 'a'));
   await reject();
 });

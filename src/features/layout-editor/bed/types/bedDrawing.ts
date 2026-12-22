@@ -37,8 +37,11 @@ export type BedEdits = {
   readonly editableBedId?: string;
   readonly resizeEnabled?: boolean;
   readonly canResize?: (bed: Bed) => boolean;
-  /** The beds as they would be after a resize, or null when it is refused. */
-  readonly resizePreview?: (bed: Bed) => Bed[] | null;
+  /**
+   * The beds as drawn while one is resized, when the parent works them out from the preview it
+   * hears of (an area pushes its neighbours); null while none is. Without it the resized bed alone changes.
+   */
+  readonly resized?: readonly Bed[] | null;
   readonly onResizeBlocked?: (message: Message | null) => void;
 };
 

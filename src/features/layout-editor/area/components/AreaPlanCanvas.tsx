@@ -5,6 +5,7 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
@@ -12,6 +13,14 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
 import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
+import type {
+  BedAids,
+  BedEdits,
+  BedObstacles,
+  BedOverlays,
+  BedScene,
+  BedSelection,
+} from '@/features/layout-editor/bed/types/bedDrawing';
 import { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
 import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
 import { AreaRowDistanceGuides } from '@/features/layout-editor/planting/components/AreaRowDistanceGuides';
@@ -66,10 +75,21 @@ type Props = {
   camera?: AreaCanvasCamera;
   mode?: AreaCanvasMode;
   plantSelection?: PlantCanvasSelection;
+  /** The plan's preview, when the screen already has it: worked out again only while a resize is in progress. */
+  preview?: PlanPreview;
 };
 
 /** A bed's areas drawn on the canvas, with their plants, mulch and guides: edited, or read-only. */
-export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraInput, mode, plantSelection }: Props) {
+export function AreaPlanCanvas({
+  bed,
+  plan,
+  selection,
+  handlers,
+  camera: cameraInput,
+  mode,
+  plantSelection,
+  preview: planPreview,
+}: Props) {
   const { selectedId, onSelect, keyboard: keyboardSelection = false } = selection;
   const { onBounds, onOpenArea } = handlers ?? {};
   const { handle, panning = false } = cameraInput ?? {};
@@ -86,8 +106,8 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
     { handle, panning },
   );
   const view = camera.view;
-  const { setTransient, shown, preview, cropColor, selected, index, row, measurements } = useAreaCanvasScene(
-    { plan, bed, selectedId },
+  const { setTransient, shown, resized, preview, cropColor, selected, index, row, measurements } = useAreaCanvasScene(
+    { plan, bed, selectedId, preview: planPreview },
     camera.gesturing,
   );
   const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
@@ -108,10 +128,73 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
     } else if (event.target === event.target.getStage()) select(null);
   }
   const drawnBed = { ...bed, areaPlan: shown };
-  function resizePreview(next: Bed) {
-    const areas = resizePlanAreas(plan, next.id, next, bed);
-    return areas && rectangles({ ...plan, areas }, t, display);
-  }
+  const drawing = view && {
+    scene: { garden: bed, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg } satisfies BedScene,
+    edits: {
+      readOnly: readOnly || panning || camera.gesturing,
+      resizeEnabled: resizing,
+      canResize: (next: Bed) => !!resizePlanAreas(plan, next.id, next, bed),
+      resized: resized && rectangles({ ...plan, areas: resized }, t, display),
+      onMove: (id: string, position: { xCm: number; yCm: number }) => {
+        const area = beds.find((item) => item.id === id);
+        if (area) commit(id, { ...area, ...position });
+      },
+      onResize: commit,
+    } satisfies BedEdits,
+    obstacles: { move: beds, resize: [] } satisfies BedObstacles,
+    aids: { showLabels: false, showDistanceGuides: !row } satisfies BedAids,
+    selection: {
+      selectedId,
+      onSelect: select,
+      onPreview: setTransient,
+      onOpen: plantSelection
+        ? undefined
+        : (id: string) => {
+            select(id);
+            onOpenArea?.({ kind: 'planting', id });
+          },
+    } satisfies BedSelection,
+    overlays: {
+      surface: (
+        <>
+          <AreaSurfaceMarks plan={shown} pixelsPerCm={view.pixelsPerCm} dark={dark} />
+          <MulchMarks areas={mulchedAreas(shown)} points={preview.points} bed={bed} pixelsPerCm={view.pixelsPerCm} />
+          <GardenGrid
+            widthCm={bed.widthCm}
+            lengthCm={bed.lengthCm}
+            pixelsPerCm={view.pixelsPerCm}
+            dark={dark}
+            surface="bed"
+          />
+        </>
+      ),
+      content: (
+        <>
+          <BedAreaBoundaryMarks bed={drawnBed} pixelsPerCm={view.pixelsPerCm} dark={dark} />
+          <PlantingMarks
+            dark={dark}
+            points={preview.points}
+            rowGuides={preview.rowGuides}
+            pixelsPerCm={view.pixelsPerCm}
+            cropColor={cropColor}
+            showRows
+            selection={
+              plantSelection?.areaId ? { areaId: row?.id ?? '', positions: plantSelection.positions } : undefined
+            }
+          />
+          {row && (
+            <AreaRowDistanceGuides
+              measurements={measurements}
+              bed={bed}
+              pixelsPerCm={view.pixelsPerCm}
+              dark={dark}
+              viewRotationDeg={view.rotationDeg}
+            />
+          )}
+        </>
+      ),
+    } satisfies BedOverlays,
+  };
   return (
     <section className="flex h-full min-h-0 w-full flex-col overflow-hidden">
       <AreaCanvasHeader row={row} index={index} measurements={measurements} selected={selected} />
@@ -129,83 +212,17 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
         }
         className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, camera.gesturing)}`}
       >
-        {view && (
+        {view && drawing && (
           <AreaCanvasStage stage={stage} size={sizePx} view={view} bed={bed} dark={dark} onTap={tapCanvas}>
             <BedDrawing
               key={camera.gesturing ? 'camera' : 'edit'}
               beds={beds}
-              scene={{ garden: bed, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg }}
-              edits={{
-                readOnly: readOnly || panning || camera.gesturing,
-                resizeEnabled: resizing,
-                canResize: (next) => !!resizePreview(next),
-                resizePreview,
-                onMove: (id, position) => {
-                  const area = beds.find((item) => item.id === id);
-                  if (area) commit(id, { ...area, ...position });
-                },
-                onResize: commit,
-              }}
-              obstacles={{ move: beds, resize: [] }}
-              aids={{ showLabels: false, showDistanceGuides: !row }}
-              selection={{
-                selectedId,
-                onSelect: select,
-                onPreview: setTransient,
-                onOpen: plantSelection
-                  ? undefined
-                  : (id) => {
-                      select(id);
-                      onOpenArea?.({ kind: 'planting', id });
-                    },
-              }}
-              overlays={{
-                surface: (
-                  <>
-                    <AreaSurfaceMarks plan={shown} pixelsPerCm={view.pixelsPerCm} dark={dark} />
-                    <MulchMarks
-                      areas={mulchedAreas(shown)}
-                      points={preview.points}
-                      bed={bed}
-                      pixelsPerCm={view.pixelsPerCm}
-                    />
-                    <GardenGrid
-                      widthCm={bed.widthCm}
-                      lengthCm={bed.lengthCm}
-                      pixelsPerCm={view.pixelsPerCm}
-                      dark={dark}
-                      surface="bed"
-                    />
-                  </>
-                ),
-                content: (
-                  <>
-                    <BedAreaBoundaryMarks bed={drawnBed} pixelsPerCm={view.pixelsPerCm} dark={dark} />
-                    <PlantingMarks
-                      dark={dark}
-                      points={preview.points}
-                      rowGuides={preview.rowGuides}
-                      pixelsPerCm={view.pixelsPerCm}
-                      cropColor={cropColor}
-                      showRows
-                      selection={
-                        plantSelection?.areaId
-                          ? { areaId: row?.id ?? '', positions: plantSelection.positions }
-                          : undefined
-                      }
-                    />
-                    {row && (
-                      <AreaRowDistanceGuides
-                        measurements={measurements}
-                        bed={bed}
-                        pixelsPerCm={view.pixelsPerCm}
-                        dark={dark}
-                        viewRotationDeg={view.rotationDeg}
-                      />
-                    )}
-                  </>
-                ),
-              }}
+              scene={drawing.scene}
+              edits={drawing.edits}
+              obstacles={drawing.obstacles}
+              aids={drawing.aids}
+              selection={drawing.selection}
+              overlays={drawing.overlays}
             />
           </AreaCanvasStage>
         )}

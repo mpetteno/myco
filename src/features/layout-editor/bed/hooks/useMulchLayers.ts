@@ -6,7 +6,7 @@
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { snapshotMulchMaterial } from '@/domain/catalogue/mulchCatalogue';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
+import { availableMaterials, catalogueLayerUpdate, MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
 import type { MulchLayer } from '@/domain/layout/mulchPlan';
 
 /** The selected area, the materials on offer, and how an area changes. */
@@ -28,23 +28,21 @@ export type MulchLayerActions = {
 
 /** Changes the selected area's layers; an area takes at most eight. */
 export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLayerOptions): MulchLayerActions {
-  function available(id: string) {
-    return mulchCatalogue?.types.find((item) => item.id === id);
-  }
+  const available = availableMaterials(mulchCatalogue);
   function updateLayer(id: string, update: (layer: MulchLayer) => MulchLayer) {
     if (!selected) return;
     const mulch = selected.mulch.map((layer) => (layer.id === id ? update(layer) : layer));
     if (mulch.some((layer, index) => layer !== selected.mulch[index])) updateArea(selected.id, { mulch });
   }
   function addLayer() {
-    const material = mulchCatalogue?.types[0];
-    if (selected && material && selected.mulch.length < 8)
+    const [material] = available.values();
+    if (selected && material && selected.mulch.length < MAX_MULCH_LAYERS)
       updateArea(selected.id, {
         mulch: [...selected.mulch, { id: crypto.randomUUID(), material: snapshotMulchMaterial(material) }],
       });
   }
   function chooseMaterial(id: string, materialId: string) {
-    const material = available(materialId);
+    const material = available.get(materialId);
     if (material)
       updateLayer(id, (layer) =>
         layer.material.id === materialId ? layer : { id: layer.id, material: snapshotMulchMaterial(material) },
@@ -60,7 +58,7 @@ export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLa
     });
   }
   function adoptCatalogueSettings(id: string) {
-    updateLayer(id, (layer) => catalogueSettings(layer, available(layer.material.id)));
+    updateLayer(id, (layer) => catalogueLayerUpdate(layer, available.get(layer.material.id)) ?? layer);
   }
   function removeLayer(id: string) {
     if (selected) updateArea(selected.id, { mulch: selected.mulch.filter((layer) => layer.id !== id) });
@@ -76,24 +74,4 @@ export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLa
   }
 
   return { addLayer, chooseMaterial, setLayerMeasurement, adoptCatalogueSettings, removeLayer, reorderLayer };
-}
-
-// The layer with the catalogue's current settings for its material, keeping the measurements
-// that still fit how the material is estimated.
-function catalogueSettings(layer: MulchLayer, current: MulchCatalogue['types'][number] | undefined): MulchLayer {
-  const settings = current && mulchEstimateSettings(current);
-  if (!settings) return layer;
-  const {
-    depthCm,
-    weightPerUnit,
-    material: { defaultDepthCm: _default, ...material },
-    ...rest
-  } = layer;
-  return {
-    ...rest,
-    material: { ...material, ...settings },
-    ...(settings.estimateMode === 'bulk' && depthCm !== undefined && { depthCm }),
-    ...(settings.estimateMode === mulchEstimateSettings(layer.material)?.estimateMode &&
-      weightPerUnit !== undefined && { weightPerUnit }),
-  };
 }

@@ -1,7 +1,8 @@
+import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
+import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
 import { removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
@@ -18,14 +19,13 @@ type Props = {
   color: string | undefined;
   /** The plants of this entry, when the preview counts them. */
   plants: number | undefined;
-  editor: BedEditor;
+  catalogue: Catalogue;
   onChange: (pattern: RowPattern, extra?: { rowSpacingCm?: number }) => void;
 };
 
 /** One entry of a mixed pattern: its crop, the gap between its plants and its place in the sequence. */
-export function PatternEntryFields({ area, pattern, entry, index, color, plants, editor, onChange }: Props) {
+export function PatternEntryFields({ area, pattern, entry, index, color, plants, catalogue, onChange }: Props) {
   const { t } = useI18n();
-  const { draft } = editor;
   const withEntry = (change: Partial<RowComponent>) =>
     pattern.entries.map((item) => (item.id === entry.id ? { ...item, ...change } : item));
   return (
@@ -35,18 +35,18 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
         {pattern.kind === 'in-row' ? t('editor.sequenceEntry') : t('editor.rowEntry')} {index + 1}
         {plants !== undefined ? ` · ${t('editor.plants', { count: plants })}` : ''}
       </p>
-      {draft.catalogue && (
-        <CropCultivarFields
-          searchable
-          catalogue={draft.catalogue}
-          idPrefix={`pattern-${entry.id}`}
-          crop={entry.crop.id ? entry.crop : undefined}
-          onCrop={(plant) => {
-            const entries = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
-            onChange({ ...pattern, entries }, { rowSpacingCm: entryRowSpacing(area, entries) });
-          }}
-        />
-      )}
+      <CropCultivarFields
+        searchable
+        catalogue={catalogue}
+        idPrefix={`pattern-${entry.id}`}
+        crop={entry.crop.id ? entry.crop : undefined}
+        onCrop={(plant) => {
+          const entries = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
+          // A row gap already set stays; otherwise the widest crop's, once every entry has a crop that names one.
+          const rowSpacingCm = area.rowSpacingCm > 0 ? area.rowSpacingCm : widestRowSpacingCm({ ...pattern, entries });
+          onChange({ ...pattern, entries }, { rowSpacingCm });
+        }}
+      />
       <div className="flex items-end gap-2">
         <NumberField
           id={`pattern-spacing-${entry.id}`}
@@ -96,11 +96,4 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
       </div>
     </li>
   );
-}
-
-// A row gap already set stays; otherwise the widest crop's gap, once every entry has a crop that names one.
-function entryRowSpacing(area: PatternRowArea, entries: readonly RowComponent[]): number {
-  if (area.rowSpacingCm > 0) return area.rowSpacingCm;
-  if (!entries.every((item) => item.crop.id && item.crop.rowSpacingCm !== null)) return 0;
-  return Math.max(...entries.map((item) => item.crop.rowSpacingCm!));
 }

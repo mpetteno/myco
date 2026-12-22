@@ -1,21 +1,24 @@
 /*
- * The bed editor page worked out in one place for BedPage to draw: the editing core, the side
- * panel, the shortcuts, when the bed may change, the way back and the details save. Resizing
- * stops while rendering once the editor is hidden, covered or left, and the garden asks whether
- * the plan is unsaved through the frame's handle. See docs/areas.md, "Editor".
+ * The bed editor page worked out in one place for BedPage to draw: the editing core's slices,
+ * the side panel, the shortcuts, when the bed may change, the way back, and the groups the
+ * header, the canvas and the inspector take. Resizing stops while rendering once the editor is
+ * hidden, covered or left, and the garden asks whether the plan is unsaved through the frame's
+ * handle. See docs/areas.md, "Editor".
  */
 
 import { useImperativeHandle } from 'react';
 
 import type { BedDetails } from '@/domain/layout/bed';
-import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { AdviceView } from '@/features/advice/utils/adviceViews';
+import type { BedPlanEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedPageTools } from '@/features/layout-editor/bed/hooks/useBedPageTools';
 import { useBedPageTools } from '@/features/layout-editor/bed/hooks/useBedPageTools';
-import type { BedShortcuts } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
+import type { BedMessage } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
 import { useBedShortcuts } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
-import type { BedPageInput } from '@/features/layout-editor/bed/types/bedPage';
+import type { BedAdvicePlanning, BedPageInput } from '@/features/layout-editor/bed/types/bedPage';
 import { saveBedDetails } from '@/features/layout-editor/bed/utils/bedDetails';
+import type { BedEditorTool } from '@/features/layout-editor/bed/utils/bedPanel';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
@@ -24,21 +27,73 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
+/** The way back: to the bed from an area's fields, else out of the editor. */
+export type BedPageBack = { readonly label: string | undefined; readonly go: () => void };
+
+/** The canvas's tools: whether the bed may change, the settings, adding an area and choosing one. */
+export type BedCanvasTools = {
+  /** Stops every edit: while the editor leaves, a workflow runs, or the garden changed elsewhere. */
+  readonly disabled: boolean;
+  readonly settingsOpen: boolean;
+  readonly openSettings: () => void;
+  readonly addArea: () => void;
+  readonly closeHistory: (() => void) | undefined;
+  /** Selects an area on the canvas; activate opens its fields, unless advice or a phone is shown. */
+  readonly selectArea: (id: string | null, options?: { activate?: boolean }) => void;
+};
+
+/** The inspector's panel: the tool shown, its advice, and whether the garden lets it change anything. */
+export type BedInspectorPanel = {
+  readonly tool: BedEditorTool;
+  /** Undefined lets the panel follow the screen width. */
+  readonly open: boolean | undefined;
+  readonly close: () => void;
+  /** The garden changed elsewhere: every field and action waits for Reload, though the panel still closes. */
+  readonly locked: boolean;
+  readonly adviceView: AdviceView;
+  readonly showAdviceView: (view: AdviceView) => void;
+  /** Chooses an area from the advice, leaving the tool as it is. */
+  readonly selectArea: (id: string | null) => void;
+  /** The advice session whose work the bed can plan, and the garden version its work reads. */
+  readonly planning: BedAdvicePlanning | undefined;
+  readonly historyRevision: string | undefined;
+};
+
+/** The bed's own settings: saving, placing, copying and deleting it. */
+export type BedSettingsTool = {
+  /** Saves the bed's name and size; returns why they were refused, or null. */
+  readonly saveDetails: (details: BedDetails) => string | null;
+  readonly position: ((position: { xCm: number; yCm: number }) => string | null) | undefined;
+  readonly remove: () => void;
+  readonly copy: () => void;
+  readonly copyMessage: string;
+  /** Whether the garden shows a version from its history. */
+  readonly historyDraft: boolean;
+};
+
+/** What the selected area's controls and the recap offer beside the plan's changes. */
+export type BedAreaTools = {
+  /** Guards removing every area. */
+  readonly removeDisabled: boolean;
+  readonly copy: (() => void) | undefined;
+  readonly paste: (() => void) | undefined;
+};
+
 /** What the bed editor page draws, and what its parts do. */
-export type BedPageModel = {
-  readonly editor: BedEditor;
+export type BedPageModel = BedPlanEditor & {
   readonly tools: BedPageTools;
-  readonly shortcuts: BedShortcuts;
+  readonly message: BedMessage;
   /** Whether the bed may change: the garden allows it and the editor is not leaving. */
   readonly canEdit: boolean;
   /** The toolbar waits while the editor leaves or a workflow runs. */
   readonly toolDisabled: boolean;
   /** Whether the history panel covers the inspector. */
   readonly recapOpen: boolean;
-  /** The way back: to the bed from an area's fields, else out of the editor. */
-  readonly back: { readonly label: string | undefined; readonly go: () => void };
-  /** Saves the bed's name and size; returns why they were refused, or null. */
-  readonly saveDetails: (details: BedDetails) => string | null;
+  readonly back: BedPageBack;
+  readonly canvas: BedCanvasTools;
+  readonly inspector: BedInspectorPanel;
+  readonly settings: BedSettingsTool;
+  readonly areaTools: BedAreaTools;
 };
 
 /** The bed editor page: see the top of this file. */
@@ -51,7 +106,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
   const wide = useWideLayout();
   const phone = usePhoneLayout();
   const recapOpen = !!draftHistory?.open;
-  const editor = useBedEditor({
+  const core = useBedEditor({
     bed,
     onSavePlan: actions.onSavePlan,
     beforeLeaving: actions.beforeLeaving,
@@ -65,8 +120,10 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
       initialDate: initialAdvice?.date,
     },
   });
+  const { plan, act, leave, history } = core;
   const tools = useBedPageTools({
-    editor,
+    plan,
+    act,
     wide,
     phone,
     openedForAdvice: !!initialAdvice,
@@ -74,36 +131,77 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
     onCloseHistory: draftHistory?.onClose,
   });
   // Leaving holds the bed too; the camera keeps working.
-  const canEdit = garden.canEdit && !editor.leaving;
+  const canEdit = garden.canEdit && !leave.leaving;
   const destination = navigation?.destination;
   const shortcuts = useBedShortcuts({
     bed,
-    editor,
+    plan,
+    act,
+    history,
     areaClipboard,
     enabled:
       active &&
       !help?.open &&
       (!navigation || (navigation.destination === 'gardens' && !navigation.suspended)) &&
-      !editor.leaving &&
-      !editor.confirmLeave,
+      !leave.leaving &&
+      !leave.asking,
     canEdit,
     canRemove: !recapOpen,
   });
   const covered = !active || recapOpen || (destination !== undefined && destination !== 'gardens');
-  if (useChanged([active, recapOpen, destination]) && covered) editor.setResizing(false);
-  useImperativeHandle(frame.handle, () => ({ unsaved: () => editor.dirty }));
+  if (useChanged([active, recapOpen, destination]) && covered) act.setResizing(false);
+  useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
   return {
-    editor,
+    ...core,
+    history: { ...history, canUndo: history.canUndo && canEdit, canRedo: history.canRedo && canEdit },
     tools,
-    shortcuts,
+    message: shortcuts.message,
     canEdit,
-    toolDisabled: editor.leaving || workflowBusy,
+    toolDisabled: leave.leaving || workflowBusy,
     recapOpen,
     back: {
       label: backLabel(tools.editingArea, session.returnToBedRecap, t),
-      go: tools.editingArea ? tools.backToBed : editor.back,
+      go: tools.editingArea ? tools.backToBed : leave.back,
     },
-    saveDetails: (details) => saveBedDetails(details, { bed, editor, onSaveDetails: actions.onSaveDetails, t }),
+    canvas: {
+      disabled: !canEdit,
+      settingsOpen: tools.settingsOpen,
+      openSettings: () => tools.openTool('bed'),
+      addArea: tools.addArea,
+      closeHistory: draftHistory?.onClose,
+      selectArea: tools.selectArea,
+    },
+    inspector: {
+      tool: tools.tool,
+      open: tools.open,
+      close: tools.closeInspector,
+      locked: garden.locked,
+      adviceView: tools.adviceView,
+      showAdviceView: tools.showAdviceView,
+      selectArea: tools.selectPanelArea,
+      planning: session.planning,
+      historyRevision: session.historyRevision,
+    },
+    settings: {
+      saveDetails: (details) =>
+        saveBedDetails(details, {
+          bed,
+          dirty: plan.dirty,
+          recordResize: act.recordResize,
+          onSaveDetails: actions.onSaveDetails,
+          t,
+        }),
+      position: actions.onPosition,
+      remove: actions.onDelete,
+      copy: actions.onCopy,
+      copyMessage: actions.copyMessage,
+      historyDraft,
+    },
+    areaTools: {
+      removeDisabled: !canEdit,
+      copy: plan.selected ? shortcuts.copyArea : undefined,
+      paste: areaClipboard.hasCopy ? shortcuts.pasteArea : undefined,
+    },
   };
 }
 

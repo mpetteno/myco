@@ -436,31 +436,31 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Harness)));
   const editor = () => globalThis.__planEditor;
-  await act(async () => editor().draft.updateArea('area-a', { name: 'North' }));
+  await act(async () => editor().act.updateArea('area-a', { name: 'North' }));
   assert.deepEqual(offered, ['North']);
-  assert.equal(editor().draft.error, 'The garden refused this plan');
-  assert.equal(editor().dirty, true);
-  await act(async () => editor().draft.selectArea('area-a'));
+  assert.equal(editor().plan.error, 'The garden refused this plan');
+  assert.equal(editor().plan.dirty, true);
+  await act(async () => editor().act.selectArea('area-a'));
   assert.deepEqual(offered, ['North'], 'a plan already refused is not offered again by itself');
-  await act(async () => editor().draft.addArea());
-  assert.match(editor().draft.error, /space/i, 'a full bed refuses another area');
+  await act(async () => editor().act.addArea());
+  assert.match(editor().plan.error, /space/i, 'a full bed refuses another area');
   assert.deepEqual(offered, ['North'], 'nor by an action refused for its own reason');
-  await act(async () => editor().undo());
+  await act(async () => editor().history.undo());
   assert.deepEqual(offered, ['North'], 'the plan opened is the one saved');
-  assert.equal(editor().dirty, false);
-  await act(async () => editor().redo());
+  assert.equal(editor().plan.dirty, false);
+  await act(async () => editor().history.redo());
   assert.deepEqual(offered, ['North', 'North']);
-  assert.equal(editor().draft.error, 'The garden refused this plan');
-  assert.equal(editor().dirty, true);
+  assert.equal(editor().plan.error, 'The garden refused this plan');
+  assert.equal(editor().plan.dirty, true);
   refusal = null;
-  await act(async () => editor().draft.updateArea('area-a', { name: 'East' }));
+  await act(async () => editor().act.updateArea('area-a', { name: 'East' }));
   assert.deepEqual(offered.at(-1), 'East');
-  assert.equal(editor().draft.error, '');
-  assert.equal(editor().dirty, false);
-  await act(async () => editor().draft.updateArea('area-a', { name: 'West', widthCm: bed.widthCm + 50 }));
+  assert.equal(editor().plan.error, '');
+  assert.equal(editor().plan.dirty, false);
+  await act(async () => editor().act.updateArea('area-a', { name: 'West', widthCm: bed.widthCm + 50 }));
   assert.deepEqual(offered.at(-1), 'East', 'a plan that does not fit the bed is not offered');
-  assert.equal(editor().dirty, true);
-  assert.ok(editor().validation);
+  assert.equal(editor().plan.dirty, true);
+  assert.ok(editor().plan.validation);
 });
 
 test('an edit back to the saved plan keeps the problem shown', async () => {
@@ -492,25 +492,25 @@ test('two changes in one action reach the garden as the plan the editor shows', 
   await act(async () => root.render(createElement(Harness)));
   const editor = () => globalThis.__planEditor;
   await act(async () => {
-    editor().draft.updateArea('area-a', { name: 'One' });
-    editor().draft.updateArea('area-b', { name: 'Two' });
+    editor().act.updateArea('area-a', { name: 'One' });
+    editor().act.updateArea('area-b', { name: 'Two' });
   });
   assert.deepEqual(
     offered.at(-1).areas.map((area) => area.name),
     ['One', 'Two'],
   );
-  assert.deepEqual(offered.at(-1), editor().draft.plan);
-  assert.equal(editor().dirty, false);
-  await act(async () => editor().draft.selectArea('area-a'));
+  assert.deepEqual(offered.at(-1), editor().plan.areaPlan);
+  assert.equal(editor().plan.dirty, false);
+  await act(async () => editor().act.selectArea('area-a'));
   await act(async () => {
-    editor().draft.selectArea('area-b');
-    editor().draft.removeSelected();
+    editor().act.selectArea('area-b');
+    editor().act.removeSelected();
   });
   assert.deepEqual(
     offered.at(-1).areas.map((area) => area.id),
     ['area-a'],
   );
-  assert.deepEqual(offered.at(-1), editor().draft.plan);
+  assert.deepEqual(offered.at(-1), editor().plan.areaPlan);
 });
 
 test('Discard keeps the bed as saved when leaving then fails', async () => {

@@ -5,7 +5,7 @@
  * attached to an area".
  */
 
-import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { validMulchMeasurement, validMulchEstimateSettings } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
@@ -24,6 +24,35 @@ export type MulchLayer = {
   readonly depthCm?: number;
   readonly weightPerUnit?: number;
 };
+
+/** The materials a catalogue offers, by id; none without a catalogue. */
+export function availableMaterials(catalogue: MulchCatalogue | null): ReadonlyMap<string, MulchType> {
+  return new Map(catalogue?.types.map((material) => [material.id, material]));
+}
+
+/**
+ * The layer with the catalogue's current settings for its material, keeping the measurements
+ * that still fit how the material is estimated; null when the catalogue's settings are already
+ * the layer's, or there are none to take.
+ */
+export function catalogueLayerUpdate(layer: MulchLayer, current: MulchType | undefined): MulchLayer | null {
+  const own = mulchEstimateSettings(layer.material);
+  const settings = current && mulchEstimateSettings(current);
+  if (!own || !settings) return null;
+  if (own.estimateMode === settings.estimateMode && own.defaultDepthCm === settings.defaultDepthCm) return null;
+  const {
+    depthCm,
+    weightPerUnit,
+    material: { defaultDepthCm: _default, ...material },
+    ...rest
+  } = layer;
+  return {
+    ...rest,
+    material: { ...material, ...settings },
+    ...(settings.estimateMode === 'bulk' && depthCm !== undefined && { depthCm }),
+    ...(settings.estimateMode === own.estimateMode && weightPerUnit !== undefined && { weightPerUnit }),
+  };
+}
 
 /** The first problem of an area's layers, bottom to top, then a layer id an earlier area took; null when there is none. */
 export function validateMulchLayers(layers: readonly MulchLayer[], taken: ReadonlySet<string>): Message | null {

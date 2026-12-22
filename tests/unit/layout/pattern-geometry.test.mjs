@@ -572,9 +572,7 @@ test('a tight gap between two crops of an alternating pattern warns on both row 
   );
 });
 
-const red = { todo: 'red: the row spacing rules of a mixed pattern (Stage 6)' };
-
-test('the widest row spacing of a pattern counts only once every entry has a crop that names one', red, () => {
+test('the widest row spacing of a pattern counts only once every entry has a crop that names one', () => {
   const wide = component('b', { crop: { ...component('b').crop, rowSpacingCm: 55 } });
   const pattern = { kind: 'alternating', entries: [component('a'), wide] };
   assert.equal(model.widestRowSpacingCm(pattern), 55);
@@ -586,7 +584,7 @@ test('the widest row spacing of a pattern counts only once every entry has a cro
   assert.equal(model.widestRowSpacingCm(patternArea('single').pattern), 40);
 });
 
-test('the plant gap of an in-row pattern is its widest entry on the grid, once every entry has one', red, () => {
+test('the plant gap of an in-row pattern is its widest entry on the grid, once every entry has one', () => {
   const pattern = patternArea('in-row').pattern;
   assert.equal(model.inRowGapCm(pattern), 30);
   const entries = [component('a', { plantSpacingCm: 32 }), component('b', { plantSpacingCm: 12 })];
