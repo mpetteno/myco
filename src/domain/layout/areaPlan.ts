@@ -19,7 +19,7 @@ import type { ClearanceArea, PlantClearances } from './plantClearances';
 import type { PlantSnapshot, RowDirection } from './plantingPlan';
 import { plantLabel } from './plantingPlan';
 import { patternComponents } from './rowPattern';
-import type { RowPattern } from './rowPattern';
+import type { MixedPattern, RowPattern } from './rowPattern';
 
 export const MAX_AREAS = 12;
 
@@ -99,6 +99,12 @@ export const emptyMixtureSelection = (): SeedSelection => ({
 /** The row areas of a plan, in order. A preview numbers its counts and points by this list. */
 export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
   return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
+}
+
+/** The pattern of a row area that mixes crops, which bed advice suggests companions for. */
+export function mixedPattern(area?: PlanArea): MixedPattern | undefined {
+  const pattern = area?.kind === 'rows' ? area.pattern : undefined;
+  return pattern?.kind === 'single' ? undefined : pattern;
 }
 
 /** The plan with every row area laid out in full, whatever was planted or harvested. */

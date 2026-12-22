@@ -10,7 +10,7 @@ import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { itemActivity } from '@/domain/activities/plannerRows';
 import type { PlanItem } from '@/domain/activities/plannerRows';
-import type { DraftCalendarEntry } from '@/features/planning/components/DraftCalendar';
+import type { DraftCalendarEntry } from '@/features/planning/types/planScreen';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The garden and plan an entry is named in, and the language of its names. */

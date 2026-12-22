@@ -1,12 +1,11 @@
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { seedbedLineKey } from '@/domain/seedbed/recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { seedbedLineKey } from '@/features/seedbed/utils/seedbedLineKey';
+import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { NumberField } from '@/shared/ui/NumberField';
-
-export type ActualFields = Record<'actual' | 'lost' | 'discarded', string>;
 
 export function SeedbedCompletionFields({
   lines,

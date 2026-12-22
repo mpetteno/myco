@@ -1,6 +1,5 @@
-import { MAX_AREAS } from '@/domain/layout/areaPlan';
+import { MAX_AREAS, mixedPattern } from '@/domain/layout/areaPlan';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
-import { mixedPattern } from '@/features/advice/utils/mixedPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { DateField } from '@/shared/ui/DateField';

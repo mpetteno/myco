@@ -57,7 +57,7 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
           [
             '/BedShape',
             '/useElementSize',
-            '/useDarkMode',
+            '/useTheme',
             '/GardenGrid',
             '/MulchMarks',
             '/PlantingMarks',

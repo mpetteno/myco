@@ -51,3 +51,7 @@ export const selectBox = `form-select cursor-pointer pl-3 shadow-xs hover:border
 
 /** A date, text or select control written without one of the field components: a field's box, one step lower. */
 export const plainInput = `block min-h-11 w-full px-2 ${fieldBox}`;
+
+/** A square button at least as large as a fingertip, for an icon or a short word: the calendar panel's refresh, full calendar and filters. */
+export const squareButton =
+  'min-h-11 min-w-11 shrink-0 cursor-pointer rounded-lg border border-stone-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 dark:border-stone-700';

@@ -1,18 +1,17 @@
 import { useState } from 'react';
 
 import { activityTypeLabels } from '@/domain/activities/workModel';
-import type { ActivityType } from '@/domain/activities/workModel';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
+import type { CalendarActivity, CalendarEntryStatus, DraftCalendarEntry } from '@/features/planning/types/planScreen';
+import { focusDraftActivity } from '@/features/planning/utils/cardOpening';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { dayInMonth, entriesByDate, formatDay, monthOf } from '@/shared/units/days';
-
-import { focusDraftActivity } from './DraftActivityGroups';
 
 const statusLabels = {
   draft: 'timeline.calendarDraftSelection',
@@ -21,9 +20,7 @@ const statusLabels = {
   scheduled: 'timeline.activityScheduled',
   completed: 'timeline.completed',
   cancelled: 'timeline.cancelled',
-} as const;
-
-type CalendarActivity = ActivityType | 'direct_sowing';
+} as const satisfies Record<CalendarEntryStatus, TranslationKey>;
 
 const activityLabels = {
   ...activityTypeLabels,
@@ -41,17 +38,6 @@ const neutralDay =
   'border-transparent bg-white/70 text-stone-800 group-aria-pressed:bg-white/15 group-aria-pressed:text-white dark:bg-black/25 dark:text-stone-100 dark:group-aria-pressed:bg-black/10 dark:group-aria-pressed:text-green-950';
 
 const neutralMarker = 'border-stone-600 bg-stone-300 dark:border-stone-300 dark:bg-stone-500';
-
-export type DraftCalendarEntry = {
-  id: string;
-  date?: string;
-  title: string;
-  scopes: readonly string[];
-  beds: readonly string[];
-  activity: CalendarActivity;
-  status: keyof typeof statusLabels;
-  activityId?: string;
-};
 
 export function DraftCalendar({
   entries,

@@ -4,7 +4,6 @@ import { emptySeedbed, setManualSowing } from '@/domain/seedbed/seedbed';
 import { PlannerActionsContext, PlannerViewContext } from '@/features/planning/hooks/plannerContext';
 import { usePlanDraftController } from '@/features/planning/hooks/usePlanDraftController';
 import type { ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
-import { planColumns } from '@/features/planning/utils/planColumns';
 import { SeedbedPage } from '@/features/seedbed/components/SeedbedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -34,7 +33,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
         >
           {props.draft.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
           <PlanDraftStatus status={status} />
-          <div className={planColumns}>
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
             <DraftCalendar today={calendar.today} entries={calendar.entries} onActivity={calendar.open} />
             <section aria-label={t('planning.draftActivities')} className="min-w-0 space-y-4">
               <PlanActivityList list={list} />

@@ -7,10 +7,10 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
-import { TextField } from '@/shared/ui/TextField';
 
 import { useAuthService } from './AuthServiceProvider';
 import { AuthShell } from './AuthShell';
+import { NewPasswordFields } from './NewPasswordFields';
 
 /**
  * Shown instead of the workspace while the account still has a default password.
@@ -51,29 +51,14 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
       </Hint>
       {email && <p className="text-sm font-medium break-all">{email}</p>}
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
-        <TextField
+        <NewPasswordFields
           id="auth-new-password"
           label={t('auth.newPassword')}
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
+          password={password}
+          confirmation={confirmation}
           disabled={pending}
-          aria-describedby="password-help auth-error"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <Hint id="password-help">{t('auth.passwordHint')}</Hint>
-        <TextField
-          id="auth-confirmation"
-          label={t('auth.confirmPassword')}
-          type="password"
-          autoComplete="new-password"
-          required
-          disabled={pending}
-          aria-describedby="auth-error"
-          value={confirmation}
-          onChange={(event) => setConfirmation(event.target.value)}
+          onPassword={setPassword}
+          onConfirmation={setConfirmation}
         />
         <ErrorText id="auth-error" role="alert">
           {error}

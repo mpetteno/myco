@@ -138,12 +138,3 @@ export function DraftActivityGroups<T extends { id: string }>({
     );
   });
 }
-
-export function focusDraftActivity(id: string): void {
-  const target = document.getElementById(id);
-  const group = target?.closest<HTMLDetailsElement>('details[data-draft-activity-group]');
-  if (group) group.open = true;
-  const card = target?.closest<HTMLDetailsElement>('details[data-draft-activity-card]');
-  if (card) card.open = true;
-  (target === card ? card?.querySelector<HTMLElement>(':scope > summary') : target)?.focus();
-}

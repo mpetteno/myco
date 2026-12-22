@@ -7,9 +7,8 @@
 
 import { useLayoutEffect, useState } from 'react';
 
-import { focusDraftActivity } from '@/features/planning/components/DraftActivityGroups';
 import type { PlannerFocus, PlanViewed } from '@/features/planning/types/planDraftTypes';
-import { cardOpening } from '@/features/planning/utils/cardOpening';
+import { cardOpening, focusDraftActivity } from '@/features/planning/utils/cardOpening';
 
 // An activity to open once a change has rendered, with what the plan held when it was named:
 // the rows, the review's activities and the recording. Without them it opens at once.

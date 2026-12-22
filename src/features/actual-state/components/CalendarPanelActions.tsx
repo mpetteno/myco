@@ -1,5 +1,5 @@
-import { calendarIconButton } from '@/features/actual-state/utils/calendarClasses';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { squareButton } from '@/shared/ui/classNames';
 
 type Props = {
   refreshing: boolean;
@@ -14,7 +14,7 @@ export function CalendarPanelActions({ refreshing, onRefresh, onFullCalendar }: 
     <>
       <button
         type="button"
-        className={calendarIconButton}
+        className={squareButton}
         aria-label={t('timeline.refresh')}
         title={t('timeline.refresh')}
         disabled={refreshing}
@@ -25,7 +25,7 @@ export function CalendarPanelActions({ refreshing, onRefresh, onFullCalendar }: 
       {onFullCalendar && (
         <button
           type="button"
-          className={calendarIconButton}
+          className={squareButton}
           aria-label={t('workspace.openFullCalendar')}
           title={t('workspace.openFullCalendar')}
           onClick={onFullCalendar}

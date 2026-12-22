@@ -2,7 +2,6 @@ import type { ActivityReview, RelatedActivity } from '@/domain/activities/draftA
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/plannerRows';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
-import { planColumns } from '@/features/planning/utils/planColumns';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -55,7 +54,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
     <section className="space-y-3">
       {showHeading && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
       <p role="status">{t('timeline.draftVersionRecorded')}</p>
-      <div className={planColumns}>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
         <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />
         <div className="space-y-3">
           <DraftActivityGroups

@@ -11,9 +11,9 @@ import type { SuggestionResult } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import { mixedPattern } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { MixedPattern } from '@/domain/layout/rowPattern';
-import { mixedPattern } from '@/features/advice/utils/mixedPattern';
 import type { DataError } from '@/shared/errors/dataError';
 
 import { useBedSuggestions } from './useBedSuggestions';

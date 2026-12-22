@@ -82,6 +82,10 @@ export function validSeedbedPlanLines(value: unknown): value is readonly Seedbed
   );
 }
 
+/** A line is known by its crop and the areas it is for, never by its counts, which change while they are typed. */
+export const seedbedLineKey = (line: SeedbedPlanLine): string =>
+  JSON.stringify([plantSelectionKey(line.crop), ...line.sources.map((source) => [source.bedId, source.areaId])]);
+
 export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
 }

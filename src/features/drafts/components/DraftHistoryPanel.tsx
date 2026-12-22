@@ -1,7 +1,8 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { draftBedAreas, useDraftHistory } from '@/features/drafts/hooks/draftHistory';
+import { useDraftHistory } from '@/features/drafts/hooks/useDraftHistory';
 import type { BedHistoryScope, HistoryRefresh, LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
+import { draftBedAreas } from '@/features/drafts/utils/draftHistory';
 import { BedAreaScopeField } from '@/features/layout-editor/bed/components/inspector/BedAreaScopeField';
 import {
   draftHistoryButtonId,

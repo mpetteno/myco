@@ -9,7 +9,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { createCropColorMap, cropColorKey, cropColorKeys, gardenCropIdentities } from '@/domain/layout/cropColors';
 import type { CropColorMap, CropIdentity } from '@/domain/layout/cropColors';
 import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
+import { useDarkMode } from '@/shared/theme/useTheme';
 
 // Colour keys are JSON, which never holds a raw line break, so one joins them into a memo key.
 const KEY_SEPARATOR = '\n';

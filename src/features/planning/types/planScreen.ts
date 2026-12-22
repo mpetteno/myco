@@ -4,8 +4,8 @@
  * None of them holds a ref, so the screen compiles.
  */
 
+import type { ActivityType } from '@/domain/activities/workModel';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { DraftCalendarEntry } from '@/features/planning/components/DraftCalendar';
 import type { PlannerActions, PlannerView } from '@/features/planning/hooks/plannerContext';
 import type { DraftSave } from '@/features/planning/hooks/useDraftSave';
 import type { ActivityRecording } from '@/features/planning/hooks/useRecording';
@@ -14,6 +14,24 @@ import type { ScopeEdits } from '@/features/planning/hooks/useScopeEdits';
 import type { FormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import type { Plan, RecordDialogProps, RefreshContext } from './planDraftTypes';
+
+/** What the plan calendar marks an activity with: its type, or a direct sowing. */
+export type CalendarActivity = ActivityType | 'direct_sowing';
+
+/** Where an activity of the plan calendar stands. */
+export type CalendarEntryStatus = 'draft' | 'suggested' | 'undated' | 'scheduled' | 'completed' | 'cancelled';
+
+/** An activity as the plan calendar draws it: its day, its beds and areas by name, and where it stands. */
+export type DraftCalendarEntry = {
+  id: string;
+  date?: string;
+  title: string;
+  scopes: readonly string[];
+  beds: readonly string[];
+  activity: CalendarActivity;
+  status: CalendarEntryStatus;
+  activityId?: string;
+};
 
 /** What PlanDraftStatus shows: removals to save, the outcome of the last change, a refresh to retry. */
 export type PlanStatusPart = Pick<

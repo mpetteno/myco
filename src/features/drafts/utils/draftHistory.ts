@@ -1,64 +1,19 @@
 /*
- * What the History panel of a draft shows: the latest record, the crops recorded on a piece of
- * ground now and before, its mulch, and the completed work. Crops and mulch are matched by
- * position in the garden, in cm, so they follow the ground under a bed that moved; completed
- * work is matched by bed id. See docs/history.md, "Drafts: design and schedule".
+ * What the History panel of a draft shows of a piece of ground: the crops recorded on it now and
+ * before, its mulch, and the completed work. Crops and mulch are matched by position in the
+ * garden, in cm, so they follow the ground under a bed that moved; completed work is matched by
+ * bed id. See docs/history.md, "Drafts: design and schedule".
  */
 
-import { useMemo } from 'react';
-
-import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
+import { precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
-import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { intersect, subtract } from '@/domain/layout/geometry';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import type { BedAreas, LayoutsRead } from '@/features/drafts/types/historyPanel';
-import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
-
-/** What is recorded on the ground: the latest recorded layout, the crops growing now and those before them. */
-export type RecordedGround = {
-  latest: GardenEventSnapshot | null;
-  current: readonly GroundObservation[];
-  previous: readonly GroundObservation[];
-};
-
-/** The recorded ground of a garden; `ground` is undefined while it loads and when loading failed. */
-export type DraftHistory = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
-
-/** What is recorded on a piece of ground: whether a bed is there, its crops now and before, and its mulch. */
-export type GroundSummary = {
-  recorded: boolean;
-  current: readonly GroundObservation[];
-  previous: readonly GroundObservation[];
-  mulch: readonly (PlanArea & { bedId: string })[];
-};
-
-/** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
-export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
-  const records = useGardenRecords(shown ? gardenId : undefined, markedAt);
-  const snapshots = records.events;
-  const ground = useMemo(() => {
-    if (!snapshots) return undefined;
-    try {
-      const latest = latestRecorded(snapshots, today);
-      const observations = groundHistory(snapshots, today);
-      return {
-        latest,
-        current: observations.filter((value) => !value.endedAt),
-        previous: observations.filter((value) => value.endedAt),
-      };
-    } catch {
-      return undefined;
-    }
-  }, [snapshots, today]);
-  return { ground, error: records.error || (snapshots !== undefined && !ground), retry: records.retry };
-}
+import type { BedAreas, GroundSummary, RecordedGround } from '@/features/drafts/types/historyPanel';
 
 export function describeGround(
   ground: RecordedGround,

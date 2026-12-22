@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { gardenAdviceButton, gardenAdvicePanel } from '@/features/advice/components/GardenAdvice';
+import { gardenAdviceButton, gardenAdvicePanel } from '@/features/advice/utils/adviceViews';
 import { DraftHistoryButton } from '@/features/layout-editor/garden/components/DraftHistoryButton';
 import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';

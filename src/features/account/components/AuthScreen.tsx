@@ -9,12 +9,12 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { appStart } from '@/shared/navigation/addressStore';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { Hint } from '@/shared/ui/Hint';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { useAuthService } from './AuthServiceProvider';
 import { AuthShell } from './AuthShell';
+import { NewPasswordFields } from './NewPasswordFields';
 
 // The submit button's label in each mode, while nothing is pending.
 const submitLabels = { signin: 'auth.signin', signup: 'auth.signup' } as const satisfies Record<
@@ -93,33 +93,28 @@ export function AuthScreen() {
           value={email}
           onChange={(event) => credentials.setEmail(event.target.value)}
         />
-        <TextField
-          id="auth-password"
-          label={t('auth.password')}
-          type="password"
-          required
-          disabled={pending}
-          autoComplete={signingUp ? 'new-password' : 'current-password'}
-          minLength={signingUp ? 8 : undefined}
-          aria-describedby={signingUp ? 'password-help auth-error' : 'auth-error'}
-          value={password}
-          onChange={(event) => credentials.setPassword(event.target.value)}
-        />
-        {signingUp && (
-          <>
-            <Hint id="password-help">{t('auth.passwordHint')}</Hint>
-            <TextField
-              id="auth-confirmation"
-              label={t('auth.confirmPassword')}
-              type="password"
-              autoComplete="new-password"
-              required
-              disabled={pending}
-              aria-describedby="auth-error"
-              value={confirmation}
-              onChange={(event) => credentials.setConfirmation(event.target.value)}
-            />
-          </>
+        {signingUp ? (
+          <NewPasswordFields
+            id="auth-password"
+            label={t('auth.password')}
+            password={password}
+            confirmation={confirmation}
+            disabled={pending}
+            onPassword={credentials.setPassword}
+            onConfirmation={credentials.setConfirmation}
+          />
+        ) : (
+          <TextField
+            id="auth-password"
+            label={t('auth.password')}
+            type="password"
+            required
+            disabled={pending}
+            autoComplete="current-password"
+            aria-describedby="auth-error"
+            value={password}
+            onChange={(event) => credentials.setPassword(event.target.value)}
+          />
         )}
         <ErrorText id="auth-error" role="alert">
           {error}

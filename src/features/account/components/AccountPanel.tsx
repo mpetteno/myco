@@ -4,6 +4,7 @@ import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { interfaceLanguages } from '@/shared/i18n/userLanguage';
+import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -11,6 +12,12 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 import { useAuthService } from './AuthServiceProvider';
 import { useUserLanguage } from './UserLanguageProvider';
+
+// Each language in its own words, the same in every language; the browser's choice is worded by the reader's.
+const languageNames = { en: 'English', it: 'Italiano' } as const satisfies Record<
+  Exclude<InterfaceLanguage, 'system'>,
+  string
+>;
 
 export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<DataError | null> }) {
   const { t } = useI18n();
@@ -47,9 +54,11 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
             values={interfaceLanguages}
             onChoose={(value) => void language.change(value)}
           >
-            <option value="system">{t('language.system')}</option>
-            <option value="en">English</option>
-            <option value="it">Italiano</option>
+            {interfaceLanguages.map((value) => (
+              <option key={value} value={value}>
+                {value === 'system' ? t('language.system') : languageNames[value]}
+              </option>
+            ))}
           </SelectField>
           <Hint size="sm">{t('language.help')}</Hint>
           {language.failure && <ErrorText role="alert">{t(language.failure)}</ErrorText>}

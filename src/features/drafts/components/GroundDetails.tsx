@@ -1,6 +1,6 @@
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { GroundSummary } from '@/features/drafts/hooks/draftHistory';
+import type { GroundSummary } from '@/features/drafts/types/historyPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
 import { formatDay } from '@/shared/units/days';

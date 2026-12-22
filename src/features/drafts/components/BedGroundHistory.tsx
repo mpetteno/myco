@@ -1,7 +1,6 @@
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { describeGround } from '@/features/drafts/hooks/draftHistory';
-import type { RecordedGround } from '@/features/drafts/hooks/draftHistory';
-import type { BedHistoryScope } from '@/features/drafts/types/historyPanel';
+import type { BedHistoryScope, RecordedGround } from '@/features/drafts/types/historyPanel';
+import { describeGround } from '@/features/drafts/utils/draftHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { outlinedCard } from '@/shared/ui/classNames';
 

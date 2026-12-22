@@ -19,6 +19,16 @@ type Cards = {
   readonly cardForItem: ReadonlyMap<string, TransplantCardGroup>;
 };
 
+/** Opens the group and the card that hold the activity `id`, and gives the focus to it, or to its card's summary when it is the card. */
+export function focusDraftActivity(id: string): void {
+  const target = document.getElementById(id);
+  const group = target?.closest<HTMLDetailsElement>('details[data-draft-activity-group]');
+  if (group) group.open = true;
+  const card = target?.closest<HTMLDetailsElement>('details[data-draft-activity-card]');
+  if (card) card.open = true;
+  (target === card ? card?.querySelector<HTMLElement>(':scope > summary') : target)?.focus();
+}
+
 /** How the cards show the activity `id`. */
 export function cardOpening(id: string, { sowingCardForItem, cardForItem }: Cards): CardOpening {
   const sowing = sowingCardForItem.get(id);

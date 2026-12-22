@@ -1,5 +1,5 @@
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { GroundSummary } from '@/features/drafts/hooks/draftHistory';
+import type { GroundSummary } from '@/features/drafts/types/historyPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Disclosure } from '@/shared/ui/Disclosure';
 

@@ -17,10 +17,10 @@ import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useAmendmentAmount } from '@/features/planning/hooks/useAmendmentAmount';
-import { amendmentField } from '@/features/planning/utils/amendmentField';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { plainInput } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
 
 import { AmendmentAmountFields } from './AmendmentAmountFields';
@@ -122,7 +122,7 @@ export function AmendmentEntry({
           <label className="sm:col-span-2">
             {t('amendment.productName')}
             <input
-              className={amendmentField}
+              className={`mt-1 ${plainInput}`}
               maxLength={MAX_NAME_LENGTH}
               value={productName}
               onKeyDown={addOnEnter}

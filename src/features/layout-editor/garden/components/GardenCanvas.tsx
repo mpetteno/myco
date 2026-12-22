@@ -14,11 +14,11 @@ import { getLayoutBounds } from '@/features/canvas/utils/gardenViewport';
 import { ComposterDrawing } from '@/features/composters/components/ComposterDrawing';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
 import type { Message, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { useDarkMode } from '@/shared/theme/useTheme';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { GardenDimensionGuides } from './GardenDimensionGuides';

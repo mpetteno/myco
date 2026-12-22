@@ -1,8 +1,8 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
 import type { CalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
-import { calendarIconButton } from '@/features/actual-state/utils/calendarClasses';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { squareButton } from '@/shared/ui/classNames';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { Hint } from '@/shared/ui/Hint';
 import { formatDay } from '@/shared/units/days';
@@ -52,7 +52,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
         </div>
         <button
           type="button"
-          className={calendarIconButton}
+          className={squareButton}
           aria-haspopup={phone ? 'dialog' : undefined}
           aria-expanded={phone ? undefined : filtersOpen}
           onClick={phone ? filters.openSheet : filters.toggleFilters}

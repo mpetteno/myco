@@ -28,10 +28,10 @@ import { BedAreaBoundaryMarks } from '@/features/layout-editor/planting/componen
 import { PlantingMarks } from '@/features/layout-editor/planting/components/PlantingMarks';
 import { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useDarkMode } from '@/shared/theme/useTheme';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { AreaCanvasHeader } from './AreaCanvasHeader';

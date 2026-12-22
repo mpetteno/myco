@@ -4,9 +4,9 @@ import type { AmendmentTarget } from '@/domain/activities/preparationAmendments'
 import { formatAmount } from '@/domain/catalogue/productCatalogue';
 import { weightUnits } from '@/features/planning/hooks/useAmendmentAmount';
 import type { AmendmentAmount } from '@/features/planning/hooks/useAmendmentAmount';
-import { amendmentField } from '@/features/planning/utils/amendmentField';
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { plainInput } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
 
 type Props = {
@@ -38,7 +38,7 @@ export function AmendmentAmountFields({ target, rate, material, amount, onEnter 
         <label>
           {t('amendment.total')}
           <input
-            className={amendmentField}
+            className={`mt-1 ${plainInput}`}
             type="number"
             step="any"
             min={0}
