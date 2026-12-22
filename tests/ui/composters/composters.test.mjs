@@ -16,9 +16,13 @@ import {
   f,
   field,
   garden,
+  GardensWorkspace,
+  h,
+  I18nProvider,
   inspectAction,
   open,
   record,
+  root,
   submit,
   switchPage,
   visible,
@@ -462,4 +466,17 @@ test('a composter with no reading yet offers an empty choice, and its first read
   assert.equal(f().fillWrites[0].percent, 0);
   await change(document.getElementById('composter-fill-level'), '0');
   assert.equal(button('Save fill level').disabled, true, 'the level saved is the one shown');
+});
+
+const fillAcrossLanguages = { todo: 'red: a language switch reads no fill readings again (Stage 6zf)' };
+
+test("a language switch does not read a composter's fill readings again", fillAcrossLanguages, async () => {
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await switchPage('inspect');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const reads = f().fillReads;
+  assert.ok(reads > 0, 'the readings were read once');
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  assert.equal(f().fillReads, reads);
 });

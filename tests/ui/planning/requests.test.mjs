@@ -134,3 +134,19 @@ test('a plan Record done whose rows could not be saved says so after the review 
   await click('Record done');
   assert.match(shown('[role="alert"]'), /Check your connection/);
 });
+
+const reviewAcrossLanguages = { todo: 'red: a language switch reads a failed planner review no more (Stage 6zf)' };
+
+test("a language switch after the planner's review failed does not read it again", reviewAcrossLanguages, async () => {
+  await open();
+  await editDraft();
+  f().reviewRead = () => {
+    throw Object.assign(new Error('Offline'), { status: 0 });
+  };
+  await click('Plan draft');
+  assert.match(shown('[role="alert"]'), noConnection);
+  const reads = f().reviewReads;
+  await inItalian();
+  assert.equal(f().reviewReads, reads, 'only Try again reads it again');
+  assert.match(shown('[role="alert"]'), /Connessione non riuscita/);
+});

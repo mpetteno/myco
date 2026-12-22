@@ -54,6 +54,7 @@ export const saveActualComposters: typeof Real.saveActualComposters = async (
 };
 
 export const loadFillReadings: typeof Real.loadFillReadings = async (gardenId, binId, day) => {
+  fixture().fillReads = (fixture().fillReads ?? 0) + 1;
   const readings = (fixture().fillReadings ?? []).filter(
     (item) => item.gardenId === gardenId && item.binId === binId && item.recordedAt.slice(0, 10) <= day,
   );

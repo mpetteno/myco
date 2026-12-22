@@ -166,3 +166,28 @@ test('a member list read for a garden left behind does not replace the list of t
     ['other@example.test'],
   );
 });
+
+const keptWhileRead = { todo: 'red: the list stays on screen while it is read again (Stage 6zf)' };
+
+test('after a change of access the list stays on screen while it is read again', keptWhileRead, async () => {
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  const other = { user_id: 'editor-2', email: 'other@example.test' };
+  let reads = 0;
+  fakeSupabase((request) => {
+    if (rpc(request) !== 'list_garden_members') return { data: null };
+    reads += 1;
+    return reads === 1 ? { data: [editor] } : held.then(() => ({ data: [editor, other] }));
+  });
+  await show();
+  await share('other@example.test');
+  assert.match(text(), /Editors \(1\)/);
+  assert.match(text(), /editor@example\.test/);
+  await act(async () => {
+    release();
+    await tick();
+  });
+  assert.match(text(), /Editors \(2\)/);
+});

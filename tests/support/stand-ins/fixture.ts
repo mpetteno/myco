@@ -136,6 +136,8 @@ export type StandInFixture = {
   planSave?: Gate;
   /** Holds or fails each read of a draft's review (`reviewDraftActivities`). */
   reviewRead?: Gate;
+  /** How many times a draft's review was read. */
+  reviewReads?: number;
   planWrites?: Record<string, unknown>[];
   /** The request id of every schedule asked for, refused or not, recording included. */
   scheduleRequests?: string[];
@@ -168,6 +170,8 @@ export type StandInFixture = {
   adjustmentSave?: Gate;
   composterSave?: Gate;
   fillReadings?: (FillReading & { gardenId: string; binId: string })[];
+  /** How many times a composter's fill readings were read. */
+  fillReads?: number;
   fillWrites?: Record<string, unknown>[];
   fillSave?: Gate;
 

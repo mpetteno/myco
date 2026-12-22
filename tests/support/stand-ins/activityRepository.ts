@@ -175,6 +175,7 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
 
 export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (source) => {
   const data = fixture();
+  data.reviewReads = (data.reviewReads ?? 0) + 1;
   await passGate(data.reviewRead, timelineFailure);
   const tasks = data.tasks ?? [];
   const today = dayKey();
