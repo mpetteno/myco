@@ -7,16 +7,18 @@
  * history".
  */
 
+import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { validGreenManureCut } from '@/domain/activities/greenManurePlan';
 import { validWorkItems } from '@/domain/activities/taskWork';
 import { activityTypes, taskStatuses } from '@/domain/activities/workModel';
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
+import { validSeedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
 import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf } from '@/shared/supabase/database';
 import { readAllAfter } from '@/shared/supabase/paging';
-import { checked, integer, oneOf, optionalInteger, optionalText, rowsOf, text } from '@/shared/supabase/rows';
+import { boolean, checked, integer, oneOf, optionalInteger, optionalText, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 import { recordFromRow } from './recordRepository';
@@ -41,15 +43,14 @@ export function activityFromRow(row: Row): GardenTask {
     ...(row.activity_changes != null
       ? {
           draftActivity: true,
-          recordsLayout:
-            (Array.isArray(row.activity_changes) && row.activity_changes.length > 0) || !!row.green_manure_cut,
+          recordsLayout: checked(row, 'activity_changes', validActivityChanges).length > 0 || !!row.green_manure_cut,
           areaId: optionalText(row, 'area_id'),
           areaNumber: optionalInteger(row, 'area_number'),
         }
       : {}),
     ...(row.green_manure_cut ? { greenManureCut: checked(row, 'green_manure_cut', validGreenManureCut) } : {}),
-    ...(Array.isArray(row.seedbed_plan) ? { seedbedPlan: row.seedbed_plan as GardenTask['seedbedPlan'] } : {}),
-    ...(row.green_manure_sowing === true ? { greenManureSowing: true } : {}),
+    ...(row.seedbed_plan != null ? { seedbedPlan: checked(row, 'seedbed_plan', validSeedbedPlanLines) } : {}),
+    ...(boolean(row, 'green_manure_sowing') ? { greenManureSowing: true } : {}),
     activityType: checked(row, 'activity_type', isActivityType),
     plannedDate: text(row, 'planned_date'),
     title: text(row, 'title'),
@@ -65,7 +66,7 @@ export function activityFromRow(row: Row): GardenTask {
   };
 }
 
-/** The draft an activity came from, and that draft's version: none once the draft is deleted. */
+/** The draft an activity came from, and that draft's version. Once the draft is deleted its id is none; the version stays. */
 export function draftSourceFromRow(row: Row): Pick<PlannedTask, 'sourceDraftId' | 'plannedSourceVersion'> {
   return {
     sourceDraftId: optionalText(row, 'source_draft_id') || undefined,

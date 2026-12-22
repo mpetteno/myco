@@ -21,7 +21,7 @@ export type GardenEvent = GardenEventDetails & {
   readonly order: number;
   readonly recordedAt: string;
   readonly actorId: string | null;
-  /** The record's version: 1 when it was recorded, one more for each correction. */
+  /** The record's version: 1 when it was recorded, one more for each correction and for its deletion. */
   readonly eventVersion: number;
   readonly updatedAt?: string;
   readonly kind: RecordKind;

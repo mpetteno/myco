@@ -7,6 +7,7 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { isObject } from '@/shared/types/isObject';
 
 import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
 import type { SeedbedGroup, SeedbedPlant } from './seedbed';
@@ -57,6 +58,29 @@ export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
 
 export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
+
+/**
+ * Whether a stored value is a seedbed plan: lines each with its crop, the plants planned, the
+ * spare ones and the areas they go to. The database checks the counts and the areas when it
+ * schedules the plan (`private.valid_seedbed_plan`); these are the fields every line has.
+ */
+export function validSeedbedPlanLines(value: unknown): value is readonly SeedbedPlanLine[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (line) =>
+        isObject(line) &&
+        isObject(line.crop) &&
+        typeof line.crop.id === 'string' &&
+        typeof line.planned === 'number' &&
+        typeof line.buffer === 'number' &&
+        Array.isArray(line.sources) &&
+        line.sources.every(
+          (source) => isObject(source) && typeof source.bedId === 'string' && typeof source.areaId === 'string',
+        ),
+    )
+  );
+}
 
 export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));

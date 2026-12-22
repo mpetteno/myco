@@ -184,31 +184,21 @@ test('an activity whose changes are not a list of changes is refused as unreadab
   });
 });
 
-const replayAfterDeletion = {
-  todo: 'red: a completion replayed after its record was deleted answers the work done (Stage 6ze)',
-};
+test('a completion replayed after its record was deleted answers the work done, without the record', async () => {
+  const deleted = functionRow('garden_records', {
+    id: 'record-8',
+    garden_id: garden.id,
+    record_date: '2026-04-03',
+    version: 2,
+    deleted_at: '2026-04-04T08:00:00Z',
+  });
+  fakeSupabase([{ data: { activity: row({ activity_type: 'layout', status: 'completed' }), record: deleted } }]);
+  const replayed = await repository.completeActivity(planned(), details, 'request-2');
+  assert.equal(replayed.task.status, 'completed');
+  assert.equal(replayed.record, null);
+});
 
-test(
-  'a completion replayed after its record was deleted answers the work done, without the record',
-  replayAfterDeletion,
-  async () => {
-    const deleted = functionRow('garden_records', {
-      id: 'record-8',
-      garden_id: garden.id,
-      record_date: '2026-04-03',
-      version: 2,
-      deleted_at: '2026-04-04T08:00:00Z',
-    });
-    fakeSupabase([{ data: { activity: row({ activity_type: 'layout', status: 'completed' }), record: deleted } }]);
-    const replayed = await repository.completeActivity(planned(), details, 'request-2');
-    assert.equal(replayed.task.status, 'completed');
-    assert.equal(replayed.record, null);
-  },
-);
-
-const seedbedPlanShape = { todo: 'red: a seedbed plan of another shape is refused (Stage 6ze)' };
-
-test('an activity whose seedbed plan lines have another shape is refused as unreadable', seedbedPlanShape, async () => {
+test('an activity whose seedbed plan lines have another shape is refused as unreadable', async () => {
   fakeSupabase([
     { data: { activity: row({ activity_type: 'seedbed_sowing', seedbed_plan: [{ planned: 3 }] }), record: null } },
   ]);

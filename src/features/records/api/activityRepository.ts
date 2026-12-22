@@ -1,7 +1,8 @@
 /*
  * Reads one activity, and calls the database functions that review, schedule, revise, unplan,
  * complete and record a draft's activities. Completing or recording answers the task and the
- * record it made, from one call. Every column is checked as it is read. See docs/database.md,
+ * record it made, from one call. Every column of an activity or a record is checked as it is
+ * read; the draft review is taken whole, as the database composes it. See docs/database.md,
  * "Functions the app calls".
  */
 
@@ -134,6 +135,7 @@ export async function reviewDraftActivities(source: DraftSource): Promise<Activi
     },
     { texts: timelineTexts },
   );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database composes the review and the planner reads it whole; a guard would be a second model of it (question 6ze-2)
   return data as ActivityReview;
 }
 
@@ -224,12 +226,14 @@ async function reviseOrCancel(
   return plannedActivityFromRow(rowOf(data));
 }
 
-// The answer of completing or recording: the activity, and the record row it made or null.
+// The answer of completing or recording: the activity, and the record row it made. None when the
+// work made none, or when a retry of the same request is answered after the record was deleted.
 function completionOf(data: unknown): Completion {
   const answer = rowOf(data);
+  const record = answer.record == null ? undefined : rowOf(answer.record);
   return {
     task: plannedActivityFromRow(rowOf(answer.activity)),
-    record: answer.record == null ? null : recordWithSceneFromRow(answer.record),
+    record: record === undefined || record.deleted_at != null ? null : recordWithSceneFromRow(record),
   };
 }
 

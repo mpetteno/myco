@@ -197,7 +197,7 @@ async function loadHarvest(
     if (
       result.status === 'fulfilled' &&
       result.value?.date === event.date &&
-      (event.eventVersion === undefined || result.value.eventVersion === event.eventVersion)
+      result.value.eventVersion === event.eventVersion
     ) {
       snapshots.set(event.id, result.value);
     }

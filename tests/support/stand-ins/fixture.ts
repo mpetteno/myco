@@ -149,6 +149,8 @@ export type StandInFixture = {
   unplanResponse?: Gate;
   completionSave?: Gate;
   completionWrites?: Record<string, unknown>[];
+  /** The activity each recording request scheduled, kept as the database keeps its receipt. */
+  recordReceipts?: Record<string, string>;
   historyEvents?: FixtureEvent[];
   historyLoad?: (id: string) => unknown;
   suggestionHistoryLoad?: () => unknown;

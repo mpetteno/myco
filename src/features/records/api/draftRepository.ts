@@ -14,7 +14,7 @@ import { invalidError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
-import { checked, optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
+import { checked, integer, optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 import { draftSaveTexts, timelineTexts } from './timelineErrors';
@@ -155,19 +155,19 @@ export async function saveDraftActivities(
 }
 
 const activityList = (row: Row): DraftActivities => ({
-  version: Number(row.version),
+  version: integer(row, 'version'),
   rows: checked(row, 'activities', validSavedPlanRows),
 });
 
 const summary = (row: Row): GardenDraftSummary => ({
-  id: String(row.id),
-  gardenId: String(row.garden_id),
-  title: String(row.title),
-  version: Number(row.version),
-  createdAt: String(row.created_at),
-  updatedAt: String(row.updated_at),
-  createdBy: typeof row.created_by === 'string' ? row.created_by : undefined,
-  closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
+  id: text(row, 'id'),
+  gardenId: text(row, 'garden_id'),
+  title: text(row, 'title'),
+  version: integer(row, 'version'),
+  createdAt: text(row, 'created_at'),
+  updatedAt: text(row, 'updated_at'),
+  createdBy: optionalText(row, 'created_by'),
+  closedAt: optionalText(row, 'closed_at'),
 });
 
 // A draft's document by its shape: the app's validation runs when it is saved, so a draft saved under older rules still opens.

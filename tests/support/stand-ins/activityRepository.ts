@@ -307,14 +307,26 @@ export const recordDraftActivity: typeof Real.recordDraftActivity = async (
   request,
 ) => {
   const data = fixture();
+  // The database replays a recording it has a receipt for: the activity it completed, and its record.
+  const receipt = data.tasks?.find((task) => task.id === data.recordReceipts?.[request]);
+  if (receipt) return completeActivity(receipt, details, request, { actual });
   const tasks = [...(data.tasks ?? [])];
   const planWrites = [...(data.planWrites ?? [])];
+  let scheduled: string | undefined;
   try {
     const [task] = await scheduleDraftActivities(reviewed, [{ ...row, plannedDate: details.date }], request);
-    return await completeActivity(task, details, request, { actual });
+    scheduled = task.id;
+    const completion = await completeActivity(task, details, request, { actual });
+    (data.recordReceipts ??= {})[request] = task.id;
+    return completion;
   } catch (problem) {
-    data.tasks = tasks;
-    data.planWrites = planWrites;
+    // An answer lost after the work was done leaves it done, with its receipt; any other failure keeps nothing.
+    const done = data.tasks?.find((task) => task.id === scheduled);
+    if (done?.status === 'completed') (data.recordReceipts ??= {})[request] = done.id;
+    else {
+      data.tasks = tasks;
+      data.planWrites = planWrites;
+    }
     throw problem;
   }
 };

@@ -74,9 +74,7 @@ test('closing a draft returns it closed', async () => {
   assert.equal(closed.closedAt, '2026-03-03T08:00:00Z');
 });
 
-const draftColumns = { todo: "red: a draft's own columns are read by column (Stage 6ze)" };
-
-test('a draft whose title or version has another type is refused as unreadable', draftColumns, async () => {
+test('a draft whose title or version has another type is refused as unreadable', async () => {
   fakeSupabase([{ data: row({ title: null }) }]);
   await assert.rejects(repository.setDraftClosed(summary, true), { kind: 'unknown', message: /title/ });
   fakeSupabase([{ data: [{ activities: kept, version: '4' }] }]);

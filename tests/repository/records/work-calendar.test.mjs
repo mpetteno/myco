@@ -18,6 +18,7 @@ const row = {
   notes: '',
   status: 'planned',
   version: 2,
+  green_manure_sowing: false,
 };
 
 // The columns every row of garden_record_summaries has.
@@ -181,21 +182,15 @@ test('an activity of a type the app does not know, or a work list of another sha
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /work_items/ });
 });
 
-const calendarShapes = { todo: 'red: the calendar read checks changes and seedbed plans by their shape (Stage 6ze)' };
-
-test(
-  "an activity whose changes or seedbed plan have another shape is refused by the calendar's read",
-  calendarShapes,
-  async () => {
-    const answering = (values) =>
-      fakeSupabase(({ url }) => {
-        if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
-        if (!url.pathname.endsWith('garden_activities')) return { data: [] };
-        return { data: [{ ...row, ...values }] };
-      });
-    answering({ activity_changes: {} });
-    await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_changes/ });
-    answering({ activity_type: 'transplant', seedbed_plan: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
-    await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_plan/ });
-  },
-);
+test("an activity whose changes or seedbed plan have another shape is refused by the calendar's read", async () => {
+  const answering = (values) =>
+    fakeSupabase(({ url }) => {
+      if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+      if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+      return { data: [{ ...row, ...values }] };
+    });
+  answering({ activity_changes: {} });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_changes/ });
+  answering({ activity_type: 'transplant', seedbed_plan: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_plan/ });
+});
