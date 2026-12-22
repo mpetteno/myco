@@ -33,7 +33,7 @@ export function useWorkspaceHeader(
     controls: headerControls(page, context, draftPicker),
     onChooseGardens: commands.chooseGardens,
   };
-  const recap = data.phone && data.page === 'inspect' ? data.phoneInspection : undefined;
+  const recap = data.phone && data.page === 'actualState' ? data.phoneFocus : undefined;
   if (recap) {
     // Back goes to the recap, unless the screen shows another bed than the one opened from it.
     const back = context.bedId !== recap.bedId ? context.back : undefined;
@@ -45,7 +45,7 @@ export function useWorkspaceHeader(
       subtitle: context.title ? data.gardenName : undefined,
       status: undefined,
       focusKey: undefined,
-      back: { label: t(back ? 'editor.backGarden' : 'phone.backToRecap'), go: back ?? commands.closePhoneInspection },
+      back: { label: t(back ? 'editor.backGarden' : 'phone.backToRecap'), go: back ?? commands.closePhoneFocus },
       stateBesideTitle: false,
       toolsSheet: false,
     };

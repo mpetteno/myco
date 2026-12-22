@@ -33,7 +33,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   await editDraft();
   assert.equal(button('Add composter'), undefined);
   assert.equal(canvasProps('garden').handlers.onMoveComposter, undefined);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   assert.doesNotMatch(composterForm().textContent, /steps/);
@@ -228,7 +228,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   await click('Edit composter');
   assert.equal(depth().value, '3');
 
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], previous.date);
   await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
@@ -271,7 +271,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     category: null,
     imagePath: null,
   };
-  const details = () => document.querySelector('dialog[open] #garden-composter-inspection');
+  const details = () => document.querySelector('dialog[open] #garden-composter-shown');
   try {
     await open({
       records: [record('with-bins', day(), { ...garden, composters: [other, bin] })],
@@ -412,7 +412,7 @@ test('dragging a composter while a bed summary is open keeps Undo working', asyn
 
 test('a failing composter save shows its error once, under the form', async () => {
   await open({ composterSave: () => Promise.reject(new Error('Failed to fetch')) });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   await change(document.getElementById('composter-side'), '100');
@@ -450,7 +450,7 @@ test('a composter save that starts while another save runs asks to try again, no
 test('a composter with no reading yet offers an empty choice, and its first reading can be 0%', async () => {
   const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
   await open({ records: [record('current', day(), { ...garden, composters: [bin] })] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
   const level = document.getElementById('composter-fill-level');
   assert.deepEqual(
@@ -471,7 +471,7 @@ test('a composter with no reading yet offers an empty choice, and its first read
 test("a language switch does not read a composter's fill readings again", async () => {
   const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
   await open({ records: [record('current', day(), { ...garden, composters: [bin] })] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
   const reads = f().fillReads;
   assert.ok(reads > 0, 'the readings were read once');
@@ -483,7 +483,7 @@ test("a composter's fill readings behind the catalogue are not read on a focus",
   t.mock.timers.enable({ apis: ['Date'], now: new Date() });
   const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
   await open({ records: [record('current', day(), { ...garden, composters: [bin] })] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
   const reads = f().fillReads;
   await click('App menu');

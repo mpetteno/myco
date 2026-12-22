@@ -6,8 +6,8 @@
  */
 
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
-import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import { shownScene } from '@/features/actual-state/utils/shownState';
+import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
 import type {
   LeaveMove,
   LeaveSituation,
@@ -31,66 +31,65 @@ const inlineKinds = new Set(['copy', 'rename', 'revise']);
 // Leaving the drafts for another screen forgets the phone bed and why its draft did not open.
 const noPhoneBed = { phoneBedEdit: undefined, bedDraftError: undefined };
 
-// Each event's step. An inspection read from the calendar remembers the day it was opened from, once.
+// Each event's step. A shown state read from the calendar remembers the day it was opened from, once.
 const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
-  inspected: (model, { inspection }) => ({ ...model, inspection }),
-  dayShown: (model, { inspection }) => ({ ...model, inspection, activityReturn: undefined }),
-  outcomeRecorded: (model, { inspection }) => ({ ...model, inspection, activityReturn: undefined }),
-  activityShown: (model, { inspection, activity, keepBedId, fromCalendar }) => ({
+  stateShown: (model, { shownState }) => ({ ...model, shownState }),
+  dayShown: (model, { shownState }) => ({ ...model, shownState, activityReturn: undefined }),
+  outcomeRecorded: (model, { shownState }) => ({ ...model, shownState, activityReturn: undefined }),
+  activityShown: (model, { shownState, activity, keepBedId, fromCalendar }) => ({
     ...model,
-    inspection,
+    shownState,
     activityReturn: fromCalendar ? (model.activityReturn ?? dayOf(model)) : undefined,
     gardenView: activity && isSeedbedOnlyActivity(activity) ? 'seedbed' : 'layout',
-    inspectionBed:
-      areaActivityBed(inspection) ?? inspectionDocument(inspection)?.beds.find((bed) => bed.id === keepBedId),
+    focusedBed: areaActivityBed(shownState) ?? shownScene(shownState)?.beds.find((bed) => bed.id === keepBedId),
   }),
-  calendarDayReturned: (model, { inspection }) => {
+  calendarDayReturned: (model, { shownState }) => {
     const back = model.activityReturn;
-    const restored = back ? { gardenView: back.view, inspectionBed: back.bed } : {};
-    return { ...model, ...restored, inspection, activityReturn: undefined };
+    const restored = back ? { gardenView: back.view, focusedBed: back.bed } : {};
+    return { ...model, ...restored, shownState, activityReturn: undefined };
   },
-  calendarRecordShown: (model, { inspection }) => ({
+  calendarRecordShown: (model, { shownState }) => ({
     ...model,
-    inspection,
-    inspectionBed: model.activityReturn ? model.activityReturn.bed : model.inspectionBed,
+    shownState,
+    focusedBed: model.activityReturn ? model.activityReturn.bed : model.focusedBed,
     activityReturn: undefined,
     gardenView: 'layout',
   }),
-  resultShown: (model, { inspection }) => ({
+  resultShown: (model, { shownState }) => ({
     ...model,
-    page: 'inspect',
-    inspection,
+    page: 'actualState',
+    shownState,
     activityReturn: undefined,
-    inspectionBed: areaActivityBed(inspection),
-    gardenView: viewForInspection(inspection),
+    focusedBed: areaActivityBed(shownState),
+    gardenView: viewForShownState(shownState),
   }),
   viewChanged: (model, { view }) => ({
     ...model,
     gardenView: view,
     activityReturn: undefined,
-    inspectionBed: view === 'seedbed' ? undefined : model.inspectionBed,
+    focusedBed: view === 'seedbed' ? undefined : model.focusedBed,
   }),
-  bedFocused: (model, { bed }) => ({ ...model, inspectionBed: bed }),
-  inspectionCalendarOpened: (model) => ({ ...model, inspectionCalendar: true }),
-  inspectionCalendarClosed: (model) => ({
+  bedFocused: (model, { bed }) => ({ ...model, focusedBed: bed }),
+  actualStateCalendarOpened: (model) => ({ ...model, actualStateCalendar: true }),
+  actualStateCalendarClosed: (model) => ({
     ...model,
-    inspectionCalendar: false,
-    action: model.action?.surface === 'inspection' ? undefined : model.action,
+    actualStateCalendar: false,
+    action: model.action?.surface === 'actualState' ? undefined : model.action,
   }),
-  inspectPageShown: (model, { bed, today }) => ({
+  actualStatePageShown: (model, { bed, today }) => ({
     ...model,
     ...noPhoneBed,
-    ...(bed ? { gardenView: 'layout', inspection: { kind: 'empty', date: today } } : {}),
-    page: 'inspect',
+    ...(bed ? { gardenView: 'layout', shownState: { kind: 'empty', date: today } } : {}),
+    page: 'actualState',
     pickerBedId: undefined,
     requestedPlan: undefined,
     chooserOpen: false,
-    inspectionBed: bed,
+    focusedBed: bed,
   }),
   draftsOpened: (model, { bedId }) => ({
     ...model,
     ...noPhoneBed,
-    phoneInspection: undefined,
+    phoneFocus: undefined,
     pickerBedId: bedId,
     chooserOpen: true,
     page: 'drafts',
@@ -101,7 +100,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     phoneBedEdit: bed,
     bedDraftError: undefined,
     gardenView: 'layout',
-    phoneInspection: undefined,
+    phoneFocus: undefined,
     pickerBedId: inDraft ? undefined : bed.id,
     chooserOpen: !inDraft,
     page: 'drafts',
@@ -111,25 +110,25 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     ...noPhoneBed,
     pickerBedId: undefined,
     chooserOpen: false,
-    page: 'inspect',
+    page: 'actualState',
   }),
   phoneMapOpened: (model, { view, bedId, bed }) => ({
     ...model,
-    inspectionBed: bed,
-    inspectionCalendar: false,
+    focusedBed: bed,
+    actualStateCalendar: false,
     gardenView: view,
-    phoneInspection: { bedId },
+    phoneFocus: { bedId },
   }),
-  phoneComposterOpened: (model, { inspection, composterId }) => ({
+  phoneComposterOpened: (model, { shownState, composterId }) => ({
     ...model,
     activityReturn: undefined,
-    inspectionBed: undefined,
-    inspectionCalendar: false,
+    focusedBed: undefined,
+    actualStateCalendar: false,
     gardenView: 'layout',
-    inspection,
-    phoneInspection: { composterId },
+    shownState,
+    phoneFocus: { composterId },
   }),
-  phoneInspectionClosed: (model) => ({ ...model, phoneInspection: undefined }),
+  phoneFocusClosed: (model) => ({ ...model, phoneFocus: undefined }),
   pickerOpened: (model, { bedId }) => ({ ...model, pickerBedId: bedId, bedDraftError: undefined, chooserOpen: true }),
   draftClosedElsewhere: (model) => ({ ...model, chooserOpen: true }),
   bedMissing: (model, { message }) => ({ ...model, bedDraftError: message }),
@@ -149,8 +148,8 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     chooserOpen: inPicker || model.chooserOpen,
     action,
   }),
-  correctionStarted: (model, { inspection }) => ({ ...model, inspection, activityReturn: undefined, page: 'drafts' }),
-  correctionEditorClosed: (model) => ({ ...model, page: 'inspect' }),
+  correctionStarted: (model, { shownState }) => ({ ...model, shownState, activityReturn: undefined, page: 'drafts' }),
+  correctionEditorClosed: (model) => ({ ...model, page: 'actualState' }),
   planRequested: (model, { date, title }) => ({
     ...model,
     requestedPlan: { date, title },
@@ -174,7 +173,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
 const leaveTable: {
   [Move in LeaveMove]: readonly (readonly [keyof LeaveSituation | 'always', readonly LeaveStep[]])[];
 } = {
-  inspectPage: [
+  actualStatePage: [
     ['correction', ['forms', 'correction', 'move']],
     ['dialog', ['forms', 'dialog', 'move']],
     ['always', ['move']],
@@ -225,16 +224,16 @@ export function startingModel(
   { phone, today }: { phone: boolean; today: string },
 ): WorkspaceModel {
   return {
-    page: view?.page ?? 'inspect',
+    page: view?.page ?? 'actualState',
     gardenView: view?.view ?? 'layout',
-    inspection: { kind: 'empty', date: today },
-    inspectionBed: undefined,
+    shownState: { kind: 'empty', date: today },
+    focusedBed: undefined,
     activityReturn: undefined,
-    inspectionCalendar: false,
+    actualStateCalendar: false,
     chooserOpen: false,
     pickerBedId: undefined,
     requestedPlan: undefined,
-    phoneInspection: phone && view?.page === 'inspect' && view.view === 'seedbed' ? {} : undefined,
+    phoneFocus: phone && view?.page === 'actualState' && view.view === 'seedbed' ? {} : undefined,
     phoneBedEdit: undefined,
     bedDraftError: undefined,
     action: undefined,
@@ -254,19 +253,19 @@ export function workspaceReducer<Type extends keyof WorkspacePayloads>(
 
 /** Which screen shows. */
 export function shown(
-  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'action' | 'chooserOpen' | 'discard' | 'phoneInspection'>,
+  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'action' | 'chooserOpen' | 'discard' | 'phoneFocus'>,
   around: WorkspaceAround,
 ): WorkspaceShown {
   const { page, action, chooserOpen, discard } = model;
   const { notes, fullOpen, correcting } = around;
   const standalonePlanner = action?.kind === 'plan' && !!around.draftId && (action.surface !== 'full' || fullOpen);
   const covered = notes || fullOpen || standalonePlanner;
-  const phoneVisible = around.phone && !model.phoneInspection && page === 'inspect' && !covered;
+  const phoneVisible = around.phone && !model.phoneFocus && page === 'actualState' && !covered;
   const overEditor = !!action || !!discard || chooserOpen;
   return {
     standalonePlanner,
     phoneVisible,
-    inspectionVisible: page === 'inspect' && !phoneVisible && !covered,
+    actualStateVisible: page === 'actualState' && !phoneVisible && !covered,
     draftVisible: page === 'drafts' && !covered,
     choosingDraft: !around.correcting && (chooserOpen || !around.draftId),
     inline: action?.surface && inlineKinds.has(action.kind) ? action.surface : undefined,
@@ -283,11 +282,11 @@ export function shown(
  * only while its screen is open: the recap has no view) and the draft open in the editor.
  */
 export function addressOf(
-  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'chooserOpen' | 'phoneInspection'>,
+  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'chooserOpen' | 'phoneFocus'>,
   around: Pick<WorkspaceAround, 'phone' | 'draftId' | 'correcting'>,
 ): Required<Pick<StartingView, 'page' | 'view'>> & Pick<StartingView, 'draftId'> {
   const { page } = model;
-  const view = page === 'inspect' && !(around.phone && !model.phoneInspection) ? model.gardenView : 'layout';
+  const view = page === 'actualState' && !(around.phone && !model.phoneFocus) ? model.gardenView : 'layout';
   const draftId = page === 'drafts' && !model.chooserOpen && !around.correcting ? around.draftId : undefined;
   return { page, view, draftId };
 }
@@ -297,23 +296,23 @@ export function leaveSteps(move: LeaveMove, situation: LeaveSituation): readonly
   return leaveTable[move].find(([when]) => when === 'always' || situation[when])?.[1] ?? ['move'];
 }
 
-/** The screen an inspection opens on: the seedbed for seedbed work, else the layout. */
-export function viewForInspection(inspection: GardenInspection): GardenWorkspaceView {
-  return inspection.kind === 'seedbed' ||
-    (inspection.kind === 'planned' && isSeedbedOnlyActivity(inspection.activity.activityType))
+/** The screen a shown state opens on: the seedbed for seedbed work, else the layout. */
+export function viewForShownState(shownState: ShownState): GardenWorkspaceView {
+  return shownState.kind === 'seedbed' ||
+    (shownState.kind === 'planned' && isSeedbedOnlyActivity(shownState.activity.activityType))
     ? 'seedbed'
     : 'layout';
 }
 
-// The bed an inspection is about, when it is about one area or one plant outcome.
-function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
-  const bedId = inspectedBedId(inspection);
-  return bedId ? inspectionDocument(inspection)?.beds.find((bed) => bed.id === bedId) : undefined;
+// The bed a shown state is about, when it is about one area or one plant outcome.
+function areaActivityBed(shownState: ShownState): BedFocus | undefined {
+  const bedId = shownBedId(shownState);
+  return bedId ? shownScene(shownState)?.beds.find((bed) => bed.id === bedId) : undefined;
 }
 
 // The day Actual state shows, to go back to from an activity.
-function dayOf({ inspection, gardenView, inspectionBed }: WorkspaceModel) {
-  return { date: inspection.date, view: gardenView, bed: inspectionBed };
+function dayOf({ shownState, gardenView, focusedBed }: WorkspaceModel) {
+  return { date: shownState.date, view: gardenView, bed: focusedBed };
 }
 
 // What a place says of where this garden's workspace starts, when it is a page of this garden.
@@ -323,8 +322,8 @@ function viewOf(place: Place, gardenId: string): StartingView | undefined {
 }
 
 // A plant outcome names its bed; otherwise an activity about one area does.
-function inspectedBedId(inspection: GardenInspection): string | undefined {
-  if (inspection.kind === 'recorded' && inspection.record.plantOutcome) return inspection.record.bedId;
-  const activity = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.activity : undefined;
+function shownBedId(shownState: ShownState): string | undefined {
+  if (shownState.kind === 'recorded' && shownState.record.plantOutcome) return shownState.record.bedId;
+  const activity = shownState.kind === 'planned' || shownState.kind === 'recorded' ? shownState.activity : undefined;
   return activity?.areaId ? activity.bedId : undefined;
 }

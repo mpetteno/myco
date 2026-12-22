@@ -1,0 +1,33 @@
+/*
+ * What a dialog on the timeline does to a draft, a plan or a record. 'plan' opens the planner
+ * instead of a dialog; every other action has its dialog. See docs/history.md.
+ */
+
+import type { ActivityDetails, Activity } from '@/domain/activities/activities';
+import type { RecordDetails } from '@/domain/records/records';
+import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
+
+export type ChangeAction =
+  | 'copy'
+  | 'rename'
+  | 'plan'
+  | 'done'
+  | 'correct'
+  | 'revise'
+  | 'cancel'
+  | 'remove'
+  | 'deleteRecord';
+
+/** An action that opens the timeline dialog. */
+export type DialogAction = Exclude<ChangeAction, 'plan'>;
+
+/** What the dialog saves: the work, the record, and the seedbed and product amounts actually used. */
+export type ChangeSubmission = {
+  readonly details: ActivityDetails;
+  readonly recordDetails: RecordDetails;
+  readonly target?: Activity;
+  readonly actual?: readonly SeedbedActual[];
+};
+
+/** Saves what the dialog holds. */
+export type SubmitChange = (submission: ChangeSubmission) => Promise<void>;

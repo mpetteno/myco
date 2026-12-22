@@ -1,5 +1,5 @@
 /*
- * The key and query of a composter's fill readings up to an inspected day, read a page at a time
+ * The key and query of a composter's fill readings up to a day shown, read a page at a time
  * from the latest: the fill form and its history. See docs/architecture.md, "Loaded data".
  */
 

@@ -1,7 +1,7 @@
 /*
  * What the screens of the garden workspace save without a dialog of their own: a seedbed
  * adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
- * record saved while its day is still inspected is shown at once. Each save is named by what
+ * record saved while its day is still shown is shown at once. Each save is named by what
  * it sends, so after a lost answer the same save goes again as the same request.
  */
 
@@ -10,7 +10,7 @@ import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordWithScene } from '@/domain/records/records';
-import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
+import type { SaveComposters } from '@/features/actual-state/types/actualStatePage';
 import { saveComposters } from '@/features/composters/api/composterRepository';
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
@@ -24,7 +24,7 @@ import { dataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { InspectionMoves } from './useInspectionMoves';
+import type { ActualStateMoves } from './useActualStateMoves';
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 
 // The parts of the workspace this hook reads.
@@ -33,11 +33,11 @@ type Parts = Pick<
   | 'draftListed'
   | 'recordSaved'
   | 'fail'
-  | 'inspection'
+  | 'shownState'
   | 'isAlive'
   | 'metadata'
   | 'openDraftSaved'
-  | 'phoneInspection'
+  | 'phoneFocus'
   | 'selectedDraft'
   | 'send'
   | 'sendChange'
@@ -59,11 +59,11 @@ type DraftWrite = { readonly gardenId: string; readonly draft: DraftChange };
 /** Saves records and the open draft. */
 export function useWorkspaceSaves(
   ws: Parts,
-  { showResult, dayRead }: InspectionMoves,
+  { showResult, dayRead }: ActualStateMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
   const { t, locale } = useI18n();
-  const { metadata, inspection, sendChange, isAlive, activitiesSaved, recordSaved } = ws;
+  const { metadata, shownState, sendChange, isAlive, activitiesSaved, recordSaved } = ws;
   // The editor's autosave runs inside a step that saves the open draft first, so it is not a
   // change of the workspace: it has a save of its own, one at a time in the editor's queue.
   const drafts = useSave<DraftWrite, GardenDraft>({
@@ -73,15 +73,15 @@ export function useWorkspaceSaves(
   });
 
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (details) => {
-    const inspected = dayRead.mark();
+    const dayMark = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['seedbed adjustment', metadata.id, details]),
       send: async ([requestId]) => {
         const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
-        // The same checks as the other record saves: the workspace is still open, and on the same inspection.
+        // The same checks as the other record saves: the workspace is still open, and on the same state shown.
         if (!isAlive()) return;
         activitiesSaved([completed]);
-        if (!dayRead.movedSince(inspected)) showResult({ kind: 'seedbed', date: details.date, activity: completed });
+        if (!dayRead.movedSince(dayMark)) showResult({ kind: 'seedbed', date: details.date, activity: completed });
         void refresh('keepDay');
       },
     });
@@ -101,17 +101,17 @@ export function useWorkspaceSaves(
         }))
         .sort((a, b) => a.cropKey.localeCompare(b.cropKey)),
     };
-    const inspected = dayRead.mark();
+    const dayMark = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['plant outcome', layout.id, layout.version, bedId, title, selection]),
       send: async ([requestId]) => {
         const record = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, requestId);
         if (!isAlive()) return;
-        const stillInspecting = !dayRead.movedSince(inspected);
-        if (stillInspecting)
-          ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: record.date, record } });
+        const stillOnTheDay = !dayRead.movedSince(dayMark);
+        if (stillOnTheDay)
+          ws.send({ type: 'outcomeRecorded', shownState: { kind: 'recorded', date: record.date, record } });
         recordSaved({ ...record, deleted: false, bedName: record.scene.beds.find((bed) => bed.id === bedId)?.name });
-        void refresh(stillInspecting ? 'todaysGarden' : 'keepDay');
+        void refresh(stillOnTheDay ? 'todaysGarden' : 'keepDay');
       },
     });
     // Another change is being sent: nothing changed elsewhere, so this is no conflict.
@@ -120,22 +120,22 @@ export function useWorkspaceSaves(
   }
 
   const sendComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
-    const recorded = inspection.kind === 'recorded' ? inspection.record : undefined;
+    const recorded = shownState.kind === 'recorded' ? shownState.record : undefined;
     const layout = recorded ? { id: recorded.id, version: recorded.version } : null;
-    const date = inspection.date;
+    const date = shownState.date;
     const details = { date, ...describeComposterChange(change, t, locale) };
-    const inspected = dayRead.mark();
+    const dayMark = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['composters', metadata.id, layout, details, composters]),
       send: async ([requestId]) => {
         const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
         const record = await saveComposters(target, requestId, details, composters);
         if (!isAlive()) return;
-        if (!dayRead.movedSince(inspected)) {
+        if (!dayRead.movedSince(dayMark)) {
           showResult({ kind: 'recorded', date, record });
-          const { phoneInspection } = ws;
-          if (phoneInspection?.composterId && !composters.some((bin) => bin.id === phoneInspection.composterId))
-            ws.send({ type: 'phoneInspectionClosed' });
+          const { phoneFocus } = ws;
+          if (phoneFocus?.composterId && !composters.some((bin) => bin.id === phoneFocus.composterId))
+            ws.send({ type: 'phoneFocusClosed' });
         }
         recordSaved({ ...record, deleted: false });
         void refresh('keepDay');

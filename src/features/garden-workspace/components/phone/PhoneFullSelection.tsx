@@ -1,4 +1,4 @@
-import { TimelineSelectionActions } from '@/features/actual-state/components/TimelineSelectionActions';
+import { VersionActions } from '@/features/actual-state/components/VersionActions';
 import type { FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import type { FullSelection } from '@/features/garden-workspace/types/workspaceTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -26,8 +26,8 @@ export function PhoneFullSelection({ data, commands, selection }: Props) {
           <summary className="min-h-11 cursor-pointer content-center font-semibold">
             {t('workspace.versionActions')}
           </summary>
-          <TimelineSelectionActions
-            inspection={selection.value}
+          <VersionActions
+            shownState={selection.value}
             variant="phone"
             busy={data.busy}
             canEditLayout={ownGarden}

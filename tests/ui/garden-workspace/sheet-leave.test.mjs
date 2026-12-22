@@ -150,7 +150,7 @@ test('Escape in the seedbed loss form with a typed count asks before it closes',
     changes: [{ crop, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
   };
   await open({ seedbedEvents: [sown], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
   await change(field('Crop'), crop.id);

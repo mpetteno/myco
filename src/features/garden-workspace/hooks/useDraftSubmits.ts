@@ -15,7 +15,7 @@ import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features
 import { deleteDraft, saveDraft } from '@/features/records/api/draftRepository';
 import { recordDraft } from '@/features/records/api/recordingRepository';
 
-import type { InspectionMoves } from './useInspectionMoves';
+import type { ActualStateMoves } from './useActualStateMoves';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
@@ -54,7 +54,7 @@ export type DraftSubmits = {
 };
 
 /** Saves the dialogs on drafts. */
-export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): DraftSubmits {
+export function useDraftSubmits(ws: Parts, { showResult }: ActualStateMoves): DraftSubmits {
   const { metadata } = ws;
 
   function copy({ current, details }: SubmitInput, opened: (draft: GardenDraft) => void): WorkspaceChange {

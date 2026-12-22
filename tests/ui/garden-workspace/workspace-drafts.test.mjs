@@ -208,7 +208,7 @@ test('the address follows Drafts once the person leaves while the draft it named
     },
   });
   assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(window.location.pathname, '/g/garden-a');
   // Coming back opens the picker, as it does over an open draft: the address follows it.
   await switchPage('drafts');

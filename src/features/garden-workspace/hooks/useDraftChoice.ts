@@ -8,9 +8,9 @@ import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
 import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { latestRecorded } from '@/domain/records/records';
-import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
+import { shownScene } from '@/features/actual-state/utils/shownState';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
@@ -54,12 +54,12 @@ export type DraftChoice = {
   chooseDraft: (id: string) => void;
   changeDraftClosed: (target: DraftListItem, closed: boolean) => void;
   /**
-   * Starts a new draft from an inspection, the open draft (`duplicate`) or the garden as recorded.
+   * Starts a new draft from a shown state, the open draft (`duplicate`) or the garden as recorded.
    * `onStart` runs once the copy has started: after any question and the save of the open draft.
    */
-  beginCopy: (selection?: GardenInspection, options?: { duplicate?: boolean; onStart?: () => void }) => void;
+  beginCopy: (selection?: ShownState, options?: { duplicate?: boolean; onStart?: () => void }) => void;
   /** Opens a dialog on the open draft, once it is saved. */
-  beginDraft: (kind: TimelineAction, start?: DraftStart) => void;
+  beginDraft: (kind: ChangeAction, start?: DraftStart) => void;
 };
 
 /** Chooses and starts drafts. */
@@ -144,7 +144,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
   }
 
   function beginCopy(
-    selection?: GardenInspection,
+    selection?: ShownState,
     { duplicate = false, onStart }: { duplicate?: boolean; onStart?: () => void } = {},
   ) {
     guarded(async () => {
@@ -164,13 +164,13 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
     });
   }
 
-  // The inspected layout, or else the open draft.
-  function shownDocument(selection: GardenInspection | undefined) {
-    return selection ? inspectionDocument(selection) : editor.current?.getCurrent();
+  // The layout shown, or else the open draft.
+  function shownDocument(selection: ShownState | undefined) {
+    return selection ? shownScene(selection) : editor.current?.getCurrent();
   }
 
   function beginDraft(
-    kind: TimelineAction,
+    kind: ChangeAction,
     { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
   ) {
     guarded(async () => {

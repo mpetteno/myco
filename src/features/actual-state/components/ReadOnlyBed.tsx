@@ -1,7 +1,7 @@
 /*
  * A recorded bed in the calendar's preview: the bed drawn read-only (useRecordedBed), with the
  * area aside below it, where an area is picked and its details read. The page's bed, with its
- * panel, its notes and its outcomes, is InspectedBed.
+ * panel, its notes and its outcomes, is ShownBed.
  */
 
 import { useState } from 'react';

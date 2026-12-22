@@ -75,11 +75,11 @@ const rawDisclosures = [
 // The files outside the kit with a status or alert role on an element of their own (`<p>`, `<div>`, `<span>`…).
 const rawStatusLines = [
   'src/features/actual-state/components/ComposterEditor.tsx',
-  'src/features/actual-state/components/InspectedBed.tsx',
-  'src/features/actual-state/components/MissingInspection.tsx',
+  'src/features/actual-state/components/MissingScene.tsx',
   'src/features/actual-state/components/OutcomePlantTools.tsx',
   'src/features/actual-state/components/PlantStatistics.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
+  'src/features/actual-state/components/ShownBed.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
   'src/features/calendar/components/CalendarSync.tsx',
   'src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx',

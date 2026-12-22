@@ -58,7 +58,7 @@ test('empty history never shows a draft as actual state, and a fresh garden can 
   assert.equal(f().records.length, 0);
 });
 
-test('draft edits, incomplete bed fields and Undo survive inspection/calendar browsing without changing draft selection', async () => {
+test('draft edits, incomplete bed fields and Undo survive browsing Actual state and the calendar without changing draft selection', async () => {
   await open({
     records: [
       record('early', '2026-01-01'),
@@ -69,7 +69,7 @@ test('draft edits, incomplete bed fields and Undo survive inspection/calendar br
   assert.ok(!canvasProps('garden').mode.readOnly);
   await move(50);
   const writes = f().draftWrites.length;
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
   assert.equal(canvasProps('garden').beds[0].xCm, 0);
@@ -148,7 +148,7 @@ test('a draft can be closed from the picker after its last scheduled activity an
   await plan();
   await chooser();
   assert.equal(button('Close draft'), undefined);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await act(async () =>
     agenda()
@@ -199,7 +199,7 @@ test('future plans require explicit selection and never become the current garde
   assert.equal(canvasProps('garden').beds[0].xCm, 0);
 });
 
-test('creating a draft from history preserves the exact inspected arrangement and all existing versions', async () => {
+test('creating a draft from history preserves the exact arrangement shown and all existing versions', async () => {
   const old = record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] });
   await open({ records: [old] });
   await inspectAction('New draft from this version');
@@ -216,7 +216,7 @@ test('the error of the workspace has a refresh that reads the garden again', asy
   await editDraft();
   f().failing('saveDraft');
   await move(75);
-  await switchPage('inspect');
+  await switchPage('actualState');
   const alert = visible('[role="alert"]')[0];
   assert.match(
     alert.textContent,
@@ -238,12 +238,12 @@ test('the error of the workspace has a refresh that reads the garden again', asy
   assert.ok(reads > 0);
 });
 
-test('failed saves preserve fields and save failures remain visible when switching to inspection', async () => {
+test('failed saves preserve fields and save failures remain visible when switching to Actual state', async () => {
   await open();
   await editDraft();
   f().failing('saveDraft');
   await move(75);
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.match(visible('[role="alert"]')[0].textContent, /Your edits are still here/);
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 75);
@@ -262,7 +262,7 @@ test('deleting a draft never deletes a plan snapshot, and deleting a history rec
   await submit();
   assert.equal(f().drafts.length, 0);
   assert.ok(f().activities[0].plannedSnapshot);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(document.querySelector('aside input[type="date"]'), '2026-01-01');
   await inspectAction('Delete history record');
@@ -270,12 +270,12 @@ test('deleting a draft never deletes a plan snapshot, and deleting a history rec
   assert.deepEqual(f().records, [later]);
 });
 
-test('read errors preserve the selected draft and late inspection responses cannot switch the editing page', async () => {
+test('read errors preserve the selected draft and late answers of Actual state cannot switch the editing page', async () => {
   const old = record('old', '2026-01-01');
   await open();
   await editDraft();
   await move(100);
-  await switchPage('inspect');
+  await switchPage('actualState');
   let release;
   f().historyLoad = () =>
     new Promise((resolve) => {
@@ -289,11 +289,11 @@ test('read errors preserve the selected draft and late inspection responses cann
   assert.equal(canvasProps('garden').beds[0].xCm, 100);
 });
 
-test('hidden draft shortcuts cannot mutate the draft during inspection and Undo remains available on return', async () => {
+test('hidden draft shortcuts cannot mutate the draft while Actual state shows and Undo remains available on return', async () => {
   await open();
   await editDraft();
   await move(75);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })));
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 75);
@@ -313,7 +313,7 @@ test('entering Drafts requires an explicit selection and filters by the original
   await open({ drafts: [draft(), collaborator, newest] });
   await editDraft();
   await move(75);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchPage('drafts');
   const author = document.getElementById('garden-draft-author');
   const choice = () => document.getElementById('garden-draft-choice');
@@ -353,7 +353,7 @@ test('entering Drafts requires an explicit selection and filters by the original
   await draftAction('Rename draft');
   assert.equal(field('Draft name').value, 'Summer');
   await closeDialog();
-  await switchPage('inspect');
+  await switchPage('actualState');
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 75);
 });
@@ -424,7 +424,7 @@ test('a remembered draft does not open over a new draft once the drafts load', a
     },
   });
   assert.equal(selectedPage(), 'drafts');
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('New draft from this version');
   await change(field('Draft name'), 'New design');
   await submit();
@@ -461,7 +461,7 @@ test('the draft picker keeps a chosen author whose last draft was closed elsewhe
   const author = () => document.getElementById('garden-draft-author');
   await change(author(), 'editor-b');
   f().drafts[1].closedAt = '2026-12-01T00:00:00Z';
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await click('Refresh calendar');
   await switchPage('drafts');
@@ -480,7 +480,7 @@ test('a draft by someone who left the garden is listed under Former member, also
   await change(document.getElementById('garden-draft-choice'), 'draft-b');
   await click('Go to draft');
   assert.match(visible('[data-page-header] h1')[0].textContent, /^Old plan/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchPage('drafts');
   assert.equal(label(), 'Former member');
 });

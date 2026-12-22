@@ -31,7 +31,7 @@ async function openBin() {
 
 test('a composter that fails to save keeps the form as typed and says why', async () => {
   await open();
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   await change(document.getElementById('composter-side'), '100');
   f().failing('saveComposter');

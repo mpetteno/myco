@@ -31,7 +31,7 @@ const sown = {
 
 test('a seedbed loss that fails to save keeps the form as filled in and says why', async () => {
   await open({ seedbedEvents: [structuredClone(sown)], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
   await change(field('Date'), '2026-03-14');
@@ -48,7 +48,7 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
 test('a seedbed loss refuses a day after today', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T12:00:00Z') });
   await open({ seedbedEvents: [structuredClone(sown)], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
   assert.equal(field('Date').max, '2026-03-10');
@@ -64,7 +64,7 @@ test('a seedbed loss refuses a day after today', async (t) => {
 test('a loss form opened on a later day and left untouched has nothing to lose', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12) });
   await open({ seedbedEvents: [structuredClone(sown)], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchView('seedbed');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-03-12');
@@ -79,7 +79,7 @@ test('a loss form left open through midnight accepts the new day', async (t) => 
   const evening = new Date(2026, 2, 10, 23, 30);
   t.mock.timers.enable({ apis: ['Date'], now: evening });
   await open({ seedbedEvents: [structuredClone(sown)], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
   await change(field('Crop'), crop.id);
@@ -96,7 +96,7 @@ test('a loss form left open through midnight accepts the new day', async (t) => 
 
 test('a seedbed loss whose answer was lost, its form closed and filled in again, is one loss', async () => {
   await open({ seedbedEvents: [structuredClone(sown)], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await switchView('seedbed');
   const fillIn = async () => {
     await click('Record loss or discard');

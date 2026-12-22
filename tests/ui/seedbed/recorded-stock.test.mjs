@@ -66,7 +66,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
       assert.match(planCards(title)[0].textContent, /12 selected/);
     }
     await submit();
-    await switchPage('inspect');
+    await switchPage('actualState');
     await calendar();
     await setDay(date);
     const activity = agenda().find((item) => item.textContent.includes(title));

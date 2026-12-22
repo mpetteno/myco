@@ -11,8 +11,8 @@ import type { WorkspaceChange, WorkspaceState } from '@/features/garden-workspac
 import { cancelActivity, completeActivity, reviseActivity } from '@/features/records/api/activityRepository';
 import { deleteRecord, saveRecord } from '@/features/records/api/recordCorrectionRepository';
 
+import type { ActualStateMoves } from './useActualStateMoves';
 import type { DialogChange, SubmitInput } from './useDraftSubmits';
-import type { InspectionMoves } from './useInspectionMoves';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
@@ -35,7 +35,7 @@ export type RecordSubmits = {
 };
 
 /** Saves the dialogs on activities and records. */
-export function useRecordSubmits(ws: Parts, { showResult, showDate }: InspectionMoves): RecordSubmits {
+export function useRecordSubmits(ws: Parts, { showResult, showDate }: ActualStateMoves): RecordSubmits {
   const { metadata, activityChanged } = ws;
 
   function complete({ action, recordDetails, actual }: SubmitInput): WorkspaceChange {

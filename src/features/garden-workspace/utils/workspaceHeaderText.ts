@@ -22,13 +22,13 @@ export function headerTitle(data: HeaderData, context: EditorHeaderContext): str
   );
 }
 
-/** The line under the header's title: the draft, the correction, the drafts page or the inspected day. */
+/** The line under the header's title: the draft, the correction, the drafts page or the day shown. */
 export function headerSubtitle(
   data: HeaderData,
   context: EditorHeaderContext,
   { t, locale }: Language,
 ): string | undefined {
-  const { draft, correction, gardenName, inspection, choosingDraft } = data;
+  const { draft, correction, gardenName, shownState, choosingDraft } = data;
   const activeDraft = data.page === 'drafts' && !correction && !choosingDraft && !context.back ? draft : undefined;
   if (activeDraft)
     return t('workspace.draftHeader', {
@@ -40,9 +40,9 @@ export function headerSubtitle(
     if (choosingDraft) return data.phoneBedEdit?.name;
     return draft && context.title ? `${gardenName} · ${draft.title}` : gardenName;
   }
-  if (inspection.kind === 'planned')
-    return `${t('timeline.planned', { date: inspection.date })} · ${inspection.activity.title}`;
-  return t(inspection.date === data.today ? 'workspace.current' : 'workspace.past', { date: inspection.date });
+  if (shownState.kind === 'planned')
+    return `${t('timeline.planned', { date: shownState.date })} · ${shownState.activity.title}`;
+  return t(shownState.date === data.today ? 'workspace.current' : 'workspace.past', { date: shownState.date });
 }
 
 /** On a phone's drafts page, the back button says where it returns: the draft, the bed's recap or the recap. */
@@ -56,7 +56,7 @@ export function phoneBackLabel(data: HeaderData, t: Translator): string | undefi
 export function headerBack({ data, commands }: HeaderPage, back: (() => void) | undefined): () => void {
   if (back)
     return () => {
-      if (data.page === 'inspect') back();
+      if (data.page === 'actualState') back();
       else commands.request(back);
     };
   return data.phone && data.page === 'drafts' ? commands.backFromPhoneDraft : commands.chooseGardens;
@@ -82,9 +82,9 @@ export function headerControls(
         );
     },
     view: data.gardenView,
-    onView: !correction && page === 'inspect' ? commands.changeGardenView : undefined,
-    viewBusy: page === 'inspect' && data.reading,
-    onName: page === 'inspect' ? commands.chooseGardens : undefined,
+    onView: !correction && page === 'actualState' ? commands.changeGardenView : undefined,
+    viewBusy: page === 'actualState' && data.reading,
+    onName: page === 'actualState' ? commands.chooseGardens : undefined,
     onPlan: drafts ? () => commands.beginPlan(context.bedId) : undefined,
     planDisabled: !draft || data.chooserOpen || data.acting,
     onDraftActions: draftControls ? commands.openDraftActions : undefined,

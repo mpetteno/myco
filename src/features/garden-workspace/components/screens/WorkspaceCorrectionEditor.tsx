@@ -1,4 +1,4 @@
-import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
+import type { GardenCorrection } from '@/features/actual-state/utils/shownState';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { CorrectionEditorScreen } from '@/features/garden-workspace/types/draftScreens';
 import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';

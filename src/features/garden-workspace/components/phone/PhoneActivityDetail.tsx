@@ -5,9 +5,9 @@ import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntrie
 import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
-import { TimelinePreview } from '@/features/actual-state/components/TimelinePreview';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
+import { RecordPreview } from '@/features/actual-state/components/RecordPreview';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
+import { shownScene } from '@/features/actual-state/utils/shownState';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
@@ -30,14 +30,14 @@ export function PhoneActivityDetail({
   seedbedEvents,
 }: {
   entry: CalendarEntry;
-  load?: (entry: CalendarEntry) => Promise<GardenInspection>;
-  loaded?: GardenInspection;
-  onRecord: (inspection: GardenInspection) => void;
+  load?: (entry: CalendarEntry) => Promise<ShownState>;
+  loaded?: ShownState;
+  onRecord: (shownState: ShownState) => void;
   recordPending: boolean;
   seedbedEvents?: readonly SeedbedEvent[];
 }) {
   const { t, locale } = useI18n();
-  const [detail, setDetail] = useState<{ entry: CalendarEntry; value?: GardenInspection }>();
+  const [detail, setDetail] = useState<{ entry: CalendarEntry; value?: ShownState }>();
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState(false);
 
@@ -57,18 +57,18 @@ export function PhoneActivityDetail({
     };
   }, [entry, load, loaded, retry]);
 
-  const inspection = loaded ?? (detail?.entry === entry ? detail.value : undefined);
-  const activity = inspection && inspection.kind !== 'empty' ? inspection.activity : undefined;
+  const shownState = loaded ?? (detail?.entry === entry ? detail.value : undefined);
+  const activity = shownState && shownState.kind !== 'empty' ? shownState.activity : undefined;
   const work = activity ?? entry.activity;
-  const outcome = inspection?.kind === 'recorded' ? inspection.record.plantOutcome : entry.record?.plantOutcome;
-  const canRecord = inspection?.kind === 'planned' && activity?.status === 'planned' && !entry.historyRemoved;
+  const outcome = shownState?.kind === 'recorded' ? shownState.record.plantOutcome : entry.record?.plantOutcome;
+  const canRecord = shownState?.kind === 'planned' && activity?.status === 'planned' && !entry.historyRemoved;
   const seedbedLines =
-    inspection?.kind === 'planned' &&
+    shownState?.kind === 'planned' &&
     activity?.seedbedLines?.length &&
     (activity.activityType === 'seedbed_sowing' || activity.activityType === 'transplant')
       ? ({ lines: activity.seedbedLines, type: activity.activityType } as const)
       : undefined;
-  const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
+  const canPreview = !!shownState && (shownState.kind === 'seedbed' || !!shownScene(shownState));
   const notes = work?.notes || entry.notes;
   const completedNotes = work?.status === 'completed' ? work.completedNotes || entry.notes : undefined;
   const status = detailStatus(activity?.status, entry.status);
@@ -82,7 +82,7 @@ export function PhoneActivityDetail({
           {activity && activity.title !== entry.activity?.title ? activity.title : entry.title}
         </h2>
         <p className="text-sm break-words text-stone-700 dark:text-stone-300">
-          {formatDay(inspection?.date ?? entry.date, locale)} ·{' '}
+          {formatDay(shownState?.date ?? entry.date, locale)} ·{' '}
           {activityPlaceLabel(
             { bedName: work?.bedName ?? entry.bedName, bedId: entry.bedId, areaNumber: work?.areaNumber },
             t,
@@ -117,14 +117,14 @@ export function PhoneActivityDetail({
         </section>
       )}
       <DetailLoadState
-        state={loadState({ removed: !!entry.historyRemoved, reading: !loaded && detail?.entry !== entry, inspection })}
+        state={loadState({ removed: !!entry.historyRemoved, reading: !loaded && detail?.entry !== entry, shownState })}
         onRetry={() => {
           setDetail(undefined);
           setRetry((value) => value + 1);
         }}
       />
       {canRecord && (
-        <Button disabled={recordPending} onClick={() => onRecord(inspection)}>
+        <Button disabled={recordPending} onClick={() => onRecord(shownState)}>
           {t('timeline.done')}
         </Button>
       )}
@@ -135,7 +135,7 @@ export function PhoneActivityDetail({
           </Button>
           {preview && (
             <div className="flex h-96 min-w-0 overflow-hidden rounded-xl border border-stone-200 dark:border-stone-700">
-              <TimelinePreview inspection={inspection} bedId={entry.bedId} seedbedEvents={seedbedEvents} />
+              <RecordPreview shownState={shownState} bedId={entry.bedId} seedbedEvents={seedbedEvents} />
             </div>
           )}
         </>
@@ -154,15 +154,15 @@ function detailStatus(activityStatus: WorkStatus | undefined, entryStatus: WorkS
 function loadState({
   removed,
   reading,
-  inspection,
+  shownState,
 }: {
   removed: boolean;
   reading: boolean;
-  inspection: GardenInspection | undefined;
+  shownState: ShownState | undefined;
 }): LoadState {
   if (removed) return 'removed';
   if (reading) return 'reading';
-  return inspection ? 'ready' : 'failed';
+  return shownState ? 'ready' : 'failed';
 }
 
 // The line under the instructions while the activity's garden state is read, or when it cannot be.

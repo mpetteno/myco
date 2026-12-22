@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { TimelinePreview } from '@/features/actual-state/components/TimelinePreview';
-import { TimelineSelectionActions } from '@/features/actual-state/components/TimelineSelectionActions';
+import { RecordPreview } from '@/features/actual-state/components/RecordPreview';
+import { VersionActions } from '@/features/actual-state/components/VersionActions';
 import { PhoneFullSelection } from '@/features/garden-workspace/components/phone/PhoneFullSelection';
 import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -43,8 +43,8 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
       ) : (
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {selection && (
-            <TimelinePreview
-              inspection={selection.value}
+            <RecordPreview
+              shownState={selection.value}
               seedbedEvents={selection.garden.id === gardenId ? seedbedEvents : undefined}
             />
           )}
@@ -53,8 +53,8 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
               {inline
                 ? form
                 : selection && (
-                    <TimelineSelectionActions
-                      inspection={selection.value}
+                    <VersionActions
+                      shownState={selection.value}
                       variant="calendar"
                       busy={busy}
                       canEditLayout={selection.garden.id === gardenId}

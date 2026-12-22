@@ -3,7 +3,7 @@
  * a garden opens, on Refresh and after its own saves, and when the window gets its focus back
  * once they are a minute old, unless the catalogue hides the workspace. A Refresh keeps the day
  * on screen and reads it again; a garden opened again, Reload after a conflict included, reads
- * afresh. A read on focus that brings something new reads the inspected day again quietly: the
+ * afresh. A read on focus that brings something new reads the day shown again quietly: the
  * day, the bed and the panel stay, nothing shows that it runs, and a failure shows nothing.
  */
 
@@ -72,7 +72,7 @@ function offlineOnce() {
 
 const dayButton = (date) => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
 
-// The day the calendar beside Actual state shows as inspected.
+// The day the calendar beside Actual state shows as chosen.
 const inspectedDay = () =>
   visible('section[aria-label="Month calendar"] button[aria-pressed="true"]')[0]
     ?.getAttribute('aria-label')
@@ -162,7 +162,7 @@ test('Discard changes and reload gardens reads the work, the seedbed and the rec
   for (let turn = 0; turn < 10; turn++) await act(async () => {});
   assert.equal(reads().work, before.work + 1, 'the work is read again');
   assert.equal(reads().seedbed, before.seedbed + 1, 'the seedbed is read again');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(canvasBeds()[0].xCm, 50, 'today shows the other tab’s record');
 });
 
@@ -232,7 +232,7 @@ async function inspectEarlier() {
   assert.equal(inspectedDay(), earlier);
 }
 
-test('Refresh in the calendar shows the inspected day without a record removed elsewhere', async (t) => {
+test('Refresh in the calendar shows the day shown without a record removed elsewhere', async (t) => {
   await openWithRecords(t);
   await inspectEarlier();
   f().records = f().records.filter((item) => item.id !== 'earlier');
@@ -241,7 +241,7 @@ test('Refresh in the calendar shows the inspected day without a record removed e
   assert.match(document.body.textContent, /No completed garden state/);
 });
 
-test('a plan that only schedules work keeps the inspected day without reading it again', async (t) => {
+test('a plan that only schedules work keeps the day shown without reading it again', async (t) => {
   await openWithRecords(t);
   await inspectEarlier();
   const counts = recordReadsById();
@@ -254,11 +254,11 @@ test('a plan that only schedules work keeps the inspected day without reading it
   await click('Back to draft');
   // Before Actual state shows again, which reads its day.
   assert.equal(counts.earlier ?? 0, 0, 'the day is not read again');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(inspectedDay(), earlier);
 });
 
-test('a plan that records work done reads the inspected day again', async (t) => {
+test('a plan that records work done reads the day shown again', async (t) => {
   await openWithRecords(t);
   await inspectEarlier();
   const counts = recordReadsById();
@@ -273,7 +273,7 @@ test('a plan that records work done reads the inspected day again', async (t) =>
   await click('Back to draft');
   // Before Actual state shows again, which reads its day.
   assert.equal(counts.earlier, 1, 'the day is read again');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(inspectedDay(), earlier);
 });
 

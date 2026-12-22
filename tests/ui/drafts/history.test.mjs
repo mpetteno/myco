@@ -250,14 +250,14 @@ test('History retries failed snapshots and refreshes after corrections and delet
   f().suggestionHistoryLoad = undefined;
   await click('Try again');
   assert.match(historyPanel().textContent, /Record existing/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await click('Save correction');
   await change(field('Title'), 'Corrected layout');
   await submit();
   await editDraft();
   assert.match(historyPanel().textContent, /Corrected layout/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Delete history record');
   await submit();
   await editDraft();
@@ -413,7 +413,7 @@ test('a deletion whose new read of the layouts fails says so in the History pane
   await editDraft();
   await click('History');
   assert.match(historyPanel().textContent, /Record existing/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   f().suggestionHistoryLoad = async () => {
     throw Error('Unavailable');
   };
@@ -444,7 +444,7 @@ test('the layouts are read on a focus only while the History panel shows', async
   await click('History');
   await settle();
   assert.equal(f().suggestionReads, reads + 1);
-  await switchPage('inspect');
+  await switchPage('actualState');
   t.mock.timers.setTime(start + 2 * MINUTE_MS + 2);
   await focusWindow();
   await settle();

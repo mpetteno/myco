@@ -1,5 +1,5 @@
 /*
- * A composter's fill readings up to the inspected day, read through the store of loaded data a
+ * A composter's fill readings up to the day shown, read through the store of loaded data a
  * page at a time, and a new fill level recorded through useSave. A reading refused because
  * another one was recorded first turns into a conflict that only a refresh clears; a retried
  * save, even from the form opened again, reuses its request id. A failed save marks the readings

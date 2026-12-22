@@ -96,7 +96,7 @@ test('leaving with two changed forms asks about each, and Stay on the second kee
   await editDraft();
   await click('Add bed');
   await change(document.getElementById('bed-name'), 'Unsaved bed');
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   await change(document.getElementById('composter-side'), '105');
   await click('App menu');

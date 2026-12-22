@@ -28,8 +28,6 @@ const sharedNames = [
   'CalendarSource',
   'CalendarStatus',
   'ComposterDetails',
-  'InspectionCommands',
-  'InspectionScreen',
   'PlantOutcome',
   'WorkCalendar',
   'WorkspaceNavigation',

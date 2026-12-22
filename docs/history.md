@@ -192,7 +192,7 @@ source, preserving scheduled/recorded snapshots.
 
 Failed writes retain fields and reuse request identities on retry. Concurrent
 changes require an explicit reload/review rather than overwriting another editor.
-Close a failed activity form and refresh its inspected version before reviewing
+Close a failed activity form and refresh the version shown before reviewing
 a changed activity again. Refresh failure after a committed action does not repeat it.
 
 ## Editor state and panels

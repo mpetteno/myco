@@ -13,7 +13,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { DataError } from '@/shared/errors/dataError';
@@ -72,8 +72,8 @@ export type WorkspaceNavigation = WorkspaceModel & {
   /** The phone layout was shown once: its screens stay mounted from then on. */
   phoneVisited: boolean;
   send: (event: WorkspaceEvent) => void;
-  /** The inspection of the last render, for a request that ends later. */
-  inspectionRef: RefObject<GardenInspection>;
+  /** The state shown of the last render, for a request that ends later. */
+  shownStateRef: RefObject<ShownState>;
   /** The bed the next draft chosen in the picker opens on, as last shown: for a request that ends later. */
   pickerBed: () => string | undefined;
 };
@@ -139,7 +139,7 @@ export type WorkspaceWork = {
   recordsMarkedAt: number;
   /**
    * The records of work the store read on its own, which the screen does not show yet: they show
-   * once the inspected day has followed them (useWorkspaceRefresh.ts).
+   * once the day shown has followed them (useWorkspaceRefresh.ts).
    */
   pendingRecords: readonly ListedRecord[] | undefined;
   /** When the store read the work it holds back, 0 when it holds none: each new read tries the day again. */
@@ -234,7 +234,7 @@ export type WorkspaceRequests = {
   run: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export type FullSelection = { garden: SavedGarden; value: GardenInspection; entry: CalendarEntry };
+export type FullSelection = { garden: SavedGarden; value: ShownState; entry: CalendarEntry };
 
 export type WorkspaceFull = {
   fullOpen: boolean;
@@ -242,7 +242,7 @@ export type WorkspaceFull = {
   fullVisit: boolean;
   fullSelection: FullSelection | undefined;
   /** The selected activity shows `value`, what a dialog saved, when one is selected. */
-  fullSelectionShows: (value: GardenInspection) => void;
+  fullSelectionShows: (value: ShownState) => void;
   fullSelectionClosed: () => void;
   openFullCalendar: () => void;
   closeFullCalendar: () => void;

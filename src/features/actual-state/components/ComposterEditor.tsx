@@ -1,4 +1,4 @@
-import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
+import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
 import { ComposterForm } from '@/features/composters/components/ComposterForm';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { errorText } from '@/shared/errors/dataError';
@@ -8,10 +8,10 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 /** The side panel that adds a composter to today's record or edits the selected one. */
 export function ComposterEditor() {
   const { t } = useI18n();
-  const scene = useInspectionShown();
-  const commands = useInspectionCommands();
-  const { addingComposter, editingComposter, panels } = scene;
-  const busy = scene.props.screen.busy;
+  const shown = useActualStateShown();
+  const commands = useActualStateCommands();
+  const { addingComposter, editingComposter, panels } = shown;
+  const busy = shown.props.screen.busy;
   return (
     <EditorSidebar
       id={addingComposter ? 'garden-add-composter' : 'garden-edit-composter'}
@@ -23,7 +23,7 @@ export function ComposterEditor() {
       <ComposterForm
         key={editingComposter?.id}
         bin={editingComposter}
-        beds={scene.document?.beds ?? []}
+        beds={shown.scene?.beds ?? []}
         disabled={busy}
         onSave={commands.saveComposter}
         onRemove={commands.removeComposter}

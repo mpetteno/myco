@@ -73,9 +73,9 @@ test('with the catalogue open over the garden a focus reads nothing, and Back re
   assert.equal(f().suggestionReads, reads + 1, 'and is fresh again');
 });
 
-test('a record corrected from the inspected garden reads the history of the bed again once', async (t) => {
+test('a record corrected from the garden shown reads the history of the bed again once', async (t) => {
   const reads = await openBedWithAdvice(t);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await click('Save correction');
   await change(field('Title'), 'Corrected layout');

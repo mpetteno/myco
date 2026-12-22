@@ -1,6 +1,6 @@
 /*
  * The small rules the Actual state page and a draft's History panel apply to
- * what is recorded: what the record dialog accepts, which changes the inspected
+ * what is recorded: what the record dialog accepts, which changes the shown
  * day allows, what a day puts in focus, and which completed work a draft shows.
  */
 
@@ -136,7 +136,7 @@ test('an accepted completion saves the dialog fields as the record', () => {
   });
 });
 
-// The inspected day: today's record of the current layout, with every handler offered.
+// The day shown: today's record of the current layout, with every handler offered.
 const handlers = { onSaveComposters: () => {}, onPlantOutcome: () => {}, onNotes: () => {} };
 const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, record: { id, version: 1 } });
 
@@ -153,12 +153,12 @@ const scope = (values = {}) => ({
   ...values,
 });
 
-const access = (inspection, values) => rules.inspectionAccess(inspection, scope(values));
+const access = (shownState, values) => rules.actualStateAccess(shownState, scope(values));
 
 test("today's record of the current layout takes composter changes, plant outcomes and notes", () => {
   const offered = access(recordOn(today));
-  assert.equal(offered.canRecordFill, true);
-  assert.equal(offered.currentScene, true);
+  assert.equal(offered.isTodaysRecord, true);
+  assert.equal(offered.showsToday, true);
   assert.equal(offered.saveComposters, handlers.onSaveComposters);
   assert.equal(offered.recordOutcome, handlers.onPlantOutcome);
   assert.equal(offered.openNotes, handlers.onNotes);
@@ -168,8 +168,8 @@ test('an earlier day takes no changes and no notes', () => {
   const offered = access(recordOn(dayFromToday(-1)));
   assert.deepEqual(
     [
-      offered.canRecordFill,
-      offered.currentScene,
+      offered.isTodaysRecord,
+      offered.showsToday,
       offered.saveComposters,
       offered.recordOutcome,
       offered.openNotes,
@@ -181,20 +181,20 @@ test('an earlier day takes no changes and no notes', () => {
 
 test('a record of today that is not the current layout takes no changes', () => {
   const offered = access(recordOn(today, 'record-0'));
-  assert.equal(offered.currentScene, false);
+  assert.equal(offered.showsToday, false);
   assert.equal(offered.saveComposters, undefined);
 });
 
 test('a garden with no record yet shows the current scene today, without fills or plant outcomes', () => {
   const offered = access({ kind: 'empty', date: today }, { currentLayout: undefined });
-  assert.equal(offered.currentScene, true);
-  assert.equal(offered.canRecordFill, false);
+  assert.equal(offered.showsToday, true);
+  assert.equal(offered.isTodaysRecord, false);
   assert.equal(offered.recordOutcome, undefined);
   assert.equal(offered.saveComposters, handlers.onSaveComposters);
 });
 
 test('while the day loads, it is not the current scene', () => {
-  assert.equal(access(recordOn(today), { loading: true }).currentScene, false);
+  assert.equal(access(recordOn(today), { loading: true }).showsToday, false);
 });
 
 test('the open calendar hides composter changes, plant outcomes and garden notes, but not seedbed notes', () => {
@@ -219,7 +219,7 @@ test('composters are not changed from inside a bed or the seedbed', () => {
 
 test('a seedbed that failed to load hides crop notes but keeps seedbed notes', () => {
   const offered = access(recordOn(today), { seedbedError: true });
-  assert.equal(offered.cropNotes, undefined);
+  assert.equal(offered.seedbedCropNotes, undefined);
   assert.equal(offered.seedbedNotes, handlers.onNotes);
 });
 
@@ -229,7 +229,7 @@ test("the sidebar's note button opens the seedbed's notes on the seedbed and the
   assert.equal(access(recordOn(today), { calendarOpen: true }).openSidebarNote, undefined);
 });
 
-// What an inspected day puts in focus.
+// What a day shown puts in focus.
 const activity = (values = {}) => ({ id: 'activity-1', version: 2, activityType: 'care', areaId: 'area-a', ...values });
 
 const outcomeRecord = (date, bedId = 'bed-a') => ({
@@ -238,8 +238,8 @@ const outcomeRecord = (date, bedId = 'bed-a') => ({
   record: { id: 'record-1', version: 3, bedId, plantOutcome: { areaId: 'area-b' } },
 });
 
-const focus = (inspection, values = {}) =>
-  rules.inspectionFocus(inspection, {
+const focus = (shownState, values = {}) =>
+  rules.actualStateFocus(shownState, {
     bedFocus: { id: 'bed-a', name: 'Bed A' },
     calendarOpen: false,
     today,

@@ -222,7 +222,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   await click('Select fixture bed');
   await click('Notes');
   assert.equal(visible('[data-notes-page]').length, 1);
-  assert.equal(visible('[data-garden-page="inspect"]').length, 0);
+  assert.equal(visible('[data-garden-page="actualState"]').length, 0);
   assert.equal(document.querySelector('dialog[open]'), null);
   await click('Add note');
   const location = field('Location');

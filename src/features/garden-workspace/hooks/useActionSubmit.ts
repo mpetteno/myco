@@ -6,10 +6,10 @@
 
 import type { GardenDraft } from '@/domain/activities/drafts';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
-import type { TimelineSubmission, TimelineSubmit } from '@/features/actual-state/types/timelineAction';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { SelectionAction } from '@/features/actual-state/components/VersionActions';
+import type { ChangeSubmission, SubmitChange } from '@/features/actual-state/types/gardenChange';
+import { shownScene } from '@/features/actual-state/utils/shownState';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { dataError } from '@/shared/errors/dataError';
@@ -29,11 +29,11 @@ type Parts = Pick<
   Pick<WorkspaceSteps, 'leave'>;
 
 export type ActionSubmit = {
-  submit: TimelineSubmit;
+  submit: SubmitChange;
   /** Opens the dialog for an action on a selection, in `garden` (the workspace's garden by default). */
   handleSelection: (
     kind: SelectionAction,
-    selection: GardenInspection,
+    selection: ShownState,
     surface?: WorkspaceAction['surface'],
     garden?: SavedGarden,
   ) => void;
@@ -51,7 +51,7 @@ type Saves = {
 export function useActionSubmit(ws: Parts, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
   const { action, metadata, send } = ws;
 
-  async function submit({ details, recordDetails, actual }: TimelineSubmission) {
+  async function submit({ details, recordDetails, actual }: ChangeSubmission) {
     if (!action) return;
     const input = { action, current: action.garden, selected: ws.selectedDraft(), details, recordDetails, actual };
     const opened: { draft?: GardenDraft } = {};
@@ -94,7 +94,7 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
 
   function handleSelection(
     kind: SelectionAction,
-    selection: GardenInspection,
+    selection: ShownState,
     surface?: WorkspaceAction['surface'],
     garden = metadata,
   ) {
@@ -109,7 +109,7 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     }
     const activity = selection.kind === 'planned' ? selection.activity : undefined;
     const record = selection.kind === 'recorded' ? selection.record : undefined;
-    const document = inspectionDocument(selection) ?? { name: garden.name, dimensions: garden.dimensions, beds: [] };
+    const document = shownScene(selection) ?? { name: garden.name, dimensions: garden.dimensions, beds: [] };
     send({
       type: 'dialogOpened',
       action: {

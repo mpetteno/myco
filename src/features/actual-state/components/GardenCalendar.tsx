@@ -12,7 +12,7 @@ import type {
   CalendarStatus,
   HistoryStart,
 } from '@/features/actual-state/types/gardenCalendar';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
+import { shownScene } from '@/features/actual-state/utils/shownState';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
 import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -45,13 +45,13 @@ type Props = {
 export function GardenCalendar({ source, status, navigation, panel, selectionActions, form }: Props) {
   const { t, locale } = useI18n();
   const filters = useCalendarFilters();
-  const { inspection, entries, records, garden, bedId } = source;
+  const { shownState, entries, records, garden, bedId } = source;
   const userId = useSignedInUser().id;
   const { visible, busy, refreshing, historyReady } = status;
   const content = useRef<HTMLDivElement>(null);
   const hasForm = !!form;
   const today = useToday();
-  const day = inspection.date;
+  const day = shownState.date;
   const gardens = [garden];
   const harvestBedId = bedId ?? filters.filters.bed;
   const harvest = useHarvestCalendar({
@@ -79,19 +79,19 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const historyStart = firstActivity ? historyMarker(firstActivity.date, t, locale) : undefined;
   const filtered = filterEntries(scoped, filters.filters, bedId);
   const daily = filtered.filter((entry) => entry.date === day);
-  const record = inspection.kind === 'recorded' ? inspection.record : undefined;
+  const record = shownState.kind === 'recorded' ? shownState.record : undefined;
   const previous = steppedRecords
     .filter((item) => (record ? compareRecords(item, record) < 0 : item.date <= day))
     .at(-1);
   const next = steppedRecords.find((item) => (record ? compareRecords(item, record) > 0 : item.date > day));
-  const activity = inspection.kind === 'empty' ? undefined : inspection.activity;
+  const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
   const selectedEntry = daily.find((entry) =>
     record ? entry.record?.id === record.id : activity && entry.activity?.id === activity.id,
   );
   const selectionTitle = selectedEntry?.title ?? record?.title ?? activity?.title ?? '';
-  const layout = inspectionDocument(inspection);
+  const layout = shownScene(shownState);
   const showActions =
-    selectionActions && (record || (inspection.kind === 'planned' && (activity?.status === 'planned' || layout)));
+    selectionActions && (record || (shownState.kind === 'planned' && (activity?.status === 'planned' || layout)));
 
   return (
     <EditorSidebar
@@ -114,7 +114,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
         {form ?? (
           <>
             <CalendarVersionCard
-              inspection={inspection}
+              shownState={shownState}
               title={selectionTitle}
               history={{ first: firstActivity, start: historyStart }}
               status={status}

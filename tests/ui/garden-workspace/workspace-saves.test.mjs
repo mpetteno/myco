@@ -70,7 +70,7 @@ async function recordCareDone() {
 // Opens the correction of the current record with one bed moved, at its dialog.
 async function correctRecord() {
   await open();
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await move(125);
   await click('Save correction');
@@ -85,7 +85,7 @@ test('a correction whose answer was lost, sent again from its dialog, is one edi
   const [first, second] = f().recordEdits;
   assert.equal(f().recordEdits.length, 2);
   assert.equal(second.requestId, first.requestId);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.equal(f().records.find((record) => record.id === first.recordId).version, 2);
 });
 
@@ -100,13 +100,13 @@ test('a correction whose answer was lost, sent again after its dialog closed, is
   const [first, second] = f().recordEdits;
   assert.equal(f().recordEdits.length, 2);
   assert.equal(second.requestId, first.requestId);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.equal(f().records.find((record) => record.id === first.recordId).version, 2);
 });
 
 test('work done whose answer was lost, sent again after its dialog closed, is one request', async () => {
   await open({ activities: [structuredClone(care)] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await recordCareDone();
   f().losing('recordCompletion');
   await submit();
@@ -176,7 +176,7 @@ test('a dialog check refusal shown before a language switch shows in the new lan
 
 test('work done from the calendar shows the record it made without a read of its own', async () => {
   await open({ activities: [structuredClone(care)] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   const counts = {};
   f().historyLoad = async (id) => {
     counts[id] = (counts[id] ?? 0) + 1;
@@ -195,7 +195,7 @@ test('work done from the calendar shows the record it made without a read of its
 
 test('work done from the full calendar shows in Actual state back in the garden, with no refresh', async () => {
   await open({ activities: [structuredClone(care)], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   const nothingRecorded = /No completed garden state has been recorded/;
   assert.match(document.body.textContent, nothingRecorded, 'nothing recorded yet');
   await click('App menu');
@@ -215,7 +215,7 @@ test('work done from the full calendar shows in Actual state back in the garden,
   await settle();
   await click('Back to garden');
   await settle();
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.doesNotMatch(document.body.textContent, nothingRecorded, 'the record reached Actual state');
 });
 
@@ -232,7 +232,7 @@ test('work done from the full calendar keeps the finished work Actual state was 
     order: 2,
   };
   await open({ activities: [structuredClone(care), weeded], records: [] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await act(async () =>
     agenda()
@@ -260,14 +260,14 @@ test('work done from the full calendar keeps the finished work Actual state was 
   await settle();
   await click('Back to garden');
   await settle();
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.ok(shown().includes(weeded.title), 'the finished work is still shown');
 });
 
 test('work done from the full calendar on a day already recorded shows its newer record in Actual state', async () => {
   // The garden was recorded this morning with no bed; the care activity records it with its beds.
   await open({ activities: [structuredClone(care)], records: [record('morning', day(), { ...garden, beds: [] })] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
   await click('App menu');
   await click('Calendar');
@@ -286,6 +286,6 @@ test('work done from the full calendar on a day already recorded shows its newer
   await settle();
   await click('Back to garden');
   await settle();
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.equal(canvasProps('garden').beds.length, garden.beds.length, 'the day shows its newer record');
 });

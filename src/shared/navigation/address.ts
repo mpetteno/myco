@@ -7,7 +7,7 @@
  * See docs/architecture.md, "Addresses".
  */
 
-export type GardenWorkspacePage = 'inspect' | 'drafts';
+export type WorkspacePage = 'actualState' | 'drafts';
 
 export type GardenWorkspaceView = 'layout' | 'seedbed';
 
@@ -18,7 +18,7 @@ export type EditorContext = 'garden' | 'bed';
 export type GardenPlace = {
   readonly screen: 'garden';
   readonly gardenId: string;
-  readonly page: GardenWorkspacePage;
+  readonly page: WorkspacePage;
   /** The view of Actual state. The address of a Drafts place has none: there it reads as `layout`. */
   readonly view: GardenWorkspaceView;
   /** The open draft. Without it the Drafts page shows the list of drafts. */
@@ -37,7 +37,7 @@ export type Place = AppPlace | { readonly screen: 'password' } | { readonly scre
 
 /** A garden's first page: its Actual state, on the layout. */
 export function firstPage(gardenId: string): GardenPlace {
-  return { screen: 'garden', gardenId, page: 'inspect', view: 'layout' };
+  return { screen: 'garden', gardenId, page: 'actualState', view: 'layout' };
 }
 
 /** The place the path of an address names. */
@@ -56,7 +56,7 @@ export function addressOf(place: AppPlace): string {
   if (place.screen === 'catalogue') return '/catalogue';
   const garden = `/g/${encodeURIComponent(place.gardenId)}`;
   if (place.screen === 'calendar') return `${garden}/calendar`;
-  if (place.page === 'inspect') return place.view === 'seedbed' ? `${garden}/seedbed` : garden;
+  if (place.page === 'actualState') return place.view === 'seedbed' ? `${garden}/seedbed` : garden;
   return place.draftId === undefined ? `${garden}/drafts` : `${garden}/drafts/${encodeURIComponent(place.draftId)}`;
 }
 
@@ -89,7 +89,7 @@ function gardenPlace(gardenId: string, rest: readonly string[]): Place | undefin
 }
 
 function gardenPage(gardenId: string, page: string): Place | undefined {
-  if (page === 'seedbed') return { screen: 'garden', gardenId, page: 'inspect', view: 'seedbed' };
+  if (page === 'seedbed') return { screen: 'garden', gardenId, page: 'actualState', view: 'seedbed' };
   if (page === 'drafts') return { screen: 'garden', gardenId, page: 'drafts', view: 'layout' };
   if (page === 'calendar') return { screen: 'calendar', gardenId };
   return undefined;

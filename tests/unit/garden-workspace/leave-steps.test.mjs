@@ -28,7 +28,7 @@ async function rows(move) {
 }
 
 test('Actual state gives up a correction first, else closes the dialog', async () => {
-  assert.deepEqual(await rows('inspectPage'), [
+  assert.deepEqual(await rows('actualStatePage'), [
     ['move'],
     ['forms', 'dialog', 'move'],
     ['forms', 'correction', 'move'],

@@ -9,20 +9,20 @@ import type { ReactNode } from 'react';
 
 import type { GardenDraft } from '@/domain/activities/drafts';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
+import type { BedFocus, GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
+import type { WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** Where the workspace stands, as its header reads it. */
 export type HeaderData = {
   readonly phone: boolean;
   /** The day it is, from the shared clock. */
   readonly today: string;
-  readonly page: GardenWorkspacePage;
+  readonly page: WorkspacePage;
   readonly gardenView: GardenWorkspaceView;
   readonly gardenName: string;
-  readonly inspection: GardenInspection;
+  readonly shownState: ShownState;
   /** On a phone: the bed or composter opened from the recap, while Actual state shows it. */
-  readonly phoneInspection: { readonly bedId?: string; readonly composterId?: string } | undefined;
+  readonly phoneFocus: { readonly bedId?: string; readonly composterId?: string } | undefined;
   /** On a phone: the bed whose draft is being chosen or edited. */
   readonly phoneBedEdit: BedFocus | undefined;
   readonly draft: GardenDraft | undefined;
@@ -43,14 +43,14 @@ export type HeaderCommands = {
   /** Runs `operation` once unsaved work has been saved or given up. */
   readonly request: (operation: () => void) => void;
   readonly chooseGardens: () => void;
-  readonly changePage: (next: GardenWorkspacePage, bed?: BedFocus) => void;
+  readonly changePage: (next: WorkspacePage, bed?: BedFocus) => void;
   readonly changeGardenView: (next: GardenWorkspaceView) => void;
   readonly backFromPhoneDraft: () => void;
   readonly beginPlan: (bedId?: string) => void;
   /** Opens the list of drafts. With a bed, the chosen draft opens on that bed. */
   readonly openDraftPicker: (bedId?: string) => void;
   readonly openDraftActions: () => void;
-  readonly closePhoneInspection: () => void;
+  readonly closePhoneFocus: () => void;
   readonly openNotes: (location: { target?: NoteTarget; defaultTarget?: NoteTarget }) => void;
 };
 
@@ -75,8 +75,8 @@ export type HeaderPage = {
 
 /** The header's controls: the page and view it switches between, the draft's tools, the notes and the screen's own actions. Each button shows only with its handler. */
 export type HeaderControls = {
-  readonly page: GardenWorkspacePage;
-  readonly onPage: (page: GardenWorkspacePage) => void;
+  readonly page: WorkspacePage;
+  readonly onPage: (page: WorkspacePage) => void;
   readonly view: GardenWorkspaceView;
   /** Missing where the view does not change: in Drafts and in a correction. */
   readonly onView: ((view: GardenWorkspaceView) => void) | undefined;

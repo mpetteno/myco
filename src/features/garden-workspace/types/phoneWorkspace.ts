@@ -9,7 +9,7 @@ import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
@@ -54,7 +54,7 @@ export type PhoneWork = {
   readonly entries: readonly CalendarEntry[];
   readonly seedbedEvents?: readonly SeedbedEvent[];
   readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
-  readonly loadActivity: (entry: CalendarEntry) => Promise<GardenInspection>;
+  readonly loadActivity: (entry: CalendarEntry) => Promise<ShownState>;
 };
 
 /** Where the phone hands off to the rest of the workspace. */
@@ -65,7 +65,7 @@ export type PhoneActions = {
   readonly onRefresh: () => void;
   readonly onMap: (view: GardenWorkspaceView, bedId?: string) => void;
   readonly onComposter: (id: string) => void;
-  readonly onRecord: (inspection: GardenInspection) => void;
+  readonly onRecord: (shownState: ShownState) => void;
 };
 
 /** What every notes screen on the phone is opened with. */

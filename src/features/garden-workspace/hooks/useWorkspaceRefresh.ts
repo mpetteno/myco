@@ -1,10 +1,10 @@
 /*
  * The reads the garden workspace asks for: when a garden opens, and on a refresh. Each reads the
  * drafts, the work, the seedbed and the garden as last recorded again, and its mode says what
- * becomes of the inspected day. Only the refresh started last says when reading ends, and the
+ * becomes of the day shown. Only the refresh started last says when reading ends, and the
  * draft that was open when the tab was left opens again once the first list read succeeds,
  * unless another draft was opened first. When a read the store made on its own brings newer
- * work, the inspected day follows it quietly, and the work shows with it: nothing shows that the
+ * work, the day shown follows it quietly, and the work shows with it: nothing shows that the
  * read runs, and a failure shows nothing. A click or a refresh meanwhile shows what it reads, and
  * the work held follows once it ends; after a failure, the next read of the work tries again.
  */
@@ -18,7 +18,7 @@ import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { localDay } from '@/shared/units/days';
 
-import type { InspectionMoves } from './useInspectionMoves';
+import type { ActualStateMoves } from './useActualStateMoves';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
@@ -26,8 +26,8 @@ type Parts = Pick<
   | 'answered'
   | 'drafts'
   | 'fail'
-  | 'inspection'
-  | 'inspectionRef'
+  | 'shownState'
+  | 'shownStateRef'
   | 'isAlive'
   | 'metadata'
   | 'pendingAt'
@@ -46,13 +46,13 @@ type Parts = Pick<
   Pick<WorkspaceSteps, 'adoptDraft'>;
 
 /**
- * What a refresh does to the inspected day: `keepDay` leaves it as it is; `readDayAgain` reads
+ * What a refresh does to the day shown: `keepDay` leaves it as it is; `readDayAgain` reads
  * it again, as its record, its activity or its day; `todaysGarden` shows the garden as recorded today.
  */
 export type RefreshMode = 'keepDay' | 'readDayAgain' | 'todaysGarden';
 
 export type WorkspaceRefresh = {
-  /** Reads the work, the seedbed and the garden as last recorded again; `mode` says what becomes of the inspected day. */
+  /** Reads the work, the seedbed and the garden as last recorded again; `mode` says what becomes of the day shown. */
   refresh: (mode?: RefreshMode) => Promise<void>;
   /** A refresh is reading the work. */
   refreshing: boolean;
@@ -62,8 +62,11 @@ export type WorkspaceRefresh = {
 };
 
 /** Reads the workspace's data when the garden opens, and on request. */
-export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: InspectionMoves): WorkspaceRefresh {
-  const { props, metadata, phone, pendingRecords, pendingAt, inspection, isAlive, fail } = ws;
+export function useWorkspaceRefresh(
+  ws: Parts,
+  { showState: inspect, showDate, dayRead }: ActualStateMoves,
+): WorkspaceRefresh {
+  const { props, metadata, phone, pendingRecords, pendingAt, shownState, isAlive, fail } = ws;
   const { reading } = dayRead;
   const { answered, restoreDraftId } = ws;
   // The first load starts with the workspace.
@@ -112,7 +115,7 @@ export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: I
     });
     if (mode === 'keepDay' || dayRead.movedSince(day)) return;
     if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, localDay(), records));
-    const selected = ws.inspectionRef.current;
+    const selected = ws.shownStateRef.current;
     const again = mode === 'first' ? undefined : readAgain(metadata.id, selected, records);
     if (again) void inspect(again);
     else showDate(selected.date, records);
@@ -123,20 +126,20 @@ export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: I
     return read(mode);
   }
 
-  // The inspected day follows the newer work, unless another read of the day or of the work runs:
+  // The day shown follows the newer work, unless another read of the day or of the work runs:
   // the work stays held until it ends. The work shows with the day's answer, while nothing else
-  // was inspected; a failure, or another inspection meanwhile, leaves it held.
+  // was shown; a failure, or another state shown meanwhile, leaves it held.
   function followWork(stored: readonly ListedRecord[]) {
     const id = ++followGeneration.current;
     if (asked.current > 0 || refreshing || reading) return;
-    const selected = ws.inspectionRef.current;
+    const selected = ws.shownStateRef.current;
     const mark = dayRead.mark();
     const day = readFollowing(metadata.id, selected, stored)();
     void Promise.all([day, ws.reads.fetchLatestRecord(stored)]).then(
       ([next]) => {
         if (!isAlive() || id !== followGeneration.current) return;
-        if (dayRead.movedSince(mark) || selected !== ws.inspectionRef.current) return;
-        ws.send({ type: 'inspected', inspection: next });
+        if (dayRead.movedSince(mark) || selected !== ws.shownStateRef.current) return;
+        ws.send({ type: 'stateShown', shownState: next });
         ws.showStoredWork();
       },
       () => {},
@@ -147,10 +150,10 @@ export function useWorkspaceRefresh(ws: Parts, { inspect, showDate, dayRead }: I
     if (ws.pendingRecords) followWork(ws.pendingRecords);
   });
   // Held work follows when the store reads it, and again once a refresh, a read of the day or
-  // another inspection has ended.
+  // another state shown has ended.
   useEffect(() => {
     if (pendingRecords) follow();
-  }, [pendingRecords, pendingAt, refreshing, reading, inspection]);
+  }, [pendingRecords, pendingAt, refreshing, reading, shownState]);
 
   // The first load of a garden runs with that render's workspace; only the garden starts it.
   const firstLoad = useEffectEvent(() => void read('first'));

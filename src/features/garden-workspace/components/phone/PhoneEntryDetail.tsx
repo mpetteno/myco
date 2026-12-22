@@ -1,6 +1,6 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { activityTarget } from '@/features/garden-workspace/utils/phoneDetail';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
@@ -14,7 +14,7 @@ type Props = {
   targets: readonly NoteTarget[];
   work: PhoneWork;
   recordPending: boolean;
-  onRecord: (inspection: GardenInspection) => void;
+  onRecord: (shownState: ShownState) => void;
   onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
 };
 

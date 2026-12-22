@@ -6,11 +6,11 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import type { ListedRecord } from '@/domain/records/records';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 
 /** The day shown and the work of the garden. */
 export type CalendarSource = {
-  readonly inspection: GardenInspection;
+  readonly shownState: ShownState;
   readonly entries: readonly CalendarEntry[];
   readonly records: readonly ListedRecord[];
   readonly garden: GardenListItem;

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
 import { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
-import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
+import { GardenWorkspacePage } from '@/features/garden-workspace/components/GardenWorkspacePage';
 import type { FullCalendarFrame, ShellActions } from '@/features/garden-workspace/types/workspaceTypes';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
@@ -67,7 +67,7 @@ export function GardensWorkspace() {
       <KeptScreen shown={!catalogueOpen} prefix="hidden-gardens-" screen="gardens">
         <ScreenShownScope value={!catalogueOpen}>
           {open && settled ? (
-            <GardenTimelinePage
+            <GardenWorkspacePage
               key={`${open.id}:${store.editorVersion}`}
               garden={open}
               active={list === 'closed' && !catalogueOpen}

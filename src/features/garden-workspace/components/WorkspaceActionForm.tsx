@@ -1,4 +1,4 @@
-import { TimelineDialog } from '@/features/actual-state/components/TimelineDialog';
+import { GardenChangeDialog } from '@/features/actual-state/components/GardenChangeDialog';
 import type { ActionFormScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import { DraftActivityPlanner } from '@/features/planning/components/DraftActivityPlanner';
 import type { RecordDialogProps } from '@/features/planning/types/planDraftTypes';
@@ -25,7 +25,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
   }
   if (!action) return null;
   return (
-    <TimelineDialog
+    <GardenChangeDialog
       key={JSON.stringify([
         action.kind,
         action.garden.id,
@@ -48,7 +48,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
 // The planner's Record done opens the dialog that records the work everywhere else.
 function planRecordDialog({ garden, activity, date, onClose, onSubmit }: RecordDialogProps) {
   return (
-    <TimelineDialog
+    <GardenChangeDialog
       action="done"
       garden={garden}
       activity={activity}

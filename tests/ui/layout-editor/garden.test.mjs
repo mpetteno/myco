@@ -107,7 +107,7 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
   assert.equal(button('Undo').disabled, true, 'undo stays in the header without changing layout when exhausted');
 });
 
-test('selecting a garden bed swaps the sidebar tools and keeps inspection in the footer', async () => {
+test('selecting a garden bed swaps the sidebar tools and keeps the bed’s button in the footer', async () => {
   await openBed();
   await click('Back to garden');
   await deselectBed();

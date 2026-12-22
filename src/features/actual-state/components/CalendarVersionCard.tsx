@@ -3,8 +3,8 @@ import { useRef } from 'react';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
-import { inspectionDocument, plannedSowing } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import { shownScene, plannedSowing } from '@/features/actual-state/utils/shownState';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -15,7 +15,7 @@ import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 type History = { first?: CalendarEntry; start?: HistoryStart };
 
 type Props = {
-  inspection: GardenInspection;
+  shownState: ShownState;
   /** The title of the record or activity shown. */
   title: string;
   history: History;
@@ -24,7 +24,7 @@ type Props = {
 };
 
 /** What Actual state shows for the day, with the way back to the day, to today and to the first record. */
-export function CalendarVersionCard({ inspection, title, history, status, navigation }: Props) {
+export function CalendarVersionCard({ shownState, title, history, status, navigation }: Props) {
   const { t } = useI18n();
   const versionHeading = useRef<HTMLHeadingElement>(null);
   const { busy, historyReady } = status;
@@ -39,7 +39,7 @@ export function CalendarVersionCard({ inspection, title, history, status, naviga
         {t('workspace.versionActions')}
       </h3>
       <div aria-live="polite" className="space-y-1">
-        <VersionSummary inspection={inspection} title={title} status={status} />
+        <VersionSummary shownState={shownState} title={title} status={status} />
       </div>
       {onBackToDay && (
         <Button
@@ -79,10 +79,10 @@ export function CalendarVersionCard({ inspection, title, history, status, naviga
 }
 
 // The record or activity shown: its title, when it applies and where, or why there is none.
-function VersionSummary({ inspection, title, status }: Pick<Props, 'inspection' | 'title' | 'status'>) {
+function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' | 'title' | 'status'>) {
   const { t } = useI18n();
-  const record = inspection.kind === 'recorded' ? inspection.record : undefined;
-  const activity = inspection.kind === 'empty' ? undefined : inspection.activity;
+  const record = shownState.kind === 'recorded' ? shownState.record : undefined;
+  const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
   if (status.reading) return <p className="text-sm">{t('workspace.readingVersion')}</p>;
   if (!record && !activity)
     return <p className="text-sm">{t(status.historyReady ? 'workspace.noState' : 'workspace.versionUnavailable')}</p>;
@@ -92,33 +92,29 @@ function VersionSummary({ inspection, title, status }: Pick<Props, 'inspection' 
         {record?.layoutOnly ? t('workspace.layoutCheckpoint') : title}
       </p>
       <p className="text-xs">
-        {versionLabel(inspection, t)}
-        {inspection.kind === 'planned' &&
-          ` · ${t('workspace.versionScope', { name: inspection.activity.bedName ?? t('timeline.whole') })}`}
-        {inspection.kind === 'planned' &&
-          inspection.activity.areaNumber &&
-          ` · ${t('editor.areaNumber', { number: inspection.activity.areaNumber })}`}
+        {versionLabel(shownState, t)}
+        {shownState.kind === 'planned' &&
+          ` · ${t('workspace.versionScope', { name: shownState.activity.bedName ?? t('timeline.whole') })}`}
+        {shownState.kind === 'planned' &&
+          shownState.activity.areaNumber &&
+          ` · ${t('editor.areaNumber', { number: shownState.activity.areaNumber })}`}
       </p>
       {record?.plantOutcome && <PlantOutcomeDetails outcome={record.plantOutcome} notes={record.notes} />}
-      {!hasVersion(inspection) && <p className="text-xs">{t('workspace.activityNoVersion')}</p>}
+      {!hasVersion(shownState) && <p className="text-xs">{t('workspace.activityNoVersion')}</p>}
     </>
   );
 }
 
 // When the record applies, or the state of the activity.
-function versionLabel(inspection: GardenInspection, t: Translator): string | undefined {
-  if (inspection.kind === 'recorded') return t('workspace.effective', { date: inspection.record.date });
-  if (inspection.kind === 'seedbed') return t('draftHistory.seedbedWork');
-  const activity = inspection.kind === 'empty' ? undefined : inspection.activity;
-  if (activity?.status === 'planned') return t('timeline.planned', { date: inspection.date });
+function versionLabel(shownState: ShownState, t: Translator): string | undefined {
+  if (shownState.kind === 'recorded') return t('workspace.effective', { date: shownState.record.date });
+  if (shownState.kind === 'seedbed') return t('draftHistory.seedbedWork');
+  const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
+  if (activity?.status === 'planned') return t('timeline.planned', { date: shownState.date });
   return activity && t(workStatusLabels[activity.status]);
 }
 
 // Whether the record or activity left a garden or seedbed version to show.
-function hasVersion(inspection: GardenInspection): boolean {
-  return (
-    !!inspectionDocument(inspection) ||
-    inspection.kind === 'seedbed' ||
-    !!plannedSowing(inspection)?.seedbedLines?.length
-  );
+function hasVersion(shownState: ShownState): boolean {
+  return !!shownScene(shownState) || shownState.kind === 'seedbed' || !!plannedSowing(shownState)?.seedbedLines?.length;
 }

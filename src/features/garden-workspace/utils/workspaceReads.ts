@@ -1,5 +1,5 @@
 /*
- * What the garden workspace inspects for a calendar entry, an activity or a day, and again once
+ * What the garden workspace shows for a calendar entry, an activity or a day, and again once
  * the work is read again: read from the backend, so an activity completed elsewhere shows as recorded.
  */
 
@@ -9,15 +9,15 @@ import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { ListedRecord } from '@/domain/records/records';
 import { latestRecorded } from '@/domain/records/records';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { sceneKey } from '@/features/actual-state/utils/gardenInspection';
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import { sceneKey } from '@/features/actual-state/utils/shownState';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 
-type RecordedInspection = Extract<GardenInspection, { kind: 'recorded' }>;
+type RecordedState = Extract<ShownState, { kind: 'recorded' }>;
 
 /** What a calendar entry shows: its activity as it is now, else its record. */
-export async function readEntry(entry: CalendarEntry): Promise<GardenInspection> {
+export async function readEntry(entry: CalendarEntry): Promise<ShownState> {
   if (entry.activity && (!entry.record || entry.activity.areaId)) return readActivity(entry.activity);
   if (entry.record)
     return { kind: 'recorded', date: entry.date, record: await loadRecord(entry.gardenId, entry.record.id) };
@@ -25,16 +25,12 @@ export async function readEntry(entry: CalendarEntry): Promise<GardenInspection>
 }
 
 /** What a phone shows for an activity: an activity always opens as the activity. */
-export function readPhoneActivity(entry: CalendarEntry): Promise<GardenInspection> {
+export function readPhoneActivity(entry: CalendarEntry): Promise<ShownState> {
   return entry.activity ? readActivity(entry.activity) : readEntry(entry);
 }
 
 /** The garden as recorded on a day: the latest layout recorded by then. */
-export async function readDate(
-  gardenId: string,
-  date: string,
-  records: readonly ListedRecord[],
-): Promise<GardenInspection> {
+export async function readDate(gardenId: string, date: string, records: readonly ListedRecord[]): Promise<ShownState> {
   const latest = latestRecorded(records, date);
   if (!latest) return { kind: 'empty', date };
   return { kind: 'recorded', date, record: await loadRecord(gardenId, latest.id), latestOfDay: true };
@@ -49,9 +45,9 @@ export async function readDate(
  */
 export function readAgain(
   gardenId: string,
-  selected: GardenInspection,
+  selected: ShownState,
   records: readonly ListedRecord[],
-): (() => Promise<GardenInspection>) | undefined {
+): (() => Promise<ShownState>) | undefined {
   if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
       const next = await readDate(gardenId, selected.date, records);
@@ -74,9 +70,9 @@ export function readAgain(
  */
 export function readFollowing(
   gardenId: string,
-  selected: GardenInspection,
+  selected: ShownState,
   after: readonly ListedRecord[],
-): () => Promise<GardenInspection> {
+): () => Promise<ShownState> {
   const day = () => readDate(gardenId, selected.date, after);
   if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
@@ -87,7 +83,7 @@ export function readFollowing(
 }
 
 // An activity as it is now: planned, or recorded by the record or the work that completed it.
-async function readActivity(activity: Activity): Promise<GardenInspection> {
+async function readActivity(activity: Activity): Promise<ShownState> {
   const latest = await loadActivity(activity.id);
   if (latest.status === 'completed' && latest.completionRecordId) {
     const record = await loadRecord(activity.gardenId, latest.completionRecordId);
@@ -103,7 +99,7 @@ async function readActivity(activity: Activity): Promise<GardenInspection> {
 }
 
 // A record read again: the scene it took the place of stays while its version is the same.
-function keptScene(selected: RecordedInspection, next: RecordedInspection): RecordedInspection {
+function keptScene(selected: RecordedState, next: RecordedState): RecordedState {
   const { follows, ...shown } = next;
   return selected.follows && next.record.version === selected.record.version
     ? { ...shown, follows: selected.follows }

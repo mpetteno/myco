@@ -1,4 +1,4 @@
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -6,7 +6,7 @@ export function CompletedWork({
   activity,
   date,
 }: {
-  activity: Extract<GardenInspection, { kind: 'work' }>['activity'];
+  activity: Extract<ShownState, { kind: 'work' }>['activity'];
   date: string;
 }) {
   const { t } = useI18n();

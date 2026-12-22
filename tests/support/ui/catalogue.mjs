@@ -28,7 +28,7 @@ const fixtures = {
         createElement('button', { onClick: () => setDraft(draft + 1) }, 'Edit fixture plan'),
         createElement('button', { onClick: onChooseGardens }, 'Your gardens'), createElement(WorkspaceNav));
     }`,
-  GardenTimelinePage: `export { GardenPage as GardenTimelinePage } from './GardenPage.mjs';`,
+  GardenWorkspacePage: `export { GardenPage as GardenWorkspacePage } from './GardenPage.mjs';`,
   AccountPanel: 'export const AccountPanel = () => null;',
 };
 

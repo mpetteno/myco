@@ -41,11 +41,11 @@ type Parts = Pick<
   | 'records'
   | 'fullOpen'
   | 'gardenView'
-  | 'inspection'
+  | 'shownState'
   | 'notes'
   | 'page'
   | 'phone'
-  | 'phoneInspection'
+  | 'phoneFocus'
   | 'props'
   | 'restoreDraftId'
   | 'seedbedError'
@@ -67,9 +67,9 @@ export type WorkspaceScreens = WorkspaceShown & {
   /** The garden as recorded matches the latest record. */
   currentRecap: boolean;
   statistics: LifecycleStatistics;
-  inspectedStatistics: LifecycleStatistics;
-  /** The inspected record, when it is the latest: plant outcomes are saved on it. */
-  currentInspection: RecordWithScene | undefined;
+  shownStatistics: LifecycleStatistics;
+  /** The record shown, when it is the latest: plant outcomes are saved on it. */
+  latestRecordShown: RecordWithScene | undefined;
   locationsUnavailable: boolean;
   plannerHeading: RefObject<HTMLHeadingElement | null>;
   feedbackMessage: string | false | null;
@@ -83,7 +83,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const plannerHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
   const { props, phone, page, draft, correction, restoreDraftId } = ws;
-  const { activities, records, today, seedbedEvents, workLoaded, workError, inspection, notes, fullOpen } = ws;
+  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullOpen } = ws;
   const { actualGarden, actualRecord } = ws;
   const around = {
     phone,
@@ -122,15 +122,15 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     [today, records, seedbedEvents, activities],
   );
   // Kept by hand: it counts the plants of every record up to the day shown.
-  const inspectedStatistics = useMemo(
+  const shownStatistics = useMemo(
     () =>
-      inspection.date === today
+      shownState.date === today
         ? statistics
-        : lifecycleStatistics(inspection.date, records, seedbedEvents ?? [], activities),
-    [today, inspection.date, records, seedbedEvents, activities, statistics],
+        : lifecycleStatistics(shownState.date, records, seedbedEvents ?? [], activities),
+    [today, shownState.date, records, seedbedEvents, activities, statistics],
   );
-  const currentInspection =
-    inspection.kind === 'recorded' && sameRecord(inspection.record, currentRecord) ? inspection.record : undefined;
+  const latestRecordShown =
+    shownState.kind === 'recorded' && sameRecord(shownState.record, currentRecord) ? shownState.record : undefined;
 
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentRecord && !currentRecap);
@@ -156,8 +156,8 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     targets,
     currentRecap: !!currentRecap,
     statistics,
-    inspectedStatistics,
-    currentInspection,
+    shownStatistics,
+    latestRecordShown,
     locationsUnavailable,
     plannerHeading,
     shown: screen,
@@ -165,9 +165,9 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     feedbackMessage:
       ws.error || ws.workFailure || (!screen.editorActive && ws.draftError && errorText(ws.draftError, t)),
     viewingCurrentLayout:
-      page === 'inspect' &&
-      inspection.kind === 'recorded' &&
-      sameRecord(inspection.record, currentRecord) &&
-      inspection.date === today,
+      page === 'actualState' &&
+      shownState.kind === 'recorded' &&
+      sameRecord(shownState.record, currentRecord) &&
+      shownState.date === today,
   };
 }

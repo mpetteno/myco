@@ -5,16 +5,16 @@
  * and a bed carried over opens in the draft when the draft has it.
  */
 
-import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
+import type { BedFocus } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { firstPage } from '@/shared/navigation/address';
-import type { GardenWorkspacePage, Place } from '@/shared/navigation/address';
+import type { WorkspacePage, Place } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 import { localDay } from '@/shared/units/days';
 
+import type { ActualStateMoves } from './useActualStateMoves';
 import type { DraftChoice } from './useDraftChoice';
-import type { InspectionMoves } from './useInspectionMoves';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
@@ -40,17 +40,17 @@ export type WorkspaceMoves = {
    * Goes to Actual state or to the drafts, once the open forms and dialog are answered. With a
    * bed, the drafts open on it when the open draft has it, else the draft chosen next opens on it.
    */
-  changePage: (next: GardenWorkspacePage, bed?: BedFocus) => void;
+  changePage: (next: WorkspacePage, bed?: BedFocus) => void;
   chooseGardens: () => void;
   /** Plans on a day of the full calendar, in the open draft or in one chosen first. */
   planFromFull: (date: string, title?: string) => void;
   openCalendarFromMenu: () => void;
 };
 
-type Moves = { inspection: InspectionMoves; choice: DraftChoice };
+type Moves = { actualState: ActualStateMoves; choice: DraftChoice };
 
 /** Moves between screens. */
-export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): WorkspaceMoves {
+export function useWorkspaceMoves(ws: Parts, { actualState, choice }: Moves): WorkspaceMoves {
   const { props, editor, guarded, leave, send, bedOpened } = ws;
 
   const address = useAddress();
@@ -86,7 +86,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
     leave('phoneRecap', returnToPhoneRecap);
   }
 
-  function changePage(next: GardenWorkspacePage, bed?: BedFocus) {
+  function changePage(next: WorkspacePage, bed?: BedFocus) {
     const navigate = () => {
       if (next === 'drafts') {
         const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
@@ -101,11 +101,11 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
         } else send({ type: 'draftsOpened', bedId: bed?.id });
       } else {
         const today = localDay();
-        send({ type: 'inspectPageShown', bed, today });
-        if (bed) inspection.showDate(today);
+        send({ type: 'actualStatePageShown', bed, today });
+        if (bed) actualState.showDate(today);
       }
     };
-    leave(next === 'drafts' ? 'draftsPage' : 'inspectPage', navigate);
+    leave(next === 'drafts' ? 'draftsPage' : 'actualStatePage', navigate);
   }
 
   function chooseGardens() {

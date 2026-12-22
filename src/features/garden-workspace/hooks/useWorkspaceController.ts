@@ -1,6 +1,6 @@
 /*
  * Puts the hooks of the garden workspace together: its state, the steps its actions are
- * made of, the actions and what each screen shows. It hands GardenTimelinePage.tsx what the
+ * made of, the actions and what each screen shows. It hands WorkspacePage.tsx what the
  * page draws itself, the values of its screens and the page the headers read, all built in
  * utils/workspaceScreens.ts.
  */
@@ -18,6 +18,8 @@ import type { EditorContext } from '@/shared/navigation/address';
 
 import { useActionSubmit } from './useActionSubmit';
 import type { ActionSubmit } from './useActionSubmit';
+import { useActualStateMoves } from './useActualStateMoves';
+import type { ActualStateMoves } from './useActualStateMoves';
 import { useCorrectionFlow } from './useCorrectionFlow';
 import type { CorrectionFlow } from './useCorrectionFlow';
 import { useDraftChoice } from './useDraftChoice';
@@ -25,8 +27,6 @@ import type { DraftChoice } from './useDraftChoice';
 import { useCorrection, useDraftList, useDraftSelection } from './useDraftState';
 import { useDraftSubmits } from './useDraftSubmits';
 import { useEditorReturn } from './useEditorReturn';
-import { useInspectionMoves } from './useInspectionMoves';
-import type { InspectionMoves } from './useInspectionMoves';
 import { useRecordSubmits } from './useRecordSubmits';
 import { useWorkspaceData } from './useWorkspaceData';
 import { useWorkspaceModel } from './useWorkspaceModel';
@@ -45,7 +45,7 @@ import { useWorkspaceSteps } from './useWorkspaceSteps';
 /** The parts of the garden workspace, put together. */
 export type WorkspaceParts = WorkspaceState &
   WorkspaceSteps &
-  InspectionMoves &
+  ActualStateMoves &
   WorkspaceRefresh &
   DraftChoice &
   CorrectionFlow &
@@ -97,15 +97,15 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   // One value of the state and the steps: each hook below reads the parts its type names.
   const ws = { ...state, ...useWorkspaceSteps(state) };
 
-  const inspectionMoves = useInspectionMoves(ws);
-  const refresh = useWorkspaceRefresh(ws, inspectionMoves);
+  const actualStateMoves = useActualStateMoves(ws);
+  const refresh = useWorkspaceRefresh(ws, actualStateMoves);
   const choice = useDraftChoice(ws, refresh);
   const correction = useCorrectionFlow(ws);
-  const moves = useWorkspaceMoves(ws, { inspection: inspectionMoves, choice });
-  const drafts = useDraftSubmits(ws, inspectionMoves);
-  const records = useRecordSubmits(ws, inspectionMoves);
+  const moves = useWorkspaceMoves(ws, { actualState: actualStateMoves, choice });
+  const drafts = useDraftSubmits(ws, actualStateMoves);
+  const records = useRecordSubmits(ws, actualStateMoves);
   const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });
-  const saves = useWorkspaceSaves(ws, inspectionMoves, refresh);
+  const saves = useWorkspaceSaves(ws, actualStateMoves, refresh);
   const screens = useWorkspaceScreens(ws);
   const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.shell.onEditorContextChange);
 
@@ -134,7 +134,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
 
   const parts: WorkspaceParts = {
     ...ws,
-    ...inspectionMoves,
+    ...actualStateMoves,
     ...refresh,
     ...choice,
     ...correction,

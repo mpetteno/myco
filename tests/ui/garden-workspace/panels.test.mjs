@@ -30,7 +30,7 @@ test('preserved draft and correction panels have distinct IDs, help references a
   await click('Edit bed');
   await click('Settings');
   await click('Back to garden');
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await click('Select fixture bed');
   await click('Edit bed');
@@ -250,7 +250,7 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   await click('Bed summary');
   assert.equal(visible('aside section[aria-label="Compost"]').length, 0);
 
-  await switchPage('inspect');
+  await switchPage('actualState');
   for (const { date, values } of layouts) {
     await calendar();
     await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);

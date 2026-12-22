@@ -15,10 +15,10 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { LifecycleStatistics, PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
-import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
-import type { TimelineSubmit } from '@/features/actual-state/types/timelineAction';
-import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { SelectionAction } from '@/features/actual-state/components/VersionActions';
+import type { SaveComposters } from '@/features/actual-state/types/actualStatePage';
+import type { SubmitChange } from '@/features/actual-state/types/gardenChange';
+import type { BedFocus, GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type {
   CorrectionEditorScreen,
   DraftActionsScreen,
@@ -54,7 +54,7 @@ export type PlantStatisticsData = {
 };
 
 /** What Actual state and the calendar beside it draw. */
-export type InspectionData = {
+export type WorkspaceActualStateData = {
   readonly garden: SavedGarden;
   readonly entries: readonly CalendarEntry[];
   readonly records: readonly ListedRecord[];
@@ -62,8 +62,8 @@ export type InspectionData = {
   readonly seedbedError: boolean;
   /** The latest record, as of today. */
   readonly currentRecord: ListedRecord | null;
-  /** The inspected record, when it is the latest: plant outcomes are saved on it. */
-  readonly currentInspection: RecordWithScene | undefined;
+  /** The record shown, when it is the latest: plant outcomes are saved on it. */
+  readonly latestRecordShown: RecordWithScene | undefined;
   readonly workLoaded: boolean;
   readonly workError: boolean;
   /** A change is being sent. */
@@ -72,17 +72,17 @@ export type InspectionData = {
   readonly reading: boolean;
   /** A refresh is reading the work. */
   readonly refreshing: boolean;
-  /** The statistics of the inspected day. */
+  /** The statistics of the day shown. */
   readonly statistics: PlantStatisticsData;
 };
 
 /** What Actual state and its calendar do. */
-export type InspectionCommands = {
+export type WorkspaceActualStateCommands = {
   readonly settings: GardenSettingsOptions;
   readonly focusBed: (bed: BedFocus | undefined) => void;
   readonly openDrafts: () => void;
-  /** Opens the dialog for an action on the inspected selection; a revision opens the calendar too, where it shows. */
-  readonly act: (kind: SelectionAction, selection: GardenInspection) => void;
+  /** Opens the dialog for an action on what is shown; a revision opens the calendar too, where it shows. */
+  readonly act: (kind: SelectionAction, selection: ShownState) => void;
   readonly toggleCalendar: () => void;
   readonly closeCalendar: () => void;
   readonly openFullCalendar: () => void;
@@ -92,7 +92,7 @@ export type InspectionCommands = {
   readonly showCalendarRecord: (record: ListedRecord) => void;
   /** Opens an activity of the calendar, on its bed when it has one. */
   readonly openEntry: (entry: CalendarEntry) => void;
-  /** Reads the work and the inspected day again. */
+  /** Reads the work and the day shown again. */
   readonly refreshDay: () => void;
   /** Reads the work again, and leaves the day as it is. */
   readonly refreshWork: () => void;
@@ -107,11 +107,11 @@ export type InspectionCommands = {
 };
 
 /** Actual state, with its calendar. */
-export type InspectionScreen = {
+export type WorkspaceActualStateParts = {
   readonly model: WorkspaceModel;
   readonly shown: ScreenShown;
-  readonly data: InspectionData;
-  readonly commands: InspectionCommands;
+  readonly data: WorkspaceActualStateData;
+  readonly commands: WorkspaceActualStateCommands;
 };
 
 /** The recap a phone opens on. */
@@ -138,7 +138,7 @@ export type FullSelectionScreen = {
   };
   readonly commands: {
     /** Opens the dialog for an action on the selection, in its garden. */
-    readonly act: (kind: SelectionAction, selection: GardenInspection, garden: SavedGarden) => void;
+    readonly act: (kind: SelectionAction, selection: ShownState, garden: SavedGarden) => void;
   };
 };
 
@@ -210,7 +210,7 @@ export type ActionFormCommands = {
   readonly unplanned: (id: string) => void;
   /** The planner saved activities, and closes when `close` says so; Actual state is read again. */
   readonly planSaved: (activities: readonly Activity[], close: boolean) => void;
-  readonly submit: TimelineSubmit;
+  readonly submit: SubmitChange;
 };
 
 /** The open dialog: the plan of the open draft, or a dialog that records or changes the work. */
@@ -259,7 +259,7 @@ export type PageScreen = {
 
 /** The values of the screens above and of the drafts screens (types/draftScreens.ts). */
 export type ScreenValues = {
-  readonly inspection: InspectionScreen;
+  readonly actualState: WorkspaceActualStateParts;
   readonly phoneRecap: PhoneRecapScreen;
   readonly fullSelection: FullSelectionScreen;
   readonly drafts: DraftsScreen;

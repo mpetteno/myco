@@ -5,7 +5,7 @@
  * the garden's calendar gives the correction up as the menu's Calendar does.
  */
 
-import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
@@ -32,7 +32,7 @@ type Parts = Pick<
 
 export type CorrectionFlow = {
   /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
-  startCorrection: (selection: GardenInspection, onStart?: () => void) => void;
+  startCorrection: (selection: ShownState, onStart?: () => void) => void;
   reviewCorrection: () => void;
   /** Loads the corrected record, or the open draft, again. */
   reloadDraft: () => Promise<void>;
@@ -66,13 +66,13 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
     });
   }
 
-  function startCorrection(selection: GardenInspection, onStart?: () => void) {
+  function startCorrection(selection: ShownState, onStart?: () => void) {
     if (selection.kind !== 'recorded') return;
     guarded(async () => {
       const { record } = selection;
       onStart?.();
       correctionOpened(record);
-      send({ type: 'correctionStarted', inspection: selection });
+      send({ type: 'correctionStarted', shownState: selection });
     });
   }
 

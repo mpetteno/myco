@@ -14,7 +14,7 @@ import { withListedCreator } from '@/domain/activities/drafts';
 import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
 import { sameDocument } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
+import type { GardenCorrection } from '@/features/actual-state/utils/shownState';
 import type {
   WorkspaceCorrection,
   WorkspaceDraft,

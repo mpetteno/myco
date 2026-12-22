@@ -10,18 +10,10 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
 const readOnlyMode = { readOnly: true };
 
-export function PreviewGarden({
-  document,
-  day,
-  gardenId,
-}: {
-  document: GardenDocument;
-  day: string;
-  gardenId?: string;
-}) {
+export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument; day: string; gardenId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const camera = useCanvasCamera();
-  const composter = document.composters?.find((bin) => bin.id === selected);
+  const composter = scene.composters?.find((bin) => bin.id === selected);
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1">
@@ -34,9 +26,9 @@ export function PreviewGarden({
         />
         <div className="min-w-0 flex-1">
           <GardenCanvas
-            dimensions={document.dimensions}
-            beds={document.beds}
-            composters={document.composters}
+            dimensions={scene.dimensions}
+            beds={scene.beds}
+            composters={scene.composters}
             selection={{ selectedId: selected, onSelect: setSelected }}
             camera={camera}
             mode={readOnlyMode}
@@ -50,7 +42,7 @@ export function PreviewGarden({
           focusTarget={gardenCanvasId}
           onClose={() => setSelected(null)}
         >
-          <ComposterDetails bin={composter} beds={document.beds} />
+          <ComposterDetails bin={composter} beds={scene.beds} />
           {gardenId && (
             <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} binId={composter.id} day={day} />
           )}

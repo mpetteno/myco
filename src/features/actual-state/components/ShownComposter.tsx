@@ -1,0 +1,56 @@
+import type { Composter } from '@/domain/layout/composter';
+import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
+import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
+import { ComposterFill } from '@/features/composters/components/ComposterFill';
+import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
+import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+
+type Props = { composter: Composter };
+
+/** The selected composter: its notes, its details, its fill on the day and the way to edit it. */
+export function ShownComposter({ composter }: Props) {
+  const { t } = useI18n();
+  const shown = useActualStateShown();
+  const commands = useActualStateCommands();
+  const { shownState, screen, composters } = shown.props;
+  const { recorded, openNotes } = shown;
+  const target = { kind: 'composter', id: composter.id, label: composter.name } as const;
+  return (
+    <EditorSidebar
+      id="garden-composter-shown"
+      title={composter.name}
+      phoneBackLabel={composters.directId ? t('phone.backToRecap') : undefined}
+      focusTarget={gardenCanvasId}
+      onClose={commands.closeComposter}
+    >
+      {openNotes &&
+        (screen.phone && composters.onNotes ? (
+          <PhoneNoteActions onOpen={composters.onNotes} target={target} />
+        ) : (
+          <Button type="button" variant="secondary" disabled={screen.busy} onClick={() => openNotes(target)}>
+            {t('notes.title')}
+          </Button>
+        ))}
+      <ComposterDetails bin={composter} beds={shown.scene?.beds ?? []} />
+      {shown.saveComposters && (
+        <Button variant="secondary" disabled={screen.busy} onClick={commands.editComposter}>
+          {t('composter.edit')}
+        </Button>
+      )}
+      {recorded && (
+        <ComposterFill
+          key={`${shown.key}:${shownState.date}:${composter.id}`}
+          gardenId={recorded.gardenId}
+          binId={composter.id}
+          day={shownState.date}
+          disabled={screen.busy}
+          layout={shown.isTodaysRecord ? { id: recorded.id, version: recorded.version } : undefined}
+          onRefresh={composters.onRefresh}
+        />
+      )}
+    </EditorSidebar>
+  );
+}

@@ -1,0 +1,53 @@
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { Bed } from '@/domain/layout/bed';
+import { areaNoteTarget } from '@/domain/notes/noteModel';
+import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
+import type { ShownBedState } from '@/features/actual-state/hooks/useShownBed';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+import { RecordedAreaDetails } from './RecordedAreaDetails';
+import { RecordedBedPanel } from './RecordedBedPanel';
+
+type Props = { bed: Bed; scene: GardenDocument; state: ShownBedState };
+
+/** The panel of the bed in focus: its summary, or the picked area's details and its notes. */
+export function ShownBedPanel({ bed, scene, state }: Props) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  const shown = useActualStateShown();
+  const commands = useActualStateCommands();
+  const { screen, records } = shown.props;
+  const { area, details } = state.recorded;
+  const showingArea = shown.bedTool === 'area' && !!area;
+  const hide = () => commands.showBedTool({ tool: shown.bedTool, open: false });
+  const recap = { ...scene, name: bed.name, dimensions: bed, beds: [bed] };
+  const openNotes = shown.openNotes;
+  return (
+    <RecordedBedPanel
+      hidden={shown.calendarOpen || state.outcome.mode}
+      open={shown.bedControlsOpen}
+      showingArea={showingArea}
+      onClose={hide}
+      onNotes={
+        showingArea && openNotes
+          ? () => {
+              if (screen.phone) hide();
+              openNotes(areaNoteTarget(bed, area, display.area(area, t)));
+            }
+          : undefined
+      }
+      notesDisabled={screen.busy}
+    >
+      {showingArea && details ? (
+        <>
+          <RecordedAreaDetails {...details} />
+          {records.plantStatistics?.(bed.id, area.id)}
+        </>
+      ) : (
+        <GardenRecap scope="bed" garden={recap} afterCrops={records.plantStatistics?.(bed.id)} />
+      )}
+    </RecordedBedPanel>
+  );
+}

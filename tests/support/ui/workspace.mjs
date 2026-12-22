@@ -33,7 +33,7 @@ globalThis.ResizeObserver = class {
 };
 
 export const {
-  GardenTimelinePage,
+  GardenWorkspacePage,
   GardensWorkspace,
   I18nProvider,
   WorkspaceNavigation,
@@ -384,7 +384,7 @@ export async function openPageAlone(options = {}) {
         h(
           WorkspaceNavigation,
           { destination: 'gardens', onNavigate: () => {} },
-          h(GardenTimelinePage, {
+          h(GardenWorkspacePage, {
             garden: shown,
             shell: {
               onSaved: (value) => {

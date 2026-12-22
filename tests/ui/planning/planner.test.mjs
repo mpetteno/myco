@@ -123,7 +123,7 @@ test('draft review schedules area planting and mulch on independently chosen dat
     f().activities.map((activity) => activity.title),
     ['Planting · Area 1', 'Mulch · Area 1'],
   );
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(visible('aside input[type=date]')[0], '2027-04-03');
   assert.match(agenda()[0].textContent, /Herbs · Area 1/);
@@ -1008,7 +1008,7 @@ test('Actual state shows work recorded from the planner without a reload', async
   await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
   await click('Record done');
   await click('Back to draft');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.doesNotMatch(document.body.textContent, /No completed garden state/);
   assert.ok(button('Select fixture bed'));
 });
@@ -1016,7 +1016,7 @@ test('Actual state shows work recorded from the planner without a reload', async
 test('Actual state shows work recorded from the planner on a day already recorded', async () => {
   // The garden was recorded this morning with no bed; the draft's layout work records its bed.
   await open({ records: [record('morning', day(), { ...garden, beds: [] })] });
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
   await switchPage('drafts');
   await editDraft();
@@ -1027,7 +1027,7 @@ test('Actual state shows work recorded from the planner on a day already recorde
   await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
   await click('Record done');
   await click('Back to draft');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(canvasProps('garden').beds.length, 1, 'the day shows its newer record');
 });
 

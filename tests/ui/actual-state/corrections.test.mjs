@@ -32,7 +32,7 @@ test('corrections use explicit editor mode, preserve normal draft Undo, and chan
   await open({ records: [early, later] });
   await editDraft();
   await move(50);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
   await inspectAction('Correct record');
@@ -41,12 +41,12 @@ test('corrections use explicit editor mode, preserve normal draft Undo, and chan
   assert.equal(visible('#garden-draft-choice').length, 0);
   assert.equal(button('Draft actions'), undefined);
   await move(125);
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.match(document.querySelector('dialog').textContent, /Discard/);
   await click('Keep editing');
   await click('Save correction');
   await submit();
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.equal(f().records.find((value) => value.id === 'early').scene.beds[0].xCm, 125);
   assert.deepEqual(
     f().records.find((value) => value.id === 'later'),
@@ -64,13 +64,13 @@ test('cancelling a local correction discards only that correction and restores t
   const before = structuredClone(f().records);
   await editDraft();
   await move(50);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await move(125);
   await click('Cancel correction');
   assert.match(document.querySelector('dialog').textContent, /Discard/);
   await click('Discard changes');
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.deepEqual(f().records, before);
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 50);
@@ -111,7 +111,7 @@ test('the menu’s Calendar asks before giving up a changed correction, and Keep
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
 });
 
 // The calendar, left for the garden by Back to garden: the browser's Forward goes to it again.
@@ -142,7 +142,7 @@ test("the browser's Forward to the calendar asks before giving up a changed corr
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
 });
 
 // Waits, a turn at a time, until `done` holds.
@@ -187,7 +187,7 @@ test("the browser's Forward to the calendar ends an unchanged correction, as the
   assert.equal(document.querySelector('dialog[open]'), null);
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
 });
 
 test("the browser's Forward to the calendar closes the correction's Save dialog when it gives the correction up", async () => {
@@ -227,7 +227,7 @@ test('record actions in the full calendar close it only once they start, and sho
   await editDraft();
   f().failing('saveDraft');
   await move(75);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await click('Open full calendar');
   await click('Open history');
