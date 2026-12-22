@@ -28,11 +28,11 @@ import type { PendingRefresh, ReviewedDraftPlan } from '@/features/planning/type
 /** What the rows are rebuilt from: the plan before the save, the next review and the rows saved with the draft. */
 export type RefreshInputs = {
   readonly refresh: PendingRefresh;
-  /** The review context of the saved version. */
+  /** The reviewed draft of the saved version. */
   readonly next: ReviewedDraftPlan;
   /** The proposals the plan had before the save. */
   readonly proposals: readonly ActivityProposal[];
-  readonly initialRows: readonly DraftActivity[];
+  readonly savedRows: readonly DraftActivity[];
   readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   readonly savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
   readonly activityFocus: string | undefined;
@@ -75,7 +75,7 @@ export function refreshedPlan(inputs: RefreshInputs): RefreshedPlan {
 // Each proposal of the saved version, with the row the plan had for it, the transplant added by
 // hand that it now covers, or the details kept for it.
 function refreshedSuggestions(inputs: RefreshInputs) {
-  const { refresh, next, proposals, initialRows, cached, newRow } = inputs;
+  const { refresh, next, proposals, savedRows, cached, newRow } = inputs;
   const reviewKey = (proposal: ActivityProposal) => {
     const crop = refresh.keepSowings && sowingCrop(proposal);
     return crop ? JSON.stringify(['seedbed_sowing', crop]) : activityKey(proposal);
@@ -83,7 +83,7 @@ function refreshedSuggestions(inputs: RefreshInputs) {
   const bySuggestion = (items: readonly DraftActivity[]) =>
     new Map(items.flatMap((row) => (row.proposal ? [[reviewKey(row.proposal), row] as const] : [])));
   const previousRows = bySuggestion(refresh.editedRows);
-  const previousDefaults = bySuggestion(initialRows);
+  const previousDefaults = bySuggestion(savedRows);
   const cachedByKey = new Map(cached.map((row) => [row.activityKey, row]));
   const cachedProposals = new Map(
     proposals.flatMap((proposal) => {

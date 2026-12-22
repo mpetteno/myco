@@ -22,7 +22,7 @@ import type { CalendarRows } from './useActivityAdoption';
 export type ActivityRecording = {
   /**
    * Asks the review again after an activity was recorded, as a read, and matches its proposals with
-   * those of `previous`, the context the recording left (the current one when none is given). A
+   * those of `previous`, the reviewed draft the recording left (the current one when none is given). A
    * failure asks for a refresh by hand.
    */
   refreshAfterRecording: (previous?: ReviewedDraftPlan) => Promise<void>;
@@ -35,9 +35,9 @@ export type ActivityRecording = {
 
 /** Records activities as done, and follows the review. */
 export function useRecording(plan: DraftPlanState, calendar: CalendarRows): ActivityRecording {
-  const { source, review, context, garden, edit, newRow, missingPositionRows } = plan;
+  const { source, review, reviewed, garden, edit, newRow, missingPositionRows } = plan;
 
-  function refreshAfterRecording(previous: ReviewedDraftPlan = context) {
+  function refreshAfterRecording(previous: ReviewedDraftPlan = reviewed) {
     return plan.read(() => readReview(previous));
   }
 
@@ -62,8 +62,8 @@ export function useRecording(plan: DraftPlanState, calendar: CalendarRows): Acti
       // The same generated rows go to the baseline and to the editable list.
       edit({
         type: 'reviewRead',
-        context: next,
-        reviewed: reviewedProposals,
+        reviewed: next,
+        replacements: reviewedProposals,
         added,
         positions: missingPositionRows([], next),
       });

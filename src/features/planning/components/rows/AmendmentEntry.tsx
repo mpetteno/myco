@@ -49,8 +49,8 @@ export function AmendmentEntry({
   const target = advice?.target ?? targets.find((target) => (target.areaId ?? '') === areaId) ?? targets[0];
   const rate = amendmentRate(category);
   const grams = target && estimatedAmendmentGrams(rate, target.bounds);
-  const amountState = useAmendmentAmount(grams);
-  const { amount, unit, unitFactor, invalid, added } = amountState;
+  const editedAmount = useAmendmentAmount(grams);
+  const { amount, unit, unitFactor, invalid, added } = editedAmount;
   const kind = category && amendmentKind(category);
   const material = kind && rate === amendmentStarterRates[kind] ? t(amendmentReferenceLabels[kind]) : undefined;
   const applied = !!advice && items.some((item) => item.id === advice.id);
@@ -59,7 +59,7 @@ export function AmendmentEntry({
   function add() {
     if (!category || !target || !hasSpace) return;
     if (!validAmount(Number(amount) * unitFactor)) {
-      amountState.refuse();
+      editedAmount.refuse();
       return;
     }
     const name = display.productCategory(category);
@@ -70,7 +70,7 @@ export function AmendmentEntry({
     });
     onChange(addAmendmentTodo(items, text, advice?.id));
     if (!advice) setProductName('');
-    amountState.markAdded(true);
+    editedAmount.markAdded(true);
   }
 
   function addOnEnter(event: KeyboardEvent<HTMLInputElement>) {
@@ -91,7 +91,7 @@ export function AmendmentEntry({
               value={categoryId}
               onChange={(event) => {
                 setCategoryId(event.target.value);
-                amountState.reset();
+                editedAmount.reset();
               }}
             >
               <option value="">{t('product.none')}</option>
@@ -109,7 +109,7 @@ export function AmendmentEntry({
               value={target?.areaId ?? ''}
               onChange={(event) => {
                 setAreaId(event.target.value);
-                amountState.reset();
+                editedAmount.reset();
               }}
             >
               {targets.map((target) => (
@@ -128,7 +128,7 @@ export function AmendmentEntry({
               onKeyDown={addOnEnter}
               onChange={(event) => {
                 setProductName(event.target.value);
-                amountState.markAdded(false);
+                editedAmount.markAdded(false);
               }}
             />
           </label>
@@ -139,7 +139,7 @@ export function AmendmentEntry({
           target={target}
           rate={rate}
           material={material}
-          amount={amountState}
+          amount={editedAmount}
           onEnter={addOnEnter}
         />
       )}

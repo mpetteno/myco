@@ -11,7 +11,7 @@ import { reviewDraftActivities } from '@/features/records/api/activityRepository
 import { dataError } from '@/shared/errors/dataError';
 
 export type DraftRefresh = {
-  /** Rebuilds the plan from a saved draft. A failure keeps the context to retry from. */
+  /** Rebuilds the plan from a saved draft. A failure keeps what to retry from. */
   refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
 };
 
@@ -31,7 +31,7 @@ export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
       refresh,
       next,
       proposals: plan.proposals,
-      initialRows: plan.initialRows,
+      savedRows: plan.savedRows,
       seedbedChanges: plan.seedbedChanges,
       savedSeedbedLinks: plan.savedSeedbedLinks,
       activityFocus: plan.activityFocus,
@@ -50,11 +50,11 @@ export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
     try {
       await plan.persistPlan(nextSource, rows);
     } catch (problem) {
-      edit({ type: 'planRefreshed', context: next, rows, baseline });
+      edit({ type: 'planRefreshed', reviewed: next, rows, baseline });
       fail(problem);
       return false;
     }
-    edit({ type: 'planRefreshed', context: next, rows });
+    edit({ type: 'planRefreshed', reviewed: next, rows });
     plan.clearFailure();
     return true;
   }

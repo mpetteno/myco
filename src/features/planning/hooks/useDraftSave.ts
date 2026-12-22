@@ -31,7 +31,7 @@ export type DraftSave = {
 
 /** Saves the draft behind the plan, then rebuilds the plan from it. */
 export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRefresh): DraftSave {
-  const { source, garden, context, stagedRemovals, editableRows, seedbedEdited, edit } = plan;
+  const { source, garden, reviewed, stagedRemovals, projectedRows, seedbedEdited, edit } = plan;
 
   function savePlan(seedbedOverride?: DraftSeedbed, focus?: PendingRefresh['focus']) {
     const { draftId } = source;
@@ -47,7 +47,7 @@ export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRe
     ]);
     if (sameDocument(document, current)) {
       const positionsOnly = stagedRemovals.some((removal) => removal.positionsOnly);
-      const nextRows = [...editableRows, ...(positionsOnly ? plan.missingPositionRows(editableRows, context) : [])];
+      const nextRows = [...projectedRows, ...(positionsOnly ? plan.missingPositionRows(projectedRows, reviewed) : [])];
       await plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
       edit({ type: 'draftKept', rows: nextRows });
       return true;
@@ -68,7 +68,7 @@ export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRe
       source: nextSource,
       keepSowings,
       removedKeys,
-      editedRows: seedbedEdited ? plan.baseRows : editableRows,
+      editedRows: seedbedEdited ? plan.plannedRows : projectedRows,
       focus,
     };
     edit({ type: 'refreshStarted', refresh: next });
@@ -83,7 +83,7 @@ export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRe
       plannedEstablishment(
         garden.seedbed ?? emptySeedbed,
         { bedId: scope.bedId, areaId: scope.areaId, cropKeys, method },
-        plan.baseRows,
+        plan.plannedRows,
       ),
       { bedId: scope.bedId, areaId: scope.areaId },
     );

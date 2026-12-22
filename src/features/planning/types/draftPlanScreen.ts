@@ -36,7 +36,7 @@ export type DraftCalendarEntry = {
 /** What DraftPlanStatus shows: removals to save, the outcome of the last change, a refresh to retry. */
 export type PlanStatusPart = Pick<
   DraftPlanState,
-  'stagedRemovals' | 'hasRemovals' | 'pendingRefresh' | 'reviewRefreshNeeded' | 'pending' | 'saved' | 'unplannedTitle'
+  'stagedRemovals' | 'hasRemovals' | 'pendingRefresh' | 'reviewRefreshNeeded' | 'busy' | 'saved' | 'unplannedTitle'
 > &
   Pick<DraftPlanState, 'removalReviewId' | 'run' | 'clearFailure'> &
   Pick<RowEdits, 'undoRemoval'> &
@@ -56,7 +56,7 @@ export type PlanListPart = Pick<
   | 'reference'
   | 'visibleRows'
   | 'staleFocus'
-  | 'editableRows'
+  | 'projectedRows'
   | 'groups'
   | 'shownGroups'
   | 'initiallyOpenBed'
@@ -74,7 +74,7 @@ export type PlanActionsPart = Pick<
   | 'onClose'
   | 'activityFocus'
   | 'scheduleRows'
-  | 'pending'
+  | 'busy'
   | 'seedbedEdited'
 > &
   Pick<ScopeEdits, 'addActivity'> &

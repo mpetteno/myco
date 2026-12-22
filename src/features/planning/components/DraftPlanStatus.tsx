@@ -8,7 +8,7 @@ import { PlantingRemovalReview } from './PlantingRemovalReview';
 /** What the last change of a plan draft left to say: removals to save, the outcome, and a refresh to retry. */
 export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
   const { t } = useI18n();
-  const { stagedRemovals, hasRemovals, pendingRefresh, reviewRefreshNeeded, pending, error } = status;
+  const { stagedRemovals, hasRemovals, pendingRefresh, reviewRefreshNeeded, busy, error } = status;
   return (
     <>
       {hasRemovals && (
@@ -18,7 +18,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
             ...row,
             seedbedLines: positionsOnly ? undefined : row.seedbedLines,
           }))}
-          pending={pending}
+          busy={busy}
           onUndo={status.undoRemoval}
           onSave={() => void status.savePlan()}
         />
@@ -44,7 +44,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
           <Button
             type="button"
             variant="secondary"
-            disabled={pending}
+            disabled={busy}
             onClick={() => void status.run(() => status.refreshSavedPlan(pendingRefresh))}
           >
             {t('timeline.refresh')}
@@ -53,7 +53,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
       )}
       {status.reload && (
         <div className="inline-block">
-          <Button type="button" variant="secondary" disabled={pending} onClick={status.reload}>
+          <Button type="button" variant="secondary" disabled={busy} onClick={status.reload}>
             {t('timeline.reloadPlan')}
           </Button>
         </div>
@@ -63,7 +63,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
           type="button"
           width="auto"
           variant="secondary"
-          disabled={pending}
+          disabled={busy}
           onClick={() => {
             status.clearFailure();
             void status.refreshAfterRecording();

@@ -38,7 +38,7 @@ import { loadDraftActivities, saveDraftActivities } from '@/features/records/api
 import { dataError, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-type Opening = {
+type RowsToOpen = {
   cached: readonly SavedDraftActivity[];
   source: DraftSource;
   garden: SavedGarden;
@@ -47,32 +47,32 @@ type Opening = {
   newRow: (proposal: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
 } & Pick<OpeningProps, 'bedId' | 'manualTitle' | 'manualDate'>;
 
-type Opened = Pick<OpeningProps, 'source' | 'review' | 'stored' | 'bedId' | 'manualTitle' | 'manualDate'> &
+type PlanToOpen = Pick<OpeningProps, 'source' | 'review' | 'stored' | 'bedId' | 'manualTitle' | 'manualDate'> &
   Pick<PlanRunner, 'request'> & {
     initialFocus?: string;
   };
 
 /** The plan and the draft it belongs to. */
-export function usePlanModel({ initialFocus, request, ...opened }: Opened): PlanModelState {
+export function usePlanModel({ initialFocus, request, ...opened }: PlanToOpen): PlanModelState {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const language = { t, locale, display };
   const [model, edit] = useReducer(planReducer, undefined, () =>
     openedPlan(openingPlan({ ...opened, initialFocus }, language)),
   );
-  const { context, seedbedChanges, activityFocus } = model;
-  const { source, review, proposals } = context;
+  const { reviewed, seedbedChanges, activityFocus } = model;
+  const { source, review, proposals } = reviewed;
   const focusedProposals = activityFocus
     ? proposals.filter((proposal) => activityKey(proposal) === activityFocus)
     : proposals;
   const savedSeedbedLinks = seedbedLinksByKey(source.garden.seedbed?.links);
   const garden = gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges);
 
-  function workFor(proposal: ActivityProposal, current: PlanInput = context) {
+  function workFor(proposal: ActivityProposal, current: PlanInput = reviewed) {
     return rowWork(proposal, current, language);
   }
 
-  function newRow(proposal: ActivityProposal, options: { automatic: boolean }, current: PlanInput = context) {
+  function newRow(proposal: ActivityProposal, options: { automatic: boolean }, current: PlanInput = reviewed) {
     return draftActivityFromProposal(proposal, options, current, language);
   }
 
@@ -147,16 +147,16 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
 // The plan as it opens: the review's proposals, the rows kept for them, and with a focus the
 // generated row of every activity, which the hidden rows start from.
 function openingPlan(
-  { source, review, stored, initialFocus, ...added }: Omit<Opened, 'request'>,
+  { source, review, stored, initialFocus, ...added }: Omit<PlanToOpen, 'request'>,
   language: PlanLanguage,
 ): PlanOpening {
-  const context = { source, review, proposals: draftProposals(source.garden, review) };
+  const reviewed = { source, review, proposals: draftProposals(source.garden, review) };
   const newRow = (proposal: ActivityProposal, options: { automatic: boolean }) =>
-    draftActivityFromProposal(proposal, options, context, language);
+    draftActivityFromProposal(proposal, options, reviewed, language);
   const focusedProposals = initialFocus
-    ? context.proposals.filter((proposal) => activityKey(proposal) === initialFocus)
-    : context.proposals;
-  const initialRows = openingRows({
+    ? reviewed.proposals.filter((proposal) => activityKey(proposal) === initialFocus)
+    : reviewed.proposals;
+  const savedRows = openingRows({
     cached: editableSavedRows(stored.rows, review),
     source,
     // No seedbed change exists yet, so the garden is the saved one.
@@ -168,13 +168,13 @@ function openingPlan(
   });
   const hiddenDefaultRows = new Map(
     initialFocus
-      ? context.proposals.map((proposal) => [activityKey(proposal), newRow(proposal, { automatic: true })] as const)
+      ? reviewed.proposals.map((proposal) => [activityKey(proposal), newRow(proposal, { automatic: true })] as const)
       : [],
   );
-  return { context, activityFocus: initialFocus, initialRows, hiddenDefaultRows, stored };
+  return { reviewed, activityFocus: initialFocus, savedRows, hiddenDefaultRows, stored };
 }
 
-function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: Opening) {
+function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: RowsToOpen) {
   const { bedId, manualTitle, manualDate } = added;
   const manual = activityFocus ? [] : manualDraftActivities(cached, source);
   const manualCrops = manualSowingCrops(manual);

@@ -16,7 +16,7 @@ export type RowEdits = Pick<
 
 /** Edits the rows. */
 export function useRowEdits(plan: DraftPlanState): RowEdits {
-  const { edit, clearFailure, initialRows, hiddenRows, visibleRows, allRows, visibleIds } = plan;
+  const { edit, clearFailure, savedRows, hiddenRows, visibleRows, plannedRowsWithCuts, visibleIds } = plan;
   const { cardForItem, sowingCardForItem, stagedRemovals, openPlannerActivity, focusAfterUpdate } = plan;
 
   // A suggested row stays, without its date and positions; a row added for this day goes.
@@ -26,7 +26,7 @@ export function useRowEdits(plan: DraftPlanState): RowEdits {
       return;
     }
     const kept = (rows: readonly DraftActivity[]) => rows.some((value) => value.id === row.id);
-    edit({ type: 'rowDropped', row, stored: kept(initialRows) || kept(hiddenRows) });
+    edit({ type: 'rowDropped', row, stored: kept(savedRows) || kept(hiddenRows) });
   }
 
   function changeRow(id: string, change: Partial<DraftActivity>) {
@@ -41,7 +41,7 @@ export function useRowEdits(plan: DraftPlanState): RowEdits {
       openPlannerActivity(id);
       return;
     }
-    const hidden = allRows.find((row) => row.id === id && !visibleIds.has(id));
+    const hidden = plannedRowsWithCuts.find((row) => row.id === id && !visibleIds.has(id));
     const parent = hidden?.cutParentId ? hiddenRows.find((row) => row.id === hidden.cutParentId) : hidden;
     if (parent) focusAfterUpdate(id);
     edit({ type: 'activityRevealed', id, parent, date });

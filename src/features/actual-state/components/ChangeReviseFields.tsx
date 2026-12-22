@@ -51,7 +51,7 @@ export function ChangeReviseFields({ details, types, seedbedLines, pending, onDe
         <SeedbedLinesPreview lines={seedbedLines} type={seedbedType} />
       ) : (
         <ActivityWorkFields
-          pending={pending}
+          busy={pending}
           work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
           onChange={(work) => onDetails({ ...details, ...work })}
           onGenerate={onGenerate}

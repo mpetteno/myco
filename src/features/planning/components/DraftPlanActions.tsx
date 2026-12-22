@@ -31,7 +31,7 @@ export function DraftPlanActions({ actions, onSeedbed }: { actions: PlanActionsP
       <Button type="button" variant="secondary" disabled={disabled} onClick={onSeedbed}>
         {t('timeline.seedbedPlanning')}
       </Button>
-      <Button type="button" variant="danger" disabled={actions.pending} onClick={cancel}>
+      <Button type="button" variant="danger" disabled={actions.busy} onClick={cancel}>
         {t('timeline.cancel')}
       </Button>
     </div>

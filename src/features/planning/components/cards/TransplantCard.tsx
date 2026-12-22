@@ -30,14 +30,14 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     disabled,
     hasRemovals,
     needsDraftSave,
-    baseRows,
+    plannedRows,
     related,
     completed,
     timingFor,
     newRow,
     positionPlans,
     transplantTimingActivity,
-    transplantDays,
+    shownDayByCard,
     showTransplantDay,
     scheduledEdits,
     changeRow,
@@ -52,7 +52,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     relatedItems.find((row) => row.transplantBatch)?.transplantBatch?.cropKey;
   const title = draftItems[0]?.title ?? relatedItems[0]?.title ?? t('timeline.transplant');
   const dates = cardDays(card, positionPlans);
-  const chosen = transplantDays[card.id] ?? nearestDay(dates, today);
+  const chosen = shownDayByCard[card.id] ?? nearestDay(dates, today);
   const activeDraft = dates.find((entry) => entry.status === 'draft' && entry.date === chosen);
   const currentDraft = draftItems.find((row) => row.id === activeDraft?.id);
   const currentScheduled = dates.find(
@@ -102,7 +102,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       addRow({ ...row, title, plannedDate: chosen, transplantBatch: batch });
     }
   }
-  const areaHasWork = areaHasTransplantWork(scope, [...related, ...completed], baseRows);
+  const areaHasWork = areaHasTransplantWork(scope, [...related, ...completed], plannedRows);
   return (
     <DraftActivityDisclosure id={card.id} title={title} summary={summary}>
       {!areaHasWork && <EstablishmentSelect scope={scope} method="transplant" disabled={disabled || hasRemovals} />}

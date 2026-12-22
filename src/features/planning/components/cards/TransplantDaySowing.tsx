@@ -28,18 +28,18 @@ type Props = {
 /** The sowing behind one day of a transplant card: when to sow, the sowing it is linked to, and planning a new one. */
 export function TransplantDaySowing({ entry, line, count }: Props) {
   const { t, locale } = useI18n();
-  const { garden, today, reference, disabled, needsDraftSave, baseRows, sowings, newDatedSowing } = usePlannerView();
+  const { garden, today, reference, disabled, needsDraftSave, plannedRows, sowings, newDatedSowing } = usePlannerView();
   const { changeRow, revealActivity, linkSowing } = usePlannerActions();
-  const [window] = sowingWindowsForTransplant(entry.date, [line], reference.references);
+  const [sowingWindow] = sowingWindowsForTransplant(entry.date, [line], reference.references);
   const estimate =
-    reference.loaded && window?.window
+    reference.loaded && sowingWindow?.window
       ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedLines: [line] }, reference.references, {
           from: today,
-          readiness: combineReadiness([window]),
+          readiness: combineReadiness([sowingWindow]),
         })
       : undefined;
   const suggested = estimate?.suggestedDay;
-  const missingKey = noSuggestionKey(window?.issue, estimate, reference.loaded);
+  const missingKey = noSuggestionKey(sowingWindow?.issue, estimate, reference.loaded);
   const noSuggestion = missingKey ? t(missingKey) : undefined;
   const cropKey = cropSelectionKey(line.crop);
   const options = sowings.filter(
@@ -47,7 +47,9 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
   );
   const linked = options.find((sowing) => (sowing.batchId ?? sowing.id) === entry.batch.sowingBatchId);
   const outside =
-    linked?.date && window?.window && (linked.date < window.window.start || linked.date > window.window.end);
+    linked?.date &&
+    sowingWindow?.window &&
+    (linked.date < sowingWindow.window.start || linked.date > sowingWindow.window.end);
   const source = line.sources[0];
   const recommendation = seedbedRecommendation(count, line.crop, reference.references);
   const canLink = !disabled && (entry.status === 'draft' || !needsDraftSave);
@@ -87,7 +89,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
             value={linked ? (linked.batchId ?? linked.id) : ''}
             onChange={(event) => {
               const id = event.target.value;
-              const draft = baseRows.find((row) => row.activityType === 'seedbed_sowing' && row.id === id);
+              const draft = plannedRows.find((row) => row.activityType === 'seedbed_sowing' && row.id === id);
               if (draft && !draft.sowingBatchId)
                 changeRow(draft.id, { sowingBatchId: draft.id, seedbedLines: draft.seedbedLines });
               void linkSowing(entry, id || undefined);

@@ -19,15 +19,17 @@ export function GreenManureCutAdvice({
   onUseDate?: (date: string) => void;
 }) {
   const { t, locale } = useI18n();
-  const window = greenManureCutWindow(profile, sowingDate);
+  const cutWindow = greenManureCutWindow(profile, sowingDate);
   return (
     <div className="space-y-2 text-sm">
-      {window && <p>{t('greenManure.cutWindow', { range: formatDayRange(window.start, window.end, locale) })}</p>}
+      {cutWindow && (
+        <p>{t('greenManure.cutWindow', { range: formatDayRange(cutWindow.start, cutWindow.end, locale) })}</p>
+      )}
       <p>{t(greenManureCutHelp[profile])}</p>
-      {window && onUseDate && (
+      {cutWindow && onUseDate && (
         <div className="inline-block">
-          <Button type="button" variant="secondary" onClick={() => onUseDate(window.start)}>
-            {t('planning.useSuggestedDate', { date: formatDay(window.start, locale) })}
+          <Button type="button" variant="secondary" onClick={() => onUseDate(cutWindow.start)}>
+            {t('planning.useSuggestedDate', { date: formatDay(cutWindow.start, locale) })}
           </Button>
         </div>
       )}

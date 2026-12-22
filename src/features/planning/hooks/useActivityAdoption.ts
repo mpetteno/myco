@@ -42,7 +42,7 @@ export type CalendarRows = {
 
 /** Checks and sends rows to the calendar, and adopts what it saved. */
 export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
-  const { source, garden, initialRows, editableRows, positionPlans, edit, fail, focusAfterUpdate } = plan;
+  const { source, garden, savedRows, projectedRows, positionPlans, edit, fail, focusAfterUpdate } = plan;
 
   function rowPayload(row: DraftActivity, batchIds?: ReadonlySet<string>) {
     return activityToSchedule(row, positionPlans.get(row.id), batchIds);
@@ -79,9 +79,9 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
     { close }: { close: boolean },
   ): Promise<ReviewedDraftPlan> {
     const { next, committed, promotedCuts, replaced } = adoption(plan, selected, activities);
-    const remaining = [...editableRows.filter((row) => !committed.has(row.id)), ...promotedCuts];
+    const remaining = [...projectedRows.filter((row) => !committed.has(row.id)), ...promotedCuts];
     const extraPositions = plan.missingPositionRows(remaining, next);
-    const baseline = [...initialRows.filter((row) => !committed.has(row.id)), ...promotedCuts, ...extraPositions];
+    const baseline = [...savedRows.filter((row) => !committed.has(row.id)), ...promotedCuts, ...extraPositions];
     const kept = plan.stored.rows.filter((row) => !replaced.has(draftRowKey(row)));
     let failure: unknown;
     // The saved list changes only when a scheduled row or a promoted cut is in it.
@@ -94,7 +94,7 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
     const told = !close && activities.length === 1;
     edit({
       type: 'activitiesAdopted',
-      context: next,
+      reviewed: next,
       rows: [...remaining, ...extraPositions],
       // A cut whose rows could not be saved is not saved, so it does not count as such.
       baseline: stored ? baseline : baseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)),
@@ -117,7 +117,7 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
 // What the calendar's activities change in the plan: the review holds them, their rows leave, and a
 // green manure cut planned with a scheduled sowing now points at the sowing's activity.
 function adoption(plan: DraftPlanState, selected: readonly DraftActivity[], activities: readonly Activity[]) {
-  const { review, context, garden, visibleRows } = plan;
+  const { review, reviewed, garden, visibleRows } = plan;
   const committed = new Map(selected.map((row, index) => [row.id, activities[index]]));
   const updated = activities.map(relatedActivity);
   const updatedIds = new Set(updated.map((activity) => activity.id));
@@ -138,7 +138,7 @@ function adoption(plan: DraftPlanState, selected: readonly DraftActivity[], acti
   });
   const replaced = new Set(selected.map((row) => draftRowKey(savedRow(row))));
   const next: ReviewedDraftPlan = {
-    ...context,
+    ...reviewed,
     review: nextReview,
     proposals: draftProposals(garden, nextReview).filter(
       (proposal) => isPositionProposal(proposal) || !replaced.has(`activity:${activityKey(proposal)}`),

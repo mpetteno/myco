@@ -84,7 +84,7 @@ export type OpeningProps = Pick<DraftPlanProps, 'source' | 'seedbedEvents' | 're
   };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
-export type Removal = { row: DraftActivity; positionsOnly?: boolean };
+export type StagedRemoval = { row: DraftActivity; positionsOnly?: boolean };
 export type ReviewedDraftPlan = { source: DraftSource; review: ActivityReview; proposals: readonly ActivityProposal[] };
 
 /** What the rows are rebuilt from after the draft was saved. It is kept until that succeeds. */
@@ -109,7 +109,7 @@ export type Recording = { row?: DraftActivity; activity: Activity };
 /**
  * The props the hooks read, with the signed-in person's id. usePlanModel keeps the source and
  * review the plan was opened with under `opened`, and the activity it was opened for as
- * `initialFocus`. Its `initialRows` are the baseline the rows are compared with, which a save, a
+ * `initialFocus`. Its `savedRows` are the baseline the rows are compared with, which a save, a
  * refresh, an adoption, an unplan and the review read after a record each replace.
  */
 export type PlanInputs = Pick<
@@ -155,7 +155,7 @@ export type PlanCards = Pick<
   DraftPlanner,
   | 'shownSowingByCard'
   | 'showSowing'
-  | 'transplantDays'
+  | 'shownDayByCard'
   | 'showTransplantDay'
   | 'scheduledEdits'
   | 'changeScheduledBatch'

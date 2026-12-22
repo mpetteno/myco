@@ -38,11 +38,11 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
   const { activityFocus: initialFocus, ...openedFor } = draft.openedFor;
   const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
   const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
-  const given = { seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
+  const openingProps = { seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
   const runner = usePlanRunner();
-  const model = usePlanModel({ ...given, initialFocus, request: runner.request });
-  const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
-  const state = { ...given, onClose, initialFocus, ...model, ...runner, ...cards };
+  const model = usePlanModel({ ...openingProps, initialFocus, request: runner.request });
+  const cards = usePlanCards({ ...openingProps, savedRows: model.savedRows, initialFocus });
+  const state = { ...openingProps, onClose, initialFocus, ...model, ...runner, ...cards };
   const viewed = { ...state, ...usePlanView(state) };
   const plan: DraftPlanState = { ...viewed, ...usePlannerFocus(viewed) };
 
@@ -64,7 +64,7 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
   };
   const planner: DraftPlanner = screen;
 
-  const edited = rowsEdited(plan.editableRows, plan.initialRows) || plan.removedStoredRowKeys.size > 0;
+  const edited = rowsEdited(plan.projectedRows, plan.savedRows) || plan.removedStoredRowKeys.size > 0;
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
   const error = plan.failure ? errorText(plan.failure, t) : '';
@@ -104,8 +104,8 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
     leave: {
       // A read after a change, such as the review after Record done, leaves nothing to save; with
       // other changes the prompt still waits for it, as no save can start before it ends.
-      dirty: edited || plan.needsDraftSave || (plan.pending && !plan.reading) || unsavedCalendarEdit,
-      pending: plan.pending,
+      dirty: edited || plan.needsDraftSave || (plan.busy && !plan.reading) || unsavedCalendarEdit,
+      pending: plan.busy,
       submit: () => draftSave.savePlan(),
       discard: onClose,
       saveUnavailable: saveBlocker && t(saveBlocker),

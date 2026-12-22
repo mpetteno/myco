@@ -95,15 +95,15 @@ export type PlanView = {
   readonly cancelledCuts: ReadonlySet<RelatedActivity>;
   readonly seedbedLinks: ReadonlyMap<string, SeedbedLink>;
   /** The edited rows, with the seedbed changes projected on them. */
-  readonly editableRows: readonly DraftActivity[];
+  readonly projectedRows: readonly DraftActivity[];
   /** The rows of the activities the focus hides. */
   readonly hiddenRows: readonly DraftActivity[];
   /** Every row, shown or hidden, before the cuts their sowings carry. */
-  readonly baseRows: readonly DraftActivity[];
+  readonly plannedRows: readonly DraftActivity[];
   /** The rows shown, with the cuts of their sowings. */
   readonly visibleRows: readonly DraftActivity[];
   readonly visibleIds: ReadonlySet<string>;
-  readonly allRows: readonly DraftActivity[];
+  readonly plannedRowsWithCuts: readonly DraftActivity[];
   readonly positionPlans: ReadonlyMap<string, PositionPlan>;
   readonly amendmentScopes: ReadonlyMap<string, AmendmentScope>;
   readonly sowingCardForItem: ReadonlyMap<string, SowingCardGroup>;
@@ -131,17 +131,23 @@ export type PlanView = {
 // The rows planView works out first, which the sowings and timings are read from.
 type PlannedRows = Pick<
   PlanView,
-  'editableRows' | 'hiddenRows' | 'baseRows' | 'visibleRows' | 'visibleIds' | 'allRows' | 'positionPlans'
+  | 'projectedRows'
+  | 'hiddenRows'
+  | 'plannedRows'
+  | 'visibleRows'
+  | 'visibleIds'
+  | 'plannedRowsWithCuts'
+  | 'positionPlans'
 > & { readonly work: ReviewedWork };
 
 /** Works out what the plan of a draft shows from what it holds: see the top of this file. */
 export function planView(input: PlanViewInput): PlanView {
   const { source, review, garden, transplantOptions } = input;
-  const rows = plannedRows(input);
+  const rows = workedOutRows(input);
   const { work, ...shownRows } = rows;
-  const { positionPlans, visibleRows, visibleIds, allRows } = rows;
+  const { positionPlans, visibleRows, visibleIds, plannedRowsWithCuts } = rows;
   const supply = plannedSupply(input, rows);
-  const { cancelledCuts, planItems } = listedPlan(review, source.version, work, allRows);
+  const { cancelledCuts, planItems } = listedPlan(review, source.version, work, plannedRowsWithCuts);
   const sowingCardForItem = sowingCardsByItem(planItems);
   const cardForItem = transplantCardsByItem(planItems, positionPlans);
   const groups = groupedPlanItems(planItems, { transplants: cardForItem, sowings: sowingCardForItem });
@@ -154,7 +160,7 @@ export function planView(input: PlanViewInput): PlanView {
   }));
 
   return {
-    related: work.related,
+    related: work.planned,
     relatedById: work.relatedById,
     completed: work.completed,
     ...shownRows,
@@ -162,7 +168,7 @@ export function planView(input: PlanViewInput): PlanView {
     cancelledCuts,
     seedbedLinks: seedbedLinksByKey(garden.seedbed?.links),
     amendmentScopes: new Map(
-      allRows.flatMap((row) => {
+      plannedRowsWithCuts.flatMap((row) => {
         const scope = preparationAmendmentScope(garden, rowProposal(row));
         return scope ? [[row.id, scope] as const] : [];
       }),
@@ -185,39 +191,39 @@ export function planView(input: PlanViewInput): PlanView {
 
 // The rows with the seedbed changes projected on them, shown or hidden, with the cuts their
 // sowings carry and the positions of their transplants.
-function plannedRows(input: PlanViewInput): PlannedRows {
+function workedOutRows(input: PlanViewInput): PlannedRows {
   const { source, review, garden } = input;
   const work = reviewedWork(review, source.version);
   const projectSeedbed = seedbedProjection(garden, input.seedbedChanges);
-  const editableRows = input.rows.map(projectSeedbed);
+  const projectedRows = input.rows.map(projectSeedbed);
   const hiddenRows = hiddenRowsOf(input).map(projectSeedbed);
-  const baseRows = [...editableRows, ...hiddenRows];
+  const plannedRows = [...projectedRows, ...hiddenRows];
   const context: PlanInput = { source, review };
   const withCut = (row: DraftActivity) => [row, ...pairedCut(row, context, input.language)];
-  const visibleRows = editableRows.flatMap(withCut);
+  const visibleRows = projectedRows.flatMap(withCut);
   return {
     work,
-    editableRows,
+    projectedRows,
     hiddenRows,
-    baseRows,
+    plannedRows,
     visibleRows,
     visibleIds: new Set(visibleRows.map((row) => row.id)),
-    allRows: [...visibleRows, ...hiddenRows.flatMap(withCut)],
-    positionPlans: transplantPositionPlans(baseRows, garden, review),
+    plannedRowsWithCuts: [...visibleRows, ...hiddenRows.flatMap(withCut)],
+    positionPlans: transplantPositionPlans(plannedRows, garden, review),
   };
 }
 
 // The sowings the rows plan, the transplants they supply, and when each activity is due.
-function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, positionPlans }: PlannedRows) {
+function plannedSupply(input: PlanViewInput, { work, plannedRows, hiddenRows, positionPlans }: PlannedRows) {
   const { garden, references, transplantOptions } = input;
-  const done = [...work.related, ...work.completed];
+  const done = [...work.planned, ...work.completed];
   const manualTransplants = new Set(
-    baseRows.filter((row) => row.activityType === 'transplant' && !row.proposal).map((row) => row.id),
+    plannedRows.filter((row) => row.activityType === 'transplant' && !row.proposal).map((row) => row.id),
   );
   const transplantTimingActivity = (row: DraftActivity) =>
     timedTransplant(row, positionPlans.get(row.id)?.batch, manualTransplants.has(row.id), transplantOptions);
-  const outdoor = outdoorPlantings(baseRows, done, transplantTimingActivity);
-  const sowings = seedbedSowings(baseRows, done);
+  const outdoor = outdoorPlantings(plannedRows, done, transplantTimingActivity);
+  const sowings = seedbedSowings(plannedRows, done);
   const hiddenSowingIds = new Set(
     hiddenRows.filter((row) => row.activityType === 'seedbed_sowing').map((row) => row.id),
   );
@@ -229,7 +235,7 @@ function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, posit
     loaded: references.loaded,
   });
   const windows = sowingWindowsOf(transplantPlans);
-  const sowingDateForCut = (id?: string) => sowingDate(id, work.relatedById, baseRows);
+  const sowingDateForCut = (id?: string) => sowingDate(id, work.relatedById, plannedRows);
   return {
     manualTransplants,
     transplantTimingActivity,
@@ -238,7 +244,7 @@ function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, posit
     ),
     sowings,
     editableSowings: new Map(
-      baseRows.filter((row) => row.activityType === 'seedbed_sowing').map((row) => [row.id, row]),
+      plannedRows.filter((row) => row.activityType === 'seedbed_sowing').map((row) => [row.id, row]),
     ),
     transplantPlans,
     windowsBySowing: windows.windowsBySowing,
@@ -248,7 +254,7 @@ function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, posit
       today: input.today,
       references: references.data,
       loaded: references.loaded,
-      rows: baseRows,
+      rows: plannedRows,
       outdoor,
       windows,
       timedActivity: transplantTimingActivity,

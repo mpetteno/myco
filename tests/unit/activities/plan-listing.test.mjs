@@ -67,7 +67,7 @@ test('reviewed work is sorted by what became of it, and done work of another ver
   const work = reviewedWork({ related }, 3);
 
   assert.deepEqual(
-    work.related.map((item) => item.id),
+    work.planned.map((item) => item.id),
     ['planned'],
   );
   assert.deepEqual(

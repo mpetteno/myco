@@ -8,7 +8,7 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
-type Removal = {
+type RemovalLine = {
   id: string;
   title: string;
   activityType: ActivityType;
@@ -18,13 +18,13 @@ type Removal = {
 
 type Props = {
   id: string;
-  removals: readonly Removal[];
-  pending: boolean;
+  removals: readonly RemovalLine[];
+  busy: boolean;
   onUndo: (id: string) => void;
   onSave: () => void;
 };
 
-export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }: Props) {
+export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const heading = `${id}-heading`;
@@ -89,11 +89,11 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
       </ul>
       <div className="flex flex-wrap gap-2 [&>button]:w-auto">
         {removals.map((row) => (
-          <Button key={row.id} type="button" variant="secondary" disabled={pending} onClick={() => onUndo(row.id)}>
+          <Button key={row.id} type="button" variant="secondary" disabled={busy} onClick={() => onUndo(row.id)}>
             {t('timeline.undoSowingRemoval', { activity: row.title })}
           </Button>
         ))}
-        <Button type="button" disabled={pending} onClick={onSave}>
+        <Button type="button" disabled={busy} onClick={onSave}>
           {t('timeline.saveDraftChanges')}
         </Button>
       </div>
@@ -102,7 +102,7 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
 }
 
 // Sowings only, plantings only, or a mix of activities.
-function removalHeadingKey(removals: readonly Removal[]): TranslationKey {
+function removalHeadingKey(removals: readonly RemovalLine[]): TranslationKey {
   if (removals.every((row) => row.activityType === 'seedbed_sowing')) return 'timeline.sowingRemovals';
   return removals.every((row) => row.activityType === 'transplant')
     ? 'timeline.plantingRemovals'

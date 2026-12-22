@@ -49,7 +49,7 @@ export type PlannerView = {
   // Where the planner stands.
   /** Nothing can be changed: a request is running or the plan has to be refreshed first. */
   disabled: boolean;
-  pending: boolean;
+  busy: boolean;
   hasRemovals: boolean;
   /** Whether no activity may be unplanned now, from any card: while disabled or a removal waits. */
   unplanDisabled: boolean;
@@ -57,7 +57,7 @@ export type PlannerView = {
   needsDraftSave: boolean;
 
   // The rows.
-  baseRows: readonly DraftActivity[];
+  plannedRows: readonly DraftActivity[];
   visibleIds: ReadonlySet<string>;
   /** The row the last attempt to schedule or record stopped at. */
   invalidRows: ReadonlySet<string>;
@@ -89,7 +89,7 @@ export type PlannerView = {
   /** The sowing shown in each sowing card, by card id. */
   shownSowingByCard: Readonly<Record<string, string>>;
   /** The day shown in each transplant card, by card id. */
-  transplantDays: Readonly<Record<string, string>>;
+  shownDayByCard: Readonly<Record<string, string>>;
   scheduledEdits: Readonly<Record<string, ScheduledTransplantEdit>>;
 };
 

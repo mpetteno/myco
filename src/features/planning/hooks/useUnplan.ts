@@ -28,7 +28,7 @@ type Restoring = {
 
 /** Brings scheduled activities back into the plan. */
 export function useUnplan(plan: DraftPlanState): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
-  const { source, garden, rows, edit } = plan;
+  const { source, garden, editedRows: rows, edit } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
     if (plan.unplanDisabled || !source.draftId) return;
@@ -40,16 +40,16 @@ export function useUnplan(plan: DraftPlanState): { unplan: (scheduled: RelatedAc
 
   async function sendUnplan(scheduled: RelatedActivity) {
     const activity = await loadOwnPlannedActivity(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
-    const { next, restored, restoredCut, replaced, savedRows } = restoration(plan, activity, scheduled);
+    const { next, restored, restoredCut, replaced, storedRows } = restoration(plan, activity, scheduled);
     const keep = (row: SavedDraftActivity) => row.id !== restored.id && !replaced.has(draftRowKey(row));
     // Keep the editable details before releasing the calendar slot. While the activity is still planned,
     // its cached row stays hidden, so a failed request or a reload cannot duplicate it.
-    await plan.storeRows(source, [...savedRows.filter(keep), savedRow(restored)]);
+    await plan.storeRows(source, [...storedRows.filter(keep), savedRow(restored)]);
     await unplanDraftActivity(source, activity);
     const restoredPlan = [...rows.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))), restored];
     edit({
       type: 'activityUnplanned',
-      context: next,
+      reviewed: next,
       restored: [restored],
       positions: plan.missingPositionRows(restoredPlan, next),
       dropped: { ids: new Set([restored.id, ...(restoredCut ? [restoredCut.id] : [])]), keys: replaced },
@@ -65,14 +65,14 @@ export function useUnplan(plan: DraftPlanState): { unplan: (scheduled: RelatedAc
 // The review without the activity, the row it comes back as, the green manure cut that comes back with
 // it, and the stored rows it replaces: the earlier row of a sowing planned in the planner included.
 function restoration(plan: DraftPlanState, activity: Activity, scheduled: RelatedActivity) {
-  const { source, review, context, garden, proposals, rows } = plan;
+  const { source, review, reviewed, garden, proposals, editedRows: rows } = plan;
   const nextReview = {
     ...review,
     related: review.related.filter((row) => row.id !== activity.id),
     transplantReservations: review.transplantReservations.filter((row) => row.id !== activity.id),
   };
   const savedGarden = source.garden;
-  const next = { ...context, review: nextReview, proposals: draftProposals(savedGarden, nextReview) };
+  const next = { ...reviewed, review: nextReview, proposals: draftProposals(savedGarden, nextReview) };
   const proposal =
     activity.greenManureCut || activity.transplantBatch || activity.sowingBatchId
       ? undefined
@@ -93,10 +93,10 @@ function restoration(plan: DraftPlanState, activity: Activity, scheduled: Relate
           bedId: bed?.id,
           areaId: bed && scopeAreas(bed).includes(activity.areaId ?? '') ? activity.areaId : undefined,
         });
-  const savedRows = plan.stored.rows;
+  const storedRows = plan.stored.rows;
   const restoredCut =
     proposal && greenManureArea(garden, proposal)
-      ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === activity.id)
+      ? [...rows, ...storedRows].find((row) => row.greenManureCut?.sowingId === activity.id)
       : undefined;
   const restored = restoredRow({ activity, scheduled, proposal, scope, savedGarden, restoredCut });
   const replaced = new Set([draftRowKey(savedRow(restored))]);
@@ -107,7 +107,7 @@ function restoration(plan: DraftPlanState, activity: Activity, scheduled: Relate
     for (const row of rows.filter((row) => row.proposal && sowingCrop(row.proposal) === crop))
       replaced.add(draftRowKey(savedRow(row)));
   }
-  return { next, restored, restoredCut, replaced, savedRows };
+  return { next, restored, restoredCut, replaced, storedRows };
 }
 
 function restoredRow({ activity, scheduled, proposal, scope, savedGarden, restoredCut }: Restoring): DraftActivity {

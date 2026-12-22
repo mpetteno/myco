@@ -13,7 +13,7 @@ import { plainInput } from '@/shared/ui/classNames';
 /** The folded details of a draft activity: title, notes and the work to do. */
 export function DraftRowDetails({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
-  const { pending, workFor } = usePlannerView();
+  const { busy, workFor } = usePlannerView();
   const { changeRow } = usePlannerActions();
   const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   const activity = rowProposal(row);
@@ -46,7 +46,7 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
         ) : (
           <ActivityWorkFields
             work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}
-            pending={pending}
+            busy={busy}
             recapId={`activity-recap-${row.id}`}
             onChange={(work) => changeRow(row.id, work)}
             onGenerate={() => {

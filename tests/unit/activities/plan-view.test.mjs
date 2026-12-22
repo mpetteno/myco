@@ -75,7 +75,7 @@ test('with a focus, the other activities are hidden rows that still count, and a
   );
   assert.deepEqual([...plan.visibleIds], ['focused', 'edited']);
   assert.deepEqual(
-    plan.baseRows.map((item) => item.id),
+    plan.plannedRows.map((item) => item.id),
     ['focused', 'edited', 'other'],
   );
   assert.deepEqual(

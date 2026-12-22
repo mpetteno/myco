@@ -13,7 +13,7 @@ import type { DraftSource } from './drafts';
 export type ReviewedWork = {
   readonly relatedById: ReadonlyMap<string, RelatedActivity>;
   /** On the calendar and not done yet. */
-  readonly related: readonly RelatedActivity[];
+  readonly planned: readonly RelatedActivity[];
   /** Done from this version of the draft, and every seedbed sowing that is done. */
   readonly completed: readonly RelatedActivity[];
   readonly completedCuts: readonly RelatedActivity[];
@@ -43,14 +43,14 @@ export function reviewedWork(review: ActivityReview, sourceVersion: DraftSource[
       return sowing?.status === 'completed' ? [sowing, cut] : [cut];
     }),
   ]);
-  return { relatedById, related, completed, completedCuts, completedWork };
+  return { relatedById, planned: related, completed, completedCuts, completedWork };
 }
 
 /** Lists the plan: reviewed work first, then `rows`. A cancelled activity is listed for this version, or as a cut that can be planned again. */
 export function listedPlan(
   review: ActivityReview,
   sourceVersion: DraftSource['version'],
-  { relatedById, related, completedCuts, completedWork }: ReviewedWork,
+  { relatedById, planned: related, completedCuts, completedWork }: ReviewedWork,
   rows: readonly DraftActivity[],
 ): ListedPlan {
   const activeCutSowings = new Set([

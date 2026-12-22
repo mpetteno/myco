@@ -17,7 +17,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAmendmentHistory } from './useAmendmentHistory';
 
-type PlanState = PlanInputs & PlanModelState & Pick<PlanRunner, 'pending'> & PlanCards;
+type PlanState = PlanInputs & PlanModelState & Pick<PlanRunner, 'busy'> & PlanCards;
 
 /** The plan as the planner shows it. With a focus, the rows of the other activities are hidden but still count. */
 export function usePlanView(plan: PlanState): PlanViewState {
@@ -33,7 +33,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
     proposals: plan.proposals,
     garden,
     seedbedChanges: plan.seedbedChanges,
-    rows: plan.rows,
+    rows: plan.editedRows,
     removed: stagedRemovals.map(({ row }) => row),
     removedStoredKeys: plan.removedStoredRowKeys,
     // The rows saved with the draft give the hidden rows their details.
@@ -47,7 +47,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
   const amendmentCatalogue = useProductCatalogue({ enabled: amendments });
   const amendmentHistory = useAmendmentHistory(garden.id, amendments);
   const hasRemovals = stagedRemovals.length > 0;
-  const disabled = plan.pending || !!plan.pendingRefresh || plan.reviewRefreshNeeded;
+  const disabled = plan.busy || !!plan.pendingRefresh || plan.reviewRefreshNeeded;
 
   return {
     ...view,

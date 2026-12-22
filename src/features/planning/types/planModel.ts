@@ -12,21 +12,21 @@ import type {
   PlanNotice,
   Recording,
   PendingRefresh,
-  Removal,
+  StagedRemoval,
   ReviewedDraftPlan,
 } from '@/features/planning/types/draftPlan';
 import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 
 /** What a plan draft holds between renders, besides its requests and what its cards show. */
 export type PlanModel = {
-  readonly context: ReviewedDraftPlan;
+  readonly reviewed: ReviewedDraftPlan;
   /** Seedbed links chosen in the planner and not saved yet, by link key. */
   readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   /** The activity the plan was opened for; the rows of the others are hidden. */
   readonly activityFocus: string | undefined;
   /** The rows as last saved or rebuilt, which `rows` is compared with. */
-  readonly initialRows: readonly DraftActivity[];
-  readonly rows: readonly DraftActivity[];
+  readonly savedRows: readonly DraftActivity[];
+  readonly editedRows: readonly DraftActivity[];
   /** With a focus, the generated row of every activity, by activity key. */
   readonly hiddenDefaultRows: ReadonlyMap<string, DraftActivity>;
   readonly saved: boolean;
@@ -37,7 +37,7 @@ export type PlanModel = {
   readonly activityStatus: PlanNotice | undefined;
   /** The stored rows a removal took away: they stay off their cards until the plan is saved. */
   readonly removedStoredRowKeys: ReadonlySet<string>;
-  readonly stagedRemovals: readonly Removal[];
+  readonly stagedRemovals: readonly StagedRemoval[];
   /** What the rows are rebuilt from after a save, kept until that succeeds. */
   readonly pendingRefresh: PendingRefresh | undefined;
   /** The activity the record dialog is open for. */
@@ -49,7 +49,7 @@ export type PlanModel = {
 };
 
 /** What a plan opens with. */
-export type PlanOpening = Pick<PlanModel, 'context' | 'activityFocus' | 'initialRows' | 'hiddenDefaultRows' | 'stored'>;
+export type PlanOpening = Pick<PlanModel, 'reviewed' | 'activityFocus' | 'savedRows' | 'hiddenDefaultRows' | 'stored'>;
 
 /** What the person changed in a plan draft. The hook that sends it works out from the view what it needs. */
 export type PlanEdit =
@@ -66,7 +66,7 @@ export type PlanEdit =
   | { readonly type: 'rowDropped'; readonly row: DraftActivity; readonly stored: boolean }
   // An activity is shown, with `parent` the hidden row that brings it, and `date` filled in when it has none.
   | { readonly type: 'activityRevealed'; readonly id: string; readonly parent?: DraftActivity; readonly date?: string }
-  | { readonly type: 'removalStaged'; readonly removal: Removal }
+  | { readonly type: 'removalStaged'; readonly removal: StagedRemoval }
   | { readonly type: 'removalUndone'; readonly id: string }
   | { readonly type: 'manualTransplantReleased'; readonly id: string }
   // A transplant added by hand takes its seedlings from `link`, or from none.
@@ -79,13 +79,13 @@ export type PlanResult =
   | { readonly type: 'noticesCleared' }
   | { readonly type: 'rowsStored'; readonly stored: SavedDraftActivities }
   | { readonly type: 'rowRefused'; readonly id: string }
-  // The review was read again after a record. `reviewed` gives each earlier proposal, by key, the
+  // The review was read again after a record. `replacements` gives each earlier proposal, by key, the
   // proposal that replaces it; `added` are the rows of new proposals; `positions` the rows of every
   // position proposal in reach, of which those no row plans yet are added.
   | {
       readonly type: 'reviewRead';
-      readonly context: ReviewedDraftPlan;
-      readonly reviewed: ReadonlyMap<string, ActivityProposal>;
+      readonly reviewed: ReviewedDraftPlan;
+      readonly replacements: ReadonlyMap<string, ActivityProposal>;
       readonly added: readonly DraftActivity[];
       readonly positions: readonly DraftActivity[];
     }
@@ -96,13 +96,13 @@ export type PlanResult =
   // The plan was rebuilt from a saved draft. `baseline` is given when the rows could not be saved.
   | {
       readonly type: 'planRefreshed';
-      readonly context: ReviewedDraftPlan;
+      readonly reviewed: ReviewedDraftPlan;
       readonly rows: readonly DraftActivity[];
       readonly baseline?: readonly DraftActivity[];
     }
   | {
       readonly type: 'activitiesAdopted';
-      readonly context: ReviewedDraftPlan;
+      readonly reviewed: ReviewedDraftPlan;
       readonly rows: readonly DraftActivity[];
       readonly baseline: readonly DraftActivity[];
       readonly notice?: PlanNotice;
@@ -110,7 +110,7 @@ export type PlanResult =
   // An activity came back from the calendar: rows with `dropped` ids or stored keys give way to `restored`.
   | {
       readonly type: 'activityUnplanned';
-      readonly context: ReviewedDraftPlan;
+      readonly reviewed: ReviewedDraftPlan;
       readonly restored: readonly DraftActivity[];
       readonly positions: readonly DraftActivity[];
       readonly dropped: { readonly ids: ReadonlySet<string>; readonly keys: ReadonlySet<string> };

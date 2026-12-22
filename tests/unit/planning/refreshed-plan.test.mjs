@@ -32,7 +32,7 @@ function savedSeeds(keepSowings) {
     refresh: { source, keepSowings, removedKeys: new Set(), editedRows: [row] },
     next: { source, review: { proposals: [], related: [] }, proposals: [sowing(20)] },
     proposals: [before],
-    initialRows: [{ ...row, plannedDate: '' }],
+    savedRows: [{ ...row, plannedDate: '' }],
     seedbedChanges: new Map(),
     savedSeedbedLinks: new Map(),
     activityFocus: undefined,

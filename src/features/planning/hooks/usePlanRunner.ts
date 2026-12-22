@@ -17,7 +17,7 @@ type PlanRun = { operation: () => Promise<boolean | void>; read?: boolean };
 
 export type PlanRunner = {
   /** A request runs, or a read after one: nothing else starts until it ends. */
-  pending: boolean;
+  busy: boolean;
   /** What runs is a read: nothing is left to save while it does. */
   reading: boolean;
   /** Why the last run failed, or what the plan last refused; gone when the next run, not a read, starts. */
@@ -85,7 +85,7 @@ export function usePlanRunner(): PlanRunner {
   }
 
   return {
-    pending: runs.pending,
+    busy: runs.pending,
     reading: runs.pending && reading,
     failure,
     fail: (problem) => setFailure(toDataError(problem)),
