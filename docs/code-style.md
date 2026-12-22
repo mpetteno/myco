@@ -189,6 +189,17 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `typescript/no-unnecessary-type-assertion`; the two in the middle are
   counted in `src` until Stage 6. `documentation.test.mjs` refuses a
   switch-off with no reason]
+- The domain is given the time. A function in `src/domain` reads no clock:
+  one that needs today or the time takes it as a parameter, which a hook
+  fills from `useToday()` and a handler works out when it runs. Ids are the
+  one exception: a new thing's id comes from `crypto.randomUUID()` where it
+  is made, as the id is that thing's identity and no test needs to know it
+  in advance. [`layers.test.mjs`]
+- Two values of data are compared with `sameData`
+  (`shared/types/sameData.ts`): lists item by item, objects field by field in
+  any order, and a field set to `undefined` as missing. Their JSON texts are
+  not compared, as they differ when the same fields come in another order.
+  [`layers.test.mjs`, in `src/domain`]
 - A promise is awaited or handled. An `async` handler on a JSX attribute
   (`onClick`, `onSubmit`) is fine. [lint]
 - A `switch` over a set of values handles every value.
@@ -565,10 +576,13 @@ Beside these:
   translates it. See
   [Text stays in the catalogs](localization.md#text-stays-in-the-catalogs).
   [`text.test.mjs`, `messages.test.mjs`]
-- **Sets of values.** A set is defined once, as an `as const` list in
-  `src/domain` with its type derived from the list, and a table gives each
-  value its message. A value of a set is typed by the set, never `string`. No
-  `enum`, no class of static members. See
+- **Sets of values.** A set is defined once, as an `as const` list with its
+  type derived from the list, and a table gives each value its message. The
+  list is in `src/domain`, in `shared/units` for a unit (`massUnits`), or
+  beside the one screen that offers it (the work calendar's
+  `calendarScopes`). A value of a set is typed by the set, never `string`;
+  a select's choice becomes one with `isOneOf`, or `oneOfOrAny` where the
+  field also offers "any" as `''`. No `enum`, no class of static members. See
   [A value names its message through a table](localization.md#a-value-names-its-message-through-a-table).
   [`value-sets.test.mjs`, `messages.test.mjs`]
 - **Numbers.** Give a number with a meaning one name, with its unit, in the
@@ -582,8 +596,9 @@ Beside these:
   [lint in `src/domain`: `no-magic-numbers`; `constants.test.mjs`]
 - **Days.** A day is the text `YYYY-MM-DD`, and everything that reads, moves
   or writes one is in `shared/units/days.ts`. A day is shown with
-  `formatDay(day, locale)` and a span with `formatDayRange`; no component
-  builds an `Intl.DateTimeFormat` for a day. A day is moved with `addDays`,
+  `formatDay(day, locale)`, a span with `formatDayRange`, a month with
+  `formatMonth` and the day an instant falls on with `formatInstantDay`; no
+  component builds an `Intl.DateTimeFormat` for a day. A day is moved with `addDays`,
   which answers `null` outside the years the app accepts, so the caller says
   what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
   [`days.test.mjs`]
@@ -594,8 +609,8 @@ Beside these:
   the catalogue, in the database's words), `areaKey` (an area of a bed).
   Code that looks a thing up by such a key, compares two or reads one back
   uses these, and does not write the key with a template or cut it with
-  `slice` or `split`. No check holds this, and some drawn lists still write
-  their React `key` by hand (see the follow-ups).
+  `slice` or `split`, and a drawn list builds its React `key` with them too.
+  No check holds this.
   [the functions: `identity-keys.test.mjs`, `catalogue-model.test.mjs`]
 - **Error codes.** A database code is named once, in
   `shared/supabase/errorCodes.ts`, and a repository maps the names to messages

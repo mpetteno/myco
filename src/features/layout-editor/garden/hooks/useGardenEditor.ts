@@ -119,6 +119,9 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     getEditingBedId: () => view.editingBedId,
     adopt: persistence.adopt,
   }));
+  // The shell names Back from the calendar and the catalogue after what the editor shows. It is
+  // told from here: a bed opens from a click, an address or a bed asked for while drawing, all in
+  // this editor's own state, and the shell is beside the workspace, not above the editor's events.
   const { onEditorContextChange } = actions;
   const showsBed = !!editingBed;
   useEffect(() => {

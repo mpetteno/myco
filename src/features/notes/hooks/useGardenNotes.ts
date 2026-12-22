@@ -128,6 +128,10 @@ export function useGardenNotes({
     if (!screen) returnFocus.current = null;
   }, [active, phone, screen, headingRef]);
 
+  // The phone hides its header and tabs while a screen is open, so it is told, before it paints.
+  // The screen stays this hook's own: focus and the browser's Back move it, and a screen can be
+  // open from the start; held by the phone, it would be passed down through the notes tab and kept
+  // in step on a computer as well.
   useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
 
   // Every list of the garden's notes: those on screen are read again before this answers, which

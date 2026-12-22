@@ -93,7 +93,8 @@ or field IDs.
    `utils`, as [Code style](code-style.md#files-and-names) describes.
 3. `domain`: what Myco saves and the rules about it, in plain TypeScript:
    types, geometry in centimetres, validation and derived values. No React, no
-   canvas, no backend, so it would survive a rewrite of the screens. Its folders
+   canvas, no backend, so it would survive a rewrite of the screens, and no
+   clock: a rule that needs today or the time is given it. Its folders
    follow the database migrations: `layout` (the garden document: beds, areas,
    planting, mulch, composters), `catalogue`, `records`,
    `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
@@ -119,8 +120,9 @@ names the functions only the deep module calls and fails when another file
 under `src` imports one, by name, by namespace, by a star export or by a dynamic
 import; each part keeps its unit tests.
 
-`tests/architecture/layers.test.mjs` fails on an import that points upward and
-on a component or a React, canvas or backend import inside `domain`. It also
+`tests/architecture/layers.test.mjs` fails on an import that points upward, on
+a component or a React, canvas or backend import inside `domain`, and on a read
+of the clock or two values compared as JSON text there. It also
 holds the list of which feature area imports which, each pair with its reason.
 The list may only shrink: a new pair fails the test until it is added with a
 reason, and a pair that disappears fails it until it is deleted. No area imports another
