@@ -235,3 +235,34 @@ test('each person signed in on the tab reads into a store of their own', async (
   assert.equal(stores.at(-1).getQueryData(['catalogue', 'administrator']), undefined);
   for (const store of stores) store.clear();
 });
+
+const appAlone = { todo: 'red: the pages before the workspace draw with no store above the app (Stage 6zl)' };
+
+test(
+  'the pages before the workspace draw as src/main.tsx mounts the app, with no store above it',
+  appAlone,
+  async () => {
+    const { createRoot: createPlainRoot } = await import('react-dom/client');
+    const container = document.body.appendChild(document.createElement('div'));
+    const alone = shellRoot({ createRoot: createPlainRoot, createElement: h, WorkspaceShell: m.WorkspaceShell })(
+      container,
+    );
+    const fake = service();
+    const app = h(
+      m.I18nProvider,
+      { locale: 'en' },
+      h(m.AuthServiceProvider, { service: fake }, h(m.App, { createClient: queries })),
+    );
+    try {
+      await act(async () => alone.render(app));
+      assert.match(container.textContent, /Checking your session/);
+      await act(async () => fake.observers[0].onError());
+      assert.match(container.textContent, /The account service is unavailable/);
+      await act(async () => fake.observers[0].onSession(null));
+      assert.ok(container.querySelector('#auth-email'), 'the sign-in form');
+    } finally {
+      await act(async () => alone.unmount());
+      container.remove();
+    }
+  },
+);
