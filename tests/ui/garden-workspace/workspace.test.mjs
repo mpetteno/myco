@@ -214,7 +214,7 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(document.getElementById('garden-draft-choice'), null);
   assert.ok(button('Plan draft').closest('[data-page-header]'));
   await click('Plan draft');
-  const planner = visible('[data-workspace-screen="draft-planner"]')[0];
+  const planner = visible('[data-workspace-screen="draft-plan"]')[0];
   assert.ok(planner.contains(currentForm()));
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(visible('[data-page-header]').length, 1);
@@ -231,7 +231,7 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.ok(visible('dialog[open] [aria-label="App navigation"]')[0]);
   await click('Close');
   await click('Back to draft');
-  assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
+  assert.equal(visible('[data-workspace-screen="draft-plan"]').length, 0);
   await click('History');
   assert.ok(button('Plan draft').closest('[data-page-header]'));
   assert.ok(historyPanel());
@@ -429,7 +429,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
   await click('Activities');
   await click('Plan activity');
-  assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
+  assert.ok(visible('[data-workspace-screen="draft-plan"]')[0].contains(currentForm()));
   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
   assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
   await click('Back to activities calendar');

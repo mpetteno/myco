@@ -38,7 +38,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
     removedStoredKeys: plan.removedStoredRowKeys,
     // The rows saved with the draft give the hidden rows their details.
     focus: activityFocus ? { defaults: plan.hiddenDefaultRows, stored: plan.stored.rows } : undefined,
-    references: { data: reference.references, loaded: reference.loaded },
+    references: { data: reference.references, loaded: !reference.loading },
     transplantOptions,
     today: plan.today,
     language: { t, locale, display },

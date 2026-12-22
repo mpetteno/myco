@@ -4,7 +4,7 @@
  * position plans of the transplants, the list and the calendar the rows make, the sowings and the
  * transplants they supply, and when each activity is due. The steps are chained here, in the
  * order they need each other: the functions tests/architecture/deep-modules.test.mjs names are
- * called nowhere else, and the rest imported below, such as the row helpers of plannerRows, is
+ * called nowhere else, and the rest imported below, such as the row helpers of draftActivities, is
  * shared with the hooks and the cards. Nothing is stored.
  */
 

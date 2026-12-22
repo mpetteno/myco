@@ -1346,6 +1346,13 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 - **The list of drafts has one name, `DraftList`** (its data `ListedDrafts`), and the History panel of a draft reads the `RecordedGround`.
 - **A yes-or-no value reads as a question:** `phoneLayout`, `loadFailed`, `openDetails`, `outcomeModeOn`; the header's view has `isPhone`, `isPlain`, `isCorrection`, `isBed`.
 
+### Part 7f, done: the draft plan
+
+- **The screen is `DraftPlanPage`,** with `DraftPlanEditor`, `DraftPlanState` and the types in `draftPlan.ts`; "the planner" stays for what its cards read and do (`PlannerView`, `PlannerActions`), the word the help uses.
+- **The review offers an `ActivityProposal`;** "suggestion" is left for crop ideas and suggested days. One line not yet scheduled is a `DraftActivity`, saved as a `SavedDraftActivity`, sent as an `ActivityToSchedule`.
+- **"Row" stays the short word for a line of the plan** in variables and fields (`editedRows`, `savedRows`, `plannedRows`), as the names the review chose for them do. An activity already on the calendar is no row: a plan item holds a `row` or an `activity`.
+- **`sowingManagedInPlanner` and the rows' saved fields keep their names:** they are saved data the change of name did not include.
+
 ### What is left
 
 The screens mostly use one word for each idea; the code often uses three to six, so a search finds only part of the code and an auto-import can pick the wrong one of two types that share a name. Names come after the rebuild because a module gets its names when it is written: do each area's renames in the same change as its rebuild in Stage 6, and the rest as one mechanical change per area. The SQL side of these names (tables, columns, functions, error codes, the version counter) is in Stage 4. When this stage is done, the code uses the words of the screen and the database, no exported name is defined twice, and each message key sits in the namespace of the place that shows it.
@@ -1358,8 +1365,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
 | Idea | Words in use today | Keep | Files |
 | --- | --- | --- | --- |
-| The Plan draft screen | Plan draft, planner, Plan, review | **draft plan** in code; "review" only for the answer of `review_garden_draft`. (Default: the review's recommendation.) | about 60 src |
-| What the draft review offers, and one line not yet scheduled | proposal, Suggestion, row, item | **proposal**, and **draft activity** for the line; "suggestion" then means crop ideas only. (Default: the review's recommendation.) | about 30 src |
 | The plan of a bed's areas | area plan, `BedPlans`, planting plan | **area plan**; "plan" keeps this meaning. (Default: the review's recommendation.) | 34 src |
 | The totals panel of a garden or bed | Summary, Recap | **Summary** for the panel; **Recap** only for the phone home tab | 10 src + messages |
 | The photo of a note | photo, image | **photo** | 7 src + 5 tests |
@@ -1376,10 +1381,8 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
 
 
-- **"Plan" names seven things, and the Plan draft screen has six code names.** "Plan" names the area plan (`AreaPlan`), the planner's state (`Plan`), one activity (`revisePlan`), the drawing (`usePlanCamera`), seedbed lines, green manure, mulch and transplant positions. The screen is `DraftActivityPlanner`, `ReviewSchedule`, `PlanDraftController`, `Planner` (with `PlannerView`/`usePlannerView` and `PlannerActions`/`usePlannerActions`), `WorkspaceStandalonePlanner` and `RecordedPlan`. Where: `src/domain/layout/areaPlan.ts:75`, `src/domain/layout/bed.ts:13`, `src/features/planning/types/planDraftTypes.ts:175`, `src/features/planning/components/ReviewSchedule.tsx:38`, `src/features/canvas/hooks/usePlanCamera.ts:2`. Action: the area plan keeps "plan" (it is `AreaPlan` since part 7b). The screen becomes "draft plan": `DraftActivityPlanner` → `DraftPlanPage`, `ReviewSchedule` → `DraftPlanEditor` (`ReviewScheduleProps` → `DraftPlanEditorProps`), `Plan` → `DraftPlanState`. `usePlanCamera` → `useCanvasCamera`. The activity functions are in the repository table below. Size: M (about 60 src files). (Default: the review's recommendation.)
 
 
-- **What the draft review offers is a `Suggestion`, and one line of the plan has four type names.** The review answers with `proposals` typed `Suggestion`, the word for crop ideas; one line is `PlannerRow`, `PlanItem`, `ScheduleRow` or `SavedPlanRow`. Where: `src/domain/activities/draftActivityPlan.ts:39`, `src/domain/activities/draftActivityPlan.ts:69`, `src/domain/activities/draftActivityPlan.ts:77`, `src/domain/activities/draftActivityPlan.ts:246`, `src/domain/activities/plannerRows.ts:26`. Action: `Suggestion` → `ActivityProposal` (field `suggestion` → `proposal`, `suggestionInstructions` → `proposalInstructions`), `PlannerRow` → `DraftActivity`, `ScheduleRow` → `ActivityToSchedule`; the other renames of these files are in the domain table below. Size: M (about 30 src files). (Default: the review's recommendation.)
 
 - **The client and SQL name the same values differently.** A value followed from the screen to SQL is translated at almost every step. Action: rename the client side as below; Stage 4 renamed the SQL side. Size: M (about 15 src files).
 
@@ -1404,7 +1407,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
   | --- | --- | --- | --- |
   | `CalendarFilters` (two shapes) | `src/features/actual-state/hooks/useCalendarFilters.ts:16` | `src/features/calendar/types/workCalendar.ts:21` | follow the merge of the work filters (the catalogue's went in part 6zi) |
   | `ComposterDetails` | `src/domain/layout/composter.ts:34` (a type) | `src/features/composters/components/ComposterDetails.tsx:9` (a component) | rename the component, for example `ComposterDetailsPanel` |
-  | `Removal` | `src/features/planning/types/planDraftTypes.ts:87` | local, `src/features/planning/components/PlantingRemovalReview.tsx:10` | `StagedRemoval`, `RemovalLine` |
   | file names | `recordedSeedbed.ts`, `transplantDays.ts` each exist twice (for example `src/features/planning/utils/transplantDays.ts` and `src/features/planning/types/transplantDays.ts`) | | rename one of each pair with its main export |
 
   `uniqueCrops` ( and `src/domain/activities/preparationAmendments.ts:233`) went with `preparation.ts` in Stage 3; the work calendar's filter state is `WorkFilterState` since part 6zj. The exported `loadWork` became `loadGardensWork` in part 6ze, which left the private one alone, and the near copy of `eventFromRow` is gone: the calendar's records are read by `recordFromRow`.
@@ -1440,12 +1442,6 @@ With the records area move (Stage 5) and the rebuild of the planner core (Stage 
 
 | Where | Today | Rename to |
 | --- | --- | --- |
-| `src/domain/activities/activitySuggestions.ts:26` | `activitySuggestions` | `draftProposals` (returns proposals) |
-| `src/domain/activities/plannerRows.ts:43` | `PlanItem.row` | a separate `activity` field for a scheduled activity (can hold a planner row or a scheduled activity) |
-| `src/domain/activities/plannerRows.ts:55` | `rowActivity` | `rowProposal` (returns a proposal) |
-| `src/domain/activities/plannerRows.ts:89` | `isPositionSuggestion(row: Suggestion)` | `isPositionProposal(proposal)` (the parameter is a proposal) |
-| `src/domain/activities/planRowFactory.ts:81` | file `planRowFactory.ts`, `newPlannerRow` | `draftActivities.ts`, `draftActivityFromProposal` (makes draft activities) |
-| `src/domain/activities/planReview.ts:16` | `ReviewedWork.related` | `planned` (planned work only, unlike `ActivityReview.related`) |
 | `src/domain/notes/noteModel.ts:93` | `bin` | `composter` (a matter of taste: SQL also says bins) |
 
 #### Domain: layout and advice
@@ -1454,39 +1450,6 @@ With the domain cores of Stage 6. Start with `BedBounds`, `GardenDimensions`, `B
 
 | Where | Today | Rename to |
 | --- | --- | --- |
-
-#### Planning
-
-With the planner rebuild (Stage 6).
-
-| Where | Today | Rename to |
-| --- | --- | --- |
-| `src/features/planning/types/planDraftTypes.ts:196` | `Plan` | `DraftPlanState` (the shared state of the hooks) |
-| `src/features/planning/hooks/plannerContext.ts:132` | `Planner` | `DraftPlanner` (what the planner shows and does, the two contexts together; `PlannerView` and `PlannerActions` keep their names) |
-| `src/features/planning/types/planScreen.ts:102` | `PlanDraftScreen` (with a `planner` field) | `PlanScreen` (five names for overlapping bags) |
-| `src/features/planning/types/planDraftTypes.ts:88` | `ReviewContext` | `reviewed` (source, review and proposals) |
-| `src/features/planning/types/planDraftTypes.ts:91` | `RefreshContext` | `pendingRefresh` (the data to retry a refresh) |
-| `src/domain/activities/planRowFactory.ts` | `PlanContext` | `PlanInput` (the fourth "context") |
-| `src/features/planning/types/planDraftTypes.ts:87` | `Removal`; local `Removal` in `src/features/planning/components/PlantingRemovalReview.tsx:10` | `StagedRemoval`, `RemovalLine` (two types, one name) |
-| `src/features/planning/types/planModel.ts:28` | `rows`, `initialRows`, `editableRows`, `baseRows`, `allRows` | `editedRows`, `savedRows`, `projectedRows`, `plannedRows`, `plannedRowsWithCuts` ("initial" means "as last saved"; "base" clashes with `review.base`) |
-| `src/features/planning/types/planModel.ts:31` | `overviewDefaults` | `hiddenDefaultRows` (the generated rows of hidden activities) |
-| `src/features/planning/types/planModel.ts:39` | `removedLocalBatches` | `removedStoredRowKeys` (holds stored row keys, not batches) |
-| `src/features/planning/hooks/usePlanRunner.ts:20` | `pending` | `busy` (`pending` covers every request and read of the runner, not only saves) |
-| `src/features/planning/hooks/useScheduling.ts:51` | `recordRow`, `recordScheduled` (line 94) | `openRecordDialog`, `openRecordDialogForActivity` (they only open the dialog) |
-| `src/features/planning/hooks/useCalendarRows.ts:44` | `useCalendarRows` | `useActivityAdoption` (about payloads, checks and adopting activities) |
-| `src/features/planning/hooks/useCalendarRows.ts:28` | `invalidActivity` | `rowProblemKey` (returns a message key) |
-| `src/features/planning/utils/transplantDays.ts:10` | `dayStatus` | `dayStatusLabel` (returns a message key) |
-| `src/features/planning/hooks/plannerContext.ts:92` | `transplantDays`, `activeSowings` | `shownDayByCard`, `shownSowingByCard` (the shown day per card; `TransplantDay` means something else) |
-| `src/features/planning/hooks/useUnplan.ts:96` | `savedRows` | `storedRows` (the rows as last saved with the draft) |
-| `src/features/planning/components/cards/TransplantDaySowing.tsx:33` | `window` (also `src/features/planning/components/work/GreenManureCutAdvice.tsx:22`, a callback parameter in `src/features/planning/components/cards/TransplantSowing.tsx:36`) | `sowingWindow`, `cutWindow` (shadows the global `window`; the one in `TransplantSowing.tsx` went with the older transplant form in Stage 3) |
-| `src/features/planning/components/work/ActivityWorkFields.tsx:35` | `e` (also lines 62, 79) | `event` (abbreviation) |
-| `src/features/planning/components/work/TransplantPositionPicker.tsx:11` | `PAGE_SIZE` | `POSITIONS_PER_PAGE` (no unit) |
-| `src/features/planning/components/rows/AmendmentEntry.tsx:52` | `amountState` | `amount` (generic) |
-| `src/features/planning/hooks/usePlanDraftController.ts:41` | `given` | `openingProps` (generic) |
-| `src/features/planning/hooks/usePlanModel.ts:41` | `Opening`, `Opened` | `PlanOpening` (generic) |
-| `src/features/planning` | `planColumns`, `amendmentField` | `planColumnsClass`, `amendmentFieldClass` (class strings named like values) |
-| `src/features/planning/utils/planCalendarEntry.ts:19` | `t: Parameters<typeof scopeLabel>[3]` | `Translator` (the long way to write a known type) |
-| `src/features/planning` | `reference.loaded`, `catalogue.loading`, `history.loading` | `loading` everywhere (opposite flags for the same thing) |
 
 #### Garden workspace
 

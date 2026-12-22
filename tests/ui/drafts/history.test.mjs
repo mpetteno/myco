@@ -364,7 +364,7 @@ test('bed History scopes completed work and Plan draft defaults new work to that
   assert.equal(field('Scope').value, 'bed-a');
   await choosePlanDate(planRows()[0], day());
   await submit();
-  assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
+  assert.equal(visible('[data-workspace-screen="draft-plan"]').length, 0);
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   assert.equal(Number(!!historyPanel()), 0);
   assert.equal(f().planWrites[0].details.bedId, 'bed-a');

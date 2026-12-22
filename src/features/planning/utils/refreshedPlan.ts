@@ -48,7 +48,7 @@ export type RefreshInputs = {
 /** The rebuilt rows, and the baseline they are compared with when they could not be saved. */
 export type RefreshedPlan = { readonly rows: DraftActivity[]; readonly baseline: DraftActivity[] };
 
-type RefreshedSuggestion = {
+type RefreshedProposal = {
   readonly baseline: DraftActivity;
   readonly previous: DraftActivity | undefined;
   readonly crop: string | undefined;
@@ -58,7 +58,7 @@ type RefreshedSuggestion = {
 /** Rebuilds the rows of the plan from the saved version: see the top of this file. */
 export function refreshedPlan(inputs: RefreshInputs): RefreshedPlan {
   const { refresh } = inputs;
-  const { mergedTransplants, suggestions } = refreshedSuggestions(inputs);
+  const { mergedTransplants, suggestions } = refreshedProposals(inputs);
   const manualRows = refreshedManualRows(inputs, mergedTransplants);
   const manualCrops = manualSowingCrops(manualRows);
   return {
@@ -74,16 +74,16 @@ export function refreshedPlan(inputs: RefreshInputs): RefreshedPlan {
 
 // Each proposal of the saved version, with the row the plan had for it, the transplant added by
 // hand that it now covers, or the details kept for it.
-function refreshedSuggestions(inputs: RefreshInputs) {
+function refreshedProposals(inputs: RefreshInputs) {
   const { refresh, next, proposals, savedRows, cached, newRow } = inputs;
   const reviewKey = (proposal: ActivityProposal) => {
     const crop = refresh.keepSowings && sowingCrop(proposal);
     return crop ? JSON.stringify(['seedbed_sowing', crop]) : activityKey(proposal);
   };
-  const bySuggestion = (items: readonly DraftActivity[]) =>
+  const byProposal = (items: readonly DraftActivity[]) =>
     new Map(items.flatMap((row) => (row.proposal ? [[reviewKey(row.proposal), row] as const] : [])));
-  const previousRows = bySuggestion(refresh.editedRows);
-  const previousDefaults = bySuggestion(savedRows);
+  const previousRows = byProposal(refresh.editedRows);
+  const previousDefaults = byProposal(savedRows);
   const cachedByKey = new Map(cached.map((row) => [row.activityKey, row]));
   const cachedProposals = new Map(
     proposals.flatMap((proposal) => {
@@ -93,7 +93,7 @@ function refreshedSuggestions(inputs: RefreshInputs) {
   );
   const coveredTransplant = manualTransplantCover(inputs);
   const mergedTransplants = new Set<string>();
-  const suggestions = next.proposals.map((proposal): RefreshedSuggestion => {
+  const suggestions = next.proposals.map((proposal): RefreshedProposal => {
     const previousDefault = previousDefaults.get(reviewKey(proposal));
     const manualTransplant = coveredTransplant(proposal);
     if (manualTransplant) mergedTransplants.add(manualTransplant.id);

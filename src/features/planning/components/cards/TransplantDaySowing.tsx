@@ -32,14 +32,14 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
   const { changeRow, revealActivity, linkSowing } = usePlannerActions();
   const [sowingWindow] = sowingWindowsForTransplant(entry.date, [line], reference.references);
   const estimate =
-    reference.loaded && sowingWindow?.window
+    !reference.loading && sowingWindow?.window
       ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedLines: [line] }, reference.references, {
           from: today,
           readiness: combineReadiness([sowingWindow]),
         })
       : undefined;
   const suggested = estimate?.suggestedDay;
-  const missingKey = noSuggestionKey(sowingWindow?.issue, estimate, reference.loaded);
+  const missingKey = noSuggestionKey(sowingWindow?.issue, estimate, !reference.loading);
   const noSuggestion = missingKey ? t(missingKey) : undefined;
   const cropKey = cropSelectionKey(line.crop);
   const options = sowings.filter(
@@ -107,12 +107,12 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
       )}
       {(!linked || options.length > 1) && source && (
         <>
-          {reference.loaded && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
+          {!reference.loading && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
           <Button
             type="button"
             width="auto"
             variant="secondary"
-            disabled={!canLink || !reference.loaded}
+            disabled={!canLink || reference.loading}
             onClick={() => {
               const row = newDatedSowing({
                 ...line,

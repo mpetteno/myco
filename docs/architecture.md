@@ -134,7 +134,7 @@ it. The areas form layers, each importing only the ones below it, top to bottom:
 3. `actual-state`, what was recorded on a day;
 4. `layout-editor`, the garden and bed editors;
 5. `advice`, the garden's and a bed's suggestions;
-6. `planning`, the planner;
+6. `planning`, the draft plan;
 7. `calendar`, `seedbed` and `composters`;
 8. the leaves, which import no other area: `records`, `canvas`, `catalogue`,
    `gardens` and `notes`, with `account` and `guide`, which no other area

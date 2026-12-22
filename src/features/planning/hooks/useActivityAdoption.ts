@@ -55,7 +55,7 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
   ) {
     return rowProblem(row, {
       gardenId: garden.id,
-      referencesLoaded: plan.reference.loaded,
+      referencesLoaded: !plan.reference.loading,
       positionPlan: positionPlans.get(row.id),
       batchIds,
       relatedById: plan.relatedById,

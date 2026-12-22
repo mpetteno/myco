@@ -26,7 +26,7 @@ export function WorkspaceDraftPlan({ shown, data, commands, heading, action, dra
   const { phoneLayout } = shown;
   return (
     <div
-      data-workspace-screen="draft-planner"
+      data-workspace-screen="draft-plan"
       className="min-h-0 flex-1 [--editor-height:100%] lg:[&>main>[data-page-scroll]]:[container-type:size]"
     >
       <EditorScreen

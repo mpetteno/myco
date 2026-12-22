@@ -57,7 +57,7 @@ export function PreparationAmendments({
     }
   }, [history.records, through]);
   const categories = catalogue.catalogue?.categories.filter(amendmentKind) ?? [];
-  const finding = !!categories.length && (!reference.loaded || history.loading);
+  const finding = !!categories.length && (reference.loading || history.loading);
   const advice =
     catalogue.catalogue && !finding
       ? amendmentAdvice(targets, catalogue.catalogue, reference.references, recorded)

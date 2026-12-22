@@ -1,6 +1,6 @@
 /*
  * The reference catalogue for the planner and the Advice sidebar, read with the plants through
- * their shared queries. `loaded` is true after a failure too, with `error` set; retry reads again.
+ * their shared queries. `loading` is false after a failure too, with `loadFailed` set; retry reads again.
  */
 
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
@@ -12,8 +12,8 @@ export type PlanningReferences = {
   references: ReferenceTablesWithCrops | null;
   /** The read failed and there is nothing to show. */
   loadFailed: boolean;
-  /** An answer came, good or not. */
-  loaded: boolean;
+  /** No answer came yet, good or not. */
+  loading: boolean;
   retry: () => void;
 };
 
@@ -23,7 +23,7 @@ export function usePlanningReferences(): PlanningReferences {
   return {
     references: data ?? null,
     loadFailed,
-    loaded: data !== undefined || loadFailed,
+    loading: data === undefined && !loadFailed,
     retry: () => void refetch(),
   };
 }

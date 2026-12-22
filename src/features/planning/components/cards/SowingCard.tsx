@@ -41,7 +41,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
   };
   const addDate = (date: string) => {
     if (!line) return;
-    if (!reference.loaded && line.sources.length) {
+    if (reference.loading && line.sources.length) {
       fail(dataError('seedbed.loadingSurvival'));
       return;
     }

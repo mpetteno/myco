@@ -94,12 +94,12 @@ export function UpcomingWork({
               {plants.length > 0 && ` · ${plants.join(', ')}`}
             </h3>
             <Hint>{scopeLabel(garden, review.base, proposal, t)}</Hint>
-            {reference.loaded ? (
-              <ActivityWindow timing={timing} />
-            ) : (
+            {reference.loading ? (
               <p role="status" className="text-xs">
                 {t('suggestions.loading')}
               </p>
+            ) : (
+              <ActivityWindow timing={timing} />
             )}
             <ActivityReadiness review={review} proposal={proposal} events={session.seedbedEvents} today={today} />
             <Button variant="secondary" onClick={() => session.onPlanActivity(key)}>

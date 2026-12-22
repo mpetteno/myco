@@ -864,7 +864,7 @@ test('recording the whole draft makes that Plan version read-only without schedu
   assert.equal(f().activities.length, 1);
   await editDraft();
   await click('Plan draft');
-  const plan = visible('[data-workspace-screen="draft-planner"]')[0];
+  const plan = visible('[data-workspace-screen="draft-plan"]')[0];
   assert.match(plan.textContent, /This draft version has been recorded/);
   assert.match(plan.textContent, /Water seedlings/);
   assert.equal(button('Unplan · Water seedlings'), undefined);

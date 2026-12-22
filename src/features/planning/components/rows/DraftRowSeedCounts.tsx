@@ -38,7 +38,7 @@ export function DraftRowSeedCounts({ row }: { row: DraftActivity }) {
                   count={destination.count}
                   minimum={1}
                   maximum={MAX_DESTINATION_SEEDS}
-                  disabled={!reference.loaded}
+                  disabled={reference.loading}
                   onCount={(count) =>
                     changeRow(row.id, {
                       seedbedLines: row.seedbedLines?.map((value) =>
@@ -55,7 +55,7 @@ export function DraftRowSeedCounts({ row }: { row: DraftActivity }) {
                     })
                   }
                 />
-                {reference.loaded && recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
+                {!reference.loading && recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
               </div>
             );
           }),
