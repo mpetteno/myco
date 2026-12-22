@@ -681,30 +681,32 @@ begin
 end;
 $$;
 
--- Columns an administrator's client writes directly. Identity, version and
--- timestamps belong to the database. Calendar entries with their windows, seed
+-- Columns an administrator's client writes directly. Version and timestamps
+-- belong to the database, and so does the id once a row exists: a new entry of a
+-- form is inserted under the id the app chose, so a second press after a lost
+-- answer finds the row it wrote. Calendar entries with their windows, seed
 -- mixtures and translations are written only by the catalogue_editing
 -- functions, and preparation rates only by a catalogue import.
-grant insert (name, notes, plant_spacing_cm, row_spacing_cm),
+grant insert (id, name, notes, plant_spacing_cm, row_spacing_cm),
   update (name, notes, plant_spacing_cm, row_spacing_cm)
   on public.plant_families to authenticated;
-grant insert (family_id, name, scientific_name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
+grant insert (id, family_id, name, scientific_name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference),
   update (family_id, name, scientific_name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference)
   on public.crops to authenticated;
-grant insert (crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
+grant insert (id, crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference, photo_path),
   update (crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
     living_mulch_enabled, moon_preference, photo_path)
   on public.plant_cultivars to authenticated;
-grant insert (name, rate_amount, rate_unit), update (name, rate_amount, rate_unit)
+grant insert (id, name, rate_amount, rate_unit), update (name, rate_amount, rate_unit)
   on public.product_categories to authenticated;
-grant insert (category_id, name, notes, rate_amount, rate_unit, archived, photo_path),
+grant insert (id, category_id, name, notes, rate_amount, rate_unit, archived, photo_path),
   update (category_id, name, notes, rate_amount, rate_unit, archived, photo_path)
   on public.products to authenticated;
-grant insert (code, name, notes), update (code, name, notes) on public.mulch_categories to authenticated;
-grant insert (category_id, name, notes, estimate_mode, default_depth_cm),
+grant insert (id, code, name, notes), update (code, name, notes) on public.mulch_categories to authenticated;
+grant insert (id, category_id, name, notes, estimate_mode, default_depth_cm),
   update (category_id, name, notes, estimate_mode, default_depth_cm)
   on public.mulch_types to authenticated;
 grant insert (crop_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
@@ -729,8 +731,8 @@ grant insert (current_family_id, current_crop_id, current_cultivar_id, previous_
   update (current_family_id, current_crop_id, current_cultivar_id, previous_family_id,
     previous_crop_id, previous_cultivar_id, relationship, notes)
   on public.rotation_rules to authenticated;
-grant insert (code, name, notes), update (code, name, notes) on public.calendar_profiles to authenticated;
-grant insert (calendar_profile_id, country_code, region_code),
+grant insert (id, code, name, notes), update (code, name, notes) on public.calendar_profiles to authenticated;
+grant insert (id, calendar_profile_id, country_code, region_code),
   update (calendar_profile_id, country_code, region_code)
   on public.calendar_coverage to authenticated;
 

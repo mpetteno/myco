@@ -1,25 +1,17 @@
-import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { parseSpacingCm, validateDetails, validatePlantDetails } from '@/domain/catalogue/catalogue';
-import type { FamilyDetails, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import type { PlantFamily } from '@/domain/catalogue/catalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useEntrySave } from '@/features/catalogue/plants/hooks/useEntrySave';
-import {
-  entryFieldsKey,
-  initialEntryFields,
-  newEntryHeading,
-} from '@/features/catalogue/plants/utils/plantEntryFields';
-import type { PlantEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
+import { usePlantEntryForm } from '@/features/catalogue/plants/hooks/usePlantEntryForm';
+import type { PlantEntry } from '@/features/catalogue/plants/hooks/usePlantEntryForm';
+import { newEntryHeading } from '@/features/catalogue/plants/utils/plantEntryFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -31,8 +23,8 @@ import { SpacingFields } from './SpacingFields';
 type PlantEntryFormProps = {
   kind: 'family' | 'plant';
   families: readonly PlantFamily[];
-  current?: PlantFamily | PlantType;
-  onSave: (details: PlantDetails | FamilyDetails) => Promise<void>;
+  current?: PlantEntry;
+  onSaved?: (entry: PlantEntry) => void;
   cancelLabel?: string;
   onCancel: () => void;
   readOnly?: boolean;
@@ -43,7 +35,7 @@ export function PlantEntryForm({
   kind,
   families,
   current,
-  onSave,
+  onSaved,
   onCancel,
   cancelLabel,
   readOnly = false,
@@ -51,50 +43,12 @@ export function PlantEntryForm({
 }: PlantEntryFormProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [fields, setFields] = useState(() => initialEntryFields(current));
-  const [originalFields, setOriginalFields] = useState(() => entryFieldsKey(fields));
-  const save = useEntrySave();
-  const { pending } = save;
+  const save = usePlantEntryForm({ kind, current, readOnly, onCancel, onSaved });
+  const { fields, change, pending, formRef } = save;
   const { name, notes, familyId, plant, row, border } = fields;
   const table = kind === 'family' ? 'plant_families' : 'crops';
-  const formRef = useFormLeave({
-    dirty: !readOnly && entryFieldsKey(fields) !== originalFields,
-    pending,
-    submit,
-    discard: onCancel,
-  });
-  function change(next: Partial<PlantEntryFields>) {
-    save.clearMessage();
-    setFields((value) => ({ ...value, ...next }));
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (save.busy() || readOnly) return;
-    const form = formRef.current;
-    const plantSpacingCm = spacingCm(form, 'catalogue-plant-spacing', plant);
-    const details = { name, notes, plantSpacingCm, rowSpacingCm: spacingCm(form, 'catalogue-row-spacing', row) };
-    const { scientificName, livingMulchEnabled, moonPreference } = fields;
-    const plantDetails = {
-      ...details,
-      familyId,
-      borderDistanceCm: Number(border),
-      scientificName,
-      livingMulchEnabled,
-      moonPreference,
-    };
-    const problem = kind === 'plant' ? validatePlantDetails(plantDetails, t) : validateDetails(details, t);
-    if (problem) {
-      save.fail(problem);
-      focusFirstInvalid(formRef.current);
-      return;
-    }
-    return save.run(async () => {
-      await onSave(kind === 'plant' ? plantDetails : details);
-      setOriginalFields(entryFieldsKey(fields));
-    });
-  }
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="space-y-4">
+    <form ref={formRef} noValidate onSubmit={save.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
       <h3 className="font-semibold">{current ? display.name(table, current) : t(newEntryHeading(kind, readOnly))}</h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
@@ -187,10 +141,4 @@ export function PlantEntryForm({
       )}
     </form>
   );
-}
-
-// A field the browser cannot read (`30cm`) reports an empty value: it is refused, not saved as no spacing.
-function spacingCm(form: HTMLFormElement | null, id: string, value: string): number | null {
-  const field = form?.elements.namedItem(id) as HTMLInputElement | null;
-  return field?.validity.badInput ? Number.NaN : parseSpacingCm(value);
 }

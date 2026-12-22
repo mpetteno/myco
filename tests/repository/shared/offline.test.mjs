@@ -84,10 +84,12 @@ const rows = {
   },
   groundRepository: {
     loadGroundCatalogue: (m) => m.loadGroundCatalogue(),
-    saveGroundCatalogue: (m) => m.saveGroundCatalogue('products', { name: 'Pine biochar' }, entry),
+    saveProduct: (m) =>
+      m.saveProduct({ name: 'Pine biochar', categoryId: 'organic', notes: '', rate: null }, undefined, 'product-a'),
+    saveProductCategory: (m) => m.saveProductCategory({ name: 'Organic', rate: null }, entry),
+    archiveProduct: (m) => m.archiveProduct({ ...entry, name: 'Pine biochar', archived: false }, true),
   },
   referenceRepository: {
-    removeCultivar: (m) => m.removeCultivar(entry),
     loadReferenceData: (m) => m.loadReferenceData(),
     saveReference: (m) => m.saveReference('plant_cultivars', { name: 'Musselburgh' }, entry),
   },

@@ -72,6 +72,8 @@ export const translationMessages = {
   'translation.noEntriesYet': 'No entries yet.',
   'translation.refreshSaved': 'Refresh saved entry',
   'translation.savedRefreshFailed': 'Saved successfully, but refresh failed. Refresh before saving again.',
+  'translation.savedNotReadAgain':
+    'Saved, but the catalogue could not be read again. Refresh catalogue to see the change everywhere.',
   'translation.photoBlocksSave': 'Choose a valid photo or remove it, or close the camera, before saving.',
   'translation.seedMixture': 'Seed mixture',
   'translation.editMixture': 'Edit seed mixture',
@@ -168,6 +170,8 @@ export const italianCatalogueMessages = {
   'translation.refreshSaved': 'Aggiorna voce salvata',
   'translation.savedRefreshFailed':
     'Salvataggio riuscito, ma aggiornamento non riuscito. Aggiorna prima di salvare di nuovo.',
+  'translation.savedNotReadAgain':
+    'Salvato, ma non è stato possibile rileggere il catalogo. Aggiorna catalogo per vedere la modifica ovunque.',
   'translation.photoBlocksSave': 'Scegli una foto valida o rimuovila, oppure chiudi la fotocamera, prima di salvare.',
   'translation.seedMixture': 'Miscuglio di semi',
   'translation.editMixture': 'Modifica miscuglio di semi',
@@ -306,6 +310,8 @@ export const italianCatalogueMessages = {
   'catalogue.cancelRemoval': 'Annulla',
   'catalogue.removing': 'Rimozione…',
   'catalogue.removed': 'Voce del catalogo rimossa.',
+  'catalogue.removedNotReadAgain':
+    'Rimossa, ma non è stato possibile rileggere il catalogo. Aggiorna catalogo per aggiornare gli elenchi.',
   'catalogue.removalAdminOnly':
     'Solo gli amministratori del catalogo possono rimuovere le voci. Aggiorna per verificare il tuo accesso.',
   'catalogue.cultivarInUse':

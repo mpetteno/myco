@@ -26,7 +26,6 @@ import {
   sunRequirements,
 } from '@/domain/catalogue/referenceOptions';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
-import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { photoTexts } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -66,8 +65,6 @@ const mulchCategoryColumns = 'id,version,code,name,notes';
 
 const windowColumns = 'id,version,calendar_entry_id,start_month,end_month';
 
-export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
-
 /**
  * The reference tables, each column checked as it is read. The plant catalogue they describe
  * and the administrator flag are read apart (queries.ts), so no table is read twice.
@@ -86,17 +83,19 @@ export async function loadReferenceData(): Promise<ReferenceTables> {
   };
 }
 
+/** Saves a row of a shared reference table: `current` at its revision, or a new one under the id `created`. */
 export async function saveReference(
   table: SharedReferenceTable,
   payload: Record<string, unknown>,
   current?: ReferenceRow,
+  created?: string,
 ): Promise<ReferenceRow> {
   // A photo the database no longer accepts keeps its own words. No row back: the entry changed
   // elsewhere, went away, or the caller may no longer write.
   const row = await saveRow(
     table,
     '*',
-    { values: payload, loaded: current },
+    { values: payload, loaded: current, created },
     { ...catalogueTexts, ...photoTexts, conflict: 'catalogue.saveConflict' },
   );
   // The editor reads the saved row by its columns; its id and revision are what the next save names.

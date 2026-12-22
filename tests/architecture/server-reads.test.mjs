@@ -1,10 +1,11 @@
 /*
- * Data the database owns is read through a query hook of its feature, so a component file
+ * Data the database owns is read and saved through a hook of its feature, so a component file
  * imports no repository, and nothing reloads data by listening for the window's focus: the
  * query set-up (src/app/queryClient.ts) owns that policy and is the one file that listens for
- * it. The list of component files holds what breaks the rule today and may only shrink. One
- * more file listens for focus, to learn that the day changed: the app's one clock, `useToday`.
- * See docs/code-style.md, "State", and docs/follow-ups.md, "Stage 6. Rebuild".
+ * it. One component file imports a data module: the entry of the app, which picks the account
+ * service the screens use. One more file listens for focus, to learn that the day changed: the
+ * app's one clock, `useToday`. See docs/code-style.md, "State", and docs/follow-ups.md, "Stage 6.
+ * Rebuild".
  */
 
 import assert from 'node:assert/strict';
@@ -32,20 +33,8 @@ export function focusListeners(files = sourceFiles(), read = readSource) {
   return files.filter((path) => focusListener.test(read(path)));
 }
 
-// Component files that still import a repository, an error table or a type of one. A file
-// that reads through a query hook leaves the list. Stage 6 empties it.
-const componentsThatImportData = [
-  'src/features/account/components/AuthServiceProvider.tsx',
-  'src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx',
-  'src/features/catalogue/mulch-materials/components/MulchTypeDetail.tsx',
-  'src/features/catalogue/plants/components/PlantCatalogueEditor.tsx',
-  'src/features/catalogue/plants/components/PlantDetailContent.tsx',
-  'src/features/catalogue/plants/components/PlantRemovalDialog.tsx',
-  'src/features/catalogue/products/components/GroundCataloguePanel.tsx',
-  'src/features/catalogue/reference/components/ReferenceRemovalDialog.tsx',
-  'src/features/catalogue/seed-mixtures/components/SeedMixturePanel.tsx',
-  'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
-];
+// The entry of the app picks the services the screens use: the account service is Supabase's.
+const entry = 'src/main.tsx';
 
 // Where the reload policy is set: it tells the query library that the window has its focus back.
 const querySetUp = 'src/app/queryClient.ts';
@@ -56,8 +45,8 @@ const clock = 'src/shared/hooks/useToday.ts';
 test('no component file imports from a data module', () => {
   assert.deepEqual(
     repositoryImports(),
-    componentsThatImportData,
-    'Read through a query hook of the feature. A file that no longer imports a data module is deleted from the list.',
+    [entry],
+    'Read and save through a hook of the feature. Only the entry of the app picks a service.',
   );
 });
 

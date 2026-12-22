@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { mulchEstimateModes } from '@/domain/catalogue/mulchCatalogue';
-import type { MulchCatalogue, MulchDetails, MulchType } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
@@ -19,7 +19,7 @@ import { TextField } from '@/shared/ui/TextField';
 type MulchTypeFormProps = {
   catalogue: MulchCatalogue;
   current?: MulchType;
-  onSave: (details: MulchDetails) => Promise<void>;
+  onSaved: (entry: MulchType) => void;
   onCancel: () => void;
   readOnly?: boolean;
   navigation?: ReactNode;
@@ -28,13 +28,11 @@ type MulchTypeFormProps = {
 export function MulchTypeForm({
   catalogue,
   current,
-  onSave,
+  onSaved,
   onCancel,
   readOnly = false,
   navigation,
 }: MulchTypeFormProps) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const categories = catalogue.categories?.filter((category) => category.code !== 'living') ?? [];
@@ -42,13 +40,13 @@ export function MulchTypeForm({
     current,
     defaultCategoryId: categories[0]?.id ?? '',
     readOnly,
-    onSave,
+    onSaved,
     onCancel,
   });
-  const { fields, change, pending } = material;
+  const { fields, change, pending, formRef } = material;
   const { categoryId, name, notes, estimateMode, depth } = fields;
   return (
-    <form ref={material.form} onSubmit={material.submit} className="space-y-4">
+    <form ref={formRef} onSubmit={material.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {current ? display.material(current, { captured: false }) : t(newTitleKey(readOnly))}

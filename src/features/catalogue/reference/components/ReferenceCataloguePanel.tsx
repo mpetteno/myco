@@ -14,6 +14,7 @@ import type { ReferenceListView } from '@/features/catalogue/reference/utils/ref
 import { showsInheritance } from '@/features/catalogue/reference/utils/referenceSections';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SuccessText } from '@/shared/ui/SuccessText';
@@ -69,9 +70,9 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
     detailScroll.remember();
     setGuidance({ target: target(row), siblings: rows.map(target) });
   }
-  function removed() {
+  function removed(said: TranslationKey) {
     setRemoving(undefined);
-    list.setMessage(t('catalogue.removed'));
+    list.setMessage(t(said));
   }
   return (
     <div className="space-y-4">

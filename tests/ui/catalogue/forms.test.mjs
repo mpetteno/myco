@@ -27,9 +27,7 @@ import {
 const InLanguage = ({ locale, ...props }) =>
   createElement(I18nProvider, { locale }, createElement(CataloguePage, props));
 
-const familyOnce = { todo: 'red: a family saved again after a lost answer is saved once (Stage 6zg)' };
-
-test('a family saved again after a lost answer is the one family, saved', familyOnce, async () => {
+test('a family saved again after a lost answer is the one family, saved', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   globalThis.__fixture.losing('saveCatalogueEntry');
@@ -47,9 +45,7 @@ test('a family saved again after a lost answer is the one family, saved', family
   );
 });
 
-const materialOnce = { todo: 'red: a mulch material saved again after a lost answer is saved once (Stage 6zg)' };
-
-test('a mulch material saved again after a lost answer is the one material, saved', materialOnce, async () => {
+test('a mulch material saved again after a lost answer is the one material, saved', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   globalThis.__fixture.losing('saveCatalogueEntry');
@@ -66,9 +62,7 @@ test('a mulch material saved again after a lost answer is the one material, save
   );
 });
 
-const mixtureOnce = { todo: 'red: a seed mixture saved again after a lost answer is saved once (Stage 6zg)' };
-
-test('a seed mixture saved again after a lost answer is the one mixture, saved', mixtureOnce, async () => {
+test('a seed mixture saved again after a lost answer is the one mixture, saved', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   globalThis.__fixture.losing('saveCatalogueEntry');
@@ -85,9 +79,7 @@ test('a seed mixture saved again after a lost answer is the one mixture, saved',
   );
 });
 
-const savedUnread = { todo: 'red: a save whose catalogue cannot be read again leaves the form saved (Stage 6zg)' };
-
-test('a family saved while the catalogue cannot be read again is saved: Back asks nothing', savedUnread, async () => {
+test('a family saved while the catalogue cannot be read again is saved: Back asks nothing', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('families');
@@ -103,84 +95,56 @@ test('a family saved while the catalogue cannot be read again is saved: Back ask
   assert.equal(document.querySelector('form'), null, 'the form is closed');
 });
 
-const materialUnread = {
-  todo: 'red: a mulch material saved while the catalogue cannot be read again is saved (Stage 6zg)',
-};
+test('a mulch material saved while its list cannot be read again is saved: Back asks nothing', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('materials');
+  await click('Edit Straw');
+  await change('mulch-type-name', 'Barley straw');
+  data.mulchLoadError = true;
+  await click('Save mulch type');
+  assert.equal(data.writes.length, 1);
+  assert.match(alertText(), /Saved, but the catalogue could not be read again/);
+  await click('Back to catalogue');
+  assert.equal(document.querySelector('dialog'), null, 'no leave prompt');
+});
 
-test(
-  'a mulch material saved while its list cannot be read again is saved: Back asks nothing',
-  materialUnread,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('materials');
-    await click('Edit Straw');
-    await change('mulch-type-name', 'Barley straw');
-    data.mulchLoadError = true;
-    await click('Save mulch type');
-    assert.equal(data.writes.length, 1);
-    assert.match(alertText(), /Saved, but the catalogue could not be read again/);
-    await click('Back to catalogue');
-    assert.equal(document.querySelector('dialog'), null, 'no leave prompt');
-  },
-);
-
-const mixtureUnread = {
-  todo: 'red: a mixture saved while the mixtures cannot be read again stays open for the next save (Stage 6zg)',
-};
-
-test(
-  'a mixture saved while the mixtures cannot be read again stays open, and the next save names its version',
-  mixtureUnread,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('seed_mixtures');
-    await click('Edit');
-    data.afterMixtureSave = () => {
-      data.mixtureLoadError = true;
-    };
-    await change('mixture-notes', 'First save');
-    await click('Save entry');
-    assert.match(alertText(), /Saved, but the catalogue could not be read again/);
-    assert.equal(button('Refresh saved entry'), undefined);
-    assert.equal(button('Save entry').disabled, false);
-    await change('mixture-notes', 'Second save');
-    await click('Save entry');
-    assert.deepEqual(
-      data.writes.map((write) => write.current.version),
-      [3, 4],
-      'the second save names the version the first one made',
-    );
-  },
-);
-
-const removedUnread = {
-  todo: 'red: a removal whose catalogue read fails closes and says the entry was removed (Stage 6zg)',
-};
-
-test(
-  'a mixture removed while the mixtures cannot be read again: the dialog closes and says it was removed',
-  removedUnread,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('seed_mixtures');
-    await click('Remove Cover mix');
+test('a mixture saved while the mixtures cannot be read again stays open, and the next save names its version', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('seed_mixtures');
+  await click('Edit');
+  data.afterMixtureSave = () => {
     data.mixtureLoadError = true;
-    await click('Remove from catalogue');
-    assert.equal(data.removals.length, 1);
-    assert.equal(document.querySelector('dialog'), null, 'the dialog is closed');
-    assert.match(document.body.textContent, /Removed, but the catalogue could not be read again/);
-    assert.doesNotMatch(document.body.textContent, /Saved successfully/);
-  },
-);
+  };
+  await change('mixture-notes', 'First save');
+  await click('Save entry');
+  assert.match(alertText(), /Saved, but the catalogue could not be read again/);
+  assert.equal(button('Refresh saved entry'), undefined);
+  assert.equal(button('Save entry').disabled, false);
+  await change('mixture-notes', 'Second save');
+  await click('Save entry');
+  assert.deepEqual(
+    data.writes.map((write) => write.current.version),
+    [3, 4],
+    'the second save names the version the first one made',
+  );
+});
 
-const refusalInLanguage = {
-  todo: "red: a refused field's message is worded in the language shown (Stage 6zg)",
-};
+test('a mixture removed while the mixtures cannot be read again: the dialog closes and says it was removed', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('seed_mixtures');
+  await click('Remove Cover mix');
+  data.mixtureLoadError = true;
+  await click('Remove from catalogue');
+  assert.equal(data.removals.length, 1);
+  assert.equal(document.querySelector('dialog'), null, 'the dialog is closed');
+  assert.match(document.body.textContent, /Removed, but the catalogue could not be read again/);
+  assert.doesNotMatch(document.body.textContent, /Saved successfully/);
+});
 
-test("a refused field's message follows a language switch", refusalInLanguage, async () => {
+test("a refused field's message follows a language switch", async () => {
   const data = fixture();
   await open(InLanguage, { locale: 'en', onBack() {} }, data);
   await showCatalogueSection('materials');

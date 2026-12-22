@@ -31,19 +31,17 @@ export function LanguageForm({
   onReload: () => Promise<void>;
   onPending: (pending: boolean) => void;
 }) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t, locale } = useI18n(),
     state = useCatalogueTranslations();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
   const [confirm, setConfirm] = useState(false);
   const draft = useLanguageDraft({ entry, readOnly, onPending });
-  const { fields, baseline, original, pending, error, dirty, submit } = draft;
+  const { fields, baseline, original, pending, error, dirty, submit, formRef } = draft;
   return (
     <>
       <div hidden={confirm} inert={confirm}>
         <form
-          ref={draft.form}
+          ref={formRef}
           onSubmit={(event) =>
             void (async () => {
               if (await submit(event)) onClose();
@@ -115,7 +113,7 @@ export function LanguageForm({
           <Button
             disabled={pending}
             onClick={() => {
-              if (!draft.form.current?.checkValidity()) {
+              if (!formRef.current?.checkValidity()) {
                 setConfirm(false);
                 return;
               }

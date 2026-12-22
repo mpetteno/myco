@@ -412,8 +412,9 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
   await change('catalogue-entry-name', 'Updated family');
   await click('Save entry');
   assert.equal(document.querySelector('form'), form);
-  const write = globalThis.__fixture.writes.at(-1);
-  assert.equal(write.current.id, 'new');
+  const [first, write] = globalThis.__fixture.writes;
+  assert.ok(first.created, 'the new family is saved under an id the app names');
+  assert.equal(write.current.id, first.created);
   assert.equal(write.current.version, 1);
   await click('Back to catalogue');
   assert.equal(button('Stay'), undefined);
@@ -644,19 +645,6 @@ test('Save entry stays busy until the catalogue was read again', async () => {
   assert.ok(button('Edit Brassicaceae'), 'the list shows the family as the server has it');
 });
 
-test('a save whose catalogue cannot be read again says it was saved and asks for a refresh', async () => {
-  const data = fixture();
-  await open(CataloguePage, { onBack() {} }, data);
-  await showCatalogueSection('families');
-  await click('Add family');
-  await change('catalogue-entry-name', 'Brassicaceae');
-  data.catalogueLoadError = true;
-  await click('Save entry');
-  assert.equal(data.writes.length, 1);
-  const alert = alertText();
-  assert.match(alert, /Saved successfully, but refresh failed\. Refresh before saving again\./);
-});
-
 test('a family added in Families is offered by Add crop when Crops is shown again, in the order of the names', async () => {
   await open(CataloguePage, { onBack() {} });
   await showCatalogueSection('plants');
@@ -763,7 +751,7 @@ test('a family saved on its detail page while the catalogue cannot be read again
   await change('catalogue-entry-name', 'Cucurbits');
   data.catalogueLoadError = true;
   await click('Save entry');
-  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
+  assert.match(alertText(), /Saved, but the catalogue could not be read again/);
   data.catalogueLoadError = false;
   await change('catalogue-entry-name', 'Gourds');
   await click('Save entry');

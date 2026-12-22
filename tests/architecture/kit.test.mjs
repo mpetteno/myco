@@ -141,13 +141,7 @@ const rawStatusLines = [
 const handGuards = [
   'src/features/calendar/hooks/useOpenEntry.ts',
   'src/features/calendar/hooks/useWorkLoad.ts',
-  'src/features/catalogue/mulch-materials/hooks/useMulchTypeForm.ts',
   'src/features/catalogue/plants/hooks/useCropSave.ts',
-  'src/features/catalogue/plants/hooks/useEntrySave.ts',
-  'src/features/catalogue/products/hooks/useGroundEntryForm.ts',
-  'src/features/catalogue/reference/hooks/useReferenceSave.ts',
-  'src/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm.ts',
-  'src/features/catalogue/transfer/components/CatalogueTransferPanel.tsx',
   'src/features/composters/components/ComposterForm.tsx',
 ];
 

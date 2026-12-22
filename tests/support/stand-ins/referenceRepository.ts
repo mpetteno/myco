@@ -1,8 +1,7 @@
 /*
  * The stand-in for referenceRepository in the UI tests: the reference rows are the fixture's
- * `references` (or what `referenceLoad` answers), a save is logged in `writes` and kept among
- * those rows, a variety's in the fixture's `catalogue`, and removing a cultivar goes through the
- * catalogue removal stand-in.
+ * `references` (or what `referenceLoad` answers), and a save is logged in `writes` and kept
+ * among those rows, a variety's in the fixture's `catalogue`.
  */
 
 import type { Catalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
@@ -12,7 +11,6 @@ import type * as Real from '@/features/catalogue/reference/api/referenceReposito
 import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
-import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { wordedBy } from './failures';
 import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
 
@@ -35,9 +33,9 @@ export const loadReferenceData: typeof Real.loadReferenceData = async () => {
   return clone(data.references ?? noReferences);
 };
 
-export const saveReference: typeof Real.saveReference = async (table, details, current) => {
-  await catalogueWrite({ table, details, current }, wordedBy(catalogueTexts));
-  const saved = { ...details, ...savedRevision(current, 'new-reference') };
+export const saveReference: typeof Real.saveReference = async (table, details, current, created) => {
+  await catalogueWrite({ table, details, current, created }, wordedBy(catalogueTexts));
+  const saved = { ...details, ...savedRevision(current, created ?? 'new-reference') };
   if (table === 'plant_cultivars') return keepCultivar({ ...current, ...saved });
   const stored = fixture().references as Record<string, { id: string }[]> | undefined;
   const rows = stored?.[table];
@@ -71,6 +69,4 @@ function keepCultivar(row: ReferenceRow): ReferenceRow {
   return row;
 }
 
-export const removeCultivar: typeof Real.removeCultivar = (current) => removeCatalogueEntry('cultivar', current);
-
-standsInFor<typeof Real>({ loadReferenceData, saveReference, removeCultivar });
+standsInFor<typeof Real>({ loadReferenceData, saveReference });

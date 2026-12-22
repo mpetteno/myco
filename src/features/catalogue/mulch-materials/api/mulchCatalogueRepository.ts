@@ -60,7 +60,8 @@ export async function loadMulchCatalogue(): Promise<StoredMulch> {
   return { types: stored, categories };
 }
 
-export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
+/** Saves a mulch material: `current` at its version, or a new one under the id `created`. */
+export async function saveMulchType(details: MulchDetails, current?: MulchType, created?: string): Promise<MulchType> {
   if (current && isLivingMulch(current)) throw dataError('mulch.livingFromPlants');
   const problem = validationError((t) => validateMulchDetails(details, t));
   if (problem) throw problem;
@@ -77,7 +78,7 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
   const row = await saveRow(
     'mulch_types',
     columns,
-    { values: payload, loaded: current },
+    { values: payload, loaded: current, created },
     { ...mulchTexts, conflict: 'catalogue.saveConflict' },
   );
   return fromRow(row);

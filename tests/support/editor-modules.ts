@@ -24,4 +24,5 @@ export { dayInMonth, addDays } from '@/shared/units/days';
 export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
 export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
+export { supabaseAuth } from '@/features/account/api/authRepository';
 export { SessionProvider } from '@/shared/account/SessionProvider';

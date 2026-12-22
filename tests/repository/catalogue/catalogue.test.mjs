@@ -113,28 +113,20 @@ test('validates before writes and reports permission, duplicate and stale-entry 
   );
 });
 
-const createdFamily = {
-  todo: 'red: a new family is inserted under its id and found again after a lost answer (Stage 6zg)',
-};
-
-test(
-  'a new family is inserted under the id the app gives it, and a second insert of that id answers the family',
-  createdFamily,
-  async () => {
-    const { requests } = fakeSupabase([
-      { data: familyRow },
-      { data: { code: '23505' }, status: 409 },
-      { data: familyRow },
-    ]);
-    await repository.saveFamily(details, undefined, familyRow.id);
-    assert.equal(requests[0].body.id, familyRow.id);
-    const family = await repository.saveFamily(details, undefined, familyRow.id);
-    assert.equal(family.id, familyRow.id);
-    assert.equal(requests.length, 3);
-    assert.equal(requests[2].method, 'GET');
-    assert.equal(requests[2].url.searchParams.get('id'), `eq.${familyRow.id}`);
-  },
-);
+test('a new family is inserted under the id the app gives it, and a second insert of that id answers the family', async () => {
+  const { requests } = fakeSupabase([
+    { data: familyRow },
+    { data: { code: '23505' }, status: 409 },
+    { data: familyRow },
+  ]);
+  await repository.saveFamily(details, undefined, familyRow.id);
+  assert.equal(requests[0].body.id, familyRow.id);
+  const family = await repository.saveFamily(details, undefined, familyRow.id);
+  assert.equal(family.id, familyRow.id);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].method, 'GET');
+  assert.equal(requests[2].url.searchParams.get('id'), `eq.${familyRow.id}`);
+});
 
 test('a new family named as another one is refused as a duplicate, after looking for its own id', async () => {
   fakeSupabase([{ data: { code: '23505' }, status: 409 }, { data: [] }]);

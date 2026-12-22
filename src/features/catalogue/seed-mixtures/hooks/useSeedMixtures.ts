@@ -3,11 +3,11 @@
  * See docs/catalogues.md, "Seed mixtures".
  */
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { catalogueSaved, plantsQuery, seedMixturesKey, seedMixturesQuery } from '@/features/catalogue/api/queries';
+import { plantsQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
 import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueRefreshState } from '@/features/catalogue/hooks/useCatalogueSection';
 import { errorText } from '@/shared/errors/dataError';
@@ -24,14 +24,11 @@ export type SeedMixtureLoad = {
   readonly reload: () => void;
   /** The state of that read, for the section's Refresh. */
   readonly refresh: CatalogueRefreshState;
-  /** After a save: reads the catalogue again and returns its mixtures; rejects when a read fails. */
-  readonly readMixtures: () => Promise<readonly SeedMixture[]>;
 };
 
 /** The mixtures and their plant catalogue; `onReset` runs before each reload the section asks for. */
 export function useSeedMixtures(onReset: () => void): SeedMixtureLoad {
   const { t } = useI18n();
-  const client = useQueryClient();
   const plants = useQuery(plantsQuery);
   const mixtures = useQuery(seedMixturesQuery);
   const data = plants.data && mixtures.data ? { catalogue: plants.data, mixtures: mixtures.data } : undefined;
@@ -42,9 +39,5 @@ export function useSeedMixtures(onReset: () => void): SeedMixtureLoad {
     error: !data && problem && !plants.isFetching && !mixtures.isFetching ? errorText(problem, t) : '',
     reload: refresh.run,
     refresh,
-    readMixtures: async () => {
-      await catalogueSaved(client);
-      return client.getQueryData<readonly SeedMixture[]>(seedMixturesKey) ?? [];
-    },
   };
 }

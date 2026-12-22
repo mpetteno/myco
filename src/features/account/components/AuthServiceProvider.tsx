@@ -1,20 +1,19 @@
 /*
  * Gives the screens under it the account service and the session it reports. The app mounts it
- * once, around everything; a test passes its own AuthPort as `service`.
+ * once, around everything, with the Supabase service src/main.tsx picks; a test passes its own.
  */
 
 import { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
-import { supabaseAuth } from '@/features/account/api/authRepository';
 import type { AuthPort } from '@/features/account/types/authPort';
 import { SessionProvider } from '@/shared/account/SessionProvider';
 import { createSessionStore } from '@/shared/account/sessionStore';
 
 const AuthServiceContext = createContext<AuthPort | null>(null);
 
-/** The app uses Supabase Auth unless `service` is another AuthPort, as in tests. */
-export function AuthServiceProvider({ service = supabaseAuth, children }: { service?: AuthPort; children: ReactNode }) {
+/** The screens under it sign in, out and change the account through `service`. */
+export function AuthServiceProvider({ service, children }: { service: AuthPort; children: ReactNode }) {
   // One session store for one account service: it observes the service while a screen reads the session.
   const session = useMemo(
     () => createSessionStore((onSession, onError) => service.observeSession(onSession, onError)),

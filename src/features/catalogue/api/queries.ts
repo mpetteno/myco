@@ -33,7 +33,7 @@ const mulchKey = ['catalogue', 'mulch'] as const;
 
 const plantsKey = ['catalogue', 'plants'] as const;
 
-export const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
+const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
 const referenceKey = ['catalogue', 'reference'] as const;
 
@@ -113,6 +113,17 @@ export async function reloadCatalogue(client: QueryClient): Promise<void> {
   await client.refetchQueries(
     { queryKey: catalogueKey, type: 'active', predicate: (query) => query.queryKey[1] !== administratorKey[1] },
     { throwOnError: true },
+  );
+}
+
+/**
+ * After a catalogue save or removal that keeps what it wrote: reads the catalogue again as
+ * `reloadCatalogue` does, and answers whether every part on screen was read.
+ */
+export function readCatalogueAgain(client: QueryClient): Promise<boolean> {
+  return reloadCatalogue(client).then(
+    () => true,
+    () => false,
   );
 }
 

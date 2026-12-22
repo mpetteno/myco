@@ -13,6 +13,19 @@ export type ProductUnit = (typeof productUnits)[number];
 
 type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
 
+/** An amount per square metre, in its unit. */
+export type ProductRate = { readonly amount: number; readonly unit: ProductUnit };
+
+/** What a category's form saves: its name and the rate a product of it takes, if any. */
+export type CategoryDetails = { readonly name: string; readonly rate: ProductRate | null };
+
+/** What a product's form saves. A photo path left out keeps the product's photo; null removes it. */
+export type ProductDetails = CategoryDetails & {
+  readonly categoryId: string;
+  readonly notes: string;
+  readonly photoPath?: string | null;
+};
+
 const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
 
 export type AmendmentKind = (typeof amendmentKinds)[number];

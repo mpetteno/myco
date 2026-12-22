@@ -82,12 +82,18 @@ export async function loadCatalogue(): Promise<Omit<Catalogue, 'isAdmin'>> {
   };
 }
 
-export async function saveFamily(details: FamilyDetails, current?: PlantFamily): Promise<PlantFamily> {
+/** Saves a family: `current` at its version, or a new one under the id `created`. */
+export async function saveFamily(
+  details: FamilyDetails,
+  current?: PlantFamily,
+  created?: string,
+): Promise<PlantFamily> {
   const values = detailsPayload(details);
-  return family(await saveRow('plant_families', familyColumns, { values, loaded: current }, saveTexts));
+  return family(await saveRow('plant_families', familyColumns, { values, loaded: current, created }, saveTexts));
 }
 
-export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
+/** Saves a crop: `current` at its version, or a new one under the id `created`. */
+export async function savePlant(details: PlantDetails, current?: PlantType, created?: string): Promise<PlantType> {
   const problem = validationError((t) => validatePlantDetails(details, t));
   if (problem) throw problem;
   const values = {
@@ -98,7 +104,7 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
     living_mulch_enabled: details.livingMulchEnabled ?? false,
     ...(details.moonPreference && { moon_preference: details.moonPreference }),
   };
-  return plant(await saveRow('crops', plantColumns, { values, loaded: current }, saveTexts));
+  return plant(await saveRow('crops', plantColumns, { values, loaded: current, created }, saveTexts));
 }
 
 const family = (row: Row): PlantFamily => ({

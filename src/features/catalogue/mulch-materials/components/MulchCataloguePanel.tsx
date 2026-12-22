@@ -6,7 +6,6 @@ import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefre
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { removeMulchType } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { useMulchCatalogue } from '@/features/catalogue/mulch-materials/hooks/useMulchCatalogue';
 import type { MulchEditing, MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchEditing';
 import {
@@ -106,10 +105,11 @@ export function MulchCataloguePanel() {
           key={removing.id}
           name={display.material(removing, { captured: false })}
           onCancel={() => setRemoving(null)}
-          onRemove={() => removeMulchType(removing)}
-          onRemoved={() => {
+          kind="mulch_type"
+          entry={removing}
+          onRemoved={(said) => {
             setRemoving(null);
-            setMessage(t('catalogue.removed'));
+            setMessage(t(said));
           }}
         />
       )}

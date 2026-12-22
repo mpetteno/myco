@@ -108,41 +108,35 @@ test('administrators can edit with revision checks but cannot set identity, time
   await rejectsWith(db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]), '42501');
 });
 
-const namedIds = { todo: 'red: an administrator inserts a new entry under the id the app chose (Stage 6zg)' };
-
-test(
-  'an administrator inserts a new entry of a form under the id the app chose, and no other id',
-  namedIds,
-  async () => {
-    const insertable = await db.query(`select table_name as name from information_schema.column_privileges
+test('an administrator inserts a new entry of a form under the id the app chose, and no other id', async () => {
+  const insertable = await db.query(`select table_name as name from information_schema.column_privileges
     where grantee = 'authenticated' and table_schema = 'public' and column_name = 'id' and privilege_type = 'INSERT'
     order by 1`);
-    assert.deepEqual(
-      insertable.rows.map((row) => row.name),
-      [
-        'calendar_coverage',
-        'calendar_profiles',
-        'crops',
-        // A garden's id is named by the app since Stage 5.
-        'gardens',
-        'mulch_categories',
-        'mulch_types',
-        'plant_cultivars',
-        'plant_families',
-        'product_categories',
-        'products',
-      ],
-    );
-    await db.as(admin);
-    const id = crypto.randomUUID();
-    const saved = await db.query("insert into public.plant_families(id,name) values ($1,'Chosen') returning id", [id]);
-    assert.equal(saved.rows[0].id, id);
-    await rejectsWith(
-      db.query("insert into public.plant_families(id,name) values ($1,'Again') returning id", [id]),
-      '23505',
-    );
-  },
-);
+  assert.deepEqual(
+    insertable.rows.map((row) => row.name),
+    [
+      'calendar_coverage',
+      'calendar_profiles',
+      'crops',
+      // A garden's id is named by the app since Stage 5.
+      'gardens',
+      'mulch_categories',
+      'mulch_types',
+      'plant_cultivars',
+      'plant_families',
+      'product_categories',
+      'products',
+    ],
+  );
+  await db.as(admin);
+  const id = crypto.randomUUID();
+  const saved = await db.query("insert into public.plant_families(id,name) values ($1,'Chosen') returning id", [id]);
+  assert.equal(saved.rows[0].id, id);
+  await rejectsWith(
+    db.query("insert into public.plant_families(id,name) values ($1,'Again') returning id", [id]),
+    '23505',
+  );
+});
 
 test('checks references, positive spacing, names, canonical pairs and case-insensitive duplicates', async () => {
   await db.as(admin);

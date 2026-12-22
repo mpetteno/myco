@@ -1,15 +1,12 @@
 import { useState } from 'react';
 
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { saveSeedMixture } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import { useSeedMixtures } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtures';
-import { dataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -24,7 +21,7 @@ export function SeedMixturePanel() {
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [search, setSearch] = useState('');
-  const { data, error, reload, refresh, readMixtures } = useSeedMixtures(() => setRemoving(undefined));
+  const { data, error, reload, refresh } = useSeedMixtures(() => setRemoving(undefined));
   if (!data)
     return (
       <div className="space-y-3">
@@ -40,14 +37,7 @@ export function SeedMixturePanel() {
         catalogue={catalogue}
         current={editing.current}
         onCancel={() => setEditing(undefined)}
-        onSave={async (details) => {
-          const id = await saveSeedMixture(details, editing.current);
-          return async () => {
-            const saved = (await readMixtures()).find((item) => item.id === id);
-            if (!saved) throw dataError('catalogue.mixtureUnavailable');
-            setEditing({ current: saved });
-          };
-        }}
+        onSaved={(mixture) => setEditing({ current: mixture })}
       />
     );
   const name = (mixture: SeedMixture) => display.name('seed_mixtures', mixture);
@@ -64,10 +54,11 @@ export function SeedMixturePanel() {
         <CatalogueRemovalDialog
           name={name(removing)}
           onCancel={() => setRemoving(undefined)}
-          onRemove={() => removeCatalogueEntry('seed_mixture', removing)}
-          onRemoved={() => {
+          kind="seed_mixture"
+          entry={removing}
+          onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t('catalogue.removed'));
+            setMessage(t(said));
           }}
         />
       )}

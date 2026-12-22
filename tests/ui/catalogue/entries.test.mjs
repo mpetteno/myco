@@ -186,7 +186,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
   assert.equal(button('Save').disabled, true);
 });
 
-test('seed mixtures remain open with fresh revisions and refresh retries do not duplicate writes', async () => {
+test('a seed mixture stays open after a save, and its next save names the version the first made', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('seed_mixtures');
@@ -194,18 +194,14 @@ test('seed mixtures remain open with fresh revisions and refresh retries do not 
   await change('mixture-name', 'Saved mix');
   await click('Save entry');
   assert.equal(document.getElementById('mixture-name').value, 'Saved mix');
-  data.afterMixtureSave = () => {
-    data.mixtureLoadError = true;
-  };
   await change('mixture-notes', 'Second save');
   await click('Save entry');
-  assert.equal(data.writes.at(-1).current.version, 4);
-  assert.match(document.body.textContent, /Saved successfully, but refresh failed/);
-  assert.equal(button('Save entry').disabled, true);
-  data.mixtureLoadError = false;
-  await click('Refresh saved entry');
-  assert.equal(data.writes.length, 2);
+  assert.deepEqual(
+    data.writes.map((write) => write.current.version),
+    [3, 4],
+  );
   assert.equal(document.getElementById('mixture-notes').value, 'Second save');
+  assert.match(document.body.textContent, /Catalogue saved\./);
 });
 
 test('configuration saves remain open and use the returned revision', async () => {

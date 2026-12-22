@@ -33,12 +33,17 @@ export const saveSeedMixture: typeof Real.saveSeedMixture = async (details, curr
   const data = fixture();
   const stored = data.seedMixtures ?? [];
   const written = current ? undefined : createdBefore(stored, { created, name: details.name }, mapError);
-  if (written) return written.id;
-  const row = { ...details, ...savedRevision(current, created ?? 'new-mix') };
+  if (written) return clone(written);
+  const row = {
+    ...details,
+    name: details.name.trim(),
+    notes: details.notes.trim(),
+    ...savedRevision(current, created ?? 'new-mix'),
+  };
   data.seedMixtures = [...stored.filter((item) => item.id !== row.id), row];
   data.afterMixtureSave?.();
   answer('saveCatalogueEntry', mapError);
-  return row.id;
+  return clone(row);
 };
 
 standsInFor<typeof Real>({ loadSeedMixtures, saveSeedMixture });

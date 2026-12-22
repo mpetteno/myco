@@ -43,3 +43,18 @@ test('removal errors explain dependency, access and stale-data failures', async 
     await assert.rejects(removeCatalogueEntry('seed_mixture', { id: 'entry', version: 1 }), message);
   }
 });
+
+test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {
+  const { requests } = fakeSupabase(() => ({ data: null }));
+  await removeCatalogueEntry('cultivar', { id: 'datterini', version: 4 });
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/delete_cultivar');
+  assert.deepEqual(requests[0].body, { p_entry_id: 'datterini', p_expected_version: 4 });
+  for (const [code, message] of [
+    ['23503', /living mulch type/],
+    ['42501', /Only catalogue administrators/],
+    ['40001', /Someone changed this\. Reload and try again\./],
+  ]) {
+    fakeSupabase(() => ({ data: { code }, status: 400 }));
+    await assert.rejects(removeCatalogueEntry('cultivar', { id: 'datterini', version: 4 }), message);
+  }
+});

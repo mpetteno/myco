@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
-import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
@@ -72,10 +71,11 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
           key={removing.id}
           name={display.productCategory(removing)}
           onCancel={() => setRemoving(undefined)}
-          onRemove={() => removeCatalogueEntry('product_category', removing)}
-          onRemoved={() => {
+          kind="product_category"
+          entry={removing}
+          onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t('catalogue.removed'));
+            setMessage(t(said));
           }}
         />
       )}

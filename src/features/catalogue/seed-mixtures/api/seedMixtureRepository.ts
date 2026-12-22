@@ -1,6 +1,6 @@
 /*
  * Reads the seed mixtures with their components, in the order saved, and saves a mixture with
- * its components in one call to save_seed_mixture, naming the loaded version. A component's
+ * its components in one call to save_seed_mixture, naming the loaded version or the new id. A component's
  * share is a percentage of the seed weight. See docs/catalogues.md, "Seed mixtures".
  */
 
@@ -47,13 +47,21 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
   }));
 }
 
-export async function saveSeedMixture(details: SeedMixtureDetails, current?: SeedMixture): Promise<string> {
+/**
+ * Saves a mixture with its components: `current` at its version, or a new one under the id
+ * `created`, which the same id again answers. Answers the mixture as saved.
+ */
+export async function saveSeedMixture(
+  details: SeedMixtureDetails,
+  current?: SeedMixture,
+  created?: string,
+): Promise<SeedMixture> {
   const problem = validationError((t) => validateSeedMixture(details, t));
   if (problem) throw problem;
   const saved = await call(
     'save_seed_mixture',
     {
-      p_mixture_id: current?.id ?? null,
+      p_mixture_id: current?.id ?? created ?? null,
       p_expected_version: current?.version ?? null,
       p_details: { name: details.name.trim(), notes: details.notes.trim() },
       p_components: details.components.map((item) => ({
@@ -64,5 +72,13 @@ export async function saveSeedMixture(details: SeedMixtureDetails, current?: See
     },
     { oneRow: true, texts: catalogueTexts },
   );
-  return text(rowOf(saved), 'id');
+  const row = rowOf(saved);
+  // The function answers the mixture's row; its components are the ones it was sent, in order.
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    notes: text(row, 'notes'),
+    version: integer(row, 'version'),
+    components: details.components.map(({ cropId, cultivarId, percentage }) => ({ cropId, cultivarId, percentage })),
+  };
 }

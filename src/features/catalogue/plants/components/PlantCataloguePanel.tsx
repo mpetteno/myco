@@ -95,9 +95,9 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
           section={section}
           entry={removing}
           onCancel={() => setRemoving(undefined)}
-          onRemoved={() => {
+          onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t('catalogue.removed'));
+            setMessage(t(said));
           }}
         />
       )}

@@ -81,6 +81,7 @@ const createRoot = shellRoot({
   createElement,
   WorkspaceShell: built.WorkspaceShell,
   AuthServiceProvider: built.AuthServiceProvider,
+  supabaseAuth: built.supabaseAuth,
   SessionProvider: built.SessionProvider,
   session: signedIn(account('admin')),
 });

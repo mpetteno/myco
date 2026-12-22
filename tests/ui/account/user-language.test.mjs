@@ -104,7 +104,7 @@ async function render(current = fixture.user, menu = false) {
   const session = signedIn(m.toAppUser(current));
   renderUser = (account) => session.show(m.toAppUser(account));
   const screen = h(m.SessionProvider, { store: session }, h(SignedIn, { menu }));
-  await act(async () => root.render(h(m.AuthServiceProvider, null, screen)));
+  await act(async () => root.render(h(m.AuthServiceProvider, { service: m.supabaseAuth }, screen)));
 }
 
 const button = (label) =>

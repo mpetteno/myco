@@ -37,19 +37,17 @@ export function GroundCatalogueForm({
   readOnly: boolean;
   navigation?: ReactNode;
 }) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
   const display = useCatalogueText();
   const entry = useGroundEntryForm({ section, current, readOnly, onBack, onSaved });
-  const { fields, change, photo, pending } = entry;
+  const { fields, change, photo, pending, formRef } = entry;
   const { name, category, notes, amount, unit } = fields;
   const existingProduct = current && isProduct(current) ? current : undefined;
   const title = entryTitle({ current, section, display, t });
   const nameLabel = t('catalogue.label.name');
   const notesLabel = t('translation.notesOptional');
   return (
-    <form ref={entry.form} onSubmit={entry.submit} className="space-y-4">
+    <form ref={formRef} onSubmit={entry.submit} className="space-y-4">
       <CatalogueBack onBack={onBack} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {title}
@@ -150,7 +148,7 @@ export function GroundCatalogueForm({
             {t(pending ? 'translation.savingEntry' : 'catalogue.save')}
           </Button>
           {existingProduct && (
-            <Button type="button" variant="secondary" disabled={pending || entry.dirty} onClick={entry.toggleArchive}>
+            <Button type="button" variant="secondary" disabled={pending || entry.dirty} onClick={entry.archive}>
               {t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}
             </Button>
           )}

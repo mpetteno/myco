@@ -45,7 +45,7 @@ export type LanguageDraft = {
   readonly dirty: boolean;
   /** The fields take no input: read-only, not an administrator, or saving. */
   readonly disabled: boolean;
-  readonly form: RefObject<HTMLFormElement | null>;
+  readonly formRef: RefObject<HTMLFormElement | null>;
   readonly change: (language: ContentLanguage, field: string, value: string | null) => void;
   /** Saves the changed languages; true when they were saved. */
   readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
@@ -75,7 +75,7 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
     setBlank(false);
     save.clear();
   };
-  const form = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
+  const formRef = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
   useEffect(() => {
     onPending(pending);
   }, [pending, onPending]);
@@ -107,7 +107,7 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
   const failed = failure ? errorText(failure, t) : '';
   const error = blank ? t('translation.invalid') : failed;
   const conflict = failure?.kind === 'conflict';
-  return { original, baseline, fields, pending, error, conflict, dirty, disabled, form, change, submit };
+  return { original, baseline, fields, pending, error, conflict, dirty, disabled, formRef, change, submit };
 }
 
 // The saved row of the entry in each content language.

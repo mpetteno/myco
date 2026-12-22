@@ -42,6 +42,7 @@ export const {
   latestRecorded,
   WorkspaceShell,
   AuthServiceProvider,
+  supabaseAuth,
   SessionProvider,
 } = await loadEditor();
 
@@ -51,6 +52,7 @@ export const createRoot = shellRoot({
   createElement: h,
   WorkspaceShell,
   AuthServiceProvider,
+  supabaseAuth,
   SessionProvider,
   session: signedIn(account('owner-a')),
 });
