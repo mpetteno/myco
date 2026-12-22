@@ -46,7 +46,7 @@ export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): Dr
       today: parts.today,
       layouts: {
         gardenId: metadata.id,
-        shown: shown.draftVisible && !parts.chooserOpen && !parts.correction,
+        shown: shown.draftVisible && !parts.draftListOpen && !parts.correction,
         markedAt: parts.recordsMarkedAt,
       },
       work: { items: workLoaded ? parts.entries : undefined, error: parts.workError },

@@ -94,7 +94,7 @@ export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
   );
 }
 
-// How the action row sits: wrapped under the title with the draft picker, beside it otherwise.
+// How the action row sits: wrapped under the title with the list of drafts, beside it otherwise.
 function actionsClass({ controls }: WorkspaceHeaderView): string {
   if (controls.onChooseDraft) return 'col-span-2 min-w-0 flex-wrap justify-end xl:col-span-1';
   if (controls.onPlan || controls.onNotes) return 'col-span-2 sm:col-span-1';

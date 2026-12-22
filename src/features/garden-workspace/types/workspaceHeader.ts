@@ -29,9 +29,9 @@ export type HeaderData = {
   readonly correction: GardenCorrection | undefined;
   /** A dialog of the timeline is open: planning, recording or correcting. */
   readonly acting: boolean;
-  readonly chooserOpen: boolean;
+  readonly draftListOpen: boolean;
   /** On the drafts page, the list of drafts shows in place of a draft (`WorkspaceShown`). */
-  readonly choosingDraft: boolean;
+  readonly draftListShown: boolean;
   readonly busy: boolean;
   readonly reading: boolean;
   readonly workLoaded: boolean;
@@ -48,7 +48,7 @@ export type HeaderCommands = {
   readonly backFromPhoneDraft: () => void;
   readonly beginPlan: (bedId?: string) => void;
   /** Opens the list of drafts. With a bed, the chosen draft opens on that bed. */
-  readonly openDraftPicker: (bedId?: string) => void;
+  readonly openDraftList: (bedId?: string) => void;
   readonly openDraftActions: () => void;
   readonly closePhoneFocus: () => void;
   readonly openNotes: (location: { target?: NoteTarget; defaultTarget?: NoteTarget }) => void;

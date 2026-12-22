@@ -141,7 +141,7 @@ test('scheduling stays on Drafts, continuing to edit never changes the frozen pl
   assert.equal(f().activities[1].plannedSnapshot.beds[0].xCm, 100);
 });
 
-test('a draft can be closed from the picker after its last scheduled activity and reopened with its edits', async () => {
+test('a draft can be closed from the list of drafts after its last scheduled activity and reopened with its edits', async () => {
   await open();
   await editDraft();
   await move(75);
@@ -455,7 +455,7 @@ test('a remembered draft that opens after a failed work load keeps the work erro
   assert.ok(workError(), 'the work error stays');
 });
 
-test('the draft picker keeps a chosen author whose last draft was closed elsewhere, and the select and the list agree', async () => {
+test('the list of drafts keeps a chosen author whose last draft was closed elsewhere, and the select and the list agree', async () => {
   await open({ drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }] });
   await switchPage('drafts');
   const author = () => document.getElementById('garden-draft-author');
@@ -485,7 +485,7 @@ test('a draft by someone who left the garden is listed under Former member, also
   assert.equal(label(), 'Former member');
 });
 
-test('when the creator labels cannot be loaded, the picker lists the drafts and says the names are missing', async () => {
+test('when the creator labels cannot be loaded, the list of drafts lists the drafts and says the names are missing', async () => {
   await open({
     drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }],
     draftLabelsMissing: true,

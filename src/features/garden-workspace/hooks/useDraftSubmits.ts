@@ -26,7 +26,7 @@ type Parts = Pick<
   | 'metadata'
   | 'openDraftGone'
   | 'openDraftSaved'
-  | 'pickerBed'
+  | 'draftListBed'
   | 'send'
   | 'userId'
 > &
@@ -69,7 +69,7 @@ export function useDraftSubmits(ws: Parts, { showResult }: ActualStateMoves): Dr
           { id: draftId, currentVersion: undefined, title: details.title, document },
           requestId,
         );
-        ws.adoptDraft(value, ws.pickerBed());
+        ws.adoptDraft(value, ws.draftListBed());
         ws.send({ type: 'draftCopied' });
         opened(value);
       },

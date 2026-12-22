@@ -2,7 +2,11 @@ import { useRef } from 'react';
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { workStatusLabels } from '@/domain/calendar/calendarEntries';
-import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
+import type {
+  CalendarNavigation,
+  CalendarPanelState,
+  HistoryStart,
+} from '@/features/actual-state/types/gardenCalendar';
 import { shownScene, plannedSowing } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -19,7 +23,7 @@ type Props = {
   /** The title of the record or activity shown. */
   title: string;
   history: History;
-  status: CalendarStatus;
+  status: CalendarPanelState;
   navigation: CalendarNavigation;
 };
 

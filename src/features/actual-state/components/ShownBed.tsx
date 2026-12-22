@@ -34,7 +34,7 @@ export function ShownBed({ bed, scene, sidebarActions }: Props) {
   const { screen, calendar, records } = shown.props;
   const state = useShownBed(bed);
   const { recorded, outcome } = state;
-  const { mode } = outcome;
+  const { outcomeModeOn: mode } = outcome;
   const selectPlants = shown.recordOutcome && (
     <CanvasControl
       icon="select-plants"

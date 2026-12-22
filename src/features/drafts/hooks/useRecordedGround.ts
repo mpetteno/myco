@@ -1,7 +1,7 @@
 /*
  * The recorded ground a draft's History panel shows: the latest record and the crops recorded
  * on the ground now and before, read from the garden's shared records while the panel's screen
- * shows. utils/draftHistory.ts describes a piece of it. See docs/history.md, "Drafts: design and
+ * shows. utils/groundSummary.ts describes a piece of it. See docs/history.md, "Drafts: design and
  * schedule".
  */
 
@@ -13,10 +13,10 @@ import type { LayoutsRead, RecordedGround } from '@/features/drafts/types/histor
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 
 /** The recorded ground of a garden; `ground` is undefined while it loads and when loading failed. */
-export type DraftHistory = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
+export type RecordedGroundLoad = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
 
 /** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
-export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
+export function useRecordedGround({ gardenId, shown, markedAt }: LayoutsRead, today: string): RecordedGroundLoad {
   const read = useGardenRecords(shown ? gardenId : undefined, markedAt);
   const { records } = read;
   // Kept by hand: it reads every record of the garden.

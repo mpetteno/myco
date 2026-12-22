@@ -1,6 +1,6 @@
 import type { RecordWithScene } from '@/domain/records/records';
 import type { BedHistoryScope, RecordedGround } from '@/features/drafts/types/historyPanel';
-import { describeGround } from '@/features/drafts/utils/draftHistory';
+import { describeGround } from '@/features/drafts/utils/groundSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
 import { formatDay } from '@/shared/units/days';

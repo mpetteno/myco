@@ -14,7 +14,7 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { DataError } from '@/shared/errors/dataError';
 import type { SaveOutcome } from '@/shared/hooks/useSave';
@@ -74,8 +74,8 @@ export type WorkspaceNavigation = WorkspaceModel & {
   send: (event: WorkspaceEvent) => void;
   /** The state shown of the last render, for a request that ends later. */
   shownStateRef: RefObject<ShownState>;
-  /** The bed the next draft chosen in the picker opens on, as last shown: for a request that ends later. */
-  pickerBed: () => string | undefined;
+  /** The bed the next draft chosen in the list of drafts opens on, as last shown: for a request that ends later. */
+  draftListBed: () => string | undefined;
 };
 
 export type WorkspaceActual = {
@@ -179,7 +179,7 @@ export type WorkspaceDraft = {
   bedToOpen: { id: string } | undefined;
   /** Counts the drafts opened: the editor starts again on each. */
   editorRevision: number;
-  editor: RefObject<HistoryDraftBridge | null>;
+  editor: RefObject<EditorBridge | null>;
   /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
   selectedDraft: () => GardenDraft | undefined;
   /** `value` opens in a new editor, on the bed `bedId` when the draft has it. */
@@ -198,7 +198,7 @@ export type WorkspaceCorrection = {
   correctionOpened: (record: GardenCorrection['record']) => void;
   /** The correction of the last render, emptied at once when the correction ends. */
   correctionRef: RefObject<GardenCorrection | undefined>;
-  corrector: RefObject<HistoryDraftBridge | null>;
+  corrector: RefObject<EditorBridge | null>;
   /** The correction has changes, or a field that is not valid: leaving it asks first. */
   correctionUnsaved: () => boolean;
   isCorrectionDirty: () => boolean;

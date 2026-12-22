@@ -31,7 +31,7 @@ type Parts = Pick<
   | 'metadata'
   | 'openDraftGone'
   | 'phoneBedEdit'
-  | 'pickerBed'
+  | 'draftListBed'
   | 'requestedPlan'
   | 'selectedDraft'
   | 'send'
@@ -66,7 +66,7 @@ export type DraftChoice = {
 export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
-  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, send } = ws;
+  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, draftListBed, send } = ws;
 
   // The plan asked for before a draft was chosen, opened in `value`.
   function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
@@ -95,7 +95,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
     if (drafts.some((value) => value.id === id && value.closedAt)) return;
     const selected = ws.selectedDraft();
     if (id === selected?.id) {
-      const bedId = pickerBed();
+      const bedId = draftListBed();
       if (bedId) {
         const document = editor.current?.getCurrent() ?? selected.document;
         if (document.beds.some((bed) => bed.id === bedId)) ws.bedOpened(bedId);
@@ -114,11 +114,11 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
       }
       if (
         phoneBedEdit &&
-        pickerBed() === phoneBedEdit.id &&
+        draftListBed() === phoneBedEdit.id &&
         !value.document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
         return missingBed('phone.draftMissingBed', phoneBedEdit.name);
-      ws.adoptDraft(value, pickerBed());
+      ws.adoptDraft(value, draftListBed());
       send({ type: 'draftChosen', plan: requestedPlanIn(value) });
     });
   }
@@ -150,17 +150,21 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
     guarded(async () => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
       if (!document) throw dataError('workspace.noState');
-      if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id))
+      if (
+        phoneBedEdit &&
+        draftListBed() === phoneBedEdit.id &&
+        !document.beds.some((bed) => bed.id === phoneBedEdit.id)
+      )
         return missingBed('phone.recordedMissingBed', phoneBedEdit.name);
       onStart?.();
       const action: WorkspaceAction = {
         kind: 'copy',
-        surface: duplicate ? undefined : 'picker',
+        surface: duplicate ? undefined : 'draftList',
         garden: { ...metadata, ...documentOf(document) },
         title: duplicate ? (ws.selectedDraft()?.title ?? metadata.name) : metadata.name,
         date: selection?.date ?? localDay(),
       };
-      send({ type: 'copyStarted', action, inPicker: !duplicate });
+      send({ type: 'copyStarted', action, inDraftList: !duplicate });
     });
   }
 

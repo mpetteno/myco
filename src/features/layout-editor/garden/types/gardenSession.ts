@@ -10,7 +10,7 @@ import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { DataError } from '@/shared/errors/dataError';
 
-import type { HistoryDraftBridge } from './editorBridge';
+import type { EditorBridge } from './editorBridge';
 
 /** What the history panel of a draft is opened on: the whole garden, a bed (and one of its areas) or the seedbed. */
 export type DraftHistoryScope =
@@ -22,7 +22,7 @@ export type DraftHistoryScope =
 // workflow holds it.
 type SessionBase = {
   readonly renderHeader: EditorHeaderRenderer;
-  readonly bridge: Ref<HistoryDraftBridge>;
+  readonly bridge: Ref<EditorBridge>;
   readonly save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
   readonly busy?: boolean;
 };

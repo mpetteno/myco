@@ -1,6 +1,6 @@
 /*
  * The navigation model of the garden workspace, held with useReducer: the page, Actual state's
- * view and state shown, the draft picker, the phone's screens, the dialogs and the questions. It
+ * view and state shown, the list of drafts, the phone's screens, the dialogs and the questions. It
  * starts at the page, view and draft the address names for this garden; under an address that
  * names none, as the catalogue's or a calendar's, at the page the person came from, and else at
  * the garden's first. The moves send events; see utils/workspaceModel.ts.
@@ -34,6 +34,6 @@ export function useWorkspaceModel(gardenId: string, phone: boolean): WorkspaceNa
     phoneVisited,
     send,
     shownStateRef,
-    pickerBed: () => latest.current.pickerBedId,
+    draftListBed: () => latest.current.draftListBedId,
   };
 }

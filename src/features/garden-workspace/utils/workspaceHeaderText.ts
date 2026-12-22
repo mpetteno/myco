@@ -17,7 +17,7 @@ export function headerTitle(data: HeaderData, context: EditorHeaderContext): str
   return (
     context.title ??
     data.correction?.record.title ??
-    (data.page === 'drafts' && !data.choosingDraft ? data.draft?.title : undefined) ??
+    (data.page === 'drafts' && !data.draftListShown ? data.draft?.title : undefined) ??
     data.gardenName
   );
 }
@@ -28,8 +28,8 @@ export function headerSubtitle(
   context: EditorHeaderContext,
   { t, locale }: Language,
 ): string | undefined {
-  const { draft, correction, gardenName, shownState, choosingDraft } = data;
-  const activeDraft = data.page === 'drafts' && !correction && !choosingDraft && !context.back ? draft : undefined;
+  const { draft, correction, gardenName, shownState, draftListShown } = data;
+  const activeDraft = data.page === 'drafts' && !correction && !draftListShown && !context.back ? draft : undefined;
   if (activeDraft)
     return t('workspace.draftHeader', {
       name: activeDraft.title,
@@ -37,7 +37,7 @@ export function headerSubtitle(
     });
   if (correction) return t('workspace.correcting', { date: correction.record.date });
   if (data.page === 'drafts') {
-    if (choosingDraft) return data.phoneBedEdit?.name;
+    if (draftListShown) return data.phoneBedEdit?.name;
     return draft && context.title ? `${gardenName} · ${draft.title}` : gardenName;
   }
   if (shownState.kind === 'planned')
@@ -86,9 +86,9 @@ export function headerControls(
     viewBusy: page === 'actualState' && data.reading,
     onName: page === 'actualState' ? commands.chooseGardens : undefined,
     onPlan: drafts ? () => commands.beginPlan(context.bedId) : undefined,
-    planDisabled: !draft || data.chooserOpen || data.acting,
+    planDisabled: !draft || data.draftListOpen || data.acting,
     onDraftActions: draftControls ? commands.openDraftActions : undefined,
-    onChooseDraft: draftControls ? () => commands.openDraftPicker(context.bedId) : undefined,
+    onChooseDraft: draftControls ? () => commands.openDraftList(context.bedId) : undefined,
     onNotes: correction
       ? undefined
       : () => commands.openNotes({ target: noteScope, defaultTarget: context.noteTarget ?? noteScope }),

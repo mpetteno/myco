@@ -30,7 +30,7 @@ export type OutcomeState = {
   readonly positions: readonly string[];
   /** The crop the shortcuts pick or drop. */
   readonly cropKey: string;
-  readonly positionList: boolean;
+  readonly positionListOpen: boolean;
 };
 
 /** What changes the outcome mode, each event named for what happened. */
@@ -64,7 +64,7 @@ export function outcomeStart(today: string): OutcomeState {
     area: undefined,
     positions: [],
     cropKey: '',
-    positionList: false,
+    positionListOpen: false,
   };
 }
 
@@ -112,7 +112,7 @@ export function outcomeReducer(state: OutcomeState, event: OutcomeEvent): Outcom
     case 'cropChosen':
       return { ...state, cropKey: event.key };
     case 'positionListShown':
-      return { ...state, positionList: event.open };
+      return { ...state, positionListOpen: event.open };
     case 'kindChosen':
       return { ...state, kind: event.kind };
     case 'fieldsChanged':
@@ -122,7 +122,7 @@ export function outcomeReducer(state: OutcomeState, event: OutcomeEvent): Outcom
     case 'finished':
       return { ...outcomeStart(event.today), saved: true };
     case 'layoutChanged':
-      return { ...state, kind: undefined, positions: [], positionList: false };
+      return { ...state, kind: undefined, positions: [], positionListOpen: false };
   }
 }
 

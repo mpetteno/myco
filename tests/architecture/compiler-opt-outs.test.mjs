@@ -18,7 +18,7 @@ const reason = /^[ \t]*\/\/ The React Compiler cannot compile this: \S.*\.$/;
 // The files with a function left out of the compiler. A file with two such functions is listed twice.
 const leftOut = [
   'src/features/composters/components/ComposterForm.tsx',
-  'src/features/drafts/hooks/useDraftPickerView.ts',
+  'src/features/drafts/hooks/useDraftListView.ts',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/hooks/useDraftChoice.ts',
   'src/features/notes/components/NoteForm.tsx',

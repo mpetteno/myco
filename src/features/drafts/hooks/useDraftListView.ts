@@ -1,5 +1,5 @@
 /*
- * Filters the draft picker's list by status (active or closed) and author, and keeps the draft
+ * Filters the list of drafts by status (active or closed) and author, and keeps the draft
  * chosen. Each status remembers its own author filter, listed even when that author has no draft
  * left in it; the newest draft is chosen by default when the list shows the reader's own drafts or
  * the closed ones.
@@ -8,14 +8,11 @@
 import { useState } from 'react';
 
 import type { DraftListItem } from '@/domain/activities/drafts';
-import type { DraftPickerView } from '@/features/drafts/types/draftPicker';
+import type { DraftListView } from '@/features/drafts/types/draftList';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-export function useDraftPickerView(
-  drafts: readonly DraftListItem[],
-  closableIds: ReadonlySet<string>,
-): DraftPickerView {
+export function useDraftListView(drafts: readonly DraftListItem[], closableIds: ReadonlySet<string>): DraftListView {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();

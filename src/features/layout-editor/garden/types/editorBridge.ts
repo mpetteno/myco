@@ -8,7 +8,7 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { DataError } from '@/shared/errors/dataError';
 
-export type HistoryDraftBridge = {
+export type EditorBridge = {
   beforeLeaving: () => Promise<DataError | null>;
   /** Whether a bed open in the editor shows a plan the garden has not taken. */
   bedUnsaved?: () => boolean;

@@ -2,7 +2,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
 
-export function HistoryLoad({
+export function HistoryLoadStatus({
   error,
   waiting,
   disabled,

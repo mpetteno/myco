@@ -16,10 +16,10 @@ type Props = {
 
 export function OutcomeDialogs({ bedId, outcome, onPlantOutcome, onReloadPlants }: Props) {
   const { t } = useI18n();
-  const { mode, kind, layout } = outcome;
+  const { outcomeModeOn: mode, kind, layout } = outcome;
   return (
     <>
-      {mode && outcome.positionList && layout && (
+      {mode && outcome.positionListOpen && layout && (
         <Sheet title={t('plants.selectByRow')} onClose={() => outcome.showPositionList(false)} full>
           <TransplantPositionPicker
             layout={layout}

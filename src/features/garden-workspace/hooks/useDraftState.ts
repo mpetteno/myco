@@ -22,7 +22,7 @@ import type {
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import { draftsKey, draftsQuery } from '@/features/records/api/queries';
 import { errorText } from '@/shared/errors/dataError';
 import { useLatest } from '@/shared/hooks/useLatest';
@@ -93,7 +93,7 @@ export function useDraftSelection(): WorkspaceDraft {
   const [editorRevision, setEditorRevision] = useState(0);
   // The open draft at once, for the reads after an await: the state shows from the next render.
   const latest = useRef<OpenDraft>(undefined);
-  const editor = useRef<HistoryDraftBridge>(null);
+  const editor = useRef<EditorBridge>(null);
 
   function hold(value: OpenDraft | undefined) {
     latest.current = value;
@@ -130,7 +130,7 @@ export function useDraftSelection(): WorkspaceDraft {
 export function useCorrection(): WorkspaceCorrection {
   const [correction, setCorrection] = useState<GardenCorrection>();
   const correctionRef = useLatest(correction);
-  const corrector = useRef<HistoryDraftBridge>(null);
+  const corrector = useRef<EditorBridge>(null);
   const correctionDirty = useRef(false);
 
   useEffect(() => {

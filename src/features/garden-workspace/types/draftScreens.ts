@@ -16,7 +16,7 @@ import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/history
 import type { WorkspaceModel } from '@/features/garden-workspace/types/workspaceModel';
 import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
 import type { WorkspaceCorrection, WorkspaceDraft } from '@/features/garden-workspace/types/workspaceTypes';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
@@ -82,7 +82,7 @@ export type DraftEditorData = {
 export type DraftEditorCommands = {
   readonly settings: GardenSettingsOptions;
   /** What the workspace reads the editor through. */
-  readonly bridge: RefObject<HistoryDraftBridge | null>;
+  readonly bridge: RefObject<EditorBridge | null>;
   readonly save: GardenSession['save'];
   readonly onSaveError: (failure: DataError | null) => void;
   readonly returnToBedRecap: () => void;
@@ -113,7 +113,7 @@ export type CorrectionEditorCommands = {
   readonly cancel: () => void;
   /** Opens the dialog that saves the correction. */
   readonly review: () => void;
-  readonly bridge: RefObject<HistoryDraftBridge | null>;
+  readonly bridge: RefObject<EditorBridge | null>;
   readonly hasLocalChanges: () => boolean;
   readonly editorActions: GardenEditorActions;
 };

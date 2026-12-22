@@ -1,6 +1,10 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { ListedRecord } from '@/domain/records/records';
-import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
+import type {
+  CalendarNavigation,
+  CalendarPanelState,
+  HistoryStart,
+} from '@/features/actual-state/types/gardenCalendar';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthLegend } from '@/features/calendar/components/MonthLegend';
 import { RecordSteps } from '@/features/calendar/components/RecordSteps';
@@ -18,7 +22,7 @@ type Props = {
   entries: readonly CalendarEntry[];
   marker?: HistoryStart;
   adjacent: AdjacentRecords;
-  status: CalendarStatus;
+  status: CalendarPanelState;
   navigation: CalendarNavigation;
 };
 

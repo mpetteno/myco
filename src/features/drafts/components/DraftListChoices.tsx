@@ -1,4 +1,4 @@
-import type { DraftPickerActions, DraftPickerView } from '@/features/drafts/types/draftPicker';
+import type { DraftListActions, DraftListView } from '@/features/drafts/types/draftList';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -6,9 +6,9 @@ import { subduedText } from '@/shared/ui/classNames';
 import { SelectField } from '@/shared/ui/SelectField';
 import { formatInstantDay } from '@/shared/units/days';
 
-type Props = { view: DraftPickerView; busy: boolean; actions: DraftPickerActions };
+type Props = { view: DraftListView; busy: boolean; actions: DraftListActions };
 
-export function DraftChooser({ view, busy, actions }: Props) {
+export function DraftListChoices({ view, busy, actions }: Props) {
   const { t, locale } = useI18n();
   const userId = useSignedInUser().id;
   const { closed, author, options, chosen, authorLabel } = view;

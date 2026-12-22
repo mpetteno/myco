@@ -46,7 +46,7 @@ export function useShownBed(bed: Bed): ShownBedState {
 
   function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
     if (shown.props.calendar.reviewing) return;
-    if (outcome.mode) {
+    if (outcome.outcomeModeOn) {
       if (!activate) recorded.select(id);
       else if (id && recorded.hasPlants(id)) outcome.changeArea(id);
       return;
@@ -58,7 +58,7 @@ export function useShownBed(bed: Bed): ShownBedState {
   }
 
   function togglePlantSelection() {
-    if (!outcome.mode) recorded.stopPanning();
+    if (!outcome.outcomeModeOn) recorded.stopPanning();
     const { selectedId } = recorded;
     outcome.toggle(selectedId && recorded.hasPlants(selectedId) ? selectedId : undefined);
   }

@@ -57,16 +57,16 @@ composters or [record plant outcomes](activities.md#record-pickings-harvests-and
 
 Switch to **Drafts**, select a named draft, then choose **Go to draft**. The
 Created by filter starts with your drafts and preselects the most recently
-created one. The picker lists drafts newest first and shows each draft’s creator
+created one. The list shows the newest first, each with its creator
 and creation date. You can
 filter by another creator or show everyone. Each creator shows by their account
 email, from `list_garden_draft_creators`, which answers only for members of the
 garden and lists only its current members: a draft by someone who has left shows
 **Former member**. Authorship is the creator ID stored on the draft, so the
-picker still groups a creator's drafts by that ID when their label is
-unavailable; when the labels request fails, the picker says the names could not
-be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
-recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
+list of drafts still groups a creator's drafts by that ID when their label is
+unavailable; when the labels request fails, the list of drafts says the names could not
+be loaded. Click the active draft name to reopen the list of drafts for switching drafts, creating, duplicating, renaming, deleting,
+recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the list of drafts. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
 Select **Plan draft** in the garden or bed editor header to open the planning
@@ -83,7 +83,7 @@ inspect an activity's frozen arrangement.
 
 Use **Actual state / Drafts** in the bed header to switch between the recorded
 bed and its draft. If you haven't opened a matching draft yet, choose one from
-the picker to open its version of the bed.
+the list of drafts to open its version of the bed.
 
 New draft starts from today's latest completed state, or an empty layout with
 the garden's initial dimensions when no history exists. **New draft from this
@@ -101,9 +101,9 @@ change each activity will apply. Until then, **Save draft changes** saves the
 unscheduled work review with the draft. Later edits or deletion of the draft
 leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
 
-Use **Close draft** in the picker once the draft has completed work and no
+Use **Close draft** in the list of drafts once the draft has completed work and no
 pending scheduled activities. Use **Closed drafts → Reopen draft** to resume
-work. The picker also links to the draft's scheduled and recorded activities.
+work. The list of drafts also links to the draft's scheduled and recorded activities.
 
 Actual state/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
@@ -124,7 +124,7 @@ Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the
 [plant outcome controls](activities.md#record-pickings-harvests-and-plant-losses).
 
-Use **Record this draft without scheduling** in the draft picker to record the
+Use **Record this draft without scheduling** in the list of drafts to record the
 saved draft as a whole garden or a selected bed. Choose today or an earlier
 date; the database enforces the same limit. The record keeps source draft provenance. Whole-garden
 recording empties the planner's saved rows for that draft.
@@ -206,4 +206,4 @@ and focus-target IDs, including while a correction opens a second editor.
 
 In Drafts, **Garden settings → Garden size** changes the current draft's
 dimensions. The same menu provides garden name, location and sharing. Manage
-draft names in the draft picker.
+draft names in the list of drafts.

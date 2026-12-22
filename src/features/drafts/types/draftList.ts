@@ -1,9 +1,9 @@
-/* The drafts the picker lists and what it can do with them. */
+/* The drafts listed and what it can do with them. */
 
 import type { DraftListItem } from '@/domain/activities/drafts';
 
 /** The garden's drafts, whether they have loaded, and the error of the last load. */
-export type DraftList = {
+export type ListedDrafts = {
   drafts: readonly DraftListItem[];
   loaded: boolean;
   error: string;
@@ -13,7 +13,7 @@ export type DraftList = {
 };
 
 /** Opening, starting, closing and reopening a draft. */
-export type DraftPickerActions = {
+export type DraftListActions = {
   onChoose: (id: string) => void;
   onNew: () => void;
   /** The label of the new-draft button; "New draft" when not given. */
@@ -21,8 +21,8 @@ export type DraftPickerActions = {
   onSetClosed: (draft: DraftListItem, closed: boolean) => void;
 };
 
-/** Which drafts the picker shows, by status and author, and the draft chosen among them. */
-export type DraftPickerView = {
+/** Which drafts the list shows, by status and author, and the draft chosen among them. */
+export type DraftListView = {
   closed: boolean;
   hasClosedDrafts: boolean;
   shown: readonly DraftListItem[];

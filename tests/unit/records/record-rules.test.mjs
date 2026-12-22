@@ -303,7 +303,7 @@ const work = (id, values = {}) => ({
 });
 
 const shownWork = (entries, ...where) =>
-  rules.completedDraftWork(entries, '2026-04-10', ...where).map((entry) => entry.id);
+  rules.completedWorkFor(entries, '2026-04-10', ...where).map((entry) => entry.id);
 
 test('a draft shows completed work newest first', () => {
   assert.deepEqual(shownWork([work('first'), work('second')]), ['second', 'first']);

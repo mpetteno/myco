@@ -49,7 +49,7 @@ export function draftBedAreas(bed: Bed, plan = areaPlanFromBed(bed)): BedAreas {
   return { areas, remainder };
 }
 
-export function completedDraftWork(
+export function completedWorkFor(
   entries: readonly CalendarEntry[],
   today: string,
   bedId?: string,

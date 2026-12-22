@@ -81,35 +81,35 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     ...noPhoneBed,
     ...(bed ? { gardenView: 'layout', shownState: { kind: 'empty', date: today } } : {}),
     page: 'actualState',
-    pickerBedId: undefined,
+    draftListBedId: undefined,
     requestedPlan: undefined,
-    chooserOpen: false,
+    draftListOpen: false,
     focusedBed: bed,
   }),
   draftsOpened: (model, { bedId }) => ({
     ...model,
     ...noPhoneBed,
     phoneFocus: undefined,
-    pickerBedId: bedId,
-    chooserOpen: true,
+    draftListBedId: bedId,
+    draftListOpen: true,
     page: 'drafts',
   }),
-  draftBedEntered: (model) => ({ ...model, gardenView: 'layout', chooserOpen: false, page: 'drafts' }),
+  draftBedEntered: (model) => ({ ...model, gardenView: 'layout', draftListOpen: false, page: 'drafts' }),
   phoneBedEdited: (model, { bed, inDraft }) => ({
     ...model,
     phoneBedEdit: bed,
     bedDraftError: undefined,
     gardenView: 'layout',
     phoneFocus: undefined,
-    pickerBedId: inDraft ? undefined : bed.id,
-    chooserOpen: !inDraft,
+    draftListBedId: inDraft ? undefined : bed.id,
+    draftListOpen: !inDraft,
     page: 'drafts',
   }),
   phoneRecapReturned: (model) => ({
     ...model,
     ...noPhoneBed,
-    pickerBedId: undefined,
-    chooserOpen: false,
+    draftListBedId: undefined,
+    draftListOpen: false,
     page: 'actualState',
   }),
   phoneMapOpened: (model, { view, bedId, bed }) => ({
@@ -129,23 +129,28 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     phoneFocus: { composterId },
   }),
   phoneFocusClosed: (model) => ({ ...model, phoneFocus: undefined }),
-  pickerOpened: (model, { bedId }) => ({ ...model, pickerBedId: bedId, bedDraftError: undefined, chooserOpen: true }),
-  draftClosedElsewhere: (model) => ({ ...model, chooserOpen: true }),
+  draftListOpened: (model, { bedId }) => ({
+    ...model,
+    draftListBedId: bedId,
+    bedDraftError: undefined,
+    draftListOpen: true,
+  }),
+  draftClosedElsewhere: (model) => ({ ...model, draftListOpen: true }),
   bedMissing: (model, { message }) => ({ ...model, bedDraftError: message }),
   draftChosen: (model, { plan }) => ({
     ...model,
     bedDraftError: undefined,
-    pickerBedId: undefined,
-    chooserOpen: false,
+    draftListBedId: undefined,
+    draftListOpen: false,
     requestedPlan: undefined,
     action: plan ?? model.action,
   }),
-  draftCopied: (model) => ({ ...model, pickerBedId: undefined, chooserOpen: false, page: 'drafts' }),
-  copyStarted: (model, { action, inPicker }) => ({
+  draftCopied: (model) => ({ ...model, draftListBedId: undefined, draftListOpen: false, page: 'drafts' }),
+  copyStarted: (model, { action, inDraftList }) => ({
     ...model,
     bedDraftError: undefined,
     page: 'drafts',
-    chooserOpen: inPicker || model.chooserOpen,
+    draftListOpen: inDraftList || model.draftListOpen,
     action,
   }),
   correctionStarted: (model, { shownState }) => ({ ...model, shownState, activityReturn: undefined, page: 'drafts' }),
@@ -153,8 +158,8 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
   planRequested: (model, { date, title }) => ({
     ...model,
     requestedPlan: { date, title },
-    pickerBedId: undefined,
-    chooserOpen: true,
+    draftListBedId: undefined,
+    draftListOpen: true,
     page: 'drafts',
   }),
   requestedPlanCancelled: (model) => ({ ...model, requestedPlan: undefined }),
@@ -230,8 +235,8 @@ export function startingModel(
     focusedBed: undefined,
     activityReturn: undefined,
     actualStateCalendar: false,
-    chooserOpen: false,
-    pickerBedId: undefined,
+    draftListOpen: false,
+    draftListBedId: undefined,
     requestedPlan: undefined,
     phoneFocus: phone && view?.page === 'actualState' && view.view === 'seedbed' ? {} : undefined,
     phoneBedEdit: undefined,
@@ -253,27 +258,27 @@ export function workspaceReducer<Type extends keyof WorkspacePayloads>(
 
 /** Which screen shows. */
 export function shown(
-  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'action' | 'chooserOpen' | 'discard' | 'phoneFocus'>,
+  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'action' | 'draftListOpen' | 'discard' | 'phoneFocus'>,
   around: WorkspaceAround,
 ): WorkspaceShown {
-  const { page, action, chooserOpen, discard } = model;
+  const { page, action, draftListOpen, discard } = model;
   const { notes, fullOpen, correcting } = around;
   const standalonePlanner = action?.kind === 'plan' && !!around.draftId && (action.surface !== 'full' || fullOpen);
   const covered = notes || fullOpen || standalonePlanner;
   const phoneVisible = around.phone && !model.phoneFocus && page === 'actualState' && !covered;
-  const overEditor = !!action || !!discard || chooserOpen;
+  const overEditor = !!action || !!discard || draftListOpen;
   return {
     standalonePlanner,
     phoneVisible,
     actualStateVisible: page === 'actualState' && !phoneVisible && !covered,
     draftVisible: page === 'drafts' && !covered,
-    choosingDraft: !around.correcting && (chooserOpen || !around.draftId),
+    draftListShown: !around.correcting && (draftListOpen || !around.draftId),
     inline: action?.surface && inlineKinds.has(action.kind) ? action.surface : undefined,
     editorActive:
       around.active && !notes && !fullOpen && !around.busy && page === 'drafts' && !correcting && !overEditor,
     editorHidden: notes || fullOpen || overEditor,
     editorUnderneath:
-      page === 'drafts' && model.gardenView === 'layout' && !chooserOpen && (!!around.draftId || correcting),
+      page === 'drafts' && model.gardenView === 'layout' && !draftListOpen && (!!around.draftId || correcting),
   };
 }
 
@@ -282,12 +287,12 @@ export function shown(
  * only while its screen is open: the recap has no view) and the draft open in the editor.
  */
 export function addressOf(
-  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'chooserOpen' | 'phoneFocus'>,
+  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'draftListOpen' | 'phoneFocus'>,
   around: Pick<WorkspaceAround, 'phone' | 'draftId' | 'correcting'>,
 ): Required<Pick<StartingView, 'page' | 'view'>> & Pick<StartingView, 'draftId'> {
   const { page } = model;
   const view = page === 'actualState' && !(around.phone && !model.phoneFocus) ? model.gardenView : 'layout';
-  const draftId = page === 'drafts' && !model.chooserOpen && !around.correcting ? around.draftId : undefined;
+  const draftId = page === 'drafts' && !model.draftListOpen && !around.correcting ? around.draftId : undefined;
   return { page, view, draftId };
 }
 

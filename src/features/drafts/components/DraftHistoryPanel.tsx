@@ -1,8 +1,8 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { useDraftHistory } from '@/features/drafts/hooks/useDraftHistory';
+import { useRecordedGround } from '@/features/drafts/hooks/useRecordedGround';
 import type { BedHistoryScope, HistoryRefresh, LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
-import { draftBedAreas } from '@/features/drafts/utils/draftHistory';
+import { draftBedAreas } from '@/features/drafts/utils/groundSummary';
 import { BedAreaScopeField } from '@/features/layout-editor/bed/components/inspector/BedAreaScopeField';
 import {
   draftHistoryButtonId,
@@ -14,7 +14,7 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SidebarSubtitle } from '@/shared/ui/SidebarSubtitle';
 
 import { GroundHistory } from './GroundHistory';
-import { HistoryLoad } from './HistoryLoad';
+import { HistoryLoadStatus } from './HistoryLoadStatus';
 import { SeedbedHistory } from './SeedbedHistory';
 import { WorkHistory } from './WorkHistory';
 
@@ -36,7 +36,7 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
   const bed = bedScope?.bed;
   const parts = bedScope?.parts;
   const areaId = bedScope?.selected?.area.id;
-  const history = useDraftHistory(layouts, today);
+  const history = useRecordedGround(layouts, today);
   const ground = history.ground;
   const title = bed?.name ?? t(scope.kind === 'seedbed' ? 'draftHistory.seedbed' : 'draftHistory.garden');
   const names = new Map(ground?.latest?.scene.beds.map((item) => [item.id, item.name]));
@@ -62,7 +62,7 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
         ) : (
           <>
             <section className="space-y-3">
-              <HistoryLoad
+              <HistoryLoadStatus
                 waiting={!ground}
                 retry={history.retry}
                 error={history.error ? t('draftHistory.loadLayoutError') : undefined}

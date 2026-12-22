@@ -63,7 +63,7 @@ calendar. Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.
 
 Select an activity in the Actual state calendar, or follow its link from the
-draft picker, to inspect the frozen arrangement and activity scope. **Edit
+list of drafts, to inspect the frozen arrangement and activity scope. **Edit
 planned activity** changes the date, title, notes, or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date. To change
 what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
@@ -105,7 +105,7 @@ Review the actual completion date and notes and explicitly confirm. The activity
 title and checked state are retained. Completion uses the frozen snapshot,
 independently of further source-draft edits. The named draft remains available.
 
-After recording the last pending activity, open the draft picker and select
+After recording the last pending activity, open the list of drafts and select
 **Close draft**. A draft can be closed once it has completed work and no pending
 scheduled activities. Closed drafts are kept under **Closed drafts**. Select
 **Reopen draft** to return one to the active list and resume editing or planning.
@@ -119,7 +119,7 @@ result would be invalid, the activity stays pending. A layout-changing
 completion also stays pending if its actual date precedes a later recorded
 garden snapshot.
 
-**Record this draft without scheduling** is available in the draft picker.
+**Record this draft without scheduling** is available in the list of drafts.
 
 ## Inspect and edit
 

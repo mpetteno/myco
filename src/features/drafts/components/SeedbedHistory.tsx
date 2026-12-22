@@ -7,7 +7,7 @@ import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventD
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';
 
-import { HistoryLoad } from './HistoryLoad';
+import { HistoryLoadStatus } from './HistoryLoadStatus';
 import { RecentRecords } from './RecentRecords';
 
 type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: HistoryRefresh };
@@ -19,7 +19,7 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
   const { refreshing, onRefresh } = refresh;
   if (seedbedError || !seedbedEvents)
     return (
-      <HistoryLoad
+      <HistoryLoadStatus
         waiting={!seedbedEvents}
         disabled={refreshing}
         retry={onRefresh}

@@ -9,7 +9,7 @@ import type { ListedRecord } from '@/domain/records/records';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 
 /** The day shown and the work of the garden. */
-export type CalendarSource = {
+export type CalendarPanelSource = {
   readonly shownState: ShownState;
   readonly entries: readonly CalendarEntry[];
   readonly records: readonly ListedRecord[];
@@ -19,7 +19,7 @@ export type CalendarSource = {
 };
 
 /** What the workspace is doing. */
-export type CalendarStatus = {
+export type CalendarPanelState = {
   readonly visible: boolean;
   readonly busy: boolean;
   readonly refreshing: boolean;

@@ -26,7 +26,7 @@ export function ShownBedPanel({ bed, scene, state }: Props) {
   const openNotes = shown.openNotes;
   return (
     <RecordedBedPanel
-      hidden={shown.calendarOpen || state.outcome.mode}
+      hidden={shown.calendarOpen || state.outcome.outcomeModeOn}
       open={shown.bedControlsOpen}
       showingArea={showingArea}
       onClose={hide}

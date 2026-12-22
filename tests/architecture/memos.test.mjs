@@ -28,7 +28,7 @@ const kept = {
   'src/features/advice/hooks/useBedSuggestions.ts': 3,
   'src/features/calendar/hooks/useHarvestCalendar.ts': 3,
   'src/features/catalogue/localization/hooks/useCatalogueTranslations.ts': 1,
-  'src/features/drafts/hooks/useDraftHistory.ts': 1,
+  'src/features/drafts/hooks/useRecordedGround.ts': 1,
   'src/features/garden-workspace/hooks/useWorkspaceScreens.ts': 3,
   'src/features/layout-editor/bed/components/drawing/BedLabel.tsx': 1,
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,

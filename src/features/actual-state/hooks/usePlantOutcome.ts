@@ -31,7 +31,7 @@ export type PlantOutcomeOptions = {
 /** One bed's outcome: the mode, the picked plants, the action and its fields, and what changes them. */
 export type PlantOutcome = Omit<OutcomeState, 'selecting'> & {
   /** The plants are being picked for an outcome. */
-  readonly mode: boolean;
+  readonly outcomeModeOn: boolean;
   readonly layout: OutcomeLayout | undefined;
   /** The positions of the picked area that hold a plant. */
   readonly selectable: readonly string[];
@@ -81,7 +81,7 @@ export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcom
 
   return {
     ...shown,
-    mode,
+    outcomeModeOn: mode,
     layout,
     selectable,
     positionSet,

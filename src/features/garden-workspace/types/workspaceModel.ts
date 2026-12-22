@@ -11,7 +11,7 @@ import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownSt
 import type { Message } from '@/shared/i18n/i18n';
 import type { GardenPlace, WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
-/** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
+/** A dialog of the timeline, and where it opened: in the list of drafts, Actual state, the full calendar or a phone. */
 export type WorkspaceAction = {
   kind: ChangeAction;
   garden: SavedGarden;
@@ -24,7 +24,7 @@ export type WorkspaceAction = {
   activity?: Activity;
   record?: Extract<ShownState, { kind: 'recorded' }>['record'];
   bedId?: string;
-  surface?: 'picker' | 'actualState' | 'full' | 'phone';
+  surface?: 'draftList' | 'actualState' | 'full' | 'phone';
 };
 
 export type PhoneFocus = { bedId?: string; composterId?: string };
@@ -46,10 +46,10 @@ export type WorkspaceModel = {
   readonly activityReturn: ActivityReturn | undefined;
   /** Actual state's calendar is open. */
   readonly actualStateCalendar: boolean;
-  /** The draft picker is open. */
-  readonly chooserOpen: boolean;
-  /** The bed the next draft chosen in the picker opens on. */
-  readonly pickerBedId: string | undefined;
+  /** The list of drafts is open. */
+  readonly draftListOpen: boolean;
+  /** The bed the next draft chosen in the list of drafts opens on. */
+  readonly draftListBedId: string | undefined;
   readonly requestedPlan: RequestedPlan | undefined;
   /** The phone shows a bed, the seedbed or a composter instead of the recap. */
   readonly phoneFocus: PhoneFocus | undefined;
@@ -89,14 +89,14 @@ export type WorkspacePayloads = {
   phoneMapOpened: { view: GardenWorkspaceView; bedId?: string; bed?: BedFocus };
   phoneComposterOpened: WithShownState & { composterId: string };
   phoneFocusClosed: object;
-  pickerOpened: { bedId?: string };
-  /** The open draft was closed elsewhere: the picker opens to choose another. */
+  draftListOpened: { bedId?: string };
+  /** The open draft was closed elsewhere: the list of drafts opens to choose another. */
   draftClosedElsewhere: object;
   bedMissing: { message: Message };
-  /** A draft was chosen in the picker, with the plan asked for earlier opened in it. */
+  /** A draft was chosen in the list of drafts, with the plan asked for earlier opened in it. */
   draftChosen: { plan?: WorkspaceAction };
   draftCopied: object;
-  copyStarted: { action: WorkspaceAction; inPicker: boolean };
+  copyStarted: { action: WorkspaceAction; inDraftList: boolean };
   correctionStarted: WithShownState;
   correctionEditorClosed: object;
   planRequested: { date: string; title?: string };
@@ -136,8 +136,8 @@ export type WorkspaceShown = {
   readonly phoneVisible: boolean;
   readonly actualStateVisible: boolean;
   readonly draftVisible: boolean;
-  /** The drafts show their list, not a draft: the picker is open or no draft is, and no record is corrected. */
-  readonly choosingDraft: boolean;
+  /** The drafts show their list, not a draft: the list of drafts is open or no draft is, and no record is corrected. */
+  readonly draftListShown: boolean;
   /** Where a dialog shows inside a screen instead of on its own. */
   readonly inline: WorkspaceAction['surface'];
   readonly editorActive: boolean;

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { EditorHeaderContext, EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenEditorInput } from '@/features/layout-editor/garden/types/gardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
@@ -53,7 +53,7 @@ function PlainHeader({ context }: { context: EditorHeaderContext }) {
 const plainHeader: EditorHeaderRenderer = (context) => <PlainHeader context={context} />;
 
 export function TestGardenPage(props: Omit<GardenEditorInput, 'session'>) {
-  const bridge = useRef<HistoryDraftBridge>(null);
+  const bridge = useRef<EditorBridge>(null);
   const [session] = useState<GardenSession>(() => ({
     kind: 'draft',
     bridge,

@@ -34,7 +34,7 @@ export type LayoutsRead = { gardenId: string; shown: boolean; markedAt: number }
 export type HistoryRefresh = { refreshing: boolean; onRefresh: () => void };
 
 /** An area of a bed, and where it lies in the garden. */
-export type PlacedArea = { area: PlanArea; bounds: PlanArea };
+export type PlacedArea = { area: PlanArea; bounds: RectCm };
 
 /** A bed's areas, and the parts of the bed no area covers. */
 export type BedAreas = { areas: readonly PlacedArea[]; remainder: readonly RectCm[] };

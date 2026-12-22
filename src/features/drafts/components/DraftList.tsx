@@ -1,33 +1,33 @@
 import type { ReactNode } from 'react';
 
-import { useDraftPickerView } from '@/features/drafts/hooks/useDraftPickerView';
-import type { DraftList, DraftPickerActions, DraftPickerView } from '@/features/drafts/types/draftPicker';
+import { useDraftListView } from '@/features/drafts/hooks/useDraftListView';
+import type { ListedDrafts, DraftListActions, DraftListView } from '@/features/drafts/types/draftList';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
 
-import { DraftChooser } from './DraftChooser';
+import { DraftListChoices } from './DraftListChoices';
 
-export type PickerProps = {
-  list: DraftList;
+export type Props = {
+  list: ListedDrafts;
   busy: boolean;
   /** A form shown in place of the list, such as the one that names a new draft. */
   form?: ReactNode;
   selectionError?: string;
-  actions: DraftPickerActions;
+  actions: DraftListActions;
 };
 
 /** The garden's drafts to choose from, by status and author, and the buttons to start, close and reopen one. */
-export function DraftPicker({ list, busy, form, selectionError, actions }: PickerProps) {
+export function DraftList({ list, busy, form, selectionError, actions }: Props) {
   const { t } = useI18n();
-  const view = useDraftPickerView(list.drafts, list.closableIds);
+  const view = useDraftListView(list.drafts, list.closableIds);
   const { closed, hasClosedDrafts, chosen } = view;
   const choices = (
     <>
       {selectionError && <StatusText alert>{selectionError}</StatusText>}
       {hasClosedDrafts && <DraftStatusToggle view={view} busy={busy} />}
       {view.shown.length > 0 ? (
-        <DraftChooser view={view} busy={busy} actions={actions} />
+        <DraftListChoices view={view} busy={busy} actions={actions} />
       ) : (
         <p className="text-sm">{t(hasClosedDrafts ? 'workspace.noActiveDrafts' : 'workspace.noDrafts')}</p>
       )}
@@ -70,7 +70,7 @@ export function DraftPicker({ list, busy, form, selectionError, actions }: Picke
 }
 
 // The two buttons that switch between the active and the closed drafts.
-function DraftStatusToggle({ view, busy }: { view: DraftPickerView; busy: boolean }) {
+function DraftStatusToggle({ view, busy }: { view: DraftListView; busy: boolean }) {
   const { t } = useI18n();
   return (
     <div role="group" aria-label={t('workspace.draftStatus')} className="grid grid-cols-2 gap-2">

@@ -8,8 +8,8 @@ import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCale
 import type {
   CalendarNavigation,
   CalendarPanel,
-  CalendarSource,
-  CalendarStatus,
+  CalendarPanelSource,
+  CalendarPanelState,
   HistoryStart,
 } from '@/features/actual-state/types/gardenCalendar';
 import { shownScene } from '@/features/actual-state/utils/shownState';
@@ -32,8 +32,8 @@ export const calendarPanelId = 'timeline-calendar';
 export const calendarButtonId = 'garden-calendar-button';
 
 type Props = {
-  source: CalendarSource;
-  status: CalendarStatus;
+  source: CalendarPanelSource;
+  status: CalendarPanelState;
   navigation: CalendarNavigation;
   panel: CalendarPanel;
   /** The actions on the record or activity shown. */
@@ -155,7 +155,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
 }
 
 // The garden's records that the calendar steps through, of the bed when it shows one, in their order.
-function calendarRecords(records: CalendarSource['records'], bedId: CalendarSource['bedId']) {
+function calendarRecords(records: CalendarPanelSource['records'], bedId: CalendarPanelSource['bedId']) {
   return records
     .filter(
       (record) =>

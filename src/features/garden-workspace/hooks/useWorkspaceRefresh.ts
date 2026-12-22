@@ -192,7 +192,7 @@ async function rememberedDraft(
     if (value.gardenId !== gardenId) return 'gone';
     return value.closedAt ? 'closed' : value;
   } catch {
-    // The picker remains available when the remembered draft cannot be opened.
+    // The list of drafts remains available when the remembered draft cannot be opened.
   }
   return undefined;
 }

@@ -3,13 +3,13 @@ import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { Bed } from '@/domain/layout/bed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
-import { completedDraftWork } from '@/features/drafts/utils/draftHistory';
+import { completedWorkFor } from '@/features/drafts/utils/groundSummary';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { formatDay } from '@/shared/units/days';
 
-import { HistoryLoad } from './HistoryLoad';
+import { HistoryLoadStatus } from './HistoryLoadStatus';
 import { RecentRecords } from './RecentRecords';
 
 type Props = {
@@ -29,7 +29,7 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
     <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
       <h3 className="font-semibold">{t('draftHistory.work')}</h3>
       {work.error || !entries ? (
-        <HistoryLoad
+        <HistoryLoadStatus
           waiting={!entries}
           disabled={refresh.refreshing}
           retry={refresh.onRefresh}
@@ -38,7 +38,7 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
       ) : (
         <RecentRecords
           key={areaId ?? bed?.id ?? 'garden'}
-          items={completedDraftWork(entries, today, bed?.id, areaId)}
+          items={completedWorkFor(entries, today, bed?.id, areaId)}
           empty={t('draftHistory.noWork')}
           render={(entry) => (
             <li key={entry.id}>
