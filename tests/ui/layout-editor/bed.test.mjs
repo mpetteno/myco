@@ -442,6 +442,9 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   assert.equal(editor().dirty, true);
   await act(async () => editor().draft.selectArea('area-a'));
   assert.deepEqual(offered, ['North'], 'a plan already refused is not offered again by itself');
+  await act(async () => editor().draft.addArea());
+  assert.match(editor().draft.error, /space/i, 'a full bed refuses another area');
+  assert.deepEqual(offered, ['North'], 'nor by an action refused for its own reason');
   await act(async () => editor().undo());
   assert.deepEqual(offered, ['North'], 'the plan opened is the one saved');
   assert.equal(editor().dirty, false);
@@ -454,4 +457,8 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   assert.deepEqual(offered.at(-1), 'East');
   assert.equal(editor().draft.error, '');
   assert.equal(editor().dirty, false);
+  await act(async () => editor().draft.updateArea('area-a', { name: 'West', widthCm: bed.widthCm + 50 }));
+  assert.deepEqual(offered.at(-1), 'East', 'a plan that does not fit the bed is not offered');
+  assert.equal(editor().dirty, true);
+  assert.ok(editor().validation);
 });

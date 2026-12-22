@@ -846,3 +846,24 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
     ['All families', 'Renamed family'],
   );
 });
+
+test('an area being resized stops when History covers the bed editor, and when another screen is shown', async () => {
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single')) }] };
+  await open({ drafts: [draft('draft-a', 'Spring', planted)] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  const resizing = () => canvasProps().mode.resizing;
+  await act(async () => canvasProps().selection.onSelect(canvasProps().plan.areas[0].id));
+  await click('Resize area');
+  assert.equal(resizing(), true);
+  await click('History');
+  assert.equal(resizing(), false);
+  await closeHistory();
+  await click('Resize area');
+  assert.equal(resizing(), true);
+  await click('App menu');
+  await click('Catalogue');
+  await clickBack('Back to bed');
+  assert.equal(resizing(), false);
+});
