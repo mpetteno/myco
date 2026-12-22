@@ -2,19 +2,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { TextField } from '@/shared/ui/TextField';
 
-// The shortest password the app accepts, longer than the sign-in service's own minimum.
-const MIN_PASSWORD_LENGTH = 8;
-
-/** The new password and its confirmation, with the hint that says how long it must be. */
-export function NewPasswordFields({
-  id,
-  label,
-  password,
-  confirmation,
-  disabled,
-  onPassword,
-  onConfirmation,
-}: {
+type Props = {
   /** The id of the password field; the hint, the confirmation and the error have their own. */
   id: string;
   label: string;
@@ -23,7 +11,13 @@ export function NewPasswordFields({
   disabled: boolean;
   onPassword: (value: string) => void;
   onConfirmation: (value: string) => void;
-}) {
+};
+
+// The shortest password the app accepts, longer than the sign-in service's own minimum.
+const MIN_PASSWORD_LENGTH = 8;
+
+/** The new password and its confirmation, with the hint that says how long it must be. */
+export function NewPasswordFields({ id, label, password, confirmation, disabled, onPassword, onConfirmation }: Props) {
   const { t } = useI18n();
   return (
     <>
