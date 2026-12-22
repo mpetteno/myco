@@ -405,15 +405,15 @@ Visits between Catalogue and Calendar unwind in reverse order and preserve the
 mounted editor; the browser's Back follows the same order. Back keeps its
 destination in an accessible label and tooltip.
 
-Calendar opens Work first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use
-month arrows, **Today**, crop/variety search, and activity filtering; **In this garden**
+Calendar opens Activities first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use
+month arrows, **Today**, crop/cultivar search, and activity filtering; **In this garden**
 restricts results to crops in the latest saved garden plan, including mixtures.
-**Annual view** shows all twelve months. Variety results apply cultivar overrides
+**Annual view** shows all twelve months. Cultivar results apply cultivar overrides
 and label inherited activities. Crop details expose the existing care, depth, and
 calendar editor. Month fields use month names. Regional coverage follows the active
 garden; an explicit reference-profile choice is available when coverage is missing.
 **Refresh calendar** reads again every part of the catalogue on screen: the calendars,
-their coverage and windows, the crops and varieties, and the translated names. The
+their coverage and windows, the crops and cultivars, and the translated names. The
 calendar on screen stays while it reads. A Refresh that fails says so above it until
 Refresh is pressed again; a read the app makes on its own fails quietly while the
 calendar is shown. This is recurring seasonal guidance rather than a dated work or
@@ -447,7 +447,7 @@ Catalogue lists share one translated access message: administrators see “Share
 
 Living mulch opens the matching crop or cultivar with normal permissions and preserves the originating mulch-list context.
 
-The Work view contains dated tasks and completed records across accessible
+The Activities view contains dated tasks and completed records across accessible
 gardens, without changing the active editor. Seasonal guidance remains regional.
 Its **Plan an activity** action opens work planning with a suggested title.
 Choose or create a draft if prompted. Schedule the activity from the planner,

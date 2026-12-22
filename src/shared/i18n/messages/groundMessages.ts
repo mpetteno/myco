@@ -59,7 +59,7 @@ export const italianGroundMessages: Record<keyof typeof groundMessages, string> 
   'amendment.preceding': 'Colture registrate in precedenza qui · {crops}',
   'amendment.plantingHole': 'Al trapianto, il catalogo consiglia la concimazione in buca per {crops}.',
   'amendment.noSuggestion': 'Nessun apporto consigliato per queste colture.',
-  'amendment.historyUnavailable': 'Impossibile caricare lo storico del terreno.',
+  'amendment.historyUnavailable': 'Impossibile caricare la cronologia del terreno.',
   'amendment.cropGuidanceUnavailable': 'Impossibile caricare le indicazioni per le colture.',
   'amendment.manual': 'Pianifica un prodotto manualmente',
   'amendment.apply': 'Applica il consiglio',

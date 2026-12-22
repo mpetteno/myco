@@ -124,7 +124,7 @@ export const italianComposterMessages: Record<keyof typeof composterMessages, st
   'composter.focus': 'Centra sulla compostiera',
   'composter.filled': 'Livello di riempimento',
   'composter.saveReading': 'Salva livello di riempimento',
-  'composter.history': 'Storico del riempimento',
+  'composter.history': 'Cronologia del riempimento',
   'composter.noReadings': 'Nessun livello di riempimento registrato.',
   'composter.noReading': 'Nessuna lettura',
   'composter.loadMore': 'Carica registrazioni precedenti',

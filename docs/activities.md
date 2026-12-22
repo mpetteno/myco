@@ -135,7 +135,7 @@ and month markers. Select a planned activity to see its frozen arrangement.
 **Today** returns to the current recorded state. Linked completions appear
 once and overdue status follows the local date.
 
-Open the full **Work** calendar for an agenda that starts with the current
+Open **Activities** in the full calendar for an agenda that starts with the current
 garden. Use **Gardens** to include selected or all accessible gardens, then
 filter by bed, status or activity type. The list shows the newest dates first.
 Use **All dates**, **Whole month** or a day on the grid to change the date

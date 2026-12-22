@@ -42,7 +42,7 @@ test('the full calendar shown again within a minute reads nothing, and later kee
   await openTwoGardens(t);
   const reads = f().workReads;
   await click('Seasonal guidance');
-  await click('Work');
+  await click('Activities');
   await settle();
   assert.equal(f().workReads, reads, 'shown again within a minute, nothing is read');
   assert.match(agendaText(), /Water here/);
@@ -50,7 +50,7 @@ test('the full calendar shown again within a minute reads nothing, and later kee
   t.mock.timers.tick(2 * 60 * 1000);
   let release;
   f().timelineLoad = () => new Promise((resolve) => (release = resolve));
-  await click('Work');
+  await click('Activities');
   await settle();
   assert.ok(f().workReads > reads, 'older than a minute, it is read again');
   assert.match(agendaText(), /Water here/, 'what was read stays while it is read again');
@@ -101,13 +101,9 @@ test('a chosen garden that is gone says so after a Refresh', async (t) => {
   assert.match(alerts(), /A selected garden is no longer available\. Refresh your garden selection\./);
 });
 
-test(
-  'the calendar tab and its list are both called Activities',
-  { todo: 'red: the tab says Work (Stage 7)' },
-  async (t) => {
-    await openTwoGardens(t);
-    const tab = visible('button[aria-pressed="true"]').map((button) => button.textContent);
-    assert.ok(tab.includes('Activities'), tab.join(', '));
-    assert.ok(visible('h2').some((heading) => heading.textContent === 'Activities'));
-  },
-);
+test('the calendar tab and its list are both called Activities', async (t) => {
+  await openTwoGardens(t);
+  const tab = visible('button[aria-pressed="true"]').map((button) => button.textContent);
+  assert.ok(tab.includes('Activities'), tab.join(', '));
+  assert.ok(visible('h2').some((heading) => heading.textContent === 'Activities'));
+});

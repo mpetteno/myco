@@ -50,7 +50,7 @@ export const phoneMessages = {
 
 export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = {
   'phone.back': 'Indietro',
-  'phone.recap': 'Riepilogo',
+  'phone.recap': 'Panoramica',
   'phone.activities': 'Attività',
   'phone.recentWork': 'Attività completate di recente',
   'phone.viewCompleted': 'Vedi attività completate',
@@ -67,13 +67,13 @@ export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = 
   'phone.viewNotes': 'Vedi note',
   'phone.backToSeedbed': 'Torna al semenzaio',
   'phone.backToComposter': 'Torna alla compostiera',
-  'phone.backToRecap': 'Torna al riepilogo',
+  'phone.backToRecap': 'Torna alla panoramica',
   'phone.backToActivities': 'Torna alle attività',
   'phone.instructions': 'Istruzioni',
   'phone.noInstructions': 'Non sono state salvate istruzioni per questa attività.',
   'phone.refresh': 'Aggiorna',
   'phone.loadWorkFailed': 'Impossibile caricare le attività dell’orto.',
-  'phone.loadRecapFailed': 'Impossibile caricare il riepilogo dell’orto.',
+  'phone.loadRecapFailed': 'Impossibile caricare la panoramica dell’orto.',
   'phone.loadActivityFailed': 'Impossibile caricare i dettagli dell’attività.',
   'phone.locationsUnavailable': 'Le posizioni registrate non sono disponibili al momento.',
   'phone.refreshLocations': 'Riprova a caricare le posizioni',
@@ -86,7 +86,7 @@ export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = 
   'phone.applyFilters': 'Applica filtri',
   'phone.clearFilters': 'Azzera filtri',
   'phone.gardenActions': 'Azioni dell’orto',
-  'phone.backToBedRecap': 'Torna al riepilogo della proda',
+  'phone.backToBedRecap': 'Torna alla panoramica della proda',
   'phone.draftMissingBed':
     'Questa bozza non contiene {name}. Scegli un’altra bozza o creane una dalla disposizione registrata.',
   'phone.recordedMissingBed': '{name} non è più nella disposizione registrata.',

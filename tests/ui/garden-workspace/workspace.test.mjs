@@ -427,7 +427,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   await click('Back to previous screen');
   assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
   assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
-  await click('Work');
+  await click('Activities');
   await click('Plan activity');
   assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);

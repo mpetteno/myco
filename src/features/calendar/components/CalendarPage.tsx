@@ -59,7 +59,7 @@ export function CalendarPage({
         aria-pressed={view === 'work'}
         onClick={() => changeView('work')}
       >
-        {t('calendar.work')}
+        {t('calendar.activities')}
       </Button>
       <Button
         variant={view === 'seasonal' ? 'primary' : 'secondary'}
@@ -82,7 +82,7 @@ export function CalendarPage({
                 title={t('editor.calendar')}
                 subtitle={
                   view === 'work'
-                    ? `${garden.name} · ${t('calendar.work')}`
+                    ? `${garden.name} · ${t('calendar.activities')}`
                     : `${garden.name} · ${garden.location?.displayName ?? t('calendar.setLocation')}`
                 }
               />

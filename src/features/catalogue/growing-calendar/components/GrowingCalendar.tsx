@@ -44,7 +44,7 @@ type Props = {
 };
 
 /**
- * The growing calendar: the crops and varieties with work in the month or the year shown, by the
+ * The growing calendar: the crops and cultivars with work in the month or the year shown, by the
  * calendar of the garden's region or the one chosen, filtered by name, activity and the garden's
  * crops. A crop opens its guidance; an administrator opens the calendars and their coverage.
  */

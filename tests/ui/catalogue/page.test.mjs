@@ -327,7 +327,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
   assert.doesNotMatch(document.body.textContent, /Sow under cover/);
   await change('growing-month', '2');
   assert.ok(button('Watermelon · Crimson Sweet'));
-  assert.match(document.body.textContent, /Variety override/);
+  assert.match(document.body.textContent, /Cultivar override/);
   await change('growing-activity', 'harvest');
   assert.match(document.body.textContent, /Nov–Feb/);
   await change('growing-search', 'unknown');
@@ -337,7 +337,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
   assert.ok(document.querySelector('[role="img"]'));
   const checkbox = document.querySelector('input[type="checkbox"]');
   await act(async () => checkbox.click());
-  assert.match(document.body.textContent, /0 crops and varieties/);
+  assert.match(document.body.textContent, /0 crops and cultivars/);
 });
 
 test('calendar load failures allow retry; seedbed sowing shows only outside a garden; missing regional coverage remains explicit', async () => {
@@ -361,7 +361,7 @@ test('calendar load failures allow retry; seedbed sowing shows only outside a ga
   assert.match(document.body.textContent, /not specific to your garden/);
 });
 
-test("the growing calendar's Refresh reads the crops and varieties again", async () => {
+test("the growing calendar's Refresh reads the crops and cultivars again", async () => {
   const data = fixture();
   await open(GrowingCalendar, {}, data);
   await click('Annual view');

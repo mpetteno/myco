@@ -113,7 +113,7 @@ export type MulchCategoryRow = Revision & {
 };
 
 /**
- * The reference catalogue: its tables, and the plant catalogue whose crops and varieties they
+ * The reference catalogue: its tables, and the plant catalogue whose crops and cultivars they
  * describe, as its own query holds it (queries.ts). Crops, families and varieties are read there
  * only.
  */

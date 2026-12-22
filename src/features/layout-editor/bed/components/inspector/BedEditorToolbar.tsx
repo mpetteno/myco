@@ -66,14 +66,7 @@ export function BedEditorToolbar({
                 aria-expanded={pressedTool === value}
                 onClick={() => onTool(value)}
               >
-                {value === 'recap' ? (
-                  <>
-                    <span className="sm:hidden">{t('editor.recap')}</span>
-                    <span className="hidden sm:inline">{label}</span>
-                  </>
-                ) : (
-                  label
-                )}
+                {label}
               </Button>
             </div>
           ),
