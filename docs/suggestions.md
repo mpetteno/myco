@@ -258,8 +258,10 @@ fails, the last answer stays on screen: open sections stay open and amounts
 typed in the planner are kept. See
 [Loaded data](architecture.md#loaded-data).
 Snapshots and reference data are paginated. Late responses are discarded after
-leaving or switching gardens. A history or reference failure has its own retry
-and does not block plan editing or turn missing evidence into favourable advice.
+leaving or switching gardens. A history or reference failure is said as an
+alert, in the bed editor and in the garden's crop ideas alike, with **Retry
+suggestions**, which reads each again; it does not block plan editing or turn
+missing evidence into favourable advice.
 
 Suggestions and date overrides are not persisted. Advice is available in
 English and Italian.

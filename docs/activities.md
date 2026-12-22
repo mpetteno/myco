@@ -139,7 +139,9 @@ Open the full **Work** calendar for an agenda that starts with the current
 garden. Use **Gardens** to include selected or all accessible gardens, then
 filter by bed, status or activity type. The list shows the newest dates first.
 Use **All dates**, **Whole month** or a day on the grid to change the date
-range. Use the activity's controls to inspect, edit, cancel or complete it.
+range. The calendar keeps what it shows while it reads again; **Refresh
+calendar** reads every covered garden's work again and says so when it
+fails, and a chosen garden that is no longer available says so too. Use the activity's controls to inspect, edit, cancel or complete it.
 
 Use **Plan activity** to open the draft planner for the selected date. If
 there is no open draft, choose one first. In the planner, **Add activity**
