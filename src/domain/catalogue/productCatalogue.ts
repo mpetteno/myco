@@ -6,8 +6,10 @@
  */
 
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { massUnits } from '@/shared/units/mass';
 
-export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
+/** The units a rate is given in: a weight's or a volume's. */
+export const productUnits = [...massUnits, 'mL', 'L'] as const;
 
 export type ProductUnit = (typeof productUnits)[number];
 

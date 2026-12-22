@@ -1,4 +1,5 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityType } from '@/domain/activities/workModel';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
@@ -10,24 +11,20 @@ import { Button } from '@/shared/ui/Button';
 type Removal = {
   id: string;
   title: string;
-  activityType: string;
+  activityType: ActivityType;
   seedbedPlan?: readonly SeedbedPlanLine[];
   suggestion?: Suggestion;
 };
 
-export function PlantingRemovalReview({
-  id,
-  removals,
-  pending,
-  onUndo,
-  onSave,
-}: {
+type Props = {
   id: string;
   removals: readonly Removal[];
   pending: boolean;
   onUndo: (id: string) => void;
   onSave: () => void;
-}) {
+};
+
+export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const heading = `${id}-heading`;

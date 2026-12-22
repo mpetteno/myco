@@ -7,6 +7,7 @@
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 export const supportedRegions = [
   'IT-21',
@@ -43,8 +44,8 @@ export const regionLabels = {
 
 export type GardenLocation = {
   readonly displayName: string;
-  readonly countryCode: string;
-  readonly regionCode: string;
+  readonly countryCode: 'IT';
+  readonly regionCode: RegionCode;
   readonly city?: string;
 };
 
@@ -55,8 +56,8 @@ const MAX_PLACE_LENGTH = 1000;
 
 export function createRegionLocation(regionCode: string, city = ''): GardenLocation | undefined {
   const name = city.trim();
-  if (!supportedRegions.some((region) => region === regionCode) || name.length > MAX_NAME_LENGTH) return undefined;
-  const region = english(regionLabels[regionCode as RegionCode]);
+  if (!isOneOf(supportedRegions, regionCode) || name.length > MAX_NAME_LENGTH) return undefined;
+  const region = english(regionLabels[regionCode]);
   return {
     countryCode: 'IT',
     regionCode,
@@ -73,7 +74,7 @@ export function validGardenLocation(value: unknown): value is GardenLocation {
     !!location.displayName.trim() &&
     location.displayName.length <= MAX_PLACE_LENGTH &&
     location.countryCode === 'IT' &&
-    supportedRegions.some((region) => region === location.regionCode) &&
+    isOneOf(supportedRegions, location.regionCode) &&
     (location.city === undefined || (typeof location.city === 'string' && location.city.length <= MAX_NAME_LENGTH)) &&
     Object.keys(location).every((key) => locationKeys.has(key))
   );

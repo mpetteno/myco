@@ -1,6 +1,9 @@
 import { activityTypeLabels, activityTypes, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
+import { calendarScopeLabels, calendarScopes } from '@/features/calendar/utils/workScope';
+import type { CalendarScope } from '@/features/calendar/utils/workScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { isOneOf, oneOfOrAny } from '@/shared/types/isOneOf';
 import { SelectField } from '@/shared/ui/SelectField';
 
 type Props = {
@@ -19,11 +22,13 @@ export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: 
         id="work-gardens"
         label={t('workspace.gardens')}
         value={values.scope}
-        onChange={(event) => onChange({ scope: event.target.value, bed: '' })}
+        onChange={(event) => onChange({ scope: chosenScope(event.target.value), bed: '' })}
       >
-        <option value="current">{t('calendar.currentGarden')}</option>
-        <option value="selected">{t('calendar.selectedGardens')}</option>
-        <option value="all">{t('calendar.allGardens')}</option>
+        {calendarScopes.map((scope) => (
+          <option key={scope} value={scope}>
+            {t(calendarScopeLabels[scope])}
+          </option>
+        ))}
       </SelectField>
       <SelectField
         id="work-bed"
@@ -43,7 +48,7 @@ export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: 
         id="work-status"
         label={t('calendar.status')}
         value={values.status}
-        onChange={(event) => onChange({ status: event.target.value })}
+        onChange={(event) => onChange({ status: oneOfOrAny(workStatuses, event.target.value) })}
       >
         <option value="">{t('calendar.activeStatuses')}</option>
         {workStatuses.map((value) => (
@@ -56,7 +61,7 @@ export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: 
         id="work-type"
         label={t('timeline.type')}
         value={values.activity}
-        onChange={(event) => onChange({ activity: event.target.value })}
+        onChange={(event) => onChange({ activity: oneOfOrAny(activityTypes, event.target.value) })}
       >
         <option value="">{t('calendar.allActivities')}</option>
         {activityTypes.map((type) => (
@@ -68,3 +73,6 @@ export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: 
     </div>
   );
 }
+
+// The scope the field chose; it offers no other.
+const chosenScope = (value: string): CalendarScope => (isOneOf(calendarScopes, value) ? value : 'current');

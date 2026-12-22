@@ -6,9 +6,11 @@
 
 import { useReducer, useState } from 'react';
 
+import type { ActivityType, WorkStatus } from '@/domain/activities/workModel';
 import { filterDraft } from '@/shared/ui/filterDraft';
 
-export type CalendarFilterValues = { status: string; activity: string; bed: string };
+/** The status and activity the agenda shows, each '' for every one, and its bed. */
+export type CalendarFilterValues = { status: WorkStatus | ''; activity: ActivityType | ''; bed: string };
 
 export type CalendarFilters = {
   readonly filters: CalendarFilterValues;

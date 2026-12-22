@@ -22,6 +22,12 @@ export const greenManureProfiles = ['autumn', 'spring'] as const;
 
 export type GreenManureProfile = (typeof greenManureProfiles)[number];
 
+/** How a profile is named where it is chosen. */
+export const greenManureProfileLabels = {
+  autumn: 'greenManure.autumn',
+  spring: 'greenManure.spring',
+} as const satisfies Record<GreenManureProfile, TranslationKey>;
+
 /** The advice on when to sow and when to cut, for each season of sowing. */
 export const greenManureSowHelp = {
   autumn: 'greenManure.sowHelp.autumn',

@@ -3,7 +3,8 @@
  * agenda. See docs/history.md.
  */
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { ActivityType, WorkEntry, WorkStatus } from '@/domain/activities/workModel';
+import type { CalendarScope } from '@/features/calendar/utils/workScope';
 
 /** How the calendar reaches the workspace: the day it opens on, opening an entry, planning on a day. */
 export type TimelineWorkCalendar = {
@@ -14,11 +15,13 @@ export type TimelineWorkCalendar = {
 
 /** Which gardens, beds, statuses and activity types the agenda shows. */
 export type CalendarFilters = {
-  scope: string;
+  scope: CalendarScope;
   selected: readonly string[];
   bed: string;
-  status: string;
-  activity: string;
+  /** One status, or '' for the active ones. */
+  status: WorkStatus | '';
+  /** One activity, or '' for every activity. */
+  activity: ActivityType | '';
 };
 
 /** What the agenda lists: one day, the month in the grid, or every date. */

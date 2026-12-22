@@ -110,8 +110,10 @@ export type WorkEntry = {
 export type WorkFilters = {
   readonly gardenIds: readonly string[];
   readonly bed: string;
-  readonly status: string;
-  readonly activity: string;
+  /** One status, or '' for the active ones. */
+  readonly status: WorkStatus | '';
+  /** One activity, or '' for every activity. */
+  readonly activity: ActivityType | '';
   readonly month: string;
   readonly day: string;
   readonly allDates: boolean;

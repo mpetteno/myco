@@ -25,6 +25,7 @@ import {
   workCalendarReducer,
 } from '@/features/calendar/utils/workCalendarState';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
+import type { CalendarScope } from '@/features/calendar/utils/workScope';
 import { gardenListKey, gardenListQuery } from '@/features/gardens/api/queries';
 import { workKey, workQuery } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
@@ -78,7 +79,7 @@ export type WorkCalendar = {
 };
 
 // The filters that choose the gardens.
-type CoveredFilters = { readonly scope: string; readonly selected: readonly string[] };
+type CoveredFilters = { readonly scope: CalendarScope; readonly selected: readonly string[] };
 
 export function useWorkCalendar({ garden, visible, timeline, planRequest }: WorkCalendarScope): WorkCalendar {
   const { t } = useI18n();
@@ -214,7 +215,7 @@ function useCoveredGardens(garden: SavedGarden, filters: CoveredFilters, visible
 function gardenChoice(
   listed: readonly GardenSummary[] | undefined,
   garden: SavedGarden,
-  scope: string,
+  scope: CalendarScope,
   selected: readonly string[],
 ) {
   const gardens = listed?.some((item) => item.id === garden.id) ? listed : [...(listed ?? []), garden];

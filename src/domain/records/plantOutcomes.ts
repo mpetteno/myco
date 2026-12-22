@@ -5,6 +5,7 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
+import type { ActivityType, TaskStatus } from '@/domain/activities/workModel';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { areaKey, rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
@@ -59,8 +60,8 @@ type LifecycleTotals = {
 
 type TransplantRecord = {
   readonly id: string;
-  readonly activityType: string;
-  readonly status: string;
+  readonly activityType: ActivityType;
+  readonly status: TaskStatus;
   readonly completionEventId?: string;
   readonly completedTransplantCount?: number;
   readonly seedbedPlan?: readonly SeedbedPlanLine[];

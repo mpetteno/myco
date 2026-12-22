@@ -1,5 +1,5 @@
 import type { GreenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
-import { greenManureProfiles, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
+import { greenManureProfileLabels, greenManureProfiles, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -35,8 +35,11 @@ export function GreenManureSowing({
           onChoose={(profile) => onProfile(profile || undefined)}
         >
           <option value="">{t('greenManure.sowOnly')}</option>
-          <option value="autumn">{t('greenManure.autumn')}</option>
-          <option value="spring">{t('greenManure.spring')}</option>
+          {greenManureProfiles.map((profile) => (
+            <option key={profile} value={profile}>
+              {t(greenManureProfileLabels[profile])}
+            </option>
+          ))}
         </Select>
       </label>
       <p>

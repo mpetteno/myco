@@ -19,7 +19,7 @@ import { isOneOf } from '@/shared/types/isOneOf';
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 import { validTransplantBatch } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
-import type { ActivityType, TaskDetails } from './workModel';
+import type { ActivityType, TaskDetails, TaskStatus } from './workModel';
 
 // What a change touches: the facets `private.scene_changes` and scheduling produce.
 const changeFacets = [
@@ -58,7 +58,7 @@ export type RelatedActivity = Suggestion & {
   readonly id: string;
   readonly title: string;
   readonly date: string;
-  readonly status: string;
+  readonly status: TaskStatus;
   readonly sourceVersion: number;
   readonly completedDate?: string;
   readonly greenManureCut?: GreenManureCut;

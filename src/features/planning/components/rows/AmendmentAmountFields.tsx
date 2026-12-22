@@ -2,12 +2,12 @@ import type { KeyboardEvent } from 'react';
 
 import type { AmendmentTarget } from '@/domain/activities/preparationAmendments';
 import { formatAmount } from '@/domain/catalogue/productCatalogue';
-import { weightUnits } from '@/features/planning/hooks/useAmendmentAmount';
 import type { AmendmentAmount } from '@/features/planning/hooks/useAmendmentAmount';
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
+import { massUnits } from '@/shared/units/mass';
 
 type Props = {
   target: AmendmentTarget;
@@ -50,7 +50,7 @@ export function AmendmentAmountFields({ target, rate, material, amount, onEnter 
         </label>
         <label>
           {t('ground.unit')}
-          <Select className="mt-1 w-full" value={amount.unit} values={weightUnits} onChoose={amount.changeUnit}>
+          <Select className="mt-1 w-full" value={amount.unit} values={massUnits} onChoose={amount.changeUnit}>
             <option>g</option>
             <option>kg</option>
           </Select>
