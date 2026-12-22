@@ -1,29 +1,38 @@
 /*
- * The reference catalogue for the growing calendar, read with the plants, so a Refresh reads
- * the crops and varieties again too. What was read stays on screen while it is read again, and
- * a read that fails says so, also over what was read before, until a read succeeds.
+ * The reference catalogue for the growing calendar, read with the plants. What was read stays
+ * on screen while it is read again. A first read that fails says so where the calendar would
+ * be. The calendar's Refresh reads every catalogue part on screen again, the translated names
+ * too, and keeps why it failed, for the words over the calendar; a read the store makes on its
+ * own fails quietly while the calendar is shown. See docs/architecture.md, "Loaded data".
  */
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { referenceRead } from '@/features/catalogue/api/queries';
+import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';
+import type { CatalogueRefreshState } from '@/features/catalogue/hooks/useCatalogueSection';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type CalendarReferenceLoad = {
   /** The data as last read; undefined until a read succeeds. */
   readonly data?: ReferenceData;
-  /** That the last read failed; empty while a read runs or after one succeeded. */
+  /** That the read failed, when there is nothing to show; or empty. */
   readonly error: string;
+  /** Reads the reference data and the plants again, for Retry when nothing is shown. */
   readonly reload: () => void;
+  /** The calendar's Refresh: whether it runs and why the last one failed. */
+  readonly refresh: CatalogueRefreshState;
 };
 
-/** The reference data of the growing calendar and a way to read it again. */
+/** The reference data of the growing calendar, a Retry and a Refresh. */
 export function useCalendarReference(): CalendarReferenceLoad {
   const { t } = useI18n();
   const { data, isError, isFetching, refetch } = useWithPlants(referenceRead);
+  const refresh = useCatalogueRefresh();
   return {
     data,
-    error: isError && !isFetching ? t('location.calendarFailed') : '',
+    error: data === undefined && isError && !isFetching ? t('location.calendarFailed') : '',
     reload: () => void refetch(),
+    refresh,
   };
 }

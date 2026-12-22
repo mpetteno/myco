@@ -57,7 +57,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
   const [filters, setFilters] = useState(currentMonth);
   const scroll = useRef(0);
   const list = useRef<HTMLDivElement>(null);
-  const { data, error, reload } = useCalendarReference();
+  const { data, error, reload, refresh } = useCalendarReference();
   const contextLocation = garden?.location;
   if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('translation.retry')} onRetry={reload} />;
@@ -97,7 +97,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
   }
   return (
     <div ref={list} className="space-y-5">
-      <ErrorText role="alert">{error && t('seasonal.refreshFailed')}</ErrorText>
+      <ErrorText role="alert">{refresh.error && t('seasonal.refreshFailed')}</ErrorText>
       <CalendarProfileSummary
         profile={profile}
         regional={regional}
@@ -128,7 +128,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
           />
         ))}
       </ul>
-      <Button variant="secondary" onClick={reload}>
+      <Button variant="secondary" disabled={refresh.running} onClick={refresh.run}>
         {t('calendar.refresh')}
       </Button>
       {data.isAdmin && <CalendarSettings onOpen={setConfiguration} />}
