@@ -228,7 +228,7 @@ The Stage 2 fixes in these screens stay, and their tests guard the rebuild.
 | 10 | Done: garden editor: the document session (part 6t, below, which took over the Stage 2 "can edit" value), then the view reducer (part 6u, below) | M + M (about 2 days) | The bed editor saves through the session. |
 | 11 | Done: one geometry module (part 6v, below), no mulch plan format (part 6w, below), then the plan preview `previewPlan` (part 6x, below) | L + M + M | The bed editor's new hook reads one preview. |
 | 12 | Done: bed editor: the advice parts' narrow value (move M5) and crops picked as crops (part 6y, below), then the side panel and the editing core as reducers (part 6z, below), one page hook that saves in its handlers (part 6za, below) and each part its slice (part 6zb, below) | L (2 to 3 days) | Last of the five. |
-| 13 | Moves M7, M8, M9; empty the `knot` list and give every allowed pair its reason | S each | Small moves pay off only now. |
+| 13 | Done (part 6zc, below): moves M7, M8, M9; the `knot` list gone and every allowed pair with its reason | S each | Small moves pay off only now. |
 | 14 | Data modules | L | The screens above already read through queries; this merges the repositories behind them. |
 | 15 | Other deep modules: crop editor, catalogue form, the shared reference editor and the growing calendar, work calendar, crop ideas | L, L, M, M, M | Independent of each other; each behind its own UI tests. |
 | 16 | Repeated code, small files, logic and state-rule items not done above | S to M each | Many fall inside a step above; the rest are local. |
@@ -937,6 +937,28 @@ The review of the part (22 December; four readers, each finding checked by a sec
 
 The browser check (every area field: the three row patterns with an entry's crop, spacing, order and removal, a clearance, broadcast sowing with a mixture; two mulch layers with their material, depth, weight, order and removal; the notices of a copy, a refused area and the leave prompt; Summary, Settings and Advice; a resize drag read while the handle was held, then dropped and undone) gave the same 50 steps on part 6za and on this part but one: Reset row spacing with an entry that has no crop leaves the field empty, as question 6zb-2 chose.
 
+### Part 6zc, done: the circle untied
+
+On the branch `stage/6zc-untie-circle` (22 December); each new check started from a failing test, and no list grew. It brought the counts down: area pairs 46 to 43; the `knot` list 5 areas to none; pairs on a circle 7 to 0. What it built, and where it is described:
+
+| Built | Described in |
+| --- | --- |
+| Move M7: `CropCultivarFields` and `CropSearchField` in `catalogue/plants/components`; the seedbed no longer imports the layout editor | [Layers](architecture.md#layers) |
+| Move M8: `TaskWorkPreview` in `calendar/components`; the calendar no longer imports the planner | [Layers](architecture.md#layers) |
+| Move M9: `usePlanningReferences` in `planning/hooks`; the planner no longer imports advice | [Layers](architecture.md#layers) |
+| The layers test without the `knot` list and its count: one test fails on any import cycle and names its pairs, and every allowed pair carries its reason, which the test asks for | [Layers](architecture.md#layers) |
+
+Choices made on the way, which stay:
+
+- **The crop fields sit with the crop parts** (question 6zc-1), in `catalogue/plants/components`: they read the plant catalogue only.
+- **A task's work preview is the calendar's** (question 6zc-2): its other users import the calendar already, and `shared` may not import its domain type.
+- **Each pair's reason is a sentence beside it in the test** (question 6zc-3), so a pair cannot join without one.
+- **One test that no area lies on a circle** (question 6zc-4) in place of the `knot` list and the count, its message naming the pairs.
+
+The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared the moved files with the old ones and every importer, the layers test with the old one by mutation, each of the 43 reasons with what the area imports, and the guide with the import graph. It found no change in behaviour and no broken import. It confirmed four reasons wrong about the code (composters to records is the day's record of a change, not the fills; the workspace saves the composters, and reads a garden only for an entry of another garden in the full calendar; Actual state's note actions are not in a header), the guide's rule for a part several areas draw, which its first example broke, a comment that drew the list's shrinking from the check, and a test whose name said it checked where the files live. Each is corrected, with three reasons found incomplete.
+
+The browser check (an area's crop search, family filter, crop and cultivar; the seedbed's manual sowing with its family filter, crop and seeds, saved; the planner; the full calendar's sowing and transplant; Actual state's transplant done today; a phone's record and planned transplant) gave the same 32 steps on part 6zb and on this part. The planner's soil amendments were not reached: the plan has no preparation row.
+
 ### The five screens
 
 - **Workspace: the state hooks and their counters.** Parts 6d to 6i (above) gave the workspace one navigation model, queries for its reads, `useSave` for its changes, one open draft, values of their own for every screen and a `Parts` type for every hook; `Workspace`, `WorkspaceScreen` and the workspace's setters are gone. What stays: the state-only hooks (`useDraftList`, `useDraftSelection`, `useCorrection`, `useWorkspaceRequests` with `useFullCalendar` and `useWorkspaceHistory`, `useWorkspaceNotes`) hold state whose rules live in the action hooks, which own none, and the controller spreads them into one value; three "latest answer wins" counters stay (the refresh's, the follow's, the full calendar's). A confirmed bug of Stage 2 came from this shape (a remembered draft opened over a new one).
@@ -1001,7 +1023,7 @@ The browser check (every area field: the three row patterns with an entry's crop
 
 ### Untying the circle
 
-Five areas import each other in a circle: `advice`, `calendar`, `layout-editor`, `planning` and `seedbed` (the `knot` list, `tests/architecture/layers.test.mjs:53`); `garden-workspace` left it with move M2, `drafts` and `actual-state` with move M4, `composters` with move M6, and 7 pairs lie on a cycle since move M5. Of the 49 area pairs the test recorded, 35 lay on a cycle; after move M1, done in Stage 5, it records 51 pairs with 29 on a cycle. Nine moves were replayed on the real import graph, and a second person reproduced the numbers. The order matters: the small moves alone cut the pairs only from 35 to 31 and leave all nine areas tied; they pay off after M1 to M3. Shrink the `knot` list after each move. Giving the record repositories an area and moving the header and settings panel (the plan of today's follow-up) take only `garden-workspace` out.
+The feature areas no longer import each other in a circle: part 6zc's moves M7, M8 and M9 took the last five (`advice`, `calendar`, `layout-editor`, `planning` and `seedbed`) out, the `knot` list is gone, and `tests/architecture/layers.test.mjs` fails on any import cycle, naming its pairs. `garden-workspace` had left the circle with move M2, `drafts` and `actual-state` with move M4, `composters` with move M6. Of the 49 area pairs the test recorded at the start, 35 lay on a cycle; after move M1, done in Stage 5, it recorded 51 pairs with 29 on a cycle; it now records 43, none on a cycle, each with its reason. Nine moves were replayed on the real import graph before the work began, and a second person reproduced the numbers; the small moves paid off only after M1 to M3, as the replay said.
 
 | Move | What moves | Pairs on a cycle after | Areas still tied | Size | Step |
 | --- | --- | --- | --- | --- | --- |
@@ -1012,21 +1034,11 @@ Five areas import each other in a circle: `advice`, `calendar`, `layout-editor`,
 | M4 | `DraftHistoryButton` and `DraftHistoryScope` into `layout-editor` | 10 | 6 | S | done in part 6p |
 | M5 | the advice parts take a narrow suggestions value instead of `BedEditor` | 9 (7 when done) | 6 (5 when done) | S | done in part 6y |
 | M6 | `layout-editor/camera` and `gardenViewport.ts` become the leaf area `canvas` | 7 (8 when done) | 5 | M | done in part 6r |
-| M7 | `CropCultivarFields` and `CropSearchField` into `catalogue` | 4 | 3 | S | 13 |
-| M8 | `TaskWorkPreview` into `calendar` | 2 | 2 | S | 13 |
-| M9 | `usePlanningReferences` into `planning` | 0 | 0 | S | 13 |
+| M7 | `CropCultivarFields` and `CropSearchField` into `catalogue` | 4 | 3 | S | done in part 6zc |
+| M8 | `TaskWorkPreview` into `calendar` | 2 | 2 | S | done in part 6zc |
+| M9 | `usePlanningReferences` into `planning` | 0 | 0 | S | done in part 6zc |
 
-After M9 the areas form layers, top to bottom: `garden-workspace`, `drafts`, `actual-state`, `layout-editor`, `advice`, `planning`, then `calendar`, `seedbed` and `composters`, and the leaves `records`, `canvas`, `catalogue`, `gardens` and `notes`.
-
-- **Moves M7, M8 and M9: three single files.** `CropCultivarFields` and `CropSearchField` make seedbed depend on the layout editor; `TaskWorkPreview` (33 lines, used by Actual state, the calendar and the workspace) alone makes calendar depend on planning; `usePlanningReferences` (three of its four users are in planning) alone makes planning depend on advice, through `ReturnType<typeof …>` imports.
-  Where: `src/features/layout-editor/planting/components/CropCultivarFields.tsx`, `src/features/layout-editor/planting/components/CropSearchField.tsx`, `src/features/planning/components/work/TaskWorkPreview.tsx:1`, `src/features/advice/hooks/usePlanningReferences.ts`.
-  Action: move the two crop fields into `catalogue`, `TaskWorkPreview` into `calendar`, `usePlanningReferences` into `planning` (with its named return type from Stage 5).
-  Size: S.
-
-- **Empty the `knot` list, and give each allowed area pair its reason.** None of the allowed pairs in `layers.test.mjs` carries the reason `docs/architecture.md` asks for.
-  Where: `tests/architecture/layers.test.mjs:27`, `tests/architecture/layers.test.mjs:213`, `docs/architecture.md`.
-  Action: after M9, delete the `knot` list and its test message, write the reason beside each remaining pair, and describe the layers in `docs/architecture.md`.
-  Size: S.
+The areas now form layers, top to bottom, as [Layers](architecture.md#layers) describes: `garden-workspace`, `drafts`, `actual-state`, `layout-editor`, `advice`, `planning`, then `calendar`, `seedbed` and `composters`, and the leaves `records`, `canvas`, `catalogue`, `gardens` and `notes`.
 
 ### Repeated code
 
@@ -1505,8 +1517,8 @@ With the garden editor rebuild and the canvas camera module (Stage 6).
 | `src/features/canvas/components/CanvasNavigation.tsx:10` | scope `'Bed' \| 'Garden'` | `'bed' \| 'garden'` (capitals, then lowercased at line 36) |
 | `src/features/layout-editor/planting/utils/patternColors.ts:9` | `mixedCropColor` in `patternColors.ts` | `cropColor` in `cropColors.ts` (also used for single crops (`src/features/layout-editor/planting/components/PlantingSummary.tsx:47`)) |
 | `src/features/layout-editor/planting/hooks/CropColorContext.tsx:17` | `CropColorContext` | `CropColorIndexContext` (it holds palette indices) |
-| `src/features/layout-editor/planting/components/PatternEntryFields.tsx:19` | "entry" for `RowComponent` (also `src/features/layout-editor/planting/components/InRowSequenceFields.tsx:20`) | component (two words for one thing) |
-| `src/features/layout-editor/planting/components/CropCultivarFields.tsx:103` | `onPlant(key)` with a string that encodes `cultivar:<id>` | a typed value `{ cropId } \| { cultivarId }` (the string hides its shape) |
+| `src/features/layout-editor/planting/components/PatternEntryFields.tsx:18` | "entry" for `RowComponent` (also `src/features/layout-editor/planting/components/InRowSequenceFields.tsx:20`) | component (two words for one thing) |
+| `src/features/catalogue/plants/components/CropCultivarFields.tsx:103` | `onPlant(key)` with a string that encodes `cultivar:<id>` | a typed value `{ cropId } \| { cultivarId }` (the string hides its shape) |
 | `src/features/layout-editor/planting/components/PlantingAreaFields.tsx:29` | `PlantingAreaFields` | `SingleCropRowFields` (the fields of a single-crop row) |
 | `src/features/layout-editor/planting/components/AreaRowDistanceGuides.tsx:10` | `AreaRowDistanceGuides`, prop `bed` | `AreaMeasurementGuides`, `bedSize` (draws every measurement; `bed` is a size) |
 | `src/features/layout-editor/planting/components/SinglePatternSheet.tsx:10` | `retained` | `keptComponentId` (does not say what is kept) |
@@ -1670,7 +1682,7 @@ Removals follow one rule: layout edits, where Undo already exists, remove at onc
 | Where | Today | Action |
 | --- | --- | --- |
 | `src/features/layout-editor/planting/components/RowLayoutFields.tsx:43`, `src/features/layout-editor/planting/components/RowLayoutFields.tsx:62`, `docs/mixed-crop-planting.md:148` | "Automatic" row count is reached only by emptying the field; Reset sets 2 rows, and the guide speaks of "choosing Automatic". | Reset returns to Automatic and says so; or an explicit Automatic option. |
-| `src/features/layout-editor/planting/components/PatternEntryFields.tsx:37`, `src/features/layout-editor/planting/components/InRowSequenceFields.tsx:43` | Pattern entries are numbered ("Sequence entry 1") while the example above uses letters ("A: Carrot"). | Letters in both places. |
+| `src/features/layout-editor/planting/components/PatternEntryFields.tsx:36`, `src/features/layout-editor/planting/components/InRowSequenceFields.tsx:43` | Pattern entries are numbered ("Sequence entry 1") while the example above uses letters ("A: Carrot"). | Letters in both places. |
 | `src/features/gardens/components/GardenSaveFeedback.tsx:28`, `src/shared/i18n/messages/editorMessages.ts:244` | The save-conflict banner offers two discard buttons that differ only in their last words ("…reload saved garden", "…reload gardens"). | With the conflict lock of Stage 5 and 6: one primary "Reload the saved garden", and "Back to gardens" as a secondary link. |
 | `src/features/garden-workspace/components/header/WorkspacePageHeader.tsx:72`, `src/features/garden-workspace/utils/workspaceHeaderText.ts:96` | The Notes button is greyed out with no reason when the work failed to load. | Keep the short disabled states during loads; when the work failed to load, say why next to the button. |
 | `src/shared/keyboard/useEditorShortcuts.ts:45`, `src/features/guide/utils/guideContent.en.ts:246`, `src/shared/ui/EditHistoryActions.tsx:9` | Cmd+Y on a Mac is taken for Redo (Chrome and Safari use it for History); the Undo and Redo tooltips show no keys. | Accept Y with Ctrl only; show the keys in the tooltips; correct the guide. |
@@ -1691,7 +1703,7 @@ Removals follow one rule: layout edits, where Undo already exists, remove at onc
 
 - **Focus falls to the page when a sheet or a list swaps its content.** Seen in jsdom after "Create another garden" in the picker and after "Take photo"; traced after deleting the last garden, after "Show more" crop ideas, and when Reset or Disable in calendar sync turn into a confirmation. Where: `src/features/gardens/components/GardensPicker.tsx:138`, `src/app/shell/GardensWorkspace.tsx:49`, `src/app/shell/GardensWorkspace.tsx:102`, `src/shared/hooks/useSheetDialog.ts:44`, `src/shared/photos/PhotoField.tsx:78`, `src/features/advice/components/CropChoices.tsx:57`, `src/features/calendar/components/CalendarSyncLink.tsx:54`. Action: name the picker sheet's page in its `page` prop (a new page gets the focus on its title); focus "Capture photo" when the camera is ready and "Take photo" when it closes; after a garden is deleted, the gardens heading; after "Show more", the first new idea; in calendar sync, the confirmation text. First test: a jsdom test per case that checks `document.activeElement`. Size: S.
 
-- **Removing an area or mulch layer says nothing and drops focus.** Stage 5 did the bed: Delete bed shows "Bed removed · Undo", and Undo selects the bed again and focuses the drawing. After "Remove selected area", and after a Delete bed that is not undone, focus lands on the page body; for the area no status says what happened. Moving a mulch layer loses focus when it becomes the top one or when there are two layers, and can leave focus on a button that just became disabled; pattern entries are built the same way. Where: `src/features/layout-editor/garden/utils/gardenViewActions.ts:42`, `src/features/layout-editor/bed/components/inspector/BedEditorInspector.tsx:116`, `src/features/layout-editor/bed/components/BedTouchActions.tsx:54`, `src/features/layout-editor/garden/components/GardenBedTools.tsx:48`, `src/features/layout-editor/bed/hooks/useAreaChanges.ts:115`, `src/features/layout-editor/bed/hooks/useBedPageTools.ts:49`, `src/features/layout-editor/area/components/MulchLayerFields.tsx:129`, `src/features/layout-editor/planting/components/PatternEntryFields.tsx:73`. Action: after a removal, show the Undo message as Delete bed does and focus the next item, or the list heading or canvas region when none is left; Undo returns focus to the restored item. After a move, keep focus on the same button in the moved item, or on its opposite when this one became disabled. First test: jsdom tests for the removals. Check first: the move cases, in a real browser. Size: M.
+- **Removing an area or mulch layer says nothing and drops focus.** Stage 5 did the bed: Delete bed shows "Bed removed · Undo", and Undo selects the bed again and focuses the drawing. After "Remove selected area", and after a Delete bed that is not undone, focus lands on the page body; for the area no status says what happened. Moving a mulch layer loses focus when it becomes the top one or when there are two layers, and can leave focus on a button that just became disabled; pattern entries are built the same way. Where: `src/features/layout-editor/garden/utils/gardenViewActions.ts:42`, `src/features/layout-editor/bed/components/inspector/BedEditorInspector.tsx:116`, `src/features/layout-editor/bed/components/BedTouchActions.tsx:54`, `src/features/layout-editor/garden/components/GardenBedTools.tsx:48`, `src/features/layout-editor/bed/hooks/useAreaChanges.ts:115`, `src/features/layout-editor/bed/hooks/useBedPageTools.ts:49`, `src/features/layout-editor/area/components/MulchLayerFields.tsx:129`, `src/features/layout-editor/planting/components/PatternEntryFields.tsx:72`. Action: after a removal, show the Undo message as Delete bed does and focus the next item, or the list heading or canvas region when none is left; Undo returns focus to the restored item. After a move, keep focus on the same button in the moved item, or on its opposite when this one became disabled. First test: jsdom tests for the removals. Check first: the move cases, in a real browser. Size: M.
 
 - **Visible labels differ from the names that screen readers and voice control use.** The bed toolbar shows "Advice" but is named "Suggestions"; on an English phone it shows "Recap" but is named "Summary"; "↑ Higher" and "↓ Lower" are named "Move layer N up/down", "Earlier" and "Later" "Move entry N earlier/later". A voice-control user who says "click Advice" gets nothing (WCAG 2.5.3). Where: `src/features/layout-editor/bed/components/inspector/BedEditorToolbar.tsx:61`, `src/features/layout-editor/bed/components/inspector/BedEditorToolbar.tsx:71`, `src/shared/i18n/messages/editorMessages.ts:97`. Action: start each accessible name with the visible word ("Advice", "Higher: move layer 2 up"), or drop the label and add the extra words as visually hidden text. Write the three toolbar buttons out instead of building them from a list with an empty entry. Update the tests that look buttons up by "Suggestions". Size: S.
 
@@ -1732,7 +1744,7 @@ Not defects; each is a small product addition to weigh after the stages above.
 | Garden sizes in metres. A 12 × 30 m plot means typing 1200 and 3000. | `src/features/gardens/components/GardenCreateForm.tsx:64`, `src/shared/ui/NumberField.tsx:12` | Accept "12 m" or "12,5 m", or a unit switch; keep storing centimetres. | M |
 | A "Today's work" entry in the app menu (phones have it in the Activities tab). | `src/shared/navigation/WorkspaceNav.tsx:75`, `src/features/garden-workspace/components/phone/PhoneAgenda.tsx:24` | A menu entry that opens today's and overdue work for the open garden. | M |
 | The two phone garden actions shown on the recap tab, not in a sheet. | `src/features/garden-workspace/components/phone/PhoneRecapTab.tsx:87` | Put the two buttons on the tab. | S |
-| One search field to pick a crop and cultivar; eight pattern entries can mean 32 fields. | `src/features/layout-editor/planting/components/CropCultivarFields.tsx` | One combobox that searches crops and cultivars, grouped by family. | L |
+| One search field to pick a crop and cultivar; eight pattern entries can mean 32 fields. | `src/features/catalogue/plants/components/CropCultivarFields.tsx` | One combobox that searches crops and cultivars, grouped by family. | L |
 | Keyboard pan and nudge, and pan with a two-finger trackpad scroll (today a scroll zooms). | `src/features/canvas/hooks/usePlanCamera.ts` | Shift + arrows to pan, +/- to zoom, Alt + arrows to nudge a bed by 5 cm; plain scroll pans and pinch zooms. | M |
 | One button to use all suggested dates. | `src/features/planning/components/timing/DateChoice.tsx:28` | "Use suggested dates" above the list fills only empty dates and can be undone. | S |
 | "Schedule again" right after "Back to draft". | `src/features/planning/components/PlanDraftStatus.tsx:40` | A button in the status line that schedules the restored row with its kept date. | S |
