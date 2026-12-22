@@ -9,6 +9,7 @@ import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
+import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 // The parts of the workspace this hook reads.
@@ -33,9 +34,13 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
   const { editor, run, clearError } = ws;
 
+  // A failed save of the open draft stops what asked as a refusal, in the save's own words,
+  // whatever made it fail: a dialog that offers a reload on a conflict would save the draft
+  // again and fail the same way.
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
-    if (problem) throw problem;
+    if (problem)
+      throw new DataError('refused', { messageKey: problem.messageKey, values: problem.values, cause: problem });
     return editor.current?.getCurrent();
   }
 

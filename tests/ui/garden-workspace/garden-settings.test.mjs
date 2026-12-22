@@ -149,34 +149,28 @@ test('a delete in flight cannot be sent twice or kept, and a failed one says so 
   await act(async () => finish.resolve());
 });
 
-const draftConflictDelete = { todo: "red: the draft save's conflict reaches the dialog as a conflict (Stage 6zl-2)" };
-
-test(
-  "a delete stopped by the open draft's failed save says why and offers no reload that saves the draft again",
-  draftConflictDelete,
-  async () => {
-    await open({ gardenDeletions: [] });
-    await editDraft();
-    f().draftSave = () => {
-      throw refusal('40001');
-    };
-    await move(150);
-    await act(tick);
-    await click('Garden settings');
-    await click('Delete garden');
-    await click('Delete garden');
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.match(
-      visible('[role="alert"]')
-        .map((item) => item.textContent)
-        .join(' '),
-      /changed/,
-    );
-    assert.equal(button('Reload garden'), undefined, 'the reload would save the draft and fail the same way');
-    assert.ok(button('Delete garden'));
-    assert.deepEqual(f().gardenDeletions, []);
-  },
-);
+test("a delete stopped by the open draft's failed save says why and offers no reload that saves the draft again", async () => {
+  await open({ gardenDeletions: [] });
+  await editDraft();
+  f().draftSave = () => {
+    throw refusal('40001');
+  };
+  await move(150);
+  await act(tick);
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.match(
+    visible('[role="alert"]')
+      .map((item) => item.textContent)
+      .join(' '),
+    /changed/,
+  );
+  assert.equal(button('Reload garden'), undefined, 'the reload would save the draft and fail the same way');
+  assert.ok(button('Delete garden'));
+  assert.deepEqual(f().gardenDeletions, []);
+});
 
 test('while a delete runs, Actual state waits, and goes on once it fails', async () => {
   let finish;
