@@ -10,9 +10,7 @@ import type { DataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { usePageBackAction } from '@/shared/navigation/pageBackContext';
-import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
-import { BackButton } from '@/shared/ui/BackButton';
+import { PageBack } from '@/shared/navigation/PageBack';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { ListRow } from '@/shared/ui/ListRow';
@@ -110,7 +108,9 @@ export function GardensPicker({
   else if (creating)
     content = (
       <div className="space-y-4">
-        {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => onList('gardens')} />}
+        {gardens.length > 0 && (
+          <PageBack label={t('catalogue.backToGardens')} disabled={pending} onBack={() => onList('gardens')} />
+        )}
         <ErrorText role="alert">{error}</ErrorText>
         <GardenCreateForm create={create} />
       </div>
@@ -153,15 +153,5 @@ export function GardensPicker({
     >
       {content}
     </Sheet>
-  );
-}
-
-// Back from the create form asks first, as any move away from a form with typed changes does.
-function CreateGardenBack({ onBack: leave, disabled }: { onBack: () => void; disabled: boolean }) {
-  const onBack = useGuardedBack(leave);
-  const { t } = useI18n();
-  const inHeader = usePageBackAction({ label: t('catalogue.backToGardens'), onClick: onBack, disabled });
-  return inHeader ? null : (
-    <BackButton label={t('catalogue.backToGardens')} onClick={onBack} disabled={disabled} showLabel />
   );
 }

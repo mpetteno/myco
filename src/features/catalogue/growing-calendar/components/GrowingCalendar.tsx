@@ -23,10 +23,8 @@ import { CropGuidancePanel } from '@/features/catalogue/plants/components/CropGu
 import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { usePageBackAction } from '@/shared/navigation/pageBackContext';
+import { PageBack } from '@/shared/navigation/PageBack';
 import { PageBackLabel } from '@/shared/navigation/PageBackLabel';
-import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
-import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { outlinedCard } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -185,12 +183,10 @@ function CalendarSettings({ onOpen }: { onOpen: (section: CalendarSection) => vo
 // The calendars or their coverage in the reference editor, with Back to the calendar.
 function CalendarConfiguration({ section, onBack }: { section: CalendarSection; onBack: () => void }) {
   const { t } = useI18n();
-  const back = useGuardedBack(onBack);
-  const inHeader = usePageBackAction({ label: t('calendar.backSeasonal'), onClick: back }, -1);
   const profiles = section === 'calendar_profiles';
   return (
     <div className="space-y-4">
-      {!inHeader && <BackButton showLabel label={t('calendar.backSeasonal')} onClick={back} />}
+      <PageBack label={t('calendar.backSeasonal')} onBack={onBack} priority={-1} />
       <h2 className="text-lg font-semibold">{t(profiles ? 'translation.calendars' : 'seasonal.coverage')}</h2>
       <PageBackLabel label={t(profiles ? 'seasonal.backProfiles' : 'seasonal.backCoverage')}>
         <ReferenceCataloguePanel section={section} />
