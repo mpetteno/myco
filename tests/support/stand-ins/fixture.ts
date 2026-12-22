@@ -172,6 +172,10 @@ export type StandInFixture = {
   fillReadings?: (FillReading & { gardenId: string; binId: string })[];
   /** How many times a composter's fill readings were read. */
   fillReads?: number;
+  /** How many fill readings a page holds; 20 unless given. */
+  fillPageSize?: number;
+  /** Gates the read of a page of fill readings. */
+  fillLoad?: Gate;
   fillWrites?: Record<string, unknown>[];
   fillSave?: Gate;
 
@@ -194,6 +198,8 @@ export type StandInFixture = {
   notes?: Note[];
   /** Notes per page, newest first, as the database pages them. Unset, every note comes in one page. */
   notesPageSize?: number;
+  /** Gates the read of a page of notes. */
+  notesLoad?: Gate;
   noteQueries?: Record<string, unknown>[];
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;

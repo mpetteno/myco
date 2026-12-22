@@ -265,3 +265,55 @@ test('garden crop ideas show the region note, a mixed area’s pattern note and 
   assert.match(ideas(), /Set the garden region in Garden settings/);
   assert.match(ideas(), /Some of this ground has no recorded/);
 });
+
+const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
+
+// A draft with one planting the review proposes, and Advice open on its upcoming work.
+async function openUpcomingWork() {
+  const area = patternArea('single', { lengthCm: 100 });
+  const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    activityProposals: [
+      {
+        type: 'planting',
+        bedId: doc.beds[0].id,
+        areaId: area.id,
+        changes: [
+          { facet: 'crop', bed: doc.beds[0].id, area: area.id, before: null, after: { pattern: area.pattern } },
+        ],
+      },
+    ],
+  });
+  await editDraft();
+  await click('Advice');
+}
+
+const panel = () => visible('#garden-advice')[0].textContent;
+
+const hiddenWhileRead = { todo: 'red: a focus read after a quiet failure hides the upcoming work (Stage 6)' };
+
+test(
+  'a read of the review the store makes after a quiet failure keeps the upcoming work on screen',
+  hiddenWhileRead,
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+    await openUpcomingWork();
+    assert.match(panel(), /Direct planting · Type A/);
+    t.mock.timers.setTime(Date.now() + 61_000);
+    f().reviewRead = () => {
+      throw Object.assign(new Error('Offline'), { status: 0 });
+    };
+    await focusWindow();
+    assert.match(panel(), /Direct planting · Type A/);
+    let release;
+    f().reviewRead = () => new Promise((resolve) => (release = resolve));
+    t.mock.timers.setTime(Date.now() + 61_000);
+    await focusWindow();
+    assert.match(panel(), /Direct planting · Type A/);
+    assert.doesNotMatch(panel(), /Loading garden arrangement/);
+    await act(async () => release());
+  },
+);

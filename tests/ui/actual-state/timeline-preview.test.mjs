@@ -105,3 +105,38 @@ test('a recorded transplant says its positions are the planned arrangement, as A
   );
   assert.match(shown.textContent, /Plant positions show the planned arrangement/);
 });
+
+const sown = {
+  id: 'sown',
+  taskId: 'sow',
+  order: 1,
+  date: '2026-03-01',
+  notes: '',
+  kind: 'seedbed_sowing',
+  changes: [{ crop: leek, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
+};
+
+const sowing = {
+  kind: 'seedbed',
+  date: '2026-03-01',
+  task: task({ id: 'sow', gardenId: 'other', activityType: 'seedbed_sowing', status: 'completed' }),
+};
+
+test("a seedbed entry of another garden is read from that garden's seedbed, once", async () => {
+  globalThis.__fixture = workspaceFixture({ seedbedEvents: [{ ...sown, gardenId: 'other' }] });
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.TimelinePreview, { inspection: sowing })));
+  const shown = document.querySelector('section[aria-label="Read-only preview"]');
+  assert.doesNotMatch(shown.textContent, /Could not load the recorded seedbed|Loading garden arrangement/);
+  assert.match(shown.textContent, /Leek/);
+  assert.equal(globalThis.__fixture.seedbedReads, 1);
+});
+
+test('a seedbed entry of the garden shown reads no seedbed of its own', async () => {
+  globalThis.__fixture = workspaceFixture({});
+  await render(
+    h(m.I18nProvider, { locale: 'en' }, h(m.TimelinePreview, { inspection: sowing, seedbedEvents: [sown] })),
+  );
+  const shown = document.querySelector('section[aria-label="Read-only preview"]');
+  assert.match(shown.textContent, /Leek/);
+  assert.equal(globalThis.__fixture.seedbedReads, undefined);
+});

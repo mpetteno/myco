@@ -89,6 +89,8 @@ const recordKeys = [
   'composterSave',
   'fillReadings',
   'fillReads',
+  'fillPageSize',
+  'fillLoad',
   'fillWrites',
   'fillSave',
 ] as const satisfies readonly (keyof StandInFixture)[];
@@ -98,6 +100,7 @@ const editorKeys = ['saves', 'save'] as const satisfies readonly (keyof StandInF
 const noteKeys = [
   'notes',
   'notesPageSize',
+  'notesLoad',
   'noteQueries',
   'noteWrites',
   'noteDelete',
@@ -135,6 +138,8 @@ const requestGates = {
   deleteRecord: 'historyDelete',
   saveComposter: 'composterSave',
   saveFillReading: 'fillSave',
+  loadFillReadings: 'fillLoad',
+  listNotes: 'notesLoad',
   deleteNote: 'noteDelete',
   syncCalendar: 'calendarSyncGate',
   saveGarden: 'save',

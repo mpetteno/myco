@@ -478,3 +478,23 @@ test("a language switch does not read a composter's fill readings again", async 
   await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
   assert.equal(f().fillReads, reads);
 });
+
+const readBehindCatalogue = { todo: 'red: the fill readings are read on a focus behind the catalogue (Stage 6)' };
+
+test("a composter's fill readings behind the catalogue are not read on a focus", readBehindCatalogue, async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date() });
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await switchPage('inspect');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const reads = f().fillReads;
+  await click('App menu');
+  await act(async () =>
+    [...document.querySelectorAll('dialog[open] button')]
+      .find((item) => item.textContent.trim() === 'Catalogue')
+      .click(),
+  );
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  assert.equal(f().fillReads, reads);
+});

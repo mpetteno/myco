@@ -1,10 +1,11 @@
 /*
  * The stand-in for composterRepository in the UI tests: a composter change adds a record to the
  * fixture's `historyEvents`, refused as the database refuses it when the record on screen is no
- * longer the latest; fill levels live in `fillReadings`.
+ * longer the latest; fill levels live in `fillReadings`, read a page at a time (`fillPageSize`)
+ * as the database pages them, behind the gate `fillLoad`.
  */
 
-import { fillSaveTexts } from '@/features/composters/api/composterErrors';
+import { fillLoadTexts, fillSaveTexts } from '@/features/composters/api/composterErrors';
 import type * as Real from '@/features/composters/api/composterRepository';
 import { historyTexts } from '@/features/records/api/historyErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
@@ -53,12 +54,20 @@ export const saveActualComposters: typeof Real.saveActualComposters = async (
   });
 };
 
-export const loadFillReadings: typeof Real.loadFillReadings = async (gardenId, binId, day) => {
-  fixture().fillReads = (fixture().fillReads ?? 0) + 1;
-  const readings = (fixture().fillReadings ?? []).filter(
-    (item) => item.gardenId === gardenId && item.binId === binId && item.recordedAt.slice(0, 10) <= day,
-  );
-  return { readings: clone(readings), hasMore: false };
+/**
+ * A page of readings, newest first, as the database pages them: `fillPageSize` at a time (20
+ * unless the fixture says), each before the order of the last reading shown.
+ */
+export const loadFillReadings: typeof Real.loadFillReadings = async (gardenId, binId, day, before) => {
+  const data = fixture();
+  data.fillReads = (data.fillReads ?? 0) + 1;
+  await passGate(data.fillLoad, wordedBy(fillLoadTexts));
+  const size = data.fillPageSize ?? 20;
+  const readings = (data.fillReadings ?? [])
+    .filter((item) => item.gardenId === gardenId && item.binId === binId && item.recordedAt.slice(0, 10) <= day)
+    .filter((item) => before === undefined || item.order < before)
+    .sort((a, b) => b.order - a.order);
+  return { readings: clone(readings.slice(0, size)), hasMore: readings.length > size };
 };
 
 export const recordFillReading: typeof Real.recordFillReading = async (

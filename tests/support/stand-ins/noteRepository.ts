@@ -2,12 +2,12 @@
  * The stand-in for noteRepository in the UI tests: the notes are the fixture's `notes`, filtered
  * and paged (`notesPageSize`) as the database would, with each query logged in `noteQueries` and
  * each save in `noteWrites`.
- * `noteDelete` and `photoUpload` let a test hold or fail a delete or an upload.
+ * `notesLoad`, `noteDelete` and `photoUpload` let a test hold or fail a read, a delete or an upload.
  */
 
 import { targetKey } from '@/domain/notes/noteModel';
 import type { Note } from '@/domain/notes/noteModel';
-import { noteDeleteTexts, noteSaveTexts } from '@/features/notes/api/noteErrors';
+import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from '@/features/notes/api/noteErrors';
 import type * as Real from '@/features/notes/api/noteRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 
@@ -17,6 +17,7 @@ import { answer, clone, fixture, logTo, passGate, refusal, replayed, standsInFor
 export const listNotes: typeof Real.listNotes = async (gardenId, filters, before) => {
   const data = fixture();
   logTo('noteQueries', clone({ gardenId, ...filters }));
+  await passGate(data.notesLoad, wordedBy(noteLoadTexts));
   const { target, kind, category } = filters;
   const notes = (data.notes ?? []).filter(
     (note) =>
