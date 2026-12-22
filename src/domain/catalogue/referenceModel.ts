@@ -132,7 +132,7 @@ export type ReferenceTablesWithCrops = {
 /** The reference tables as read, without the plant catalogue they describe. */
 export type ReferenceTables = Omit<ReferenceTablesWithCrops, 'plantCatalogue'>;
 
-export type Field = {
+export type ReferenceField = {
   readonly key: string;
   /** The message that names the field. */
   readonly label: TranslationKey;
@@ -145,21 +145,25 @@ export type Field = {
   readonly step?: number;
 };
 
-const crop: Field = { key: 'crop_id', label: 'catalogue.label.crop', required: true, reference: 'crops' };
+const crop: ReferenceField = { key: 'crop_id', label: 'catalogue.label.crop', required: true, reference: 'crops' };
 
-const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
+const cultivar: ReferenceField = {
+  key: 'cultivar_id',
+  label: 'catalogue.label.cultivar',
+  reference: 'plant_cultivars',
+};
 
-const notes: Field = { key: 'notes', label: 'catalogue.label.notes' };
+const notes: ReferenceField = { key: 'notes', label: 'catalogue.label.notes' };
 
-const name: Field = { key: 'name', label: 'catalogue.label.name', required: true };
+const name: ReferenceField = { key: 'name', label: 'catalogue.label.name', required: true };
 
-const spacing: Field[] = [
+const spacing: ReferenceField[] = [
   { key: 'plant_spacing_cm', label: 'catalogue.label.plant_spacing_cm', type: 'number', min: 0.01 },
   { key: 'row_spacing_cm', label: 'catalogue.label.row_spacing_cm', type: 'number', min: 0.01 },
   { key: 'border_distance_cm', label: 'catalogue.label.minimum_border_distance_cm', type: 'number', min: 5, step: 5 },
 ];
 
-const moonPreferenceField: Field = {
+const moonPreferenceField: ReferenceField = {
   key: 'moon_preference',
   label: 'planning.moonPreference',
   choices: moonPreferences,
@@ -169,14 +173,14 @@ export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_tr
 
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
 
-const method: Field = {
+const method: ReferenceField = {
   key: 'planting_method',
   label: 'catalogue.label.planting_method',
   choices: plantingMethods,
   required: true,
 };
 
-export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: readonly Field[] }> = {
+export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: readonly ReferenceField[] }> = {
   plant_cultivars: {
     label: 'catalogue.label.cultivars',
     fields: [
@@ -278,6 +282,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
   },
 };
 
-function yesOrNo(key: string, label: TranslationKey): Field {
+function yesOrNo(key: string, label: TranslationKey): ReferenceField {
   return { key, label, type: 'boolean' };
 }

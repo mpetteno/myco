@@ -1,43 +1,43 @@
 import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CropEditorSection } from './CropEditorSection';
 import { CropField } from './CropField';
 
 type Props = {
-  editor: CropEditorView;
+  view: CropEditorView;
   actions: CropEditorActions;
 };
 
-export function CropCareSection({ editor, actions }: Props) {
+export function CropCareSection({ view, actions }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { cultivarId, baseCare, care } = editor;
+  const { cultivarId, baseCare, care } = view;
   // The form names each field by its column.
   const base: ReferenceRow | undefined = baseCare;
   return (
     <CropEditorSection id="crop-care-heading" title={t('translation.care')}>
       <div className="grid gap-4 sm:grid-cols-2">
         {referenceSections.plant_guidance.fields
-          .filter((spec) => !spec.reference)
-          .map((spec) => {
-            const inherited = cultivarId ? base?.[spec.key] : undefined;
+          .filter((field) => !field.reference)
+          .map((field) => {
+            const inherited = cultivarId ? base?.[field.key] : undefined;
             const inheritedValue =
-              spec.key === 'watering_notes' && baseCare && typeof inherited === 'string'
-                ? display.field('plant_guidance', { id: baseCare.id, version: baseCare.version }, spec.key, inherited)
+              field.key === 'watering_notes' && baseCare && typeof inherited === 'string'
+                ? display.field('plant_guidance', { id: baseCare.id, version: baseCare.version }, field.key, inherited)
                 : inherited;
             return (
               <CropField
-                key={spec.key}
-                spec={spec}
+                key={field.key}
+                field={field}
                 values={care.values}
                 onChange={(key, value) => actions.changeRowValue(care.key, key, value)}
-                prefix="care"
+                rowKey="care"
                 inherited={inheritedValue}
-                editor={editor}
+                view={view}
               />
             );
           })}

@@ -2,28 +2,28 @@ import { CatalogueLanguageButton } from '@/features/catalogue/localization/compo
 import type {
   RelationshipGroupKind,
   RelationshipRow,
-  RelationshipScope,
-} from '@/features/catalogue/plants/types/relationshipScope';
+  RelationshipListContext,
+} from '@/features/catalogue/plants/types/relationshipListContext';
 import { rowStatus } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { dangerText, subduedText } from '@/shared/ui/classNames';
 import { IconButton } from '@/shared/ui/IconButton';
 
 type Props = {
-  scope: RelationshipScope;
+  context: RelationshipListContext;
   row: RelationshipRow;
   other: RelationshipGroupKind;
 };
 
-export function RelationshipEntry({ scope, row, other }: Props) {
+export function RelationshipEntry({ context, row, other }: Props) {
   const { t } = useI18n();
-  const { table, initial, targets, rotationFamilyId, editable, pending, name } = scope;
-  const overridden = rowStatus(row, initial) === 'overridden';
+  const { table, initialDraft, linkChoices, rotationFamilyId, editable, pending, name } = context;
+  const overridden = rowStatus(row, initialDraft) === 'overridden';
   const exception =
     table === 'rotation_rules' &&
     row.values.relationship === 'favourable_after' &&
     !!rotationFamilyId &&
-    targets.find((target) => target.value === row.values.target)?.familyId === rotationFamilyId;
+    linkChoices.find((target) => target.value === row.values.target)?.familyId === rotationFamilyId;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-stone-50 px-3 py-2 text-sm dark:bg-stone-950">
       <span className="min-w-0 flex-1 break-words">
@@ -53,7 +53,7 @@ export function RelationshipEntry({ scope, row, other }: Props) {
           <IconButton
             label={t('catalogue.moveRelationship', { name: name(row.values.target), list: other.label })}
             disabled={pending}
-            onClick={() => scope.onLink(row.values.target, other.value)}
+            onClick={() => context.onLink(row.values.target, other.value)}
           >
             <span className={subduedText}>⇄</span>
           </IconButton>
@@ -61,7 +61,7 @@ export function RelationshipEntry({ scope, row, other }: Props) {
             <IconButton
               label={t('catalogue.removeNamed', { name: name(row.values.target) })}
               disabled={pending}
-              onClick={() => scope.onRemove(row.key)}
+              onClick={() => context.onRemove(row.key)}
             >
               <span className={dangerText}>×</span>
             </IconButton>

@@ -10,11 +10,11 @@ import { linkCropRelationship, removeCropRelationship, rowStatus } from './cropE
 import type { CropDraft, EditorRow, RelationshipTable } from './cropEditor';
 
 /** The draft as loaded, which a save compares against, and the draft as edited. */
-export type CropDraftState = { readonly initial: CropDraft; readonly draft: CropDraft };
+export type CropDraftState = { readonly initialDraft: CropDraft; readonly draft: CropDraft };
 
 /** A change of the draft, named by what the person did. */
 export type CropDraftAction =
-  | { readonly type: 'loaded'; readonly initial: CropDraft }
+  | { readonly type: 'loaded'; readonly initialDraft: CropDraft }
   | { readonly type: 'saved' }
   | { readonly type: 'reset' }
   | { readonly type: 'changeDetail'; readonly key: string; readonly value: string }
@@ -37,17 +37,18 @@ export function cropDraftReducer(
   state: CropDraftState | undefined,
   action: CropDraftAction,
 ): CropDraftState | undefined {
-  if (action.type === 'loaded') return { initial: action.initial, draft: structuredClone(action.initial) };
+  if (action.type === 'loaded')
+    return { initialDraft: action.initialDraft, draft: structuredClone(action.initialDraft) };
   if (!state) return state;
-  const { initial, draft } = state;
-  const next = (changed: CropDraft): CropDraftState => ({ initial, draft: changed });
+  const { initialDraft, draft } = state;
+  const next = (changed: CropDraft): CropDraftState => ({ initialDraft, draft: changed });
   switch (action.type) {
     case 'saved': {
-      const written = writtenDraft(draft, initial);
-      return { initial: written, draft: written };
+      const written = writtenDraft(draft, initialDraft);
+      return { initialDraft: written, draft: written };
     }
     case 'reset':
-      return next(structuredClone(initial));
+      return next(structuredClone(initialDraft));
     case 'changeDetail':
       return next({ ...draft, details: { ...draft.details, [action.key]: action.value } });
     case 'changeRowValue':
@@ -57,9 +58,9 @@ export function cropDraftReducer(
     case 'changeRow':
       return next(withRow(draft, action.key, (row) => ({ ...row, ...action.values })));
     case 'linkRelationship':
-      return next(linkCropRelationship(draft, initial, action.table, action));
+      return next(linkCropRelationship(draft, initialDraft, action.table, action));
     case 'removeRelationship':
-      return next(removeCropRelationship(draft, initial, action.key));
+      return next(removeCropRelationship(draft, initialDraft, action.key));
     case 'addCalendarActivity':
       return next({ ...draft, rows: [...draft.rows, calendarActivity(action.key, action.profileId)] });
     case 'removeRow':
@@ -73,12 +74,12 @@ function withRow(draft: CropDraft, key: string, change: (row: EditorRow) => Edit
 }
 
 // The draft as its save wrote it: a removed row gone, and an inherited row changed the entry's own.
-function writtenDraft(draft: CropDraft, initial: CropDraft): CropDraft {
+function writtenDraft(draft: CropDraft, initialDraft: CropDraft): CropDraft {
   return {
     ...draft,
     rows: draft.rows
       .filter((row) => !row.removed)
-      .map((row) => (rowStatus(row, initial) === 'overridden' ? { ...row, inherited: false } : row)),
+      .map((row) => (rowStatus(row, initialDraft) === 'overridden' ? { ...row, inherited: false } : row)),
   };
 }
 

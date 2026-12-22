@@ -17,9 +17,13 @@ export const DEFAULT_SEEDBED_SURVIVAL = 80;
 export type GrowingDays = { readonly minDays: number; readonly maxDays: number };
 
 /** The care a crop, or one of its varieties, is grown with: each value the variety sets, else the crop's. */
-export function effectiveGuidance(data: ReferenceTablesWithCrops, cropId: string, cultivarId?: string): CareValues {
-  const crop = data.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id);
-  const own = cultivarId ? data.plant_guidance.find((row) => row.cultivar_id === cultivarId) : undefined;
+export function effectiveGuidance(
+  references: ReferenceTablesWithCrops,
+  cropId: string,
+  cultivarId?: string,
+): CareValues {
+  const crop = references.plant_guidance.find((row) => row.crop_id === cropId && !row.cultivar_id);
+  const own = cultivarId ? references.plant_guidance.find((row) => row.cultivar_id === cultivarId) : undefined;
   return {
     sun_requirement: own?.sun_requirement ?? crop?.sun_requirement ?? null,
     tolerates_shade: own?.tolerates_shade ?? crop?.tolerates_shade ?? null,
@@ -43,11 +47,11 @@ export function validSeedbedSurvival(values: Record<string, string>): boolean {
 }
 
 export function seedbedSurvivalPercent(
-  data: ReferenceTablesWithCrops | null,
+  references: ReferenceTablesWithCrops | null,
   cropId: string,
   cultivarId?: string,
 ): number {
-  const value = data && effectiveGuidance(data, cropId, cultivarId)[seedbedSurvivalKey];
+  const value = references && effectiveGuidance(references, cropId, cultivarId)[seedbedSurvivalKey];
   return value && validSurvivalPercent(value) ? value : DEFAULT_SEEDBED_SURVIVAL;
 }
 
@@ -57,17 +61,21 @@ export function validSeedbedGrowingDays(values: Record<string, string>): boolean
 }
 
 export function seedbedGrowingDays(
-  data: ReferenceTablesWithCrops,
+  references: ReferenceTablesWithCrops,
   cropId: string,
   cultivarId?: string,
 ): GrowingDays | undefined {
-  const guidance = effectiveGuidance(data, cropId, cultivarId);
+  const guidance = effectiveGuidance(references, cropId, cultivarId);
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }
 
 /** A crop's planting depths: a variety's own depth replaces its crop's for the same planting method. */
-export function effectiveDepths(data: ReferenceTablesWithCrops, cropId: string, cultivarId?: string): PlantDepth[] {
-  const depths = data.plant_depths.filter(
+export function effectiveDepths(
+  references: ReferenceTablesWithCrops,
+  cropId: string,
+  cultivarId?: string,
+): PlantDepth[] {
+  const depths = references.plant_depths.filter(
     (depth) => depth.crop_id === cropId && (!depth.cultivar_id || depth.cultivar_id === cultivarId),
   );
   return depths.filter(
@@ -79,12 +87,12 @@ export function effectiveDepths(data: ReferenceTablesWithCrops, cropId: string, 
 
 /** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
 export function effectiveCalendar(
-  data: ReferenceTablesWithCrops,
+  references: ReferenceTablesWithCrops,
   cropId: string,
   profileId: string,
   cultivarId?: string,
 ): PlantCalendarEntry[] {
-  const rows = data.plant_calendar_entries.filter(
+  const rows = references.plant_calendar_entries.filter(
     (row) => row.calendar_profile_id === profileId && row.crop_id === cropId,
   );
   const overrides = rows.filter((row) => cultivarId && row.cultivar_id === cultivarId);

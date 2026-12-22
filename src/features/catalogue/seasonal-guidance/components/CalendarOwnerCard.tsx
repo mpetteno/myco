@@ -1,5 +1,5 @@
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
-import type { CalendarOwner } from '@/features/catalogue/growing-calendar/types/growingCalendar';
+import type { CalendarOwner } from '@/features/catalogue/seasonal-guidance/types/seasonalGuidance';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -7,14 +7,14 @@ import { CalendarEntryItem } from './CalendarEntryItem';
 
 type Props = {
   owner: CalendarOwner;
-  data: ReferenceTablesWithCrops;
+  references: ReferenceTablesWithCrops;
   annual: boolean;
   onOpen: (owner: CalendarOwner) => void;
   /** Starts a plan for the crop, where the calendar offers it. */
   onPlan?: (title: string) => void;
 };
 
-export function CalendarOwnerCard({ owner, data, annual, onOpen, onPlan }: Props) {
+export function CalendarOwnerCard({ owner, references, annual, onOpen, onPlan }: Props) {
   const { t } = useI18n();
   return (
     <li className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
@@ -32,7 +32,7 @@ export function CalendarOwnerCard({ owner, data, annual, onOpen, onPlan }: Props
           <CalendarEntryItem
             key={entry.id}
             entry={entry}
-            data={data}
+            references={references}
             forCultivar={!!owner.cultivarId}
             annual={annual}
           />

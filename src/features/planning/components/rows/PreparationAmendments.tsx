@@ -56,10 +56,12 @@ export function PreparationAmendments({
       return undefined;
     }
   }, [history.events, through]);
-  const categories = catalogue.data?.categories.filter(amendmentKind) ?? [];
+  const categories = catalogue.catalogue?.categories.filter(amendmentKind) ?? [];
   const finding = !!categories.length && (!reference.loaded || history.loading);
   const advice =
-    catalogue.data && !finding ? amendmentAdvice(targets, catalogue.data, reference.references, recorded) : undefined;
+    catalogue.catalogue && !finding
+      ? amendmentAdvice(targets, catalogue.catalogue, reference.references, recorded)
+      : undefined;
   const names = (crops: readonly CropIdentity[]) => [...new Set(crops.map(display.crop))].join(', ');
   const prior = advice ? names(priorAmendmentCrops(recorded, advice.target)) : '';
   const references = reference.references;
@@ -83,7 +85,7 @@ export function PreparationAmendments({
   return (
     <section aria-label={t('amendment.title')} className={detailCard}>
       <h4 className="font-semibold">{t('amendment.title')}</h4>
-      {!catalogue.data && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
+      {!catalogue.catalogue && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
       {catalogue.error && (
         <div>
           <p>{t('product.unavailable')}</p>

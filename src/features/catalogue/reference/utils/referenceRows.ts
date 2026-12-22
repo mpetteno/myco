@@ -6,18 +6,18 @@
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { Field, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 
 import type { SharedReferenceTable } from './referenceSections';
-import { referenceText } from './referenceText';
+import { storedOptionText } from './storedOptionText';
 
 /** What the list needs to word the rows of one section. */
 export type ReferenceListView = {
-  readonly data: ReferenceTablesWithCrops;
+  readonly references: ReferenceTablesWithCrops;
   readonly section: SharedReferenceTable;
   readonly t: Translator;
   readonly display: CatalogueText;
@@ -36,10 +36,10 @@ export function referenceRowTitle(view: ReferenceListView, row: ReferenceRow): s
 
 /** The section's rows whose words contain the search, by title where the section has names. */
 export function visibleReferenceRows(view: ReferenceListView, search: string): ReferenceRow[] {
-  const { data, section, locale } = view;
+  const { references, section, locale } = view;
   const fields = referenceSections[section].fields;
   const query = search.trim().toLocaleLowerCase(locale);
-  const rows = sectionRows(data, section).filter((row) =>
+  const rows = sectionRows(references, section).filter((row) =>
     fields
       .map((field) => referenceFieldValue(view, field, row))
       .join(' ')
@@ -53,25 +53,25 @@ export function visibleReferenceRows(view: ReferenceListView, search: string): R
 }
 
 // The rows a section lists, under their column names: its varieties come from the plant catalogue.
-function sectionRows(data: ReferenceTablesWithCrops, section: SharedReferenceTable): readonly ReferenceRow[] {
-  return section === 'plant_cultivars' ? referencedRows(data, section) : data[section];
+function sectionRows(references: ReferenceTablesWithCrops, section: SharedReferenceTable): readonly ReferenceRow[] {
+  return section === 'plant_cultivars' ? referencedRows(references, section) : references[section];
 }
 
 function referencedName(view: ReferenceListView, table: ReferencedTable, id: unknown): string {
-  const item = referencedRows(view.data, table).find((entry) => entry.id === id);
+  const item = referencedRows(view.references, table).find((entry) => entry.id === id);
   return item
     ? view.display.field(table, { id: item.id }, 'name', String(item.name))
     : view.t('catalogue.label.unknown');
 }
 
 // A field of a row in words: a referenced entry's name, yes or no, an option's word or the saved value.
-function referenceFieldValue(view: ReferenceListView, field: Field, row: ReferenceRow): string {
+function referenceFieldValue(view: ReferenceListView, field: ReferenceField, row: ReferenceRow): string {
   const { t } = view;
   const value = row[field.key];
   if (field.reference) return referencedName(view, field.reference, value);
   if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
   if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
-  if (field.choices) return referenceText(t, formText(value));
+  if (field.choices) return storedOptionText(t, formText(value));
   return inLanguage(view, row, field.key, formText(value));
 }
 

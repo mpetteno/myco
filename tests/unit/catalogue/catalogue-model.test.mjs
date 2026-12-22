@@ -82,25 +82,25 @@ test('an unplanted area with a name is called by its name', () => {
   assert.equal(display.area(rows({ name: 'Old custom name', occupiedPlantPositions: [] })), 'Unplanted');
 });
 
-test('parseTargetKey reads back what targetKey writes, and refuses an unknown kind', () => {
+test('parseCompanionTargetKey reads back what companionTargetKey writes, and refuses an unknown kind', () => {
   for (const kind of ['family', 'crop', 'cultivar']) {
     const target = { kind, id: 'some-id' };
-    assert.deepEqual(model.parseTargetKey(model.targetKey(target)), target);
+    assert.deepEqual(model.parseCompanionTargetKey(model.companionTargetKey(target)), target);
   }
-  assert.equal(model.parseTargetKey('weed:leek'), null);
-  assert.equal(model.parseTargetKey('crop'), null);
-  assert.equal(model.parseTargetKey('crop:'), null);
-  assert.equal(model.parseTargetKey(':leek'), null);
-  assert.equal(model.parseTargetKey(''), null);
+  assert.equal(model.parseCompanionTargetKey('weed:leek'), null);
+  assert.equal(model.parseCompanionTargetKey('crop'), null);
+  assert.equal(model.parseCompanionTargetKey('crop:'), null);
+  assert.equal(model.parseCompanionTargetKey(':leek'), null);
+  assert.equal(model.parseCompanionTargetKey(''), null);
 });
 
 test('a crop is keyed as the database keys it, so the sides of a rule are sent in its order', () => {
   // companion_rules.first_key and second_key are written with these words, and the table
   // refuses a pair whose first key sorts after its second. Another word for a kind could sort
   // elsewhere and turn pairs around.
-  assert.equal(model.targetKey({ kind: 'crop', id: 'leek' }), 'crop:leek');
-  assert.equal(model.targetKey({ kind: 'family', id: 'alliums' }), 'family:alliums');
-  assert.equal(model.targetKey({ kind: 'cultivar', id: 'early' }), 'cultivar:early');
+  assert.equal(model.companionTargetKey({ kind: 'crop', id: 'leek' }), 'crop:leek');
+  assert.equal(model.companionTargetKey({ kind: 'family', id: 'alliums' }), 'family:alliums');
+  assert.equal(model.companionTargetKey({ kind: 'cultivar', id: 'early' }), 'cultivar:early');
   assert.deepEqual(model.orderedTargets(crop('leek'), family('alliums')), [crop('leek'), family('alliums')]);
   assert.deepEqual(model.orderedTargets({ kind: 'cultivar', id: 'early' }, crop('leek')), [
     crop('leek'),

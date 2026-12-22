@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { readCatalogueAgain } from '@/features/catalogue/api/queries';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';
@@ -24,11 +24,11 @@ import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
 export type ReferenceSaveOptions = {
   readonly table: SharedReferenceTable;
-  readonly fields: readonly Field[];
+  readonly fields: readonly ReferenceField[];
   readonly draft: ReferenceDraft;
   readonly photo: PhotoDraft;
   /** The entry being edited, if it was saved before. */
-  readonly current?: ReferenceRow;
+  readonly editedEntry?: ReferenceRow;
   readonly onSaved: (row: ReferenceRow) => void;
 };
 
@@ -36,7 +36,7 @@ export type ReferenceSave = {
   readonly pending: boolean;
   readonly error: string;
   /** The entry as last saved; the next save updates it. */
-  readonly savedEntry?: ReferenceRow;
+  readonly editedEntry?: ReferenceRow;
   readonly message: string;
   readonly clearMessage: () => void;
   /** Saves the form; true once saved. */
@@ -52,7 +52,7 @@ export function useReferenceSave({
   fields,
   draft,
   photo,
-  current,
+  editedEntry: current,
   onSaved,
 }: ReferenceSaveOptions): ReferenceSave {
   const { t } = useI18n();
@@ -90,7 +90,7 @@ export function useReferenceSave({
   return {
     pending: write.pending,
     error,
-    savedEntry,
+    editedEntry: savedEntry,
     message,
     clearMessage: () => setSaid(undefined),
     submit,

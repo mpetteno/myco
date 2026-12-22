@@ -17,22 +17,22 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 /** The translations as a screen reads them, and the way to read them again. */
 export type CatalogueTranslationsState = {
   /** The entries and their translations as last read; none until a read succeeds. */
-  readonly data: CatalogueTranslations;
+  readonly translations: CatalogueTranslations;
   /** A read runs. */
   readonly loading: boolean;
   /** Why the last read failed. */
   readonly error?: DataError;
   /** Reads again; resolves when the read ends, whether it failed or not. */
-  readonly refresh: () => Promise<void>;
+  readonly reload: () => Promise<void>;
 };
 
 export function useCatalogueTranslations(): CatalogueTranslationsState {
   const { data, error, isFetching, refetch } = useQuery(translationsQuery);
   return {
-    data: data ?? emptyTranslations,
+    translations: data ?? emptyTranslations,
     loading: isFetching,
     error: error ? toDataError(error) : undefined,
-    refresh: async () => {
+    reload: async () => {
       await refetch();
     },
   };

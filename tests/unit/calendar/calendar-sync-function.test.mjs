@@ -94,7 +94,7 @@ for (const [action, name, parameters] of [
   });
 
 test('a managed subscription comes back with its signed token', async () => {
-  const subscription = { feedId: feedId, statuses: ['planned'] };
+  const subscription = { feedId, statuses: ['planned'] };
   const { send, requests } = await deployed({}, () => ({ status: 200, body: subscription }));
   const response = await send('POST', '/calendar-sync', { body: manageBody });
   const key = await importCalendarSigningKey(signingSecret);

@@ -15,7 +15,7 @@ after(cleanupModules);
 const reducerModule = () => loadModule('src/features/catalogue/plants/utils/cropDraftReducer.ts', 'crop-draft-reducer');
 
 // A draft as loaded: a saved depth of the crop, a companion rule it inherits, a calendar entry.
-const initial = {
+const initialDraft = {
   details: { name: 'Watermelon', notes: '' },
   rows: [
     {
@@ -60,18 +60,18 @@ test('each row of a crop draft is unchanged, changed, overridden, new or removed
   const of = (draft, key) =>
     model.rowStatus(
       draft.rows.find((row) => row.key === key),
-      initial,
+      initialDraft,
     );
-  assert.equal(of(initial, 'depth'), 'unchanged');
-  assert.equal(of(withRow(initial, 'depth', { values: depthValues('3') }), 'depth'), 'changed');
-  assert.equal(of(withRow(initial, 'entry', { windows: [{ start_month: 4, end_month: 7 }] }), 'entry'), 'changed');
+  assert.equal(of(initialDraft, 'depth'), 'unchanged');
+  assert.equal(of(withRow(initialDraft, 'depth', { values: depthValues('3') }), 'depth'), 'changed');
+  assert.equal(of(withRow(initialDraft, 'entry', { windows: [{ start_month: 4, end_month: 7 }] }), 'entry'), 'changed');
   const moved = { target: 'crop:other', relationship: 'caution', notes: '' };
-  assert.equal(of(withRow(initial, 'rule', { values: moved }), 'rule'), 'overridden');
-  assert.equal(of(withRow(initial, 'depth', { removed: true }), 'depth'), 'removed');
+  assert.equal(of(withRow(initialDraft, 'rule', { values: moved }), 'rule'), 'overridden');
+  assert.equal(of(withRow(initialDraft, 'depth', { removed: true }), 'depth'), 'removed');
   const added = {
-    ...initial,
+    ...initialDraft,
     rows: [
-      ...initial.rows,
+      ...initialDraft.rows,
       { key: 'new', table: 'plant_depths', values: depthValues('1'), inherited: false, removed: false, windows: [] },
     ],
   };
@@ -79,18 +79,21 @@ test('each row of a crop draft is unchanged, changed, overridden, new or removed
 });
 
 test('a crop draft has changed when a detail or a row differs from the draft as loaded, and not once changed back', () => {
-  assert.equal(model.draftChanged(structuredClone(initial), initial), false);
-  assert.equal(model.draftChanged({ ...initial, details: { ...initial.details, name: 'Melon' } }, initial), true);
-  const changed = withRow(initial, 'depth', { values: depthValues('3') });
-  assert.equal(model.draftChanged(changed, initial), true);
-  assert.equal(model.draftChanged(withRow(changed, 'depth', { values: depthValues('2') }), initial), false);
+  assert.equal(model.draftChanged(structuredClone(initialDraft), initialDraft), false);
+  assert.equal(
+    model.draftChanged({ ...initialDraft, details: { ...initialDraft.details, name: 'Melon' } }, initialDraft),
+    true,
+  );
+  const changed = withRow(initialDraft, 'depth', { values: depthValues('3') });
+  assert.equal(model.draftChanged(changed, initialDraft), true);
+  assert.equal(model.draftChanged(withRow(changed, 'depth', { values: depthValues('2') }), initialDraft), false);
 });
 
 test('the crop draft reducer makes each named change and resets to the draft as loaded', async () => {
   const { cropDraftReducer } = await reducerModule();
   assert.equal(cropDraftReducer(undefined, { type: 'changeDetail', key: 'name', value: 'Melon' }), undefined);
-  let state = cropDraftReducer(undefined, { type: 'loaded', initial });
-  assert.deepEqual(state, { initial, draft: initial });
+  let state = cropDraftReducer(undefined, { type: 'loaded', initialDraft });
+  assert.deepEqual(state, { initialDraft, draft: initialDraft });
   const step = (action) => (state = cropDraftReducer(state, action));
   step({ type: 'changeDetail', key: 'name', value: 'Melon' });
   assert.equal(state.draft.details.name, 'Melon');
@@ -112,15 +115,15 @@ test('the crop draft reducer makes each named change and resets to the draft as 
   step({ type: 'linkRelationship', table: 'companion_rules', target: 'crop:other', relationship: 'caution' });
   assert.equal(state.draft.rows[1].values.relationship, 'caution');
   step({ type: 'removeRelationship', key: 'rule' });
-  assert.deepEqual(state.draft.rows[1], initial.rows[1], 'an inherited rule comes back as loaded');
+  assert.deepEqual(state.draft.rows[1], initialDraft.rows[1], 'an inherited rule comes back as loaded');
   step({ type: 'reset' });
-  assert.deepEqual(state.draft, initial);
-  assert.notEqual(state.draft, initial, 'the draft is a copy of the one loaded');
+  assert.deepEqual(state.draft, initialDraft);
+  assert.notEqual(state.draft, initialDraft, 'the draft is a copy of the one loaded');
 });
 
 test('two changes made in one event both reach the crop draft', async () => {
   const { cropDraftReducer } = await reducerModule();
-  const loaded = cropDraftReducer(undefined, { type: 'loaded', initial });
+  const loaded = cropDraftReducer(undefined, { type: 'loaded', initialDraft });
   const state = [
     { type: 'changeDetail', key: 'notes', value: 'Sweet' },
     { type: 'linkRelationship', table: 'rotation_rules', target: 'family:family', relationship: 'avoid_after' },
@@ -131,7 +134,7 @@ test('two changes made in one event both reach the crop draft', async () => {
 
 test('the crop draft reducer is pure: one state and one link give one next state', async () => {
   const { cropDraftReducer } = await reducerModule();
-  const loaded = cropDraftReducer(undefined, { type: 'loaded', initial });
+  const loaded = cropDraftReducer(undefined, { type: 'loaded', initialDraft });
   const link = {
     type: 'linkRelationship',
     table: 'rotation_rules',
@@ -147,7 +150,7 @@ test('the crop draft reducer is pure: one state and one link give one next state
 test('a crop draft saved but not read again drops its removed rows and holds its overrides as its own', async () => {
   const { cropDraftReducer } = await reducerModule();
   const { draftChanged, rowStatus } = model;
-  let state = cropDraftReducer(undefined, { type: 'loaded', initial });
+  let state = cropDraftReducer(undefined, { type: 'loaded', initialDraft });
   const step = (action) => (state = cropDraftReducer(state, action));
   step({ type: 'removeRow', key: 'entry' });
   step({
@@ -166,6 +169,6 @@ test('a crop draft saved but not read again drops its removed rows and holds its
   const rule = state.draft.rows.find((row) => row.key === 'rule');
   assert.equal(rule.values.relationship, 'caution');
   assert.equal(rule.inherited, false, 'the override is the crop’s own now');
-  assert.equal(rowStatus(rule, state.initial), 'unchanged');
-  assert.equal(draftChanged(state.draft, state.initial), false);
+  assert.equal(rowStatus(rule, state.initialDraft), 'unchanged');
+  assert.equal(draftChanged(state.draft, state.initialDraft), false);
 });

@@ -21,7 +21,7 @@ export type SeedMixtureFormOptions = {
   readonly onCancel: () => void;
 };
 
-export type SeedMixtureForm = CatalogueForm<SeedMixtureDetails, SeedMixture> & {
+export type SeedMixtureFormState = CatalogueForm<SeedMixtureDetails, SeedMixture> & {
   /** Changes the component at `index`. */
   readonly update: (index: number, values: Partial<SeedMixtureComponent>) => void;
 };
@@ -33,7 +33,7 @@ export function useSeedMixtureForm({
   readOnly,
   onSaved,
   onCancel,
-}: SeedMixtureFormOptions): SeedMixtureForm {
+}: SeedMixtureFormOptions): SeedMixtureFormState {
   const form = useCatalogueForm({
     name: 'seed mixture',
     current,

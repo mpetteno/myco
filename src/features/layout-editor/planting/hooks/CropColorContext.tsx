@@ -7,7 +7,7 @@ import { createContext, useContext, useMemo } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
 import { createCropColorMap, cropColorKey, cropColorKeys, gardenCropIdentities } from '@/domain/layout/cropColors';
-import type { CropColorMap, CropIdentity } from '@/domain/layout/cropColors';
+import type { CropColorMap, CropColorIdentity } from '@/domain/layout/cropColors';
 import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
 import { useDarkMode } from '@/shared/theme/useTheme';
 
@@ -32,7 +32,7 @@ export function useGardenCropColors(beds: readonly Bed[]): CropColorMap {
  * The colour each crop is shown in, for the theme: its place among the garden's crop colours,
  * with the crops of the `beds` a screen draws added. A crop not chosen yet has none.
  */
-export function useCropColor(beds: readonly Bed[] = []): (crop: CropIdentity) => string | undefined {
+export function useCropColor(beds: readonly Bed[] = []): (crop: CropColorIdentity) => string | undefined {
   const colors = useGardenCropColors(beds);
   const dark = useDarkMode();
   return (crop) => {

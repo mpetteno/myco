@@ -14,16 +14,16 @@ import { call } from '@/shared/supabase/database';
 export type CropEntry = {
   readonly cropId: string;
   readonly cultivarId?: string;
-  readonly version: number;
+  readonly entryVersion: number;
   readonly cropVersion: number;
 };
 
 /** The edited draft and the draft as it was loaded. */
-export type CropEdit = { readonly draft: CropDraft; readonly initial: CropDraft };
+export type CropEdit = { readonly draft: CropDraft; readonly initialDraft: CropDraft };
 
 export async function saveCropEditor(
-  { cropId, cultivarId, version, cropVersion }: CropEntry,
-  { draft, initial }: CropEdit,
+  { cropId, cultivarId, entryVersion: version, cropVersion }: CropEntry,
+  { draft, initialDraft }: CropEdit,
   photoPath?: string | null,
 ): Promise<void> {
   // An undefined photo path leaves the cultivar's photo as it is; null removes it.
@@ -35,7 +35,7 @@ export async function saveCropEditor(
       p_expected_version: version,
       p_expected_crop_version: cropVersion,
       p_details: cropDetailsPayload(draft),
-      p_changes: cropChanges(draft, initial, cropId, cultivarId),
+      p_changes: cropChanges(draft, initialDraft, cropId, cultivarId),
       ...(photoPath === undefined ? {} : { p_photo_path: photoPath, p_set_photo: true }),
     },
     // A photo the database no longer accepts keeps its own words.

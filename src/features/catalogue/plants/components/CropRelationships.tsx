@@ -1,6 +1,6 @@
-import { targetKey } from '@/domain/catalogue/catalogue';
+import { companionTargetKey } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import type { EditorRow, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -10,17 +10,17 @@ type Props = {
   table: RelationshipTable;
   /** The draft's rows of `table`. */
   rows: readonly EditorRow[];
-  editor: CropEditorView;
+  view: CropEditorView;
   actions: CropEditorActions;
 };
 
-export function CropRelationships({ table, rows, editor, actions }: Props) {
+export function CropRelationships({ table, rows, view, actions }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { initial, catalogue, cropId, family, admin, locked } = editor;
-  const targets = [
+  const { initialDraft, catalogue, cropId, family, admin, locked } = view;
+  const linkChoices = [
     ...catalogue.crops.map((row) => ({
-      value: targetKey({ kind: 'crop', id: row.id }),
+      value: companionTargetKey({ kind: 'crop', id: row.id }),
       label: display.name('crops', row),
       familyId: row.id === cropId ? family?.id : row.familyId,
     })),
@@ -29,14 +29,14 @@ export function CropRelationships({ table, rows, editor, actions }: Props) {
       .map((row) => {
         const parent = catalogue.crops.find((item) => item.id === row.cropId);
         return {
-          value: targetKey({ kind: 'cultivar', id: row.id }),
+          value: companionTargetKey({ kind: 'cultivar', id: row.id }),
           label: `${parent ? display.field('crops', { id: parent.id }, 'name', parent.name) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', row.name)}`,
           familyId: row.cropId === cropId ? family?.id : parent?.familyId,
         };
       })
       .sort((a, b) => a.label.localeCompare(b.label)),
     ...catalogue.families.map((row) => ({
-      value: targetKey({ kind: 'family', id: row.id }),
+      value: companionTargetKey({ kind: 'family', id: row.id }),
       label: `${display.name('plant_families', row)} · ${t('catalogue.label.family')}`,
       familyId: row.id,
     })),
@@ -45,8 +45,8 @@ export function CropRelationships({ table, rows, editor, actions }: Props) {
     <RelationshipLists
       table={table}
       rows={rows}
-      initial={initial}
-      targets={targets}
+      initialDraft={initialDraft}
+      linkChoices={linkChoices}
       editable={admin}
       pending={locked}
       rotationFamilyId={table === 'rotation_rules' ? family?.id : undefined}

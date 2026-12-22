@@ -124,7 +124,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
       {isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
       <SuccessText role="status">{message && t(message)}</SuccessText>
       <CatalogueEntries
-        data={data}
+        catalogue={data}
         kind={section}
         search={search}
         isAdmin={isAdmin}

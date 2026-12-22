@@ -16,9 +16,14 @@ import type { FormEvent, RefObject } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
-import { fetchWithPlants, readCatalogueAgain, referenceRead, reloadCatalogue } from '@/features/catalogue/api/queries';
+import {
+  fetchWithPlantCatalogue,
+  readCatalogueAgain,
+  referenceRead,
+  reloadCatalogue,
+} from '@/features/catalogue/api/queries';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveCropEditor } from '@/features/catalogue/plants/api/cropEditorRepository';
 import type { CropEdit, CropEntry } from '@/features/catalogue/plants/api/cropEditorRepository';
@@ -27,13 +32,13 @@ import type {
   CropEditorRows,
   CropEditorView,
   LoadedCrop,
-} from '@/features/catalogue/plants/types/cropEditorScope';
+} from '@/features/catalogue/plants/types/cropEditorView';
 import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
 import { cropDraftReducer } from '@/features/catalogue/plants/utils/cropDraftReducer';
 import type { CropDraftAction } from '@/features/catalogue/plants/utils/cropDraftReducer';
 import { draftChanged } from '@/features/catalogue/plants/utils/cropEditor';
 import type { CropDraft, EditorTable } from '@/features/catalogue/plants/utils/cropEditor';
-import { editorScope } from '@/features/catalogue/plants/utils/editorScope';
+import { editedCrop } from '@/features/catalogue/plants/utils/editedCrop';
 import { saveWords } from '@/features/catalogue/utils/saveWords';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -62,14 +67,14 @@ export type CropEditorSave = {
   readonly error: string;
   readonly message: string;
   /** Reads the saved entry again. */
-  readonly refresh: () => void;
+  readonly reload: () => void;
 };
 
-export type CropEditor = {
+export type CropEditorState = {
   readonly status: CropEditorStatus;
   /** Why the read failed, when it did. */
   readonly error: string;
-  readonly retry: () => void;
+  readonly reload: () => void;
   /** The entry and its draft, once shown. */
   readonly view?: CropEditorView;
   readonly rows: CropEditorRows;
@@ -92,10 +97,10 @@ type Written = { readonly photoPath?: string | null };
 const noRows: CropEditorRows = { depths: [], calendar: [], companions: [], rotations: [] };
 
 /** The crop editor of `target`: see the top of this file. */
-export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget): CropEditor {
+export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget): CropEditorState {
   const { t } = useI18n();
   const client = useQueryClient();
-  const reference = useWithPlants(referenceRead);
+  const referenceLoad = useWithPlantCatalogue(referenceRead);
   const admin = useCatalogueAdmin();
   const photo = usePhotoDraft();
   const [loaded, setLoaded] = useState<LoadedCrop>();
@@ -105,42 +110,42 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   const [said, setSaid] = useState<TranslationKey>();
   const [refusal, setRefusal] = useState<TranslationKey>();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  function adopt(data: ReferenceTablesWithCrops) {
-    const initial = createCropDraft(data, data.plantCatalogue, cropId, cultivarId);
-    if (!initial) return setMissing(true);
-    setLoaded({ data, catalogue: data.plantCatalogue });
-    dispatch({ type: 'loaded', initial });
+  function adopt(references: ReferenceTablesWithCrops) {
+    const initialDraft = createCropDraft(references, references.plantCatalogue, cropId, cultivarId);
+    if (!initialDraft) return setMissing(true);
+    setLoaded({ references, catalogue: references.plantCatalogue });
+    dispatch({ type: 'loaded', initialDraft });
   }
   // What the editor works on is the first answer that is not being read again, once the flag is
   // known: a copy the store holds out of date is not edited.
-  if (!loaded && !missing && !reference.isFetching && reference.data && admin.known) adopt(reference.data);
+  if (!loaded && !missing && !referenceLoad.isFetching && referenceLoad.data && admin.known) adopt(referenceLoad.data);
   const write = useSave({
     name: 'crop',
     save: async ({ entry, edit }: Press) => {
       const photoPath = entry.cultivarId ? await photo.resolve(stageCataloguePhoto) : undefined;
       await saveCropEditor(entry, edit, photoPath);
-      return { data: await readSaved(client), photoPath };
+      return { references: await readSaved(client), photoPath };
     },
   });
   const reading = useSave({
     name: 'crop reading',
-    save: () => reloadCatalogue(client).then(() => fetchWithPlants(client, referenceRead)),
+    save: () => reloadCatalogue(client).then(() => fetchWithPlantCatalogue(client, referenceRead)),
   });
   const pending = write.pending || reading.pending;
-  const scope = editorScope(loaded, drafts, { cropId, cultivarId, admin: admin.value });
+  const edited = editedCrop(loaded, drafts, { cropId, cultivarId, admin: admin.value });
   const unread = written !== undefined;
-  const view = scope && { ...scope, owner: writtenOwner(scope.owner, written), pending, locked: pending || unread };
-  const dirty = !missing && !!drafts && (draftChanged(drafts.draft, drafts.initial) || photo.dirty);
+  const view = edited && { ...edited, owner: writtenOwner(edited.owner, written), pending, locked: pending || unread };
+  const dirty = !missing && !!drafts && (draftChanged(drafts.draft, drafts.initialDraft) || photo.dirty);
   function change(action: CropDraftAction) {
     setSaid(undefined);
     dispatch(action);
   }
-  function saved(data: ReferenceTablesWithCrops | undefined, photoPath?: string | null) {
+  function saved(references: ReferenceTablesWithCrops | undefined, photoPath?: string | null) {
     photo.change();
-    if (data) adopt(data);
+    if (references) adopt(references);
     else dispatch({ type: 'saved' });
-    setWritten(data ? undefined : { photoPath });
-    setSaid(data ? 'catalogue.savedAll' : 'translation.savedEntryNotReadAgain');
+    setWritten(references ? undefined : { photoPath });
+    setSaid(references ? 'catalogue.savedAll' : 'translation.savedEntryNotReadAgain');
   }
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();
@@ -152,12 +157,12 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
       write.clear();
       return false;
     }
-    const { owner, crop, draft, initial } = view;
+    const { owner, crop, draft, initialDraft } = view;
     const outcome = await write.run({
-      entry: { cropId, cultivarId, version: owner.version, cropVersion: crop.version },
-      edit: { draft, initial },
+      entry: { cropId, cultivarId, entryVersion: owner.version, cropVersion: crop.version },
+      edit: { draft, initialDraft },
     });
-    if (outcome.status === 'saved') saved(outcome.result.data, outcome.result.photoPath);
+    if (outcome.status === 'saved') saved(outcome.result.references, outcome.result.photoPath);
     return outcome.status === 'saved';
   }
   async function refresh() {
@@ -184,11 +189,12 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   // A Refresh saved entry that fails says so before the words of the save, which still hold.
   const words = saveWords(write.failure, said, t);
   const readAgainFailed = reading.failure ? errorText(reading.failure, t) : '';
-  const readError = !loaded && reference.error && !reference.isFetching ? errorText(reference.error, t) : '';
+  const readError =
+    !loaded && referenceLoad.error && !referenceLoad.isFetching ? errorText(referenceLoad.error, t) : '';
   return {
     status: statusOf(missing, ready, readError),
     error: readError,
-    retry: () => void reference.refetch(),
+    reload: () => void referenceLoad.refetch(),
     view,
     rows: drafts ? rowsOf(drafts.draft) : noRows,
     actions: {
@@ -202,7 +208,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
         change({
           type: 'addCalendarActivity',
           key: crypto.randomUUID(),
-          profileId: loaded?.data.calendar_profiles[0]?.id ?? '',
+          profileId: loaded?.references.calendar_profiles[0]?.id ?? '',
         }),
       removeRow: (key) => change({ type: 'removeRow', key }),
       changePhoto: (next) => {
@@ -217,7 +223,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
       unread,
       error: refusal ? t(refusal) : [readAgainFailed, words.error].filter(Boolean).join(' '),
       message: words.message,
-      refresh: () => void refresh(),
+      reload: () => void refresh(),
     },
     formRef,
     headingRef,
@@ -234,7 +240,7 @@ function writtenOwner(owner: ReferenceRow, written: Written | undefined): Refere
 // The reference data once the catalogue was read again after a save; none when a read failed.
 async function readSaved(client: QueryClient): Promise<ReferenceTablesWithCrops | undefined> {
   if (!(await readCatalogueAgain(client))) return undefined;
-  return fetchWithPlants(client, referenceRead).catch(() => undefined);
+  return fetchWithPlantCatalogue(client, referenceRead).catch(() => undefined);
 }
 
 function statusOf(missing: boolean, ready: boolean, readError: string): CropEditorStatus {

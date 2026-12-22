@@ -17,7 +17,7 @@ import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { fetchWithPlants, referenceRead } from '@/features/catalogue/api/queries';
+import { fetchWithPlantCatalogue, referenceRead } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';
 
@@ -183,7 +183,7 @@ async function loadHarvest(
 ): Promise<Omit<Loaded, 'cache' | 'requested'>> {
   const unique = [...new Map([...requested.values()].flat().map((event) => [event.id, event])).values()];
   const snapshotRequests = unique.map((event) => cachedSnapshot(cache, event));
-  if (gardens.some((garden) => garden.location)) cache.references ??= fetchWithPlants(client, referenceRead);
+  if (gardens.some((garden) => garden.location)) cache.references ??= fetchWithPlantCatalogue(client, referenceRead);
   const [[reference], results] = await Promise.all([
     Promise.allSettled([cache.references]),
     Promise.allSettled(snapshotRequests),

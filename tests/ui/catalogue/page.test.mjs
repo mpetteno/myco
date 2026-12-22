@@ -12,7 +12,7 @@ import {
   createElement,
   fixture,
   GardensWorkspace,
-  GrowingCalendar,
+  SeasonalGuidance,
   open,
   root,
   openFromMenu,
@@ -309,7 +309,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
     { id: 'override-window', calendar_entry_id: 'override', start_month: 2, end_month: 3 },
   );
   await open(
-    GrowingCalendar,
+    SeasonalGuidance,
     {
       garden: {
         name: 'Kitchen',
@@ -343,7 +343,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
 test('calendar load failures allow retry; seedbed sowing shows only outside a garden; missing regional coverage remains explicit', async () => {
   const data = fixture();
   data.referenceLoadError = true;
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   assert.ok(document.querySelector('[role="alert"]'));
   data.referenceLoadError = false;
   await click('Try again');
@@ -355,7 +355,7 @@ test('calendar load failures allow retry; seedbed sowing shows only outside a ga
   await act(async () => root.unmount());
   const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
   const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
-  await open(GrowingCalendar, { garden }, data);
+  await open(SeasonalGuidance, { garden }, data);
   assert.equal(document.querySelector('#growing-activity option[value="seedbed_sowing"]'), null);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   assert.match(document.body.textContent, /not specific to your garden/);
@@ -363,7 +363,7 @@ test('calendar load failures allow retry; seedbed sowing shows only outside a ga
 
 test("the growing calendar's Refresh reads the crops and cultivars again", async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   await click('Annual view');
   // Another administrator adds a variety with a sowing entry of its own.
   data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
@@ -382,7 +382,7 @@ test("the growing calendar's Refresh reads the crops and cultivars again", async
 
 test('a Refresh of the growing calendar that fails says so over the calendar it keeps, and one that reads takes the words away', async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   await click('Annual view');
   data.referenceLoadError = true;
   await click('Refresh calendar');
@@ -395,7 +395,7 @@ test('a Refresh of the growing calendar that fails says so over the calendar it 
 
 test('a read of the growing calendar that the store makes on its own and that fails says nothing over the calendar it keeps', async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   data.referenceLoadError = true;
   await act(async () =>
     queries()
@@ -409,7 +409,7 @@ test('a read of the growing calendar that the store makes on its own and that fa
 
 test("the growing calendar's Refresh reads every catalogue part it shows again, the translated names too", async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   data.reads.length = 0;
   await click('Refresh calendar');
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
@@ -419,7 +419,7 @@ test("the growing calendar's Refresh reads every catalogue part it shows again, 
 
 test("the growing calendar's Refresh cannot start again while it reads", async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   let release;
   const gate = new Promise((resolve) => (release = resolve));
   data.referenceLoad = async () => {
@@ -720,7 +720,7 @@ test('coverage added in Calendar settings covers the region after Back', async (
   const data = fixture();
   const location = { countryCode: 'IT', regionCode: 'IT-34', displayName: 'Veneto' };
   const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
-  await open(GrowingCalendar, { garden }, data);
+  await open(SeasonalGuidance, { garden }, data);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   await click('Regional coverage');
   await click('Add entry');

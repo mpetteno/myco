@@ -12,9 +12,9 @@ export type PlantEntryFields = {
   readonly name: string;
   readonly notes: string;
   readonly familyId: string;
-  readonly plant: string;
-  readonly row: string;
-  readonly border: string;
+  readonly plantSpacingCm: string;
+  readonly rowSpacingCm: string;
+  readonly borderDistanceCm: string;
   readonly scientificName: string;
   readonly livingMulchEnabled: boolean;
   readonly moonPreference: MoonPreference;
@@ -27,9 +27,11 @@ export function initialEntryFields(current?: PlantFamily | Crop): PlantEntryFiel
     name: current?.name ?? '',
     notes: current?.notes ?? '',
     familyId: crop ? crop.familyId : '',
-    plant: current?.plantSpacingCm?.toString() ?? '',
-    row: current?.rowSpacingCm?.toString() ?? '',
-    border: String(current && 'borderDistanceCm' in current ? current.borderDistanceCm : DEFAULT_BORDER_DISTANCE_CM),
+    plantSpacingCm: current?.plantSpacingCm?.toString() ?? '',
+    rowSpacingCm: current?.rowSpacingCm?.toString() ?? '',
+    borderDistanceCm: String(
+      current && 'borderDistanceCm' in current ? current.borderDistanceCm : DEFAULT_BORDER_DISTANCE_CM,
+    ),
     scientificName: crop ? (crop.scientificName ?? '') : '',
     livingMulchEnabled: crop ? (crop.livingMulchEnabled ?? false) : false,
     moonPreference: crop ? (crop.moonPreference ?? 'any') : 'any',
@@ -38,7 +40,17 @@ export function initialEntryFields(current?: PlantFamily | Crop): PlantEntryFiel
 
 /** A text that changes whenever any field does. */
 export function entryFieldsKey(fields: PlantEntryFields): string {
-  const { name, notes, familyId, plant, row, border, scientificName, livingMulchEnabled, moonPreference } = fields;
+  const {
+    name,
+    notes,
+    familyId,
+    plantSpacingCm: plant,
+    rowSpacingCm: row,
+    borderDistanceCm: border,
+    scientificName,
+    livingMulchEnabled,
+    moonPreference,
+  } = fields;
   return JSON.stringify([
     name,
     notes,

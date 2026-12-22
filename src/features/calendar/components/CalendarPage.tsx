@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
-import { GrowingCalendar } from '@/features/catalogue/growing-calendar/components/GrowingCalendar';
+import { SeasonalGuidance } from '@/features/catalogue/seasonal-guidance/components/SeasonalGuidance';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -108,7 +108,7 @@ export function CalendarPage({
                   defaultLabel={t('calendar.backSeasonal')}
                 >
                   {seasonalVisited && (
-                    <GrowingCalendar
+                    <SeasonalGuidance
                       garden={garden}
                       onPlan={(title) => {
                         setView('work');

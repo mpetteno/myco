@@ -75,7 +75,7 @@ export function MulchCataloguePanel() {
     return (
       <div ref={detailContainer}>
         <MulchTypeDetail
-          data={data}
+          catalogue={data}
           detail={view.editor}
           readOnly={!isAdmin}
           onOpen={(detail) => setView({ kind: 'editor', editor: detail })}

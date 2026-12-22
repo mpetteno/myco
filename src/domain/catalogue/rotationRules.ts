@@ -7,7 +7,7 @@
 
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
-import { targetKey } from './catalogue';
+import { companionTargetKey } from './catalogue';
 import type { RotationRule } from './referenceModel';
 import type { RotationRelationship } from './referenceOptions';
 
@@ -29,7 +29,7 @@ export type RotationAdvice = {
 };
 
 export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
-  familyId?.trim() ? targetKey({ kind: 'family', id: familyId }) : undefined;
+  familyId?.trim() ? companionTargetKey({ kind: 'family', id: familyId }) : undefined;
 
 /**
  * Explicit rules always take precedence over the calculated family fallback.

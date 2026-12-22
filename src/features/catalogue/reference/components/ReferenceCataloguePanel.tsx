@@ -55,13 +55,13 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
     return (
       <ReferenceForm
         table={section}
-        data={data}
+        references={data}
         current={view.editor.current}
         onCancel={() => setView({ kind: 'list' })}
         onSaved={(row) => setView({ kind: 'editor', editor: { current: row } })}
       />
     );
-  const words: ReferenceListView = { data, section, t, display, locale };
+  const words: ReferenceListView = { references: data, section, t, display, locale };
   const title = (row: ReferenceRow) => referenceRowTitle(words, row);
   const rows = visibleReferenceRows(words, search);
   function openCultivar(row: ReferenceRow) {

@@ -30,6 +30,6 @@ const optionKeys: Record<string, TranslationKey> = {
 };
 
 /** A stored option in the reader's language. Any other value is shown as saved. */
-export function referenceText(t: Translator, value: string): string {
+export function storedOptionText(t: Translator, value: string): string {
   return optionKeys[value] ? t(optionKeys[value]) : value;
 }

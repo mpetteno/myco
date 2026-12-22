@@ -7,20 +7,20 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { AdminCheckAlert } from '@/features/catalogue/components/AdminCheckAlert';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
-import { useCalendarReference } from '@/features/catalogue/growing-calendar/hooks/useCalendarReference';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { KeyedCropEditor } from '@/features/catalogue/plants/components/KeyedCropEditor';
+import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
+import { useCalendarReference } from '@/features/catalogue/seasonal-guidance/hooks/useCalendarReference';
 import type {
-  CalendarFilterValues,
+  SeasonalFilterValues,
   CalendarOwner,
   CalendarSection,
-} from '@/features/catalogue/growing-calendar/types/growingCalendar';
+} from '@/features/catalogue/seasonal-guidance/types/seasonalGuidance';
 import {
-  calendarActivities,
+  offeredActivities,
   calendarOwners,
   plantedCropIds,
-} from '@/features/catalogue/growing-calendar/utils/growingCalendar';
-import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { CropGuidancePanel } from '@/features/catalogue/plants/components/CropGuidancePanel';
-import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
+} from '@/features/catalogue/seasonal-guidance/utils/calendarOwners';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PageBack } from '@/shared/navigation/PageBack';
@@ -31,10 +31,10 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { CalendarFilterFields } from './CalendarFilterFields';
 import { CalendarOwnerCard } from './CalendarOwnerCard';
 import { CalendarProfileSummary } from './CalendarProfileSummary';
 import { CalendarViewControls } from './CalendarViewControls';
+import { SeasonalFilterFields } from './SeasonalFilterFields';
 
 type Props = {
   /** The garden the calendar is shown for; its location picks the calendar. */
@@ -44,46 +44,46 @@ type Props = {
 };
 
 /**
- * The growing calendar: the crops and cultivars with work in the month or the year shown, by the
+ * The seasonal guidance: the crops and cultivars with work in the month or the year shown, by the
  * calendar of the garden's region or the one chosen, filtered by name, activity and the garden's
  * crops. A crop opens its guidance; an administrator opens the calendars and their coverage.
  */
-export function GrowingCalendar({ garden, onPlan }: Props) {
+export function SeasonalGuidance({ garden, onPlan }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const [configuration, setConfiguration] = useState<CalendarSection>();
+  const [openSection, setOpenSection] = useState<CalendarSection>();
   const [profileId, setProfileId] = useState('');
-  const [detail, setDetail] = useState<CalendarOwner>();
+  const [openOwner, setOpenOwner] = useState<CalendarOwner>();
   const [filters, setFilters] = useState(currentMonth);
-  const scroll = useRef(0);
-  const list = useRef<HTMLDivElement>(null);
-  const { data, isAdmin, error, reload, refresh } = useCalendarReference();
+  const listScrollTop = useRef(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const { references, isAdmin, error, reload, refresh } = useCalendarReference();
   const contextLocation = garden?.location;
   if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
-  if (!data) return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onRetry={reload} />;
-  const regional = regionalCalendar(data, contextLocation);
+  if (!references) return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onRetry={reload} />;
+  const regional = regionalCalendar(references, contextLocation);
   const profile =
-    data.calendar_profiles.find((row) => row.id === (profileId || regional?.id)) ?? data.calendar_profiles[0];
-  if (configuration)
-    return <CalendarConfiguration section={configuration} onBack={() => setConfiguration(undefined)} />;
-  if (detail)
+    references.calendar_profiles.find((row) => row.id === (profileId || regional?.id)) ??
+    references.calendar_profiles[0];
+  if (openSection) return <CalendarConfiguration section={openSection} onBack={() => setOpenSection(undefined)} />;
+  if (openOwner)
     return (
-      <CropGuidancePanel
-        {...detail}
+      <KeyedCropEditor
+        {...openOwner}
         onBack={() => {
-          setDetail(undefined);
+          setOpenOwner(undefined);
           requestAnimationFrame(() => {
-            list.current?.scrollIntoView({ block: 'start' });
-            const parent = list.current?.closest('[data-page-scroll]');
-            if (parent) parent.scrollTop = scroll.current;
+            listRef.current?.scrollIntoView({ block: 'start' });
+            const parent = listRef.current?.closest('[data-page-scroll]');
+            if (parent) parent.scrollTop = listScrollTop.current;
           });
         }}
       />
     );
-  const changeFilters = (change: Partial<CalendarFilterValues>) => setFilters((current) => ({ ...current, ...change }));
-  const activities = calendarActivities(!!garden);
+  const changeFilters = (change: Partial<SeasonalFilterValues>) => setFilters((current) => ({ ...current, ...change }));
+  const activities = offeredActivities(!!garden);
   const owners = calendarOwners({
-    data,
+    references,
     display,
     locale,
     profileId: profile?.id ?? '',
@@ -92,11 +92,11 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
     filters,
   });
   function open(owner: CalendarOwner) {
-    scroll.current = list.current?.closest('[data-page-scroll]')?.scrollTop ?? 0;
-    setDetail(owner);
+    listScrollTop.current = listRef.current?.closest('[data-page-scroll]')?.scrollTop ?? 0;
+    setOpenOwner(owner);
   }
   return (
-    <div ref={list} className="space-y-5">
+    <div ref={listRef} className="space-y-5">
       <ErrorText role="alert">{refresh.error && t('seasonal.refreshFailed')}</ErrorText>
       <AdminCheckAlert />
       <CalendarProfileSummary
@@ -105,11 +105,11 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
         profileChosen={!!profileId}
         location={contextLocation}
       />
-      {data.calendar_profiles.length > 0 && (!regional || data.calendar_profiles.length > 1) && (
-        <ProfileSelect profiles={data.calendar_profiles} value={profile?.id ?? ''} onChange={setProfileId} />
+      {references.calendar_profiles.length > 0 && (!regional || references.calendar_profiles.length > 1) && (
+        <ProfileSelect profiles={references.calendar_profiles} value={profile?.id ?? ''} onChange={setProfileId} />
       )}
       <CalendarViewControls filters={filters} onChange={changeFilters} />
-      <CalendarFilterFields filters={filters} onChange={changeFilters} activities={activities} inGarden={!!garden} />
+      <SeasonalFilterFields filters={filters} onChange={changeFilters} activities={activities} inGarden={!!garden} />
       <Hint size="sm" role="status">
         {t(owners.length === 1 ? 'seasonal.singleResult' : 'seasonal.resultCount', {
           count: owners.length.toLocaleString(locale),
@@ -122,7 +122,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
           <CalendarOwnerCard
             key={cropSelectionKey({ id: owner.cropId, cultivarId: owner.cultivarId })}
             owner={owner}
-            data={data}
+            references={references}
             annual={filters.annual}
             onOpen={open}
             onPlan={onPlan}
@@ -132,13 +132,13 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
       <Button variant="secondary" disabled={refresh.running} onClick={refresh.run}>
         {t('calendar.refresh')}
       </Button>
-      {isAdmin && <CalendarSettings onOpen={setConfiguration} />}
+      {isAdmin && <CalendarSettings onOpen={setOpenSection} />}
     </div>
   );
 }
 
 // The filters a calendar opens with: the current month, nothing else chosen.
-function currentMonth(): CalendarFilterValues {
+function currentMonth(): SeasonalFilterValues {
   return { month: new Date().getMonth() + 1, annual: false, search: '', activity: '', gardenOnly: false };
 }
 

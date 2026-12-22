@@ -160,7 +160,7 @@ test('the checks catch a policy on a query written as a plain object, and a key 
       'export function useNotes(id: string) {',
       '  const options = { ...notesQuery(id), gcTime: 0 };',
       '  const loose = { refetchOnMount: false };',
-      "  const save = useSave({ save, marks: () => [notesKey(id), ['garden', id, 'record'], plantsKey] });",
+      "  const save = useSave({ save, marks: () => [notesKey(id), ['garden', id, 'record'], plantCatalogueKey] });",
       '  client.getQueryData(otherKey);',
       "  client.setQueryData(['garden', id, 'notes'], []);",
       // What the hook hands out is not a query: its `retry` is a button's.
@@ -179,7 +179,7 @@ test('the checks catch a policy on a query written as a plain object, and a key 
     'src/features/notes/hooks/useNotes.ts: a key is written outside an api/queries.ts',
     'src/features/notes/hooks/useNotes.ts: a key is written outside an api/queries.ts',
     'src/features/notes/hooks/useNotes.ts: otherKey is not a key an api/queries.ts declares',
-    'src/features/notes/hooks/useNotes.ts: plantsKey is not a key an api/queries.ts declares',
+    'src/features/notes/hooks/useNotes.ts: plantCatalogueKey is not a key an api/queries.ts declares',
   ]);
 });
 

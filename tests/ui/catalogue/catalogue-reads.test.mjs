@@ -17,9 +17,9 @@ import { fixture } from '../../support/ui/catalogue.mjs';
 const {
   administratorQuery,
   catalogueSaved,
-  fetchWithPlants,
+  fetchWithPlantCatalogue,
   mulchRead,
-  plantsQuery,
+  plantCatalogueQuery,
   referenceRead,
   reloadCatalogue,
   translationsQuery,
@@ -44,7 +44,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 async function onScreen() {
   globalThis.__fixture = catalogueFixture(fixture());
   client = createQueryClient({ retries: false });
-  for (const query of [translationsQuery, administratorQuery, plantsQuery])
+  for (const query of [translationsQuery, administratorQuery, plantCatalogueQuery])
     stops.push(new QueryObserver(client, query).subscribe(() => {}));
   await settle();
   globalThis.__fixture.reads.length = 0;
@@ -68,19 +68,19 @@ test('the reference data takes the plant catalogue from its query, which is read
   globalThis.__fixture = catalogueFixture(fixture());
   client = createQueryClient({ retries: false });
   // The crop editor's reference data, with the Crops list on screen.
-  for (const query of [referenceRead.rows, plantsQuery])
+  for (const query of [referenceRead.rows, plantCatalogueQuery])
     stops.push(new QueryObserver(client, query).subscribe(() => {}));
   await settle();
   assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, 1);
-  const reference = await fetchWithPlants(client, referenceRead);
-  assert.equal(reference.plantCatalogue, client.getQueryData(plantsQuery.queryKey));
+  const reference = await fetchWithPlantCatalogue(client, referenceRead);
+  assert.equal(reference.plantCatalogue, client.getQueryData(plantCatalogueQuery.queryKey));
 });
 
 test('a catalogue save asks for the plants once, also when the reads that use them came first', async () => {
   globalThis.__fixture = catalogueFixture(fixture());
   client = createQueryClient({ retries: false });
   // The planner's reference data and the bed editor's mulch materials, then the Crops list.
-  for (const query of [administratorQuery, referenceRead.rows, mulchRead.rows, plantsQuery])
+  for (const query of [administratorQuery, referenceRead.rows, mulchRead.rows, plantCatalogueQuery])
     stops.push(new QueryObserver(client, query).subscribe(() => {}));
   await settle();
   globalThis.__fixture.reads.length = 0;

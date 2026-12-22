@@ -17,7 +17,7 @@ import type { MulchLayer } from './mulchPlan';
 
 // An area's size and its layers, as the totals read them.
 type MulchedArea = Pick<RectCm, 'widthCm' | 'lengthCm'> & { readonly mulch: readonly MulchLayer[] };
-type MulchEstimateSettings = { readonly estimateMode: MulchEstimateMode; readonly defaultDepthCm?: number };
+type ResolvedMulchSettings = { readonly estimateMode: MulchEstimateMode; readonly defaultDepthCm?: number };
 type MulchUnit = 'L' | 'm²';
 
 /** How much material a mulch layer takes, in its unit and in kilograms; null where it cannot be worked out. */
@@ -60,7 +60,7 @@ export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstima
   return (mode === 'bulk' ? bulkDensities : sheetWeights).get(name);
 }
 
-export function mulchEstimateSettings(material: MulchType): MulchEstimateSettings | undefined {
+export function mulchEstimateSettings(material: MulchType): ResolvedMulchSettings | undefined {
   if (material.cropId || isLivingMulch(material)) return;
   if (material.estimateMode)
     return {

@@ -136,9 +136,9 @@ test('client and database agree on area validation for all methods, snapshots, m
   const cases = [
     { ...areaPlan(rows()), respectAreaSpacing: true },
     areaPlan(broadcast({ purpose: 'crop' })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: crop }, densityUnit: 'seeds_m2' })),
-    areaPlan(broadcast({ sowing: { kind: 'crop', crop: crop } })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: crop } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop }, densityUnit: 'seeds_m2' })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', crop } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop } })),
     areaPlan(),
     areaPlan(rows()),
     areaPlan(broadcast()),

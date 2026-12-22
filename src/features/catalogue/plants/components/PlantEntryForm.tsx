@@ -48,7 +48,7 @@ export function PlantEntryForm({
   // The entry as saved last, which the catalogue may not show yet.
   const current = save.entry;
   const { fields, change, pending, formRef } = save;
-  const { name, notes, familyId, plant, row, border } = fields;
+  const { name, notes, familyId, plantSpacingCm: plant, rowSpacingCm: row, borderDistanceCm: border } = fields;
   const table = kind === 'family' ? 'plant_families' : 'crops';
   // A translatable field of this entry, which its language button opens.
   const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
@@ -96,10 +96,10 @@ export function PlantEntryForm({
       )}
       {kind === 'crop' && <CropTraitFields fields={fields} disabled={pending || readOnly} onChange={change} />}
       <SpacingFields
-        plant={plant}
-        row={row}
-        onPlant={(value) => change({ plant: value })}
-        onRow={(value) => change({ row: value })}
+        plantSpacingCm={plant}
+        rowSpacingCm={row}
+        onPlantSpacing={(value) => change({ plantSpacingCm: value })}
+        onRowSpacing={(value) => change({ rowSpacingCm: value })}
         disabled={pending || readOnly}
         inherits={kind === 'crop'}
       />
@@ -112,7 +112,7 @@ export function PlantEntryForm({
           required
           value={border}
           disabled={pending || readOnly}
-          onChange={(event) => change({ border: event.target.value })}
+          onChange={(event) => change({ borderDistanceCm: event.target.value })}
         />
       )}
       <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>

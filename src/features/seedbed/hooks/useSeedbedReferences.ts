@@ -6,7 +6,7 @@
 
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { referenceRead } from '@/features/catalogue/api/queries';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 
 /** The references as read and a way to read them again. */
 export type SeedbedReferences = {
@@ -16,6 +16,6 @@ export type SeedbedReferences = {
 };
 
 export function useSeedbedReferences(region: string | undefined): SeedbedReferences {
-  const { data, isError, isFetching, refetch } = useWithPlants(referenceRead, { enabled: !!region });
+  const { data, isError, isFetching, refetch } = useWithPlantCatalogue(referenceRead, { enabled: !!region });
   return { references: data ?? (isError && !isFetching ? null : undefined), retry: () => void refetch() };
 }

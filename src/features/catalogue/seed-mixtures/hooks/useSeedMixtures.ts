@@ -7,16 +7,16 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { plantsQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
+import { plantCatalogueQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
 
 /** The mixtures and the plant catalogue whose crops they hold. */
-export type MixturesAndPlants = { readonly catalogue: PlantCatalogue; readonly mixtures: readonly SeedMixture[] };
+export type MixturesWithCatalogue = { readonly catalogue: PlantCatalogue; readonly mixtures: readonly SeedMixture[] };
 
 /** The mixtures and their plant catalogue; `onReset` runs before each reload the section asks for. */
-export function useSeedMixtures(onReset: () => void): CatalogueSectionLoad<MixturesAndPlants> {
-  const plantCatalogue = useQuery(plantsQuery);
+export function useSeedMixtures(onReset: () => void): CatalogueSectionLoad<MixturesWithCatalogue> {
+  const plantCatalogue = useQuery(plantCatalogueQuery);
   const mixtures = useQuery(seedMixturesQuery);
   const data =
     plantCatalogue.data && mixtures.data ? { catalogue: plantCatalogue.data, mixtures: mixtures.data } : undefined;

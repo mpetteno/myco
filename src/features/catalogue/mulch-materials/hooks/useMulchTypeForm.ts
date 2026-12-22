@@ -18,7 +18,7 @@ export type MulchFields = {
   readonly notes: string;
   readonly estimateMode: MulchEstimateMode;
   /** The default depth in centimetres, as typed. */
-  readonly depth: string;
+  readonly depthCm: string;
 };
 
 export type MulchTypeFormOptions = {
@@ -60,17 +60,17 @@ function initialFields(current: MulchType | undefined, defaultCategoryId: string
     name: current?.name ?? '',
     notes: current?.notes ?? '',
     estimateMode: settings?.estimateMode ?? 'bulk',
-    depth: settings?.defaultDepthCm?.toString() ?? '',
+    depthCm: settings?.defaultDepthCm?.toString() ?? '',
   };
 }
 
 // What the form compares to tell whether it has unsaved changes; the depth counts only in bulk.
-function comparedFields({ name, notes, categoryId, estimateMode, depth }: MulchFields): unknown {
+function comparedFields({ name, notes, categoryId, estimateMode, depthCm: depth }: MulchFields): unknown {
   return [name, notes, categoryId, estimateMode, estimateMode === 'bulk' ? depth : ''];
 }
 
 // What a save sends: the depth only for a material estimated in bulk, and only when typed.
-function mulchDetails({ name, notes, categoryId, estimateMode, depth }: MulchFields): MulchDetails {
+function mulchDetails({ name, notes, categoryId, estimateMode, depthCm: depth }: MulchFields): MulchDetails {
   const defaultDepthCm = estimateMode === 'bulk' && depth !== '' ? Number(depth) : undefined;
   return { name, notes, categoryId, estimateMode, defaultDepthCm };
 }

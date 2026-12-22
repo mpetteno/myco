@@ -1,6 +1,6 @@
 import { automaticFamilyPredecessor } from '@/domain/catalogue/rotationRules';
-import type { CropEditorActions } from '@/features/catalogue/plants/types/cropEditorScope';
-import type { RelationshipScope } from '@/features/catalogue/plants/types/relationshipScope';
+import type { CropEditorActions } from '@/features/catalogue/plants/types/cropEditorView';
+import type { RelationshipListContext } from '@/features/catalogue/plants/types/relationshipListContext';
 import type { CropDraft, EditorRow, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -10,8 +10,8 @@ type Props = {
   table: RelationshipTable;
   /** The draft's rows of `table`. */
   rows: readonly EditorRow[];
-  initial: CropDraft;
-  targets: readonly { value: string; label: string; familyId?: string }[];
+  initialDraft: CropDraft;
+  linkChoices: readonly { value: string; label: string; familyId?: string }[];
   rotationFamilyId?: string;
   editable: boolean;
   pending: boolean;
@@ -21,8 +21,8 @@ type Props = {
 export function RelationshipLists({
   table,
   rows,
-  initial,
-  targets,
+  initialDraft,
+  linkChoices: targets,
   rotationFamilyId,
   editable,
   pending,
@@ -42,10 +42,10 @@ export function RelationshipLists({
   const automaticTarget = table === 'rotation_rules' ? automaticFamilyPredecessor(rotationFamilyId) : undefined;
   const showAutomatic = !!automaticTarget && !rows.some((row) => !row.removed && row.values.target === automaticTarget);
   const name = (target: string) => targets.find((item) => item.value === target)?.label ?? t('catalogue.unknownPlant');
-  const scope: RelationshipScope = {
+  const context: RelationshipListContext = {
     table,
-    initial,
-    targets,
+    initialDraft,
+    linkChoices: targets,
     rotationFamilyId,
     editable,
     pending,
@@ -59,7 +59,7 @@ export function RelationshipLists({
         {groups.map((group, index) => (
           <RelationshipGroup
             key={group.value}
-            scope={scope}
+            context={context}
             group={group}
             other={groups[1 - index]}
             rows={rows}

@@ -7,10 +7,10 @@
  */
 
 import type { PlantCultivar, PlantFamily, Crop } from '@/domain/catalogue/catalogue';
-import type { Field, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
 
 /** A table a reference field can name an entry of. */
-export type ReferencedTable = NonNullable<Field['reference']>;
+export type ReferencedTable = NonNullable<ReferenceField['reference']>;
 
 export const familyColumns = (family: PlantFamily): ReferenceRow => ({
   id: family.id,
@@ -45,8 +45,8 @@ export const cultivarColumns = (cultivar: PlantCultivar): ReferenceRow => ({
 });
 
 /** The entries a reference field may name, under their column names: crops, varieties or calendars. */
-export function referencedRows(data: ReferenceTablesWithCrops, table: ReferencedTable): readonly ReferenceRow[] {
-  if (table === 'crops') return data.plantCatalogue.crops.map(cropColumns);
-  if (table === 'plant_cultivars') return (data.plantCatalogue.cultivars ?? []).map(cultivarColumns);
-  return data.calendar_profiles;
+export function referencedRows(references: ReferenceTablesWithCrops, table: ReferencedTable): readonly ReferenceRow[] {
+  if (table === 'crops') return references.plantCatalogue.crops.map(cropColumns);
+  if (table === 'plant_cultivars') return (references.plantCatalogue.cultivars ?? []).map(cultivarColumns);
+  return references.calendar_profiles;
 }

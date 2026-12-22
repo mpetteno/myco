@@ -47,7 +47,7 @@ const display = text.catalogueText(
   'it',
 );
 
-const view = (section) => ({ data, section, t: (key) => key, display, locale: 'it' });
+const view = (section) => ({ references: data, section, t: (key) => key, display, locale: 'it' });
 
 test('a calendar profile is titled and searched by its name and notes in the reader’s language', () => {
   assert.equal(rows.referenceRowTitle(view('calendar_profiles'), profile), 'Italia centrale');

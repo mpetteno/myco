@@ -10,7 +10,7 @@ import { isCancelledError, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
+import { noteTargetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
 import { deleteNote } from '@/features/notes/api/noteRepository';
 import { notesKey } from '@/features/notes/api/queries';
@@ -107,7 +107,7 @@ export function useGardenNotes({
   const [reads, setReads] = useState({ running: 0, failed: false });
   const note = screen && 'note' in screen ? screen.note : undefined;
   const original = note?.target ?? filters.applied.location ?? opening.defaultTarget ?? opening.target ?? wholeGarden;
-  const initialTarget = garden.targets.find((option) => targetKey(option) === targetKey(original)) ?? original;
+  const initialTarget = garden.targets.find((option) => noteTargetKey(option) === noteTargetKey(original)) ?? original;
   const screenOpen = !!screen && screen.kind !== 'delete';
   const direct = screen?.kind === 'new' && !!screen.direct;
 

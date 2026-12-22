@@ -33,10 +33,10 @@ export function CatalogueLanguageDialog({ entity, current, field, sourceValue, r
     state = useCatalogueTranslations();
   const [revision, setRevision] = useState(0);
   async function reload() {
-    await state.refresh();
+    await state.reload();
     setRevision((value) => value + 1);
   }
-  const entry = state.data.entries.find((row) => row.entity === entity && row.entry_id === current?.id);
+  const entry = state.translations.entries.find((row) => row.entity === entity && row.entry_id === current?.id);
   const sourceChanged = !!entry && !!current && (entry.source[field] ?? '').trim() !== sourceValue.trim();
   // An entry saved a moment ago shows once the translations, read again after its save, name it.
   const view = dialogView({ saved: !!current, failed: !!state.error, reading: state.loading, found: !!entry });

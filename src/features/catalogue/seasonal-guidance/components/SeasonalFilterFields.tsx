@@ -1,22 +1,22 @@
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
+import { storedOptionText } from '@/features/catalogue/reference/utils/storedOptionText';
 import type {
-  CalendarFilterChange,
-  CalendarFilterValues,
-} from '@/features/catalogue/growing-calendar/types/growingCalendar';
-import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
+  SeasonalFilterChange,
+  SeasonalFilterValues,
+} from '@/features/catalogue/seasonal-guidance/types/seasonalGuidance';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 type Props = {
-  filters: CalendarFilterValues;
-  onChange: CalendarFilterChange;
+  filters: SeasonalFilterValues;
+  onChange: SeasonalFilterChange;
   activities: readonly CalendarActivity[];
   /** Whether the calendar is shown for a garden, which offers its crops only. */
   inGarden: boolean;
 };
 
-export function CalendarFilterFields({ filters, onChange, activities, inGarden }: Props) {
+export function SeasonalFilterFields({ filters, onChange, activities, inGarden }: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -30,14 +30,15 @@ export function CalendarFilterFields({ filters, onChange, activities, inGarden }
         />
         <SelectField
           id="growing-activity"
-          label={t('timeline.type')}
+          label={t('seasonal.activity')}
           value={filters.activity}
-          onChange={(event) => onChange({ activity: event.target.value })}
+          values={['', ...activities]}
+          onChoose={(activity) => onChange({ activity })}
         >
           <option value="">{t('calendar.allActivities')}</option>
           {activities.map((value) => (
             <option key={value} value={value}>
-              {referenceText(t, value)}
+              {storedOptionText(t, value)}
             </option>
           ))}
         </SelectField>

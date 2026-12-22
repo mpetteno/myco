@@ -8,8 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { mulchRead, plantsQuery, reloadCatalogue, seedMixturesQuery } from '@/features/catalogue/api/queries';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { mulchRead, plantCatalogueQuery, reloadCatalogue, seedMixturesQuery } from '@/features/catalogue/api/queries';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 
@@ -32,9 +32,9 @@ const noMixtures: readonly SeedMixture[] = [];
  */
 export function useEditorReferences(): EditorReferences {
   const client = useQueryClient();
-  const plantCatalogue = useQuery(plantsQuery);
+  const plantCatalogue = useQuery(plantCatalogueQuery);
   const mixtures = useQuery(seedMixturesQuery);
-  const mulch = useWithPlants(mulchRead);
+  const mulch = useWithPlantCatalogue(mulchRead);
   const parts = [plantCatalogue, mixtures, mulch];
   const loading = parts.some((part) => part.isFetching);
   const problem = plantCatalogue.error ?? mixtures.error ?? mulch.error;

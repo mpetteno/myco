@@ -47,7 +47,7 @@ export function MulchTypeForm({
   // The material as saved last, which the catalogue may not show yet.
   const current = material.entry;
   const { fields, change, pending, formRef } = material;
-  const { categoryId, name, notes, estimateMode, depth } = fields;
+  const { categoryId, name, notes, estimateMode, depthCm: depth } = fields;
   // A translatable field of this entry, which its language button opens.
   const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
     entity: 'mulch_types',
@@ -109,7 +109,7 @@ export function MulchTypeForm({
           step="any"
           value={depth}
           disabled={pending || readOnly}
-          onChange={(event) => change({ depth: event.target.value })}
+          onChange={(event) => change({ depthCm: event.target.value })}
         />
       )}
       <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>

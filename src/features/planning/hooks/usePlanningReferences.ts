@@ -5,7 +5,7 @@
 
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import { referenceRead } from '@/features/catalogue/api/queries';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 
 /** The reference catalogue as a screen reads it, and the way to read it again after a failure. */
 export type PlanningReferences = {
@@ -18,7 +18,7 @@ export type PlanningReferences = {
 };
 
 export function usePlanningReferences(): PlanningReferences {
-  const { data, isError, isFetching, refetch } = useWithPlants(referenceRead);
+  const { data, isError, isFetching, refetch } = useWithPlantCatalogue(referenceRead);
   const error = data === undefined && isError && !isFetching;
   return { references: data ?? null, error, loaded: data !== undefined || error, retry: () => void refetch() };
 }

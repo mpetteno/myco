@@ -14,7 +14,7 @@ import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { referenceRead } from '@/features/catalogue/api/queries';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useToday } from '@/shared/hooks/useToday';
@@ -53,7 +53,7 @@ export function useBedSuggestions(
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const live = enabled && gardenId;
-  const referenceLoad = useWithPlants(referenceRead, { enabled: !!live });
+  const referenceLoad = useWithPlantCatalogue(referenceRead, { enabled: !!live });
   const historyLoad = useGardenRecords(live ? gardenId : undefined);
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;

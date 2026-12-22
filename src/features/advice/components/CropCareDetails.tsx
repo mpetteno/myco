@@ -6,7 +6,7 @@ import {
   useCatalogueText,
   useCatalogueTranslations,
 } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
+import { storedOptionText } from '@/features/catalogue/reference/utils/storedOptionText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
 
@@ -33,7 +33,7 @@ export function CropCareDetails({ crop, guidance, reasons }: CareReference) {
         : t('planning.careDayRange', { min: number.format(min), max: number.format(max) });
     if (typeof value === 'number') return number.format(value);
     if (typeof value === 'string' && key === 'watering_notes') {
-      const entries = translations.data.entries.filter(
+      const entries = translations.translations.entries.filter(
         (entry) =>
           entry.entity === 'plant_guidance' &&
           entry.context.crop_id === crop.id &&
@@ -47,7 +47,7 @@ export function CropCareDetails({ crop, guidance, reasons }: CareReference) {
         : value;
     }
     if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
-    return referenceText(t, String(value));
+    return storedOptionText(t, String(value));
   }
 
   function careLabel(key: string): string {

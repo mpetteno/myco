@@ -14,7 +14,7 @@ export type PlantListKind = 'families' | 'plants';
 export type PlantListEntry = PlantFamily | Crop;
 
 type Props = {
-  readonly data: PlantCatalogue;
+  readonly catalogue: PlantCatalogue;
   readonly kind: PlantListKind;
   readonly search: string;
   readonly isAdmin: boolean;
@@ -27,20 +27,20 @@ type Props = {
  * The families or the crops that the search finds, in the order of their names in the reader's
  * language, each with View or Edit and, for an administrator, Remove.
  */
-export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove }: Props) {
+export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onRemove }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const table = kind === 'families' ? 'plant_families' : 'crops';
   const nameOf = (entry: PlantListEntry) => display.name(table, entry);
   const shown: readonly PlantListEntry[] =
     kind === 'families'
-      ? searchEntries(data.families, {
+      ? searchEntries(catalogue.families, {
           search,
           locale,
           name: nameOf,
           texts: (item) => [item.name, nameOf(item), display.field(table, { id: item.id }, 'notes', item.notes)],
         })
-      : searchEntries(data.crops, {
+      : searchEntries(catalogue.crops, {
           search,
           locale,
           name: nameOf,
@@ -49,7 +49,7 @@ export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove
             nameOf(item),
             display.field(table, { id: item.id }, 'notes', item.notes),
             item.scientificName,
-            data.families.find((family) => family.id === item.familyId)?.name,
+            catalogue.families.find((family) => family.id === item.familyId)?.name,
           ],
         });
   if (!shown.length)

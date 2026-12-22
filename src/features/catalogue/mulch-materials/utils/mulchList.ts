@@ -9,8 +9,12 @@ import type { MulchGroup } from '@/features/catalogue/mulch-materials/types/mulc
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
 
 /** A group for each category. */
-export function mulchGroups(data: MulchCatalogue, matches: readonly MulchType[], display: CatalogueText): MulchGroup[] {
-  return (data.categories ?? []).map((category) => ({
+export function mulchGroups(
+  catalogue: MulchCatalogue,
+  matches: readonly MulchType[],
+  display: CatalogueText,
+): MulchGroup[] {
+  return (catalogue.categories ?? []).map((category) => ({
     id: category.id,
     name: display.name('mulch_categories', category),
     living: category.code === 'living',

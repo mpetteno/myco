@@ -1,15 +1,15 @@
 import { MonthField } from '@/features/catalogue/components/MonthField';
 import type {
-  CalendarFilterChange,
-  CalendarFilterValues,
-} from '@/features/catalogue/growing-calendar/types/growingCalendar';
+  SeasonalFilterChange,
+  SeasonalFilterValues,
+} from '@/features/catalogue/seasonal-guidance/types/seasonalGuidance';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { MONTHS_PER_YEAR } from '@/shared/units/days';
 
 type Props = {
-  filters: CalendarFilterValues;
-  onChange: CalendarFilterChange;
+  filters: SeasonalFilterValues;
+  onChange: SeasonalFilterChange;
 };
 
 export function CalendarViewControls({ filters, onChange }: Props) {

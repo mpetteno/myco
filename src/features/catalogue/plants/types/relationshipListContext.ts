@@ -9,10 +9,10 @@ export type RelationshipRow = CropDraft['rows'][number];
 export type RelationshipGroupKind = { readonly value: string; readonly label: string };
 
 /** The relationship table being edited and the actions on it, shared by its lists and rows. */
-export type RelationshipScope = {
+export type RelationshipListContext = {
   readonly table: RelationshipTable;
-  readonly initial: CropDraft;
-  readonly targets: readonly { value: string; label: string; familyId?: string }[];
+  readonly initialDraft: CropDraft;
+  readonly linkChoices: readonly { value: string; label: string; familyId?: string }[];
   readonly rotationFamilyId?: string;
   readonly editable: boolean;
   readonly pending: boolean;

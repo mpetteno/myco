@@ -1,8 +1,9 @@
-/* What the parts of the growing calendar share: its settings sections, its crops and its filters. */
+/* What the parts of the seasonal guidance share: its settings sections, its crops and its filters. */
 
 import type { PlantCalendarEntry } from '@/domain/catalogue/referenceModel';
+import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 
-/** The calendar settings an administrator opens from the growing calendar. */
+/** The calendar settings an administrator opens from the seasonal guidance. */
 export type CalendarSection = 'calendar_profiles' | 'calendar_coverage';
 
 /** A crop, or one of its cultivars with entries of its own, and its calendar entries that match the filters. */
@@ -14,18 +15,18 @@ export type CalendarOwner = {
   readonly entries: readonly PlantCalendarEntry[];
 };
 
-/** What the growing calendar list is filtered by. */
-export type CalendarFilterValues = {
+/** What the list of crops is filtered by. */
+export type SeasonalFilterValues = {
   /** The month shown, 1 to 12, when the view is monthly. */
   readonly month: number;
   /** Whether the whole year is shown rather than one month. */
   readonly annual: boolean;
   readonly search: string;
   /** One activity, or empty for every activity. */
-  readonly activity: string;
+  readonly activity: CalendarActivity | '';
   /** Whether only crops planted in the garden are shown. */
   readonly gardenOnly: boolean;
 };
 
 /** A change of some of the filters; the others stay. */
-export type CalendarFilterChange = (change: Partial<CalendarFilterValues>) => void;
+export type SeasonalFilterChange = (change: Partial<SeasonalFilterValues>) => void;

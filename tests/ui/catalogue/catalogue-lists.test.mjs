@@ -15,7 +15,7 @@ import {
   change,
   click,
   fixture,
-  GrowingCalendar,
+  SeasonalGuidance,
   open,
   showCatalogueSection,
   statusText,
@@ -106,7 +106,7 @@ test('with the administrator check failing, Refresh catalogue reads the list and
 test('with the administrator check failing, the growing calendar says why its settings are hidden, and its Refresh reads the guidance without saying it failed', async () => {
   const data = fixture();
   data.adminCheckError = true;
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   await click('Annual view');
   assert.ok(button('Watermelon'));
   assert.equal(alertText(), checkFailed);
@@ -124,7 +124,7 @@ test('the growing calendar waits for the administrator flag: no calendar without
   const data = fixture();
   const flag = gate();
   data.adminCheckWait = flag.wait;
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   assert.equal(button('Annual view'), undefined, 'nothing shown while the flag is read');
   await flag.open();
   assert.ok(button('Annual view'));

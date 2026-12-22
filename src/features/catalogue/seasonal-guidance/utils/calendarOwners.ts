@@ -1,5 +1,5 @@
 /*
- * The growing calendar's list: which crops are planted in the garden, the activities shown (the
+ * The seasonal guidance's list: which crops are planted in the garden, the activities shown (the
  * seedbed only outside a garden), and each crop and cultivar with the calendar entries of the
  * chosen profile that match the filters, sorted by name.
  */
@@ -13,11 +13,14 @@ import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { CalendarFilterValues, CalendarOwner } from '@/features/catalogue/growing-calendar/types/growingCalendar';
+import type {
+  SeasonalFilterValues,
+  CalendarOwner,
+} from '@/features/catalogue/seasonal-guidance/types/seasonalGuidance';
 
 /** What the list of crops is worked out from. */
 export type CalendarQuery = {
-  readonly data: ReferenceTablesWithCrops;
+  readonly references: ReferenceTablesWithCrops;
   readonly display: CatalogueText;
   readonly locale: string;
   /** The calendar profile shown, or empty when there is none. */
@@ -25,11 +28,11 @@ export type CalendarQuery = {
   readonly activities: readonly CalendarActivity[];
   /** The crops planted in the garden. */
   readonly planted: ReadonlySet<string>;
-  readonly filters: CalendarFilterValues;
+  readonly filters: SeasonalFilterValues;
 };
 
 /** The activities the calendar offers: seedbed sowing only outside a garden. */
-export function calendarActivities(inGarden: boolean): CalendarActivity[] {
+export function offeredActivities(inGarden: boolean): CalendarActivity[] {
   const activities: CalendarActivity[] = ['direct_sowing', 'transplant', 'harvest'];
   if (!inGarden) activities.unshift('seedbed_sowing');
   return activities;
@@ -44,18 +47,18 @@ export function plantedCropIds(garden: GardenDocument | undefined): Set<string> 
 }
 
 /** The month windows of one calendar entry. */
-export function entryWindows(data: ReferenceTablesWithCrops, entry: ReferenceRow): CalendarWindow[] {
-  return data.calendar_windows.filter((window) => window.calendar_entry_id === entry.id);
+export function entryWindows(references: ReferenceTablesWithCrops, entry: ReferenceRow): CalendarWindow[] {
+  return references.calendar_windows.filter((window) => window.calendar_entry_id === entry.id);
 }
 
 /** Whether a calendar entry can be done in a month. */
-export function activeInMonth(data: ReferenceTablesWithCrops, entry: ReferenceRow, month: number): boolean {
-  return entryWindows(data, entry).some((window) => monthInWindow(month, window.start_month, window.end_month));
+export function activeInMonth(references: ReferenceTablesWithCrops, entry: ReferenceRow, month: number): boolean {
+  return entryWindows(references, entry).some((window) => monthInWindow(month, window.start_month, window.end_month));
 }
 
 /** Each crop and cultivar whose name matches the search, with its matching entries; those without any are left out. */
 export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
-  const { data, locale, profileId, activities, planted, filters } = query;
+  const { references, locale, profileId, activities, planted, filters } = query;
   const search = filters.search.trim().toLocaleLowerCase(locale);
   return ownersOf(query)
     .filter(
@@ -64,7 +67,7 @@ export function calendarOwners(query: CalendarQuery): CalendarOwner[] {
     )
     .map((owner) => {
       const calendar = cropCalendar(
-        { references: data, profileId },
+        { references, profileId },
         { id: owner.cropId, cultivarId: owner.cultivarId },
         activities,
       );
@@ -89,16 +92,16 @@ function areaCropIds(area: PlanArea): string[] {
 }
 
 // Every crop, then its cultivars that have calendar entries of their own.
-function ownersOf({ data, display }: CalendarQuery): Omit<CalendarOwner, 'entries'>[] {
-  return data.plantCatalogue.crops.flatMap((crop) => {
+function ownersOf({ references, display }: CalendarQuery): Omit<CalendarOwner, 'entries'>[] {
+  return references.plantCatalogue.crops.flatMap((crop) => {
     const cropName = display.field('crops', { id: crop.id }, 'name', crop.name);
     return [
       { cropId: crop.id, cultivarId: undefined, name: cropName },
-      ...(data.plantCatalogue.cultivars ?? [])
+      ...(references.plantCatalogue.cultivars ?? [])
         .filter(
           (cultivar) =>
             cultivar.cropId === crop.id &&
-            data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id),
+            references.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id),
         )
         .map((cultivar) => ({
           cropId: crop.id,

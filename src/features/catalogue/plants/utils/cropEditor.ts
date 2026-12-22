@@ -6,9 +6,9 @@
  */
 
 import type { CompanionTarget } from '@/domain/catalogue/catalogue';
-import { orderedTargets, parseTargetKey, targetKinds } from '@/domain/catalogue/catalogue';
+import { orderedTargets, parseCompanionTargetKey, targetKinds } from '@/domain/catalogue/catalogue';
 import { referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
-import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
 
 export type RelationshipTable = Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
 
@@ -34,7 +34,7 @@ export type EditorRow = {
 export type RelationshipLink = { readonly target: string; readonly relationship: string };
 
 // What a change is saved for: the entry, and the crop it belongs to.
-type ChangeScope = { readonly owner: CompanionTarget; readonly cropId: string; readonly cultivarId?: string };
+type ChangeOwner = { readonly owner: CompanionTarget; readonly cropId: string; readonly cultivarId?: string };
 
 export type CropDraft = { details: Record<string, string>; rows: readonly EditorRow[] };
 
@@ -72,8 +72,8 @@ export function formText(value: unknown): string {
 }
 
 /** What `row` is beside the draft `initial` it was loaded in; see RowStatus. */
-export function rowStatus(row: EditorRow, initial: CropDraft): RowStatus {
-  const before = initial.rows.find((item) => item.key === row.key);
+export function rowStatus(row: EditorRow, initialDraft: CropDraft): RowStatus {
+  const before = initialDraft.rows.find((item) => item.key === row.key);
   if (!before) return 'new';
   if (row.removed && !before.removed) return 'removed';
   if (JSON.stringify(row) === JSON.stringify(before)) return 'unchanged';
@@ -81,11 +81,11 @@ export function rowStatus(row: EditorRow, initial: CropDraft): RowStatus {
 }
 
 /** Whether `draft` differs from `initial`: a detail, or a row that is not as loaded. */
-export function draftChanged(draft: CropDraft, initial: CropDraft): boolean {
+export function draftChanged(draft: CropDraft, initialDraft: CropDraft): boolean {
   return (
-    JSON.stringify(draft.details) !== JSON.stringify(initial.details) ||
-    draft.rows.length !== initial.rows.length ||
-    draft.rows.some((row) => rowStatus(row, initial) !== 'unchanged')
+    JSON.stringify(draft.details) !== JSON.stringify(initialDraft.details) ||
+    draft.rows.length !== initialDraft.rows.length ||
+    draft.rows.some((row) => rowStatus(row, initialDraft) !== 'unchanged')
   );
 }
 
@@ -93,14 +93,19 @@ export function cropDetailsPayload(draft: CropDraft): Record<string, string | nu
   return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key, detailValue(key, value)]));
 }
 
-export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string, cultivarId?: string): CropChange[] {
-  const scope: ChangeScope = { owner: editorOwner(cropId, cultivarId), cropId, cultivarId };
+export function cropChanges(
+  draft: CropDraft,
+  initialDraft: CropDraft,
+  cropId: string,
+  cultivarId?: string,
+): CropChange[] {
+  const edited: ChangeOwner = { owner: editorOwner(cropId, cultivarId), cropId, cultivarId };
   return draft.rows.flatMap((row) => {
-    if (rowStatus(row, initial) === 'unchanged' || (row.removed && !row.original)) return [];
-    return rowChange(
+    if (rowStatus(row, initialDraft) === 'unchanged' || (row.removed && !row.original)) return [];
+    return rowChanges(
       row,
-      initial.rows.find((item) => item.key === row.key),
-      scope,
+      initialDraft.rows.find((item) => item.key === row.key),
+      edited,
     );
   });
 }
@@ -108,13 +113,13 @@ export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string
 /** `draft` with `target` linked in `table`: an existing row moved, or a new row under `key`. */
 export function linkCropRelationship(
   draft: CropDraft,
-  initial: CropDraft,
+  initialDraft: CropDraft,
   table: RelationshipTable,
   { target, relationship, key }: RelationshipLink & { readonly key: string },
 ): CropDraft {
   const existing = draft.rows.find((row) => row.table === table && row.values.target === target);
   if (existing) {
-    const before = initial.rows.find((row) => row.key === existing.key);
+    const before = initialDraft.rows.find((row) => row.key === existing.key);
     const next =
       existing.inherited && before?.values.relationship === relationship
         ? structuredClone(before)
@@ -141,12 +146,12 @@ export function linkCropRelationship(
   };
 }
 
-export function removeCropRelationship(draft: CropDraft, initial: CropDraft, key: string): CropDraft {
+export function removeCropRelationship(draft: CropDraft, initialDraft: CropDraft, key: string): CropDraft {
   const row = draft.rows.find((item) => item.key === key);
   if (!row) return draft;
   if (row.original)
     return { ...draft, rows: draft.rows.map((item) => (item.key === key ? { ...item, removed: true } : item)) };
-  const before = initial.rows.find((item) => item.key === key);
+  const before = initialDraft.rows.find((item) => item.key === key);
   return {
     ...draft,
     rows: before
@@ -155,15 +160,15 @@ export function removeCropRelationship(draft: CropDraft, initial: CropDraft, key
   };
 }
 
-// A detail as save_crop reads it: numbers and yes/no values from their form text.
+// A detail as save_crop reads it. A name or a note left empty is saved as empty text, any other detail as none.
 function detailValue(key: string, value: string): string | number | boolean | null {
-  if (key.endsWith('_cm')) return value === '' ? null : Number(value);
-  if (key === 'moon_preference') return value || null;
-  if (key === 'living_mulch_enabled') return value === '' ? null : value === 'true';
+  if (key.endsWith('_cm')) return fieldValue('number', value);
+  if (key === 'moon_preference') return fieldValue('choice', value);
+  if (key === 'living_mulch_enabled') return fieldValue('boolean', value);
   return value.trim();
 }
 
-function rowChange(row: EditorRow, before: EditorRow | undefined, scope: ChangeScope): CropChange[] {
+function rowChanges(row: EditorRow, before: EditorRow | undefined, edited: ChangeOwner): CropChange[] {
   let details: Record<string, unknown> = { ...row.values };
   let remove = row.removed;
   if (row.table === 'plant_guidance') details = guidanceDetails(row, before);
@@ -172,9 +177,9 @@ function rowChange(row: EditorRow, before: EditorRow | undefined, scope: ChangeS
     if (remove && !row.original) return [];
     details.depth_cm = Number(row.values.depth_cm || row.source?.depth_cm);
   } else if (row.table === 'companion_rules' || row.table === 'rotation_rules')
-    details = relationshipDetails(row, scope.owner);
+    details = relationshipDetails(row, edited.owner);
   if (['plant_guidance', 'plant_depths', 'plant_calendar_entries'].includes(row.table))
-    Object.assign(details, { crop_id: scope.cropId, cultivar_id: scope.cultivarId ?? null });
+    Object.assign(details, { crop_id: edited.cropId, cultivar_id: edited.cultivarId ?? null });
   return [
     {
       table: row.table,
@@ -204,7 +209,8 @@ function guidanceDetails(row: EditorRow, before: EditorRow | undefined): Record<
   );
 }
 
-function fieldValue(type: Field['type'], value: string): unknown {
+// A field's form text as the database takes it: a number, yes or no, or the text; nothing when empty.
+function fieldValue(type: ReferenceField['type'], value: string): string | number | boolean | null {
   if (value === '') return null;
   if (type === 'boolean') return value === 'true';
   return type === 'number' ? Number(value) : value;
@@ -212,7 +218,7 @@ function fieldValue(type: Field['type'], value: string): unknown {
 
 // A relationship row as its table stores it: one id column set per side, the others null.
 function relationshipDetails(row: EditorRow, owner: CompanionTarget): Record<string, unknown> {
-  const other = parseTargetKey(row.values.target);
+  const other = parseCompanionTargetKey(row.values.target);
   const companion = row.table === 'companion_rules';
   // A row is made from a listed target, so its other side reads; one that did not would name no entry.
   const sides = other && companion ? orderedTargets(owner, other) : [owner, other];

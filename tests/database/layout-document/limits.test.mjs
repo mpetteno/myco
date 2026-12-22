@@ -125,7 +125,7 @@ const cases = [
     workItems,
     (n) => [{ id: text(n), text: 'Water', done: false }],
   ],
-  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ crop: crop, seeds: n }] })],
+  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ crop, seeds: n }] })],
   [
     'the name of a crop in the seedbed',
     'MAX_ID_LENGTH',

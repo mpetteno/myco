@@ -55,7 +55,7 @@ export function validCropSnapshot(value: unknown): value is CropSnapshot {
   const { familyId, familyName, familyVersion, plantSpacingCm, rowSpacingCm, borderDistanceCm: border } = value;
   return (
     validCropIdentity(value) &&
-    [familyId, familyName].every(referenceText) &&
+    [familyId, familyName].every(storedOptionText) &&
     positiveInteger(familyVersion) &&
     [plantSpacingCm, rowSpacingCm].every(
       (n) => n === null || (typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER),
@@ -68,7 +68,7 @@ export function validCropSnapshot(value: unknown): value is CropSnapshot {
 export function validCropIdentity(value: unknown): value is CropIdentity {
   return (
     isObject(value) &&
-    [value.id, value.name].every(referenceText) &&
+    [value.id, value.name].every(storedOptionText) &&
     positiveInteger(value.typeVersion) &&
     validCultivarReference(value)
   );
@@ -81,7 +81,7 @@ export const cropLabel = (crop: Pick<CropSnapshot, 'name' | 'cultivarName'>): st
 export const cropSelectionKey = (crop: Pick<CropSnapshot, 'id' | 'cultivarId'>): string =>
   crop.cultivarId ? `${crop.id}:${crop.cultivarId}` : crop.id;
 
-const referenceText = (value: unknown): boolean =>
+const storedOptionText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
 
 const positiveInteger = (value: unknown): boolean =>

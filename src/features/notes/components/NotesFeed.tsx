@@ -1,4 +1,4 @@
-import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
+import { noteTargetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import { useNotesList } from '@/features/notes/hooks/useNotesList';
 import type { NoteListFilters, NotesGarden, NotesListRead, Screen } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -24,11 +24,11 @@ export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
   const { id: gardenId, targets, locationsUnavailable } = garden;
   const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters, asked);
 
-  const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
+  const currentTargets = new Map(targets.map((item) => [noteTargetKey(item), item]));
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {items.map((note) => {
-        const current = currentTargets.get(targetKey(note.target));
+        const current = currentTargets.get(noteTargetKey(note.target));
         const location = current ?? note.target;
         return (
           <article

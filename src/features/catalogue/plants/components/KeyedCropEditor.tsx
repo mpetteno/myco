@@ -10,6 +10,6 @@ type Props = ComponentProps<typeof CropEditor>;
  * The editor starts afresh for each crop and cultivar: nothing typed for one entry carries over
  * to another.
  */
-export function CropGuidancePanel(props: Props) {
+export function KeyedCropEditor(props: Props) {
   return <CropEditor key={cropSelectionKey({ id: props.cropId, cultivarId: props.cultivarId })} {...props} />;
 }

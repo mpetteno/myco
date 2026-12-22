@@ -10,7 +10,7 @@ import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const {
   ReferenceCataloguePanel,
-  GrowingCalendar,
+  SeasonalGuidance,
   CreateFormWithSave,
   GardenLocationForm,
   I18nProvider,
@@ -393,9 +393,9 @@ test('changing the session language updates cultivar details, inherited guidance
   assert.match(document.getElementById('care-watering_notes').placeholder, /Water regularly\./);
   assert.equal(document.getElementById('calendar-sowing-notes').value, 'Start in a heated seedbed.');
 
-  await render('it', GrowingCalendar, 'seasonal');
+  await render('it', SeasonalGuidance, 'seasonal');
   assert.match(document.body.textContent, /Seminare in un semenzaio riscaldato\./);
-  await render('en', GrowingCalendar, 'seasonal');
+  await render('en', SeasonalGuidance, 'seasonal');
   assert.match(document.body.textContent, /Start in a heated seedbed\./);
 
   // The person becomes an administrator.

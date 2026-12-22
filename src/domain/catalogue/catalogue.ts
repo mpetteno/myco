@@ -100,10 +100,10 @@ type CompanionCrop = Pick<Crop, 'id' | 'familyId'> & { cultivarId?: string };
  * rule are ordered. The database writes the same text in `companion_rules.first_key` and
  * `second_key` and refuses a pair out of order, so the words of the kinds are its words.
  */
-export const targetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
+export const companionTargetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
 
-/** The target a `targetKey` names; null when the kind is not one of the three or the id is missing. */
-export function parseTargetKey(key: string): CompanionTarget | null {
+/** The target a `companionTargetKey` names; null when the kind is not one of the three or the id is missing. */
+export function parseCompanionTargetKey(key: string): CompanionTarget | null {
   const at = key.indexOf(':');
   const kind = targetKinds.find((item) => item === key.slice(0, at));
   const id = key.slice(at + 1);
@@ -111,7 +111,7 @@ export function parseTargetKey(key: string): CompanionTarget | null {
 }
 
 export function orderedTargets(first: CompanionTarget, second: CompanionTarget): [CompanionTarget, CompanionTarget] {
-  return targetKey(first) <= targetKey(second) ? [first, second] : [second, first];
+  return companionTargetKey(first) <= companionTargetKey(second) ? [first, second] : [second, first];
 }
 
 export function parseSpacingCm(value: string): number | null {

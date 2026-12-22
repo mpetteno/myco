@@ -12,18 +12,18 @@ import type { Mutable } from '@/shared/types/mutable';
 import { wordedBy } from './failures';
 import { catalogueWrite, fixture, standsInFor } from './fixture';
 
-export const saveCropEditor: typeof Real.saveCropEditor = async (entry, { draft, initial }, photoPath) => {
-  const { cropId, cultivarId, version, cropVersion } = entry;
+export const saveCropEditor: typeof Real.saveCropEditor = async (entry, { draft, initialDraft }, photoPath) => {
+  const { cropId, cultivarId, entryVersion, cropVersion } = entry;
   await catalogueWrite(
     {
       table: 'crop_editor',
       cropId,
       cultivarId,
-      version,
+      version: entryVersion,
       cropVersion,
       draft,
       details: cropDetailsPayload(draft),
-      changes: cropChanges(draft, initial, cropId, cultivarId),
+      changes: cropChanges(draft, initialDraft, cropId, cultivarId),
       ...(photoPath === undefined ? {} : { photoPath }),
     },
     wordedBy(catalogueTexts),

@@ -7,7 +7,7 @@ import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationC
 import { MulchTypeForm } from './MulchTypeForm';
 
 type Props = {
-  data: MulchCatalogue;
+  catalogue: MulchCatalogue;
   detail: CatalogueDetail<MulchType>;
   readOnly: boolean;
   onOpen: (detail: CatalogueDetail<MulchType>) => void;
@@ -16,9 +16,9 @@ type Props = {
 };
 
 /** A material's form, with links to the previous and next material of its group. */
-export function MulchTypeDetail({ data, detail, readOnly, onOpen, onCancel, onSaved }: Props) {
+export function MulchTypeDetail({ catalogue, detail, readOnly, onOpen, onCancel, onSaved }: Props) {
   const navigation = useWorkspaceNavigation();
-  const { previous, next } = entriesBeside(detail, data.types);
+  const { previous, next } = entriesBeside(detail, catalogue.types);
   function open(item: MulchType) {
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
     navigation.request(action);
@@ -27,7 +27,7 @@ export function MulchTypeDetail({ data, detail, readOnly, onOpen, onCancel, onSa
     <MulchTypeForm
       key={detail.key}
       readOnly={readOnly}
-      catalogue={data}
+      catalogue={catalogue}
       current={detail.current}
       onCancel={onCancel}
       navigation={

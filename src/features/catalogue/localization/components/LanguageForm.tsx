@@ -30,7 +30,7 @@ type Props = {
 export function LanguageForm({ entry, draft, initialField, readOnly, sourceChanged, onClose, onReload }: Props) {
   const { t, locale } = useI18n();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
-  const { fields, changed, original, pending, error, dirty, submit, formRef } = draft;
+  const { fields, changed, savedRows, pending, error, dirty, submit, formRef } = draft;
   const { close } = useGuardedClose(formRef, onClose);
   return (
     <form
@@ -59,7 +59,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
           </option>
         ))}
       </SelectField>
-      {original[language] && original[language].source_version !== entry.source_version && (
+      {savedRows[language] && savedRows[language].source_version !== entry.source_version && (
         <p className="text-sm">{t('translation.reviewSource')}</p>
       )}
       {Object.entries(entry.source)

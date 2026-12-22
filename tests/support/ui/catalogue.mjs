@@ -68,7 +68,8 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
 export const { GardensWorkspace, I18nProvider } = built;
 
 /** The seasonal guidance as the catalogue shows it, inside the app's navigation. */
-export const GrowingCalendar = (props) => inWorkspace(built, createElement(built.GrowingCalendar, props), 'catalogue');
+export const SeasonalGuidance = (props) =>
+  inWorkspace(built, createElement(built.SeasonalGuidance, props), 'catalogue');
 
 /** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
 export const CataloguePage = (props) =>

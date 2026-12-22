@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { noteTargetKindLabels, targetKey } from '@/domain/notes/noteModel';
+import { noteTargetKindLabels, noteTargetKey } from '@/domain/notes/noteModel';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -69,7 +69,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   );
   const feed = (
     <NotesFeed
-      key={`${location ? targetKey(location) : ''}:${kind}:${category}`}
+      key={`${location ? noteTargetKey(location) : ''}:${kind}:${category}`}
       garden={garden}
       filters={notes.feedFilters}
       onAction={notes.openScreen}

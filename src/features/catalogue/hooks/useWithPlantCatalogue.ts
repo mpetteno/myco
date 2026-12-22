@@ -6,11 +6,11 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { plantsQuery } from '@/features/catalogue/api/queries';
+import { plantCatalogueQuery } from '@/features/catalogue/api/queries';
 import type { WithPlants } from '@/features/catalogue/api/queries';
 
 /** The state of both parts of the read, as one read. */
-export type ReadWithPlants<Data> = {
+export type ReadWithPlantCatalogue<Data> = {
   /** The data from both parts as last read; undefined until both answered. */
   readonly data: Data | undefined;
   /** Why a part failed, or null. */
@@ -25,12 +25,12 @@ export type ReadWithPlants<Data> = {
 };
 
 /** The data of `read`; with `enabled` false nothing is read. */
-export function useWithPlants<Rows, Data>(
+export function useWithPlantCatalogue<Rows, Data>(
   read: WithPlants<Rows, Data>,
   { enabled = true }: { enabled?: boolean } = {},
-): ReadWithPlants<Data> {
+): ReadWithPlantCatalogue<Data> {
   const rows = useQuery({ ...read.rows, enabled });
-  const plantCatalogue = useQuery({ ...plantsQuery, enabled });
+  const plantCatalogue = useQuery({ ...plantCatalogueQuery, enabled });
   return {
     data:
       rows.data === undefined || plantCatalogue.data === undefined

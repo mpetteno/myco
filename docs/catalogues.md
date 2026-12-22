@@ -93,7 +93,7 @@ are read only by the plant catalogue, under the app's names
 their column names (`features/catalogue/reference/api/referenceRepository.ts`),
 and the reference data is read with the plant catalogue it describes, the copy
 the plants query holds, so the editors and the Crops list show the same crops
-(`features/catalogue/hooks/useWithPlants.ts`). The crop
+(`features/catalogue/hooks/useWithPlantCatalogue.ts`). The crop
 editor and the shared reference editor, whose forms are keyed by column, take
 crops, families and cultivars under their column names from
 `features/catalogue/utils/catalogueColumns.ts`.
@@ -262,7 +262,7 @@ and their months through one lookup, `cropCalendar` in
 own: the crop editor's calendar rows (`calendarRows` in
 `features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
 entry item (`entryWindows` and `activeInMonth` in
-`features/catalogue/growing-calendar/utils/growingCalendar.ts`). Calendar entries are
+`features/catalogue/seasonal-guidance/utils/calendarOwners.ts`). Calendar entries are
 saved only through the crop editor's `save_crop` RPC, which checks each entry's
 revision and replaces its windows in the same transaction. Direct window writes
 are denied even to catalogue administrators.

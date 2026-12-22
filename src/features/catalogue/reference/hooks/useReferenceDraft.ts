@@ -5,18 +5,18 @@
 
 import { useState } from 'react';
 
-import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { initialFormValues } from '@/features/catalogue/reference/utils/referenceFormValues';
 
 export type ReferenceDraftOptions = {
-  readonly fields: readonly Field[];
+  readonly fields: readonly ReferenceField[];
   /** The entry to edit. */
   readonly source?: ReferenceRow;
 };
 
 export type ReferenceDraft = {
   readonly values: Record<string, string>;
-  readonly change: (field: Field, value: string) => void;
+  readonly change: (field: ReferenceField, value: string) => void;
   readonly dirty: boolean;
   /** Takes the current values as the saved ones. */
   readonly markSaved: () => void;
@@ -26,7 +26,7 @@ export type ReferenceDraft = {
 export function useReferenceDraft({ fields, source }: ReferenceDraftOptions): ReferenceDraft {
   const [values, setValues] = useState<Record<string, string>>(() => initialFormValues(fields, source));
   const [original, setOriginal] = useState(() => JSON.stringify(values));
-  function change(field: Field, value: string): void {
+  function change(field: ReferenceField, value: string): void {
     setValues((previous) => ({ ...previous, [field.key]: value }));
   }
   return {

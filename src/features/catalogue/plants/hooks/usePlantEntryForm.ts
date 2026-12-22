@@ -60,7 +60,7 @@ function entryDetails(
   fields: PlantEntryFields,
   form: HTMLFormElement | null,
 ): FamilyDetails | CropDetails {
-  const { name, notes, plant, row } = fields;
+  const { name, notes, plantSpacingCm: plant, rowSpacingCm: row } = fields;
   const details = {
     name,
     notes,
@@ -68,7 +68,7 @@ function entryDetails(
     rowSpacingCm: spacingCm(form, 'catalogue-row-spacing', row),
   };
   if (kind === 'family') return details;
-  const { familyId, border, scientificName, livingMulchEnabled, moonPreference } = fields;
+  const { familyId, borderDistanceCm: border, scientificName, livingMulchEnabled, moonPreference } = fields;
   return { ...details, familyId, borderDistanceCm: Number(border), scientificName, livingMulchEnabled, moonPreference };
 }
 

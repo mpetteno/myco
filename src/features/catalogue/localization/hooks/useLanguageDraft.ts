@@ -33,7 +33,7 @@ export type LanguageDraftOptions = {
 
 export type LanguageDraft = {
   /** The saved translation row of each language, if it has one. */
-  readonly original: Record<ContentLanguage, CatalogueTranslation | undefined>;
+  readonly savedRows: Record<ContentLanguage, CatalogueTranslation | undefined>;
   /** The values as edited, by language and field; null uses the original text. */
   readonly fields: LanguageValues;
   /** The languages whose values differ from those last saved. */
@@ -58,8 +58,8 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
   const { t } = useI18n();
   const state = useCatalogueTranslations();
   const isAdmin = useCatalogueAdmin().value;
-  const [original, setOriginal] = useState(() => savedRows(entry, state.data.translations));
-  const initial = () => initialValues(entry, original);
+  const [savedRows, setSavedRows] = useState(() => rowsByLanguage(entry, state.translations.translations));
+  const initial = () => initialValues(entry, savedRows);
   const [baseline, setBaseline] = useState(initial);
   const [fields, setFields] = useState(initial);
   // A translated name was left blank at the last Save.
@@ -94,22 +94,35 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
       return false;
     }
     const outcome = await save.run(
-      changed.map((locale) => ({ locale, current: original[locale], fields: fields[locale] })),
+      changed.map((locale) => ({ locale, current: savedRows[locale], fields: fields[locale] })),
     );
     if (outcome.status !== 'saved') return false;
     const rows = outcome.result;
-    setOriginal((value) => ({ ...value, ...Object.fromEntries(rows.map((row) => [row.locale, row])) }));
+    setSavedRows((value) => ({ ...value, ...Object.fromEntries(rows.map((row) => [row.locale, row])) }));
     setBaseline(structuredClone(fields));
     return true;
   }
   const failed = failure ? errorText(failure, t) : '';
   const error = blank ? t('translation.invalid') : failed;
   const conflict = failure?.kind === 'conflict';
-  return { original, fields, changed, isAdmin, pending, error, conflict, dirty, disabled, formRef, change, submit };
+  return {
+    savedRows,
+    fields,
+    changed,
+    isAdmin,
+    pending,
+    error,
+    conflict,
+    dirty,
+    disabled,
+    formRef,
+    change,
+    submit,
+  };
 }
 
 // The saved row of the entry in each content language.
-function savedRows(
+function rowsByLanguage(
   entry: TranslationEntry,
   translations: readonly CatalogueTranslation[],
 ): Record<ContentLanguage, CatalogueTranslation | undefined> {
@@ -123,10 +136,10 @@ function savedRows(
 // Each field of the entry in each language, as saved; null where the original text is used.
 function initialValues(
   entry: TranslationEntry,
-  original: Record<ContentLanguage, CatalogueTranslation | undefined>,
+  savedRows: Record<ContentLanguage, CatalogueTranslation | undefined>,
 ): LanguageValues {
   const values = (language: ContentLanguage): TranslatedFields =>
-    Object.fromEntries(Object.keys(entry.source).map((key) => [key, original[language]?.fields[key] ?? null]));
+    Object.fromEntries(Object.keys(entry.source).map((key) => [key, savedRows[language]?.fields[key] ?? null]));
   return { en: values('en'), it: values('it') };
 }
 

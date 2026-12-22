@@ -18,7 +18,7 @@ const scene = {
   name: 'Delete target',
   dimensions: { widthCm: 500, lengthCm: 500 },
   beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200, areaPlan: patternPlan(area) }],
-  seedbed: { links: [], manual: [{ crop: crop, seeds: 6 }] },
+  seedbed: { links: [], manual: [{ crop, seeds: 6 }] },
 };
 
 const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
@@ -136,7 +136,7 @@ async function fill(id) {
           activityType: 'seedbed_sowing',
           plannedDate: today,
           title: 'Sow',
-          seedbedLines: [{ crop: crop, planned: 6, buffer: 6, sources: [] }],
+          seedbedLines: [{ crop, planned: 6, buffer: 6, sources: [] }],
         },
       ]),
     ])

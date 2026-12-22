@@ -17,7 +17,7 @@ export function CropEditorFooter({ save, dirty, photoBlocked, onDiscard }: Props
   return (
     <div className="sticky bottom-0 z-10 -mx-1 space-y-2 rounded-xl border border-stone-200 bg-white p-3 shadow-lg dark:border-stone-700 dark:bg-stone-900">
       {unread && !pending && (
-        <Button type="button" variant="secondary" onClick={save.refresh}>
+        <Button type="button" variant="secondary" onClick={save.reload}>
           {t('translation.refreshSaved')}
         </Button>
       )}

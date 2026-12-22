@@ -1,4 +1,4 @@
-import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -7,15 +7,15 @@ import { CalendarEntryEditor } from './CalendarEntryEditor';
 import { CropEditorSection } from './CropEditorSection';
 
 type Props = {
-  editor: CropEditorView;
+  view: CropEditorView;
   /** The draft's calendar activities. */
   rows: readonly EditorRow[];
   actions: CropEditorActions;
 };
 
-export function CropCalendarSection({ editor, rows, actions }: Props) {
+export function CropCalendarSection({ view, rows, actions }: Props) {
   const { t } = useI18n();
-  const { admin, locked } = editor;
+  const { admin, locked } = view;
   return (
     <CropEditorSection id="crop-calendar-heading" title={t('catalogue.label.growing_calendar')}>
       <div className="space-y-4">
@@ -37,7 +37,7 @@ export function CropCalendarSection({ editor, rows, actions }: Props) {
               key={row.key}
               row={row}
               label={`${t('catalogue.label.activity')} ${index + 1}`}
-              editor={editor}
+              view={view}
               actions={actions}
             />
           ),

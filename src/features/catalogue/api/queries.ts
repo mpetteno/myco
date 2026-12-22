@@ -31,7 +31,7 @@ const administratorKey = ['catalogue', 'administrator'] as const;
 
 const mulchKey = ['catalogue', 'mulch'] as const;
 
-const plantsKey = ['catalogue', 'plants'] as const;
+const plantCatalogueKey = ['catalogue', 'plants'] as const;
 
 const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
@@ -61,7 +61,7 @@ export type WithPlants<Rows, Data> = {
 export const administratorQuery: Query<boolean> = { queryKey: administratorKey, queryFn: isCatalogueAdmin };
 
 /** Families, crops, cultivars and companion rules. */
-export const plantsQuery: Query<PlantCatalogue> = { queryKey: plantsKey, queryFn: loadCatalogue };
+export const plantCatalogueQuery: Query<PlantCatalogue> = { queryKey: plantCatalogueKey, queryFn: loadCatalogue };
 
 export const seedMixturesQuery: Query<SeedMixture[]> = { queryKey: seedMixturesKey, queryFn: loadSeedMixtures };
 
@@ -74,7 +74,7 @@ export const mulchRead: WithPlants<StoredMulch, MulchCatalogue> = {
   join: (stored, plantCatalogue) => ({
     types: [...stored.types, ...livingMulchTypes(plantCatalogue, stored.categories)],
     categories: stored.categories,
-    plantCatalogue: plantCatalogue,
+    plantCatalogue,
   }),
 };
 
@@ -84,7 +84,7 @@ const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn
 /** The reference tables, with the plant catalogue they describe. */
 export const referenceRead: WithPlants<ReferenceTables, ReferenceTablesWithCrops> = {
   rows: referenceQuery,
-  join: (tables, plantCatalogue) => ({ ...tables, plantCatalogue: plantCatalogue }),
+  join: (tables, plantCatalogue) => ({ ...tables, plantCatalogue }),
 };
 
 /** Products, their categories and preparation rates. */
@@ -94,8 +94,14 @@ export const productsQuery: Query<ProductCatalogue> = { queryKey: productsKey, q
 export const translationsQuery: Query<CatalogueTranslations> = { queryKey: translationsKey, queryFn: loadTranslations };
 
 /** The data of `read`, each part taken from the store while it is trusted, else read. */
-export async function fetchWithPlants<Rows, Data>(client: QueryClient, read: WithPlants<Rows, Data>): Promise<Data> {
-  const [rows, plantCatalogue] = await Promise.all([client.fetchQuery(read.rows), client.fetchQuery(plantsQuery)]);
+export async function fetchWithPlantCatalogue<Rows, Data>(
+  client: QueryClient,
+  read: WithPlants<Rows, Data>,
+): Promise<Data> {
+  const [rows, plantCatalogue] = await Promise.all([
+    client.fetchQuery(read.rows),
+    client.fetchQuery(plantCatalogueQuery),
+  ]);
   return read.join(rows, plantCatalogue);
 }
 

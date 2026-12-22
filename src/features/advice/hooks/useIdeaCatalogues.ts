@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { plantsQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
+import { plantCatalogueQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
 import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 
@@ -25,7 +25,7 @@ export type IdeaCatalogues = {
 const noMixtures: readonly SeedMixture[] = [];
 
 export function useIdeaCatalogues(): IdeaCatalogues {
-  const plantCatalogue = useQuery(plantsQuery);
+  const plantCatalogue = useQuery(plantCatalogueQuery);
   const mixtures = useQuery(seedMixturesQuery);
   const loading = plantCatalogue.isFetching || mixtures.isFetching;
   const problem = plantCatalogue.error ?? mixtures.error;

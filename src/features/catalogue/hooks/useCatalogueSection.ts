@@ -29,7 +29,7 @@ export type CatalogueSectionLoad<Data> = {
   readonly refresh: CatalogueRefreshState;
 };
 
-/** What a section needs of a read: a query's, or one made with the plants (`useWithPlants`). */
+/** What a section needs of a read: a query's, or one made with the plants (`useWithPlantCatalogue`). */
 export type SectionRead<Data> = {
   readonly data: Data | undefined;
   readonly error: Error | null;

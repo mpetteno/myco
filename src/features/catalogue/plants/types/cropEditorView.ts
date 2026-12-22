@@ -9,10 +9,10 @@ import type { CropDraftState } from '@/features/catalogue/plants/utils/cropDraft
 import type { EditorRow, RelationshipLink, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 
 /** The catalogue as read for the editor. */
-export type LoadedCrop = { readonly data: ReferenceTablesWithCrops; readonly catalogue: PlantCatalogue };
+export type LoadedCrop = { readonly references: ReferenceTablesWithCrops; readonly catalogue: PlantCatalogue };
 
 /** The entry being edited, read from the loaded catalogue and the draft. */
-export type CropEditorScope = LoadedCrop &
+export type EditedCrop = LoadedCrop &
   CropDraftState & {
     readonly cropId: string;
     readonly cultivarId?: string;
@@ -28,7 +28,7 @@ export type CropEditorScope = LoadedCrop &
   };
 
 /** The scope with the save state the fields need. */
-export type CropEditorView = CropEditorScope & {
+export type CropEditorView = EditedCrop & {
   readonly pending: boolean;
   /** Saving, or saved and waiting for the entry to be read again: nothing can be changed. */
   readonly locked: boolean;

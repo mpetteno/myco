@@ -1,5 +1,5 @@
 /*
- * The reference catalogue for the growing calendar, read with the plants, and whether the person
+ * The reference catalogue for the seasonal guidance, read with the plants, and whether the person
  * administers the catalogue, read beside it: nothing shows until both are known. What was read
  * stays on screen while it is read again. A first read that fails says so where the calendar would
  * be. The calendar's Refresh reads every catalogue part on screen again, the translated names
@@ -12,12 +12,12 @@ import { referenceRead } from '@/features/catalogue/api/queries';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueRefreshState } from '@/features/catalogue/hooks/useCatalogueSection';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type CalendarReferenceLoad = {
   /** The data as last read; undefined until a read succeeds and the flag is known. */
-  readonly data?: ReferenceTablesWithCrops;
+  readonly references?: ReferenceTablesWithCrops;
   /** The person administers the catalogue; false while the check fails. */
   readonly isAdmin: boolean;
   /** That the read failed, when there is nothing to show; or empty. */
@@ -28,14 +28,14 @@ export type CalendarReferenceLoad = {
   readonly refresh: CatalogueRefreshState;
 };
 
-/** The reference data of the growing calendar, a Retry and a Refresh. */
+/** The reference data of the seasonal guidance, a Retry and a Refresh. */
 export function useCalendarReference(): CalendarReferenceLoad {
   const { t } = useI18n();
-  const { data, isError, isFetching, refetch } = useWithPlants(referenceRead);
+  const { data, isError, isFetching, refetch } = useWithPlantCatalogue(referenceRead);
   const admin = useCatalogueAdmin();
   const refresh = useCatalogueRefresh();
   return {
-    data: admin.known ? data : undefined,
+    references: admin.known ? data : undefined,
     isAdmin: admin.value,
     error: data === undefined && isError && !isFetching ? t('location.calendarFailed') : '',
     reload: () => void refetch(),

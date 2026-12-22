@@ -7,14 +7,14 @@
 
 import type { Context } from 'konva/lib/Context';
 
-import type { CropIdentity } from '@/domain/layout/cropColors';
+import type { CropColorIdentity } from '@/domain/layout/cropColors';
 import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 /** A plant to draw: where it stands, in its row and area, and its crop. */
 export type MarkedPlant = Pick<PatternPoint, 'xCm' | 'yCm' | 'areaId' | 'rowIndex' | 'positionId'> & {
   readonly componentId?: string;
-  readonly crop: CropIdentity;
+  readonly crop: CropColorIdentity;
 };
 
 /** A row guide to draw, from one end to the other, in its crop's colour unless it is warned. */
@@ -23,7 +23,7 @@ export type MarkedRow = {
   readonly y1Cm: number;
   readonly x2Cm: number;
   readonly y2Cm: number;
-  readonly crop: CropIdentity;
+  readonly crop: CropColorIdentity;
   readonly warning?: boolean;
 };
 
@@ -33,7 +33,7 @@ export type PlantingMarksDrawing = {
   readonly points: readonly MarkedPlant[];
   readonly pixelsPerCm: number;
   /** The colour of each crop; a crop with none takes the first plant colour of the palette. */
-  readonly cropColor: (crop: CropIdentity) => string | undefined;
+  readonly cropColor: (crop: CropColorIdentity) => string | undefined;
   readonly showRows?: boolean;
   /** The row guides to draw. Without them, one runs from the first plant of each row to its last. */
   readonly rowGuides?: readonly MarkedRow[];
@@ -124,6 +124,6 @@ function drawChosen(
 }
 
 // A mark's colour: its crop's, or the palette's first plant colour for a crop with none.
-function markColor({ cropColor, dark }: PlantingMarksDrawing, crop: CropIdentity): string {
+function markColor({ cropColor, dark }: PlantingMarksDrawing, crop: CropColorIdentity): string {
   return cropColor(crop) ?? canvasPalette(dark).plants[0];
 }

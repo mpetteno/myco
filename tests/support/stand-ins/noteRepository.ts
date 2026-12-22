@@ -5,7 +5,7 @@
  * `notesLoad`, `noteDelete` and `photoUpload` let a test hold or fail a read, a delete or an upload.
  */
 
-import { targetKey } from '@/domain/notes/noteModel';
+import { noteTargetKey } from '@/domain/notes/noteModel';
 import type { Note } from '@/domain/notes/noteModel';
 import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from '@/features/notes/api/noteErrors';
 import type * as Real from '@/features/notes/api/noteRepository';
@@ -22,7 +22,7 @@ export const listNotes: typeof Real.listNotes = async (gardenId, filters, before
   const notes = (data.notes ?? []).filter(
     (note) =>
       (!target ||
-        targetKey(target) === targetKey(note.target) ||
+        noteTargetKey(target) === noteTargetKey(note.target) ||
         (target.kind === 'seedbed' && note.target.kind === 'seedbed_crop')) &&
       (!kind || kind === note.target.kind) &&
       (!category || category === (note.category ?? 'uncategorized')),

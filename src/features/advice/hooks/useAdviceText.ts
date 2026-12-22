@@ -8,7 +8,7 @@ import {
   useCatalogueText,
   useCatalogueTranslations,
 } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
+import { storedOptionText } from '@/features/catalogue/reference/utils/storedOptionText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 // The catalogue entries whose translated notes a reason quotes.
@@ -49,7 +49,7 @@ export function useAdviceText(): AdviceText {
           reason.family.familyName,
         );
       const noteEntity = noteEntities[reason.code] ?? null;
-      const noteEntries = translations.data.entries.filter(
+      const noteEntries = translations.translations.entries.filter(
         (entry) => entry.entity === noteEntity && reason.sourceIds?.includes(entry.entry_id) && entry.source.notes,
       );
       if (noteEntity && values.notes && noteEntries.length) {
@@ -57,8 +57,8 @@ export function useAdviceText(): AdviceText {
           .map((entry) => display.field(noteEntity, { id: entry.entry_id }, 'notes', entry.source.notes ?? ''))
           .join(' ');
       }
-      if (values.activity) values.activity = referenceText(t, String(values.activity));
-      if (values.method) values.method = referenceText(t, String(values.method));
+      if (values.activity) values.activity = storedOptionText(t, String(values.activity));
+      if (values.method) values.method = storedOptionText(t, String(values.method));
       return t(reason.code, values);
     },
   };

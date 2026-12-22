@@ -110,10 +110,12 @@ export const translatableCatalogueFields: Record<CatalogueEntity, readonly strin
  * The caller supplies the captured source revision for saved references. Never replace
  * their identity, geometry, recommendations, names or notes in the underlying object.
  */
-export function catalogueText(data: CatalogueTranslations, locale: string): CatalogueText {
+export function catalogueText(translations: CatalogueTranslations, locale: string): CatalogueText {
   const language = locale.toLowerCase().split('-')[0];
   const index = new Map(
-    data.translations.filter((row) => row.locale === language).map((row) => [`${row.entity}:${row.entry_id}`, row]),
+    translations.translations
+      .filter((row) => row.locale === language)
+      .map((row) => [`${row.entity}:${row.entry_id}`, row]),
   );
   const field: FieldText = (entity, entry, key, fallback) =>
     translatedField(index.get(`${entity}:${entry.id}`), key, fallback, entry.version);
@@ -121,7 +123,7 @@ export function catalogueText(data: CatalogueTranslations, locale: string): Cata
     field(entity, { id: entry.id, version: entry.version }, 'name', entry.name);
   const crop = (saved: SavedCrop) => plantName(field, saved);
   const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) =>
-    materialName(field, data.entries, saved, captured);
+    materialName(field, translations.entries, saved, captured);
   const seed = (selection: SeedSelection) =>
     selection.kind === 'crop'
       ? crop(selection.crop)
@@ -136,7 +138,7 @@ export function catalogueText(data: CatalogueTranslations, locale: string): Cata
   return { field, name, crop, material, seed, area, productCategory };
 }
 
-export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
+export function isTranslatableCatalogueField(entity: string | undefined, field: string): entity is CatalogueEntity {
   return isOneOf(catalogueEntities, entity) && translatableCatalogueFields[entity].includes(field);
 }
 

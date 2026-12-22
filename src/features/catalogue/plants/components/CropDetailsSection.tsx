@@ -1,7 +1,7 @@
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { Field } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField } from '@/domain/catalogue/referenceModel';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
@@ -19,22 +19,22 @@ const inheritableDetails = [
   'moon_preference',
 ];
 
-const cropOnlyFields: Field[] = [
+const cropOnlyFields: ReferenceField[] = [
   { key: 'family_id', label: 'catalogue.label.family', required: true, choices: [] },
   { key: 'scientific_name', label: 'catalogue.scientificName' },
 ];
 
 type Props = {
-  editor: CropEditorView;
+  view: CropEditorView;
   actions: CropEditorActions;
   photo: PhotoDraft;
 };
 
-export function CropDetailsSection({ editor, actions, photo }: Props) {
+export function CropDetailsSection({ view, actions, photo }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { draft, catalogue, cultivarId, owner, admin, locked } = editor;
-  const detailFields: Field[] = [
+  const { draft, catalogue, cultivarId, owner, admin, locked } = view;
+  const detailFields: ReferenceField[] = [
     { key: 'name', label: 'catalogue.label.name', required: true },
     ...(cultivarId ? [] : cropOnlyFields),
     ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'crop_id'].includes(item.key)),
@@ -42,17 +42,17 @@ export function CropDetailsSection({ editor, actions, photo }: Props) {
   return (
     <CropEditorSection id="crop-details-heading" title={t('catalogue.details')}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {detailFields.map((spec) => {
-          if (spec.key === 'family_id')
+        {detailFields.map((field) => {
+          if (field.key === 'family_id')
             return (
               <SelectField
-                key={spec.key}
+                key={field.key}
                 id="details-family_id"
                 label={t('catalogue.label.family')}
                 value={draft.details.family_id}
                 required
                 disabled={!admin || locked}
-                onChange={(e) => actions.changeDetail(spec.key, e.target.value)}
+                onChange={(e) => actions.changeDetail(field.key, e.target.value)}
               >
                 <option value="">{t('catalogue.label.choose')}</option>
                 {catalogue.families.map((row) => (
@@ -64,13 +64,13 @@ export function CropDetailsSection({ editor, actions, photo }: Props) {
             );
           return (
             <CropField
-              key={spec.key}
-              spec={detailSpec(spec, cultivarId)}
+              key={field.key}
+              field={detailSpec(field, cultivarId)}
               values={draft.details}
               onChange={actions.changeDetail}
-              prefix="details"
-              inherited={detailInherited(editor, spec.key)}
-              editor={editor}
+              rowKey="details"
+              inherited={detailInherited(view, field.key)}
+              view={view}
             />
           );
         })}
@@ -90,8 +90,10 @@ export function CropDetailsSection({ editor, actions, photo }: Props) {
 }
 
 // A detail's field as the form shows it: a crop must give its border and living mulch; a cultivar may take the crop's.
-function detailSpec(spec: Field, cultivarId: string | undefined): Field {
-  return ['border_distance_cm', 'living_mulch_enabled'].includes(spec.key) ? { ...spec, required: !cultivarId } : spec;
+function detailSpec(field: ReferenceField, cultivarId: string | undefined): ReferenceField {
+  return ['border_distance_cm', 'living_mulch_enabled'].includes(field.key)
+    ? { ...field, required: !cultivarId }
+    : field;
 }
 
 // What a detail inherits: a cultivar takes the crop's value, a crop its family's spacing.

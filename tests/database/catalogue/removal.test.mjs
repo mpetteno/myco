@@ -447,7 +447,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
             name: mix.name,
             notes: '',
             version: Number(mix.version),
-            components: [{ crop: crop, percentage: 100 }],
+            components: [{ crop, percentage: 100 }],
           },
         },
       },

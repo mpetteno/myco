@@ -3,15 +3,22 @@ import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type SpacingFieldsProps = {
-  plant: string;
-  row: string;
-  onPlant: (value: string) => void;
-  onRow: (value: string) => void;
+  plantSpacingCm: string;
+  rowSpacingCm: string;
+  onPlantSpacing: (value: string) => void;
+  onRowSpacing: (value: string) => void;
   disabled: boolean;
   inherits: boolean;
 };
 
-export function SpacingFields({ plant, row, onPlant, onRow, disabled, inherits }: SpacingFieldsProps) {
+export function SpacingFields({
+  plantSpacingCm: plant,
+  rowSpacingCm: row,
+  onPlantSpacing: onPlant,
+  onRowSpacing: onRow,
+  disabled,
+  inherits,
+}: SpacingFieldsProps) {
   const { t } = useI18n();
   return (
     <fieldset disabled={disabled} className="space-y-3">

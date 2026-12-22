@@ -14,7 +14,7 @@ import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { CropIdentity } from '@/domain/layout/cropColors';
+import type { CropColorIdentity } from '@/domain/layout/cropColors';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
@@ -36,7 +36,7 @@ export type AreaCanvasScene = {
   /** The areas with the selected area's move or resize in progress applied, or null while neither is. */
   readonly resized: readonly PlanArea[] | null;
   readonly preview: PlanPreview;
-  readonly cropColor: (crop: CropIdentity) => string | undefined;
+  readonly cropColor: (crop: CropColorIdentity) => string | undefined;
   readonly selected: PlanArea | undefined;
   readonly index: number;
   readonly row: PatternRowArea | undefined;

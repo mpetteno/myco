@@ -27,8 +27,21 @@ type Props = {
 export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onReady }: Props) {
   const { t } = useI18n();
   // The refs are taken out of what the hook answers: the compiler reads them only so.
-  const { status, error, retry, view, rows, actions, photo, save, dirty, formRef, headingRef, submit, discard } =
-    useCropEditor({ cropId, cultivarId, onReady });
+  const {
+    status,
+    error,
+    reload: retry,
+    view,
+    rows,
+    actions,
+    photo,
+    save,
+    dirty,
+    formRef,
+    headingRef,
+    submit,
+    discard,
+  } = useCropEditor({ cropId, cultivarId, onReady });
   if (status === 'missing')
     return (
       <CatalogueLoadState
@@ -41,7 +54,7 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
     return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onBack={onBack} onRetry={retry} />;
   return (
     <form ref={formRef} onSubmit={submit} className="space-y-5 pb-3">
-      <CropEditorHeading editor={view} name={name} headingRef={headingRef} onBack={onBack} />
+      <CropEditorHeading view={view} name={name} headingRef={headingRef} onBack={onBack} />
       {navigation && <fieldset disabled={view.locked}>{navigation(view.catalogue)}</fieldset>}
       {cultivarId && (
         <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900 dark:bg-green-950 dark:text-green-200">
@@ -49,20 +62,20 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
         </p>
       )}
       {view.admin && <Hint size="sm">{t('translation.editHint')}</Hint>}
-      <CropDetailsSection editor={view} actions={actions} photo={photo} />
-      <CropCareSection editor={view} actions={actions} />
-      <CropDepthsSection editor={view} rows={rows.depths} actions={actions} />
+      <CropDetailsSection view={view} actions={actions} photo={photo} />
+      <CropCareSection view={view} actions={actions} />
+      <CropDepthsSection view={view} rows={rows.depths} actions={actions} />
       <CropEditorSection id="crop-companions-heading" title={t('catalogue.companions')}>
-        <CropRelationships table="companion_rules" rows={rows.companions} editor={view} actions={actions} />
+        <CropRelationships table="companion_rules" rows={rows.companions} view={view} actions={actions} />
       </CropEditorSection>
       <CropEditorSection
         id="crop-rotation-heading"
         title={t('catalogue.label.rotation_rules')}
         description={t('catalogue.rotationPageHint')}
       >
-        <CropRelationships table="rotation_rules" rows={rows.rotations} editor={view} actions={actions} />
+        <CropRelationships table="rotation_rules" rows={rows.rotations} view={view} actions={actions} />
       </CropEditorSection>
-      <CropCalendarSection editor={view} rows={rows.calendar} actions={actions} />
+      <CropCalendarSection view={view} rows={rows.calendar} actions={actions} />
       {view.admin && <CropEditorFooter save={save} dirty={dirty} photoBlocked={photo.blocked} onDiscard={discard} />}
     </form>
   );

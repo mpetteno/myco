@@ -5,7 +5,7 @@
  */
 
 import type { PlantCatalogue, CompanionRule, CompanionTarget, Crop } from '@/domain/catalogue/catalogue';
-import { targetKey } from '@/domain/catalogue/catalogue';
+import { companionTargetKey } from '@/domain/catalogue/catalogue';
 import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
 import type { ReferenceTablesWithCrops, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceModel';
@@ -33,8 +33,8 @@ const detailKeys = [
 ];
 
 // The entry being edited and the crop it belongs to.
-type DraftScope = {
-  readonly data: ReferenceTablesWithCrops;
+type DraftContext = {
+  readonly references: ReferenceTablesWithCrops;
   readonly cropId: string;
   readonly cultivarId?: string;
   readonly crop: Crop;
@@ -58,7 +58,7 @@ type RankedRow = { readonly row: EditorRow; readonly priority: number };
  * the entry is not in the data (removed since the list was read).
  */
 export function createCropDraft(
-  data: ReferenceTablesWithCrops,
+  references: ReferenceTablesWithCrops,
   catalogue: PlantCatalogue,
   cropId: string,
   cultivarId?: string,
@@ -68,13 +68,19 @@ export function createCropDraft(
   if (!crop || (cultivarId && !cultivar)) return undefined;
   // The details as the form names them: by their columns.
   const current = cultivar ? cultivarColumns(cultivar) : cropColumns(crop);
-  const scope: DraftScope = { data, cropId, cultivarId, crop, ownerKey: targetKey(editorOwner(cropId, cultivarId)) };
+  const context: DraftContext = {
+    references,
+    cropId,
+    cultivarId,
+    crop,
+    ownerKey: companionTargetKey(editorOwner(cropId, cultivarId)),
+  };
   const rows: EditorRow[] = [
-    careRow(scope),
-    ...depthRows(scope),
-    ...uniqueRelationships(companionRows(scope, catalogue.rules)),
-    ...uniqueRelationships(rotationRows(scope)),
-    ...calendarRows(scope),
+    careRow(context),
+    ...depthRows(context),
+    ...uniqueRelationships(companionRows(context, catalogue.rules)),
+    ...uniqueRelationships(rotationRows(context)),
+    ...calendarRows(context),
   ];
   const fields = [...detailKeys, ...(!cultivarId ? ['family_id', 'scientific_name'] : [])];
   return {
@@ -101,20 +107,20 @@ function draftRow({ table, key, values, original, source }: RowSource): EditorRo
 }
 
 // Whether a saved row belongs to the entry itself rather than to its crop.
-function owns({ cropId, cultivarId }: DraftScope, row: ReferenceRow): boolean {
+function owns({ cropId, cultivarId }: DraftContext, row: ReferenceRow): boolean {
   return row.crop_id === cropId && (row.cultivar_id ?? null) === (cultivarId ?? null);
 }
 
 // Whether a rule's side names this entry, its crop or its family.
-function matches({ cropId, cultivarId, crop }: DraftScope, target: CompanionTarget): boolean {
+function matches({ cropId, cultivarId, crop }: DraftContext, target: CompanionTarget): boolean {
   if (target.kind === 'cultivar') return target.id === cultivarId;
   if (target.kind === 'crop') return target.id === cropId;
   return target.id === crop.familyId;
 }
 
-function careRow(scope: DraftScope): EditorRow {
+function careRow(context: DraftContext): EditorRow {
   // The form names each field by its column.
-  const care: ReferenceRow | undefined = scope.data.plant_guidance.find((row) => owns(scope, row));
+  const care: ReferenceRow | undefined = context.references.plant_guidance.find((row) => owns(context, row));
   return draftRow({
     table: 'plant_guidance',
     key: 'care',
@@ -128,12 +134,12 @@ function careRow(scope: DraftScope): EditorRow {
 }
 
 // One row per planting method; a cultivar without its own depth shows the crop's.
-function depthRows(scope: DraftScope): EditorRow[] {
-  const { data, cropId, cultivarId } = scope;
+function depthRows(context: DraftContext): EditorRow[] {
+  const { references, cropId, cultivarId } = context;
   return plantingMethods.map((method) => {
-    const own = data.plant_depths.find((item) => owns(scope, item) && item.planting_method === method);
+    const own = references.plant_depths.find((item) => owns(context, item) && item.planting_method === method);
     const base = cultivarId
-      ? data.plant_depths.find(
+      ? references.plant_depths.find(
           (item) => item.crop_id === cropId && !item.cultivar_id && item.planting_method === method,
         )
       : undefined;
@@ -147,16 +153,21 @@ function depthRows(scope: DraftScope): EditorRow[] {
   });
 }
 
-function companionRows(scope: DraftScope, rules: readonly CompanionRule[]): RankedRow[] {
+function companionRows(context: DraftContext, rules: readonly CompanionRule[]): RankedRow[] {
   return rules
-    .filter((rule) => matches(scope, rule.first) || matches(scope, rule.second))
+    .filter((rule) => matches(context, rule.first) || matches(context, rule.second))
     .map((rule) => {
-      const own = targetKey(rule.first) === scope.ownerKey || targetKey(rule.second) === scope.ownerKey;
+      const own =
+        companionTargetKey(rule.first) === context.ownerKey || companionTargetKey(rule.second) === context.ownerKey;
       const raw = { ...rule, id: rule.id, version: rule.version } as ReferenceRow;
       const row = draftRow({
         table: 'companion_rules',
         key: `companion-${rule.id}`,
-        values: { target: targetKey(otherSide(scope, rule)), relationship: rule.relationship, notes: rule.notes },
+        values: {
+          target: companionTargetKey(otherSide(context, rule)),
+          relationship: rule.relationship,
+          notes: rule.notes,
+        },
         original: own ? raw : undefined,
         source: own ? undefined : raw,
       });
@@ -168,17 +179,17 @@ function companionRows(scope: DraftScope, rules: readonly CompanionRule[]): Rank
 }
 
 // The side of a companion rule that is not this entry (or its crop or family).
-function otherSide(scope: DraftScope, rule: CompanionRule): CompanionTarget {
-  if (targetKey(rule.first) === scope.ownerKey) return rule.second;
-  if (targetKey(rule.second) === scope.ownerKey) return rule.first;
-  return matches(scope, rule.first) ? rule.second : rule.first;
+function otherSide(context: DraftContext, rule: CompanionRule): CompanionTarget {
+  if (companionTargetKey(rule.first) === context.ownerKey) return rule.second;
+  if (companionTargetKey(rule.second) === context.ownerKey) return rule.first;
+  return matches(context, rule.first) ? rule.second : rule.first;
 }
 
-function rotationRows(scope: DraftScope): RankedRow[] {
-  return scope.data.rotation_rules
-    .filter((item) => matches(scope, currentTarget(item)))
+function rotationRows(context: DraftContext): RankedRow[] {
+  return context.references.rotation_rules
+    .filter((item) => matches(context, currentTarget(item)))
     .map((item) => {
-      const own = endpoint(item, 'current') === scope.ownerKey;
+      const own = endpoint(item, 'current') === context.ownerKey;
       const row = draftRow({
         table: 'rotation_rules',
         key: `rotation-${item.id}`,
@@ -202,10 +213,10 @@ function currentTarget(rule: RotationRule): CompanionTarget {
 }
 
 // The calendar the entry follows in every profile, each entry with its month windows.
-function calendarRows(scope: DraftScope): EditorRow[] {
-  const { data, cropId, cultivarId } = scope;
-  return data.calendar_profiles
-    .flatMap((profile) => effectiveCalendar(data, cropId, profile.id, cultivarId))
+function calendarRows(context: DraftContext): EditorRow[] {
+  const { references, cropId, cultivarId } = context;
+  return references.calendar_profiles
+    .flatMap((profile) => effectiveCalendar(references, cropId, profile.id, cultivarId))
     .map((entry) => ({
       ...draftRow({
         table: 'plant_calendar_entries',
@@ -213,10 +224,10 @@ function calendarRows(scope: DraftScope): EditorRow[] {
         values: Object.fromEntries(
           (['calendar_profile_id', 'activity', 'planting_method', 'notes'] as const).map((key) => [key, entry[key]]),
         ),
-        original: owns(scope, entry) ? entry : undefined,
-        source: owns(scope, entry) ? undefined : entry,
+        original: owns(context, entry) ? entry : undefined,
+        source: owns(context, entry) ? undefined : entry,
       }),
-      windows: data.calendar_windows
+      windows: references.calendar_windows
         .filter((window) => window.calendar_entry_id === entry.id)
         .map((window) => ({ start_month: window.start_month, end_month: window.end_month })),
     }));
@@ -229,10 +240,10 @@ function strings(values: Record<string, unknown>): Record<string, string> {
 // A rotation rule's side as `kind:id`, by the most specific id it names.
 function endpoint(rule: RotationRule, side: RuleSide): string {
   const cultivar = rule[`${side}_cultivar_id`];
-  if (cultivar) return targetKey({ kind: 'cultivar', id: cultivar });
+  if (cultivar) return companionTargetKey({ kind: 'cultivar', id: cultivar });
   const crop = rule[`${side}_crop_id`];
-  if (crop) return targetKey({ kind: 'crop', id: crop });
-  return targetKey({ kind: 'family', id: String(rule[`${side}_family_id`]) });
+  if (crop) return companionTargetKey({ kind: 'crop', id: crop });
+  return companionTargetKey({ kind: 'family', id: String(rule[`${side}_family_id`]) });
 }
 
 // One row per other crop: the saved row first, then the most specific rule, then the warning.
