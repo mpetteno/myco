@@ -128,3 +128,52 @@ test('two changes made in one event both reach the crop draft', async () => {
   assert.equal(state.draft.details.notes, 'Sweet');
   assert.ok(state.draft.rows.some((row) => row.table === 'rotation_rules' && row.values.target === 'family:family'));
 });
+
+const pureLink = { todo: 'red: a linked relationship takes its key from the action (Stage 6zh review)' };
+
+test('the crop draft reducer is pure: one state and one link give one next state', pureLink, async () => {
+  const { cropDraftReducer } = await reducerModule();
+  const loaded = cropDraftReducer(undefined, { type: 'loaded', initial });
+  const link = {
+    type: 'linkRelationship',
+    table: 'rotation_rules',
+    target: 'family:family',
+    relationship: 'avoid_after',
+    key: 'linked',
+  };
+  const next = cropDraftReducer(loaded, link);
+  assert.deepEqual(cropDraftReducer(loaded, link), next);
+  assert.equal(next.draft.rows.at(-1).key, 'linked');
+});
+
+const savedAsWritten = { todo: 'red: a draft saved but not read again shows what was written (Stage 6zh review)' };
+
+test(
+  'a crop draft saved but not read again drops its removed rows and holds its overrides as its own',
+  savedAsWritten,
+  async () => {
+    const { cropDraftReducer } = await reducerModule();
+    const { draftChanged, rowStatus } = model;
+    let state = cropDraftReducer(undefined, { type: 'loaded', initial });
+    const step = (action) => (state = cropDraftReducer(state, action));
+    step({ type: 'removeRow', key: 'entry' });
+    step({
+      type: 'linkRelationship',
+      table: 'companion_rules',
+      target: 'plant:other',
+      relationship: 'caution',
+      key: 'k',
+    });
+    step({ type: 'saved' });
+    assert.equal(
+      state.draft.rows.some((row) => row.key === 'entry'),
+      false,
+      'the removed entry is gone',
+    );
+    const rule = state.draft.rows.find((row) => row.key === 'rule');
+    assert.equal(rule.values.relationship, 'caution');
+    assert.equal(rule.inherited, false, 'the override is the crop’s own now');
+    assert.equal(rowStatus(rule, state.initial), 'unchanged');
+    assert.equal(draftChanged(state.draft, state.initial), false);
+  },
+);
