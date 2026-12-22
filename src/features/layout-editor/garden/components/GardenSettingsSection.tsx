@@ -28,7 +28,7 @@ type Props = {
 
 export function GardenSettingsSection({ section, settings, size, name, saving, sheet, onMenu, onClose }: Props) {
   const user = useSignedInUser();
-  const { pending, changePending, closeIfOpen } = saving;
+  const { pending, hold, closeIfOpen } = saving;
   const garden = settings?.garden;
   const isOwner = !!garden && garden.ownerId === user.id;
   return (
@@ -59,27 +59,31 @@ export function GardenSettingsSection({ section, settings, size, name, saving, s
       {section === 'delete' && garden && settings && (
         <DeleteGardenDialog
           name={garden.name}
-          onPending={changePending}
           onCancel={onMenu}
-          onReload={async () => {
-            await settings.onReload();
-            closeIfOpen();
-          }}
-          onDelete={async () => {
-            await settings.onDelete(garden);
-            closeIfOpen();
-          }}
+          onReload={() =>
+            hold(async () => {
+              await settings.onReload();
+              closeIfOpen();
+            })
+          }
+          onDelete={() =>
+            hold(async () => {
+              await settings.onDelete(garden);
+              closeIfOpen();
+            })
+          }
         />
       )}
       {section === 'leave' && garden && settings && (
         <LeaveGardenDialog
           name={garden.name}
-          onPending={changePending}
           onCancel={onMenu}
-          onLeave={async () => {
-            await settings.onLeave(garden);
-            closeIfOpen();
-          }}
+          onLeave={() =>
+            hold(async () => {
+              await settings.onLeave(garden);
+              closeIfOpen();
+            })
+          }
         />
       )}
     </>

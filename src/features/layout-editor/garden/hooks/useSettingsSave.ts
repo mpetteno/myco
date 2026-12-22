@@ -1,6 +1,7 @@
 /*
  * One save at a time for the garden settings, held by the screen that draws the panel: its
- * pending flag holds that screen back, a failure shows in the panel it came to until the panel
+ * pending flag holds that screen back, while a save runs and while a delete or a leave its own
+ * dialog asked for runs. A failure shows in the panel it came to until the panel
  * closes (one that comes after the panel closed is not kept), and the panel closes once a save or
  * a delete is done, if it is still open.
  */
@@ -31,8 +32,8 @@ export type SettingsSave = {
   readonly pending: boolean;
   readonly error: string;
   readonly clearError: () => void;
-  /** For Delete garden and Leave garden, which run in their own dialog and say here when they start and end. */
-  readonly changePending: (value: boolean) => void;
+  /** Runs Delete garden, its Reload or Leave garden, which their own dialog asks for, holding the screen meanwhile. */
+  readonly hold: (action: () => Promise<void>) => Promise<void>;
   /** Saves the name, then closes the panel. Answers whether it saved, as a form's leave prompt asks. */
   readonly saveName: (garden: SavedGarden, name: string) => Promise<boolean>;
   /** Saves the location, then closes the panel. Answers whether it saved. */
@@ -63,6 +64,11 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
     if (mounted.current) onClose();
   }
 
+  async function hold(action: () => Promise<void>) {
+    setAnswering(true);
+    await action().finally(() => setAnswering(false));
+  }
+
   async function save(action: () => Promise<SavedGarden>): Promise<boolean> {
     setFailure(undefined);
     const outcome = await saving.run(action);
@@ -79,7 +85,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
     pending: saving.pending || answering,
     error: failure ? errorText(failure, t) : '',
     clearError: () => setFailure(undefined),
-    changePending: (value) => setAnswering(value),
+    hold,
     saveName: (garden, name) => save(() => saveGardenName(garden, name)),
     saveLocation: (garden, location) => save(() => saveGardenLocation(garden, location)),
     closeIfOpen,

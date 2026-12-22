@@ -23,26 +23,21 @@ export function DeleteGardenDialog({
   onDelete,
   onReload,
   onCancel,
-  onPending,
 }: {
   name: string;
   onDelete: () => Promise<void>;
   onReload: () => Promise<void>;
   onCancel: () => void;
-  onPending?: (pending: boolean) => void;
 }) {
   const { t } = useI18n();
   // Only a Reload that succeeds, and replaces this dialog, offers the delete again.
   const [offer, setOffer] = useState<Offer>('delete');
   const words = offers[offer];
   async function run() {
-    onPending?.(true);
-    await (offer === 'reload' ? onReload() : onDelete())
-      .catch((problem: unknown) => {
-        if (toDataError(problem).kind === 'conflict') setOffer('reload');
-        throw problem;
-      })
-      .finally(() => onPending?.(false));
+    await (offer === 'reload' ? onReload() : onDelete()).catch((problem: unknown) => {
+      if (toDataError(problem).kind === 'conflict') setOffer('reload');
+      throw problem;
+    });
   }
   return (
     <ConfirmSheet
