@@ -15,15 +15,15 @@ type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: His
 export function SeedbedHistory({ seedbed, today, refresh }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const { items: seedbedEvents, error: seedbedError } = seedbed;
+  const { items: seedbedEvents, loadFailed } = seedbed;
   const { refreshing, onRefresh } = refresh;
-  if (seedbedError || !seedbedEvents)
+  if (loadFailed || !seedbedEvents)
     return (
       <HistoryLoadStatus
         waiting={!seedbedEvents}
         disabled={refreshing}
         retry={onRefresh}
-        error={seedbedError ? t('draftHistory.loadSeedbedError') : undefined}
+        error={loadFailed ? t('draftHistory.loadSeedbedError') : undefined}
       />
     );
   const groups = remainingInSeedbed(seedbedEvents, today).sort((a, b) =>

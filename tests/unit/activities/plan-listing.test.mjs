@@ -194,10 +194,10 @@ test('a row is refused for its quantities, its positions, its fields, then for t
 
   const cutRow = row('cut', { cutParentId: 'sowing', greenManureCut: { profile: 'autumn', sowingId: 'sowing' } });
   assert.equal(rowProblem(cutRow, check()), 'greenManure.scheduleSowingFirst');
-  assert.equal(rowProblem(cutRow, check({ record: true })), 'greenManure.waitForSowing');
+  assert.equal(rowProblem(cutRow, check({ recordingDone: true })), 'greenManure.waitForSowing');
   const together = check({ batchIds: new Set(['sowing']) });
   assert.equal(rowProblem(cutRow, together), undefined);
-  assert.equal(rowProblem(cutRow, { ...together, record: true }), 'greenManure.waitForSowing');
+  assert.equal(rowProblem(cutRow, { ...together, recordingDone: true }), 'greenManure.waitForSowing');
   assert.equal(rowProblem(cutRow, { ...together, sowingDate: () => '2026-05-01' }), 'greenManure.cutDateOrder');
 });
 

@@ -33,7 +33,7 @@ export function ShownBedPanel({ bed, scene, state }: Props) {
       onNotes={
         showingArea && openNotes
           ? () => {
-              if (screen.phone) hide();
+              if (screen.phoneLayout) hide();
               openNotes(areaNoteTarget(bed, area, display.area(area, t)));
             }
           : undefined

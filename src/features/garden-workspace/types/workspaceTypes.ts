@@ -68,7 +68,7 @@ export type WorkspaceNavigation = WorkspaceModel & {
   model: WorkspaceModel;
   /** Where the workspace starts, as the address says, read once when it opens. */
   initialView: StartingView | undefined;
-  phone: boolean;
+  phoneLayout: boolean;
   /** The phone layout was shown once: its screens stay mounted from then on. */
   phoneVisited: boolean;
   send: (event: WorkspaceEvent) => void;

@@ -22,7 +22,7 @@ export type GroundSummary = {
 };
 
 /** Records loaded for the panel; `items` is undefined until they arrive. */
-export type LoadedRecords<T> = { items?: readonly T[]; error: boolean };
+export type LoadedRecords<T> = { items?: readonly T[]; loadFailed: boolean };
 
 /**
  * Whose recorded layouts the panel reads, whether the screen it is drawn in shows (it reads

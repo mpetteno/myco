@@ -21,8 +21,8 @@ import { useRecordedBed } from './useRecordedBed';
 export type ShownBedState = {
   readonly recorded: RecordedBed;
   readonly outcome: PlantOutcome;
-  /** Picks an area from the canvas; `activate: false` only moves the selection, as the arrow keys do. */
-  readonly selectArea: (id: string | null, options?: { activate?: boolean }) => void;
+  /** Picks an area from the canvas; `openDetails: false` only moves the selection, as the arrow keys do. */
+  readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
   /** Starts picking plants, on the selected area when it holds some, or stops. */
   readonly togglePlantSelection: () => void;
 };
@@ -44,17 +44,17 @@ export function useShownBed(bed: Bed): ShownBedState {
     },
   });
 
-  function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
+  function selectArea(id: string | null, { openDetails = true }: { openDetails?: boolean } = {}) {
     if (shown.props.calendar.reviewing) return;
     if (outcome.outcomeModeOn) {
-      if (!activate) recorded.select(id);
+      if (!openDetails) recorded.select(id);
       else if (id && recorded.hasPlants(id)) outcome.changeArea(id);
       return;
     }
     recorded.select(id);
     const area = recorded.plan.areas.find((item) => item.id === id);
     commands.selectNoteArea(area ? areaNoteTarget(bed, area, display.area(area, t)) : undefined);
-    if (activate) commands.selectBedArea(id);
+    if (openDetails) commands.selectBedArea(id);
   }
 
   function togglePlantSelection() {

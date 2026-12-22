@@ -25,8 +25,6 @@ const sharedNames = [
   'BedLeave',
   'CalendarActivity',
   'CalendarFilters',
-  'CalendarSource',
-  'CalendarStatus',
   'ComposterDetails',
   'PlantOutcome',
   'WorkCalendar',

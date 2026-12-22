@@ -31,7 +31,7 @@ const addLabels = {
 /** The families or the crops: the list, a new entry's form, or an entry's page. */
 export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const [view, setView] = useState<CatalogueListView<{ current?: PlantListEntry }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<PlantListEntry>();
   const [search, setSearch] = useState('');
@@ -101,7 +101,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
           }}
         />
       )}
-      {!phone && description}
+      {!phoneLayout && description}
       <TextField
         id="catalogue-search"
         label={t('translation.searchCatalogue')}
@@ -109,7 +109,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {phone && description}
+      {phoneLayout && description}
       {isAdmin && (
         <Button
           disabled={cannotAdd}

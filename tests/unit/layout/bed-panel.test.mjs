@@ -14,8 +14,8 @@ const model = await loadModule('src/features/layout-editor/bed/utils/bedPanel.ts
 
 after(cleanupModules);
 
-const wide = { wide: true, phone: false, recapOpen: false, selected: false };
-const phone = { wide: false, phone: true, recapOpen: false, selected: false };
+const wide = { wide: true, phoneLayout: false, recapOpen: false, selected: false };
+const phone = { wide: false, phoneLayout: true, recapOpen: false, selected: false };
 const selectedOn = (screen) => ({ ...screen, selected: true });
 
 // Sends the events in turn from a panel.
@@ -48,18 +48,22 @@ test('pressing a tool opens it, and pressing the tool shown closes the panel', (
 
 test('selecting an area opens its fields on a wide screen, but not on a phone or over advice', () => {
   const start = model.startBedPanel(false);
-  const selected = play(start, { type: 'areaSelected', activate: true, screen: wide });
+  const selected = play(start, { type: 'areaSelected', openDetails: true, screen: wide });
   assert.deepEqual(selected, { tool: 'area', shown: 'open', adviceView: 'upcoming' });
-  assert.equal(play(start, { type: 'areaSelected', activate: false, screen: wide }), start);
-  assert.equal(play(start, { type: 'areaSelected', activate: true, screen: phone }), start);
+  assert.equal(play(start, { type: 'areaSelected', openDetails: false, screen: wide }), start);
+  assert.equal(play(start, { type: 'areaSelected', openDetails: true, screen: phone }), start);
   const advice = model.startBedPanel(true);
-  assert.equal(play(advice, { type: 'areaSelected', activate: true, screen: wide }), advice);
+  assert.equal(play(advice, { type: 'areaSelected', openDetails: true, screen: wide }), advice);
   const covered = { ...wide, recapOpen: true };
-  assert.equal(play(start, { type: 'areaSelected', activate: true, screen: covered }), start, 'nor under the history');
+  assert.equal(
+    play(start, { type: 'areaSelected', openDetails: true, screen: covered }),
+    start,
+    'nor under the history',
+  );
 });
 
 test('a deselection leaves the area’s fields for the recap, which follows the width again', () => {
-  const area = play(model.startBedPanel(false), { type: 'areaSelected', activate: true, screen: wide });
+  const area = play(model.startBedPanel(false), { type: 'areaSelected', openDetails: true, screen: wide });
   assert.deepEqual(play(area, { type: 'deselected' }), { tool: 'recap', shown: 'width', adviceView: 'upcoming' });
   const settings = play(area, { type: 'toolPressed', tool: 'bed', screen: selectedOn(wide) });
   assert.equal(play(settings, { type: 'deselected' }), settings, 'another tool stays');

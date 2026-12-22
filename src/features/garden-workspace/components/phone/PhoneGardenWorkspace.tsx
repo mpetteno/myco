@@ -186,7 +186,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
         />
       )}
       {settingsOpen && visible && (
-        <GardenSettingsPanel phone settings={place.settings} saving={settingsSave} onClose={closeSettings} />
+        <GardenSettingsPanel openedFromRecap settings={place.settings} saving={settingsSave} onClose={closeSettings} />
       )}
     </section>
   );

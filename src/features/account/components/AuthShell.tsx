@@ -20,7 +20,7 @@ type AuthShellProps = {
 export function AuthShell({ title, children, actions, back }: AuthShellProps) {
   const { t } = useI18n();
   const viewport = useVisualViewport();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const viewportStyle: CSSProperties = {
     '--auth-height': `${viewport.heightPx}px`,
     '--auth-top': `${viewport.topPx}px`,
@@ -35,11 +35,11 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
       className="fixed top-(--auth-top) left-0 flex h-(--auth-height) w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >
       <PageHeader
-        back={phone && <BackButton {...phoneBack} />}
+        back={phoneLayout && <BackButton {...phoneBack} />}
         actions={
           <>
             <ThemeToggle />
-            {actions ?? (phone && <WorkspaceNav />)}
+            {actions ?? (phoneLayout && <WorkspaceNav />)}
           </>
         }
       >
@@ -48,7 +48,7 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
       <div className="phone-page-scroll flex min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div
           className={
-            phone
+            phoneLayout
               ? 'phone-content flex justify-center self-start'
               : 'm-auto flex w-full items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]'
           }

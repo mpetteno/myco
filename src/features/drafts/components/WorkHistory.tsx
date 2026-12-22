@@ -28,12 +28,12 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
   return (
     <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
       <h3 className="font-semibold">{t('draftHistory.work')}</h3>
-      {work.error || !entries ? (
+      {work.loadFailed || !entries ? (
         <HistoryLoadStatus
           waiting={!entries}
           disabled={refresh.refreshing}
           retry={refresh.onRefresh}
-          error={work.error ? t('draftHistory.loadWorkError') : undefined}
+          error={work.loadFailed ? t('draftHistory.loadWorkError') : undefined}
         />
       ) : (
         <RecentRecords

@@ -39,7 +39,7 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
       {!list.visibleRows.length && (
         <p className="text-sm">{t(list.staleFocus ? 'planning.staleActivity' : 'timeline.activityNoneSelected')}</p>
       )}
-      {reference.error &&
+      {reference.loadFailed &&
         list.editableRows.some(
           (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowActivity(row)),
         ) && (

@@ -63,8 +63,8 @@ export function Sheet({
   const { t } = useI18n();
   const titleId = useId();
   const viewport = useVisualViewport();
-  const phone = usePhoneLayout();
-  const full = phone && fullOnPhone;
+  const phoneLayout = usePhoneLayout();
+  const full = phoneLayout && fullOnPhone;
   const parentScreen = useContext(ScreenNavigationScope);
   const renderMenu = useContext(SheetMenuScope);
   const scope = full
@@ -109,7 +109,7 @@ export function Sheet({
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         style={viewportStyle}
-        data-phone-overlay={overlayKind(phone, full)}
+        data-phone-overlay={overlayKind(phoneLayout, full)}
         onCancel={(event) => {
           event.preventDefault();
           if (dismissible) close();
@@ -127,7 +127,7 @@ export function Sheet({
         className="fixed top-(--sheet-top) left-0 m-0 h-(--sheet-height) max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/50 dark:text-stone-100"
       >
         <div
-          className={`flex h-full items-end justify-center ${phone ? '' : 'sm:items-center sm:p-4'}`}
+          className={`flex h-full items-end justify-center ${phoneLayout ? '' : 'sm:items-center sm:p-4'}`}
           onPointerDown={(event) => {
             pressedBackdrop.current = event.target === event.currentTarget;
           }}
@@ -136,7 +136,7 @@ export function Sheet({
           }}
         >
           <section
-            className={`flex w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-stone-900 ${frameClass(phone, full)}`}
+            className={`flex w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-stone-900 ${frameClass(phoneLayout, full)}`}
           >
             {full ? (
               <PageHeader
@@ -158,7 +158,7 @@ export function Sheet({
                 back={back}
                 dismissible={dismissible}
                 onClose={close}
-                phone={phone}
+                phoneLayout={phoneLayout}
               />
             )}
             <div
@@ -183,13 +183,13 @@ export function Sheet({
 }
 
 // How the sheet covers a phone screen: all of it, or a panel from the bottom.
-function overlayKind(phone: boolean, full: boolean): 'full' | 'compact' | undefined {
-  if (!phone) return undefined;
+function overlayKind(phoneLayout: boolean, full: boolean): 'full' | 'compact' | undefined {
+  if (!phoneLayout) return undefined;
   return full ? 'full' : 'compact';
 }
 
-function frameClass(phone: boolean, full: boolean): string {
+function frameClass(phoneLayout: boolean, full: boolean): string {
   if (full)
     return 'h-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]';
-  return `max-h-[95%] rounded-t-2xl border border-stone-200 shadow-xl dark:border-stone-800 ${phone ? 'max-w-lg' : 'sm:max-w-md sm:rounded-2xl'}`;
+  return `max-h-[95%] rounded-t-2xl border border-stone-200 shadow-xl dark:border-stone-800 ${phoneLayout ? 'max-w-lg' : 'sm:max-w-md sm:rounded-2xl'}`;
 }

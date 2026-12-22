@@ -31,7 +31,7 @@ export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
 
 export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
   const [section, setSection] = useState<CatalogueSectionId>('families');
   const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
@@ -72,12 +72,12 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
       <div ref={scroller} data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div
           className={
-            phone
+            phoneLayout
               ? 'phone-content space-y-6'
               : 'mx-auto max-w-4xl space-y-5 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6'
           }
         >
-          {phone && !detailBack && (
+          {phoneLayout && !detailBack && (
             <Select
               className="w-full"
               aria-label={t('translation.sections')}
@@ -99,7 +99,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             </Select>
           )}
           <AdminCheckAlert />
-          {!phone && (
+          {!phoneLayout && (
             <>
               <Hint size="sm">{t('catalogue.description')}</Hint>
               <CatalogueNavigation
@@ -115,7 +115,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             ref={heading}
             tabIndex={-1}
             id="catalogue-heading"
-            className={phone ? 'sr-only focus:outline-none' : 'text-lg font-semibold focus:outline-none'}
+            className={phoneLayout ? 'sr-only focus:outline-none' : 'text-lg font-semibold focus:outline-none'}
           >
             {t(label)}
           </h2>

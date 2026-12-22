@@ -39,7 +39,7 @@ export type ActualStatePanelsEvent =
   | {
       readonly type: 'objectSelected';
       readonly id: string | null;
-      readonly activate: boolean;
+      readonly openDetails: boolean;
       /** The activated object is a composter whose panel may open now. */
       readonly opensComposter: boolean;
     }
@@ -132,10 +132,10 @@ function freshScene(directComposterId: string | undefined) {
 // summary closes when a selection starts or ends, as it then summarises something else.
 function panelAfterSelection(
   state: ActualStatePanels,
-  { id, activate, opensComposter }: Extract<ActualStatePanelsEvent, { type: 'objectSelected' }>,
+  { id, openDetails, opensComposter }: Extract<ActualStatePanelsEvent, { type: 'objectSelected' }>,
 ): ActualStatePanel | undefined {
   let panel = state.panel;
-  if (activate && id && opensComposter) panel = 'composter';
+  if (openDetails && id && opensComposter) panel = 'composter';
   else if (composterPanels.has(state.panel)) panel = undefined;
   if (Boolean(id) !== Boolean(state.selected) && state.panel === 'summary') panel = undefined;
   return panel;

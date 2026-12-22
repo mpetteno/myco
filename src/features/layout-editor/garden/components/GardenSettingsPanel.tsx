@@ -28,7 +28,8 @@ type Props = {
   /** The save of the screen that draws the panel, which waits while it runs. */
   saving: SettingsSave;
   onClose: () => void;
-  phone?: boolean;
+  /** Opened from the recap of a phone: Back returns there. */
+  openedFromRecap?: boolean;
 };
 
 // What the panel shows. Delete garden and Leave garden are asked in a dialog over the menu.
@@ -42,7 +43,7 @@ const sectionTitles = {
   share: 'editor.shareGarden',
 } as const satisfies Record<SettingsPage, TranslationKey>;
 
-export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: Props) {
+export function GardenSettingsPanel({ settings, size, saving, onClose, openedFromRecap }: Props) {
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();
   const user = useSignedInUser();
@@ -50,7 +51,7 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: 
   const [name, setName] = useState(settings?.garden.name ?? '');
   const { pending, error, clearError } = saving;
   // On a phone the panel is a sheet, which asks before a changed form is left.
-  const sheet = !!phone || phoneLayout;
+  const sheet = !!openedFromRecap || phoneLayout;
   const navigation = useWorkspaceNavigation();
   const forms = useRef<HTMLDivElement>(null);
 
@@ -116,7 +117,7 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: 
         onClose={close}
         dismissible={!pending}
         full={page !== 'name'}
-        backLabel={t(settingsBackLabel({ phone: !!phone, resizable: !!size }))}
+        backLabel={t(settingsBackLabel({ openedFromRecap: !!openedFromRecap, resizable: !!size }))}
         page={page}
       >
         {/* The forms that Back to the menu asks about. */}
@@ -139,8 +140,14 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: 
 }
 
 // Where the phone sheet's back button returns: the recap, the draft being edited, or nowhere but closed.
-function settingsBackLabel({ phone, resizable }: { phone: boolean; resizable: boolean }): TranslationKey {
-  if (phone) return 'phone.backToRecap';
+function settingsBackLabel({
+  openedFromRecap,
+  resizable,
+}: {
+  openedFromRecap: boolean;
+  resizable: boolean;
+}): TranslationKey {
+  if (openedFromRecap) return 'phone.backToRecap';
   return resizable ? 'workspace.backDraft' : 'editor.close';
 }
 

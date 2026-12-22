@@ -59,7 +59,7 @@ type GardenCanvasProps = {
   };
 };
 
-type SelectObject = (id: string | null, options: { activate: boolean }) => void;
+type SelectObject = (id: string | null, options: { openDetails: boolean }) => void;
 
 type CanvasKeyScope = {
   occupied: readonly { id: string }[];
@@ -102,8 +102,8 @@ export function GardenCanvas({
     { handle, panning },
   );
   const { view, canInteract, canCommit } = camera;
-  const select = (id: string | null, activate = true) => {
-    if (canInteract()) onSelect(id, { activate });
+  const select = (id: string | null, openDetails = true) => {
+    if (canInteract()) onSelect(id, { openDetails });
   };
   const selected = beds.find((bed) => bed.id === selectedId);
   const bin = composters.find((item) => item.id === selectedId);
@@ -203,7 +203,7 @@ export function GardenCanvas({
                   canvas={{ dark, view, widthPx: sizePx.widthPx }}
                   selected={item.id === selectedId}
                   movable={canMoveComposter}
-                  onSelect={(activate) => select(item.id, activate)}
+                  onSelect={(openDetails) => select(item.id, openDetails)}
                   onMove={(position) => {
                     if (canMoveComposter && canCommit()) onMoveComposter?.(item.id, position);
                   }}
@@ -255,13 +255,13 @@ function handleCanvasKey(event: KeyboardEvent<HTMLDivElement>, scope: CanvasKeyS
     event.preventDefault();
     const current = occupied.findIndex((item) => item.id === selectedId);
     const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-    onSelect(occupied[nextIndex(current, direction, occupied.length)].id, { activate: true });
+    onSelect(occupied[nextIndex(current, direction, occupied.length)].id, { openDetails: true });
   } else if (event.key === 'Escape') {
     event.preventDefault();
-    onSelect(null, { activate: true });
+    onSelect(null, { openDetails: true });
   } else if (event.key === 'Enter' && bin) {
     event.preventDefault();
-    onSelect(bin.id, { activate: true });
+    onSelect(bin.id, { openDetails: true });
   } else if (event.key === 'Enter' && openable) {
     event.preventDefault();
     scope.onEditBed?.(openable.id);

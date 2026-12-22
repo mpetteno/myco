@@ -38,8 +38,8 @@ export type BedCanvasTools = {
   readonly openSettings: () => void;
   readonly addArea: () => void;
   readonly closeHistory: (() => void) | undefined;
-  /** Selects an area on the canvas; activate opens its fields, unless advice or a phone is shown. */
-  readonly selectArea: (id: string | null, options?: { activate?: boolean }) => void;
+  /** Selects an area on the canvas; `openDetails` opens its fields, unless advice or a phone is shown. */
+  readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
 };
 
 /** The inspector's panel: the tool shown, its advice, and whether the garden lets it change anything. */
@@ -104,7 +104,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
   const wide = useWideLayout();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const recapOpen = !!draftHistory?.open;
   const core = useBedEditor({
     bed,
@@ -125,7 +125,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
     plan,
     act,
     wide,
-    phone,
+    phoneLayout,
     openedForAdvice: !!initialAdvice,
     recapOpen,
     onCloseHistory: draftHistory?.onClose,

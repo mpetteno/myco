@@ -14,7 +14,7 @@ import type { WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/add
 
 /** Where the workspace stands, as its header reads it. */
 export type HeaderData = {
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   /** The day it is, from the shared clock. */
   readonly today: string;
   readonly page: WorkspacePage;
@@ -27,7 +27,7 @@ export type HeaderData = {
   readonly phoneBedEdit: BedFocus | undefined;
   readonly draft: GardenDraft | undefined;
   readonly correction: GardenCorrection | undefined;
-  /** A dialog of the timeline is open: planning, recording or correcting. */
+  /** The dialog of a change is open: planning, recording or correcting. */
   readonly acting: boolean;
   readonly draftListOpen: boolean;
   /** On the drafts page, the list of drafts shows in place of a draft (`WorkspaceShown`). */
@@ -94,12 +94,12 @@ export type HeaderControls = {
 
 /** The header as useWorkspaceHeader works it out for one screen, for the phone layout or the wide one. */
 export type WorkspaceHeaderView = {
-  readonly phone: boolean;
+  readonly isPhone: boolean;
   /** No controls, only the title, its line, the menu and a way back: a screen opened from a phone's recap. */
-  readonly plain: boolean;
-  readonly correction: boolean;
+  readonly isPlain: boolean;
+  readonly isCorrection: boolean;
   /** The screen under the header is a bed, with its own way back. */
-  readonly bed: boolean;
+  readonly isBed: boolean;
   readonly title: string;
   readonly subtitle: string | undefined;
   readonly status: ReactNode;

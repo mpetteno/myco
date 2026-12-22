@@ -11,7 +11,7 @@ import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCa
 export type PlanningReferences = {
   references: ReferenceTablesWithCrops | null;
   /** The read failed and there is nothing to show. */
-  error: boolean;
+  loadFailed: boolean;
   /** An answer came, good or not. */
   loaded: boolean;
   retry: () => void;
@@ -19,6 +19,11 @@ export type PlanningReferences = {
 
 export function usePlanningReferences(): PlanningReferences {
   const { data, isError, isFetching, refetch } = useWithPlantCatalogue(referenceRead);
-  const error = data === undefined && isError && !isFetching;
-  return { references: data ?? null, error, loaded: data !== undefined || error, retry: () => void refetch() };
+  const loadFailed = data === undefined && isError && !isFetching;
+  return {
+    references: data ?? null,
+    loadFailed,
+    loaded: data !== undefined || loadFailed,
+    retry: () => void refetch(),
+  };
 }

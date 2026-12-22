@@ -31,7 +31,7 @@ type Props = {
 /** The work of one garden, several or all of them, by month and in an agenda; see useWorkCalendar. */
 export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timeline }: Props) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const work = useWorkCalendar({ garden, visible, timeline, planRequest });
   const { dates, filters, status } = work;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -54,14 +54,14 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timelin
       values={filters.values}
       beds={work.beds}
       gardenName={work.gardenName}
-      phone={phone}
+      phoneLayout={phoneLayout}
       onChange={filters.change}
     />
   );
   const gardenChoice = <GardenChoice gardens={work.gardens} values={filters.values} onChange={filters.change} />;
   return (
     <div className="space-y-4">
-      {!phone && (
+      {!phoneLayout && (
         <DesktopWorkCommands
           filtersOpen={filtersOpen}
           onToggleFilters={() => setFiltersOpen(!filtersOpen)}
@@ -72,7 +72,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timelin
           onOpenSync={onOpenSync}
         />
       )}
-      {phone && (
+      {phoneLayout && (
         <PhoneWorkCommands
           filters={filters}
           fields={

@@ -31,7 +31,7 @@ export function GardensWorkspace() {
   const { t } = useI18n();
   const userId = useSignedInUser().id;
   const store = useGardens(userId);
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const settled = !store.loading && !store.error;
   const { destination, behind, catalogueVisited, list, openList, closeList, navigate, back, showGarden } =
     useWorkspaceDestination(store.active?.id);
@@ -78,7 +78,7 @@ export function GardensWorkspace() {
             <AuthShell
               title={store.loading ? t('workspace.loadingGardens') : t('workspace.yourGardens')}
               back={
-                phone
+                phoneLayout
                   ? {
                       label: t('catalogue.backToGardens'),
                       onClick: showList,
@@ -86,7 +86,7 @@ export function GardensWorkspace() {
                     }
                   : undefined
               }
-              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? showList : undefined} />}
+              actions={<WorkspaceNav phoneMenu={phoneLayout} onChooseGardens={settled ? showList : undefined} />}
             >
               <NoGardenStatus
                 loading={store.loading}

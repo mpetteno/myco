@@ -16,12 +16,12 @@ type Props = {
 
 /** The bar at the top of a page: Back, the title and the page's actions, in one row on a phone. */
 export function PageHeader({ children, back, actions, tone = 'default', stackActions }: Props) {
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const surface =
     tone === 'draft'
       ? 'border-b border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950'
       : 'border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900';
-  if (phone)
+  if (phoneLayout)
     return (
       <header
         data-page-header

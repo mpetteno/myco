@@ -18,19 +18,21 @@ import { localDay } from '@/shared/units/days';
 const reduce: (model: WorkspaceModel, event: WorkspaceEvent) => WorkspaceModel = workspaceReducer;
 
 /** Where the workspace of one garden stands, and how to move it. */
-export function useWorkspaceModel(gardenId: string, phone: boolean): WorkspaceNavigation {
+export function useWorkspaceModel(gardenId: string, phoneLayout: boolean): WorkspaceNavigation {
   const { place, previous } = useAddress();
   const [initialView] = useState(() => startingView(place, previous, gardenId));
-  const [model, send] = useReducer(reduce, initialView, (view) => startingModel(view, { phone, today: localDay() }));
-  const [phoneVisited, setPhoneVisited] = useState(phone);
-  if (phone && !phoneVisited) setPhoneVisited(true);
+  const [model, send] = useReducer(reduce, initialView, (view) =>
+    startingModel(view, { phoneLayout, today: localDay() }),
+  );
+  const [phoneVisited, setPhoneVisited] = useState(phoneLayout);
+  if (phoneLayout && !phoneVisited) setPhoneVisited(true);
   const latest = useLatest(model);
   const shownStateRef = useLatest(model.shownState);
   return {
     ...model,
     model,
     initialView,
-    phone,
+    phoneLayout,
     phoneVisited,
     send,
     shownStateRef,

@@ -86,7 +86,7 @@ export function PreparationAmendments({
     <section aria-label={t('amendment.title')} className={detailCard}>
       <h4 className="font-semibold">{t('amendment.title')}</h4>
       {!catalogue.catalogue && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
-      {catalogue.error && (
+      {catalogue.loadFailed && (
         <div>
           <p>{t('product.unavailable')}</p>
           <Button type="button" width="auto" variant="secondary" onClick={catalogue.retry}>
@@ -97,7 +97,7 @@ export function PreparationAmendments({
       {categories.length > 0 && (
         <>
           {finding && <p role="status">{t('suggestions.loading')}</p>}
-          {(history.error || (history.records && !recorded)) && (
+          {(history.loadFailed || (history.records && !recorded)) && (
             <div>
               <p>{t('amendment.historyUnavailable')}</p>
               <Button type="button" width="auto" variant="secondary" onClick={history.retry}>
@@ -105,7 +105,7 @@ export function PreparationAmendments({
               </Button>
             </div>
           )}
-          {reference.error && (
+          {reference.loadFailed && (
             <div>
               <p>{t('amendment.cropGuidanceUnavailable')}</p>
               <Button type="button" width="auto" variant="secondary" onClick={reference.retry}>

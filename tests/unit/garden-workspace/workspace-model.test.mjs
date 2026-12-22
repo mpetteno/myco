@@ -33,9 +33,9 @@ const planned = (date, activityType, activity = {}) => ({
 
 const action = (kind, surface) => ({ kind, surface, garden: { id: 'g1' }, title: 'Draft', date: today });
 
-async function start(values = {}, { phone = false } = {}) {
+async function start(values = {}, { phoneLayout = false } = {}) {
   const model = await load();
-  return { model, at: { ...model.startingModel(undefined, { phone, today }), ...values } };
+  return { model, at: { ...model.startingModel(undefined, { phoneLayout, today }), ...values } };
 }
 
 const sendAll = (model, at, ...events) => events.reduce(model.workspaceReducer, at);
@@ -49,25 +49,28 @@ test('a workspace starts on the page, view and draft its address names, else on 
   assert.equal(model.startingView(calendar, { ...place, gardenId: 'g2' }, 'g1'), undefined);
   assert.equal(model.startingView(calendar, undefined, 'g1'), undefined);
 
-  const fresh = model.startingModel(undefined, { phone: false, today });
+  const fresh = model.startingModel(undefined, { phoneLayout: false, today });
   assert.equal(fresh.page, 'actualState');
   assert.equal(fresh.gardenView, 'layout');
   assert.deepEqual(fresh.shownState, { kind: 'empty', date: today });
   assert.equal(fresh.draftListOpen, false);
   assert.equal(fresh.action, undefined);
-  assert.equal(model.startingModel({ page: 'drafts', view: 'seedbed' }, { phone: false, today }).page, 'drafts');
+  assert.equal(model.startingModel({ page: 'drafts', view: 'seedbed' }, { phoneLayout: false, today }).page, 'drafts');
 });
 
 test("on a phone the seedbed's address opens its screen, and any other starts on the recap", async () => {
   const model = await load();
   const seedbed = { page: 'actualState', view: 'seedbed' };
-  assert.deepEqual(model.startingModel(seedbed, { phone: true, today }).phoneFocus, {});
-  assert.equal(model.startingModel(seedbed, { phone: false, today }).phoneFocus, undefined);
+  assert.deepEqual(model.startingModel(seedbed, { phoneLayout: true, today }).phoneFocus, {});
+  assert.equal(model.startingModel(seedbed, { phoneLayout: false, today }).phoneFocus, undefined);
   assert.equal(
-    model.startingModel({ page: 'actualState', view: 'layout' }, { phone: true, today }).phoneFocus,
+    model.startingModel({ page: 'actualState', view: 'layout' }, { phoneLayout: true, today }).phoneFocus,
     undefined,
   );
-  assert.equal(model.startingModel({ page: 'drafts', view: 'seedbed' }, { phone: true, today }).phoneFocus, undefined);
+  assert.equal(
+    model.startingModel({ page: 'drafts', view: 'seedbed' }, { phoneLayout: true, today }).phoneFocus,
+    undefined,
+  );
 });
 
 test('the drafts opened from a bed open the list of drafts on that bed, and leave the phone screens', async () => {
@@ -133,7 +136,7 @@ test('back to the phone recap clears the list of drafts, its bed, the phone bed 
       phoneBedEdit: bed('b1'),
       bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } },
     },
-    { phone: true },
+    { phoneLayout: true },
   );
   const next = model.workspaceReducer(at, { type: 'phoneRecapReturned' });
   assert.equal(next.page, 'actualState');
@@ -272,7 +275,7 @@ test('the seedbed view drops the bed shown; the layout keeps it', async () => {
 });
 
 test("a phone's map opens on a bed and closes Actual state's calendar", async () => {
-  const { model, at } = await start({ actualStateCalendar: true }, { phone: true });
+  const { model, at } = await start({ actualStateCalendar: true }, { phoneLayout: true });
   const next = model.workspaceReducer(at, { type: 'phoneMapOpened', view: 'layout', bedId: 'b1', bed: bed('b1') });
   assert.deepEqual(next.phoneFocus, { bedId: 'b1' });
   assert.deepEqual(next.focusedBed, bed('b1'));
@@ -290,7 +293,7 @@ test("a phone's composter shows the garden as recorded today, with no bed and no
       actualStateCalendar: true,
       activityReturn: { date: today, view: 'layout' },
     },
-    { phone: true },
+    { phoneLayout: true },
   );
   const latest = recorded(today);
   const next = model.workspaceReducer(at, { type: 'phoneComposterOpened', composterId: 'c1', shownState: latest });
@@ -402,7 +405,7 @@ test('the drafts page opened on a bed of the open draft closes the list of draft
 });
 
 const around = {
-  phone: false,
+  phoneLayout: false,
   active: true,
   notes: false,
   fullOpen: false,
@@ -412,8 +415,8 @@ const around = {
 };
 
 test("on a phone the recap shows on Actual state's page until a bed, the seedbed or a composter opens", async () => {
-  const { model, at } = await start({}, { phone: true });
-  const phone = { ...around, phone: true };
+  const { model, at } = await start({}, { phoneLayout: true });
+  const phone = { ...around, phoneLayout: true };
   assert.equal(model.shown(at, phone).phoneVisible, true);
   assert.equal(model.shown(at, phone).actualStateVisible, false);
   const map = { ...at, phoneFocus: { bedId: 'b1' } };
@@ -479,7 +482,7 @@ test('the drafts show their list while the list of drafts is open or no draft is
 test("the address names the page, Actual state's view and the open draft", async () => {
   const { model, at } = await start({ gardenView: 'seedbed' });
   assert.deepEqual(model.addressOf(at, around), { page: 'actualState', view: 'seedbed', draftId: undefined });
-  const phone = { ...around, phone: true };
+  const phone = { ...around, phoneLayout: true };
   assert.deepEqual(model.addressOf(at, phone), { page: 'actualState', view: 'layout', draftId: undefined });
   assert.equal(model.addressOf({ ...at, phoneFocus: {} }, phone).view, 'seedbed');
   const drafts = { ...at, page: 'drafts' };

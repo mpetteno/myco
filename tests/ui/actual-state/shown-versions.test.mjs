@@ -228,10 +228,10 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   await calendar();
   assert.equal(canvasProps().selection.selectedId, null);
   assert.equal(details(), undefined);
-  await selectArea(area.id, { activate: false });
+  await selectArea(area.id, { openDetails: false });
   assert.ok(calendarPanel());
   assert.equal(details(), undefined);
-  await selectArea(area.id, { activate: true });
+  await selectArea(area.id, { openDetails: true });
   assert.equal(calendarPanel(), undefined);
   assert.match(details().textContent, /Saved row spacing40 cm/);
   await calendar();
@@ -353,7 +353,7 @@ test('Focus in the garden of Actual state centres on the bed or the composter pi
   assert.equal(button('Focus bed').disabled, true, 'Focus waits for a pick');
   await click('Select fixture bed');
   await click('Focus bed');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: false }));
   await click('Focus composter');
   assert.deepEqual(cameraMoves('garden'), [
     { action: 'focus', targetId: garden.beds[0].id },

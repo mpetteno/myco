@@ -23,7 +23,7 @@ export type BedPanel = {
 /** What the panel depends on outside itself. */
 export type BedPanelScreen = {
   readonly wide: boolean;
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   /** Whether the draft history covers the inspector. */
   readonly recapOpen: boolean;
   /** Whether an area is selected. */
@@ -33,8 +33,8 @@ export type BedPanelScreen = {
 /** One thing the person did to the panel. */
 export type BedPanelEvent =
   | { readonly type: 'toolPressed'; readonly tool: BedEditorTool; readonly screen: BedPanelScreen }
-  // An area chosen on the canvas; activate opens its fields.
-  | { readonly type: 'areaSelected'; readonly activate: boolean; readonly screen: BedPanelScreen }
+  // An area chosen on the canvas; `openDetails` opens its fields.
+  | { readonly type: 'areaSelected'; readonly openDetails: boolean; readonly screen: BedPanelScreen }
   | { readonly type: 'deselected' }
   | { readonly type: 'areaAdded' }
   | { readonly type: 'backToBed' }
@@ -74,12 +74,12 @@ export function bedPanelReducer(panel: BedPanel, event: BedPanelEvent): BedPanel
 
 /** What the page shows of the panel on this screen. */
 export function bedPanelView(panel: BedPanel, screen: BedPanelScreen): BedPanelView {
-  const { wide, phone, recapOpen, selected } = screen;
+  const { wide, phoneLayout, recapOpen, selected } = screen;
   const tool = panel.tool === 'area' && !selected ? 'recap' : panel.tool;
   const inspectorOpen = panel.shown === 'width' ? wide : panel.shown === 'open';
   const shown = inspectorOpen && !recapOpen;
   const adviceOpen = shown && tool === 'suggestions';
-  const editingArea = phone && shown && tool === 'area';
+  const editingArea = phoneLayout && shown && tool === 'area';
   return {
     tool,
     inspectorOpen,
@@ -87,7 +87,7 @@ export function bedPanelView(panel: BedPanel, screen: BedPanelScreen): BedPanelV
     adviceOpen,
     editingArea,
     settingsOpen: shown && tool === 'bed',
-    editAreaShown: selected && ((phone && !editingArea) || adviceOpen || recapOpen),
+    editAreaShown: selected && ((phoneLayout && !editingArea) || adviceOpen || recapOpen),
     pressedTool: shown ? tool : null,
     adviceView: panel.adviceView,
   };
@@ -102,8 +102,8 @@ function changed(panel: BedPanel, event: BedPanelEvent): BedPanel {
       return { ...panel, tool: event.tool, shown: again ? 'closed' : 'open' };
     }
     case 'areaSelected': {
-      const { phone, recapOpen } = event.screen;
-      if (!event.activate || phone || recapOpen || bedPanelView(panel, event.screen).adviceOpen) return panel;
+      const { phoneLayout, recapOpen } = event.screen;
+      if (!event.openDetails || phoneLayout || recapOpen || bedPanelView(panel, event.screen).adviceOpen) return panel;
       return { ...panel, tool: 'area', shown: 'open' };
     }
     case 'deselected':
@@ -113,7 +113,7 @@ function changed(panel: BedPanel, event: BedPanelEvent): BedPanel {
     case 'backToBed':
       return { ...panel, tool: 'recap', shown: 'closed' };
     case 'closed':
-      return event.screen.phone && bedPanelView(panel, event.screen).tool === 'area'
+      return event.screen.phoneLayout && bedPanelView(panel, event.screen).tool === 'area'
         ? { ...panel, tool: 'recap', shown: 'closed' }
         : { ...panel, shown: 'closed' };
     case 'adviceViewChosen':

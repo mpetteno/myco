@@ -18,7 +18,7 @@ type Props = {
   occupied: readonly LayoutFootprint[];
   selected: boolean;
   movable: boolean;
-  onSelect: (activate: boolean) => void;
+  onSelect: (openDetails: boolean) => void;
   onMove: (position: PointCm) => void;
 };
 

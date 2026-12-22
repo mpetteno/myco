@@ -15,7 +15,7 @@ type Props = {
     readonly selectedId: string | null;
     /** Arrow keys move between areas, as in the workspace inspector. */
     readonly keyboard: boolean;
-    readonly onSelect: (id: string | null, options?: { activate?: boolean }) => void;
+    readonly onSelect: (id: string | null, options?: { openDetails?: boolean }) => void;
   };
   camera: CanvasCamera;
   plantSelection?: PlantCanvasSelection;

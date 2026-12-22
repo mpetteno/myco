@@ -89,7 +89,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
           label: selectedCrops.map(cropLabel).join(', '),
           crops: selectedCrops,
           areaId: selected.id,
-          ...evaluateCrops(scope, selectedCrops, { mixture: selected.purpose === 'green_manure' }),
+          ...evaluateCrops(scope, selectedCrops, { isMixture: selected.purpose === 'green_manure' }),
         }
       : null;
   if (current && mixed) {

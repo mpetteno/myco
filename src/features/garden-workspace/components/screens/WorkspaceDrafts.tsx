@@ -38,13 +38,13 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
   const { draft, correction, unopenedDraft } = data;
   return (
     <KeptScreen shown={shown.draftVisible} prefix="hidden-editor-" className="flex min-h-0 flex-1 flex-col">
-      {!shown.phone && <PlanDraftPrompt notices={header.notices} />}
+      {!shown.phoneLayout && <PlanDraftPrompt notices={header.notices} />}
       <div className="min-h-0 flex-1">
         <GardenDraftPage
           active={shown.draftVisible && shown.active}
           draftListOpen={shown.draftListShown}
           correcting={!!correction}
-          header={<WorkspacePageHeader page={header} draftPicker />}
+          header={<WorkspacePageHeader page={header} showsDraftList />}
           editor={draft && <WorkspaceDraftEditor {...draftEditor} header={header} draft={draft} />}
           correctionEditor={
             correction && <WorkspaceCorrectionEditor {...correctionEditor} header={header} correction={correction} />

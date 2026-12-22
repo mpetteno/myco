@@ -351,7 +351,7 @@ test('opening a different draft bed from Actual state protects unapplied edits i
   await change(document.getElementById('bed-name'), 'New herb bed');
   await switchPage('actualState');
   await click('Back to garden');
-  await act(async () => canvasProps('garden').selection.onSelect(other.id, { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect(other.id, { openDetails: false }));
   await click('Inspect bed');
   await switchPage('drafts');
   assert.equal(selectedPage(), 'actualState');

@@ -65,7 +65,7 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
               <HistoryLoadStatus
                 waiting={!ground}
                 retry={history.retry}
-                error={history.error ? t('draftHistory.loadLayoutError') : undefined}
+                error={history.loadFailed ? t('draftHistory.loadLayoutError') : undefined}
               />
               {ground && <GroundHistory ground={ground} bedScope={bedScope} />}
             </section>

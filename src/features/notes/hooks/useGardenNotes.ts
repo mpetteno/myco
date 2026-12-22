@@ -92,7 +92,7 @@ export function useGardenNotes({
   heading: headingRef,
   scroll: scrollRef,
 }: NotesScreenOptions): NotesScreenState {
-  const { phone, active = true } = display;
+  const { phoneLayout, active = true } = display;
   const { onScreenChange, onSaved } = events;
   const client = useQueryClient();
   const returnFocus = useRef<HTMLElement>(null);
@@ -112,14 +112,14 @@ export function useGardenNotes({
   const direct = screen?.kind === 'new' && !!screen.direct;
 
   // On a phone a note screen covers the page: the browser's Back closes it.
-  useOverlayEntry(!!phone && active && screenOpen, goBack);
+  useOverlayEntry(!!phoneLayout && active && screenOpen, goBack);
   const guardedClose = useGuardedBack(closeScreen);
   // On a computer a form takes the place of the list, so each starts at its top.
   // The refs come from the screen and never change; they are named for the hooks' lint.
   useLayoutEffect(() => {
     const list = scrollRef.current;
-    if (!phone && list) list.scrollTop = 0;
-  }, [phone, screenOpen, scrollRef]);
+    if (!phoneLayout && list) list.scrollTop = 0;
+  }, [phoneLayout, screenOpen, scrollRef]);
   useLayoutEffect(() => {
     // The dialog that asks about a delete takes the focus itself.
     if (!active || screen?.kind === 'delete') return;
@@ -127,7 +127,7 @@ export function useGardenNotes({
     if (origin && origin.isConnected) origin.focus({ preventScroll: true });
     else headingRef.current?.focus({ preventScroll: true });
     if (!screen) returnFocus.current = null;
-  }, [active, phone, screen, headingRef]);
+  }, [active, phoneLayout, screen, headingRef]);
 
   // The phone hides its header and tabs while a screen is open, so it is told, before it paints.
   // The screen stays this hook's own: focus and the browser's Back move it, and a screen can be
@@ -147,7 +147,7 @@ export function useGardenNotes({
   }
 
   function openScreen(next: Screen) {
-    const returns = phone || next.kind === 'delete';
+    const returns = phoneLayout || next.kind === 'delete';
     if (returns && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
     setSaved(false);
     setScreen(next);
@@ -182,11 +182,11 @@ export function useGardenNotes({
 
   function noteSaved() {
     void readAgain();
-    if (phone && direct && onSaved) {
+    if (phoneLayout && direct && onSaved) {
       onSaved();
       return;
     }
-    setSaved(!!phone);
+    setSaved(!!phoneLayout);
     showFeed();
   }
 

@@ -44,7 +44,7 @@ type Parts = Pick<
   | 'shownState'
   | 'notes'
   | 'page'
-  | 'phone'
+  | 'phoneLayout'
   | 'phoneFocus'
   | 'props'
   | 'restoreDraftId'
@@ -82,11 +82,11 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const display = useCatalogueText();
   const plannerHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
-  const { props, phone, page, draft, correction, restoreDraftId } = ws;
+  const { props, phoneLayout, page, draft, correction, restoreDraftId } = ws;
   const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullOpen } = ws;
   const { actualGarden, actualRecord } = ws;
   const around = {
-    phone,
+    phoneLayout,
     active: props.active !== false,
     notes: !!notes,
     fullOpen,

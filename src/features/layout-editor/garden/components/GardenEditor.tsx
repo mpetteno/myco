@@ -54,7 +54,8 @@ export function GardenEditor(input: GardenEditorInput) {
               showMore: flags.showMore,
               onHistory: draft?.draftHistory ? () => send({ type: 'historyToggled' }) : undefined,
               onGardenSettings: editor.onGardenSettings,
-              onEditSelection: editor.phone && shownSelection ? () => handlers.editBed(shownSelection.id) : undefined,
+              onEditSelection:
+                editor.phoneLayout && shownSelection ? () => handlers.editBed(shownSelection.id) : undefined,
             }}
             disabled={editor.session.busy || editor.settingsPending}
           />

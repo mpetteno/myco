@@ -22,7 +22,7 @@ type Props = {
  * correction, on a narrow window the screen's actions and the theme chip move into the menu.
  */
 export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
-  const { busy, correction, stateBesideTitle, controls } = view;
+  const { busy, isCorrection: correction, stateBesideTitle, controls } = view;
   const { stateSelector, viewSelector, planAction, draftButtons, notesAction, actions } = parts;
   const headerActions = (
     <>
@@ -46,7 +46,7 @@ export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
     </>
   );
 
-  if (view.bed)
+  if (view.isBed)
     return (
       <PageHeader
         stackActions={controls.onChooseDraft ? 'xl' : 'sm'}

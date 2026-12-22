@@ -27,7 +27,8 @@ export function gardenViewActions({ send, layout, scopeBed, onBedRemoved }: View
     return layout.composters?.some((bin) => bin.id === id) ? 'composter' : undefined;
   }
   return {
-    select: (id, { activate } = { activate: false }) => send({ type: 'selected', id, target: target(id), activate }),
+    select: (id, { openDetails } = { openDetails: false }) =>
+      send({ type: 'selected', id, target: target(id), openDetails }),
     editBed: (id) => {
       if (!scopeBed || scopeBed === id) send({ type: 'bedShown', id });
     },

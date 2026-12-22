@@ -96,7 +96,7 @@ export function ActualStatePage(props: Props) {
             {shownComposter && <ShownComposter composter={shownComposter} />}
             {calendar.panel}
           </div>
-          {(!screen.phone || !shown.showingSeedbed) && <ActualStateToolbar />}
+          {(!screen.phoneLayout || !shown.showingSeedbed) && <ActualStateToolbar />}
           {panels.panel === 'more' && <ActualStateMoreSheet />}
         </section>
       </ActualStateCommandsContext>

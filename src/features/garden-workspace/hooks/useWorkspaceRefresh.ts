@@ -32,7 +32,7 @@ type Parts = Pick<
   | 'metadata'
   | 'pendingAt'
   | 'pendingRecords'
-  | 'phone'
+  | 'phoneLayout'
   | 'props'
   | 'readDrafts'
   | 'reads'
@@ -66,7 +66,7 @@ export function useWorkspaceRefresh(
   ws: Parts,
   { showState: inspect, showDate, dayRead }: ActualStateMoves,
 ): WorkspaceRefresh {
-  const { props, metadata, phone, pendingRecords, pendingAt, shownState, isAlive, fail } = ws;
+  const { props, metadata, phoneLayout, pendingRecords, pendingAt, shownState, isAlive, fail } = ws;
   const { reading } = dayRead;
   const { answered, restoreDraftId } = ws;
   // The first load starts with the workspace.
@@ -111,7 +111,7 @@ export function useWorkspaceRefresh(
     ws.showStoredWork();
     // Every read of the work reads the recorded garden again, so a failed read is retried by any of them.
     void ws.reads.readLatestRecord(records, mode === 'first').then((problem) => {
-      if (problem && isAlive() && !phone) fail(problem);
+      if (problem && isAlive() && !phoneLayout) fail(problem);
     });
     if (mode === 'keepDay' || dayRead.movedSince(day)) return;
     if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, localDay(), records));

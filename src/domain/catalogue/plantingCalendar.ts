@@ -17,12 +17,12 @@ import type { CalendarActivity } from './referenceOptions';
 export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
 
 /** Whether a crop's calendar has months: known with some, unavailable with entries and none, unknown without entries. */
-export type CalendarStatus = 'known' | 'unavailable' | 'unknown';
+export type PlantingCalendarStatus = 'known' | 'unavailable' | 'unknown';
 
 /** A crop's entries for some kinds of work in a regional calendar, and their months. */
 export type CropCalendar = {
   readonly entries: readonly PlantCalendarEntry[];
-  readonly status: CalendarStatus;
+  readonly status: PlantingCalendarStatus;
   /** The month windows of one of its entries. */
   readonly windows: (entry: PlantCalendarEntry) => readonly CalendarWindow[];
   /** Whether the month is in a window of `entry`, or of any of its entries. */
@@ -100,13 +100,13 @@ export function seedbedWindow(
 }
 
 // Counts of a crop's entries and of their windows in the region.
-function calendarStatus(entries: number, windows: number): CalendarStatus {
+function calendarStatus(entries: number, windows: number): PlantingCalendarStatus {
   if (windows) return 'known';
   return entries ? 'unavailable' : 'unknown';
 }
 
 // How the month stands, from the calendar's status and the count of its entries open in the month.
-function plantingSeason(status: CalendarStatus, active: number): PlantingSeason {
+function plantingSeason(status: PlantingCalendarStatus, active: number): PlantingSeason {
   if (active) return 'now';
   return status === 'known' ? 'outside' : status;
 }

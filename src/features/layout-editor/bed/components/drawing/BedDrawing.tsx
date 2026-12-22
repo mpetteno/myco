@@ -68,7 +68,7 @@ export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, over
   // What a bed's shape reports: choosing, opening and moving it, and the move it previews.
   const shapeHandlers = (bed: Bed) => ({
     onOpen: readOnly && !allowReadOnlyOpen ? undefined : () => onOpenBed?.(bed.id),
-    onSelect: (activate: boolean) => onSelectBed(bed.id, activate),
+    onSelect: (openDetails: boolean) => onSelectBed(bed.id, openDetails),
     onMovingChange: (moving: boolean) => {
       setMovingId(moving ? bed.id : null);
       if (!moving) {

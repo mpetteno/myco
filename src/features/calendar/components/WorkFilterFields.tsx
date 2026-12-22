@@ -13,14 +13,14 @@ type Props = {
   values: CalendarFilters;
   beds: ReadonlyMap<string, { gardenId: string; name: string }>;
   gardenName: (id: string) => string;
-  phone: boolean;
+  phoneLayout: boolean;
   onChange: (change: Partial<CalendarFilters>) => void;
 };
 
-export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: Props) {
+export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChange }: Props) {
   const { t } = useI18n();
   return (
-    <div className={`grid gap-3 ${phone ? '' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
+    <div className={`grid gap-3 ${phoneLayout ? '' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
       <SelectField
         id="work-gardens"
         label={t('workspace.gardens')}

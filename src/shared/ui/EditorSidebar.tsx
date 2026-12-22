@@ -29,8 +29,8 @@ export function EditorSidebar({
   const { t } = useI18n();
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
-  const phone = usePhoneLayout();
-  if (!phone)
+  const phoneLayout = usePhoneLayout();
+  if (!phoneLayout)
     return (
       <SidebarPanel
         id={id}

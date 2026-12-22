@@ -26,7 +26,7 @@ export function PhoneBedDetail({ bed, garden, plantStatistics, onNotes, onEditBe
       <GardenRecap
         garden={{ ...garden, name: bed.name, dimensions: bed, beds: [bed] }}
         scope="bed"
-        phone
+        phoneLayout
         afterCrops={
           <>
             {plantStatistics?.(bed.id)}

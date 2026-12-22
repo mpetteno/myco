@@ -13,7 +13,7 @@ import type { LayoutsRead, RecordedGround } from '@/features/drafts/types/histor
 import { useGardenRecords } from '@/features/records/hooks/useGardenRecords';
 
 /** The recorded ground of a garden; `ground` is undefined while it loads and when loading failed. */
-export type RecordedGroundLoad = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
+export type RecordedGroundLoad = { ground: RecordedGround | undefined; loadFailed: boolean; retry: () => void };
 
 /** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
 export function useRecordedGround({ gardenId, shown, markedAt }: LayoutsRead, today: string): RecordedGroundLoad {
@@ -34,5 +34,5 @@ export function useRecordedGround({ gardenId, shown, markedAt }: LayoutsRead, to
       return undefined;
     }
   }, [records, today]);
-  return { ground, error: read.error || (records !== undefined && !ground), retry: read.retry };
+  return { ground, loadFailed: read.loadFailed || (records !== undefined && !ground), retry: read.retry };
 }

@@ -16,7 +16,7 @@ import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalog
 export type ProductCatalogueState = {
   catalogue: ProductCatalogue | undefined;
   /** The read failed and there is nothing to show. */
-  error: boolean;
+  loadFailed: boolean;
   /** A read runs and there is nothing to show yet. */
   loading: boolean;
   retry: () => void;
@@ -27,7 +27,7 @@ export function useProductCatalogue({ enabled = true }: { readonly enabled?: boo
   const { data, isError, isFetching, refetch } = useQuery({ ...productsQuery, enabled });
   return {
     catalogue: data,
-    error: data === undefined && isError && !isFetching,
+    loadFailed: data === undefined && isError && !isFetching,
     loading: data === undefined && isFetching,
     retry: () => void refetch(),
   };

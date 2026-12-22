@@ -47,7 +47,7 @@ export function headerSubtitle(
 
 /** On a phone's drafts page, the back button says where it returns: the draft, the bed's recap or the recap. */
 export function phoneBackLabel(data: HeaderData, t: Translator): string | undefined {
-  if (!data.phone || data.page !== 'drafts') return undefined;
+  if (!data.phoneLayout || data.page !== 'drafts') return undefined;
   if (data.acting) return t('workspace.backDraft');
   return t(data.phoneBedEdit ? 'phone.backToBedRecap' : 'phone.backToRecap');
 }
@@ -59,18 +59,18 @@ export function headerBack({ data, commands }: HeaderPage, back: (() => void) | 
       if (data.page === 'actualState') back();
       else commands.request(back);
     };
-  return data.phone && data.page === 'drafts' ? commands.backFromPhoneDraft : commands.chooseGardens;
+  return data.phoneLayout && data.page === 'drafts' ? commands.backFromPhoneDraft : commands.chooseGardens;
 }
 
-/** What each control of the header does on the screen under it; `draftPicker` is the list of drafts, where a draft's own controls have no place. */
+/** What each control of the header does on the screen under it; `showsDraftList` is the list of drafts, where a draft's own controls have no place. */
 export function headerControls(
   { data, commands }: HeaderPage,
   context: EditorHeaderContext,
-  draftPicker: boolean,
+  showsDraftList: boolean,
 ): HeaderControls {
   const { page, correction, draft } = data;
   const drafts = page === 'drafts' && !correction;
-  const draftControls = drafts && !!draft && !draftPicker;
+  const draftControls = drafts && !!draft && !showsDraftList;
   const noteScope = headerNoteScope(data, context);
   return {
     page,

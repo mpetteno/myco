@@ -22,11 +22,11 @@ function viewAfter(events, state = startGardenView(null)) {
   return events.reduce(gardenViewReducer, state);
 }
 
-const pick = (id, target = id === null ? undefined : 'bed', activate = false) => ({
+const pick = (id, target = id === null ? undefined : 'bed', openDetails = false) => ({
   type: 'selected',
   id,
   target,
-  activate,
+  openDetails,
 });
 
 test('an editor opened on a bed selects it and has it open; one opened on the garden has neither', () => {

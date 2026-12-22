@@ -20,16 +20,16 @@ import { GuideTopicList } from './GuideTopicList';
 
 export function GuidePage({ onBack }: { onBack: () => void }) {
   const { locale, t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const guide = locale === 'it' ? italianGuide : englishGuide;
   const title = useRef<HTMLHeadingElement>(null);
   const readingPane = useRef<HTMLDivElement>(null);
   // On a phone the reading pane grows with its text and the sheet around it scrolls.
   function showTop() {
-    if (phone) scrollPanelTop(readingPane.current);
+    if (phoneLayout) scrollPanelTop(readingPane.current);
     else if (readingPane.current) readingPane.current.scrollTop = 0;
   }
-  const search = useGuideSearch(guide.topics, phone, showTop);
+  const search = useGuideSearch(guide.topics, phoneLayout, showTop);
 
   useLayoutEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -38,21 +38,21 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   const content = (
     <div
       className={
-        phone
+        phoneLayout
           ? 'flex min-h-0 flex-1 flex-col'
           : 'flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[clamp(15rem,22vw,21rem)_minmax(0,1fr)]'
       }
     >
-      <GuideIndex search={search} phone={phone} />
-      {phone && search.indexOpen && (
+      <GuideIndex search={search} phoneLayout={phoneLayout} />
+      {phoneLayout && search.indexOpen && (
         <Sheet title={t('guide.index')} onClose={search.closeIndex}>
           <GuideTopicList search={search} />
         </Sheet>
       )}
-      <GuideReading intro={guide.intro} topics={search.topics} phone={phone} paneRef={readingPane} />
+      <GuideReading intro={guide.intro} topics={search.topics} phoneLayout={phoneLayout} paneRef={readingPane} />
     </div>
   );
-  if (phone)
+  if (phoneLayout)
     return (
       <SheetPanelScope value="help">
         <Sheet full title={t('language.helpTitle')} backLabel={t('guide.back')} onClose={onBack}>

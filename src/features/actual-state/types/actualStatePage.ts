@@ -40,7 +40,7 @@ export type ActualStateScreen = {
   readonly loading: boolean;
   /** The page is the one shown; on a phone a hidden page keeps no side panel open. */
   readonly visible: boolean;
-  readonly phone?: boolean;
+  readonly phoneLayout?: boolean;
   readonly garden: Pick<GardenDocument, 'name' | 'dimensions'>;
 };
 
@@ -66,7 +66,7 @@ export type ActualStateCalendar = {
 /** The recorded seedbed. */
 export type ActualStateSeedbed = {
   readonly events?: readonly SeedbedEvent[];
-  readonly error: boolean;
+  readonly loadFailed: boolean;
   readonly onRefresh: () => void;
   readonly onSaveAdjustment: SaveSeedbedAdjustment;
 };

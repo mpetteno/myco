@@ -17,7 +17,7 @@ export type BedPageToolOptions = {
   readonly plan: BedPlanView;
   readonly act: BedPlanActions;
   readonly wide: boolean;
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   readonly openedForAdvice: boolean;
   readonly recapOpen: boolean;
   readonly onCloseHistory: (() => void) | undefined;
@@ -30,8 +30,8 @@ export type BedPageTools = BedPanelView & {
   /** Opens the selected area's fields, without resize handles. */
   readonly editArea: () => void;
   readonly addArea: () => void;
-  /** Selects an area on the canvas; activate opens its fields, unless advice or a phone is shown. */
-  readonly selectArea: (id: string | null, options?: { activate?: boolean }) => void;
+  /** Selects an area on the canvas; `openDetails` opens its fields, unless advice or a phone is shown. */
+  readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
   /** Selects an area from a panel, leaving the tool as it is. */
   readonly selectPanelArea: (id: string | null) => void;
   readonly backToBed: () => void;
@@ -41,9 +41,9 @@ export type BedPageTools = BedPanelView & {
 
 /** Opened for advice, the inspector starts open on the crop ideas; otherwise on the recap. */
 export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
-  const { plan, act, wide, phone, openedForAdvice, recapOpen, onCloseHistory } = options;
+  const { plan, act, wide, phoneLayout, openedForAdvice, recapOpen, onCloseHistory } = options;
   const [panel, send] = useReducer(bedPanelReducer, openedForAdvice, startBedPanel);
-  const screen = { wide, phone, recapOpen, selected: !!plan.selected };
+  const screen = { wide, phoneLayout, recapOpen, selected: !!plan.selected };
   // Every deselection (Escape, Remove, Undo, Redo, removing all areas) leaves the area's fields,
   // as selectArea does, so the arrow keys to another area never bring them back.
   if (useChanged([!!plan.selected]) && !plan.selected && panel.tool === 'area') send({ type: 'deselected' });
@@ -52,9 +52,9 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
     onCloseHistory?.();
     send({ type: 'toolPressed', tool, screen });
   }
-  function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
+  function selectArea(id: string | null, { openDetails = true }: { openDetails?: boolean } = {}) {
     act.selectArea(id);
-    send(id ? { type: 'areaSelected', activate, screen } : { type: 'deselected' });
+    send(id ? { type: 'areaSelected', openDetails, screen } : { type: 'deselected' });
   }
   function backToBed() {
     act.setResizing(false);
@@ -74,10 +74,10 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
       if (act.addArea()) send({ type: 'areaAdded' });
     },
     selectArea,
-    selectPanelArea: (id: string | null) => selectArea(id, { activate: false }),
+    selectPanelArea: (id: string | null) => selectArea(id, { openDetails: false }),
     backToBed,
     closeInspector: () => {
-      if (phone && view.tool === 'area') act.setResizing(false);
+      if (phoneLayout && view.tool === 'area') act.setResizing(false);
       send({ type: 'closed', screen });
     },
   };

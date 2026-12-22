@@ -29,7 +29,7 @@ import { localDay } from '@/shared/units/days';
 
 /** What shows, with the two facts around it that every screen reads. */
 export function screenShown(parts: WorkspaceParts): ScreenShown {
-  return { ...parts.shown, phone: parts.phone, active: parts.props.active !== false };
+  return { ...parts.shown, phoneLayout: parts.phoneLayout, active: parts.props.active !== false };
 }
 
 /** What the workspace page draws itself, around its screens. */
@@ -67,7 +67,7 @@ export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPag
   const { send, request } = parts;
   return {
     data: {
-      phone: shown.phone,
+      phoneLayout: shown.phoneLayout,
       today: parts.today,
       page: parts.page,
       gardenView: parts.gardenView,
@@ -144,7 +144,7 @@ function notesGarden(parts: WorkspaceParts, shown: ScreenShown): NotesGarden {
     id: parts.metadata.id,
     name: parts.metadata.name,
     targets: parts.targets,
-    locationsUnavailable: shown.phone && parts.locationsUnavailable,
+    locationsUnavailable: shown.phoneLayout && parts.locationsUnavailable,
     onRetryLocations: parts.refreshPhone,
   };
 }

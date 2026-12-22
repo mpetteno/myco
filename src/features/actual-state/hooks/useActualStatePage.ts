@@ -61,7 +61,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     showingSeedbed,
     calendarOpen,
     calendarReviewing: calendar.reviewing,
-    seedbedError: seedbed.error,
+    seedbedError: seedbed.loadFailed,
     onSaveComposters: composters.onSave,
     onNotes: props.onNotes,
   });
@@ -93,7 +93,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     addingComposter,
     composterFormOpen: !!access.saveComposters && (addingComposter || !!editingComposter),
     shownComposter:
-      (!screen.phone || screen.visible) && inGarden && !showingSeedbed && panels.panel === 'composter'
+      (!screen.phoneLayout || screen.visible) && inGarden && !showingSeedbed && panels.panel === 'composter'
         ? selectedComposter
         : undefined,
     noteTarget: currentCrop

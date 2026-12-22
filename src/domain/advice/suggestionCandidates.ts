@@ -56,7 +56,7 @@ export function mixtureCandidates(
     // A mixture that cannot be put together from the catalogue is left out.
     if ('error' in snapshot) return [];
     const crops = snapshot.mixture.components.map((component) => component.crop);
-    const evaluated = evaluateCrops(scope, crops, { mixture: true }),
+    const evaluated = evaluateCrops(scope, crops, { isMixture: true }),
       id = pickerKey('mixture', mixture.id);
     return [
       {

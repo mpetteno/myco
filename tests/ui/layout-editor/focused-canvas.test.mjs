@@ -151,10 +151,10 @@ test('area canvas distinguishes clicks from drags and supports selecting and ope
   await key('Enter');
   await key('Escape');
   assert.deepEqual(selections, [
-    [second.id, { activate: false }],
-    [second.id, { activate: true }],
-    [second.id, { activate: false }],
-    [second.id, { activate: true }],
+    [second.id, { openDetails: false }],
+    [second.id, { openDetails: true }],
+    [second.id, { openDetails: false }],
+    [second.id, { openDetails: true }],
     [null],
   ]);
 });
@@ -191,7 +191,7 @@ test('the read-only bed canvas supports keyboard selection in the workspace with
   await render(unified.id);
   await key('Enter');
   await key('Escape');
-  assert.deepEqual(selections, [[unified.id, { activate: false }], [unified.id, { activate: true }], [null]]);
+  assert.deepEqual(selections, [[unified.id, { openDetails: false }], [unified.id, { openDetails: true }], [null]]);
   assert.equal(globalThis.__focusHandles.length, 0);
   await render(null, false);
   assert.equal(surface(), null);
@@ -484,13 +484,13 @@ test('garden canvas selects and moves composter footprints without bed handles i
     );
   await render({ selectedId: bed.id });
   await key('ArrowRight');
-  assert.deepEqual(selections.at(-1), [bin.id, { activate: true }]);
+  assert.deepEqual(selections.at(-1), [bin.id, { openDetails: true }]);
   await render({});
   await key('Enter');
-  assert.deepEqual(selections.at(-1), [bin.id, { activate: true }]);
+  assert.deepEqual(selections.at(-1), [bin.id, { openDetails: true }]);
   assert.deepEqual(opened, []);
   await act(async () => globalThis.__composterGroup.onTap());
-  assert.deepEqual(selections.at(-1), [bin.id, { activate: true }]);
+  assert.deepEqual(selections.at(-1), [bin.id, { openDetails: true }]);
   assert.equal(
     globalThis.__focusHandles.some((shape) => shape.draggable),
     false,

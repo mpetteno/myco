@@ -27,7 +27,7 @@ export function ShownComposter({ composter }: Props) {
       onClose={commands.closeComposter}
     >
       {openNotes &&
-        (screen.phone && composters.onNotes ? (
+        (screen.phoneLayout && composters.onNotes ? (
           <PhoneNoteActions onOpen={composters.onNotes} target={target} />
         ) : (
           <Button type="button" variant="secondary" disabled={screen.busy} onClick={() => openNotes(target)}>

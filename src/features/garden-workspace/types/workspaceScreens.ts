@@ -39,7 +39,7 @@ import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdju
 
 /** What shows, with the two facts around it that every screen reads. */
 export type ScreenShown = WorkspaceShown & {
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   /** No other screen covers the workspace. */
   readonly active: boolean;
 };

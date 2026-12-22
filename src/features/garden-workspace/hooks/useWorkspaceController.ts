@@ -69,9 +69,9 @@ export type WorkspaceView = {
 
 /** The workspace of one garden. */
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const userId = useSignedInUser().id;
-  const navigation = useWorkspaceModel(props.garden.id, phone);
+  const navigation = useWorkspaceModel(props.garden.id, phoneLayout);
   const today = useToday();
   const data = useWorkspaceData(props.garden, today);
   const requests = useWorkspaceRequests();
@@ -87,7 +87,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
     ...useCorrection(),
     ...requests,
     ...useFullCalendar(props, {
-      phone,
+      phoneLayout,
       metadata: data.metadata,
       isAlive: requests.isAlive,
       send: navigation.send,

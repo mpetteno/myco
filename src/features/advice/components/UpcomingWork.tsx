@@ -77,7 +77,7 @@ export function UpcomingWork({
   if (!items.length) return <p className="text-sm">{t('planning.emptyWork')}</p>;
   return (
     <div className="space-y-3">
-      {reference.error && (
+      {reference.loadFailed && (
         <div className="space-y-2 text-sm">
           <p role="status">{t('suggestions.referencesFailed')}</p>
           <Button variant="secondary" onClick={reference.retry}>

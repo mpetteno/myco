@@ -11,7 +11,7 @@ import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownSt
 import type { Message } from '@/shared/i18n/i18n';
 import type { GardenPlace, WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
-/** A dialog of the timeline, and where it opened: in the list of drafts, Actual state, the full calendar or a phone. */
+/** A change asked for in a dialog, and where it opened: in the list of drafts, Actual state, the full calendar or a phone. */
 export type WorkspaceAction = {
   kind: ChangeAction;
   garden: SavedGarden;
@@ -119,7 +119,7 @@ export type WorkspaceEvent<Type extends keyof WorkspacePayloads = keyof Workspac
 
 /** What lies outside the model and changes which screen shows. */
 export type WorkspaceAround = {
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   /** No other screen covers the workspace. */
   readonly active: boolean;
   readonly notes: boolean;

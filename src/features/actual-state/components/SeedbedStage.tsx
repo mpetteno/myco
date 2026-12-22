@@ -18,13 +18,13 @@ export function SeedbedStage({ controls }: Props) {
   const { sowingActivity, panels, seedbedCropNotes } = shown;
   const record = {
     events: seedbed.events,
-    error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
+    error: seedbed.loadFailed ? t('seedbed.recordedLoadFailed') : undefined,
     onRefresh: seedbed.onRefresh,
   };
   const cropSelection = seedbedCropNotes
     ? { selected: panels.seedbedCrop, onSelect: chooseSeedbedCrop, onNotes: seedbedCropNotes }
     : undefined;
-  const noteActions = screen.phone && !calendar.reviewing && onNotes && (
+  const noteActions = screen.phoneLayout && !calendar.reviewing && onNotes && (
     <PhoneNoteActions
       target={{ kind: 'seedbed' }}
       onOpen={(target, mode, origin) => onNotes(target, mode === 'create' ? 'new' : undefined, origin)}
@@ -42,7 +42,7 @@ export function SeedbedStage({ controls }: Props) {
     );
   return (
     <div className="flex min-h-0 flex-1">
-      {!screen.phone && <ActualStateSidebar seedbed controls={controls} />}
+      {!screen.phoneLayout && <ActualStateSidebar seedbed controls={controls} />}
       <RecordedSeedbed
         record={record}
         day={shownState.date}

@@ -17,19 +17,19 @@ type Props = {
   targets: readonly NoteTarget[];
   /** The screen shows one place's notes, so the place cannot be chosen. */
   fixedTarget: boolean;
-  phone: boolean | undefined;
+  phoneLayout: boolean | undefined;
   onRefresh: () => void;
 };
 
 /** The place, kind of place and category the notes list is narrowed to. */
-export function NoteFilterFields({ filters, targets, fixedTarget, phone, onRefresh }: Props) {
+export function NoteFilterFields({ filters, targets, fixedTarget, phoneLayout, onRefresh }: Props) {
   const { t } = useI18n();
   const { fields, update } = filters;
 
   return (
     <div
       className={
-        phone
+        phoneLayout
           ? 'grid gap-4'
           : 'grid items-start gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-stone-700 dark:bg-stone-900'
       }
@@ -74,7 +74,7 @@ export function NoteFilterFields({ filters, targets, fixedTarget, phone, onRefre
           </option>
         ))}
       </SelectField>
-      {!phone && (
+      {!phoneLayout && (
         <div className="sm:self-end">
           <Button type="button" variant="secondary" onClick={onRefresh}>
             {t('notes.refresh')}

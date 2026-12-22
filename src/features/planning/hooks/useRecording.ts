@@ -78,7 +78,9 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     if (!recording || plan.needsDraftSave) return;
     const { row, activity } = recording;
     if (row) {
-      const problem = calendar.invalidActivity({ ...row, plannedDate: details.date }, new Set(), { record: true });
+      const problem = calendar.invalidActivity({ ...row, plannedDate: details.date }, new Set(), {
+        recordingDone: true,
+      });
       if (problem) throw dataError(problem);
     }
     const payload = row && calendar.rowPayload(row);

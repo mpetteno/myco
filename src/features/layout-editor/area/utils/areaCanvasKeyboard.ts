@@ -10,17 +10,17 @@ export function handleAreaCanvasKey(
   event: KeyboardEvent<HTMLElement>,
   areas: readonly { id: string }[],
   selectedId: string | null,
-  select: (id: string | null, options?: { activate?: boolean }) => void,
+  select: (id: string | null, options?: { openDetails?: boolean }) => void,
 ): void {
   if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key.startsWith('Arrow') && areas.length) {
     event.preventDefault();
     const current = areas.findIndex((area) => area.id === selectedId);
     const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-    select(areas[nextIndex(current, direction, areas.length)].id, { activate: false });
+    select(areas[nextIndex(current, direction, areas.length)].id, { openDetails: false });
   } else if (event.key === 'Enter' && selectedId && areas.some((area) => area.id === selectedId)) {
     event.preventDefault();
-    select(selectedId, { activate: true });
+    select(selectedId, { openDetails: true });
   } else if (event.key === 'Escape') {
     event.preventDefault();
     select(null);

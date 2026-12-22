@@ -55,7 +55,7 @@ writeFileSync(
       },
       'data-editor-drawing': '',
       disabled: !props.beds.length,
-      onClick: () => props.selection.onSelect(props.beds[0].id, { activate: true }),
+      onClick: () => props.selection.onSelect(props.beds[0].id, { openDetails: true }),
     }, 'Select fixture bed');
   };`,
 );

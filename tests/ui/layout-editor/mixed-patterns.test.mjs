@@ -295,7 +295,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   const first = singleColor();
   assert.ok(first);
   await click('Back to garden');
-  await act(async () => canvasProps('garden').selection.onSelect('other-bed', { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect('other-bed', { openDetails: false }));
   await click('Edit bed');
   await selectArea();
   const colors = mixed.pattern.components.map(
@@ -305,7 +305,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   assert.equal(new Set(colors).size, 8);
   assert.equal(colors[0], first, 'the same crop retains its color in another bed and pattern');
   await click('Back to garden');
-  await act(async () => canvasProps('garden').selection.onSelect('third-bed', { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect('third-bed', { openDetails: false }));
   await click('Edit bed');
   await selectArea();
   assert.equal(new Set([...colors, singleColor()]).size, 9, 'the ninth crop must not reuse the first eight colors');

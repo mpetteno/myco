@@ -273,7 +273,7 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   assert.equal(button('Focus area').disabled, true);
   const areaId = canvasProps().plan.areas[0].id;
   await click('Settings');
-  await act(async () => canvasProps().selection.onSelect(areaId, { activate: false }));
+  await act(async () => canvasProps().selection.onSelect(areaId, { openDetails: false }));
   assert.ok(document.getElementById('bed-name'));
   assert.equal(document.getElementById('planting-row-count'), null, 'drag selection does not open controls');
   await selectArea();
@@ -319,7 +319,7 @@ test('after an area is removed, the arrow keys to another area keep the bed summ
   );
   assert.equal(canvasProps().plan.areas.length, 1);
   assert.equal(document.getElementById('planting-search'), null);
-  await act(async () => canvasProps().selection.onSelect(second.id, { activate: false }));
+  await act(async () => canvasProps().selection.onSelect(second.id, { openDetails: false }));
   assert.equal(canvasProps().selection.selectedId, second.id);
   assert.equal(document.getElementById('planting-search'), null, 'the arrow keys do not change the panel');
 });

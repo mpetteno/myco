@@ -30,7 +30,7 @@ export type ActualStateCommands = {
   readonly openDrafts: () => void;
   /** An action on the day shown, from the More sheet. */
   readonly act: ActualStateNavigation['onAction'];
-  readonly selectGardenObject: (id: string | null, options: { activate: boolean }) => void;
+  readonly selectGardenObject: (id: string | null, options: { openDetails: boolean }) => void;
   readonly inspectBed: (id: string) => void;
   readonly selectBedArea: (id: string | null) => void;
   readonly showBedTool: (state: { tool: BedTool; open: boolean }) => void;
@@ -121,11 +121,11 @@ function gardenCommands(shown: ActualStateShown, send: Send) {
   const { props, scene, bedKey } = shown;
   const { navigation, calendar } = props;
   return {
-    selectGardenObject: (id, { activate }) => {
+    selectGardenObject: (id, { openDetails }) => {
       const opensComposter =
-        activate && !!id && !!scene?.composters?.some((bin) => bin.id === id) && !calendar.reviewing;
+        openDetails && !!id && !!scene?.composters?.some((bin) => bin.id === id) && !calendar.reviewing;
       if (opensComposter) closeCalendar(props);
-      send({ type: 'objectSelected', id, activate, opensComposter });
+      send({ type: 'objectSelected', id, openDetails, opensComposter });
     },
     inspectBed: (id) => {
       send({ type: 'panelClosed' });

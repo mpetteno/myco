@@ -28,7 +28,7 @@ type RowCheck = {
   /** The day of the sowing a cut follows, empty when unknown. */
   readonly sowingDate: (id?: string) => string;
   /** The row is being recorded as done, not scheduled. */
-  readonly record?: boolean;
+  readonly recordingDone?: boolean;
 };
 
 /** A row as the calendar takes it. `batchIds` are the rows sent with it: a cut sent with its sowing names no sowing yet. */
@@ -117,7 +117,7 @@ function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined
 function cutProblem(row: PlannerRow, check: RowCheck): TranslationKey | undefined {
   const cut = row.greenManureCut;
   if (!cut) return;
-  const { batchIds, relatedById, sowingDate, record = false } = check;
+  const { batchIds, relatedById, sowingDate, recordingDone: record = false } = check;
   if (row.cutParentId && !batchIds.has(row.cutParentId)) {
     return record ? 'greenManure.waitForSowing' : 'greenManure.scheduleSowingFirst';
   }

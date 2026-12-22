@@ -56,7 +56,7 @@ export function PhoneRecapTab({ shown, scrollRef, place, status, plantStatistics
             <p className="text-sm font-medium">{t('workspace.effective', { date: formatDay(recordedDate, locale) })}</p>
             <GardenRecap
               garden={garden}
-              phone
+              phoneLayout
               afterCrops={
                 <>
                   {plantStatistics?.()}

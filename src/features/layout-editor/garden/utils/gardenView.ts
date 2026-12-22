@@ -36,12 +36,12 @@ export type SelectionTarget = 'bed' | 'composter' | undefined;
 
 /** One thing that happened in the editor. */
 export type GardenViewEvent =
-  // `activate`: chosen on the canvas, so a composter opens its panel.
+  // `openDetails`: chosen on the canvas, so a composter opens its panel.
   | {
       readonly type: 'selected';
       readonly id: string | null;
       readonly target: SelectionTarget;
-      readonly activate: boolean;
+      readonly openDetails: boolean;
     }
   | { readonly type: 'bedShown'; readonly id: string; readonly advice?: BedAdvice }
   | { readonly type: 'bedClosed' }
@@ -115,7 +115,7 @@ function changed(state: GardenViewState, event: GardenViewEvent): GardenViewStat
     case 'historyStepped':
       return selected(
         { ...state, resizingId: null },
-        { type: 'selected', id: null, target: undefined, activate: false },
+        { type: 'selected', id: null, target: undefined, openDetails: false },
       );
     case 'resizeRefused':
       return sameMessage(state.resizeError, event.message) ? state : { ...state, resizeError: event.message };
@@ -158,7 +158,7 @@ function toolChanged(state: GardenViewState, event: GardenViewEvent): GardenView
 // summary once it is not a bed, the garden summary and the add panels once something is selected,
 // and a composter's panel for anything else. A composter chosen on the canvas opens its panel.
 function selected(state: GardenViewState, event: Extract<GardenViewEvent, { type: 'selected' }>): GardenViewState {
-  const { id, target, activate } = event;
+  const { id, target, openDetails } = event;
   const other = id !== state.selectedId;
   const { panel } = state;
   const closes =
@@ -171,7 +171,7 @@ function selected(state: GardenViewState, event: Extract<GardenViewEvent, { type
     resizingId: other ? null : state.resizingId,
     panel: closes ? null : panel,
   };
-  return activate && id && target === 'composter' ? { ...next, historyOpen: false, panel: 'composter' } : next;
+  return openDetails && id && target === 'composter' ? { ...next, historyOpen: false, panel: 'composter' } : next;
 }
 
 // A bed opened in its editor, with the advice it was opened for, which the advice panel keeps.

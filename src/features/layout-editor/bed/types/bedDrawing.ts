@@ -21,7 +21,7 @@ export type BedScene = {
 /** Which bed is chosen, and what choosing, opening or previewing one reports. */
 export type BedSelection = {
   readonly selectedId: string | null;
-  readonly onSelect: (id: string | null, activate: boolean) => void;
+  readonly onSelect: (id: string | null, openDetails: boolean) => void;
   readonly onOpen?: (id: string) => void;
   /** Lets a double click open a bed that cannot be edited. */
   readonly allowReadOnlyOpen?: boolean;
@@ -78,7 +78,7 @@ export type BedAccess = { readonly readOnly?: boolean; readonly allowReadOnlyOpe
 
 /** What one bed reports: choosing it, opening it, and a move as it runs and once it ends. */
 export type BedShapeHandlers = {
-  readonly onSelect: (activate: boolean) => void;
+  readonly onSelect: (openDetails: boolean) => void;
   readonly onOpen?: () => void;
   readonly onMove: (bedId: string, position: PointCm) => void;
   readonly onMovingChange: (moving: boolean) => void;

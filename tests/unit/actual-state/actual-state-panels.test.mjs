@@ -39,7 +39,7 @@ test('another state shown starts the panels afresh and keeps the bed tool and th
   const busy = apply(
     start(),
     { type: 'composterStarted', id: 'bin-new' },
-    { type: 'objectSelected', id: 'bed-a', activate: false, opensComposter: false },
+    { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
     { type: 'seedbedCropChosen', key: 'basil' },
     { type: 'removeAnswered', error: 'Refused' },
     { type: 'panToggled' },
@@ -70,27 +70,27 @@ test('another bed starts its tool and its note area afresh', () => {
 });
 
 test('a composter activated opens its panel; another selection closes a composter panel', () => {
-  const opened = apply(start(), { type: 'objectSelected', id: 'bin-a', activate: true, opensComposter: true });
+  const opened = apply(start(), { type: 'objectSelected', id: 'bin-a', openDetails: true, opensComposter: true });
   assert.equal(opened.panel, 'composter');
   assert.equal(opened.selected, 'bin-a');
   for (const panel of ['composter', 'edit-composter', 'add-composter']) {
     const next = apply(
       { ...start(), panel, selected: 'bin-a' },
-      { type: 'objectSelected', id: 'bed-a', activate: false, opensComposter: false },
+      { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
     );
     assert.equal(next.panel, undefined, panel);
     assert.equal(next.selected, 'bed-a');
   }
   const settings = apply(
     { ...start(), panel: 'settings', selected: 'bed-a' },
-    { type: 'objectSelected', id: 'bed-b', activate: false, opensComposter: false },
+    { type: 'objectSelected', id: 'bed-b', openDetails: false, opensComposter: false },
   );
   assert.equal(settings.panel, 'settings');
 });
 
 test('the garden summary closes when a selection starts or ends, not when it moves', () => {
   const summary = { ...start(), panel: 'summary' };
-  const select = (state, id) => apply(state, { type: 'objectSelected', id, activate: false, opensComposter: false });
+  const select = (state, id) => apply(state, { type: 'objectSelected', id, openDetails: false, opensComposter: false });
   assert.equal(select(summary, 'bed-a').panel, undefined);
   assert.equal(select({ ...summary, selected: 'bed-a' }, 'bed-b').panel, 'summary');
   assert.equal(select({ ...summary, selected: 'bed-a' }, null).panel, undefined);
@@ -110,7 +110,7 @@ test('Summary and Settings toggle; More, a bed opened and Close leave one panel 
 test('adding a composter takes its id as state, clears the selection and stops panning', () => {
   const panning = apply(
     start(),
-    { type: 'objectSelected', id: 'bed-a', activate: false, opensComposter: false },
+    { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
     { type: 'panToggled' },
   );
   const adding = apply(panning, { type: 'composterStarted', id: 'bin-new' });

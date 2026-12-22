@@ -20,7 +20,7 @@ export type GardenRecordsState = {
   /** No answer has come yet. */
   loading: boolean;
   /** The read failed, and there is nothing to show or what shows is known to be out of date. */
-  error: boolean;
+  loadFailed: boolean;
   retry: () => void;
 };
 
@@ -37,7 +37,7 @@ export function useGardenRecords(gardenId: string | undefined, markedAt = 0): Ga
   return {
     records: data,
     loading: gardenId !== undefined && isPending,
-    error: isError && (data === undefined || dataUpdatedAt <= markedAt),
+    loadFailed: isError && (data === undefined || dataUpdatedAt <= markedAt),
     retry: () => void refetch(),
   };
 }

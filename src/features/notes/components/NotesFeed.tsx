@@ -13,13 +13,13 @@ type Props = {
   garden: NotesGarden;
   filters: NoteListFilters;
   onAction: (screen: Screen) => void;
-  phone?: boolean;
+  phoneLayout?: boolean;
   /** The reads of the notes the screen asked for. */
   asked: NotesListRead;
 };
 
 /** One list of the notes: each note with its place, its day and what can be done with it. */
-export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
+export function NotesFeed({ garden, filters, onAction, phoneLayout, asked }: Props) {
   const { t, locale } = useI18n();
   const { id: gardenId, targets, locationsUnavailable } = garden;
   const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters, asked);
@@ -46,7 +46,7 @@ export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
-            <NotePhoto path={note.imagePath} lazy={phone} />
+            <NotePhoto path={note.imagePath} lazy={phoneLayout} />
             <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
               <Button type="button" variant="secondary" onClick={() => onAction({ kind: 'edit', note })}>
                 {t('notes.edit')}

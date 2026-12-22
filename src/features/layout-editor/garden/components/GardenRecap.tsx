@@ -17,12 +17,12 @@ import { CompostSummary } from './CompostSummary';
 export function GardenRecap({
   garden,
   scope = 'garden',
-  phone,
+  phoneLayout,
   afterCrops,
 }: {
   garden: GardenDocument;
   scope?: 'garden' | 'bed';
-  phone?: boolean;
+  phoneLayout?: boolean;
   afterCrops?: ReactNode;
 }) {
   const { t, locale } = useI18n();
@@ -55,7 +55,7 @@ export function GardenRecap({
   const mulch = <MulchEstimateSummary areas={recap.mulchAreas} showLayers={scope === 'bed'} />;
   return (
     <div className="space-y-4 text-sm">
-      {!phone && (
+      {!phoneLayout && (
         <p className={mutedText}>
           {scope === 'garden' && `${garden.name} · `}
           {garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm
@@ -63,12 +63,12 @@ export function GardenRecap({
       )}
       <dl
         className={
-          phone
+          phoneLayout
             ? 'space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900'
             : recapBox
         }
       >
-        {!phone && surface}
+        {!phoneLayout && surface}
         {scope === 'garden' && (
           <div className="flex justify-between gap-3">
             <dt>{t('editor.beds')}</dt>
@@ -79,9 +79,9 @@ export function GardenRecap({
           <dt>{t('editor.totalPlants')}</dt>
           <dd>{recap.invalidBeds.length ? '—' : recap.totalPlants.toLocaleString(locale)}</dd>
         </div>
-        {!phone && footprint}
+        {!phoneLayout && footprint}
       </dl>
-      {!phone && compost}
+      {!phoneLayout && compost}
       <PlantTotals recap={recap} bedCount={garden.beds.length} />
       {recap.sowings.length > 0 && (
         <section aria-label={t('editor.broadcastQuantities')} className="space-y-2">
@@ -102,7 +102,7 @@ export function GardenRecap({
         </section>
       )}
       {afterCrops}
-      {phone ? (
+      {phoneLayout ? (
         <details className="rounded-xl border border-stone-200 bg-white px-3 dark:border-stone-700 dark:bg-stone-900">
           <summary className="min-h-11 cursor-pointer content-center font-semibold">
             {t(scope === 'bed' ? 'phone.bedDetails' : 'phone.recapDetails')}

@@ -7,7 +7,7 @@
 
 import { effectiveCrop } from '@/domain/catalogue/catalogue';
 import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { CalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCalendar';
+import type { PlantingCalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -54,7 +54,7 @@ export type TimingRequest = {
 };
 
 type RegionalTiming = {
-  readonly status: CalendarStatus;
+  readonly status: PlantingCalendarStatus;
   readonly windows: readonly DateRange[];
 };
 

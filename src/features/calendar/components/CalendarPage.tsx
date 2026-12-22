@@ -36,7 +36,7 @@ export function CalendarPage({
   timeline: TimelineWorkCalendar & { overlay?: ReactNode };
 }) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const [view, setView] = useState<CalendarView>('work'),
     [seasonalVisited, setSeasonalVisited] = useState(false);
   const [syncGardenId, setSyncGardenId] = useState<string>();
@@ -55,7 +55,7 @@ export function CalendarPage({
     <nav aria-label={t('calendar.views')} className="grid w-full grid-cols-2 gap-2">
       <Button
         variant={view === 'work' ? 'primary' : 'secondary'}
-        className={phone ? 'py-1!' : undefined}
+        className={phoneLayout ? 'py-1!' : undefined}
         aria-pressed={view === 'work'}
         onClick={() => changeView('work')}
       >
@@ -63,7 +63,7 @@ export function CalendarPage({
       </Button>
       <Button
         variant={view === 'seasonal' ? 'primary' : 'secondary'}
-        className={phone ? 'py-1!' : undefined}
+        className={phoneLayout ? 'py-1!' : undefined}
         aria-pressed={view === 'seasonal'}
         onClick={() => changeView('seasonal')}
       >
@@ -90,7 +90,7 @@ export function CalendarPage({
           }
         >
           <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className={phone ? 'phone-content space-y-6' : 'mx-auto max-w-5xl space-y-4 p-4 sm:p-6'}>
+            <div className={phoneLayout ? 'phone-content space-y-6' : 'mx-auto max-w-5xl space-y-4 p-4 sm:p-6'}>
               {views}
               <KeptScreen shown={view === 'work'} prefix="hidden-work-">
                 <WorkCalendar

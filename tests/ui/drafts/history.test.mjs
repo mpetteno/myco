@@ -170,7 +170,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.match(historyPanel().textContent, /Ground under this draft bed/);
   assert.ok(!canvasProps('garden').mode.readOnly);
   assert.equal(canvasProps('garden').beds[0].xCm, 150);
-  await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
   assert.equal(button('History').getAttribute('aria-pressed'), 'false');

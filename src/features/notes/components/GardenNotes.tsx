@@ -30,7 +30,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   const { screen, filters, pending } = notes;
   const { location, kind, category } = filters.applied;
   const { target } = opening;
-  const { phone } = display;
+  const { phoneLayout } = display;
   const subtitle = target
     ? `${garden.name} · ${'label' in target ? target.label : t(noteTargetKindLabels[target.kind])}`
     : garden.name;
@@ -41,7 +41,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       heading={heading}
       subtitle={subtitle}
       backLabel={opening.backLabel}
-      phone={phone}
+      phoneLayout={phoneLayout}
       onClose={onClose}
       onChooseGardens={events.onChooseGardens}
     />
@@ -54,7 +54,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       pending={pending}
       dirty={notes.dirty}
       events={notes.formEvents}
-      phone={phone}
+      phoneLayout={phoneLayout}
     />
   );
   const deletion = screen?.kind === 'delete' && <NoteDeleteConfirm onDelete={notes.remove} onCancel={notes.goBack} />;
@@ -63,7 +63,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       filters={filters}
       targets={garden.targets}
       fixedTarget={!!target}
-      phone={phone}
+      phoneLayout={phoneLayout}
       onRefresh={notes.reload}
     />
   );
@@ -74,11 +74,11 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       filters={notes.feedFilters}
       onAction={notes.openScreen}
       asked={notes.listRead}
-      phone={phone}
+      phoneLayout={phoneLayout}
     />
   );
 
-  if (phone) {
+  if (phoneLayout) {
     const page = (
       <PhoneNotesPage
         notes={notes}

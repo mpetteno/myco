@@ -16,9 +16,9 @@ type Props = WorkspaceActualStateParts & { header: HeaderPage; form: ReactNode }
 export function WorkspaceActualState({ model, shown, data, commands, header, form }: Props) {
   const { t } = useI18n();
   const { phoneFocus, gardenView } = model;
-  const { phone, actualStateVisible } = shown;
+  const { phoneLayout, actualStateVisible } = shown;
   const { workLoaded, workError, latestRecordShown } = data;
-  const phoneScreen = phone && !!phoneFocus;
+  const phoneScreen = phoneLayout && !!phoneFocus;
   return (
     <KeptScreen shown={actualStateVisible} prefix="hidden-actual-state-" className="min-h-0 flex-1">
       <ActualStatePage
@@ -28,7 +28,7 @@ export function WorkspaceActualState({ model, shown, data, commands, header, for
           view: gardenView,
           busy: data.busy || data.reading,
           loading: !workLoaded || data.reading,
-          phone: phoneScreen,
+          phoneLayout: phoneScreen,
           visible: actualStateVisible,
           garden: data.garden,
         }}
@@ -40,7 +40,7 @@ export function WorkspaceActualState({ model, shown, data, commands, header, for
           onAction: commands.act,
         }}
         calendar={{
-          panel: model.actualStateCalendar && (!phone || actualStateVisible) && (
+          panel: model.actualStateCalendar && (!phoneLayout || actualStateVisible) && (
             <WorkspaceActualStateCalendar model={model} shown={shown} data={data} commands={commands} form={form} />
           ),
           reviewing: shown.inline === 'actualState',
@@ -49,7 +49,7 @@ export function WorkspaceActualState({ model, shown, data, commands, header, for
         }}
         seedbed={{
           events: data.seedbedEvents,
-          error: data.seedbedError,
+          loadFailed: data.seedbedError,
           onRefresh: commands.refreshWork,
           onSaveAdjustment: commands.saveSeedbedAdjustment,
         }}
@@ -70,7 +70,7 @@ export function WorkspaceActualState({ model, shown, data, commands, header, for
               { target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') },
               origin,
             ),
-          directId: phone ? phoneFocus?.composterId : undefined,
+          directId: phoneLayout ? phoneFocus?.composterId : undefined,
           onCloseDirect: commands.closeDirectComposter,
         }}
         onNotes={

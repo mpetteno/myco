@@ -18,29 +18,29 @@ import {
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-/** The header's view; `draftPicker` is the header above the list of drafts, where a draft's own controls have no place. */
+/** The header's view; `showsDraftList` is the header above the list of drafts, where a draft's own controls have no place. */
 export function useWorkspaceHeader(
   page: HeaderPage,
   context: EditorHeaderContext,
-  draftPicker: boolean,
+  showsDraftList: boolean,
 ): WorkspaceHeaderView {
   const { t, locale } = useI18n();
   const { data, commands } = page;
   const shared = {
-    phone: data.phone,
-    bed: !!context.back,
+    isPhone: data.phoneLayout,
+    isBed: !!context.back,
     busy: data.busy || !!context.disabled,
-    controls: headerControls(page, context, draftPicker),
+    controls: headerControls(page, context, showsDraftList),
     onChooseGardens: commands.chooseGardens,
   };
-  const recap = data.phone && data.page === 'actualState' ? data.phoneFocus : undefined;
+  const recap = data.phoneLayout && data.page === 'actualState' ? data.phoneFocus : undefined;
   if (recap) {
     // Back goes to the recap, unless the screen shows another bed than the one opened from it.
     const back = context.bedId !== recap.bedId ? context.back : undefined;
     return {
       ...shared,
-      plain: true,
-      correction: false,
+      isPlain: true,
+      isCorrection: false,
       title: context.title ?? (data.gardenView === 'seedbed' ? t('seedbed.title') : data.gardenName),
       subtitle: context.title ? data.gardenName : undefined,
       status: undefined,
@@ -55,8 +55,8 @@ export function useWorkspaceHeader(
   const subtitleParts = correction ? [subtitle, context.subtitle] : [context.subtitle, subtitle];
   return {
     ...shared,
-    plain: false,
-    correction,
+    isPlain: false,
+    isCorrection: correction,
     title: headerTitle(data, context),
     subtitle: subtitleParts.filter(Boolean).join(' · ') || undefined,
     status: context.status,
@@ -66,6 +66,6 @@ export function useWorkspaceHeader(
       go: headerBack(page, context.back),
     },
     stateBesideTitle: data.page === 'drafts' && !correction,
-    toolsSheet: !draftPicker && (!correction || !!context.actions),
+    toolsSheet: !showsDraftList && (!correction || !!context.actions),
   };
 }

@@ -36,7 +36,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
   const { t, locale } = useI18n();
   const { choices: bedChoices, bedId } = beds;
   const selected = selection.entry;
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const { filtersOpen, staged } = filters;
   const { status, activity, bed } = filters.filters;
   const filterCount = Number(!!status) + Number(!!activity) + Number(!bedId && !!bed);
@@ -53,14 +53,14 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
         <button
           type="button"
           className={squareButton}
-          aria-haspopup={phone ? 'dialog' : undefined}
-          aria-expanded={phone ? undefined : filtersOpen}
-          onClick={phone ? filters.openSheet : filters.toggleFilters}
+          aria-haspopup={phoneLayout ? 'dialog' : undefined}
+          aria-expanded={phoneLayout ? undefined : filtersOpen}
+          onClick={phoneLayout ? filters.openSheet : filters.toggleFilters}
         >
-          {phone && filterCount ? t('phone.activeFilters', { count: filterCount }) : t('workspace.filters')}
+          {phoneLayout && filterCount ? t('phone.activeFilters', { count: filterCount }) : t('workspace.filters')}
         </button>
       </div>
-      {!phone && filtersOpen && (
+      {!phoneLayout && filtersOpen && (
         <div className="grid grid-cols-2 gap-2">
           <CalendarFilterFields
             values={filters.filters}
@@ -70,7 +70,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
           />
         </div>
       )}
-      {phone && staged && (
+      {phoneLayout && staged && (
         <FilterSheet onClose={filters.closeSheet} onClear={filters.clearSheet} onApply={filters.applySheet}>
           <CalendarFilterFields values={staged} bedChoices={bedChoices} bedId={bedId} onChange={filters.changeSheet} />
         </FilterSheet>

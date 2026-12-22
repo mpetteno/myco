@@ -34,8 +34,8 @@ export type GardenEditorInput = {
 
 /** The editor's actions that change the layout as well as the view, or read it to name the event. */
 export type GardenViewActions = {
-  /** Selects a bed or a composter; `activate`, as on the canvas, opens a composter's panel. */
-  readonly select: (id: string | null, options?: { activate: boolean }) => void;
+  /** Selects a bed or a composter; `openDetails`, as on the canvas, opens a composter's panel. */
+  readonly select: (id: string | null, options?: { openDetails: boolean }) => void;
   readonly editBed: (id: string) => void;
   readonly undo: () => void;
   readonly redo: () => void;
@@ -63,7 +63,7 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly draft: DraftGardenSession | undefined;
   /** The record corrected in the editor, when it is one. */
   readonly correction: CorrectionGardenSession | undefined;
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   readonly layout: GardenLayout;
   readonly persistence: GardenPersistence;
   readonly cropColors: CropColorMap;

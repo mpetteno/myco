@@ -27,9 +27,9 @@ export function ReadOnlyBed({ bed, transplant, areaId }: Props) {
   const recorded = useRecordedBed(bed, areaId, transplant);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
+  function selectArea(id: string | null, { openDetails = true }: { openDetails?: boolean } = {}) {
     recorded.select(id);
-    if (activate && id !== null) setDetailsOpen(true);
+    if (openDetails && id !== null) setDetailsOpen(true);
   }
 
   const selection = { selectedId: recorded.selectedId, keyboard: false, onSelect: selectArea };

@@ -73,7 +73,7 @@ export const click = async (label) => {
 export async function deselectBed() {
   const garden = canvasProps('garden');
   assert.ok(garden, 'deselectBed needs the garden canvas on screen');
-  await act(async () => garden.selection.onSelect(null, { activate: false }));
+  await act(async () => garden.selection.onSelect(null, { openDetails: false }));
 }
 
 export async function type(id, value) {

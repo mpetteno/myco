@@ -26,7 +26,7 @@ const alerts = () =>
 
 async function openBin() {
   await open({ records: [record('current', day(), { ...garden, composters: [bin] })] });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
 }
 
 test('a composter that fails to save keeps the form as typed and says why', async () => {
@@ -85,7 +85,7 @@ test('a fill level whose answer was lost shows as saved once its form is opened 
   await click('Save fill level');
   assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
   await click('Hide controls');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
   assert.equal(document.getElementById('composter-fill-level').value, '60');
   assert.equal(button('Save fill level').disabled, true, 'the saved level is the latest reading');
   assert.equal(f().fillReadings.length, 1);
@@ -128,7 +128,7 @@ test('Load older readings adds the readings before the oldest one shown', async 
     fillReadings: structuredClone(readings),
     fillPageSize: 2,
   });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
   assert.deepEqual(levels(), ['60%', '40%']);
   await click('Load older readings');
   assert.deepEqual(levels(), ['60%', '40%', '20%']);
@@ -141,7 +141,7 @@ test('a refresh after a conflict reads the latest readings again and drops the o
     fillReadings: structuredClone(readings),
     fillPageSize: 2,
   });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
   await click('Load older readings');
   // Someone else records a level meanwhile.
   f().fillReadings.unshift({

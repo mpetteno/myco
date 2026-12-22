@@ -27,7 +27,7 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
   const { page, screens, header } = useWorkspaceController(props);
   const viewport = useVisualViewport();
   const { model, shown, data, commands } = page;
-  const { phone } = shown;
+  const { phoneLayout } = shown;
   const { action, discard } = model;
   const { draft, notes, garden } = data;
   const form = action && <WorkspaceActionForm {...screens.actionForm} />;
@@ -35,18 +35,20 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
   return (
     <CalendarOpenerScope value={commands.openCalendar}>
       <div
-        style={{ height: viewport.heightPx, ...(phone ? { position: 'relative', top: viewport.topPx } : {}) }}
+        style={{ height: viewport.heightPx, ...(phoneLayout ? { position: 'relative', top: viewport.topPx } : {}) }}
         className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
       >
-        {!phone && <WorkspaceError notices={header.notices} />}
-        {(phone || data.phoneVisited) && <WorkspacePhoneRecap {...screens.phoneRecap} />}
-        {(!phone || model.phoneFocus) && <WorkspaceActualState {...screens.actualState} header={header} form={form} />}
+        {!phoneLayout && <WorkspaceError notices={header.notices} />}
+        {(phoneLayout || data.phoneVisited) && <WorkspacePhoneRecap {...screens.phoneRecap} />}
+        {(!phoneLayout || model.phoneFocus) && (
+          <WorkspaceActualState {...screens.actualState} header={header} form={form} />
+        )}
         {notes && (
           <GardenNotes
             key={garden.id}
             garden={data.notesGarden}
             opening={notes}
-            display={{ phone }}
+            display={{ phoneLayout }}
             onClose={commands.closeNotes}
             events={{ onChooseGardens: commands.chooseGardens }}
           />

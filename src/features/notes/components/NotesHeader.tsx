@@ -28,13 +28,13 @@ type Props = {
   subtitle: string;
   /** Names where Back goes from the list. */
   backLabel: string | undefined;
-  phone: boolean | undefined;
+  phoneLayout: boolean | undefined;
   onClose: () => void;
   onChooseGardens: (() => void) | undefined;
 };
 
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
-export function NotesHeader({ notes, heading, subtitle, backLabel, phone, onClose, onChooseGardens }: Props) {
+export function NotesHeader({ notes, heading, subtitle, backLabel, phoneLayout, onClose, onChooseGardens }: Props) {
   const { t } = useI18n();
   const { direct, pending, screenOpen, goBack } = notes;
   const kind = notes.screen?.kind;
@@ -50,7 +50,7 @@ export function NotesHeader({ notes, heading, subtitle, backLabel, phone, onClos
         />
       }
       actions={
-        phone ? (
+        phoneLayout ? (
           <HeaderMenu
             phoneMenu
             onChooseGardens={onChooseGardens}

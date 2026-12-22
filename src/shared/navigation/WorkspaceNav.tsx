@@ -27,7 +27,7 @@ export function WorkspaceNav({
   ...options
 }: Props = {}) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const AccountPanel = useContext(WorkspacePanelsScope)?.Account;
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -40,8 +40,8 @@ export function WorkspaceNav({
   // before the workspace, which go nowhere, the menu is there only for Help on a phone.
   const session = useSession();
   const accountOffered = typeof session !== 'string' && !session.user.mustChangePassword;
-  if (!navigation.destination && !accountOffered && !(phone && help)) return null;
-  const menuLabel = t(phone ? 'phone.more' : 'workspace.menu');
+  if (!navigation.destination && !accountOffered && !(phoneLayout && help)) return null;
+  const menuLabel = t(phoneLayout ? 'phone.more' : 'workspace.menu');
   // Every entry closes the menu first, then acts.
   const choose = (action: () => void) => () => {
     setOpen(false);
@@ -52,14 +52,14 @@ export function WorkspaceNav({
       <button
         ref={menu}
         type="button"
-        aria-label={phone ? menuLabel : t('language.menu')}
+        aria-label={phoneLayout ? menuLabel : t('language.menu')}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 in-data-phone-top-row:min-h-[44px] in-data-phone-top-row:min-w-[44px] dark:hover:bg-stone-800"
         onClick={() => setOpen(true)}
       >
-        <MenuButtonContent phone={phone} compact={!!compactActions} label={menuLabel} />
+        <MenuButtonContent phoneLayout={phoneLayout} compact={!!compactActions} label={menuLabel} />
       </button>
       {open && (
         <Sheet title={menuLabel} onClose={() => setOpen(false)}>
@@ -70,7 +70,7 @@ export function WorkspaceNav({
           )}
           <nav
             aria-label={t('workspace.appNavigation')}
-            className={phone ? 'grid gap-2 [&>button]:text-left' : 'space-y-2'}
+            className={phoneLayout ? 'grid gap-2 [&>button]:text-left' : 'space-y-2'}
           >
             {navigation.destination &&
               (['gardens', 'catalogue'] as const).map((destination) => (
@@ -128,9 +128,9 @@ export function WorkspaceNav({
 }
 
 // Three dots on a phone; dots or the word Menu by width when the menu also holds screen actions.
-function MenuButtonContent({ phone, compact, label }: { phone: boolean; compact: boolean; label: string }) {
+function MenuButtonContent({ phoneLayout, compact, label }: { phoneLayout: boolean; compact: boolean; label: string }) {
   const { t } = useI18n();
-  if (phone) return <MenuDots />;
+  if (phoneLayout) return <MenuDots />;
   if (!compact) return label;
   return (
     <>

@@ -45,7 +45,7 @@ export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };
 /** Which area is selected, and who hears a new selection. */
 export type AreaCanvasSelection = {
   readonly selectedId: string | null;
-  readonly onSelect: (id: string | null, options?: { activate?: boolean }) => void;
+  readonly onSelect: (id: string | null, options?: { openDetails?: boolean }) => void;
   /** Arrow keys move between areas even when the drawing is read-only. */
   readonly keyboard?: boolean;
 };
@@ -114,8 +114,8 @@ export function AreaPlanCanvas({
   const beds = rectangles(plan, t, display);
   const keyboardEnabled = !readOnly || keyboardSelection;
   const { canInteract, canCommit } = camera;
-  const select = (id: string | null, activate = true) => {
-    if (!plantSelection?.areaId && canInteract()) onSelect(id, { activate });
+  const select = (id: string | null, openDetails = true) => {
+    if (!plantSelection?.areaId && canInteract()) onSelect(id, { openDetails });
   };
   const commit = (id: string, bounds: RectCm) => {
     if (canCommit() && !readOnly) onBounds?.(id, bounds);

@@ -104,7 +104,7 @@ export function useBedSuggestions(
     references,
     loading: enabled && ((!!live && referenceLoad.isPending) || historyLoad.loading),
     referenceError: referenceLoad.isError && referenceLoad.data === undefined,
-    historyError: historyLoad.error || normalized.failed,
+    historyError: historyLoad.loadFailed || normalized.failed,
     retry: () => {
       void referenceLoad.refetch();
       historyLoad.retry();

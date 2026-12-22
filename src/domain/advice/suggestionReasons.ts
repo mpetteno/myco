@@ -110,7 +110,7 @@ const patternWarningCodes = {
 export function evaluateCrops(
   scope: SuggestionScope,
   crops: readonly CropSnapshot[],
-  { mixture: isMixture = false }: { mixture?: boolean } = {},
+  { isMixture = false }: { isMixture?: boolean } = {},
 ): { season: PlantingSeason; reasons: SuggestionReason[] } {
   const reasons: SuggestionReason[] = [];
   const seasons: PlantingSeason[] = [];

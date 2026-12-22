@@ -51,7 +51,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
 
   function recordRow(row: PlannerRow) {
     if (disabled || needsDraftSave) return;
-    const problem = invalidActivity({ ...row, plannedDate: today }, new Set(), { record: true });
+    const problem = invalidActivity({ ...row, plannedDate: today }, new Set(), { recordingDone: true });
     if (problem) {
       reportRowProblem(row, problem);
       return;

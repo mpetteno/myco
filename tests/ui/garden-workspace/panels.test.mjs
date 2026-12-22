@@ -146,7 +146,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
     await closeDialog();
     if (activityTool === 'History')
-      await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
+      await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
   }
   await click('Add bed');
   assert.equal(document.querySelector('dialog'), null);

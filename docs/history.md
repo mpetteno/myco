@@ -87,7 +87,7 @@ the list of drafts to open its version of the bed.
 
 New draft starts from today's latest completed state, or an empty layout with
 the garden's initial dimensions when no history exists. **New draft from this
-version** explicitly copies the inspected historical or planned arrangement.
+version** explicitly copies the historical or planned arrangement shown.
 **Duplicate draft** copies the active saved draft. Copies retain canonical
 bed/crop IDs, measurements, planting patterns, catalogue snapshots, mulch and seedbed sowings.
 Valid draft changes autosave quietly to `garden_drafts` through

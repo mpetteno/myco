@@ -24,11 +24,11 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export type CalendarRows = {
   rowPayload: (row: PlannerRow, batchIds?: ReadonlySet<string>) => ScheduleRow;
-  /** The translation key of what stops the row from being scheduled, or recorded with `record`. */
+  /** The translation key of what stops the row from being scheduled, or recorded with `recordingDone`. */
   invalidActivity: (
     row: PlannerRow,
     batchIds: ReadonlySet<string>,
-    options?: { record?: boolean },
+    options?: { recordingDone?: boolean },
   ) => TranslationKey | undefined;
   /** Marks the row, says why it stopped the plan, and opens the row on its first invalid field. */
   reportRowProblem: (row: PlannerRow, problem: TranslationKey) => void;
@@ -51,7 +51,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
   function invalidActivity(
     row: PlannerRow,
     batchIds: ReadonlySet<string>,
-    { record = false }: { record?: boolean } = {},
+    { recordingDone = false }: { recordingDone?: boolean } = {},
   ) {
     return rowProblem(row, {
       gardenId: garden.id,
@@ -60,7 +60,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
       batchIds,
       relatedById: plan.relatedById,
       sowingDate: plan.sowingDateForCut,
-      record,
+      recordingDone,
     });
   }
 

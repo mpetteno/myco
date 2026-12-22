@@ -38,7 +38,7 @@ import { useSettingsSave } from './useSettingsSave';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const { session, active = true, garden, actions } = input;
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
   const draft = session.kind === 'draft' ? session : undefined;
@@ -135,7 +135,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     active,
     draft,
     correction,
-    phone,
+    phoneLayout,
     layout,
     persistence,
     cropColors,

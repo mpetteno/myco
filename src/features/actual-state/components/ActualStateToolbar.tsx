@@ -25,7 +25,7 @@ export function ActualStateToolbar() {
         aria-label={t('editor.gardenTools')}
         className="mx-auto flex max-w-7xl gap-1 sm:gap-2 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:[&>button]:px-3 sm:[&>button]:text-sm"
       >
-        {screen.phone && onNotes && (
+        {screen.phoneLayout && onNotes && (
           <Button variant="secondary" disabled={screen.busy} onClick={() => onNotes(shown.noteTarget ?? wholeGarden)}>
             {t('notes.title')}
           </Button>
@@ -54,7 +54,7 @@ export function ActualStateToolbar() {
               onToggle={actions.showSummary}
             />
           ))}
-        {!screen.phone && <ActualStateWideTools />}
+        {!screen.phoneLayout && <ActualStateWideTools />}
       </nav>
     </footer>
   );

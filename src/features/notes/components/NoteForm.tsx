@@ -21,10 +21,10 @@ type Props = {
   /** A field was changed since the form opened. */
   dirty: boolean;
   events: NoteFormEvents;
-  phone?: boolean;
+  phoneLayout?: boolean;
 };
 
-export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phone }: Props) {
+export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phoneLayout }: Props) {
   // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
   'use no memo';
   const { t, locale } = useI18n();
@@ -39,7 +39,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
       value={values.body}
       required
       maxLength={MAX_NOTE_BODY_LENGTH}
-      rows={phone ? 4 : 7}
+      rows={phoneLayout ? 4 : 7}
       disabled={pending}
       onChange={(event) => edit.body(event.target.value)}
     />
@@ -50,7 +50,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
       value={photo.value}
       onBlocked={photo.setBlocked}
       disabled={pending}
-      cameraFallback={phone}
+      cameraFallback={phoneLayout}
       onChange={edit.photo}
     />
   );
@@ -65,7 +65,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
       </Button>
     </div>
   );
-  if (phone)
+  if (phoneLayout)
     return (
       <form ref={draft.form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">

@@ -226,7 +226,7 @@ export function startingView(place: Place, previous: Place | undefined, gardenId
 /** The model a workspace opens with. On a phone the seedbed's address opens its screen; any other, the recap. */
 export function startingModel(
   view: StartingView | undefined,
-  { phone, today }: { phone: boolean; today: string },
+  { phoneLayout, today }: { phoneLayout: boolean; today: string },
 ): WorkspaceModel {
   return {
     page: view?.page ?? 'actualState',
@@ -238,7 +238,7 @@ export function startingModel(
     draftListOpen: false,
     draftListBedId: undefined,
     requestedPlan: undefined,
-    phoneFocus: phone && view?.page === 'actualState' && view.view === 'seedbed' ? {} : undefined,
+    phoneFocus: phoneLayout && view?.page === 'actualState' && view.view === 'seedbed' ? {} : undefined,
     phoneBedEdit: undefined,
     bedDraftError: undefined,
     action: undefined,
@@ -265,7 +265,7 @@ export function shown(
   const { notes, fullOpen, correcting } = around;
   const standalonePlanner = action?.kind === 'plan' && !!around.draftId && (action.surface !== 'full' || fullOpen);
   const covered = notes || fullOpen || standalonePlanner;
-  const phoneVisible = around.phone && !model.phoneFocus && page === 'actualState' && !covered;
+  const phoneVisible = around.phoneLayout && !model.phoneFocus && page === 'actualState' && !covered;
   const overEditor = !!action || !!discard || draftListOpen;
   return {
     standalonePlanner,
@@ -288,10 +288,10 @@ export function shown(
  */
 export function addressOf(
   model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'draftListOpen' | 'phoneFocus'>,
-  around: Pick<WorkspaceAround, 'phone' | 'draftId' | 'correcting'>,
+  around: Pick<WorkspaceAround, 'phoneLayout' | 'draftId' | 'correcting'>,
 ): Required<Pick<StartingView, 'page' | 'view'>> & Pick<StartingView, 'draftId'> {
   const { page } = model;
-  const view = page === 'actualState' && !(around.phone && !model.phoneFocus) ? model.gardenView : 'layout';
+  const view = page === 'actualState' && !(around.phoneLayout && !model.phoneFocus) ? model.gardenView : 'layout';
   const draftId = page === 'drafts' && !model.draftListOpen && !around.correcting ? around.draftId : undefined;
   return { page, view, draftId };
 }

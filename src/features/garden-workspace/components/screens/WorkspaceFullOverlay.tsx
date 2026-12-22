@@ -34,7 +34,7 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
         </PageHeader>
       }
     >
-      {shown.phone ? (
+      {shown.phoneLayout ? (
         <div data-page-scroll className="phone-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="phone-content space-y-6">
             {inline ? form : selection && <PhoneFullSelection {...fullSelection} selection={selection} />}

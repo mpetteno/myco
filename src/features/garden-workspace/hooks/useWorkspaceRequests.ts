@@ -32,7 +32,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
-  Pick<WorkspaceNavigation, 'send'> & { phone: boolean; metadata: SavedGarden };
+  Pick<WorkspaceNavigation, 'send'> & { phoneLayout: boolean; metadata: SavedGarden };
 
 /** The requests of the workspace of one garden: the page is keyed by its garden (GardensWorkspace). */
 export function useWorkspaceRequests(): WorkspaceRequests {
@@ -83,7 +83,10 @@ export function useWorkspaceRequests(): WorkspaceRequests {
 }
 
 /** The full calendar, which the app opens and closes. */
-export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAlive, send }: FullUse): WorkspaceFull {
+export function useFullCalendar(
+  props: WorkspaceProps,
+  { phoneLayout, metadata, isAlive, send }: FullUse,
+): WorkspaceFull {
   const navigation = useWorkspaceNavigation();
   const [fullVisit, setFullVisit] = useState(false);
   const [fullSelection, setFullSelection] = useState<FullSelection>();
@@ -124,7 +127,7 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   async function openFullEntry(entry: CalendarEntry) {
     const id = ++fullGeneration.current;
     const [value, garden] = await Promise.all([
-      phone ? readPhoneActivity(entry) : readEntry(entry),
+      phoneLayout ? readPhoneActivity(entry) : readEntry(entry),
       entry.gardenId === metadata.id ? Promise.resolve(metadata) : loadGarden(entry.gardenId),
     ]);
     if (isAlive() && fullOpenRef.current && id === fullGeneration.current) setFullSelection({ garden, value, entry });
