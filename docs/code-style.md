@@ -44,9 +44,11 @@ with `lint-baseline.json`:
 - a count below it fails too, until `npm run lint:baseline` records the lower
   number, so a clean-up cannot be undone unnoticed.
 
-Five rules are counted today: `react-budgets/max-props`,
-`react-budgets/no-object-literal-props`, `react-budgets/max-function-lines`,
-`typescript/no-unsafe-type-assertion` and `typescript/no-non-null-assertion`.
+Two rules are counted today, `react-budgets/max-props` and
+`react-budgets/no-object-literal-props`. What they still find is in the five
+screens (the workspace, the planner, Actual state, the garden editor and the
+bed editor), and goes with their rebuild; every other part of the app keeps
+both.
 
 When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
 set to `"warn"` is recorded with
@@ -179,16 +181,24 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   A function that only reads a list takes it as `readonly Type[]`. A function
   that fills a value in step by step holds its own working copy as
   `Mutable<Type>` from `shared/types/mutable.ts`. [`read-only.test.mjs`]
-- No `any`. Narrow a value instead of casting it. A cast the compiler cannot
-  check, or a `!`, that has to stay is switched off on its line, and the
+- No `any`, no cast the compiler cannot check, and no `!`. Narrow the value
+  instead: a guard (`isObject`, `isOneOf`, `isFormControl`, which tells a
+  form's field by what it has, as a form drawn in a test's own window has
+  classes of its own), the list's own index, the list a set is defined by
+  (`plantOutcomeKinds`, not `Object.keys(labels)`), a record spelled out key
+  by key where its keys are few, or a value found together with what it
+  belongs to. A cast that has to stay is switched off on its line, and the
   switch-off comment is where the reason goes:
   `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- reason`.
-  An assertion that changes nothing is refused. `as const` and `satisfies`
-  are not casts. [lint: `typescript/no-explicit-any`,
-  `typescript/no-unsafe-type-assertion`, `typescript/no-non-null-assertion`,
-  `typescript/no-unnecessary-type-assertion`; the two in the middle are
-  counted in `src` until Stage 6. `documentation.test.mjs` refuses a
-  switch-off with no reason]
+  The ones that stay are at the database's edge, where the select or the
+  function names the shape (question 6zm-3), and two more: the area plan's
+  check reads a plan as the plan's type to check it, and the bed editor's
+  area edit waits for its screen's rebuild. An assertion that changes nothing
+  is refused. `as const` and `satisfies` are not casts. [lint:
+  `typescript/no-explicit-any`, `typescript/no-unsafe-type-assertion`,
+  `typescript/no-non-null-assertion`,
+  `typescript/no-unnecessary-type-assertion`; `documentation.test.mjs`
+  refuses a switch-off with no reason]
 - The domain is given the time. A function in `src/domain` reads no clock:
   one that needs today or the time takes it as a parameter, which a hook
   fills from `useToday()` and a handler works out when it runs. Ids are the
@@ -301,9 +311,13 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   [lint: `react/exhaustive-deps`]
 - The React Compiler memoizes every component and hook, in the app and in the
   tests alike (`config/vite/react.ts`). So no `useMemo` or `useCallback` by default.
-  Add one for a cost that was measured, or for a value that must stay the
-  same between renders. One that stays lists exactly what it reads.
-  [lint: `react/preserve-manual-memoization`]
+  Add one for a cost (a canvas, text measured, every record read, a plan
+  laid out or checked), or for a value whose identity an effect, a store or
+  a context reads. It says which on the line above, after `Kept by hand:`,
+  and lists exactly what it reads. A callback that a child's effect lists
+  is read there through an effect event instead of being kept. [lint:
+  `react/preserve-manual-memoization`; `memos.test.mjs` holds the files that
+  keep one]
 - Every component and hook compiles. The build and the tests stop on one the
   compiler cannot compile, with the line and the reason: write it in a shape
   the compiler takes. The functions that could not be compiled when the

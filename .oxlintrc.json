@@ -35,7 +35,8 @@
     "max-depth": ["error", { "max": 3 }],
     "no-nested-ternary": "error",
     // Counted, not errors yet: the props a component takes once groups, rest elements and imported
-    // types are read, and the props packed into an object written in the JSX. Stage 6 ends both.
+    // types are read, and the props packed into an object written in the JSX. What both still find
+    // is in the five screens, and goes with their rebuild (docs/follow-ups.md, "The five screens").
     "react-budgets/max-props": ["warn", { "max": 8 }],
     "react-budgets/no-object-literal-props": "warn",
     "react-budgets/max-use-state": ["error", { "max": 6 }],

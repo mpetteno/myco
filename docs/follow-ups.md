@@ -1225,6 +1225,11 @@ The browser check (the planner's layout work, its work item and the plan calenda
   First test: the UI tests through `tests/support/ui/workspace.mjs` guard the move; the model's unit tests, among them "opening the full calendar during a correction asks first; Keep editing keeps the correction", the reads of `tests/ui/garden-workspace/workspace-reads.test.mjs`, the drafts of `tests/ui/garden-workspace/workspace-drafts.test.mjs` and the midnight tests of `tests/ui/garden-workspace/workspace-today.test.mjs` stay.
   Size: M.
 
+- **The two lint budgets.** `react-budgets/max-props` and `react-budgets/no-object-literal-props` are the last rules `lint-baseline.json` counts: 6 parts over eight props and 63 objects built as props, all in the five screens (33 in the workspace, 21 in the garden editor, 8 in Actual state, 7 in the planner). Most are groups a screen packs for a part (`selection={{ … }}`, `handlers={{ … }}`) so that the part stays under eight props. Part 6zm (above) fixed the 12 outside the screens (question 6zm-1).
+  Where: `src/features/garden-workspace/components/screens/WorkspaceInspection.tsx:26`, `src/features/layout-editor/garden/components/GardenCanvas.tsx:75`, `src/features/actual-state/components/GardenCalendar.tsx:124`, `src/features/planning/components/cards/TransplantCard.tsx:110`.
+  Action: each rebuild gives its parts values of their own, from the screen's reducer or a hook, or a frame with slots; when both counts are zero, both rules become errors and `lint-baseline.json` goes.
+  Size: with the rebuilds.
+
 ### Repeated code
 
 - **The phone flag is still passed down beside the hook.** The workspace hands `phone` down as a prop and in a context to parts that can ask `usePhoneLayout()` themselves; since Stage 6 every reader of the hook shares one store, so asking costs nothing.
@@ -1277,10 +1282,7 @@ Every place the review found that breaks a rule of the State part of `docs/code-
   Action: work out what a parent needs while rendering, or lift the state to one owner. Part 6zl-3 tried both (question 6zl3-4); each needs more than a small change, so each stays for Stage 8 with a comment that says why: the notes' screen is the notes hook's own (focus and the browser's Back move it, and it can be open from the start), and held by the phone it would be passed down through the notes tab and kept in step on a computer too; the editor's context comes from the editor's own state (a click, an address or a bed asked for while drawing opens a bed), and the shell that names Back is beside the workspace.
   Size: M, in Stage 8.
 
-- **Hand-written memos.** With the compiler on since Stage 5, the 57 `useMemo` and `useCallback` calls (part 6k dropped the leave prompt's `request`, part 6za the garden editor's `onBedValidityChange`) are re-sorted: about 20 exist only because an effect lists a callback prop, so the parent must keep it stable; about 20 hide a measured cost (preview, suggestions, canvas tiles, text measuring); about 6 are noise. Two first called noise are needed (`useBedEditor.ts:193` feeds the preview memo; `reveal` in `PlantDetailContent.tsx:32` is an effect dependency).
-  Where: `src/features/layout-editor/bed/hooks/useBedEditor.ts:195`, `src/features/gardens/hooks/useGardens.ts:56`.
-  Action: read callback props in effects through effect events, then drop the matching memos (check the deliberate dependencies first); drop the noise; keep the measured ones. When every Stage 5 count is zero, drop the lint baseline.
-  Size: M.
+- **Hand-written memos.** Done in part 6zm (above): 13 of the 41 went, and the 28 that stay say why, which `memos.test.mjs` holds.
 
 ## Stage 7. Names
 
@@ -1843,6 +1845,13 @@ Not defects; each is a small product addition to weigh after the stages above.
 | "Record done" straight from a calendar card; recording takes two screens today. | `src/features/calendar/components/WorkEntryCard.tsx:45` | On planned cards that are due or overdue, opening the same confirmation dialog. | M |
 | A "System" choice for the theme; after one tap the app stops following the device (as `docs/appearance.md:6` describes). | `src/shared/theme/theme.ts:56`, `src/shared/theme/ThemeToggle.tsx:12` | "System" as a third choice, which removes the stored setting. | S |
 | Bed distance guides that also measure to composters (today the border and the nearest bed, as documented). | `src/domain/layout/bedClearances.ts:26` | Pass composter footprints to the guides. | S |
+
+### The kit's lists
+
+- **The parts drawn by hand that Stage 6 left.** `tests/architecture/kit.test.mjs` still lists 24 files with a `<button>` of their own (and the two named exceptions, `WorkspaceNav` and `ThemeToggle`), 18 with a `<details>` of their own, 42 with a status or alert line of their own and 1 save guard written by hand (`ComposterForm`, with the composter's screen). No Stage 6 part had them in its way: a raw button is mostly a calendar day, a list row or a header control with a look of its own; a disclosure has its own summary; a status line sits inside text or a layout the kit's `StatusText` does not draw.
+  Where: `tests/architecture/kit.test.mjs:17`, `tests/architecture/kit.test.mjs:54`, `tests/architecture/kit.test.mjs:76`.
+  Action: each screen of this stage moves its own onto `Button`, `Disclosure`, `StatusText` or `ErrorText` and `useSave` as it changes what the person sees, and takes its files off the lists; a look the kit lacks becomes one of its looks first.
+  Size: with each screen.
 
 ### Checks in a browser, on a phone and with a screen reader
 
