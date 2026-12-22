@@ -119,6 +119,6 @@ function hasVersion(inspection: GardenInspection): boolean {
   return (
     !!inspectionDocument(inspection) ||
     inspection.kind === 'seedbed' ||
-    !!plannedSowing(inspection)?.seedbedPlan?.length
+    !!plannedSowing(inspection)?.seedbedLines?.length
   );
 }

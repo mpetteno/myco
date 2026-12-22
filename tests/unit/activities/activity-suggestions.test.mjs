@@ -63,7 +63,7 @@ test('a planting fed by the seedbed becomes a transplant of its crop, and a manu
   );
   assert.equal(sowing.type, 'seedbed_sowing');
   assert.deepEqual(
-    sowing.seedbedPlan.map((line) => [line.crop.id, line.planned, line.sources]),
+    sowing.seedbedLines.map((line) => [line.crop.id, line.planned, line.sources]),
     [['leek', 5, []]],
   );
   assert.deepEqual(rest, []);

@@ -12,13 +12,13 @@ import { isObject } from '@/shared/types/isObject';
 import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
 import type { SeedbedGroup, SeedbedPlant } from './seedbed';
 
-export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
+export type SeedbedActivityType = 'seedbed_sowing' | 'transplant';
 
 export type SeedbedAdjustment = 'seedbed_loss' | 'seedbed_discard';
 
 type AreaContribution = SeedbedGroup['sources'][number];
 
-export type SeedbedPlanLine = {
+export type SeedbedLine = {
   readonly crop: SeedbedPlant;
   readonly planned: number;
   readonly buffer: number;
@@ -49,25 +49,25 @@ export type SeedbedEvent = {
   readonly order: number;
   readonly date: string;
   readonly notes: string;
-  readonly kind: SeedbedPlanType | SeedbedAdjustment;
+  readonly kind: SeedbedActivityType | SeedbedAdjustment;
   readonly changes: readonly SeedbedChange[];
 };
 
 /** A crop still in the seedbed on a day, with how many plants remain. */
 export type RemainingCrop = { readonly key: string; readonly crop: SeedbedPlant; readonly count: number };
 
-export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
+export const isSeedbedActivityType = (type: string): type is SeedbedActivityType =>
   type === 'seedbed_sowing' || type === 'transplant';
 
 export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 
 /**
- * Whether a stored value is a seedbed plan: lines each with its crop, the plants planned, the
+ * Whether a stored value is a list of seedbed lines, each with its crop, the plants planned, the
  * spare ones and the areas they go to. The database checks the counts and the areas when it
- * schedules the plan (`private.valid_seedbed_plan`); these are the fields every line has.
+ * schedules the plan (`private.valid_seedbed_lines`); these are the fields every line has.
  */
-export function validSeedbedPlanLines(value: unknown): value is readonly SeedbedPlanLine[] {
+export function validSeedbedLines(value: unknown): value is readonly SeedbedLine[] {
   return (
     Array.isArray(value) &&
     value.every(
@@ -86,14 +86,14 @@ export function validSeedbedPlanLines(value: unknown): value is readonly Seedbed
 }
 
 /** A line is known by its crop and the areas it is for, never by its counts, which change while they are typed. */
-export const seedbedLineKey = (line: SeedbedPlanLine): string =>
+export const seedbedLineKey = (line: SeedbedLine): string =>
   JSON.stringify([plantSelectionKey(line.crop), ...line.sources.map((source) => [source.bedId, source.areaId])]);
 
-export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
+export function transplantCandidates(beds: readonly Bed[]): SeedbedLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
 }
 
-export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, bedId = ''): SeedbedPlanLine[] {
+export function seedbedLinesFor(draft: GardenDocument, type: SeedbedActivityType, bedId = ''): SeedbedLine[] {
   if (type === 'transplant') return transplantLines(summarizeSeedbed(draft.beds, draft.seedbed, 'linked'), bedId);
   // Seeds sown for the garden are planned with their transplants, so a sowing of the draft is a manual one.
   return (draft.seedbed?.manual ?? []).map(({ crop: plant, seeds }) => ({
@@ -121,7 +121,7 @@ export function remainingInSeedbed(events: readonly SeedbedEvent[], date: string
 export const validActual = (count: number): boolean =>
   Number.isSafeInteger(count) && count >= 0 && count <= MAX_MANUAL_SEEDS;
 
-function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
+function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedLine[] {
   return groups.flatMap(({ crop: plant, sources }) =>
     sources
       .filter((source) => !bedId || source.bedId === bedId)

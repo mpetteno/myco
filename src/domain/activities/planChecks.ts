@@ -4,7 +4,7 @@
  * that are not saved. A reason is a translation key; the planner shows it on the row.
  */
 
-import { isSeedbedPlanType, validActual } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType, validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { sameData } from '@/shared/types/sameData';
 import { parseDay } from '@/shared/units/days';
@@ -54,7 +54,7 @@ export function rowProblem(row: PlannerRow, check: RowCheck): TranslationKey | u
   if (early) return early;
   if (
     validateTask({ ...row, gardenId: check.gardenId }) ||
-    (isSeedbedPlanType(row.activityType) && !row.seedbedPlan?.length) ||
+    (isSeedbedActivityType(row.activityType) && !row.seedbedLines?.length) ||
     (row.activityType === 'transplant' && !row.suggestion && !row.transplantCropKey) ||
     (row.greenManureCut?.nextCropDate && !parseDay(row.greenManureCut.nextCropDate))
   ) {
@@ -94,9 +94,9 @@ function samePositions(saved: readonly string[] | undefined, edited: readonly st
 
 function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationKey | undefined {
   if (row.activityType !== 'seedbed_sowing') return;
-  if (!referencesLoaded && !row.sowingBatchId && row.seedbedPlan?.some((line) => line.sources.length))
+  if (!referencesLoaded && !row.sowingBatchId && row.seedbedLines?.some((line) => line.sources.length))
     return 'seedbed.loadingSurvival';
-  if (row.seedbedPlan?.some((line) => !validActual(line.planned))) return 'seedbed.checkQuantities';
+  if (row.seedbedLines?.some((line) => !validActual(line.planned))) return 'seedbed.checkQuantities';
 }
 
 function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined): TranslationKey | undefined {

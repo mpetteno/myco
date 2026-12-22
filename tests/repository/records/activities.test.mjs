@@ -198,12 +198,12 @@ test('a completion replayed after its record was deleted answers the work done, 
   assert.equal(replayed.record, null);
 });
 
-test('an activity whose seedbed plan lines have another shape is refused as unreadable', async () => {
+test('an activity whose seedbed lines have another shape is refused as unreadable', async () => {
   fakeSupabase([
-    { data: { activity: row({ activity_type: 'seedbed_sowing', seedbed_plan: [{ planned: 3 }] }), record: null } },
+    { data: { activity: row({ activity_type: 'seedbed_sowing', seedbed_lines: [{ planned: 3 }] }), record: null } },
   ]);
   await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), {
     kind: 'unknown',
-    message: /seedbed_plan/,
+    message: /seedbed_lines/,
   });
 });

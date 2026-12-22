@@ -3,10 +3,10 @@ import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import { retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 
@@ -15,7 +15,7 @@ export function DraftRowDetails({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
   const { pending, workFor } = usePlannerView();
   const { changeRow } = usePlannerActions();
-  const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
+  const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   const activity = rowActivity(row);
   return (
     <details className="text-sm">
@@ -42,7 +42,7 @@ export function DraftRowDetails({ row }: { row: PlannerRow }) {
           />
         </label>
         {seedbed ? (
-          <SeedbedPlanPreview type={seedbed} lines={row.seedbedPlan ?? []} />
+          <SeedbedLinesPreview type={seedbed} lines={row.seedbedLines ?? []} />
         ) : (
           <TaskWorkFields
             work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}

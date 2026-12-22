@@ -18,7 +18,7 @@ export type InspectionWork = {
    * other inspection's task, a seedbed record's or a work's, is not one.
    */
   readonly focusTask?: PlannedTask;
-  readonly sowingPlan?: PlannedTask;
+  readonly sowingLines?: PlannedTask;
   readonly seedbedSelection?: PlannedTask;
   /** The seedbed record of a recorded transplant: its positions are the planned arrangement. */
   readonly transplant?: SeedbedEvent;
@@ -69,7 +69,7 @@ export function inspectionWork(
   const focusTask = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
   return {
     focusTask,
-    sowingPlan: plannedSowing(inspection),
+    sowingLines: plannedSowing(inspection),
     seedbedSelection: inspection.kind === 'seedbed' ? inspection.task : undefined,
     transplant:
       inspection.kind === 'recorded'

@@ -54,7 +54,7 @@ import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 
@@ -82,7 +82,7 @@ export type PlanViewInput = {
   };
   readonly references: { readonly data: ReferenceData | null; readonly loaded: boolean };
   /** The seedlings the draft's seedbed offers for transplanting. */
-  readonly transplantOptions: readonly SeedbedPlanLine[];
+  readonly transplantOptions: readonly SeedbedLine[];
   readonly today: string;
   readonly language: PlanLanguage;
 };
@@ -115,14 +115,14 @@ export type PlanView = {
   /** What the draft calendar shows, with the day a draft row is suggested for when it has none. */
   readonly calendar: readonly { readonly item: PlanItem; readonly suggestedDay?: string }[];
   readonly scheduleRows: readonly PlannerRow[];
-  readonly transplantOptionsByLink: ReadonlyMap<string, SeedbedPlanLine>;
+  readonly transplantOptionsByLink: ReadonlyMap<string, SeedbedLine>;
   readonly manualTransplants: ReadonlySet<string>;
   readonly amendmentTransplants: readonly (RelatedActivity | Suggestion)[];
   readonly sowings: readonly PlannedSowing[];
   readonly editableSowings: ReadonlyMap<string, PlannerRow>;
   readonly transplantPlans: ReadonlyMap<string, TransplantPlan>;
   readonly windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  readonly scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedPlanLine[];
+  readonly scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedLine[];
   readonly transplantTimingActivity: (row: PlannerRow) => Suggestion;
   readonly sowingDateForCut: (sowingId?: string) => string;
   readonly timingFor: (row: PlannerRow) => ActivityTiming | undefined;

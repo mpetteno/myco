@@ -6,7 +6,7 @@
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { activityTitle, isPreparationActivity } from './activityTitle';
@@ -37,7 +37,7 @@ export function rowWork(suggestion: Suggestion, { source, review }: PlanContext,
         .slice(0, MAX_WORK_ITEMS)
         .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, MAX_WORK_ITEM_LENGTH), done: false })),
     };
-  return isSeedbedPlanType(suggestion.type)
+  return isSeedbedActivityType(suggestion.type)
     ? { workRecap: '', workItems: [] }
     : generateTaskWork(
         source.garden,
@@ -72,7 +72,7 @@ export function newPlannerRow(
     activityType: suggestion.type,
     bedId: suggestion.bedId ?? '',
     areaId: suggestion.areaId,
-    seedbedPlan: suggestion.seedbedPlan,
+    seedbedLines: suggestion.seedbedLines,
     transplantCropKey: suggestion.transplantCropKey,
     title: rowTitle(suggestion, context, language),
     notes: '',
@@ -119,8 +119,8 @@ function rowTitle(activity: TitledActivity, context: PlanContext, { t, display }
   } = context;
   const crop =
     (activity.type === 'seedbed_sowing' || activity.transplantCropKey || activity.transplantBatch) &&
-    activity.seedbedPlan?.length === 1
-      ? display.plant(activity.seedbedPlan[0].crop)
+    activity.seedbedLines?.length === 1
+      ? display.plant(activity.seedbedLines[0].crop)
       : undefined;
   const name = t(activityNameKey(activity, garden));
   const scoped = activity.type !== 'seedbed_sowing' || !crop;

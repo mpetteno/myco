@@ -17,7 +17,7 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import type { InspectionWork } from '@/features/actual-state/utils/inspectionFocus';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CompletedWork } from './CompletedWork';
@@ -40,10 +40,10 @@ export function InspectionBody({ inspection, work, document, bed, garden, missin
   const { t } = useI18n();
   const colors = useGardenCropColors(document?.beds ?? []);
   if (inspection.kind === 'work') return <CompletedWork task={inspection.task} date={inspection.date} />;
-  if (work.sowingPlan)
+  if (work.sowingLines)
     return (
       <div className="min-h-0 overflow-y-auto p-4">
-        <SeedbedPlanPreview lines={work.sowingPlan.seedbedPlan ?? []} type="seedbed_sowing" />
+        <SeedbedLinesPreview lines={work.sowingLines.seedbedLines ?? []} type="seedbed_sowing" />
       </div>
     );
   const { focusTask: task, transplantPlan } = work;

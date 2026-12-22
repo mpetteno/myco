@@ -12,7 +12,7 @@ import { greenManureArea } from '@/domain/activities/greenManurePlan';
 import { draftRowKey, greenManureDraftFromCut, savedRow, sowingCrop } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { loadOwnPlannedTask } from '@/features/planning/api/plannedTaskRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { unplanDraftActivity } from '@/features/records/api/activityRepository';
@@ -81,7 +81,7 @@ function restoration(plan: Plan, task: PlannedTask, scheduled: RelatedActivity) 
             type: task.activityType,
             bedId: task.bedId,
             areaId: task.areaId,
-            seedbedPlan: task.seedbedPlan,
+            seedbedLines: task.seedbedLines,
           }),
         );
   const bed = garden.beds.find((bed) => bed.id === task.bedId);
@@ -108,7 +108,7 @@ function restoration(plan: Plan, task: PlannedTask, scheduled: RelatedActivity) 
 }
 
 function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
-  const madeUpBatch = !task.sowingBatchId && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1;
+  const madeUpBatch = !task.sowingBatchId && task.activityType === 'seedbed_sowing' && task.seedbedLines?.length === 1;
   return {
     id: task.id,
     suggestion,
@@ -118,8 +118,8 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
     transplantCropKey: suggestion?.transplantCropKey ?? task.transplantBatch?.cropKey,
     transplantBatch: task.transplantBatch,
     sowingBatchId: task.sowingBatchId ?? (madeUpBatch ? task.id : undefined),
-    seedbedPlan: isSeedbedPlanType(task.activityType)
-      ? (restoredSeedbedPlan(madeUpBatch, task, suggestion) ?? scopedSeedbed(savedGarden, task.activityType, scope))
+    seedbedLines: isSeedbedActivityType(task.activityType)
+      ? (restoredSeedbedLines(madeUpBatch, task, suggestion) ?? scopedSeedbed(savedGarden, task.activityType, scope))
       : undefined,
     plannedDate: task.plannedDate,
     title: scheduled.title,
@@ -139,10 +139,10 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
 
 // A one-crop seedbed sowing gets a batch id made from its activity id, and the survival buffer
 // skips any row with a batch id, so its saved plan (buffer and transplant target) is kept.
-function restoredSeedbedPlan(
+function restoredSeedbedLines(
   madeUpBatch: boolean,
   task: PlannedTask,
   suggestion: Suggestion | undefined,
-): PlannerRow['seedbedPlan'] {
-  return madeUpBatch ? task.seedbedPlan : (suggestion?.seedbedPlan ?? task.seedbedPlan);
+): PlannerRow['seedbedLines'] {
+  return madeUpBatch ? task.seedbedLines : (suggestion?.seedbedLines ?? task.seedbedLines);
 }

@@ -12,7 +12,7 @@ import type { Bed } from '@/domain/layout/bed';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedEvent, SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import type { Mutable } from '@/shared/types/mutable';
 
@@ -67,7 +67,7 @@ type TransplantRecord = {
   readonly status: TaskStatus;
   readonly completionEventId?: string;
   readonly completedTransplantCount?: number;
-  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly seedbedLines?: readonly SeedbedLine[];
   readonly bedId?: string;
   readonly areaId?: string;
 };
@@ -149,7 +149,7 @@ function addTaskTransplants({ day, recorded, tally }: Records, tasks: readonly T
   const counted = new Set<string>();
   for (const task of tasks) {
     const event = task.completionEventId && recorded.get(task.completionEventId);
-    const line = task.seedbedPlan?.[0];
+    const line = task.seedbedLines?.[0];
     if (
       task.activityType !== 'transplant' ||
       task.status !== 'completed' ||

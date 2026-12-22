@@ -62,14 +62,14 @@ test('a transplant needing more seedlings than are left reports the shortage', (
   const events = [{ date: '2026-03-01', changes: [{ crop: leek, sown: 4, transplanted: 0, lost: 0, discarded: 0 }] }];
   const transplant = (planned) => ({
     type: 'transplant',
-    seedbedPlan: [{ crop: leek, planned, buffer: 0, sources: [] }],
+    seedbedLines: [{ crop: leek, planned, buffer: 0, sources: [] }],
   });
   assert.deepEqual(seedbedShortages(transplant(6), events, today), [{ crop: leek, needed: 6, available: 4 }]);
   assert.deepEqual(seedbedShortages(transplant(4), events, today), []);
 });
 
 test('a sowing with no catalogue window is timed to leave its seedlings ready in every transplant window', () => {
-  const sowing = { type: 'seedbed_sowing', seedbedPlan: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
+  const sowing = { type: 'seedbed_sowing', seedbedLines: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] };
   const timing = (windows) =>
     seedbedTiming(garden, sowing, null, { from: today, readiness: { pending: false, windows } });

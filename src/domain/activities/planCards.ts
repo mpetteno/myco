@@ -42,7 +42,7 @@ export function sowingCardsByItem(items: readonly PlanItem[]): Map<string, Sowin
     const card = cards.get(cropKey) ?? {
       id: `sowings-${encodeURIComponent(cropKey)}`,
       kind: 'sowing-card',
-      row: { ...activity, bedId: undefined, areaId: undefined, seedbedPlan: undefined },
+      row: { ...activity, bedId: undefined, areaId: undefined, seedbedLines: undefined },
       items: [],
     };
     card.items.push(item);

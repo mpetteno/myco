@@ -10,17 +10,17 @@ import { seedbedGrowingDays } from '@/domain/catalogue/cropGuidance';
 import type { GrowingDays } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { addDays, FIRST_DAY, LAST_DAY, parseDay } from '@/shared/units/days';
 
-type Destination = SeedbedPlanLine['sources'][number];
+type Destination = SeedbedLine['sources'][number];
 
 export type PlannedSowing = {
   readonly id: string;
   readonly date: string;
   readonly title: string;
-  readonly lines: readonly SeedbedPlanLine[];
+  readonly lines: readonly SeedbedLine[];
   readonly batchId?: string;
 };
 
@@ -33,7 +33,7 @@ export const sowingWindowIssueMessages = {
 export type SowingWindowIssue = keyof typeof sowingWindowIssueMessages;
 
 export type SowingWindow = {
-  readonly crop: SeedbedPlanLine['crop'];
+  readonly crop: SeedbedLine['crop'];
   readonly transplantDate: string;
   readonly window?: DateRange;
   readonly issue?: SowingWindowIssue;
@@ -50,7 +50,7 @@ type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { readonly de
 /** One crop of a transplant at one destination: the sowings that can supply it, and the one chosen. */
 export type TransplantSupply = {
   readonly key: string;
-  readonly crop: SeedbedPlanLine['crop'];
+  readonly crop: SeedbedLine['crop'];
   readonly destination: Destination | undefined;
   readonly options: readonly SowingOption[];
   readonly selected?: SowingOption;
@@ -60,7 +60,7 @@ export type TransplantSupply = {
 
 /** The supplies of a transplant: per crop and destination, the sowings to choose from and the window of the chosen one. */
 export function transplantBatches(
-  lines: readonly SeedbedPlanLine[],
+  lines: readonly SeedbedLine[],
   sowings: readonly PlannedSowing[],
   references: ReferenceData | null,
   choice: BatchChoice,
@@ -79,7 +79,7 @@ export function transplantBatches(
 
 export function sowingWindowsForTransplant(
   transplantDate: string,
-  lines: readonly SeedbedPlanLine[],
+  lines: readonly SeedbedLine[],
   references: ReferenceData | null,
 ): SowingWindow[] {
   if (!parseDay(transplantDate)) return [];
@@ -126,7 +126,7 @@ function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, desti
 // else the only linked sowing.
 function chooseSowing(
   sowings: readonly PlannedSowing[],
-  { crop: plant, destination }: { crop: SeedbedPlanLine['crop']; destination: Destination | undefined },
+  { crop: plant, destination }: { crop: SeedbedLine['crop']; destination: Destination | undefined },
   { explicitBatchId }: BatchChoice,
 ): { options: readonly SowingOption[]; selected?: SowingOption; requiresSelection: boolean } {
   const cropKey = plantSelectionKey(plant);
@@ -165,5 +165,5 @@ function withWindow(
   return { ...batch, window: { start, end: addDays(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }
 
-const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>
+const seedbedDestinationKey = (plant: SeedbedLine['crop'], destination?: Destination): string =>
   JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);

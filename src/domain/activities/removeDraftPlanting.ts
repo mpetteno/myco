@@ -13,7 +13,7 @@ import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
-import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedLink } from '@/domain/seedbed/seedbed';
 import { dataError } from '@/shared/errors/dataError';
@@ -22,8 +22,8 @@ import { dataError } from '@/shared/errors/dataError';
 const PLACE_STEPS_PER_CM = 1000;
 
 type Removal = {
-  readonly activityType: SeedbedPlanType;
-  readonly seedbedPlan: readonly SeedbedPlanLine[];
+  readonly activityType: SeedbedActivityType;
+  readonly seedbedLines: readonly SeedbedLine[];
 };
 
 // What a removal reads, and what it collects as it goes through the removed lines.
@@ -46,7 +46,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
     removedManual: new Set(),
     destinations: new Map(),
   };
-  for (const removal of removals) for (const line of removal.seedbedPlan) removeLine(removing, removal, line);
+  for (const removal of removals) for (const line of removal.seedbedLines) removeLine(removing, removal, line);
   const beds = bedsAfterRemoval(document, removing);
   return {
     ...document,
@@ -59,7 +59,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
 }
 
 // A sowing that is not a batch is one sown by hand: it has no destination.
-function removeLine(removing: Removing, removal: Removal, { crop: plant, buffer, sources }: SeedbedPlanLine): void {
+function removeLine(removing: Removing, removal: Removal, { crop: plant, buffer, sources }: SeedbedLine): void {
   const cropKey = plantSelectionKey(plant);
   if (removal.activityType === 'seedbed_sowing') {
     if (buffer > 0 && removing.manual.get(cropKey)?.seeds !== buffer) throw dataError('timeline.sowingRemovalChanged');
@@ -69,7 +69,7 @@ function removeLine(removing: Removing, removal: Removal, { crop: plant, buffer,
   for (const source of sources) removeDestination(removing, cropKey, source);
 }
 
-function removeDestination(removing: Removing, cropKey: string, { bedId, areaId }: SeedbedPlanLine['sources'][number]) {
+function removeDestination(removing: Removing, cropKey: string, { bedId, areaId }: SeedbedLine['sources'][number]) {
   const link = seedbedLinkKey({ bedId, areaId, cropKey });
   if (!removing.links.has(link)) throw dataError('timeline.sowingRemovalChanged');
   removing.removedLinks.add(link);

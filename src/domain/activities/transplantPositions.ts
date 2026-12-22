@@ -11,7 +11,7 @@ import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
@@ -90,9 +90,9 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
 }
 
 export function transplantBatchLines(
-  lines: readonly SeedbedPlanLine[] | undefined,
+  lines: readonly SeedbedLine[] | undefined,
   batch: TransplantBatch,
-): SeedbedPlanLine[] | undefined {
+): SeedbedLine[] | undefined {
   return lines
     ?.filter((line) => plantSelectionKey(line.crop) === batch.cropKey)
     .map((line) => ({

@@ -1,11 +1,11 @@
 import { areaKey } from '@/domain/layout/areaPlan';
-import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLineKey } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { keyedByText } from '@/shared/ui/listKeys';
 
-export function SeedbedPlanPreview({ lines, type }: { lines: readonly SeedbedPlanLine[]; type: SeedbedPlanType }) {
+export function SeedbedLinesPreview({ lines, type }: { lines: readonly SeedbedLine[]; type: SeedbedActivityType }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   if (!lines.length)

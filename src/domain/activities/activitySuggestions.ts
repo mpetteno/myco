@@ -7,7 +7,7 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
 import {
   type ActivityReview,
@@ -31,7 +31,7 @@ const workKey = (change: ActivityChange) =>
   JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet, change.bed, change.area, change.cropKey]);
 
 // A buffered sowing still covers the same transplant target if the catalogue rate later changes.
-const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
+const seedbedKey = (lines: readonly SeedbedLine[]) =>
   JSON.stringify(
     // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
     lines
@@ -49,42 +49,42 @@ const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
 function transplantProposals(
   garden: SavedGarden,
   review: ActivityReview,
-  transplants: readonly SeedbedPlanLine[],
+  transplants: readonly SeedbedLine[],
   row: Suggestion,
 ): Suggestion[] {
   if (row.type !== 'planting' || !row.changes?.some((change) => change.after)) return [row];
-  const seedbedPlan = transplants.filter((line) =>
+  const seedbedLines = transplants.filter((line) =>
     line.sources.some((source) => source.bedId === row.bedId && source.areaId === row.areaId),
   );
-  if (!seedbedPlan.length) return [row];
+  if (!seedbedLines.length) return [row];
   const layout = transplantArea(garden, row);
-  if (layout) return positionTransplants(review, row, seedbedPlan, layout);
+  if (layout) return positionTransplants(review, row, seedbedLines, layout);
   // The planner asks to fix an area it cannot lay out before its transplant is planned.
-  return seedbedPlan.map((line) => ({ ...row, type: 'transplant', seedbedPlan: [line] }));
+  return seedbedLines.map((line) => ({ ...row, type: 'transplant', seedbedLines: [line] }));
 }
 
 // Transplants onto planned positions: a crop with no free position left gets none.
 function positionTransplants(
   review: ActivityReview,
   row: Suggestion,
-  seedbedPlan: readonly SeedbedPlanLine[],
+  seedbedLines: readonly SeedbedLine[],
   layout: TransplantArea,
 ): Suggestion[] {
   const { positions } = positionReservations(review, row);
   const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);
-  return seedbedPlan.flatMap((line) => {
+  return seedbedLines.flatMap((line) => {
     const cropKey = plantSelectionKey(line.crop);
     if (!positionsForCrop(layout.points, cropKey).some((position) => !unavailable.has(position))) return [];
     return [positionTransplant(row, line, cropKey)];
   });
 }
 
-function positionTransplant(row: Suggestion, line: SeedbedPlanLine, cropKey: string): Suggestion {
+function positionTransplant(row: Suggestion, line: SeedbedLine, cropKey: string): Suggestion {
   return {
     ...row,
     type: 'transplant',
     transplantCropKey: cropKey,
-    seedbedPlan: [line],
+    seedbedLines: [line],
     changes: row.changes?.map((change) =>
       change.facet === 'crop' ? { ...change, facet: 'transplant-positions', cropKey } : change,
     ),
@@ -93,7 +93,7 @@ function positionTransplant(row: Suggestion, line: SeedbedPlanLine, cropKey: str
 
 // A sowing for each manual sowing of the draft's seedbed. Seeds for its transplants are sown from their cards.
 function manualSowingProposals(garden: SavedGarden): Suggestion[] {
-  return scopedSeedbed(garden, 'seedbed_sowing', {}).map((line) => ({ type: 'seedbed_sowing', seedbedPlan: [line] }));
+  return scopedSeedbed(garden, 'seedbed_sowing', {}).map((line) => ({ type: 'seedbed_sowing', seedbedLines: [line] }));
 }
 
 // A proposal is dropped when planned work already makes its change, when a green manure cut in
@@ -108,11 +108,14 @@ function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Suggest
       .map(areaKey),
   );
   return (row) => {
-    const seedbedPlan = row.seedbedPlan;
+    const seedbedLines = row.seedbedLines;
     return (
       !changesPending(row, pendingWork) &&
       !(['planting', 'mulch'].includes(row.type) && completedGreenManure.has(areaKey(row))) &&
-      !(seedbedPlan && review.related.some((task) => coversSeedbedPlan(task, { ...row, seedbedPlan }, garden.version)))
+      !(
+        seedbedLines &&
+        review.related.some((task) => coversSeedbedLines(task, { ...row, seedbedLines }, garden.version))
+      )
     );
   };
 }
@@ -122,16 +125,16 @@ function changesPending(row: Suggestion, pendingWork: ReadonlySet<string>): bool
 }
 
 // Whether a task planned, or done in this version of the garden, already covers the proposal's seedbed lines.
-function coversSeedbedPlan(
+function coversSeedbedLines(
   task: RelatedActivity,
-  row: Suggestion & { readonly seedbedPlan: readonly SeedbedPlanLine[] },
+  row: Suggestion & { readonly seedbedLines: readonly SeedbedLine[] },
   version: number,
 ): boolean {
-  if (task.type !== row.type || !task.seedbedPlan) return false;
+  if (task.type !== row.type || !task.seedbedLines) return false;
   const current = task.status === 'planned' || (task.status === 'completed' && task.sourceVersion === version);
   return (
     current &&
     !row.changes?.some((change) => change.facet === 'transplant-positions') &&
-    seedbedKey(task.seedbedPlan) === seedbedKey(row.seedbedPlan)
+    seedbedKey(task.seedbedLines) === seedbedKey(row.seedbedLines)
   );
 }

@@ -22,7 +22,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     return {
       id: item.id,
       date: item.kind === 'draft' ? item.row.plannedDate : (item.row.completedDate ?? item.row.date),
-      count: item.row.seedbedPlan?.[0]?.planned ?? 0,
+      count: item.row.seedbedLines?.[0]?.planned ?? 0,
       status: item.kind,
       actual: event?.changes.reduce((total, change) => total + change.sown, 0),
     };
@@ -32,7 +32,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     dates.find((entry) => entry.status === 'draft') ??
     dates[0];
   const item = card.items.find((item) => item.id === active?.id);
-  const line = item?.row.seedbedPlan?.[0];
+  const line = item?.row.seedbedLines?.[0];
   const title = line ? `${t('timeline.seedbed_sowing')} · ${display.plant(line.crop)}` : t('timeline.seedbed_sowing');
   const assignDate = (id: string, date: string) => {
     changeRow(id, { plannedDate: date });

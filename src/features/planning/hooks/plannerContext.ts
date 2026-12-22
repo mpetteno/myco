@@ -22,7 +22,7 @@ import type { ActivityType } from '@/domain/activities/workModel';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { AreaScope } from '@/domain/layout/areaPlan';
-import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedEvent, SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type { PlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
@@ -76,14 +76,14 @@ export type PlannerView = {
   sowings: readonly PlannedSowing[];
   editableSowings: ReadonlyMap<string, PlannerRow>;
   seedbedLinks: ReadonlyMap<string, SeedbedLink>;
-  transplantOptionsByLink: ReadonlyMap<string, SeedbedPlanLine>;
+  transplantOptionsByLink: ReadonlyMap<string, SeedbedLine>;
   positionPlans: ReadonlyMap<string, PositionPlan>;
   transplantPlans: ReadonlyMap<string, TransplantPlan>;
   manualTransplants: ReadonlySet<string>;
   windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedPlanLine[];
+  scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedLine[];
   transplantTimingActivity: (row: PlannerRow) => Suggestion;
-  newDatedSowing: (line: SeedbedPlanLine, date?: string) => PlannerRow;
+  newDatedSowing: (line: SeedbedLine, date?: string) => PlannerRow;
 
   // What the cards remember between renders.
   /** The sowing shown in each sowing card, by card id. */
@@ -112,7 +112,7 @@ export type PlannerActions = {
   clearTransplantDay: (row: PlannerRow) => void;
   changeScope: (row: PlannerRow, type: ActivityType, bedId: string, areaId?: string) => void;
   chooseEstablishment: (scope: Suggestion, method: 'direct' | 'transplant') => void;
-  chooseManualTransplant: (row: PlannerRow, scope: AreaScope | Suggestion, line?: SeedbedPlanLine) => void;
+  chooseManualTransplant: (row: PlannerRow, scope: AreaScope | Suggestion, line?: SeedbedLine) => void;
   stageRemoval: (row: PlannerRow, options?: { positionsOnly?: boolean }) => void;
   planCutAgain: (row: RelatedActivity, cut: GreenManureCutInput & { readonly sowingId: string }) => void;
   /** Shows the activity, adding its row when it was hidden, and fills in `date` when the row has none. */

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { moonPhaseForDay, moonPhaseLabels } from '@/domain/advice/moonCalendar';
-import type { SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { useShownMonth } from '@/features/planning/hooks/useShownMonth';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -20,7 +20,7 @@ type Props = {
   today: string;
   onDate: (day: string) => void;
   missingDate?: boolean;
-  constraint?: SeedbedPlanType;
+  constraint?: SeedbedActivityType;
   outside?: boolean;
   calendar?: CalendarLimits;
 };

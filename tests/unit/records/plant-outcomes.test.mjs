@@ -84,7 +84,7 @@ test('scoped statistics count recorded destinations, use the occurrence date and
       bedId: 'bed',
       areaId: 'area',
       completedTransplantCount: 6,
-      seedbedPlan: [{ crop: snapshot }],
+      seedbedLines: [{ crop: snapshot }],
     },
     {
       id: 'deleted',
@@ -92,7 +92,7 @@ test('scoped statistics count recorded destinations, use the occurrence date and
       status: 'completed',
       completionEventId: 'deleted-transplant',
       completedTransplantCount: 9,
-      seedbedPlan: [{ crop: snapshot }],
+      seedbedLines: [{ crop: snapshot }],
     },
   ];
   const result = lifecycleStatistics(date, events, seedbed, tasks);
@@ -141,7 +141,7 @@ const transplantTask = (values = {}) => ({
   bedId: 'bed',
   areaId: 'area',
   completedTransplantCount: 4,
-  seedbedPlan: [{ crop: snapshot }],
+  seedbedLines: [{ crop: snapshot }],
   ...values,
 });
 
@@ -185,7 +185,7 @@ test("a seedbed line with two destinations counts only in the task's own bed and
     { bedId: 'bed', areaId: 'area' },
     { bedId: 'second', areaId: 'area' },
   ];
-  const task = transplantTask({ seedbedPlan: [{ crop: snapshot, sources }] });
+  const task = transplantTask({ seedbedLines: [{ crop: snapshot, sources }] });
   const result = lifecycleStatistics(day, [record('transplant')], [], [task]);
   assert.equal(result.forScope('bed', 'area').totals.transplanted, 4);
   assert.equal(result.forScope('second', 'area').totals.transplanted, 0);

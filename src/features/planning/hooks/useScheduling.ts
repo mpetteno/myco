@@ -64,9 +64,9 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
         row,
         task: {
           ...payload,
-          seedbedPlan: payload.transplantBatch
-            ? transplantBatchLines(payload.seedbedPlan, payload.transplantBatch)
-            : payload.seedbedPlan,
+          seedbedLines: payload.transplantBatch
+            ? transplantBatchLines(payload.seedbedLines, payload.transplantBatch)
+            : payload.seedbedLines,
           plannedSnapshot: payload.transplantBatch ? garden : undefined,
           gardenId: garden.id,
           id: row.id,

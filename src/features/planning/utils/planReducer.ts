@@ -230,7 +230,7 @@ function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'review
       if (!suggestion) return [];
       return row.sowingBatchId
         ? [{ ...row, suggestion }]
-        : [{ ...row, suggestion, seedbedPlan: suggestion.seedbedPlan }];
+        : [{ ...row, suggestion, seedbedLines: suggestion.seedbedLines }];
     });
   const merge = (rows: readonly PlannerRow[]) => {
     const kept = model.activityFocus ? reviewedRows(rows) : [...reviewedRows(rows), ...event.added];

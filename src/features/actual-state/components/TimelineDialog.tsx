@@ -8,7 +8,7 @@ import type { WorkLanguage } from '@/domain/activities/taskWork';
 import { layoutActivityTypes } from '@/domain/activities/workModel';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { useSeedbedQuantities } from '@/features/actual-state/hooks/useSeedbedQuantities';
 import { useTransplantRecording } from '@/features/actual-state/hooks/useTransplantRecording';
 import type { TransplantRecording } from '@/features/actual-state/hooks/useTransplantRecording';
@@ -82,11 +82,11 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const [confirmed, setConfirmed] = useState(false);
   const recordDraft = action === 'done' && !task;
   const cut = task?.greenManureCut;
-  const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
-  const seedbedLines = task?.seedbedPlan ?? [];
+  const seedbedType = isSeedbedActivityType(details.activityType) ? details.activityType : undefined;
+  const seedbedLines = task?.seedbedLines ?? [];
   // Work done and corrections of records cannot be dated after today.
   const pastOnly = action === 'done' || action === 'correct';
-  const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
+  const fixedType = task && (task.draftActivity || isSeedbedActivityType(task.activityType));
   const types = fixedType ? [task.activityType] : layoutActivityTypes;
   const label = t(actionLabelKey(action));
   const transplanted = transplantCheck(transplant);

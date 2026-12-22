@@ -32,7 +32,7 @@ const source = (areaId, count) => ({ bedId: bed.id, areaId, count });
 
 const transplant = (...sources) => ({
   activityType: 'transplant',
-  seedbedPlan: [{ crop: leek, planned: 0, buffer: 0, sources }],
+  seedbedLines: [{ crop: leek, planned: 0, buffer: 0, sources }],
 });
 
 const areasOf = (document) => document.beds[0].areaPlan.areas;
@@ -48,7 +48,7 @@ test('a sowing removed on its own keeps its crop in place, to be transplanted fr
   const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [] });
   const sowing = {
     activityType: 'seedbed_sowing',
-    seedbedPlan: [{ crop: leek, planned: 6, buffer: 0, sources: [source('rows-1', 6)] }],
+    seedbedLines: [{ crop: leek, planned: 6, buffer: 0, sources: [source('rows-1', 6)] }],
   };
   const removed = removeDraftPlanting(document, [sowing]);
   assert.equal(areasOf(removed).length, 1);
@@ -59,7 +59,7 @@ test('removing a sowing whose spare seeds were changed elsewhere is refused', ()
   const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ crop: leek, seeds: 3 }] });
   const sowing = {
     activityType: 'seedbed_sowing',
-    seedbedPlan: [{ crop: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
+    seedbedLines: [{ crop: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
   };
   assert.throws(() => removeDraftPlanting(document, [sowing]), changed);
 });
@@ -77,7 +77,7 @@ test('removing a transplant whose area or bed was deleted since is refused', () 
   const bedGone = { ...garden([], { links: [link('rows-1', { bedId: 'gone' })], manual: [] }), beds: [] };
   const fromGone = {
     activityType: 'transplant',
-    seedbedPlan: [{ crop: leek, planned: 0, buffer: 0, sources: [{ bedId: 'gone', areaId: 'rows-1', count: 6 }] }],
+    seedbedLines: [{ crop: leek, planned: 0, buffer: 0, sources: [{ bedId: 'gone', areaId: 'rows-1', count: 6 }] }],
   };
   assert.throws(() => removeDraftPlanting(bedGone, [fromGone]), changed);
 });
@@ -92,7 +92,7 @@ test('removing one crop of a mixed row drops the positions the new row does not 
   });
   const removal = {
     activityType: 'transplant',
-    seedbedPlan: [{ crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+    seedbedLines: [{ crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
   };
   const [left] = areasOf(removeDraftPlanting(document, [removal]));
   assert.equal(left.pattern.kind, 'single');
@@ -113,7 +113,7 @@ test('removing the first crop of a mixed row keeps the planted positions of the 
   });
   const removal = {
     activityType: 'transplant',
-    seedbedPlan: [{ crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+    seedbedLines: [{ crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
   };
   const [left] = areasOf(removeDraftPlanting(document, [removal]));
   assert.equal(left.pattern.kind, 'single');

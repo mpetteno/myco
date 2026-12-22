@@ -15,10 +15,10 @@ export type SeedbedQuantities = {
   readonly setField: (index: number, field: keyof ActualFields, value: string) => void;
 };
 
-/** The quantities of the seedbed plan of `task`. */
+/** The quantities of the seedbed lines of `task`. */
 export function useSeedbedQuantities(task: PlannedTask | undefined): SeedbedQuantities {
   const [fields, setFields] = useState<readonly ActualFields[]>(() =>
-    (task?.seedbedPlan ?? []).map((line) => ({ actual: String(line.planned), lost: '', discarded: '' })),
+    (task?.seedbedLines ?? []).map((line) => ({ actual: String(line.planned), lost: '', discarded: '' })),
   );
 
   function setField(index: number, field: keyof ActualFields, value: string) {
@@ -29,7 +29,7 @@ export function useSeedbedQuantities(task: PlannedTask | undefined): SeedbedQuan
     fields,
     changed: fields.some(
       (field, index) =>
-        field.actual !== String(task?.seedbedPlan?.[index]?.planned) || !!field.lost || !!field.discarded,
+        field.actual !== String(task?.seedbedLines?.[index]?.planned) || !!field.lost || !!field.discarded,
     ),
     setField,
   };

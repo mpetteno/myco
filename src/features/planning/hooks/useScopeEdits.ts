@@ -11,8 +11,8 @@ import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -47,7 +47,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
     }
     releaseManualTransplant(row.id);
     const next = newRow(
-      { ...scope, type, seedbedPlan: isSeedbedPlanType(type) ? scopedSeedbed(garden, type, scope) : undefined },
+      { ...scope, type, seedbedLines: isSeedbedActivityType(type) ? scopedSeedbed(garden, type, scope) : undefined },
       { automatic: false },
     );
     if (draftActivityBed(rowActivity(row)) !== draftActivityBed(rowActivity(next))) focusAfterUpdate(row.id);
@@ -61,7 +61,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
   function chooseManualTransplant(
     row: PlannerRow,
     scope: Suggestion | Pick<Suggestion, 'bedId' | 'areaId'>,
-    line?: SeedbedPlanLine,
+    line?: SeedbedLine,
   ) {
     const cropKey = line && plantSelectionKey(line.crop);
     const destination = line?.sources[0];
@@ -76,7 +76,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
         type: 'transplant',
         areaId: destination?.areaId ?? scope.areaId,
         transplantCropKey: cropKey,
-        seedbedPlan: line ? [line] : [],
+        seedbedLines: line ? [line] : [],
       },
       { automatic: false },
     );
@@ -91,8 +91,8 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
     });
   }
 
-  function newDatedSowing(line: SeedbedPlanLine, date = ''): PlannerRow {
-    const row = newRow({ type: 'seedbed_sowing', seedbedPlan: [line] }, { automatic: false });
+  function newDatedSowing(line: SeedbedLine, date = ''): PlannerRow {
+    const row = newRow({ type: 'seedbed_sowing', seedbedLines: [line] }, { automatic: false });
     return { ...row, sowingBatchId: row.id, plannedDate: date };
   }
 

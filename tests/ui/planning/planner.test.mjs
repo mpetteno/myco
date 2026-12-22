@@ -221,7 +221,7 @@ test('both calendars show scheduled titles as saved and the location separately'
       status: 'planned',
       version: 1,
       order: index + 1,
-      ...(index === 2 ? { seedbedPlan: [{ crop: fixture.crop, planned: 1, buffer: 0, sources: [] }] } : {}),
+      ...(index === 2 ? { seedbedLines: [{ crop: fixture.crop, planned: 1, buffer: 0, sources: [] }] } : {}),
     })),
   });
   await calendar();
@@ -590,7 +590,7 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
     [replacement.plannedDate, replacement.title, replacement.notes],
     ['2026-03-25', 'Seedbed first batch', 'Keep the tray indoors.'],
   );
-  assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
+  assert.deepEqual(replacement.seedbedLines, original.seedbedLines);
   assert.deepEqual(f().tasks[0], partner);
 });
 
@@ -608,7 +608,7 @@ test('a sowing scheduled again after Unplan keeps its saved seed plan', async (t
   await submit();
   const replacement = f().tasks.find((task) => task.activityType === 'seedbed_sowing');
   assert.notEqual(replacement.id, original.id);
-  assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
+  assert.deepEqual(replacement.seedbedLines, original.seedbedLines);
 });
 
 test('a sowing returned by Unplan keeps its saved seed plan after another activity is recorded', async (t) => {
@@ -641,7 +641,7 @@ test('a sowing returned by Unplan keeps its saved seed plan after another activi
   await act(async () => rowButton(activityRow('Seedbed sowing'), 'Schedule').click());
   const replacement = f().tasks.find((task) => task.activityType === 'seedbed_sowing' && task.id !== original.id);
   assert.ok(replacement, 'the sowing is scheduled again');
-  assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
+  assert.deepEqual(replacement.seedbedLines, original.seedbedLines);
 });
 
 test('a returned manual activity keeps its editable type and checklist after a lost response and reload', async () => {

@@ -1,7 +1,7 @@
 import { scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import {
   MAX_DESTINATION_SEEDS,
   MAX_MANUAL_SEEDS,
@@ -17,11 +17,11 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
   const { review, garden, reference } = usePlannerView();
   const { changeRow } = usePlannerActions();
-  const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
+  const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   return (
     <>
       {seedbed === 'seedbed_sowing' &&
-        row.seedbedPlan?.flatMap((line) =>
+        row.seedbedLines?.flatMap((line) =>
           line.sources.map((destination) => {
             const link = {
               bedId: destination.bedId,
@@ -41,7 +41,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
                   disabled={!reference.loaded}
                   onCount={(count) =>
                     changeRow(row.id, {
-                      seedbedPlan: row.seedbedPlan?.map((value) =>
+                      seedbedLines: row.seedbedLines?.map((value) =>
                         value === line
                           ? {
                               ...line,
@@ -61,7 +61,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
           }),
         )}
       {row.sowingBatchId &&
-        row.seedbedPlan
+        row.seedbedLines
           ?.filter((line) => !line.sources.length)
           .map((line) => (
             <CountField
@@ -70,7 +70,7 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
               count={line.buffer}
               minimum={1}
               maximum={MAX_MANUAL_SEEDS}
-              onCount={(count) => changeRow(row.id, { seedbedPlan: [{ ...line, planned: count, buffer: count }] })}
+              onCount={(count) => changeRow(row.id, { seedbedLines: [{ ...line, planned: count, buffer: count }] })}
             />
           ))}
     </>

@@ -105,7 +105,7 @@ test('a failed activity or record read fails the whole load', async () => {
   await assert.rejects(api.loadGardensWork(['garden']), /Something went wrong\. Try again\./);
 });
 
-test('activity reads carry the checklist, area scope, seedbed plan and green manure links', async () => {
+test('activity reads carry the checklist, area scope, seedbed lines and green manure links', async () => {
   const plan = [{ crop: { id: 'tomato', name: 'Tomato' }, planned: 1, buffer: 0, sources: [] }];
   const cut = { profile: 'spring', sowingId: 'sowing' };
   const { requests } = fakeSupabase(({ url }) => {
@@ -120,7 +120,7 @@ test('activity reads carry the checklist, area scope, seedbed plan and green man
           activity_changes: [],
           work_recap: 'Recap',
           work_items: [],
-          seedbed_plan: plan,
+          seedbed_lines: plan,
           green_manure_sowing: true,
           green_manure_cut: cut,
           completion_record_id: 'record',
@@ -129,7 +129,7 @@ test('activity reads carry the checklist, area scope, seedbed plan and green man
     };
   });
   const current = (await api.loadGardensWork(['garden'])).tasks[0];
-  assert.deepEqual(current.seedbedPlan, plan);
+  assert.deepEqual(current.seedbedLines, plan);
   assert.equal(current.greenManureSowing, true);
   assert.deepEqual(current.greenManureCut, cut);
   assert.equal(current.areaNumber, 1);
@@ -182,7 +182,7 @@ test('an activity of a type the app does not know, or a work list of another sha
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /work_items/ });
 });
 
-test("an activity whose changes or seedbed plan have another shape is refused by the calendar's read", async () => {
+test("an activity whose changes or seedbed lines have another shape is refused by the calendar's read", async () => {
   const answering = (values) =>
     fakeSupabase(({ url }) => {
       if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
@@ -191,6 +191,6 @@ test("an activity whose changes or seedbed plan have another shape is refused by
     });
   answering({ activity_changes: {} });
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_changes/ });
-  answering({ activity_type: 'transplant', seedbed_plan: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
-  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_plan/ });
+  answering({ activity_type: 'transplant', seedbed_lines: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
+  await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_lines/ });
 });

@@ -64,7 +64,7 @@ const sowing = (id, plants, kind = 'draft') => ({
   row: {
     id,
     ...(kind === 'draft' ? { activityType: 'seedbed_sowing' } : { type: 'seedbed_sowing' }),
-    seedbedPlan: plants.map((plant) => ({ crop: plant, planned: 4, buffer: 0, sources: [] })),
+    seedbedLines: plants.map((plant) => ({ crop: plant, planned: 4, buffer: 0, sources: [] })),
   },
 });
 
@@ -83,7 +83,7 @@ test('sowings of one crop share a card, and a sowing of several crops stands alo
     cards.get('first').items.map((item) => item.id),
     ['first', 'second'],
   );
-  assert.equal(cards.get('first').row.seedbedPlan, undefined);
+  assert.equal(cards.get('first').row.seedbedLines, undefined);
   assert.equal(cards.has('mixed'), false);
 });
 
@@ -267,18 +267,18 @@ test('the transplant options of a bed or of one area', () => {
 test('a transplant row is timed with its batch, and one added by hand with the options of its scope', () => {
   const options = [supply(leek), supply(chard)];
   const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1', 'p2'], seedbedCount: 2 };
-  const proposed = planRow('proposed', { activityType: 'transplant', areaId: 'rows', seedbedPlan: [supply(leek)] });
+  const proposed = planRow('proposed', { activityType: 'transplant', areaId: 'rows', seedbedLines: [supply(leek)] });
   const byHand = planRow('by-hand', { activityType: 'transplant', areaId: 'rows', transplantCropKey: 'chard' });
 
   const timed = timedTransplant(proposed, batch, false, options);
   assert.equal(timed.transplantBatch, batch);
   assert.deepEqual(
-    timed.seedbedPlan.map((line) => [line.planned, line.sources[0].count]),
+    timed.seedbedLines.map((line) => [line.planned, line.sources[0].count]),
     [[2, 2]],
   );
-  assert.deepEqual(timedTransplant(byHand, undefined, true, options).seedbedPlan, [options[1]]);
-  assert.equal(timedTransplant(byHand, undefined, false, options).seedbedPlan, undefined);
-  assert.deepEqual(timedTransplant(proposed, undefined, true, options).seedbedPlan, [supply(leek)]);
+  assert.deepEqual(timedTransplant(byHand, undefined, true, options).seedbedLines, [options[1]]);
+  assert.equal(timedTransplant(byHand, undefined, false, options).seedbedLines, undefined);
+  assert.deepEqual(timedTransplant(proposed, undefined, true, options).seedbedLines, [supply(leek)]);
 });
 
 test('outdoor plantings are the transplants and direct sowings, and a batch without positions has no day', () => {
@@ -316,14 +316,14 @@ test('seedbed sowings come from the rows and the scheduled or done activities th
     planRow('draft', {
       activityType: 'seedbed_sowing',
       plannedDate: '2026-03-01',
-      seedbedPlan: [supply(leek)],
+      seedbedLines: [supply(leek)],
       sowingBatchId: 'b',
     }),
-    planRow('no-lines', { activityType: 'seedbed_sowing', seedbedPlan: [] }),
-    planRow('transplant', { activityType: 'transplant', seedbedPlan: [supply(leek)] }),
+    planRow('no-lines', { activityType: 'seedbed_sowing', seedbedLines: [] }),
+    planRow('transplant', { activityType: 'transplant', seedbedLines: [supply(leek)] }),
   ];
   const committed = [
-    { id: 'sown', type: 'seedbed_sowing', title: 'Sown', date: '2026-02-01', seedbedPlan: [supply(chard)] },
+    { id: 'sown', type: 'seedbed_sowing', title: 'Sown', date: '2026-02-01', seedbedLines: [supply(chard)] },
   ];
 
   assert.deepEqual(seedbedSowings(rows, committed), [
@@ -337,19 +337,19 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
   const outdoor = [
     {
       id: 'leeks',
-      activity: { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [supply(leek)] },
+      activity: { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedLines: [supply(leek)] },
       date: '',
     },
     {
       id: 'chards',
-      activity: { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [supply(chard)] },
+      activity: { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedLines: [supply(chard)] },
       date: '',
     },
     {
       id: 'bought',
       activity: {
         type: 'transplant',
-        seedbedPlan: [supply(leek)],
+        seedbedLines: [supply(leek)],
         transplantBatch: { cropKey: 'leek', source: 'external', positions: ['p1'], seedbedCount: 0 },
       },
       date: '',

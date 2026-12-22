@@ -145,14 +145,14 @@ test('seedbed suggestions round up, keep a changed seed count, and leave schedul
   ]);
   await choosePlanDate(sowing(), '2026-03-22');
   await act(async () => rowButton(sowing(), 'Schedule').click());
-  assert.equal(f().tasks[0].seedbedPlan[0].planned, 60);
+  assert.equal(f().tasks[0].seedbedLines[0].planned, 60);
   f().references.plant_guidance[0].seedbed_survival_percent = 100;
   await reopen();
   assert.equal(
     planRows().filter((row) => row.querySelector('legend').textContent.startsWith('Seedbed sowing')).length,
     0,
   );
-  assert.equal(f().tasks[0].seedbedPlan[0].planned, 60);
+  assert.equal(f().tasks[0].seedbedLines[0].planned, 60);
 });
 
 test('one transplant card schedules multiple dates, edits in place and confirms both seedling sources', async (t) => {
@@ -598,7 +598,7 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
   const sowings = f().tasks.filter((task) => task.activityType === 'seedbed_sowing');
   const transplants = f().tasks.filter((task) => task.activityType === 'transplant');
   assert.deepEqual(
-    sowings.map((task) => task.seedbedPlan[0].planned),
+    sowings.map((task) => task.seedbedLines[0].planned),
     [13, 13],
   );
   assert.notEqual(sowings[0].plannedDate, sowings[1].plannedDate);
@@ -752,7 +752,7 @@ test('a linked sowing can be dated manually when the crop has no seedbed growing
   assert.equal(restored.querySelector('input[type="number"]').value, '6');
   await act(async () => rowButton(restored, 'Schedule').click());
   assert.equal(f().tasks[0].plannedDate, '2026-03-12');
-  assert.equal(f().tasks[0].seedbedPlan[0].planned, 6);
+  assert.equal(f().tasks[0].seedbedLines[0].planned, 6);
   await act(async () => rowButton(card('Seedbed sowing'), 'Add sowing batch').click());
   assert.equal(card('Seedbed sowing').querySelector('input[type="number"]').value, '4');
 });
@@ -864,7 +864,7 @@ test('a focused transplant offers the sowing batches of its crop and links the c
     version: 1,
     order: 1,
     plannedDate,
-    seedbedPlan: [
+    seedbedLines: [
       {
         crop,
         planned: 5,
@@ -938,7 +938,7 @@ test('a scheduled transplant whose area the draft can no longer lay out asks to 
         activityType: 'transplant',
         plannedDate: '2026-05-04',
         transplantBatch: { cropKey: plant.id, source: 'external', positions: ['0:0:0'], seedbedCount: 0 },
-        seedbedPlan: [{ crop: plant, planned: 1, buffer: 0, sources: [destination] }],
+        seedbedLines: [{ crop: plant, planned: 1, buffer: 0, sources: [destination] }],
       },
     ],
   });

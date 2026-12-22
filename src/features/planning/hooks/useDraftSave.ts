@@ -12,7 +12,7 @@ import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
@@ -98,8 +98,8 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
 function plannedDocument(plan: Plan, seedbedOverride: DraftSeedbed | undefined) {
   const { source, review, garden, stagedRemovals, seedbedEdited } = plan;
   const removals = stagedRemovals.flatMap(({ row, positionsOnly }) =>
-    !positionsOnly && isSeedbedPlanType(row.activityType) && row.seedbedPlan?.length
-      ? [{ activityType: row.activityType, seedbedPlan: row.seedbedPlan }]
+    !positionsOnly && isSeedbedActivityType(row.activityType) && row.seedbedLines?.length
+      ? [{ activityType: row.activityType, seedbedLines: row.seedbedLines }]
       : [],
   );
   const current = documentOf(source.garden);
@@ -108,7 +108,7 @@ function plannedDocument(plan: Plan, seedbedOverride: DraftSeedbed | undefined) 
   const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
   const planting = removals.length ? removeDraftPlanting(preview, removals) : preview;
   const edits = stagedRemovals.flatMap(({ row }) =>
-    isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
+    isSeedbedActivityType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
   );
   return {
     document: undoDraftActivityChanges(planting, review.base, edits),

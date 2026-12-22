@@ -21,7 +21,7 @@ import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { RefreshContext, ReviewContext } from '@/features/planning/types/planDraftTypes';
 
@@ -123,7 +123,7 @@ function manualTransplantCover({ refresh, seedbedChanges, savedSeedbedLinks }: R
             !row.suggestion &&
             row.activityType === 'transplant' &&
             (matchesActivityScope(proposal, rowActivity(row)) ||
-              JSON.stringify(row.seedbedPlan) === JSON.stringify(proposal.seedbedPlan)),
+              JSON.stringify(row.seedbedLines) === JSON.stringify(proposal.seedbedLines)),
         )
       : undefined;
 }
@@ -133,11 +133,11 @@ function manualTransplantCover({ refresh, seedbedChanges, savedSeedbedLinks }: R
 function updatedRow(row: PlannerRow, proposal: Suggestion): PlannerRow {
   return row.suggestion && proposalValues(row.suggestion) === proposalValues(proposal)
     ? row
-    : { ...row, suggestion: proposal, seedbedPlan: proposal.seedbedPlan };
+    : { ...row, suggestion: proposal, seedbedLines: proposal.seedbedLines };
 }
 
 function proposalValues(proposal: Suggestion): string {
-  const values = proposal.transplantCropKey ? [] : [proposal.changes, proposal.seedbedPlan];
+  const values = proposal.transplantCropKey ? [] : [proposal.changes, proposal.seedbedLines];
   return JSON.stringify([activityKey(proposal), ...values]);
 }
 
@@ -152,13 +152,13 @@ function refreshedManualRows(
   for (const row of editedRows) if (!row.suggestion) manualInputs.set(row.id, row);
   return [...manualInputs.values()].flatMap((row) => {
     if (row.suggestion || mergedTransplants.has(row.id) || !placeExists(nextSource, row)) return [];
-    if (!isSeedbedPlanType(row.activityType) || row.sowingBatchId) return [row];
-    const seedbedPlan = scopedRowSeedbed(nextSource.garden, row.activityType, row);
-    if (JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan)) return [row];
+    if (!isSeedbedActivityType(row.activityType) || row.sowingBatchId) return [row];
+    const seedbedLines = scopedRowSeedbed(nextSource.garden, row.activityType, row);
+    if (JSON.stringify(row.seedbedLines) === JSON.stringify(seedbedLines)) return [row];
     if (keepSowings && row.activityType === 'seedbed_sowing') {
-      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.crop)));
-      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.crop)));
-      if (lines.length) return [{ ...row, seedbedPlan: lines }];
+      const crops = new Set(row.seedbedLines?.map((line) => plantSelectionKey(line.crop)));
+      const lines = seedbedLines.filter((line) => crops.has(plantSelectionKey(line.crop)));
+      if (lines.length) return [{ ...row, seedbedLines: lines }];
     }
     return [];
   });

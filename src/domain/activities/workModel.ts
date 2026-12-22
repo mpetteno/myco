@@ -8,7 +8,7 @@
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { parseDay } from '@/shared/units/days';
 
@@ -85,7 +85,7 @@ export type GardenTask = TaskDetails & {
   readonly completedNotes?: string;
   readonly completionEventId?: string;
   readonly greenManureCut?: GreenManureCut;
-  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly seedbedLines?: readonly SeedbedLine[];
   readonly greenManureSowing?: boolean;
 };
 

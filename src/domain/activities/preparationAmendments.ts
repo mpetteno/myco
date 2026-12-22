@@ -233,7 +233,7 @@ function uniqueCrops(crops: readonly AmendmentCrop[]) {
 // The crops the seedbed transplants send to this area.
 function seedbedTransplants(transplants: readonly Suggestion[], bedId: string, areaId: string): AmendmentCrop[] {
   return transplants.flatMap((activity) =>
-    (activity.seedbedPlan ?? [])
+    (activity.seedbedLines ?? [])
       .filter(({ sources }) => sources.some((source) => source.bedId === bedId && source.areaId === areaId))
       .map(({ crop }) => ({ crop, transplant: true })),
   );

@@ -13,7 +13,7 @@ import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import { validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
@@ -44,7 +44,7 @@ export type ActivityRecord = {
 
 // Everything a planned or completed activity needs to be opened, revised or completed.
 const activityColumns =
-  'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_plan,sowing_batch_id,green_manure_sowing,green_manure_cut,completed_transplant_positions,completed_transplant_seedbed_count';
+  'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_lines,sowing_batch_id,green_manure_sowing,green_manure_cut,completed_transplant_positions,completed_transplant_seedbed_count';
 
 export async function loadActivity(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
@@ -104,7 +104,7 @@ export async function completeActivity(
   { actual }: ActualResult = {},
 ): Promise<Completion> {
   // The server knows the kind of activity; the actual result is seedbed counts, or nothing.
-  const seedbed = isSeedbedPlanType(current.activityType);
+  const seedbed = isSeedbedActivityType(current.activityType);
   const data = await call(
     'complete_garden_activity',
     {

@@ -116,13 +116,13 @@ function scopedActivity(row: Suggestion, scope?: AreaScope): Suggestion | undefi
   if (!scope?.bedId) return row;
   const matches = (item: AreaScope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
   if (row.type === 'seedbed_sowing') {
-    const seedbedPlan = (row.seedbedPlan ?? []).flatMap((line) => {
+    const seedbedLines = (row.seedbedLines ?? []).flatMap((line) => {
       const sources = line.sources.filter(matches);
       return sources.length
         ? [{ ...line, sources, buffer: 0, planned: sources.reduce((total, source) => total + source.count, 0) }]
         : [];
     });
-    return seedbedPlan.length ? { ...row, ...scope, seedbedPlan } : undefined;
+    return seedbedLines.length ? { ...row, ...scope, seedbedLines } : undefined;
   }
   return matches(row) ? row : undefined;
 }

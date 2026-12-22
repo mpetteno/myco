@@ -305,7 +305,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
     await db.as(null);
     await db.query(
       `insert into public.garden_activities(id,garden_id,activity_type,planned_date,title,status,
-      completed_date,last_request_id,seedbed_plan,planned_snapshot,source_draft_version)
+      completed_date,last_request_id,seedbed_lines,planned_snapshot,source_draft_version)
       values($1,$2,$3,$4,'Seedbed stock','completed',$4,$1,$5,$6, case when $6::jsonb is null then null else 1 end)`,
       [
         id,

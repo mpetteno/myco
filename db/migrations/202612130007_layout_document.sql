@@ -578,7 +578,7 @@ $$;
 -- The seedbed lines frozen into a sowing or transplant activity, checked
 -- against the draft they come from. A sowing's buffer is the draft's manual
 -- seeds for its crop, except in a dated batch, which supplies its own.
-create function private.valid_seedbed_plan(
+create function private.valid_seedbed_lines(
   entries jsonb, draft jsonb, activity_type text, scope_bed text, dated_batch boolean
 ) returns boolean
 language plpgsql immutable set search_path = '' as $$

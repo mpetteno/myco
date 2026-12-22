@@ -16,7 +16,7 @@ export function PlanDraftStatus({ status }: { status: PlanStatusPart }) {
           id={status.removalReviewId}
           removals={stagedRemovals.map(({ row, positionsOnly }) => ({
             ...row,
-            seedbedPlan: positionsOnly ? undefined : row.seedbedPlan,
+            seedbedLines: positionsOnly ? undefined : row.seedbedLines,
           }))}
           pending={pending}
           onUndo={status.undoRemoval}

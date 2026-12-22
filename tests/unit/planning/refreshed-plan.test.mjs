@@ -10,7 +10,7 @@ const basil = { id: 'basil', name: 'Basil' };
 
 const sowing = (seeds) => ({
   type: 'seedbed_sowing',
-  seedbedPlan: [{ crop: basil, planned: seeds, buffer: seeds, sources: [] }],
+  seedbedLines: [{ crop: basil, planned: seeds, buffer: seeds, sources: [] }],
 });
 
 // The seedbed section saved basil from 10 to 20 seeds: the review of the saved version proposes 20.
@@ -26,7 +26,7 @@ function savedSeeds(keepSowings) {
     title: 'Sow basil',
     notes: '',
     plannedDate: '2027-03-01',
-    seedbedPlan: before.seedbedPlan,
+    seedbedLines: before.seedbedLines,
   };
   return {
     refresh: { source, keepSowings, removedKeys: new Set(), editedRows: [row] },
@@ -37,7 +37,13 @@ function savedSeeds(keepSowings) {
     savedSeedbedLinks: new Map(),
     activityFocus: undefined,
     cached: [],
-    newRow: (suggestion) => ({ ...row, id: 'fresh', suggestion, plannedDate: '', seedbedPlan: suggestion.seedbedPlan }),
+    newRow: (suggestion) => ({
+      ...row,
+      id: 'fresh',
+      suggestion,
+      plannedDate: '',
+      seedbedLines: suggestion.seedbedLines,
+    }),
   };
 }
 
@@ -45,11 +51,11 @@ for (const keepSowings of [true, false]) {
   test(`a sowing whose seeds changed takes the saved version's lines (keepSowings ${keepSowings})`, () => {
     const { rows, baseline } = refreshedPlan(savedSeeds(keepSowings));
     assert.deepEqual(
-      rows.map((row) => row.seedbedPlan?.map((line) => line.planned)),
+      rows.map((row) => row.seedbedLines?.map((line) => line.planned)),
       [[20]],
     );
     assert.deepEqual(
-      baseline.map((row) => row.seedbedPlan?.map((line) => line.planned)),
+      baseline.map((row) => row.seedbedLines?.map((line) => line.planned)),
       [[20]],
     );
   });

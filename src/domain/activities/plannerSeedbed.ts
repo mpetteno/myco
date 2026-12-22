@@ -45,7 +45,7 @@ export function seedbedProjection(
 ): (row: PlannerRow) => PlannerRow {
   return (row) =>
     changes.size && row.activityType === 'transplant' && !row.suggestion && !row.sowingBatchId
-      ? { ...row, seedbedPlan: scopedRowSeedbed(garden, 'transplant', row) }
+      ? { ...row, seedbedLines: scopedRowSeedbed(garden, 'transplant', row) }
       : row;
 }
 
@@ -63,7 +63,7 @@ export function plannedEstablishment(
   const sownByHand = new Set(
     rows
       .filter((row) => !row.suggestion && row.activityType === 'seedbed_sowing')
-      .flatMap((row) => row.seedbedPlan ?? [])
+      .flatMap((row) => row.seedbedLines ?? [])
       .filter((line) => line.sources.some(({ bedId, areaId }) => bedId === choice.bedId && areaId === choice.areaId))
       .map((line) => plantSelectionKey(line.crop)),
   );

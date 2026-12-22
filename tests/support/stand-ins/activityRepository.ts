@@ -8,7 +8,7 @@
 import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { TaskDetails } from '@/domain/activities/workModel';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type * as Real from '@/features/records/api/activityRepository';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
@@ -106,7 +106,7 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
       task: clone(done),
       record: clone(data.historyEvents?.find((item) => item.id === done.completionEventId) ?? null),
     };
-  const seedbed = isSeedbedPlanType(current.activityType);
+  const seedbed = isSeedbedActivityType(current.activityType);
   const sowing = current.activityType === 'seedbed_sowing';
   const event = {
     id: request,
@@ -149,7 +149,7 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
       date: details.date,
       notes: details.notes,
       kind: current.activityType,
-      changes: (current.seedbedPlan ?? []).map((line, index) => ({
+      changes: (current.seedbedLines ?? []).map((line, index) => ({
         crop: line.crop,
         area: sowing ? undefined : line.sources[0],
         sown: sowing ? actual![index].actual : 0,
@@ -217,7 +217,7 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
       areaId: task.areaId,
       status: task.status,
       changes: task.activityChanges,
-      seedbedPlan: task.seedbedPlan,
+      seedbedLines: task.seedbedLines,
       greenManureCut: task.greenManureCut,
       sourceVersion: task.plannedSourceVersion!,
       completedDate: task.completedDate,

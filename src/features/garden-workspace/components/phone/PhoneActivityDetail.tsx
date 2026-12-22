@@ -10,7 +10,7 @@ import { inspectionDocument } from '@/features/actual-state/utils/gardenInspecti
 import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -61,11 +61,11 @@ export function PhoneActivityDetail({
   const work = task ?? entry.task;
   const outcome = inspection?.kind === 'recorded' ? inspection.event.plantOutcome : entry.event?.plantOutcome;
   const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && !entry.historyRemoved;
-  const seedbedPlan =
+  const seedbedLines =
     inspection?.kind === 'planned' &&
-    task?.seedbedPlan?.length &&
+    task?.seedbedLines?.length &&
     (task.activityType === 'seedbed_sowing' || task.activityType === 'transplant')
-      ? ({ lines: task.seedbedPlan, type: task.activityType } as const)
+      ? ({ lines: task.seedbedLines, type: task.activityType } as const)
       : undefined;
   const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
   const notes = work?.notes || entry.notes;
@@ -95,7 +95,7 @@ export function PhoneActivityDetail({
           <h3 className="font-semibold">{t('phone.instructions')}</h3>
           {notes && <p className="text-sm break-words whitespace-pre-wrap">{notes}</p>}
           {work && <TaskWorkPreview work={work} open />}
-          {seedbedPlan && <SeedbedPlanPreview {...seedbedPlan} />}
+          {seedbedLines && <SeedbedLinesPreview {...seedbedLines} />}
           {task?.greenManureCut && task.status === 'planned' && (
             <GreenManureCutAdvice
               profile={task.greenManureCut.profile}
@@ -104,7 +104,7 @@ export function PhoneActivityDetail({
               nextCropDate={task.greenManureCut.nextCropDate}
             />
           )}
-          {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedPlan && !task?.greenManureCut && (
+          {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedLines && !task?.greenManureCut && (
             <p className={`text-sm ${subduedText}`}>{t('phone.noInstructions')}</p>
           )}
         </section>

@@ -316,7 +316,7 @@ const plannedSowing = () => ({
   order: 1,
   status: 'planned',
   plannedSnapshot: documentOf(garden),
-  seedbedPlan: [{ crop: { id: 'leek', name: 'Leek' }, planned: 4, buffer: 0, sources: [] }],
+  seedbedLines: [{ crop: { id: 'leek', name: 'Leek' }, planned: 4, buffer: 0, sources: [] }],
 });
 
 async function sowingInGardenView(historyLoad) {

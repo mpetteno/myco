@@ -43,12 +43,12 @@ const review = (related = []) => ({ related });
 const source = (beds) => ({ garden: { beds } });
 
 test('a row is saved without its proposal and named by it, so the same proposal finds it again', () => {
-  const suggestion = { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [line(leek)] };
-  const saved = savedRow(row({ activityType: 'transplant', areaId: 'rows', suggestion, seedbedPlan: [line(leek)] }));
+  const suggestion = { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedLines: [line(leek)] };
+  const saved = savedRow(row({ activityType: 'transplant', areaId: 'rows', suggestion, seedbedLines: [line(leek)] }));
 
   assert.equal(saved.suggestion, undefined);
-  assert.equal(saved.seedbedPlan, undefined);
-  assert.equal(saved.sowingPlan, undefined);
+  assert.equal(saved.seedbedLines, undefined);
+  assert.equal(saved.sowingLines, undefined);
   assert.equal(saved.activityKey, activityKey(suggestion));
   assert.equal(draftRowKey(saved), `activity:${activityKey(suggestion)}`);
   assert.equal(storedProposal([saved], suggestion), saved);
@@ -59,8 +59,8 @@ test('a row added by hand is named by its own id, and a sowing batch keeps its l
   assert.equal(manual.activityKey, undefined);
   assert.equal(draftRowKey(manual), 'manual:weeding');
 
-  const batch = savedRow(row({ activityType: 'seedbed_sowing', sowingBatchId: 'batch', seedbedPlan: [line(leek)] }));
-  assert.deepEqual(batch.sowingPlan, [line(leek)]);
+  const batch = savedRow(row({ activityType: 'seedbed_sowing', sowingBatchId: 'batch', seedbedLines: [line(leek)] }));
+  assert.deepEqual(batch.sowingLines, [line(leek)]);
 });
 
 test('scheduled rows, emptied transplants and cuts carried by their sowing are not edited again', () => {
@@ -94,7 +94,7 @@ test('rows added by hand come back for the beds that still exist; proposals come
     activityType: 'seedbed_sowing',
     bedId: '',
     sowingBatchId: 'b',
-    sowingPlan: [line(leek)],
+    sowingLines: [line(leek)],
   });
   const saved = [
     row({ id: 'weeding' }),
@@ -112,8 +112,8 @@ test('rows added by hand come back for the beds that still exist; proposals come
     rows.map((item) => item.id),
     ['weeding', 'batch'],
   );
-  assert.deepEqual(rows[1].seedbedPlan, [line(leek)]);
-  assert.equal('sowingPlan' in rows[1], false);
+  assert.deepEqual(rows[1].seedbedLines, [line(leek)]);
+  assert.equal('sowingLines' in rows[1], false);
   assert.equal('activityKey' in rows[0], false);
 });
 
@@ -132,15 +132,15 @@ test('a transplant plants its batch beside the sowing of that crop, and its posi
   const transplant = {
     type: 'transplant',
     bedId: 'bed',
-    seedbedPlan: [line(leek)],
+    seedbedLines: [line(leek)],
     transplantBatch: { cropKey: 'garlic' },
   };
 
   assert.equal(companionCrop(transplant), 'garlic');
   assert.equal(positionCropKey(transplant), 'leek');
   assert.equal(positionCropKey({ ...transplant, transplantCropKey: 'onion' }), 'onion');
-  assert.equal(positionCropKey({ seedbedPlan: [line(leek), line(garlic)] }), undefined);
-  assert.equal(companionCrop({ type: 'seedbed_sowing', bedId: 'bed', seedbedPlan: [line(garlic)] }), 'garlic');
+  assert.equal(positionCropKey({ seedbedLines: [line(leek), line(garlic)] }), undefined);
+  assert.equal(companionCrop({ type: 'seedbed_sowing', bedId: 'bed', seedbedLines: [line(garlic)] }), 'garlic');
   assert.equal(companionCrop({ type: 'other', bedId: 'bed' }), undefined);
 });
 
@@ -167,8 +167,8 @@ test('a green manure sowing keeps the date, the next crop and the details of its
 test('only the seedbed sowings among the rows count as crops sown by hand', () => {
   const garlic = { id: 'garlic', name: 'Garlic' };
   const rows = [
-    row({ activityType: 'seedbed_sowing', seedbedPlan: [line(leek), line(garlic)] }),
-    row({ activityType: 'transplant', seedbedPlan: [line({ id: 'onion', name: 'Onion' })] }),
+    row({ activityType: 'seedbed_sowing', seedbedLines: [line(leek), line(garlic)] }),
+    row({ activityType: 'transplant', seedbedLines: [line({ id: 'onion', name: 'Onion' })] }),
     row({ activityType: 'seedbed_sowing' }),
   ];
 

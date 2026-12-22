@@ -136,7 +136,7 @@ async function fill(id) {
           activityType: 'seedbed_sowing',
           plannedDate: today,
           title: 'Sow',
-          seedbedPlan: [{ crop: plant, planned: 6, buffer: 6, sources: [] }],
+          seedbedLines: [{ crop: plant, planned: 6, buffer: 6, sources: [] }],
         },
       ]),
     ])

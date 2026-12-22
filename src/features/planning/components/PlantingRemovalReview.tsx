@@ -2,7 +2,7 @@ import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,7 +12,7 @@ type Removal = {
   id: string;
   title: string;
   activityType: ActivityType;
-  seedbedPlan?: readonly SeedbedPlanLine[];
+  seedbedLines?: readonly SeedbedLine[];
   suggestion?: Suggestion;
 };
 
@@ -28,8 +28,8 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
   const { t } = useI18n();
   const display = useCatalogueText();
   const heading = `${id}-heading`;
-  const removesTransplants = removals.some((row) => row.activityType === 'transplant' && row.seedbedPlan?.length);
-  const removesSowings = removals.some((row) => row.activityType === 'seedbed_sowing' && row.seedbedPlan?.length);
+  const removesTransplants = removals.some((row) => row.activityType === 'transplant' && row.seedbedLines?.length);
+  const removesSowings = removals.some((row) => row.activityType === 'seedbed_sowing' && row.seedbedLines?.length);
   const editsLayout = removals.some((row) => row.activityType === 'layout' && row.suggestion?.changes?.length);
   const editsAreas = removals.some((row) =>
     row.suggestion?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
@@ -38,12 +38,12 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
   const crops = new Map<
     string,
     {
-      crop: SeedbedPlanLine['crop'];
+      crop: SeedbedLine['crop'];
       buffer: number;
-      sources: Map<string, SeedbedPlanLine['sources'][number]>;
+      sources: Map<string, SeedbedLine['sources'][number]>;
     }
   >();
-  for (const { crop: plant, buffer, sources } of removals.flatMap((row) => row.seedbedPlan ?? [])) {
+  for (const { crop: plant, buffer, sources } of removals.flatMap((row) => row.seedbedLines ?? [])) {
     const key = plantSelectionKey(plant);
     const crop = crops.get(key) ?? { crop: plant, buffer: 0, sources: new Map() };
     crop.buffer = Math.max(crop.buffer, buffer);

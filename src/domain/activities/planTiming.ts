@@ -41,7 +41,7 @@ export function planTimings(use: TimingUse): (row: PlannerRow) => ActivityTiming
   const standalone = standaloneTimings(use);
   const transplantDestinations = new Set(
     outdoor.flatMap(({ activity }) =>
-      activity.type === 'transplant' ? sowingDestinations(activity.seedbedPlan ?? []).map(({ key }) => key) : [],
+      activity.type === 'transplant' ? sowingDestinations(activity.seedbedLines ?? []).map(({ key }) => key) : [],
     ),
   );
   return (row) => {
@@ -57,7 +57,7 @@ export function planTimings(use: TimingUse): (row: PlannerRow) => ActivityTiming
       const waitsForTransplant =
         windows.linkedUndatedSowings.has(row.id) ||
         (!!row.suggestion &&
-          sowingDestinations(row.seedbedPlan ?? []).some(({ key }) => transplantDestinations.has(key)));
+          sowingDestinations(row.seedbedLines ?? []).some(({ key }) => transplantDestinations.has(key)));
       const readiness =
         combineReadiness(sowingWindows) ?? (waitsForTransplant ? { windows: [], pending: true } : undefined);
       return seedbedTiming(garden, activity, references, { from: today, readiness });

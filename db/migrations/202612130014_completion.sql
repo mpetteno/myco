@@ -90,7 +90,7 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- Completes a planned activity. `p_actual` depends on the activity:
---   seedbed sowing     [{ actual, lost: 0, discarded: 0 }], one per line of the seedbed plan
+--   seedbed sowing     [{ actual, lost: 0, discarded: 0 }], one per seedbed line
 --   transplant         [{ actual, lost, discarded }], one per line
 --   transplant batch   [{ positions, actual, lost, discarded, seedbedCount? }]
 --   anything else      nothing
@@ -125,7 +125,7 @@ begin
     raise exception 'Activity changed; review again' using errcode = '40001';
   end if;
 
-  if activity.seedbed_plan is not null then
+  if activity.seedbed_lines is not null then
     if jsonb_typeof(given) is distinct from 'array' then
       raise exception 'Check the actual seedbed quantities' using errcode = 'P4502';
     end if;
@@ -170,7 +170,7 @@ begin
       activity.activity_changes := jsonb_set(activity.activity_changes,'{0,completedPositions}',planted,true);
       recorded := private.record_activity(garden,activity,p_completed_date,done_notes,p_request_id);
       if home_grown>0 or (actual->>'lost')::numeric>0 or (actual->>'discarded')::numeric>0 then
-        line := activity.seedbed_plan->0;
+        line := activity.seedbed_lines->0;
         insert into public.garden_seedbed_events(id,garden_id,activity_id,record_id,event_date,kind,notes,changes)
         values(p_request_id,garden.id,activity.id,recorded.id,p_completed_date,'transplant',done_notes,
           jsonb_build_array(jsonb_build_object('crop',line->'crop','sown',0,'transplanted',home_grown::integer,
@@ -178,12 +178,12 @@ begin
         perform private.check_seedbed_balance(garden.id);
       end if;
     else
-      -- A sowing, or a transplant of whole lines of the seedbed plan.
-      if jsonb_array_length(activity.seedbed_plan)<>jsonb_array_length(given) then
-        raise exception 'Review the frozen seedbed plan' using errcode='P4502';
+      -- A sowing, or a transplant of whole seedbed lines.
+      if jsonb_array_length(activity.seedbed_lines)<>jsonb_array_length(given) then
+        raise exception 'Review the frozen seedbed lines' using errcode='P4502';
       end if;
       sowing := activity.activity_type='seedbed_sowing';
-      for line,index_no in select value,(ordinality-1)::integer from jsonb_array_elements(activity.seedbed_plan) with ordinality loop
+      for line,index_no in select value,(ordinality-1)::integer from jsonb_array_elements(activity.seedbed_lines) with ordinality loop
         actual := given->index_no;
         foreach field in array array['actual','lost','discarded'] loop
           if jsonb_typeof(actual->field) is distinct from 'number' then

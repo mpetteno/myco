@@ -3,7 +3,7 @@ import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import { activityTypeLabels, plannedActivityTypes } from '@/domain/activities/workModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
@@ -21,7 +21,7 @@ export function DraftRowScope({ row }: { row: PlannerRow }) {
   const { changeScope, chooseManualTransplant } = usePlannerActions();
   const bed = garden.beds.find((bed) => bed.id === row.bedId);
   const areas = bed ? scopeAreas(bed) : [];
-  const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
+  const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   const cropOptions =
     row.activityType === 'transplant' && !row.suggestion && row.bedId ? scopedTransplantOptions(rowActivity(row)) : [];
   return (

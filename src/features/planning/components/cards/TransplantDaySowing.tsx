@@ -7,7 +7,7 @@ import {
 import type { SowingWindowIssue } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
@@ -20,7 +20,7 @@ import { formatDay } from '@/shared/units/days';
 
 type Props = {
   entry: TransplantDay;
-  line: SeedbedPlanLine;
+  line: SeedbedLine;
   /** How many of the day's plants come from the seedbed. */
   count: number;
 };
@@ -33,7 +33,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
   const [window] = sowingWindowsForTransplant(entry.date, [line], reference.references);
   const estimate =
     reference.loaded && window?.window
-      ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedPlan: [line] }, reference.references, {
+      ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedLines: [line] }, reference.references, {
           from: today,
           readiness: combineReadiness([window]),
         })
@@ -89,7 +89,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
               const id = event.target.value;
               const draft = baseRows.find((row) => row.activityType === 'seedbed_sowing' && row.id === id);
               if (draft && !draft.sowingBatchId)
-                changeRow(draft.id, { sowingBatchId: draft.id, seedbedPlan: draft.seedbedPlan });
+                changeRow(draft.id, { sowingBatchId: draft.id, seedbedLines: draft.seedbedLines });
               void linkSowing(entry, id || undefined);
             }}
           >

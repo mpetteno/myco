@@ -162,8 +162,8 @@ test('a row is refused for its quantities, its positions, its fields, then for t
     ...details,
   });
   const line = (planned, sources = []) => ({ crop: leek, planned, buffer: 0, sources });
-  const sowing = (seedbedPlan, details = {}) =>
-    row('sowing', { activityType: 'seedbed_sowing', seedbedPlan, ...details });
+  const sowing = (seedbedLines, details = {}) =>
+    row('sowing', { activityType: 'seedbed_sowing', seedbedLines, ...details });
   const destination = { bedId: 'bed', areaId: 'rows', count: 4 };
 
   assert.equal(rowProblem(row('fine'), check()), undefined);
@@ -178,7 +178,7 @@ test('a row is refused for its quantities, its positions, its fields, then for t
   const transplant = row('transplant', {
     activityType: 'transplant',
     transplantCropKey: 'leek',
-    seedbedPlan: [line(2)],
+    seedbedLines: [line(2)],
   });
   const plan = (positions, available = positions) => ({ batch: batch(positions), available });
   assert.equal(rowProblem(transplant, check({ positionPlan: plan(['a']) })), undefined);
@@ -295,7 +295,7 @@ test('a transplant into an area the planner cannot lay out asks to fix the area 
   const transplant = row('unplaced', {
     activityType: 'transplant',
     areaId: 'rows',
-    seedbedPlan: [{ crop: leek, planned: 2, buffer: 0, sources: [] }],
+    seedbedLines: [{ crop: leek, planned: 2, buffer: 0, sources: [] }],
   });
   const check = {
     gardenId: 'garden',
@@ -333,7 +333,7 @@ test('rows are left alone without seedbed changes, and a transplant added by han
   assert.equal(project(sowing), sowing);
   assert.equal(project(batchRow), batchRow);
   assert.deepEqual(
-    project(manual).seedbedPlan.map((line) => [line.crop.id, line.sources.map((source) => source.areaId)]),
+    project(manual).seedbedLines.map((line) => [line.crop.id, line.sources.map((source) => source.areaId)]),
     [[area.pattern.crop.id, ['rows']]],
   );
 });
@@ -346,7 +346,7 @@ const context = {
 };
 
 test('a new row carries its suggestion only when the review proposed it; saved details never move it', () => {
-  const suggestion = { type: 'seedbed_sowing', seedbedPlan: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
+  const suggestion = { type: 'seedbed_sowing', seedbedLines: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
 
   const proposed = newPlannerRow(suggestion, { automatic: true }, context, language);
   const byHand = newPlannerRow(suggestion, { automatic: false }, context, language);

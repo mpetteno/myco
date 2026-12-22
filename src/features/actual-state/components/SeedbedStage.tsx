@@ -2,7 +2,7 @@ import { useInspectionCommands, useInspectionShown } from '@/features/actual-sta
 import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { RecordedSeedbed } from '@/features/seedbed/components/RecordedSeedbed';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { InspectionSidebar } from './InspectionSidebar';
@@ -15,7 +15,7 @@ export function SeedbedStage({ controls }: Props) {
   const scene = useInspectionShown();
   const { chooseSeedbedCrop } = useInspectionCommands();
   const { inspection, screen, calendar, seedbed, onNotes } = scene.props;
-  const { sowingPlan, panels, cropNotes } = scene;
+  const { sowingLines, panels, cropNotes } = scene;
   const record = {
     events: seedbed.events,
     error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
@@ -30,14 +30,14 @@ export function SeedbedStage({ controls }: Props) {
       onOpen={(target, mode, origin) => onNotes(target, mode === 'create' ? 'new' : undefined, origin)}
     />
   );
-  if (sowingPlan)
+  if (sowingLines)
     return (
       <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {noteActions}
         <h2 className="font-semibold">
-          {t('timeline.seedbed_sowing')} · {sowingPlan.title}
+          {t('timeline.seedbed_sowing')} · {sowingLines.title}
         </h2>
-        <SeedbedPlanPreview type="seedbed_sowing" lines={sowingPlan.seedbedPlan ?? []} />
+        <SeedbedLinesPreview type="seedbed_sowing" lines={sowingLines.seedbedLines ?? []} />
       </section>
     );
   return (

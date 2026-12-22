@@ -10,8 +10,8 @@ import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { AreaScope } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { seedbedLinesFor } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { Translator } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
@@ -48,7 +48,7 @@ export type ActivityChange = {
 export type Suggestion = AreaScope & {
   readonly type: ActivityType;
   readonly changes?: readonly ActivityChange[];
-  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly seedbedLines?: readonly SeedbedLine[];
   readonly transplantCropKey?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly sowingBatchId?: string;
@@ -81,7 +81,7 @@ export type ActivityReview = {
 
 export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   readonly areaId?: string;
-  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly seedbedLines?: readonly SeedbedLine[];
   readonly sowingBatchId?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly greenManureCut?: GreenManureCutInput;
@@ -118,13 +118,13 @@ export function validActivityChanges(value: unknown): value is readonly Activity
 
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
-  activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedPlan'>,
+  activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedLines'>,
 ): T[] {
   const sowingByCrop = new Map<string, T[]>();
   for (const item of items) {
     const activity = activityFor(item);
     if (activity.type !== 'seedbed_sowing') continue;
-    for (const { crop: plant } of activity.seedbedPlan ?? []) {
+    for (const { crop: plant } of activity.seedbedLines ?? []) {
       const crop = plantSelectionKey(plant);
       const sowing = sowingByCrop.get(crop) ?? [];
       sowing.push(item);
@@ -135,7 +135,7 @@ export function orderSeedbedBeforeTransplants<T>(
   for (const item of items) {
     const activity = activityFor(item);
     if (activity.type === 'transplant')
-      for (const sowing of (activity.seedbedPlan ?? []).flatMap(
+      for (const sowing of (activity.seedbedLines ?? []).flatMap(
         ({ crop: plant }) => sowingByCrop.get(plantSelectionKey(plant)) ?? [],
       ))
         ordered.add(sowing);
@@ -157,7 +157,7 @@ export function orderDraftActivities<T>(items: readonly T[], activityFor: (item:
 /** '' is the whole garden; null is a seedbed sowing that does not feed exactly one bed. */
 export function draftActivityBed(activity: Suggestion): string | null {
   if (activity.bedId || activity.type !== 'seedbed_sowing') return activity.bedId || '';
-  const beds = new Set((activity.seedbedPlan ?? []).flatMap((line) => line.sources.map((source) => source.bedId)));
+  const beds = new Set((activity.seedbedLines ?? []).flatMap((line) => line.sources.map((source) => source.bedId)));
   return beds.size === 1 ? [...beds][0] : null;
 }
 
@@ -191,8 +191,8 @@ export function activityAreaLabel(
   }
 }
 
-export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, scope: AreaScope): SeedbedPlanLine[] {
-  const lines = seedbedPlanLines(garden, type, scope.bedId);
+export function scopedSeedbed(garden: GardenDocument, type: SeedbedActivityType, scope: AreaScope): SeedbedLine[] {
+  const lines = seedbedLinesFor(garden, type, scope.bedId);
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }
 
@@ -205,7 +205,7 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
 export function activityKey(row: Suggestion): string {
   const crops = row.transplantCropKey
     ? [row.transplantCropKey]
-    : distinctSorted((row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop)));
+    : distinctSorted((row.seedbedLines ?? []).map((line) => plantSelectionKey(line.crop)));
   const changes = distinctSorted((row.changes ?? []).map(changeKey));
   return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, changes]);
 }
@@ -217,16 +217,16 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
     (proposal.areaId || '') !== (scheduled.areaId || '')
   )
     return false;
-  const crop = (lines: readonly SeedbedPlanLine[] | undefined) =>
+  const crop = (lines: readonly SeedbedLine[] | undefined) =>
     lines?.length === 1 ? plantSelectionKey(lines[0].crop) : undefined;
   if (proposal.type === 'transplant' && (proposal.transplantCropKey || scheduled.transplantCropKey)) {
     return (
-      (proposal.transplantCropKey ?? crop(proposal.seedbedPlan)) ===
-      (scheduled.transplantCropKey ?? crop(scheduled.seedbedPlan))
+      (proposal.transplantCropKey ?? crop(proposal.seedbedLines)) ===
+      (scheduled.transplantCropKey ?? crop(scheduled.seedbedLines))
     );
   }
   if (proposal.type !== 'seedbed_sowing') return true;
-  return !!crop(proposal.seedbedPlan) && crop(proposal.seedbedPlan) === crop(scheduled.seedbedPlan);
+  return !!crop(proposal.seedbedLines) && crop(proposal.seedbedLines) === crop(scheduled.seedbedLines);
 }
 
 export function positionReservations(

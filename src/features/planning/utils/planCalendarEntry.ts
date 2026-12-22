@@ -28,7 +28,7 @@ export function planCalendarEntry(
   const activity = itemActivity(item);
   const scoped = (bedId?: string, areaId?: string) => scopeLabel(garden, base, { bedId, areaId }, t);
   const sources =
-    activity.type === 'seedbed_sowing' ? (activity.seedbedPlan?.flatMap((line) => line.sources) ?? []) : [];
+    activity.type === 'seedbed_sowing' ? (activity.seedbedLines?.flatMap((line) => line.sources) ?? []) : [];
   const beds = sources.length
     ? sources.map((source) => scoped(source.bedId))
     : [activity.type === 'seedbed_sowing' ? t('seedbed.title') : scoped(activity.bedId)];

@@ -1,9 +1,9 @@
 import type { TaskDetails } from '@/domain/activities/workModel';
 import { activityTypeLabels } from '@/domain/activities/workModel';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
 
@@ -11,7 +11,7 @@ type Props = {
   details: TaskDetails;
   /** The activity types the work may change to; one when it cannot change. */
   types: readonly TaskDetails['activityType'][];
-  seedbedLines: readonly SeedbedPlanLine[];
+  seedbedLines: readonly SeedbedLine[];
   pending: boolean;
   onDetails: (details: TaskDetails) => void;
   /** Writes the work again from the garden. */
@@ -21,7 +21,7 @@ type Props = {
 /** The type and the work of a planned activity being rescheduled. */
 export function TimelineReviseFields({ details, types, seedbedLines, pending, onDetails, onGenerate }: Props) {
   const { t } = useI18n();
-  const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
+  const seedbedType = isSeedbedActivityType(details.activityType) ? details.activityType : undefined;
   return (
     <>
       <label className="block text-sm">
@@ -36,7 +36,7 @@ export function TimelineReviseFields({ details, types, seedbedLines, pending, on
               ...details,
               activityType,
               bedId: activityType === 'seedbed_sowing' ? '' : details.bedId,
-              ...(isSeedbedPlanType(activityType) ? { workRecap: '', workItems: [] } : {}),
+              ...(isSeedbedActivityType(activityType) ? { workRecap: '', workItems: [] } : {}),
             });
           }}
         >
@@ -48,7 +48,7 @@ export function TimelineReviseFields({ details, types, seedbedLines, pending, on
         </Select>
       </label>
       {seedbedType ? (
-        <SeedbedPlanPreview lines={seedbedLines} type={seedbedType} />
+        <SeedbedLinesPreview lines={seedbedLines} type={seedbedType} />
       ) : (
         <TaskWorkFields
           pending={pending}

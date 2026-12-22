@@ -6,7 +6,7 @@
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
 import type { RelatedActivity, Suggestion } from './draftActivityPlan';
 import { plantingActivity } from './draftActivityTiming';
@@ -28,7 +28,7 @@ export type TransplantPlan = {
   readonly date: string;
   readonly batches: readonly TransplantSupply[];
   readonly windows: readonly SowingWindow[];
-  readonly plants: ReadonlyMap<string, SeedbedPlanLine['crop']>;
+  readonly plants: ReadonlyMap<string, SeedbedLine['crop']>;
 };
 
 /** The sowing windows each sowing was chosen for, and the sowings chosen for a transplant that has no window. */
@@ -39,7 +39,7 @@ export type SowingWindows = {
 
 type TransplantSupplies = {
   /** Every crop of the garden that can be transplanted, one line for each destination. */
-  readonly options: readonly SeedbedPlanLine[];
+  readonly options: readonly SeedbedLine[];
   readonly visibleSowings: readonly PlannedSowing[];
   readonly hiddenSowings: readonly PlannedSowing[];
   readonly references: ReferenceData | null;
@@ -48,9 +48,9 @@ type TransplantSupplies = {
 
 /** The transplant options of a bed, or of one of its areas. */
 export function transplantOptionsIn(
-  options: readonly SeedbedPlanLine[],
+  options: readonly SeedbedLine[],
   { bedId, areaId }: Pick<Suggestion, 'bedId' | 'areaId'>,
-): SeedbedPlanLine[] {
+): SeedbedLine[] {
   return options.filter(
     ({ sources: [source] }) => (!bedId || source.bedId === bedId) && (!areaId || source.areaId === areaId),
   );
@@ -64,14 +64,15 @@ export function timedTransplant(
   row: PlannerRow,
   batch: PositionPlan['batch'] | undefined,
   manual: boolean,
-  options: readonly SeedbedPlanLine[],
+  options: readonly SeedbedLine[],
 ): Suggestion {
   const activity = rowActivity(row);
-  if (batch) return { ...activity, transplantBatch: batch, seedbedPlan: transplantSupplyLines(row.seedbedPlan, batch) };
-  return manual && !activity.seedbedPlan?.length
+  if (batch)
+    return { ...activity, transplantBatch: batch, seedbedLines: transplantSupplyLines(row.seedbedLines, batch) };
+  return manual && !activity.seedbedLines?.length
     ? {
         ...activity,
-        seedbedPlan: transplantOptionsIn(options, activity).filter(
+        seedbedLines: transplantOptionsIn(options, activity).filter(
           (line) => !row.transplantCropKey || plantSelectionKey(line.crop) === row.transplantCropKey,
         ),
       }
@@ -94,8 +95,8 @@ export function outdoorPlantings(
       activity: row.transplantBatch
         ? {
             ...row,
-            seedbedPlan: transplantSupplyLines(
-              row.seedbedPlan,
+            seedbedLines: transplantSupplyLines(
+              row.seedbedLines,
               row.transplantBatch,
               row.completedTransplantSeedbedCount,
             ),
@@ -110,18 +111,18 @@ export function outdoorPlantings(
 export function seedbedSowings(rows: readonly PlannerRow[], committed: readonly RelatedActivity[]): PlannedSowing[] {
   return [
     ...rows.flatMap((row) =>
-      row.activityType === 'seedbed_sowing' && row.seedbedPlan?.length
-        ? [{ id: row.id, date: row.plannedDate, title: row.title, lines: row.seedbedPlan, batchId: row.sowingBatchId }]
+      row.activityType === 'seedbed_sowing' && row.seedbedLines?.length
+        ? [{ id: row.id, date: row.plannedDate, title: row.title, lines: row.seedbedLines, batchId: row.sowingBatchId }]
         : [],
     ),
     ...committed.flatMap((row) =>
-      row.type === 'seedbed_sowing' && row.seedbedPlan?.length
+      row.type === 'seedbed_sowing' && row.seedbedLines?.length
         ? [
             {
               id: row.id,
               date: row.completedDate ?? row.date,
               title: row.title,
-              lines: row.seedbedPlan,
+              lines: row.seedbedLines,
               batchId: row.sowingBatchId,
             },
           ]
@@ -139,7 +140,7 @@ export function transplantSupplyPlans(
     outdoor.flatMap(({ id, activity, date }) => {
       if (activity.type !== 'transplant' || (activity.transplantBatch && activity.transplantBatch.seedbedCount === 0))
         return [];
-      const lines = activity.seedbedPlan?.length ? activity.seedbedPlan : transplantOptionsIn(options, activity);
+      const lines = activity.seedbedLines?.length ? activity.seedbedLines : transplantOptionsIn(options, activity);
       if (
         !lines.some(
           (line) => !activity.transplantCropKey || plantSelectionKey(line.crop) === activity.transplantCropKey,

@@ -152,7 +152,7 @@ test('the review read after a record keeps each row its proposal, adds new ones 
   const [kept, gone, fresh] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
   const replacement = { ...kept, changes: [{ facet: 'bed' }] };
   const position = { type: 'transplant', bedId: 'bed-a', transplantCropKey: 'basil' };
-  const batch = row('batch', { suggestion: kept, sowingBatchId: 'batch', seedbedPlan: ['own'] });
+  const batch = row('batch', { suggestion: kept, sowingBatchId: 'batch', seedbedLines: ['own'] });
   const read = apply(
     plan({
       rows: [row('a', { suggestion: kept }), row('b', { suggestion: gone }), batch, row('manual')],
@@ -168,7 +168,7 @@ test('the review read after a record keeps each row its proposal, adds new ones 
   );
   assert.deepEqual(ids(read.rows), ['a', 'batch', 'manual', 'c', 'p']);
   assert.equal(read.rows[0].suggestion, replacement);
-  assert.deepEqual(read.rows[1].seedbedPlan, ['own'], 'a sowing batch keeps its seed plan');
+  assert.deepEqual(read.rows[1].seedbedLines, ['own'], 'a sowing batch keeps its seed plan');
   assert.deepEqual(ids(read.initialRows), ['c', 'p', 'q'], 'the empty baseline plans neither position');
   assert.equal(read.reviewRefreshNeeded, false);
 });

@@ -82,8 +82,8 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   });
   const summary = t('timeline.transplantCardSummary', positions.counts);
   const line =
-    draftItems.find((row) => row.seedbedPlan?.length)?.seedbedPlan?.[0] ??
-    relatedItems.find((row) => row.seedbedPlan?.length)?.seedbedPlan?.[0];
+    draftItems.find((row) => row.seedbedLines?.length)?.seedbedLines?.[0] ??
+    relatedItems.find((row) => row.seedbedLines?.length)?.seedbedLines?.[0];
   function selectDay(day: string) {
     if (!dates.some((entry) => entry.date === day && (entry.status === 'planned' || entry.status === 'draft'))) {
       const undated = dates.find((entry) => entry.status === 'draft' && !entry.date);
@@ -96,7 +96,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     else if (activeDraft) changeRow(activeDraft.id, { transplantBatch: batch });
     else if (batch.positions.length && line) {
       const row = newRow(
-        { ...scope, type: 'transplant', transplantCropKey: batch.cropKey, seedbedPlan: [line] },
+        { ...scope, type: 'transplant', transplantCropKey: batch.cropKey, seedbedLines: [line] },
         { automatic: false },
       );
       addRow({ ...row, title, plannedDate: chosen, transplantBatch: batch });

@@ -8,8 +8,8 @@
 
 import { areaKey } from '@/domain/layout/areaPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
@@ -33,13 +33,13 @@ export type PlannerRow = ScheduleRow & {
   readonly cutParentId?: string;
 };
 
-/** What is saved of a row with the draft. `sowingPlan` holds the seedbed lines of a sowing batch only. */
-export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
+/** What is saved of a row with the draft. `sowingLines` holds the seedbed lines of a sowing batch only. */
+export type SavedPlanRow = Omit<ScheduleRow, 'seedbedLines' | 'greenManureSowing'> & {
   readonly id: string;
   readonly transplantCropKey?: string;
   readonly activityKey?: string;
   readonly greenManureDraft?: GreenManureDraft;
-  readonly sowingPlan?: readonly SeedbedPlanLine[];
+  readonly sowingLines?: readonly SeedbedLine[];
 };
 
 /** One line of the plan: a row still being drafted, or an activity that is scheduled, done or cancelled. */
@@ -51,8 +51,8 @@ export type PlanItemStatus = 'remaining' | 'scheduled' | 'completed' | 'cancelle
 
 /** Where one crop of a sowing goes, with the key of the seedbed link it supplies. */
 export type SowingDestination = {
-  readonly crop: SeedbedPlanLine['crop'];
-  readonly source: SeedbedPlanLine['sources'][number];
+  readonly crop: SeedbedLine['crop'];
+  readonly source: SeedbedLine['sources'][number];
   readonly key: string;
 };
 
@@ -83,7 +83,7 @@ export function rowActivity(row: PlannerRow): Suggestion {
       type: row.activityType,
       bedId: row.bedId,
       areaId: row.areaId,
-      seedbedPlan: row.seedbedPlan,
+      seedbedLines: row.seedbedLines,
       transplantCropKey: row.transplantCropKey,
       transplantBatch: row.transplantBatch,
       sowingBatchId: row.sowingBatchId,
@@ -100,8 +100,8 @@ export function isPositionSuggestion(row: Suggestion): boolean {
  * line. A batch chosen for the row is checked against it (`planChecks.ts`), so the batch does not
  * come first here.
  */
-export function positionCropKey(row: Pick<PlannerRow, 'transplantCropKey' | 'seedbedPlan'>): string | undefined {
-  return row.transplantCropKey ?? onlyLineCrop(row.seedbedPlan);
+export function positionCropKey(row: Pick<PlannerRow, 'transplantCropKey' | 'seedbedLines'>): string | undefined {
+  return row.transplantCropKey ?? onlyLineCrop(row.seedbedLines);
 }
 
 export function positionCropScopeKey(row: PlannerRow): string {
@@ -115,10 +115,10 @@ export function reservationForTask(task: PlannedTask): ActivityReview['transplan
 
 /** The seedbed lines of a transplant batch, each asking for `count` plants: by default those the batch takes from the seedbed. */
 export function transplantSupplyLines(
-  lines: readonly SeedbedPlanLine[] | undefined,
+  lines: readonly SeedbedLine[] | undefined,
   batch: TransplantBatch,
   count = batch.seedbedCount,
-): SeedbedPlanLine[] | undefined {
+): SeedbedLine[] | undefined {
   return transplantBatchLines(lines, batch)?.map((line) => ({
     ...line,
     planned: count,
@@ -154,7 +154,7 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
     completedDate: task.completedDate,
     sourceVersion: task.plannedSourceVersion ?? 0,
     changes: task.activityChanges,
-    seedbedPlan: task.seedbedPlan,
+    seedbedLines: task.seedbedLines,
     greenManureCut: task.greenManureCut,
     transplantCropKey: task.transplantBatch?.cropKey,
     transplantBatch: task.transplantBatch,
@@ -166,7 +166,7 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
 
 /** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
 export function sowingCrop(suggestion: Suggestion): string | undefined {
-  if (suggestion.type === 'seedbed_sowing') return onlyLineCrop(suggestion.seedbedPlan);
+  if (suggestion.type === 'seedbed_sowing') return onlyLineCrop(suggestion.seedbedLines);
 }
 
 /** The crop that puts a sowing beside the transplant it supplies in the plan: a transplant's batch first, as the batch is what it plants. */
@@ -191,11 +191,11 @@ export function manualSowingCrops(rows: readonly PlannerRow[]): Set<string> {
   return new Set(
     rows
       .filter((row) => row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.crop))),
+      .flatMap((row) => (row.seedbedLines ?? []).map((line) => plantSelectionKey(line.crop))),
   );
 }
 
-export function sowingDestinations(lines: readonly SeedbedPlanLine[]): SowingDestination[] {
+export function sowingDestinations(lines: readonly SeedbedLine[]): SowingDestination[] {
   return lines.flatMap(({ crop, sources }) =>
     sources.map((source) => ({
       crop,
@@ -205,10 +205,10 @@ export function sowingDestinations(lines: readonly SeedbedPlanLine[]): SowingDes
   );
 }
 
-export function savedRow({ suggestion, seedbedPlan: _seedbed, ...row }: PlannerRow): SavedPlanRow {
+export function savedRow({ suggestion, seedbedLines: _seedbed, ...row }: PlannerRow): SavedPlanRow {
   return {
     ...row,
-    ...(row.sowingBatchId ? { sowingPlan: _seedbed } : {}),
+    ...(row.sowingBatchId ? { sowingLines: _seedbed } : {}),
     ...(suggestion ? { activityKey: activityKey(suggestion) } : {}),
   };
 }
@@ -246,7 +246,7 @@ export function storedRow(row: SavedPlanRow): SavedPlanRow {
     transplantCropKey: row.transplantCropKey,
     transplantBatch: row.transplantBatch,
     sowingBatchId: row.sowingBatchId,
-    sowingPlan: row.sowingPlan,
+    sowingLines: row.sowingLines,
   };
 }
 
@@ -282,8 +282,8 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
       )
     )
       return [];
-    const { activityKey: _key, sowingPlan, ...details } = row;
-    if (row.sowingBatchId && sowingPlan) return [{ ...details, seedbedPlan: sowingPlan }];
+    const { activityKey: _key, sowingLines, ...details } = row;
+    if (row.sowingBatchId && sowingLines) return [{ ...details, seedbedLines: sowingLines }];
     if (row.activityType === 'transplant' && !row.transplantCropKey) {
       const lines = scopedSeedbed(nextSource.garden, 'transplant', row);
       if (lines.length)
@@ -296,15 +296,15 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
             bedId: destination.bedId,
             areaId: destination.areaId,
             transplantCropKey,
-            seedbedPlan: [line],
+            seedbedLines: [line],
           };
         });
     }
     return [
       {
         ...details,
-        ...(isSeedbedPlanType(row.activityType)
-          ? { seedbedPlan: scopedRowSeedbed(nextSource.garden, row.activityType, row) }
+        ...(isSeedbedActivityType(row.activityType)
+          ? { seedbedLines: scopedRowSeedbed(nextSource.garden, row.activityType, row) }
           : {}),
       },
     ];
@@ -313,9 +313,9 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
 
 export function scopedRowSeedbed(
   garden: DraftSource['garden'],
-  type: SeedbedPlanType,
+  type: SeedbedActivityType,
   row: Pick<PlannerRow, 'bedId' | 'areaId' | 'transplantCropKey'>,
-): SeedbedPlanLine[] {
+): SeedbedLine[] {
   const lines = scopedSeedbed(garden, type, row);
   return type === 'transplant' && row.transplantCropKey
     ? lines.filter((line) => plantSelectionKey(line.crop) === row.transplantCropKey)
@@ -330,5 +330,5 @@ export function storedProposal(cached: readonly SavedPlanRow[], proposal: Sugges
 const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());
 
 // The crop of an activity's seedbed lines when there is only one.
-const onlyLineCrop = (lines: readonly SeedbedPlanLine[] | undefined): string | undefined =>
+const onlyLineCrop = (lines: readonly SeedbedLine[] | undefined): string | undefined =>
   lines?.length === 1 ? plantSelectionKey(lines[0].crop) : undefined;

@@ -13,7 +13,7 @@ import { validGreenManureCut } from '@/domain/activities/greenManurePlan';
 import { validWorkItems } from '@/domain/activities/taskWork';
 import { activityTypes, taskStatuses } from '@/domain/activities/workModel';
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
-import { validSeedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
+import { validSeedbedLines } from '@/domain/seedbed/recordedSeedbed';
 import { dataError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf } from '@/shared/supabase/database';
@@ -25,7 +25,7 @@ import { recordFromRow } from './recordRepository';
 import { taskTexts } from './taskErrors';
 
 const activityColumns =
-  'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_plan,green_manure_sowing,green_manure_cut,source_draft_id,source_draft_version,completed_transplant_count';
+  'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_lines,green_manure_sowing,green_manure_cut,source_draft_id,source_draft_version,completed_transplant_count';
 
 const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
@@ -49,7 +49,7 @@ export function activityFromRow(row: Row): GardenTask {
         }
       : {}),
     ...(row.green_manure_cut ? { greenManureCut: checked(row, 'green_manure_cut', validGreenManureCut) } : {}),
-    ...(row.seedbed_plan != null ? { seedbedPlan: checked(row, 'seedbed_plan', validSeedbedPlanLines) } : {}),
+    ...(row.seedbed_lines != null ? { seedbedLines: checked(row, 'seedbed_lines', validSeedbedLines) } : {}),
     ...(boolean(row, 'green_manure_sowing') ? { greenManureSowing: true } : {}),
     activityType: checked(row, 'activity_type', isActivityType),
     plannedDate: text(row, 'planned_date'),

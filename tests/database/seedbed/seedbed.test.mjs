@@ -158,7 +158,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
             activityType: type,
             plannedDate: date,
             title: type,
-            seedbedPlan: lines,
+            seedbedLines: lines,
             ...(type === 'transplant' ? { bedId: bed.id, areaId: cropArea.id, transplantBatch: batch } : {}),
           },
         ],
@@ -174,7 +174,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   const batch = { cropKey, source: 'seedbed', positions, seedbedCount: 12 };
   const sowRequestId = crypto.randomUUID();
   const sow = await plan('seedbed_sowing', '2026-03-01', wantSow, sowRequestId);
-  assert.deepEqual(sow.seedbed_plan, wantSow);
+  assert.deepEqual(sow.seedbed_lines, wantSow);
   assert.equal(sow.planned_snapshot.seedbed, undefined);
   assert.equal((await plan('seedbed_sowing', '2026-03-01', wantSow, sowRequestId)).id, sow.id);
   await rejectsWith(plan('seedbed_sowing', '2026-03-01', [{ ...wantSow[0], planned: 15 }, wantSow[1]]), 'P4502');
