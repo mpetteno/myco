@@ -511,7 +511,7 @@ without the person knowing.
   (`plants/hooks/useCropEditor.ts`) saves on `useSave` too and reads the
   catalogue again; when that read fails its draft counts as saved and it says
   so, but `save_crop` answers no versions, so its next save waits for
-  **Refresh saved entry**. Its draft changes through one reducer of named
+  **Refresh saved entry**, which its words name. Its draft changes through one reducer of named
   actions (`plants/utils/cropDraftReducer.ts`), and what each row is beside
   the draft as loaded (`rowStatus` in `plants/utils/cropEditor.ts`) decides
   the dirty check, the row badges and the changes saved. An import still says

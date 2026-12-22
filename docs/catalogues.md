@@ -64,7 +64,7 @@ those words away. A seed mixture stays open for its next save. A
 removal whose read fails closes and says the entry was removed. The crop editor
 says the same after its save and Back asks nothing, but it saves again only
 after **Refresh saved entry** has read the entry, as its save does not answer
-the versions it made. An import still says the catalogue was saved and asks for
+the versions it made, so its words name that button instead. An import still says the catalogue was saved and asks for
 a refresh before saving again. When **Remove** is available, the administrator must
 confirm the named entry and resolve any dependencies. Saved planting and history
 references retain their captured identities.
