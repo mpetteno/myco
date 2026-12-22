@@ -14,7 +14,7 @@ import { AREA_PLAN_FORMAT, areasFit, MAX_AREAS, MAX_SOWING_DENSITY, rowAreas, ro
 import type { BedAreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
-import { overlaps } from './geometry';
+import { contains, overlaps } from './geometry';
 import { MAX_MULCH_LAYERS, validateMulchLayers } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
@@ -22,9 +22,9 @@ import { validateClearances } from './plantClearances';
 import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
-// The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
-// What a plan check has accepted so far; it grows as each area passes.
-type Checked = { areas: PlanArea[]; layerIds: Set<string> };
+// The areas already checked and the mulch layers they hold, what a later area must not repeat or
+// overlap; it grows as each area passes. The bed is the one the plan is checked for.
+type Checked = { areas: PlanArea[]; layerIds: Set<string>; readonly bed: GardenDimensions };
 
 /** A plan that can be saved, with its row areas and how each is laid out. */
 export type CheckedAreaPlan =
@@ -107,10 +107,15 @@ function validateAreaUse(area: PlanArea): Message | null {
 }
 
 // The mulch of one area. Layer identifiers are unique in the whole plan, so `layerIds` collects them.
-function validateAreaMulch(area: PlanArea, layerIds: Set<string>): Message | null {
+// Mulch past the bed's edge is refused after its own layers and before an id an earlier area took,
+// where the mulch's own fit check stood, as an area outside the bed (round 3, question 17).
+function validateAreaMulch(area: PlanArea, { layerIds, bed }: Checked): Message | null {
   if (!Array.isArray(area.mulch) || area.mulch.length > MAX_MULCH_LAYERS)
     return { key: 'planting.validation.layerLimit' };
-  const error = validateMulchLayers(area.mulch, layerIds);
+  const error =
+    area.mulch.length && !contains(bed, area)
+      ? (validateMulchLayers(area.mulch, new Set()) ?? { key: 'planting.validation.areaInside' })
+      : validateMulchLayers(area.mulch, layerIds);
   if (error) return error;
   for (const layer of area.mulch) layerIds.add(layer.id);
   return null;
@@ -170,7 +175,7 @@ function validateArea(area: PlanArea, checked: Checked): Message | null {
   const use = validateAreaUse(area);
   if (use) return use;
   if (checked.areas.some((other) => overlaps(area, other))) return { key: 'planting.validation.areaOverlap' };
-  return validateAreaMulch(area, checked.layerIds) ?? (area.kind === 'broadcast' ? validateSowing(area) : null);
+  return validateAreaMulch(area, checked) ?? (area.kind === 'broadcast' ? validateSowing(area) : null);
 }
 
 // Everything about a plan that can be checked without laying out its rows.
@@ -185,7 +190,7 @@ function validateAreaPlanFields(value: unknown, bed: GardenDimensions): Message 
     plan.areas.length > MAX_AREAS
   )
     return { key: 'planting.validation.invalidPlan' };
-  const checked: Checked = { areas: [], layerIds: new Set() };
+  const checked: Checked = { areas: [], layerIds: new Set(), bed };
   for (const area of plan.areas) {
     const error = validateArea(area, checked);
     if (error) return error;

@@ -5,8 +5,9 @@
 The interface ships in English and Italian. Italian covers sign-in, account
 settings, garden selection, editors, catalogue, advice, the work calendar and
 recorded history. The message catalogue is tested for key and placeholder parity.
-Planting, pattern, clearance, split and bed-resize validators use the active
-translator in the interface.
+The planting, pattern, clearance, split and bed-resize checks refuse with a
+message the screen words in the active language, the message it holds too (see
+"Text stays in the catalogs").
 
 The root `I18nProvider` uses the browser language before sign-in. Authenticated
 users choose **Menu → Account → Interface language**: **English**, **Italiano** or
