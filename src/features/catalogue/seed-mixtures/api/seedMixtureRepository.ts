@@ -49,7 +49,8 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
 
 /**
  * Saves a mixture with its components: `current` at its version, or a new one under the id
- * `created`, which the same id again answers. Answers the mixture as saved.
+ * `created`, which the same id again writes over while it is at its first version. Answers the
+ * mixture as saved.
  */
 export async function saveSeedMixture(
   details: SeedMixtureDetails,

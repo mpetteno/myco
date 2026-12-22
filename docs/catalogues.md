@@ -52,12 +52,15 @@ shows an error and keeps the form open. Return to the catalogue and refresh to
 load the latest entries. A save, a removal or an import reads the whole
 catalogue again while its form is still busy, so every open screen shows the
 saved state and the next save starts from it. A new entry is saved under an id
-the app chose for it and keeps until it saves, so **Save** pressed again after
-an answer was lost finds the entry the first press wrote instead of adding a
-second one. When the read after a save fails, the entry is still saved: the
-form keeps it, its next save starts from it, Back asks nothing, and it says
-"Saved, but the catalogue could not be read again"; **Refresh catalogue** then
-shows the change everywhere. A seed mixture stays open for its next save. A
+its form chose when it opened and keeps until it saves, so **Save** pressed
+again after an answer was lost, with the form changed or not, writes what the
+form now holds over the entry the first press wrote instead of adding a second
+one, while nobody has changed that entry since; a new form is a new entry.
+When the read after a save fails, the entry is still saved: the form keeps it,
+its next save starts from it, Back asks nothing, and it says "Saved, but the
+catalogue could not be read again"; an entry opened again shows as it was
+saved, and **Refresh catalogue** then shows the change everywhere and takes
+those words away. A seed mixture stays open for its next save. A
 removal whose read fails closes and says the entry was removed. The crop editor
 and an import still say the entry was saved and ask for a refresh before saving
 again. When **Remove** is available, the administrator must
@@ -349,7 +352,8 @@ specifies its percentage by seed weight. Components must be unique and total
 All signed-in users can read mixtures. Only catalogue administrators can save
 them, using the atomic, revision-checked `save_seed_mixture` RPC; a new
 mixture is created under the id the app sends, and a call again with that id
-answers the mixture the first one wrote. Direct table
+writes over the mixture the first one wrote while it is at its first version.
+Direct table
 writes are denied, including to frontend administrators. Deferred database
 constraints also enforce complete composition when trusted tools write data.
 Referenced cultivars cannot be removed while a mixture uses them.

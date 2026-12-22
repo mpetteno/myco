@@ -437,8 +437,9 @@ lists what breaks them.
    reloads on window focus when it is out of date; catalogue data does not.
    An area's keys and queries live in its `api/queries.ts`; a key starts
    with `garden` or `catalogue`, and no query sets a retry, a fresh time or
-   a focus rule of its own. No component file imports a repository, and no
-   other file listens for window focus to reload. See
+   a focus rule of its own. No component file imports a repository, but
+   `src/main.tsx`, which hands the app its account service, and no other
+   file listens for window focus to reload. See
    [Loaded data](architecture.md#loaded-data).
    [`server-reads.test.mjs`, `queries.test.mjs`]
    - Today is not server data, and has one owner too: a part that shows

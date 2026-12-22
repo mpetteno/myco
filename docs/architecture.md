@@ -492,14 +492,26 @@ without the person knowing.
   on screen were read again (`readCatalogueAgain` in
   `features/catalogue/api/queries.ts`); no list is patched by hand. The flag
   is read again first, so the parts that carry it take it from the store and
-  it is asked for once. Every form but the crop editor saves through
-  `features/catalogue/hooks/useCatalogueForm.ts`, on `useSave`: a new entry
-  goes in under an id the app names and keeps until it saves, and a read that
-  fails after a save leaves the form saved, keeping what it wrote so its next
-  save starts from it, and says the catalogue could not be read again
-  (`utils/saveWords.ts`). A removal (`hooks/useCatalogueRemoval.ts`) closes
-  and says the same of the lists. The crop editor and an import still say the
-  entry was saved and ask for a refresh before saving again. **Refresh catalogue** reads
+  it is asked for once. The family and crop, mulch material, product and seed
+  mixture forms save through `features/catalogue/hooks/useCatalogueForm.ts`,
+  on `useSave`, and the reference form through
+  `reference/hooks/useReferenceSave.ts`, which does the same. A new entry goes
+  in under an id its form names when it opens and keeps until it saves: a
+  press again after a lost answer sends that id with what this press holds,
+  and the database writes it over the row the first press made while that row
+  is at its first version (`saveRow` in `shared/supabase/database.ts`, and
+  `save_seed_mixture`); a row changed since is a conflict. A read that fails
+  after a save leaves the form saved, keeping what it wrote so its next save
+  starts from it, and says the catalogue could not be read again
+  (`utils/saveWords.ts`); what it wrote waits in the store, apart from the
+  reads, until a read succeeds, and a form opened on that entry again starts
+  from it (`keepWritten` and `writtenEntry` in `api/queries.ts`). A removal
+  (`hooks/useCatalogueRemoval.ts`) closes and says the same of the lists, and
+  a Refresh that reads takes those words away. The crop editor's refresh
+  (`plants/hooks/useCropLoad.ts`) and an import still say the entry was saved
+  and ask for a refresh before saving again (`catalogueSaved`); the language
+  form marks the catalogue out of date (`marks` of `useSave`) and says nothing
+  of a read that fails. **Refresh catalogue** reads
   the whole catalogue again in the same way: the button says "Refreshing
   catalogue…" while it reads and, when a read fails, says why under it, and
   the section keeps what it shows (`CatalogueRefresh`).

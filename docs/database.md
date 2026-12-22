@@ -153,12 +153,16 @@ of a garden and a member's account are indexed, for the garden list.
 Migrations leave the catalogue empty. Content comes from an import or from
 administrators; see [catalogue transfer](deployment.md#catalogue-transfer).
 
-Administrators insert a new entry of a form under the id the app chose for it,
-and change everything but the id once the row exists. A second insert of that
-id is refused as a duplicate (`23505`), and the app then reads the row of that
-id: a save sent again after a lost answer finds the entry the first one wrote.
-`save_seed_mixture` takes the new mixture's id too and answers the mixture a
-first call wrote under it.
+Administrators insert a new entry of a form under the id the form chose for
+it, and change everything but the id once the row exists. A second insert of
+that id is refused as a duplicate (`23505`), and the app then updates the row
+of that id while it is at version 1 with what this save sends: a save sent
+again after a lost answer, changed or not, writes over the entry the first one
+wrote. A row of that id at a later version was changed since, and the save is
+a conflict; with no row of that id the duplicate was another entry's name.
+`save_seed_mixture` takes the new mixture's id too and does the same: a second
+call with no version updates the mixture a first call wrote while it is at
+version 1, and refuses it as changed (`40001`) after.
 
 ### Photos
 
