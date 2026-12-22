@@ -230,6 +230,15 @@ test('the camera and the garden viewport form an area of their own, which import
   assert.ok(!areasInCycles(edges).includes('composters'), 'composters leaves the knot.');
 });
 
+test(
+  'the advice parts take a narrow value and import nothing of the layout editor',
+  { todo: 'red: move M5 (Stage 6)' },
+  () => {
+    const edges = areaEdges();
+    assert.ok(!edges.advice.includes('layout-editor'), 'Advice takes the bed editor through its own narrow value.');
+  },
+);
+
 test('the pairs of areas that lie on a circle only get fewer', () => {
   assert.equal(
     pairsOnCycle(areaEdges()).length,
