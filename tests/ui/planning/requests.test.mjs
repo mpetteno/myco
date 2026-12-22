@@ -75,11 +75,11 @@ test('a schedule the server refused is sent again as a new request', async () =>
   const requests = f().scheduleRequests;
   assert.equal(requests.length, 2);
   assert.notEqual(requests[1], requests[0], 'a refusal wrote nothing: its id is not sent again');
-  assert.equal(f().tasks.length, 1);
+  assert.equal(f().activities.length, 1);
 });
 
 test('Back to draft while the review is read again after Record done leaves without asking', async () => {
-  await open({ historyEvents: [] });
+  await open({ records: [] });
   await editDraft();
   await click('Plan draft');
   const row = activityRow('Layout work');
@@ -100,7 +100,7 @@ test('Back to draft while the review is read again after Record done leaves with
 });
 
 test('with other rows changed, the leave prompt during the read after Record done waits for it', async () => {
-  await open({ historyEvents: [] });
+  await open({ records: [] });
   await editDraft();
   await click('Plan draft');
   await click('Add activity');
@@ -122,7 +122,7 @@ test('with other rows changed, the leave prompt during the read after Record don
 });
 
 test('a plan Record done whose rows could not be saved says so after the review is read', async () => {
-  await open({ historyEvents: [] });
+  await open({ records: [] });
   await editDraft();
   await click('Plan draft');
   await choosePlanDate(activityRow('Layout work'), day());

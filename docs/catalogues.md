@@ -447,7 +447,7 @@ Catalogue lists share one translated access message: administrators see “Share
 
 Living mulch opens the matching crop or cultivar with normal permissions and preserves the originating mulch-list context.
 
-The Activities view contains dated tasks and completed records across accessible
+The Activities view contains dated activities and completed records across accessible
 gardens, without changing the active editor. Seasonal guidance remains regional.
 Its **Plan an activity** action opens work planning with a suggested title.
 Choose or create a draft if prompted. Schedule the activity from the planner,

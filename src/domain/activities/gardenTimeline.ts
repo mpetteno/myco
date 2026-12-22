@@ -1,16 +1,16 @@
 /*
- * Named drafts and planned tasks as the timeline reads them, and the garden on a day: the last
+ * Named drafts and planned activities as the timeline reads them, and the garden on a day: the last
  * record on or before it that is neither planned nor deleted. See docs/history.md.
  */
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEvent } from '@/domain/records/gardenHistory';
-import { compareEvents } from '@/domain/records/gardenHistory';
+import type { GardenRecord } from '@/domain/records/records';
+import { compareRecords } from '@/domain/records/records';
 import { sameData } from '@/shared/types/sameData';
 
+import type { ListedActivity } from './activities';
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
-import type { GardenTask } from './workModel';
 
 export type GardenDraftSummary = {
   readonly id: string;
@@ -38,7 +38,7 @@ export type DraftSource = {
   readonly garden: SavedGarden;
 };
 
-export type PlannedTask = GardenTask & {
+export type Activity = ListedActivity & {
   readonly plannedSnapshot?: GardenDocument;
   readonly sourceDraftId?: string;
   readonly plannedSourceVersion?: number;
@@ -52,7 +52,7 @@ export type PlannedTask = GardenTask & {
 };
 
 /** A record as the workspace tells it apart: its id and its version. */
-export type RecordVersion = { readonly id: string; readonly eventVersion: number };
+export type RecordVersion = { readonly id: string; readonly version: number };
 
 /**
  * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
@@ -82,15 +82,15 @@ export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean => s
 
 /** Whether `a` and `b` are the same record at the same version. */
 export const sameRecord = (a: RecordVersion | null | undefined, b: RecordVersion | null | undefined): boolean =>
-  !!a && !!b && a.id === b.id && a.eventVersion === b.eventVersion;
+  !!a && !!b && a.id === b.id && a.version === b.version;
 
-export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
+export const latestRecorded = <T extends GardenRecord & { deleted?: boolean }>(
   events: readonly T[],
   date: string,
 ): T | null =>
   [...events]
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)
-    .sort(compareEvents)
+    .sort(compareRecords)
     .at(-1) ?? null;
 
 // What `documentOf` copies, uncopied, to be compared.

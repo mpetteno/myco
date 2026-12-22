@@ -216,19 +216,25 @@ test('a refresh whose rows could not be kept keeps the removals and does not say
   assert.equal(kept.removedLocalBatches.size, 0);
 });
 
-test('adopted tasks rebuild the plan, and keep the notice when they give none', () => {
+test('adopted activities rebuild the plan, and keep the notice when they give none', () => {
   const before = plan({
     seedbedChanges: new Map([['k', {}]]),
     activityStatus: { key: 'earlier' },
     saved: true,
     unplannedTitle: 'Old',
   });
-  const adopted = planReducer(before, { type: 'tasksAdopted', context, rows: [row('a')], baseline: [] });
+  const adopted = planReducer(before, { type: 'activitiesAdopted', context, rows: [row('a')], baseline: [] });
   assert.equal(adopted.seedbedChanges.size, 0);
   assert.equal(adopted.activityStatus.key, 'earlier');
   assert.equal(adopted.saved, false);
   assert.equal(adopted.unplannedTitle, '');
-  const told = planReducer(before, { type: 'tasksAdopted', context, rows: [], baseline: [], notice: { key: 'now' } });
+  const told = planReducer(before, {
+    type: 'activitiesAdopted',
+    context,
+    rows: [],
+    baseline: [],
+    notice: { key: 'now' },
+  });
   assert.equal(told.activityStatus.key, 'now');
 });
 

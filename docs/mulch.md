@@ -126,7 +126,7 @@ categories cannot reference plants; cultivar references must belong to their cro
 Disabling plant eligibility prevents newly applying that material. Existing layers
 and historical snapshots remain valid. The client filters unavailable materials,
 and the database independently checks newly applied layers when a draft is saved.
-A living layer is a material reference, without generated planting points or tasks.
+A living layer is a material reference, without generated planting points or activities.
 
 
 ## Living choices and material rows

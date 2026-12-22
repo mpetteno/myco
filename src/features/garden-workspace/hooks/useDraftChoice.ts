@@ -26,7 +26,7 @@ type Parts = Pick<
   | 'draftListed'
   | 'drafts'
   | 'editor'
-  | 'events'
+  | 'records'
   | 'metadata'
   | 'openDraftGone'
   | 'phoneBedEdit'
@@ -136,9 +136,9 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
   }
 
   async function initialDocument(): Promise<GardenDocument> {
-    const current = latestRecorded(ws.events, localDay());
+    const current = latestRecorded(ws.records, localDay());
     return current
-      ? (await loadRecord(metadata.id, current.id)).document
+      ? (await loadRecord(metadata.id, current.id)).scene
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };
   }
 

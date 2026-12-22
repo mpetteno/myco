@@ -5,7 +5,7 @@
 
 import type { ReactNode } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -51,10 +51,10 @@ export type PhoneStatus = {
 
 /** The garden's work and records as the phone lists them. */
 export type PhoneWork = {
-  readonly entries: readonly WorkEntry[];
+  readonly entries: readonly CalendarEntry[];
   readonly seedbedEvents?: readonly SeedbedEvent[];
   readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
-  readonly loadActivity: (entry: WorkEntry) => Promise<GardenInspection>;
+  readonly loadActivity: (entry: CalendarEntry) => Promise<GardenInspection>;
 };
 
 /** Where the phone hands off to the rest of the workspace. */

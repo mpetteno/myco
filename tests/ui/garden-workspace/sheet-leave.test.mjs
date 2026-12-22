@@ -41,7 +41,7 @@ const leaveFailed = 'Unable to leave. Check the form and save again, or stay to 
 
 const crop = patternArea('single').pattern.crop;
 
-const task = {
+const activity = {
   id: 'plan',
   gardenId: garden.id,
   bedId: '',
@@ -57,7 +57,7 @@ const task = {
 
 async function openRecordDialog(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
-  await open({ historyEvents: [record('first', '2026-01-02')], tasks: [task] });
+  await open({ records: [record('first', '2026-01-02')], activities: [activity] });
   await calendar();
   await act(async () => agenda()[0].click());
   await click('Record done');
@@ -66,7 +66,7 @@ async function openRecordDialog(t) {
 async function openOutcomeForm() {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));
@@ -142,14 +142,14 @@ test('Escape in the harvest and loss form asks, and Discard empties the form for
 test('Escape in the seedbed loss form with a typed count asks before it closes', async () => {
   const sown = {
     id: 'sowing',
-    taskId: 'sowing',
+    activityId: 'sowing',
     order: 1,
     date: '2026-03-01',
     notes: '',
     kind: 'seedbed_sowing',
     changes: [{ crop, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
   };
-  await open({ seedbedEvents: [sown], historyEvents: [] });
+  await open({ seedbedEvents: [sown], records: [] });
   await switchPage('inspect');
   await switchView('seedbed');
   await click('Record loss or discard');

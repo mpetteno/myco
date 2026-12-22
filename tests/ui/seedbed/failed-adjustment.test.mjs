@@ -21,7 +21,7 @@ const crop = patternArea('single').pattern.crop;
 
 const sown = {
   id: 'sowing',
-  taskId: 'sowing',
+  activityId: 'sowing',
   order: 1,
   date: '2026-03-01',
   notes: '',
@@ -30,7 +30,7 @@ const sown = {
 };
 
 test('a seedbed loss that fails to save keeps the form as filled in and says why', async () => {
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
   await switchPage('inspect');
   await switchView('seedbed');
   await click('Record loss or discard');
@@ -47,7 +47,7 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
 
 test('a seedbed loss refuses a day after today', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T12:00:00Z') });
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
   await switchPage('inspect');
   await switchView('seedbed');
   await click('Record loss or discard');
@@ -63,7 +63,7 @@ test('a seedbed loss refuses a day after today', async (t) => {
 
 test('a loss form opened on a later day and left untouched has nothing to lose', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12) });
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
   await switchPage('inspect');
   await switchView('seedbed');
   await calendar();
@@ -78,7 +78,7 @@ test('a loss form opened on a later day and left untouched has nothing to lose',
 test('a loss form left open through midnight accepts the new day', async (t) => {
   const evening = new Date(2026, 2, 10, 23, 30);
   t.mock.timers.enable({ apis: ['Date'], now: evening });
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
   await switchPage('inspect');
   await switchView('seedbed');
   await click('Record loss or discard');
@@ -95,7 +95,7 @@ test('a loss form left open through midnight accepts the new day', async (t) => 
 });
 
 test('a seedbed loss whose answer was lost, its form closed and filled in again, is one loss', async () => {
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
   await switchPage('inspect');
   await switchView('seedbed');
   const fillIn = async () => {
@@ -117,5 +117,5 @@ test('a seedbed loss whose answer was lost, its form closed and filled in again,
   await submit();
   assert.equal(currentForm(), undefined, 'saved and closed');
   assert.equal(f().seedbedEvents.length, 2);
-  assert.equal(f().tasks.length, 1);
+  assert.equal(f().activities.length, 1);
 });

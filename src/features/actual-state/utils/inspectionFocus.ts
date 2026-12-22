@@ -5,7 +5,7 @@
  * InspectionBody. See docs/history.md.
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
 import { plannedSowing, sceneKey } from './gardenInspection';
@@ -15,14 +15,14 @@ import type { BedFocus, GardenInspection } from './gardenInspection';
 export type InspectionWork = {
   /**
    * The planned activity, or the activity a record completed: only those focus the page. Any
-   * other inspection's task, a seedbed record's or a work's, is not one.
+   * other inspection's activity, a seedbed record's or a work's, is not one.
    */
-  readonly focusTask?: PlannedTask;
-  readonly sowingActivity?: PlannedTask;
-  readonly seedbedSelection?: PlannedTask;
+  readonly focusActivity?: Activity;
+  readonly sowingActivity?: Activity;
+  readonly seedbedSelection?: Activity;
   /** The seedbed record of a recorded transplant: its positions are the planned arrangement. */
   readonly transplant?: SeedbedEvent;
-  readonly transplantPlan?: PlannedTask['transplantBatch'];
+  readonly transplantPlan?: Activity['transplantBatch'];
 };
 
 /** The parts of an inspected day the page reads. */
@@ -48,10 +48,10 @@ export function inspectionFocus(
   const key = sceneKey(inspection);
   const work = inspectionWork(inspection, seedbedEvents);
   const outcome =
-    inspection.kind === 'recorded' && inspection.event.bedId === bedFocus?.id
-      ? inspection.event.plantOutcome
+    inspection.kind === 'recorded' && inspection.record.bedId === bedFocus?.id
+      ? inspection.record.plantOutcome
       : undefined;
-  const areaId = work.focusTask?.areaId ?? outcome?.areaId;
+  const areaId = work.focusActivity?.areaId ?? outcome?.areaId;
   return {
     ...work,
     key,
@@ -66,15 +66,16 @@ export function inspectionWork(
   inspection: GardenInspection,
   seedbedEvents: readonly SeedbedEvent[] | undefined,
 ): InspectionWork {
-  const focusTask = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
+  const focusActivity =
+    inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.activity : undefined;
   return {
-    focusTask,
+    focusActivity,
     sowingActivity: plannedSowing(inspection),
-    seedbedSelection: inspection.kind === 'seedbed' ? inspection.task : undefined,
+    seedbedSelection: inspection.kind === 'seedbed' ? inspection.activity : undefined,
     transplant:
       inspection.kind === 'recorded'
-        ? seedbedEvents?.find((event) => event.layoutEventId === inspection.event.id)
+        ? seedbedEvents?.find((event) => event.layoutRecordId === inspection.record.id)
         : undefined,
-    transplantPlan: inspection.kind === 'planned' ? focusTask?.transplantBatch : undefined,
+    transplantPlan: inspection.kind === 'planned' ? focusActivity?.transplantBatch : undefined,
   };
 }

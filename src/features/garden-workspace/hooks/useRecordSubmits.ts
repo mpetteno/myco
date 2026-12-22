@@ -1,11 +1,11 @@
 /*
- * What the dialogs on the calendar and the records save: a planned task done, a corrected
- * record, a revised or cancelled task, and a deleted record. Each is a change of the workspace
+ * What the dialogs on the calendar and the records save: a planned activity done, a corrected
+ * record, a revised or cancelled activity, and a deleted record. Each is a change of the workspace
  * whose key names what it sends, and shows its result where the dialog was opened.
  */
 
+import { isWorkOnlyCompletion } from '@/domain/activities/activities';
 import { documentOf } from '@/domain/activities/gardenTimeline';
-import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceChange, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { cancelActivity, completeActivity, reviseActivity } from '@/features/records/api/activityRepository';
@@ -19,12 +19,12 @@ type Parts = Pick<
   WorkspaceState,
   | 'clearCorrection'
   | 'correctionRef'
-  | 'eventRemoved'
-  | 'eventSaved'
-  | 'eventsNow'
+  | 'recordRemoved'
+  | 'recordSaved'
+  | 'recordsNow'
   | 'fullSelectionClosed'
   | 'metadata'
-  | 'taskChanged'
+  | 'activityChanged'
 >;
 
 export type RecordSubmits = {
@@ -34,55 +34,57 @@ export type RecordSubmits = {
   deleteRecord: DialogChange;
 };
 
-/** Saves the dialogs on tasks and records. */
+/** Saves the dialogs on activities and records. */
 export function useRecordSubmits(ws: Parts, { showResult, showDate }: InspectionMoves): RecordSubmits {
-  const { metadata, taskChanged } = ws;
+  const { metadata, activityChanged } = ws;
 
-  function complete({ action, event, actual }: SubmitInput): WorkspaceChange {
-    const { task } = action;
+  function complete({ action, recordDetails, actual }: SubmitInput): WorkspaceChange {
+    const { activity } = action;
     return {
-      key: JSON.stringify(['complete', task?.id, task?.version, event, actual ?? null]),
+      key: JSON.stringify(['complete', activity?.id, activity?.version, recordDetails, actual ?? null]),
       send: async ([requestId]) => {
-        if (!task) return;
-        const { task: completed, record } = await completeActivity(task, event, requestId, { actual });
-        taskChanged(completed);
-        const date = completed.completedDate ?? event.date;
+        if (!activity) return;
+        const { activity: completed, record: saved } = await completeActivity(activity, recordDetails, requestId, {
+          actual,
+        });
+        activityChanged(completed);
+        const date = completed.completedDate ?? recordDetails.date;
         if (isSeedbedOnlyActivity(completed.activityType)) {
-          showResult({ kind: 'seedbed', date, task: completed }, action.surface);
-        } else if (isWorkOnlyCompletion(completed) || !record) {
-          showResult({ kind: 'work', date, task: completed }, action.surface);
-        } else showResult({ kind: 'recorded', date: record.date, event: record, task: completed }, action.surface);
+          showResult({ kind: 'seedbed', date, activity: completed }, action.surface);
+        } else if (isWorkOnlyCompletion(completed) || !saved) {
+          showResult({ kind: 'work', date, activity: completed }, action.surface);
+        } else showResult({ kind: 'recorded', date: saved.date, record: saved, activity: completed }, action.surface);
       },
     };
   }
 
-  function correct({ current, event }: SubmitInput): WorkspaceChange {
-    const old = ws.correctionRef.current?.event;
-    const document = documentOf(current);
+  function correct({ current, recordDetails }: SubmitInput): WorkspaceChange {
+    const old = ws.correctionRef.current?.record;
+    const scene = documentOf(current);
     return {
-      key: JSON.stringify(['correct', old?.id, old?.eventVersion, document, event]),
+      key: JSON.stringify(['correct', old?.id, old?.version, scene, recordDetails]),
       send: async ([requestId]) => {
         if (!old) return;
-        const recorded = await saveRecord(metadata.id, old, { document, details: event }, requestId);
+        const recorded = await saveRecord(metadata.id, old, { scene, details: recordDetails }, requestId);
         ws.clearCorrection();
-        showResult({ kind: 'recorded', date: recorded.date, event: recorded });
+        showResult({ kind: 'recorded', date: recorded.date, record: recorded });
         // The work on screen takes the new version at once, so it stays the latest record meanwhile.
-        const listed = ws.eventsNow().find((item) => item.id === old.id);
-        ws.eventSaved({ ...recorded, deleted: false, bedName: listed?.bedName });
+        const listed = ws.recordsNow().find((item) => item.id === old.id);
+        ws.recordSaved({ ...recorded, deleted: false, bedName: listed?.bedName });
       },
     };
   }
 
   function revise({ action, details }: SubmitInput): WorkspaceChange {
-    const { task } = action;
+    const { activity } = action;
     return {
-      key: JSON.stringify([action.kind, task?.id, task?.version, details]),
+      key: JSON.stringify([action.kind, activity?.id, activity?.version, details]),
       send: async ([requestId]) => {
-        if (!task) return;
+        if (!activity) return;
         const save = action.kind === 'cancel' ? cancelActivity : reviseActivity;
-        const value = await save(task, details, requestId);
-        taskChanged(value);
-        showResult({ kind: 'planned', date: value.plannedDate, task: value }, action.surface);
+        const value = await save(activity, details, requestId);
+        activityChanged(value);
+        showResult({ kind: 'planned', date: value.plannedDate, activity: value }, action.surface);
       },
     };
   }
@@ -90,14 +92,14 @@ export function useRecordSubmits(ws: Parts, { showResult, showDate }: Inspection
   function submitDelete({ action, current }: SubmitInput): WorkspaceChange {
     const { record } = action;
     return {
-      key: JSON.stringify(['delete record', record?.id, record?.eventVersion]),
+      key: JSON.stringify(['delete record', record?.id, record?.version]),
       send: async ([requestId]) => {
         if (!record) return;
-        await deleteRecord(current.id, record.id, record.eventVersion, requestId);
+        await deleteRecord(current.id, record.id, record.version, requestId);
         if (action.surface === 'full') ws.fullSelectionClosed();
-        // A refresh may have landed during the delete: start from the events stored now, not those of the submit.
-        ws.eventRemoved(record.id);
-        if (action.surface !== 'full') showDate(action.date, ws.eventsNow());
+        // A refresh may have landed during the delete: start from the records stored now, not those of the submit.
+        ws.recordRemoved(record.id);
+        if (action.surface !== 'full') showDate(action.date, ws.recordsNow());
       },
     };
   }

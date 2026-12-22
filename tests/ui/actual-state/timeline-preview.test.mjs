@@ -29,8 +29,8 @@ const garden = {
   beds: [{ ...bed, areaPlan: patternPlan(rows) }],
 };
 
-const task = (values = {}) => ({
-  id: 'task',
+const activity = (values = {}) => ({
+  id: 'activity',
   gardenId: 'garden',
   activityType: 'care',
   plannedDate: '2026-04-02',
@@ -41,15 +41,15 @@ const task = (values = {}) => ({
   ...values,
 });
 
-const event = (values = {}) => ({
-  id: 'event',
+const record = (values = {}) => ({
+  id: 'record',
   gardenId: 'garden',
   date: '2026-03-01',
   kind: 'layout',
   title: 'First layout',
   notes: '',
-  eventVersion: 1,
-  document: garden,
+  version: 1,
+  scene: garden,
   ...values,
 });
 
@@ -60,7 +60,7 @@ async function preview(inspection, props = {}) {
 }
 
 test('the preview names the day and the title of a recorded entry', async () => {
-  const shown = await preview({ kind: 'recorded', date: '2026-03-05', event: event() });
+  const shown = await preview({ kind: 'recorded', date: '2026-03-05', record: record() });
   assert.equal(shown.querySelector('p').textContent, 'Read-only preview · 2026-03-05 · First layout');
 });
 
@@ -70,12 +70,12 @@ test('a day with no recorded state says so', async () => {
 });
 
 test('a planned activity without its saved arrangement says so', async () => {
-  const shown = await preview({ kind: 'planned', date: '2026-04-02', task: task() });
+  const shown = await preview({ kind: 'planned', date: '2026-04-02', activity: activity() });
   assert.match(shown.textContent, /This activity has no saved garden arrangement/);
 });
 
 test('a recorded entry previewed on a bed it does not hold says the bed is missing', async () => {
-  const shown = await preview({ kind: 'recorded', date: '2026-03-05', event: event() }, { bedId: 'gone' });
+  const shown = await preview({ kind: 'recorded', date: '2026-03-05', record: record() }, { bedId: 'gone' });
   assert.match(shown.textContent, /This bed is not present in this recorded layout/);
 });
 
@@ -86,21 +86,21 @@ test('a planned transplant shows how many of its plants are home-grown and how m
     positions: ['0:0:0', '0:0:1', '0:0:2'],
     seedbedCount: 1,
   };
-  const planned = task({
+  const planned = activity({
     activityType: 'transplant',
     bedId: bed.id,
     areaId: 'rows',
     plannedSnapshot: garden,
     transplantBatch,
   });
-  const shown = await preview({ kind: 'planned', date: '2026-04-02', task: planned });
+  const shown = await preview({ kind: 'planned', date: '2026-04-02', activity: planned });
   assert.match(shown.textContent, /1 home-grown · 2 purchased/);
 });
 
 test('a recorded transplant says its positions are the planned arrangement, as Actual state does', async () => {
-  const transplanted = { id: 'sowing-event', layoutEventId: 'event', changes: [] };
+  const transplanted = { id: 'sowing-event', layoutRecordId: 'record', changes: [] };
   const shown = await preview(
-    { kind: 'recorded', date: '2026-03-05', event: event() },
+    { kind: 'recorded', date: '2026-03-05', record: record() },
     { bedId: bed.id, seedbedEvents: [transplanted] },
   );
   assert.match(shown.textContent, /Plant positions show the planned arrangement/);
@@ -108,7 +108,7 @@ test('a recorded transplant says its positions are the planned arrangement, as A
 
 const sown = {
   id: 'sown',
-  taskId: 'sow',
+  activityId: 'sow',
   order: 1,
   date: '2026-03-01',
   notes: '',
@@ -119,7 +119,7 @@ const sown = {
 const sowing = {
   kind: 'seedbed',
   date: '2026-03-01',
-  task: task({ id: 'sow', gardenId: 'other', activityType: 'seedbed_sowing', status: 'completed' }),
+  activity: activity({ id: 'sow', gardenId: 'other', activityType: 'seedbed_sowing', status: 'completed' }),
 };
 
 test("a seedbed entry of another garden is read from that garden's seedbed, once", async () => {

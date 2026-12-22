@@ -4,12 +4,12 @@
  * sources, the seedbed quantities and the product amount. Recorded work cannot be dated ahead.
  */
 
+import type { ActivityDetails } from '@/domain/activities/activities';
+import { validateActivity } from '@/domain/activities/activities';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import type { TaskDetails } from '@/domain/activities/workModel';
-import { validateTask } from '@/domain/activities/workModel';
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
-import { validateEventDetails } from '@/domain/records/gardenHistory';
+import type { RecordDetails } from '@/domain/records/records';
+import { validateRecordDetails } from '@/domain/records/records';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { DialogAction } from '@/features/actual-state/types/timelineAction';
@@ -31,7 +31,7 @@ export type TransplantCheck = {
 /** What the dialog holds when it is submitted. */
 export type SubmissionCheck = {
   readonly action: DialogAction;
-  readonly details: TaskDetails;
+  readonly details: ActivityDetails;
   readonly confirmed: boolean;
   /** Whether the work is a green manure cut, which has its own confirmation. */
   readonly cut: boolean;
@@ -48,7 +48,7 @@ export type CheckedSubmission =
   | { readonly error: Message }
   | {
       readonly error: null;
-      readonly event: GardenEventDetails;
+      readonly recordDetails: RecordDetails;
       readonly actual?: readonly SeedbedActual[];
     };
 
@@ -65,27 +65,27 @@ export function checkSubmission(check: SubmissionCheck): CheckedSubmission {
   if (problem !== null) return { error: problem };
   const actual = recordedActual(check);
   if (actual && !validActuals(actual)) return { error: { key: 'seedbed.checkQuantities' } };
-  return { error: null, event, actual };
+  return { error: null, recordDetails: event, actual };
 }
 
 function formProblem(
   { action, details, confirmed, cut, recordDraft }: SubmissionCheck,
-  event: GardenEventDetails,
+  recordDetails: RecordDetails,
 ): Message | null {
-  const problem = fieldProblem(action, details, event);
+  const problem = fieldProblem(action, details, recordDetails);
   if (problem || (action === 'done' && !confirmed))
     return problem ?? { key: cut ? 'greenManure.confirmCut' : 'timeline.doneHelp' };
   // Work done and corrections of records are past only.
-  if ((action === 'done' || action === 'correct') && event.date > localDay())
+  if ((action === 'done' || action === 'correct') && recordDetails.date > localDay())
     return { key: recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate' };
   return null;
 }
 
-function fieldProblem(action: DialogAction, details: TaskDetails, event: GardenEventDetails): Message | null {
-  if (action === 'revise') return validateTask(details);
+function fieldProblem(action: DialogAction, details: ActivityDetails, recordDetails: RecordDetails): Message | null {
+  if (action === 'revise') return validateActivity(details);
   if (action === 'copy' || action === 'rename')
     return !details.title.trim() || details.title.length > MAX_TITLE_LENGTH ? { key: 'timeline.invalid' } : null;
-  if (action === 'done' || action === 'correct') return validateEventDetails(event);
+  if (action === 'done' || action === 'correct') return validateRecordDetails(recordDetails);
   return null;
 }
 

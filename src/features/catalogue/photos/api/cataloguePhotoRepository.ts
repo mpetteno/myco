@@ -6,8 +6,8 @@
 
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type { ErrorTexts } from '@/shared/errors/dataError';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
-import { photoTexts } from '@/shared/photos/photoStorage';
 import { call } from '@/shared/supabase/database';
 
 export function stageCataloguePhoto(

@@ -31,13 +31,13 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
         action.garden.id,
         action.date,
         action.garden.version,
-        action.task?.id,
+        action.activity?.id,
         action.record?.id,
       ])}
       action={action.kind}
       garden={action.garden}
       start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
-      task={action.task}
+      activity={action.activity}
       inline={!!shown.inline}
       onClose={commands.close}
       onSubmit={commands.submit}
@@ -46,15 +46,15 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
 }
 
 // The planner's Record done opens the dialog that records the work everywhere else.
-function planRecordDialog({ garden, task, date, onClose, onSubmit }: RecordDialogProps) {
+function planRecordDialog({ garden, activity, date, onClose, onSubmit }: RecordDialogProps) {
   return (
     <TimelineDialog
       action="done"
       garden={garden}
-      task={task}
-      start={{ date, title: task.title, notes: task.notes }}
+      activity={activity}
+      start={{ date, title: activity.title, notes: activity.notes }}
       onClose={onClose}
-      onSubmit={({ event, actual }) => onSubmit(event, actual)}
+      onSubmit={({ recordDetails, actual }) => onSubmit(recordDetails, actual)}
     />
   );
 }

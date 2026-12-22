@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 
-import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
-import { workStatusLabels, activityTypeLabels } from '@/domain/activities/workModel';
+import type { CalendarEntry, WorkStatus } from '@/domain/activities/activities';
+import { workStatusLabels, activityTypeLabels } from '@/domain/activities/activities';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import { TimelinePreview } from '@/features/actual-state/components/TimelinePreview';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
-import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
+import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
@@ -28,15 +28,15 @@ export function PhoneActivityDetail({
   recordPending,
   seedbedEvents,
 }: {
-  entry: WorkEntry;
-  load?: (entry: WorkEntry) => Promise<GardenInspection>;
+  entry: CalendarEntry;
+  load?: (entry: CalendarEntry) => Promise<GardenInspection>;
   loaded?: GardenInspection;
   onRecord: (inspection: GardenInspection) => void;
   recordPending: boolean;
   seedbedEvents?: readonly SeedbedEvent[];
 }) {
   const { t, locale } = useI18n();
-  const [detail, setDetail] = useState<{ entry: WorkEntry; value?: GardenInspection }>();
+  const [detail, setDetail] = useState<{ entry: CalendarEntry; value?: GardenInspection }>();
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState(false);
 
@@ -57,20 +57,20 @@ export function PhoneActivityDetail({
   }, [entry, load, loaded, retry]);
 
   const inspection = loaded ?? (detail?.entry === entry ? detail.value : undefined);
-  const task = inspection && inspection.kind !== 'empty' ? inspection.task : undefined;
-  const work = task ?? entry.task;
-  const outcome = inspection?.kind === 'recorded' ? inspection.event.plantOutcome : entry.event?.plantOutcome;
-  const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && !entry.historyRemoved;
+  const activity = inspection && inspection.kind !== 'empty' ? inspection.activity : undefined;
+  const work = activity ?? entry.activity;
+  const outcome = inspection?.kind === 'recorded' ? inspection.record.plantOutcome : entry.record?.plantOutcome;
+  const canRecord = inspection?.kind === 'planned' && activity?.status === 'planned' && !entry.historyRemoved;
   const seedbedLines =
     inspection?.kind === 'planned' &&
-    task?.seedbedLines?.length &&
-    (task.activityType === 'seedbed_sowing' || task.activityType === 'transplant')
-      ? ({ lines: task.seedbedLines, type: task.activityType } as const)
+    activity?.seedbedLines?.length &&
+    (activity.activityType === 'seedbed_sowing' || activity.activityType === 'transplant')
+      ? ({ lines: activity.seedbedLines, type: activity.activityType } as const)
       : undefined;
   const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
   const notes = work?.notes || entry.notes;
   const completedNotes = work?.status === 'completed' ? work.completedNotes || entry.notes : undefined;
-  const status = detailStatus(task?.status, entry.status);
+  const status = detailStatus(activity?.status, entry.status);
   return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -78,7 +78,7 @@ export function PhoneActivityDetail({
           {t(workStatusLabels[status])} · {t(activityTypeLabels[entry.activityType])}
         </p>
         <h2 className="text-2xl leading-tight font-semibold break-words">
-          {task && task.title !== entry.task?.title ? task.title : entry.title}
+          {activity && activity.title !== entry.activity?.title ? activity.title : entry.title}
         </h2>
         <p className="text-sm break-words text-stone-700 dark:text-stone-300">
           {formatDay(inspection?.date ?? entry.date, locale)} ·{' '}
@@ -94,17 +94,17 @@ export function PhoneActivityDetail({
         <section className="space-y-3">
           <h3 className="font-semibold">{t('phone.instructions')}</h3>
           {notes && <p className="text-sm break-words whitespace-pre-wrap">{notes}</p>}
-          {work && <TaskWorkPreview work={work} open />}
+          {work && <ActivityWorkPreview work={work} open />}
           {seedbedLines && <SeedbedLinesPreview {...seedbedLines} />}
-          {task?.greenManureCut && task.status === 'planned' && (
+          {activity?.greenManureCut && activity.status === 'planned' && (
             <GreenManureCutAdvice
-              profile={task.greenManureCut.profile}
-              sowingDate={task.greenManureSownOn ?? ''}
-              cutDate={task.plannedDate}
-              nextCropDate={task.greenManureCut.nextCropDate}
+              profile={activity.greenManureCut.profile}
+              sowingDate={activity.greenManureSownOn ?? ''}
+              cutDate={activity.plannedDate}
+              nextCropDate={activity.greenManureCut.nextCropDate}
             />
           )}
-          {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedLines && !task?.greenManureCut && (
+          {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedLines && !activity?.greenManureCut && (
             <p className={`text-sm ${subduedText}`}>{t('phone.noInstructions')}</p>
           )}
         </section>
@@ -143,9 +143,9 @@ export function PhoneActivityDetail({
   );
 }
 
-// What a task row shows: the loaded task when it is closed, else the calendar entry when it is late or done.
-function detailStatus(taskStatus: WorkStatus | undefined, entryStatus: WorkStatus): WorkStatus {
-  if (taskStatus === 'cancelled' || taskStatus === 'completed') return taskStatus;
+// What an activity row shows: the loaded activity when it is closed, else the calendar entry when it is late or done.
+function detailStatus(activityStatus: WorkStatus | undefined, entryStatus: WorkStatus): WorkStatus {
+  if (activityStatus === 'cancelled' || activityStatus === 'completed') return activityStatus;
   if (entryStatus === 'completed' || entryStatus === 'overdue') return entryStatus;
   return 'planned';
 }

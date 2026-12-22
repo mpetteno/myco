@@ -235,7 +235,7 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   await act(async () => canvasProps('garden').handlers.onResizeBed(bed.id, { ...bed, widthCm: 60, lengthCm: 100 }));
   assert.equal(globalThis.__fixture.saves.length, writes);
   assert.deepEqual(canvasProps('garden').beds[0], resized);
-  assert.equal(globalThis.__fixture.historyEvents?.length ?? 0, 0);
+  assert.equal(globalThis.__fixture.records?.length ?? 0, 0);
 });
 
 test('garden and bed actions stay separate and Help and Account live in the app menu', async () => {

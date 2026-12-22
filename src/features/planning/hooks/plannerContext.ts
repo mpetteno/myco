@@ -8,17 +8,17 @@
 
 import { createContext, useContext } from 'react';
 
+import type { ActivityType } from '@/domain/activities/activities';
+import type { ActivityWork } from '@/domain/activities/activityWork';
 import type { ActivityReview, RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { DraftSource, Activity } from '@/domain/activities/gardenTimeline';
 import type { GreenManureCutInput } from '@/domain/activities/greenManurePlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { PositionPlan } from '@/domain/activities/planPositions';
 import type { TransplantPlan } from '@/domain/activities/planTransplants';
 import type { AmendmentScope } from '@/domain/activities/preparationAmendments';
-import type { TaskWork } from '@/domain/activities/taskWork';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { PlannedSowing, SowingWindow } from '@/domain/activities/transplantReadiness';
-import type { ActivityType } from '@/domain/activities/workModel';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { AreaScope } from '@/domain/layout/areaPlan';
@@ -31,7 +31,7 @@ import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import type { AmendmentHistoryState } from './useAmendmentHistory';
 
 /** A transplant already on the calendar whose positions are being changed, before it is saved. */
-export type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
+export type ScheduledTransplantEdit = { activity: Activity; batch: TransplantBatch };
 
 /** What the cards show. */
 export type PlannerView = {
@@ -68,7 +68,7 @@ export type PlannerView = {
   amendmentScopes: ReadonlyMap<string, AmendmentScope>;
   amendmentTransplants: readonly (RelatedActivity | Suggestion)[];
   timingFor: (row: PlannerRow) => ActivityTiming | undefined;
-  workFor: (suggestion: Suggestion) => TaskWork;
+  workFor: (suggestion: Suggestion) => ActivityWork;
   newRow: (suggestion: Suggestion, options: { automatic: boolean }) => PlannerRow;
   sowingDateForCut: (sowingId?: string) => string;
 

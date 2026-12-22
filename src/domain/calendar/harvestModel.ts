@@ -5,7 +5,7 @@
  * See docs/activities.md, "Preparation, maintenance and harvest".
  */
 
-import type { WorkEvent } from '@/domain/activities/workModel';
+import type { ListedRecord } from '@/domain/activities/activities';
 import { areaCrops } from '@/domain/advice/groundHistory';
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
@@ -14,8 +14,8 @@ import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
-import { compareEvents } from '@/domain/records/gardenHistory';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import { compareRecords } from '@/domain/records/records';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { Mutable } from '@/shared/types/mutable';
 import { monthOf } from '@/shared/units/days';
 
@@ -34,7 +34,7 @@ export type HarvestMatch = HarvestSource & {
 };
 
 /** For each asked day, the records that say what stands in the gardens on it. */
-export type SnapshotsByDay = ReadonlyMap<string, readonly WorkEvent[]>;
+export type SnapshotsByDay = ReadonlyMap<string, readonly ListedRecord[]>;
 
 export function harvestMatchesInMonth(
   byDay: ReadonlyMap<string, readonly HarvestMatch[]>,
@@ -59,15 +59,17 @@ export function harvestMatchesInMonth(
  */
 export function harvestSnapshotsByDay(
   gardenIds: readonly string[],
-  events: readonly WorkEvent[],
+  records: readonly ListedRecord[],
   days: readonly string[],
   today: string,
 ): SnapshotsByDay {
-  const byDay = new Map(days.map((day) => [day, [] as WorkEvent[]]));
+  const byDay = new Map(days.map((day) => [day, [] as ListedRecord[]]));
   for (const id of gardenIds) {
-    const history = events
-      .filter((event) => event.gardenId === id && !event.deleted && event.status !== 'planned' && event.date <= today)
-      .sort(compareEvents);
+    const history = records
+      .filter(
+        (record) => record.gardenId === id && !record.deleted && record.status !== 'planned' && record.date <= today,
+      )
+      .sort(compareRecords);
     let index = 0;
     for (const [day, snapshots] of byDay) {
       while (index < history.length && history[index].date <= day) index++;
@@ -79,7 +81,7 @@ export function harvestSnapshotsByDay(
 
 export function harvestMatches(
   garden: GardenSummary,
-  snapshot: GardenEventSnapshot,
+  snapshot: RecordWithScene,
   month: number,
   references: ReferenceTablesWithCrops,
 ): HarvestMatch[] {
@@ -113,7 +115,7 @@ export function harvestMatches(
     }
   }
 
-  for (const bed of snapshot.document.beds) {
+  for (const bed of snapshot.scene.beds) {
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
     const crops = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaCrops) ?? [];
     for (const crop of crops) add({ role: 'crop', crop }, crop.id, crop.cultivarId, location);

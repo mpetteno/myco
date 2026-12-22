@@ -118,13 +118,13 @@ export function cameraMoves(drawing = 'area') {
 }
 
 /** A copy of the history records the editor stand-ins hold now, for `assertNoHistoryWrite`. */
-export const historySnapshot = () => structuredClone(globalThis.__fixture.historyEvents ?? []);
+export const historySnapshot = () => structuredClone(globalThis.__fixture.records ?? []);
 
 /** Fails when the screen recorded, edited or deleted history, or wrote a draft, since `before` was taken. */
 export function assertNoHistoryWrite(before) {
   const fixture = globalThis.__fixture;
-  assert.deepEqual(fixture.historyEvents ?? [], before, 'no history record was written');
-  assert.equal(fixture.historyEdits, undefined, 'no history record was edited');
+  assert.deepEqual(fixture.records ?? [], before, 'no history record was written');
+  assert.equal(fixture.recordEdits, undefined, 'no history record was edited');
   assert.equal(fixture.historyDeletes, undefined, 'no history record was deleted');
   assert.equal(fixture.draftWrites, undefined, 'no draft was written');
 }

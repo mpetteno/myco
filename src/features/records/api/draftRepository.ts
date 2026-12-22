@@ -17,7 +17,7 @@ import { readAll } from '@/shared/supabase/paging';
 import { checked, integer, optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
-import { draftSaveTexts, timelineTexts } from './timelineErrors';
+import { draftSaveTexts, activityTexts } from './activityErrors';
 
 /** The draft as the person saved it: `currentVersion` is the one they saw, none for a new draft. */
 export type DraftChange = {
@@ -47,7 +47,7 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
           .order('created_at')
           .order('id')
           .range(from, to),
-      timelineTexts,
+      activityTexts,
     ),
   ]);
   const rows: GardenDraftSummary[] = read.map(summary);
@@ -63,7 +63,7 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
 export async function loadDraft(id: string): Promise<GardenDraft> {
   const row = await readOne(
     getSupabaseClient().from('garden_drafts').select(`${draftColumns},document`).eq('id', id).maybeSingle(),
-    timelineTexts,
+    activityTexts,
   );
   return draft(row);
 }
@@ -90,7 +90,7 @@ export async function saveDraft(
   return draft(rowOf(data));
 }
 
-export async function removeDraft(current: GardenDraftSummary): Promise<void> {
+export async function deleteDraft(current: GardenDraftSummary): Promise<void> {
   await call(
     'delete_garden_draft',
     {
@@ -98,7 +98,7 @@ export async function removeDraft(current: GardenDraftSummary): Promise<void> {
       p_draft_id: current.id,
       p_expected_version: current.version,
     },
-    { texts: timelineTexts },
+    { texts: activityTexts },
   );
 }
 
@@ -112,7 +112,7 @@ export async function setDraftClosed(current: GardenDraftSummary, closed: boolea
       p_expected_version: current.version,
       p_closed: closed,
     },
-    { oneRow: true, texts: timelineTexts },
+    { oneRow: true, texts: activityTexts },
   );
   return summary(rowOf(data));
 }
@@ -124,7 +124,7 @@ export async function loadDraftActivities(draftId: string): Promise<DraftActivit
       .select('activities,version')
       .eq('draft_id', draftId)
       .maybeSingle(),
-    timelineTexts,
+    activityTexts,
   );
   return data ? activityList(rowOf(data)) : { version: undefined, rows: [] };
 }

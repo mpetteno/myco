@@ -1,4 +1,4 @@
-import { activityTypeLabels } from '@/domain/activities/workModel';
+import { activityTypeLabels } from '@/domain/activities/activities';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';

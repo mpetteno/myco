@@ -201,7 +201,7 @@ test('an invalid mulch layer in another area still leaves the row crop in ground
   const recorded = { ...bed, widthCm: 200, areaPlan: patternPlan(rows, cover) };
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [recorded] };
   const observations = model.groundHistory(
-    [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+    [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
     '2026-11-24',
   );
   assert.deepEqual(
@@ -210,7 +210,7 @@ test('an invalid mulch layer in another area still leaves the row crop in ground
   );
 });
 
-test('mixed counts, task quantities, companion guidance and spatial history use every component once', () => {
+test('mixed counts, activity quantities, companion guidance and spatial history use every component once', () => {
   const area = patternArea('alternating'),
     plan = patternPlan(area),
     current = { ...bed, areaPlan: plan };
@@ -221,7 +221,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     [9, 6],
   );
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
-  const work = model.generateTaskWork(garden, { bedId: bed.id, activity: 'planting' });
+  const work = model.generateActivityWork(garden, { bedId: bed.id, activity: 'planting' });
   assert.ok(
     work.workItems.some((item) => item.text.includes('9 Crop a plants') && item.text.includes('row sequence entry 1')),
   );
@@ -229,7 +229,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     work.workItems.some((item) => item.text.includes('6 Crop b plants') && item.text.includes('row sequence entry 2')),
   );
   const observations = model.groundHistory(
-    [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+    [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
     '2026-11-24',
   );
   assert.equal(observations.length, 2);
@@ -365,11 +365,11 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [source] };
     assert.ok(
       model
-        .generateTaskWork(garden, { bedId: bed.id, activity: 'planting' })
+        .generateActivityWork(garden, { bedId: bed.id, activity: 'planting' })
         .workItems.some((item) => item.text.includes(`within-row sequence entry 2 (${sequence})`)),
     );
     const observations = model.groundHistory(
-      [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+      [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
       '2026-11-24',
     );
     assert.equal(

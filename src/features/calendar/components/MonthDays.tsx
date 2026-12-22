@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { useMonthGrid } from '@/features/calendar/hooks/monthGridContext';
 import type { DayDecoration, DayGrid, DayMarker } from '@/features/calendar/types/monthGrid';
@@ -16,7 +16,7 @@ type Props = {
   day: string;
   onDay: (day: string) => void;
   /** The work whose status the days show as dots. */
-  entries?: readonly WorkEntry[];
+  entries?: readonly CalendarEntry[];
   /** A day's label and look, where the grid is used to choose a date. */
   decorate?: (day: string) => DayDecoration;
   /** What a day shows under its number. With it every day keeps room for it. */
@@ -25,7 +25,7 @@ type Props = {
   harvestCounts?: ReadonlyMap<string, number>;
 };
 
-const noEntries: readonly WorkEntry[] = [];
+const noEntries: readonly CalendarEntry[] = [];
 
 /** The days of a month grid, under the names of the weekdays. Placed inside a `WorkMonthGrid`. */
 export function MonthDays({ day, onDay, entries = noEntries, decorate, renderContent, marker, harvestCounts }: Props) {

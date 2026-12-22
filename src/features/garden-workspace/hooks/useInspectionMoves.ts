@@ -4,8 +4,8 @@
  * calendar remembers the day to go back to.
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEvent } from '@/domain/activities/workModel';
+import type { ListedRecord } from '@/domain/activities/activities';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { WorkspaceAction, WorkspaceEvent } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
@@ -26,7 +26,7 @@ type Parts = Pick<
   | 'actualGarden'
   | 'actualRecord'
   | 'clearError'
-  | 'events'
+  | 'records'
   | 'fail'
   | 'fullSelectionShows'
   | 'gardenView'
@@ -48,15 +48,15 @@ export type InspectionMoves = {
     operation: () => Promise<GardenInspection>,
     shownAs?: (value: GardenInspection) => WorkspaceEvent,
   ) => Promise<void>;
-  showDate: (date: string, values?: readonly WorkEvent[]) => void;
+  showDate: (date: string, values?: readonly ListedRecord[]) => void;
   openActivity: (
     operation: () => Promise<GardenInspection>,
-    activity?: PlannedTask['activityType'],
+    activity?: Activity['activityType'],
     keepBed?: BedFocus,
     options?: { fromCalendar?: boolean },
   ) => void;
   returnToCalendarDay: (date: string) => void;
-  showCalendarRecord: (event: WorkEvent) => void;
+  showCalendarRecord: (record: ListedRecord) => void;
   /** Shows what a dialog saved, where it was opened. */
   showResult: (selection: GardenInspection, surface?: WorkspaceAction['surface']) => void;
   changeGardenView: (next: GardenWorkspaceView) => void;
@@ -68,7 +68,7 @@ export type InspectionMoves = {
 
 /** Moves within Actual state. */
 export function useInspectionMoves(ws: Parts): InspectionMoves {
-  const { metadata, events, inspection, gardenView, activityReturn, action, request, send } = ws;
+  const { metadata, records, inspection, gardenView, activityReturn, action, request, send } = ws;
   const { clearError } = ws;
   const { run, replace, ...dayRead } = useDayRead(metadata.id, ws.isAlive);
 
@@ -77,7 +77,7 @@ export function useInspectionMoves(ws: Parts): InspectionMoves {
     return run(operation, (next) => send(shownAs(next)), ws.fail);
   }
 
-  function showDate(date: string, values = events) {
+  function showDate(date: string, values = records) {
     if (parseDay(date))
       void inspect(
         () => readDate(metadata.id, date, values),
@@ -87,7 +87,7 @@ export function useInspectionMoves(ws: Parts): InspectionMoves {
 
   function openActivity(
     operation: () => Promise<GardenInspection>,
-    activity?: PlannedTask['activityType'],
+    activity?: Activity['activityType'],
     keepBed?: BedFocus,
     { fromCalendar = false }: { fromCalendar?: boolean } = {},
   ) {
@@ -103,14 +103,14 @@ export function useInspectionMoves(ws: Parts): InspectionMoves {
   function returnToCalendarDay(date: string) {
     if (!activityReturn) return showDate(date);
     void inspect(
-      () => readDate(metadata.id, date, events),
+      () => readDate(metadata.id, date, records),
       (next) => ({ type: 'calendarDayReturned', inspection: next }),
     );
   }
 
-  function showCalendarRecord(event: WorkEvent) {
+  function showCalendarRecord(record: ListedRecord) {
     void inspect(
-      async () => ({ kind: 'recorded', date: event.date, event: await loadRecord(metadata.id, event.id) }),
+      async () => ({ kind: 'recorded', date: record.date, record: await loadRecord(metadata.id, record.id) }),
       (next) => ({ type: 'calendarRecordShown', inspection: next }),
     );
   }
@@ -141,13 +141,13 @@ export function useInspectionMoves(ws: Parts): InspectionMoves {
 
   function openPhoneComposter(id: string) {
     const { actualRecord } = ws;
-    if (!actualRecord?.document.composters?.some((bin) => bin.id === id)) return;
+    if (!actualRecord?.scene.composters?.some((bin) => bin.id === id)) return;
     replace();
     clearError();
     send({
       type: 'phoneComposterOpened',
       composterId: id,
-      inspection: { kind: 'recorded', date: ws.today, event: actualRecord, latestOfDay: true },
+      inspection: { kind: 'recorded', date: ws.today, record: actualRecord, latestOfDay: true },
     });
   }
 

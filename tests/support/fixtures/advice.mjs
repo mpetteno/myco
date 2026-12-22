@@ -1,6 +1,6 @@
 /*
  * Catalogue, calendar and garden-history rows for the advice tests: crops and
- * their snapshots, beds and plans, layout events, calendar entries and windows,
+ * their snapshots, beds and plans, layout records, calendar entries and windows,
  * reference data, suggestion input and rotation rules. Plain data, shared by the
  * two advice test files.
  */
@@ -48,13 +48,13 @@ export const area = ({ crop = cropSnapshot(), ...values } = {}) => ({
 export const plan = (...areas) => ({ version: 6, respectAreaSpacing: false, areas });
 export const bed = (values = {}) => ({ ...bounds, id: 'bed', name: 'Bed', areaPlan: plan(area()), ...values });
 
-export const event = (id, date, beds, values = {}) => ({
+export const record = (id, date, beds, values = {}) => ({
   id,
   date,
   order: Number(id),
   status: 'completed',
   kind: 'layout',
-  document: { name: 'Garden', dimensions: { widthCm: 1000, lengthCm: 1000 }, beds },
+  scene: { name: 'Garden', dimensions: { widthCm: 1000, lengthCm: 1000 }, beds },
   ...values,
 });
 

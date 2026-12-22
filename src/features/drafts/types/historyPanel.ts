@@ -4,11 +4,11 @@ import type { GroundObservation } from '@/domain/advice/groundHistory';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { RectCm } from '@/domain/layout/geometry';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 
 /** What is recorded on the ground: the latest recorded layout, the crops growing now and those before them. */
 export type RecordedGround = {
-  latest: GardenEventSnapshot | null;
+  latest: RecordWithScene | null;
   current: readonly GroundObservation[];
   previous: readonly GroundObservation[];
 };

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import type { WorkItem } from '@/domain/activities/activityWork';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import {
   amendmentAdvice,
@@ -9,7 +10,6 @@ import {
   priorAmendmentCrops,
 } from '@/domain/activities/preparationAmendments';
 import type { AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
-import type { WorkItem } from '@/domain/activities/taskWork';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { CropIdentity } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -49,13 +49,13 @@ export function PreparationAmendments({
   const targets = amendmentTargets(scope, transplants);
   // Kept by hand: it reads every record of the garden.
   const recorded = useMemo(() => {
-    if (!history.events) return;
+    if (!history.records) return;
     try {
-      return amendmentHistory(history.events, through);
+      return amendmentHistory(history.records, through);
     } catch {
       return undefined;
     }
-  }, [history.events, through]);
+  }, [history.records, through]);
   const categories = catalogue.catalogue?.categories.filter(amendmentKind) ?? [];
   const finding = !!categories.length && (!reference.loaded || history.loading);
   const advice =
@@ -97,7 +97,7 @@ export function PreparationAmendments({
       {categories.length > 0 && (
         <>
           {finding && <p role="status">{t('suggestions.loading')}</p>}
-          {(history.error || (history.events && !recorded)) && (
+          {(history.error || (history.records && !recorded)) && (
             <div>
               <p>{t('amendment.historyUnavailable')}</p>
               <Button type="button" width="auto" variant="secondary" onClick={history.retry}>

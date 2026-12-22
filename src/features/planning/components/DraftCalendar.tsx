@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { activityTypeLabels } from '@/domain/activities/workModel';
+import { activityTypeLabels } from '@/domain/activities/activities';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';

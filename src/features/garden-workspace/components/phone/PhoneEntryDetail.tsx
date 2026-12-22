@@ -1,4 +1,4 @@
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
@@ -10,7 +10,7 @@ import { Button } from '@/shared/ui/Button';
 import { PhoneActivityDetail } from './PhoneActivityDetail';
 
 type Props = {
-  entry: WorkEntry;
+  entry: CalendarEntry;
   targets: readonly NoteTarget[];
   work: PhoneWork;
   recordPending: boolean;

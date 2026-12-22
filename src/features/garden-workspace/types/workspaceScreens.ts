@@ -8,11 +8,11 @@
 
 import type { RefObject } from 'react';
 
-import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
+import type { GardenDraft, Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { LifecycleStatistics, PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
@@ -55,14 +55,14 @@ export type PlantStatisticsData = {
 /** What Actual state and the calendar beside it draw. */
 export type InspectionData = {
   readonly garden: SavedGarden;
-  readonly entries: readonly WorkEntry[];
-  readonly events: readonly WorkEvent[];
+  readonly entries: readonly CalendarEntry[];
+  readonly records: readonly ListedRecord[];
   readonly seedbedEvents: readonly SeedbedEvent[] | undefined;
   readonly seedbedError: boolean;
   /** The latest record, as of today. */
-  readonly currentEvent: WorkEvent | null;
+  readonly currentRecord: ListedRecord | null;
   /** The inspected record, when it is the latest: plant outcomes are saved on it. */
-  readonly currentInspection: GardenEventSnapshot | undefined;
+  readonly currentInspection: RecordWithScene | undefined;
   readonly workLoaded: boolean;
   readonly workError: boolean;
   /** A change is being sent. */
@@ -88,9 +88,9 @@ export type InspectionCommands = {
   readonly showDate: (date: string) => void;
   readonly showToday: () => void;
   readonly returnToCalendarDay: (date: string) => void;
-  readonly showCalendarRecord: (event: WorkEvent) => void;
+  readonly showCalendarRecord: (record: ListedRecord) => void;
   /** Opens an activity of the calendar, on its bed when it has one. */
-  readonly openEntry: (entry: WorkEntry) => void;
+  readonly openEntry: (entry: CalendarEntry) => void;
   /** Reads the work and the inspected day again. */
   readonly refreshDay: () => void;
   /** Reads the work again, and leaves the day as it is. */
@@ -98,7 +98,7 @@ export type InspectionCommands = {
   /** Reads the work again, and shows the garden as recorded today. */
   readonly refreshToday: () => Promise<void>;
   readonly saveSeedbedAdjustment: SaveSeedbedAdjustment;
-  readonly savePlantOutcome: (layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
+  readonly savePlantOutcome: (layout: RecordWithScene, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
   readonly saveComposters: SaveComposters;
   readonly openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
   /** Closes the composter a phone opened on its own, back to the recap. */
@@ -159,7 +159,7 @@ export type FullCalendarData = {
 /** What the calendar of all gardens does. */
 export type FullCalendarCommands = {
   readonly close: () => void;
-  readonly openEntry: (entry: WorkEntry) => Promise<void>;
+  readonly openEntry: (entry: CalendarEntry) => Promise<void>;
   /** Plans an activity on a day, in a draft chosen first. */
   readonly plan: (day: string, title?: string) => void;
   /** Back over the calendar: closes the open dialog, or else the selected activity. */
@@ -208,7 +208,7 @@ export type ActionFormCommands = {
   /** The planner removed a planned activity. */
   readonly unplanned: (id: string) => void;
   /** The planner saved activities, and closes when `close` says so; Actual state is read again. */
-  readonly planSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+  readonly planSaved: (activities: readonly Activity[], close: boolean) => void;
   readonly submit: TimelineSubmit;
 };
 

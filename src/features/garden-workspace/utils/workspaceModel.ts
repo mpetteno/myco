@@ -300,7 +300,7 @@ export function leaveSteps(move: LeaveMove, situation: LeaveSituation): readonly
 /** The screen an inspection opens on: the seedbed for seedbed work, else the layout. */
 export function viewForInspection(inspection: GardenInspection): GardenWorkspaceView {
   return inspection.kind === 'seedbed' ||
-    (inspection.kind === 'planned' && isSeedbedOnlyActivity(inspection.task.activityType))
+    (inspection.kind === 'planned' && isSeedbedOnlyActivity(inspection.activity.activityType))
     ? 'seedbed'
     : 'layout';
 }
@@ -322,9 +322,9 @@ function viewOf(place: Place, gardenId: string): StartingView | undefined {
   return { page: place.page, view: place.view, draftId: place.draftId };
 }
 
-// A plant outcome names its bed; otherwise a task about one area does.
+// A plant outcome names its bed; otherwise an activity about one area does.
 function inspectedBedId(inspection: GardenInspection): string | undefined {
-  if (inspection.kind === 'recorded' && inspection.event.plantOutcome) return inspection.event.bedId;
-  const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
-  return task?.areaId ? task.bedId : undefined;
+  if (inspection.kind === 'recorded' && inspection.record.plantOutcome) return inspection.record.bedId;
+  const activity = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.activity : undefined;
+  return activity?.areaId ? activity.bedId : undefined;
 }

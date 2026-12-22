@@ -399,7 +399,7 @@ test('planning from a calendar opened from the catalogue goes on in the list of 
   await goTo('Calendar');
   assert.equal(path(), '/g/garden-a/calendar');
   await click('Plan activity');
-  // A Back of the browser would arrive a task later.
+  // A Back of the browser would arrive an activity later.
   await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
   assert.equal(screen(), 'gardens');
   assert.equal(selectedPage(), 'drafts');

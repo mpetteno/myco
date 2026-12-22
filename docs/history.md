@@ -35,8 +35,8 @@ One calendar combines planned and completed activities. Select an activity to
 inspect its exact snapshot; multiple same-day records remain individually
 selectable. A planned version is labelled with its date, title, status and scope.
 **Today** returns to actual state as of today. Month navigation clamps the day to
-the last day of the target month. Completed tasks linked to history appear once;
-a removed linked record is explained without making the task incomplete.
+the last day of the target month. Completed activities linked to history appear once;
+a removed linked record is explained without making the activity incomplete.
 
 Choose **Inspect bed**
 after selecting a bed, then select an area on the drawing to open **Area details**
@@ -154,7 +154,7 @@ value. A seedbed crop is checked as in a plant snapshot: its name and ids stop a
 crop from the draft drops the links to it, also when Undo of a planned activity
 removes them; the database refuses a draft with a link to a crop that is no
 longer in that row area. Regional sowing suggestions are calculated for the
-selected date. The Actual state balance is calculated from recorded events.
+selected date. The Actual state balance is calculated from its recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
 actually sowed and adds those quantities to **Actual state → Seedbed**.
@@ -193,7 +193,7 @@ source, preserving scheduled/recorded snapshots.
 Failed writes retain fields and reuse request identities on retry. Concurrent
 changes require an explicit reload/review rather than overwriting another editor.
 Close a failed activity form and refresh its inspected version before reviewing
-a changed task again. Refresh failure after a committed action does not repeat it.
+a changed activity again. Refresh failure after a committed action does not repeat it.
 
 ## Editor state and panels
 

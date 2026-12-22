@@ -12,11 +12,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useRef, useState } from 'react';
 
+import type { ListedRecord } from '@/domain/activities/activities';
 import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEvent } from '@/domain/activities/workModel';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';
@@ -38,8 +38,8 @@ import { localDay } from '@/shared/units/days';
 /** What the workspace shows of the server's data, and the reads it asks for. */
 export type WorkspaceData = WorkspaceActual & Omit<WorkspaceWork, 'today'>;
 
-const NO_TASKS: readonly PlannedTask[] = [];
-const NO_EVENTS: readonly WorkEvent[] = [];
+const NO_ACTIVITIES: readonly Activity[] = [];
+const NO_EVENTS: readonly ListedRecord[] = [];
 
 // The read of a record also names the record it read.
 type RecordFailure = Failure & { readonly recordId: string; readonly version: number };
@@ -68,15 +68,15 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
   const showNow = work.data === onScreen.data || work.dataUpdatedAt === onScreen.at;
   if (showNow && (work.data !== onScreen.data || work.dataUpdatedAt !== onScreen.at))
     setOnScreen({ data: work.data, at: work.dataUpdatedAt });
-  const events = onScreen.data?.events ?? NO_EVENTS;
-  const latest = latestRecorded(events, today);
-  const latestVersion = latest?.eventVersion ?? 1;
+  const records = onScreen.data?.records ?? NO_EVENTS;
+  const latest = latestRecorded(records, today);
+  const latestVersion = latest?.version ?? 1;
   const record = useQuery({
     ...latestRecordQuery(gardenId, latest?.id ?? '', latestVersion),
     enabled: shown && !!latest,
   });
   // While a newer record is read, or when its read failed, the last one read stays on screen.
-  const [lastRecord, setLastRecord] = useState<GardenEventSnapshot>();
+  const [lastRecord, setLastRecord] = useState<RecordWithScene>();
   if (record.data && record.data !== lastRecord) setLastRecord(record.data);
 
   const workFailure = shownFailure(work, asked.work);
@@ -89,12 +89,12 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
     client.setQueryData<GardenWork>(workKey(gardenId), (current) => current && change(current), { updatedAt });
   }
 
-  // The records are the layouts the events left: when the events the workspace shows change, by a
+  // The records with their scenes are read apart: when the records the workspace lists change, by a
   // save or by any read, the records are marked out of date, and those on screen are read again.
-  // The ref holds the events they were last marked for; the first events shown mark nothing.
+  // The ref holds the records they were last marked for; the first records shown mark nothing.
   const recordsFollow = useRef<string>(undefined);
-  function followEvents() {
-    const shown = eventsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.events);
+  function followRecords() {
+    const shown = eventsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.records);
     const before = recordsFollow.current;
     recordsFollow.current = shown;
     if (before === undefined || before === shown) return;
@@ -105,10 +105,10 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
   function showStoredWork() {
     const state = client.getQueryState<GardenWork>(workKey(gardenId));
     setOnScreen({ data: state?.data, at: state?.dataUpdatedAt ?? 0 });
-    followEvents();
+    followRecords();
   }
 
-  async function readWork(first: boolean): Promise<readonly WorkEvent[] | undefined> {
+  async function readWork(first: boolean): Promise<readonly ListedRecord[] | undefined> {
     const readingWork = readNow(client, { queryKey: workKey(gardenId), exact: true }, first).then(() =>
       client.fetchQuery(workQuery(gardenId)),
     );
@@ -117,94 +117,97 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
     );
     const [workRead, seedbedRead] = await Promise.all([settled(readingWork), settled(readingSeedbed)]);
     setAsked((current) => ({ ...current, work: workRead.failure, seedbed: seedbedRead.failure }));
-    return workRead.value?.events;
+    return workRead.value?.records;
   }
 
-  async function readLatestRecord(shownEvents: readonly WorkEvent[], first: boolean) {
+  async function readLatestRecord(shownRecords: readonly ListedRecord[], first: boolean) {
     // A request works the day out when it starts.
-    const event = latestRecorded(shownEvents, localDay());
-    if (!event) {
+    const record = latestRecorded(shownRecords, localDay());
+    if (!record) {
       setAsked((current) => ({ ...current, record: undefined }));
       return undefined;
     }
-    const version = event.eventVersion;
+    const version = record.version;
     const problem = await readNow(
       client,
-      { queryKey: latestRecordKey(gardenId, event.id, version), exact: true },
+      { queryKey: latestRecordKey(gardenId, record.id, version), exact: true },
       first,
     )
-      .then(() => client.fetchQuery(latestRecordQuery(gardenId, event.id, version)))
+      .then(() => client.fetchQuery(latestRecordQuery(gardenId, record.id, version)))
       .then(
         () => undefined,
         (failure: unknown) => toDataError(failure),
       );
-    const failure = problem && { error: problem, at: Date.now(), recordId: event.id, version };
+    const failure = problem && { error: problem, at: Date.now(), recordId: record.id, version };
     setAsked((current) => ({ ...current, record: failure }));
     return problem;
   }
 
-  async function fetchLatestRecord(storedEvents: readonly WorkEvent[]) {
-    const event = latestRecorded(storedEvents, localDay());
-    if (event) await client.fetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion));
+  async function fetchLatestRecord(storedRecords: readonly ListedRecord[]) {
+    const record = latestRecorded(storedRecords, localDay());
+    if (record) await client.fetchQuery(latestRecordQuery(gardenId, record.id, record.version));
   }
 
   return {
     metadata,
     settingsSaved: (value) => setMetadata(value),
     actualGarden: actualRecord
-      ? { ...metadata, ...actualRecord.document, name: metadata.name }
+      ? { ...metadata, ...actualRecord.scene, name: metadata.name }
       : { ...metadata, beds: [] },
     actualRecord,
     actualReadError: !!latest && !!shownFailure(record, recordAsked),
-    tasks: onScreen.data?.tasks ?? NO_TASKS,
-    events,
-    eventsNow: () => client.getQueryData<GardenWork>(workKey(gardenId))?.events ?? NO_EVENTS,
+    activities: onScreen.data?.activities ?? NO_ACTIVITIES,
+    records,
+    recordsNow: () => client.getQueryData<GardenWork>(workKey(gardenId))?.records ?? NO_EVENTS,
     seedbedEvents: seedbed.data,
     seedbedError: !!shownFailure(seedbed, asked.seedbed),
     workLoaded: onScreen.data !== undefined || work.status === 'error',
     workError: !!workFailure,
     workFailure: workFailure ? errorText(workFailure, t) : '',
-    tasksSaved: (saved) => {
-      const ids = new Set(saved.map((task) => task.id));
+    activitiesSaved: (saved) => {
+      const ids = new Set(saved.map((activity) => activity.id));
       changeWork((current) => ({
         ...current,
-        tasks: [...current.tasks.filter((task) => !ids.has(task.id)), ...saved],
+        activities: [...current.activities.filter((activity) => !ids.has(activity.id)), ...saved],
       }));
     },
-    taskChanged: (task) =>
+    activityChanged: (activity) =>
       changeWork((current) => ({
         ...current,
-        tasks: current.tasks.map((item) => (item.id === task.id ? task : item)),
+        activities: current.activities.map((item) => (item.id === activity.id ? activity : item)),
       })),
-    taskRemoved: (id) =>
-      changeWork((current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) })),
-    eventSaved: (event) => {
+    activityRemoved: (id) =>
       changeWork((current) => ({
         ...current,
-        events: [...current.events.filter((item) => item.id !== event.id), event],
+        activities: current.activities.filter((activity) => activity.id !== id),
+      })),
+    recordSaved: (record) => {
+      changeWork((current) => ({
+        ...current,
+        records: [...current.records.filter((item) => item.id !== record.id), record],
       }));
-      followEvents();
+      followRecords();
     },
-    eventRemoved: (id) => {
-      changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) }));
-      followEvents();
+    recordRemoved: (id) => {
+      changeWork((current) => ({ ...current, records: current.records.filter((item) => item.id !== id) }));
+      followRecords();
     },
     otherWorkChanged: () => void client.invalidateQueries({ predicate: otherGardensWork(gardenId) }),
     recordsMarkedAt: asked.recordsMarkedAt ?? 0,
-    pendingEvents: work.data !== onScreen.data ? work.data?.events : undefined,
+    pendingRecords: work.data !== onScreen.data ? work.data?.records : undefined,
     pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,
     showStoredWork,
     reads: { readWork, readLatestRecord, fetchLatestRecord },
   };
 }
 
-// Which events there are, at which version, and which are deleted: what the records follow.
-function eventsShape(events: readonly WorkEvent[] | undefined) {
-  return JSON.stringify(events?.map((event) => [event.id, event.eventVersion, event.deleted]));
+// Which records there are, at which version, and which are deleted.
+function eventsShape(records: readonly ListedRecord[] | undefined) {
+  return JSON.stringify(records?.map((record) => [record.id, record.version, record.deleted]));
 }
 
 // The asked read's failure, when it read the latest record.
-function askedOf(failure: RecordFailure | undefined, latest: WorkEvent | null): Failure | undefined {
+function askedOf(failure: RecordFailure | undefined, latest: ListedRecord | null): Failure | undefined {
   if (!failure || !latest) return undefined;
-  return sameRecord({ id: failure.recordId, eventVersion: failure.version }, latest) ? failure : undefined;
+  return sameRecord({ id: failure.recordId, version: failure.version }, latest) ? failure : undefined;
 }

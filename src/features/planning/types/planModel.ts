@@ -101,7 +101,7 @@ export type PlanResult =
       readonly baseline?: readonly PlannerRow[];
     }
   | {
-      readonly type: 'tasksAdopted';
+      readonly type: 'activitiesAdopted';
       readonly context: ReviewContext;
       readonly rows: readonly PlannerRow[];
       readonly baseline: readonly PlannerRow[];

@@ -70,7 +70,7 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(canvasProps('garden').dimensions.widthCm, 620);
   assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
-  assert.equal(f().historyEvents[0].document.dimensions.widthCm, 500);
+  assert.equal(f().records[0].scene.dimensions.widthCm, 500);
   await click('Undo');
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
 });
@@ -225,7 +225,7 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   ];
   await open({
     drafts: [draft('draft-a', 'Spring', { ...garden, beds, composters: [cube, cylinder] })],
-    historyEvents: layouts.map(({ date, beds, composters }) => record(date, date, { ...garden, beds, composters })),
+    records: layouts.map(({ date, beds, composters }) => record(date, date, { ...garden, beds, composters })),
   });
 
   function expectTotals(values) {
@@ -268,7 +268,7 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
     beds: [documentaryBed],
     dimensions: { widthCm: 400, lengthCm: 500 },
   });
-  await open({ historyEvents: [past, record('later', '2026-01-02')] });
+  await open({ records: [past, record('later', '2026-01-02')] });
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
   await click('Summary');

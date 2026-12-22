@@ -4,7 +4,7 @@
  * "Calendar sync".
  */
 
-import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
+import type { ActivityType, CalendarStatus } from '@/domain/activities/activities';
 
 /** The work a feed syncs: the entries of these statuses and types. */
 export type Filters = { statuses: readonly CalendarStatus[]; activityTypes: readonly ActivityType[] };

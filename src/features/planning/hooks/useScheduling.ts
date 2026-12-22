@@ -9,7 +9,7 @@ import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
-import { loadOwnPlannedTask } from '@/features/planning/api/plannedTaskRepository';
+import { loadOwnPlannedActivity } from '@/features/planning/api/plannedActivityRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { scheduleDraftActivities } from '@/features/records/api/activityRepository';
 
@@ -45,7 +45,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     ]);
     await plan.run(async () => {
       const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
-      await calendar.adoptTasks(ordered, scheduled, { close });
+      await calendar.adoptActivities(ordered, scheduled, { close });
     });
   }
 
@@ -62,7 +62,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       type: 'recordingOpened',
       recording: {
         row,
-        task: {
+        activity: {
           ...payload,
           seedbedLines: payload.transplantBatch
             ? transplantBatchLines(payload.seedbedLines, payload.transplantBatch)
@@ -86,8 +86,8 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
   async function recordScheduled(scheduled: RelatedActivity) {
     if (disabled || needsDraftSave) return;
     await plan.run(async () => {
-      const task = await loadOwnPlannedTask(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
-      plan.edit({ type: 'recordingOpened', recording: { task: { ...task, title: scheduled.title } } });
+      const activity = await loadOwnPlannedActivity(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
+      plan.edit({ type: 'recordingOpened', recording: { activity: { ...activity, title: scheduled.title } } });
     });
   }
 

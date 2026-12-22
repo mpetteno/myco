@@ -6,14 +6,14 @@
 
 import type { ReactNode } from 'react';
 
+import type { ActivityWork } from '@/domain/activities/activityWork';
 import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { DraftSource, GardenDraft, Activity } from '@/domain/activities/gardenTimeline';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { PlanContext } from '@/domain/activities/planRowFactory';
 import type { PlanView } from '@/domain/activities/planView';
-import type { TaskWork } from '@/domain/activities/taskWork';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { Planner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
@@ -24,12 +24,12 @@ import type { DraftActivities } from '@/features/records/api/draftRepository';
 /** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
 export type RecordDialogProps = {
   garden: SavedGarden;
-  task: PlannedTask;
+  activity: Activity;
   /** The day the dialog starts on. */
   date: string;
   onClose: () => void;
   /** Records the activity. A failure is thrown for the dialog to show. */
-  onSubmit: (details: GardenEventDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
+  onSubmit: (details: RecordDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
 };
 
 /** What a plan is opened for: one activity, one bed, or a new activity with its title and day. */
@@ -45,7 +45,7 @@ export type PlanDraftEvents = {
   readonly close: () => void;
   readonly draftChanged: (draft: GardenDraft) => void;
   readonly unplanned: (id: string) => void;
-  readonly planSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
+  readonly planSaved: (activities: readonly Activity[], close: boolean) => void;
 };
 
 export type PlanDraftProps = {
@@ -103,7 +103,7 @@ export type PlanNotice = {
 };
 
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */
-export type Recording = { row?: PlannerRow; task: PlannedTask };
+export type Recording = { row?: PlannerRow; activity: Activity };
 
 /**
  * The props the hooks read, with the signed-in person's id. usePlanModel keeps the source and
@@ -135,7 +135,7 @@ export type PlanModelState = PlanModel & {
   focusedProposals: readonly Suggestion[];
   /** Changes the plan by a named event. */
   edit: (event: PlanEvent) => void;
-  workFor: (suggestion: Suggestion, current?: PlanContext) => TaskWork;
+  workFor: (suggestion: Suggestion, current?: PlanContext) => ActivityWork;
   newRow: (suggestion: Suggestion, options: { automatic: boolean }, current?: PlanContext) => PlannerRow;
   /** The position rows the review suggests that `current` does not hold yet. */
   missingPositionRows: (current: readonly PlannerRow[], next: ReviewContext) => PlannerRow[];

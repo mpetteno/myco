@@ -342,7 +342,7 @@ the same limit first, to explain it. The app declares each limit once:
 | Plants in a plan, rows in an area | `src/domain/layout/areaRows.ts` |
 | Crops in a row pattern; mulch layers; amendment doses | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
 | Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
-| Checklist items, their text, the recap | `src/domain/activities/taskWork.ts` |
+| Checklist items, their text, the recap | `src/domain/activities/activityWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
 | Note text and the name of what a note is about | `src/domain/notes/noteModel.ts` |
 

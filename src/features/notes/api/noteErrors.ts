@@ -8,7 +8,7 @@
 
 import { otherwise } from '@/shared/errors/dataError';
 import type { ErrorTexts } from '@/shared/errors/dataError';
-import { photoTexts } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 // What every note request says for a refusal. A changed note keeps its own words: they say

@@ -12,7 +12,7 @@ import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/e
 import type { EditorHeaderContext, EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenEditorInput } from '@/features/layout-editor/garden/types/gardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
-import { draftSaveTexts } from '@/features/records/api/timelineErrors';
+import { draftSaveTexts } from '@/features/records/api/activityErrors';
 import { dataErrorOfKind } from '@/shared/errors/dataError';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';

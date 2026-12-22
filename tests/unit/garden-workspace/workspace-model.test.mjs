@@ -19,16 +19,16 @@ const load = () => (loading ??= loadModule('src/features/garden-workspace/utils/
 const today = '2026-12-18';
 const bed = (id) => ({ id, name: `Bed ${id}` });
 
-const recorded = (date, beds = [], event = {}) => ({
+const recorded = (date, beds = [], record = {}) => ({
   kind: 'recorded',
   date,
-  event: { id: `record-${date}`, eventVersion: 1, date, document: { name: 'Garden', beds }, ...event },
+  record: { id: `record-${date}`, version: 1, date, scene: { name: 'Garden', beds }, ...record },
 });
 
-const planned = (date, activityType, task = {}) => ({
+const planned = (date, activityType, activity = {}) => ({
   kind: 'planned',
   date,
-  task: { id: `task-${date}`, activityType, plannedDate: date, ...task },
+  activity: { id: `activity-${date}`, activityType, plannedDate: date, ...activity },
 });
 
 const action = (kind, surface) => ({ kind, surface, garden: { id: 'g1' }, title: 'Draft', date: today });
@@ -189,7 +189,11 @@ test('an activity opened from the calendar remembers the day once, and the way b
   const day = recorded('2026-12-01', [bed('b1')]);
   const { model, at } = await start({ gardenView: 'layout', inspection: day, inspectionBed: bed('b1') });
   const sowing = planned('2026-12-05', 'seedbed_sowing');
-  const task = planned('2026-12-06', 'planting', { areaId: 'a1', bedId: 'b2', plannedSnapshot: { beds: [bed('b2')] } });
+  const activity = planned('2026-12-06', 'planting', {
+    areaId: 'a1',
+    bedId: 'b2',
+    plannedSnapshot: { beds: [bed('b2')] },
+  });
   const first = model.workspaceReducer(at, {
     type: 'activityShown',
     inspection: sowing,
@@ -201,7 +205,7 @@ test('an activity opened from the calendar remembers the day once, and the way b
   assert.equal(first.inspectionBed, undefined);
   const second = model.workspaceReducer(first, {
     type: 'activityShown',
-    inspection: task,
+    inspection: activity,
     activity: 'planting',
     fromCalendar: true,
   });
@@ -213,23 +217,27 @@ test('an activity opened from the calendar remembers the day once, and the way b
   assert.equal(back.gardenView, 'layout');
   assert.deepEqual(back.inspectionBed, bed('b1'));
   assert.deepEqual(back.inspection, day);
-  const elsewhere = model.workspaceReducer(first, { type: 'activityShown', inspection: task, activity: 'planting' });
+  const elsewhere = model.workspaceReducer(first, {
+    type: 'activityShown',
+    inspection: activity,
+    activity: 'planting',
+  });
   assert.equal(elsewhere.activityReturn, undefined);
 });
 
 test('an activity keeps the bed it was opened on when its layout has it', async () => {
   const { model, at } = await start();
-  const task = planned(today, 'planting', { plannedSnapshot: { beds: [bed('b1'), bed('b3')] } });
+  const activity = planned(today, 'planting', { plannedSnapshot: { beds: [bed('b1'), bed('b3')] } });
   const kept = model.workspaceReducer(at, {
     type: 'activityShown',
-    inspection: task,
+    inspection: activity,
     activity: 'planting',
     keepBedId: 'b3',
   });
   assert.deepEqual(kept.inspectionBed, bed('b3'));
   const gone = model.workspaceReducer(at, {
     type: 'activityShown',
-    inspection: task,
+    inspection: activity,
     activity: 'planting',
     keepBedId: 'b9',
   });

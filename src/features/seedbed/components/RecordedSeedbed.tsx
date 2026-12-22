@@ -15,7 +15,7 @@ import { RecordedSeedbedCrops } from './RecordedSeedbedCrops';
 type Props = {
   day: string;
   record: RecordedSeedbedLoad;
-  selectedTaskId?: string;
+  selectedActivityId?: string;
   disabled: boolean;
   onAdjust: SaveSeedbedAdjustment;
   cropSelection?: SeedbedCropSelection;
@@ -25,7 +25,7 @@ type Props = {
 export function RecordedSeedbed({
   day,
   record,
-  selectedTaskId,
+  selectedActivityId,
   disabled,
   onAdjust,
   cropSelection,
@@ -38,7 +38,7 @@ export function RecordedSeedbed({
   const groups = remainingInSeedbed(events ?? [], day).sort((a, b) =>
     display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
-  const selected = events?.find((event) => event.taskId === selectedTaskId);
+  const selected = events?.find((event) => event.activityId === selectedActivityId);
   return (
     <section aria-label={t('seedbed.recorded')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">

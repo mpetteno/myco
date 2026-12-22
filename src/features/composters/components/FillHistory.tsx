@@ -1,10 +1,10 @@
-import type { FillReadings } from '@/features/composters/hooks/useFillReadings';
-import type { FillPage } from '@/features/composters/types/fillReadings';
+import type { ComposterReadings } from '@/features/composters/hooks/useComposterReadings';
+import type { FillPage } from '@/features/composters/types/composterReadings';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-type Props = { fill: FillReadings; page: FillPage; formatLevel: Intl.NumberFormat };
+type Props = { fill: ComposterReadings; page: FillPage; formatLevel: Intl.NumberFormat };
 
 export function FillHistory({ fill, page, formatLevel }: Props) {
   const { t, locale } = useI18n();

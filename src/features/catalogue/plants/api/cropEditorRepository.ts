@@ -7,7 +7,7 @@
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import { cropChanges, cropDetailsPayload } from '@/features/catalogue/plants/utils/cropEditor';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
-import { photoTexts } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { call } from '@/shared/supabase/database';
 
 /** The entry being saved, with the versions it was loaded at. */

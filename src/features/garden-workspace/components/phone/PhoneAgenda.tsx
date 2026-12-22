@@ -1,4 +1,4 @@
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -12,14 +12,14 @@ export function PhoneAgenda({
   onFilter,
   onOpen,
 }: {
-  entries: readonly WorkEntry[];
+  entries: readonly CalendarEntry[];
   today: string;
   completed: boolean;
   onFilter: (completed: boolean) => void;
-  onOpen: (entry: WorkEntry) => void;
+  onOpen: (entry: CalendarEntry) => void;
 }) {
   const { t } = useI18n();
-  const groups: { title: TranslationKey; items: WorkEntry[] }[] = completed
+  const groups: { title: TranslationKey; items: CalendarEntry[] }[] = completed
     ? [{ title: 'timeline.completed', items: entries.filter((entry) => entry.status === 'completed').reverse() }]
     : [
         { title: 'timeline.overdue', items: entries.filter((entry) => entry.status === 'overdue') },

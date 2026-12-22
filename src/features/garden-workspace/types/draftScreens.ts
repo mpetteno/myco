@@ -7,8 +7,8 @@
 
 import type { RefObject } from 'react';
 
-import type { GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
+import type { GardenDraftSummary, Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
@@ -62,9 +62,9 @@ export type DraftEditorData = {
   /** The recorded layouts the history reads while the editor shows. */
   readonly layouts: LayoutsRead;
   /** The calendar's work, once it has loaded. */
-  readonly work: LoadedRecords<WorkEntry>;
+  readonly work: LoadedRecords<CalendarEntry>;
   readonly seedbed: LoadedRecords<SeedbedEvent>;
-  readonly tasks: readonly PlannedTask[];
+  readonly activities: readonly Activity[];
   /** A refresh is reading the work. */
   readonly refreshing: boolean;
   /** A change is being sent. */

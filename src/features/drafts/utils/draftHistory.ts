@@ -5,7 +5,7 @@
  * bed id. See docs/history.md, "Drafts: design and schedule".
  */
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import { precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
@@ -21,7 +21,7 @@ export function describeGround(
   bounds: readonly RectCm[],
   { includePrevious }: { includePrevious: boolean },
 ): GroundSummary {
-  const beds = ground.latest?.document.beds ?? [];
+  const beds = ground.latest?.scene.beds ?? [];
   const overlaps = (area: RectCm) => bounds.some((target) => intersect(area, target));
   const mulch = beds.flatMap((bed) =>
     mulchedAreas(bed.areaPlan)
@@ -50,21 +50,21 @@ export function draftBedAreas(bed: Bed, plan = areaPlanFromBed(bed)): BedAreas {
 }
 
 export function completedDraftWork(
-  entries: readonly WorkEntry[],
+  entries: readonly CalendarEntry[],
   today: string,
   bedId?: string,
   areaId?: string,
-): WorkEntry[] {
+): CalendarEntry[] {
   return entries
     .filter(
       (entry) =>
         entry.status === 'completed' &&
         entry.date <= today &&
         !entry.historyRemoved &&
-        entry.event?.status !== 'planned' &&
+        entry.record?.status !== 'planned' &&
         !isSeedbedOnlyActivity(entry.activityType) &&
         (areaId
-          ? entry.bedId === bedId && (entry.task?.areaId ?? entry.event?.plantOutcome?.areaId) === areaId
+          ? entry.bedId === bedId && (entry.activity?.areaId ?? entry.record?.plantOutcome?.areaId) === areaId
           : !bedId || !entry.bedId || entry.bedId === bedId),
     )
     .reverse();

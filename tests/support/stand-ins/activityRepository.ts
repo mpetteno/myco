@@ -1,58 +1,62 @@
 /*
  * The stand-in for activityRepository in the UI tests: planned and completed activities live in
- * the fixture's `tasks`, and completing one adds its record to `historyEvents` and its seedbed
- * counts to `seedbedEvents`, as the database functions do, and answers the task with that record. An activity changed since it was read,
- * or a draft version already recorded, is refused through the app's own timeline error.
+ * the fixture's `activities`, and completing one adds its record to `records` and its seedbed
+ * counts to `seedbedEvents`, as the database functions do, and answers the activity with that record. An activity changed since it was read,
+ * or a draft version already recorded, is refused through the app's own activity error.
  */
 
+import type { ActivityDetails } from '@/domain/activities/activities';
 import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { TaskDetails } from '@/domain/activities/workModel';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
+import { activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/activityRepository';
-import { timelineTexts } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { localDay } from '@/shared/units/days';
 
 import { wordedBy } from './failures';
 import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
-import type { FixtureEvent, FixtureTask } from './fixture';
+import type { FixtureRecord, FixtureActivity } from './fixture';
 import { addSeedbedEvent } from './recordedSeedbedRepository';
 import { addRecord, isDraftVersionRecorded, recordedLayout } from './recordingRepository';
 
 // A failure as the real repository throws it.
-const timelineFailure = wordedBy(timelineTexts);
+const activityFailure = wordedBy(activityTexts);
 
 // The planned activity `current` names, or the refusal of a stale one.
-function plannedTask(current: PlannedTask): FixtureTask {
-  const task = fixture().tasks?.find((value) => value.id === current.id);
-  if (task?.status !== 'planned' || task.version !== current.version)
-    throw timelineFailure(refusal(errorCodes.rowChanged));
-  return task;
+function plannedActivity(current: Activity): FixtureActivity {
+  const activity = fixture().activities?.find((value) => value.id === current.id);
+  if (activity?.status !== 'planned' || activity.version !== current.version)
+    throw activityFailure(refusal(errorCodes.rowChanged));
+  return activity;
 }
 
 // Puts `saved` in place of the activity with its id.
-function replaceTask(saved: FixtureTask): void {
+function replaceActivity(saved: FixtureActivity): void {
   const data = fixture();
-  data.tasks = (data.tasks ?? []).map((value) => (value.id === saved.id ? saved : value));
+  data.activities = (data.activities ?? []).map((value) => (value.id === saved.id ? saved : value));
 }
 
 export const loadActivity: typeof Real.loadActivity = async (id) => {
-  const task = fixture().tasks?.find((value) => value.id === id);
-  if (!task) throw timelineFailure(refusal(errorCodes.notAllowed));
-  return clone(task);
+  const activity = fixture().activities?.find((value) => value.id === id);
+  if (!activity) throw activityFailure(refusal(errorCodes.notAllowed));
+  return clone(activity);
 };
 
 export const unplanDraftActivity: typeof Real.unplanDraftActivity = async (source, current) => {
   const data = fixture();
-  const task = data.tasks?.find((value) => value.id === current.id);
-  if (await isDraftVersionRecorded(source)) throw timelineFailure(refusal(errorCodes.draftVersionRecorded));
-  if (!task) return;
-  if (task.sourceDraftId !== source.draftId || task.status !== 'planned' || task.version !== current.version)
-    throw timelineFailure(refusal(errorCodes.rowChanged));
-  await passGate(data.unplanSave, timelineFailure);
-  data.tasks = (data.tasks ?? []).filter((value) => value.id !== current.id);
-  await passGate(data.unplanResponse, timelineFailure);
+  const activity = data.activities?.find((value) => value.id === current.id);
+  if (await isDraftVersionRecorded(source)) throw activityFailure(refusal(errorCodes.draftVersionRecorded));
+  if (!activity) return;
+  if (
+    activity.sourceDraftId !== source.draftId ||
+    activity.status !== 'planned' ||
+    activity.version !== current.version
+  )
+    throw activityFailure(refusal(errorCodes.rowChanged));
+  await passGate(data.unplanSave, activityFailure);
+  data.activities = (data.activities ?? []).filter((value) => value.id !== current.id);
+  await passGate(data.unplanResponse, activityFailure);
 };
 
 export const reviseActivity: typeof Real.reviseActivity = (current, details, request) =>
@@ -62,80 +66,80 @@ export const cancelActivity: typeof Real.cancelActivity = (current, details, req
   reviseOrCancel(current, details, { request, cancel: true });
 
 async function reviseOrCancel(
-  current: PlannedTask,
-  details: TaskDetails,
+  current: Activity,
+  details: ActivityDetails,
   { request, cancel }: { request: string; cancel: boolean },
-): Promise<PlannedTask> {
-  plannedTask(current);
+): Promise<Activity> {
+  plannedActivity(current);
   logTo('reviseWrites', clone({ current, details, request, cancel }));
   const saved = {
     ...clone(current),
     ...clone(details),
     version: current.version + 1,
     status: cancel ? 'cancelled' : 'planned',
-  } as FixtureTask;
-  replaceTask(saved);
+  } as FixtureActivity;
+  replaceActivity(saved);
   return clone(saved);
 }
 
 export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (current, batch, date, request) => {
-  const task = plannedTask(current);
-  await passGate(fixture().reviseSave, timelineFailure);
-  const saved: FixtureTask = {
-    ...task,
+  const activity = plannedActivity(current);
+  await passGate(fixture().reviseSave, activityFailure);
+  const saved: FixtureActivity = {
+    ...activity,
     transplantBatch: clone(batch),
     plannedDate: date,
-    version: task.version + 1,
-    activityChanges: task.activityChanges?.map((change) => ({ ...change, transplantBatch: clone(batch) })),
+    version: activity.version + 1,
+    activityChanges: activity.activityChanges?.map((change) => ({ ...change, transplantBatch: clone(batch) })),
   };
   logTo('reviseWrites', { current, batch, date, request });
-  replaceTask(saved);
+  replaceActivity(saved);
   return clone(saved);
 };
 
 export const completeActivity: typeof Real.completeActivity = async (current, details, request, result) => {
   const actual = result?.actual;
   const data = fixture();
-  await passGate(data.completionSave, timelineFailure);
-  // The database replays a request it knows: the task as that request left it.
+  await passGate(data.completionSave, activityFailure);
+  // The database replays a request it knows: the activity as that request left it.
   const replayed = (data.completionWrites ?? []).some((write) => write.request === request);
   logTo('completionWrites', clone({ current, details, request, actual }));
-  const done = data.tasks?.find((task) => task.id === current.id);
+  const done = data.activities?.find((activity) => activity.id === current.id);
   if (replayed && done)
     return {
-      task: clone(done),
-      record: clone(data.historyEvents?.find((item) => item.id === done.completionEventId) ?? null),
+      activity: clone(done),
+      record: clone(data.records?.find((item) => item.id === done.completionRecordId) ?? null),
     };
   const seedbed = isSeedbedActivityType(current.activityType);
   const sowing = current.activityType === 'seedbed_sowing';
-  const event = {
+  const record = {
     id: request,
     gardenId: current.gardenId,
     kind: current.bedId ? 'bed' : 'layout',
     bedId: current.bedId || undefined,
     status: 'completed',
-    order: (data.historyEvents?.length ?? 0) + 1,
+    order: (data.records?.length ?? 0) + 1,
     sourceVersion: 1,
-    eventVersion: 1,
+    version: 1,
     recordedAt: '2026-11-24',
     actorId: null,
     ...details,
     title: current.title,
-    document: clone(current.plannedSnapshot),
-  } as FixtureEvent;
+    scene: clone(current.plannedSnapshot),
+  } as FixtureRecord;
   const completedPositions = current.transplantBatch ? actual?.[0]?.positions : undefined;
   if (completedPositions) {
-    const previous = recordedLayout(current.gardenId, details.date)?.document;
+    const previous = recordedLayout(current.gardenId, details.date)?.scene;
     const currentArea = previous?.beds
       .find((bed) => bed.id === current.bedId)
       ?.areaPlan?.areas.find((area) => area.id === current.areaId) as { occupiedPlantPositions?: string[] } | undefined;
-    const area = event.document.beds
+    const area = record.scene.beds
       .find((bed) => bed.id === current.bedId)
       ?.areaPlan?.areas.find((value) => value.id === current.areaId) as { occupiedPlantPositions?: string[] };
     area.occupiedPlantPositions = [...(currentArea?.occupiedPlantPositions ?? []), ...completedPositions].sort();
   }
   const changesLayout = !sowing && (!current.draftActivity || current.recordsLayout);
-  if (changesLayout) addRecord(event);
+  if (changesLayout) addRecord(record);
   const first = actual?.[0];
   const usesStock =
     first?.seedbedCount === undefined
@@ -144,8 +148,8 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
   if (seedbed && usesStock)
     addSeedbedEvent({
       id: request,
-      taskId: current.id,
-      layoutEventId: sowing ? undefined : event.id,
+      activityId: current.id,
+      layoutRecordId: sowing ? undefined : record.id,
       date: details.date,
       notes: details.notes,
       kind: current.activityType,
@@ -161,29 +165,29 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
   const saved = {
     ...current,
     status: 'completed',
-    completionEventId: changesLayout ? event.id : undefined,
+    completionRecordId: changesLayout ? record.id : undefined,
     completedDate: details.date,
     version: current.version + 1,
     ...(completedPositions
       ? { completedTransplantPositions: completedPositions, completedTransplantSeedbedCount: first?.seedbedCount }
       : {}),
-  } as FixtureTask;
-  replaceTask(saved);
-  answer('recordCompletion', timelineFailure);
-  return { task: clone(saved), record: changesLayout ? clone(event) : null };
+  } as FixtureActivity;
+  replaceActivity(saved);
+  answer('recordCompletion', activityFailure);
+  return { activity: clone(saved), record: changesLayout ? clone(record) : null };
 };
 
 export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (source) => {
   const data = fixture();
   data.reviewReads = (data.reviewReads ?? 0) + 1;
-  await passGate(data.reviewRead, timelineFailure);
-  const tasks = data.tasks ?? [];
+  await passGate(data.reviewRead, activityFailure);
+  const activities = data.activities ?? [];
   const today = localDay();
-  const latest = (data.historyEvents ?? [])
-    .filter((event) => event.date <= today)
+  const latest = (data.records ?? [])
+    .filter((record) => record.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)
     .at(-1);
-  const base = latest?.document ?? { beds: [], dimensions: source.garden.dimensions, name: source.garden.name };
+  const base = latest?.scene ?? { beds: [], dimensions: source.garden.dimensions, name: source.garden.name };
   const configured = data.activityProposals;
   const proposals =
     ((typeof configured === 'function' ? configured(source) : configured) as readonly Suggestion[] | undefined) ??
@@ -199,43 +203,48 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
             },
           ];
     });
-  const related = tasks
+  const related = activities
     .filter(
-      (task) =>
-        task.sourceDraftId === source.draftId &&
-        (task.status === 'planned' ||
-          task.plannedSourceVersion === source.version ||
-          task.greenManureSowing ||
-          task.greenManureCut),
+      (activity) =>
+        activity.sourceDraftId === source.draftId &&
+        (activity.status === 'planned' ||
+          activity.plannedSourceVersion === source.version ||
+          activity.greenManureSowing ||
+          activity.greenManureCut),
     )
-    .map((task) => ({
-      id: task.id,
-      title: task.title,
-      date: task.plannedDate,
-      type: task.activityType,
-      bedId: task.bedId,
-      areaId: task.areaId,
-      status: task.status,
-      changes: task.activityChanges,
-      seedbedLines: task.seedbedLines,
-      greenManureCut: task.greenManureCut,
-      sourceVersion: task.plannedSourceVersion!,
-      completedDate: task.completedDate,
-      transplantBatch: task.transplantBatch,
-      sowingBatchId: task.sowingBatchId,
-      completedTransplantPositions: task.completedTransplantPositions,
-      completedTransplantSeedbedCount: task.completedTransplantSeedbedCount,
+    .map((activity) => ({
+      id: activity.id,
+      title: activity.title,
+      date: activity.plannedDate,
+      type: activity.activityType,
+      bedId: activity.bedId,
+      areaId: activity.areaId,
+      status: activity.status,
+      changes: activity.activityChanges,
+      seedbedLines: activity.seedbedLines,
+      greenManureCut: activity.greenManureCut,
+      sourceVersion: activity.plannedSourceVersion!,
+      completedDate: activity.completedDate,
+      transplantBatch: activity.transplantBatch,
+      sowingBatchId: activity.sowingBatchId,
+      completedTransplantPositions: activity.completedTransplantPositions,
+      completedTransplantSeedbedCount: activity.completedTransplantSeedbedCount,
     }));
   return clone({
     base,
     baseId: latest?.id ?? null,
-    baseVersion: latest?.eventVersion ?? 1,
+    baseVersion: latest?.version ?? 1,
     proposals,
     related,
     recorded: await isDraftVersionRecorded(source),
-    transplantReservations: tasks
-      .filter((task) => task.activityType === 'transplant' && task.status === 'planned')
-      .map((task) => ({ id: task.id, bedId: task.bedId, areaId: task.areaId, changes: task.activityChanges })),
+    transplantReservations: activities
+      .filter((activity) => activity.activityType === 'transplant' && activity.status === 'planned')
+      .map((activity) => ({
+        id: activity.id,
+        bedId: activity.bedId,
+        areaId: activity.areaId,
+        changes: activity.activityChanges,
+      })),
   });
 };
 
@@ -246,9 +255,9 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
 ) => {
   const data = fixture();
   logTo('scheduleRequests', request);
-  await passGate(data.planSave, timelineFailure);
+  await passGate(data.planSave, activityFailure);
   const draft = data.drafts?.find((value) => value.id === source.draftId);
-  if (!draft) throw timelineFailure(refusal(errorCodes.notAllowed));
+  if (!draft) throw activityFailure(refusal(errorCodes.notAllowed));
   const { name, dimensions, beds } = draft.document;
   const manureSowings = new Map<string, string>();
   const scheduled = rows.map((row) => {
@@ -296,9 +305,9 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
               : change,
           ),
         ),
-    } as unknown as FixtureTask;
+    } as unknown as FixtureActivity;
   });
-  (data.tasks ??= []).push(...scheduled);
+  (data.activities ??= []).push(...scheduled);
   return clone(scheduled);
 };
 
@@ -309,23 +318,23 @@ export const recordDraftActivity: typeof Real.recordDraftActivity = async (
 ) => {
   const data = fixture();
   // The database replays a recording it has a receipt for: the activity it completed, and its record.
-  const receipt = data.tasks?.find((task) => task.id === data.recordReceipts?.[request]);
+  const receipt = data.activities?.find((activity) => activity.id === data.recordReceipts?.[request]);
   if (receipt) return completeActivity(receipt, details, request, { actual });
-  const tasks = [...(data.tasks ?? [])];
+  const activities = [...(data.activities ?? [])];
   const planWrites = [...(data.planWrites ?? [])];
   let scheduled: string | undefined;
   try {
-    const [task] = await scheduleDraftActivities(reviewed, [{ ...row, plannedDate: details.date }], request);
-    scheduled = task.id;
-    const completion = await completeActivity(task, details, request, { actual });
-    (data.recordReceipts ??= {})[request] = task.id;
+    const [activity] = await scheduleDraftActivities(reviewed, [{ ...row, plannedDate: details.date }], request);
+    scheduled = activity.id;
+    const completion = await completeActivity(activity, details, request, { actual });
+    (data.recordReceipts ??= {})[request] = activity.id;
     return completion;
   } catch (problem) {
     // An answer lost after the work was done leaves it done, with its receipt; any other failure keeps nothing.
-    const done = data.tasks?.find((task) => task.id === scheduled);
+    const done = data.activities?.find((activity) => activity.id === scheduled);
     if (done?.status === 'completed') (data.recordReceipts ??= {})[request] = done.id;
     else {
-      data.tasks = tasks;
+      data.activities = activities;
       data.planWrites = planWrites;
     }
     throw problem;

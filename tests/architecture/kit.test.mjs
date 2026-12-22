@@ -37,8 +37,8 @@ const rawButtons = [
   'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
   'src/features/planning/components/cards/SowingDateCard.tsx',
   'src/features/planning/components/timing/DateChoice.tsx',
+  'src/features/planning/components/work/ActivityWorkFields.tsx',
   'src/features/planning/components/work/PositionPoint.tsx',
-  'src/features/planning/components/work/TaskWorkFields.tsx',
 ];
 
 // The files that keep a `<button>` of their own for good, each with its reason. The check of
@@ -53,7 +53,7 @@ const ownButtons = {
 // The files that draw a `<details>` of their own.
 const rawDisclosures = [
   'src/features/actual-state/components/PlantStatistics.tsx',
-  'src/features/calendar/components/TaskWorkPreview.tsx',
+  'src/features/calendar/components/ActivityWorkPreview.tsx',
   'src/features/catalogue/plants/components/PlantDetailLinks.tsx',
   'src/features/catalogue/seasonal-guidance/components/CalendarProfileSummary.tsx',
   'src/features/catalogue/seasonal-guidance/components/SeasonalGuidance.tsx',

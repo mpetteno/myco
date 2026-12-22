@@ -1,20 +1,20 @@
-import type { TaskWork } from '@/domain/activities/taskWork';
-import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH, MAX_WORK_RECAP_LENGTH } from '@/domain/activities/taskWork';
+import type { ActivityWork } from '@/domain/activities/activityWork';
+import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH, MAX_WORK_RECAP_LENGTH } from '@/domain/activities/activityWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { fieldBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 
-export function TaskWorkFields({
+export function ActivityWorkFields({
   work,
   pending,
   onChange,
   onGenerate,
-  recapId = 'task-work-recap',
+  recapId = 'activity-work-recap',
 }: {
-  work: TaskWork;
+  work: ActivityWork;
   pending: boolean;
-  onChange: (work: TaskWork) => void;
+  onChange: (work: ActivityWork) => void;
   onGenerate: () => void;
   recapId?: string;
 }) {

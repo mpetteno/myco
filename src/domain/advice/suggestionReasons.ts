@@ -220,7 +220,7 @@ function rotationIntervalReasons(
       code: 'suggestions.rotationInterval',
       values: { years, plant: cropLabel(observation.crop), date: observation.endedAt ?? observation.lastDate },
       caution: true,
-      sourceIds: [observation.eventId],
+      sourceIds: [observation.recordId],
     });
   }
   return { observations, reasons };
@@ -241,7 +241,7 @@ function rotationRuleReason(
       crop: observation.crop,
       values: { plant: cropLabel(observation.crop), family: crop.familyName || observation.crop.familyName },
       caution: true,
-      sourceIds: [observation.eventId],
+      sourceIds: [observation.recordId],
     };
   }
   if (result.relationship === 'unknown') return undefined;
@@ -256,7 +256,7 @@ function rotationRuleReason(
         .join(' '),
     },
     caution: result.relationship === 'avoid_after',
-    sourceIds: [...result.rules.map((rule) => rule.id), observation.eventId],
+    sourceIds: [...result.rules.map((rule) => rule.id), observation.recordId],
   };
 }
 

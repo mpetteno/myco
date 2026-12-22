@@ -34,8 +34,8 @@ pattern. Discarding an incomplete pattern restores the saved plan without a
 write.
 
 Bed/garden summaries, occupied regions in history, companion guidance, seasonal
-crop filtering and generated task quantities enumerate every crop component.
-Existing saved task text remains unchanged. Advice supports component-targeted
+crop filtering and generated activity quantities enumerate every crop component.
+Existing saved activity text remains unchanged. Advice supports component-targeted
 replacement suggestions: choose a stable row component and replace its
 crop/cultivar snapshot while retaining all chosen distances, IDs, bounds,
 mulch, plant positions and counts. Incompatible candidates have no
@@ -296,7 +296,7 @@ spread or inferred sowing/harvest dates.
 Suggestions identify the target component explicitly. Applying a crop suggestion
 changes that component without replacing other crops or its arrangement. Work
 recaps/checklists include each crop's count and row sequence.
-Previously saved task text changes only through explicit regeneration; history
+Previously saved activity text changes only through explicit regeneration; history
 corrections never regenerate it automatically.
 
 ## Persistence and compatibility
@@ -314,7 +314,7 @@ layout described in [row geometry](planting.md). Converting mixed planting back
 to Single crop saves a `single` pattern. Broadcast areas have no pattern.
 
 Code must not assume that one row area has one `crop`; this applies to
-`rowAreas`, `areaPlanFromBed`, summaries, ground history and task generation.
+`rowAreas`, `areaPlanFromBed`, summaries, ground history and activity generation.
 Never flatten mixed components into persisted overlapping areas or change their
 stable identity.
 
@@ -338,7 +338,7 @@ rules as for any other layout change.
 4. Verify resize reversibility, neighbour and bed resize rejection, split,
    copy/paste, Undo/Redo, save/reload, failures, conflicts and shared editing.
 5. Verify spatial rotation evidence, internal companion advice, summaries and
-   regenerated task quantities against the generated points. Preserve
-   existing saved task text.
+   regenerated activity quantities against the generated points. Preserve
+   existing saved activity text.
 6. Run the full test suite and production build, then check desktop and phone
    browser controls, rotated canvas orientation and keyboard navigation.

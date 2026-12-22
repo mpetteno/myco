@@ -1,4 +1,4 @@
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { CalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,7 +12,7 @@ import { CalendarFilterFields } from './CalendarFilterFields';
 
 // The activity open in Actual state, if it is on this day.
 type AgendaSelection = {
-  entry?: WorkEntry;
+  entry?: CalendarEntry;
   /** Whether its plant outcome is shown above, with its notes. */
   outcomeShown: boolean;
 };
@@ -23,12 +23,12 @@ type AgendaBeds = { choices: ReadonlyMap<string, string>; bedId?: string };
 type Props = {
   day: string;
   /** The day's activities, filtered. */
-  entries: readonly WorkEntry[];
+  entries: readonly CalendarEntry[];
   selection: AgendaSelection;
   filters: CalendarFilters;
   beds: AgendaBeds;
   busy: boolean;
-  onEntry: (entry: WorkEntry) => void;
+  onEntry: (entry: CalendarEntry) => void;
 };
 
 /** The activities of the day, with the filters that narrow them. */

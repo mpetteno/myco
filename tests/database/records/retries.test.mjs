@@ -143,7 +143,7 @@ test('another member repeating the request id of planned work is refused', async
   const draft = await save(garden, base);
   const info = await review(draft);
   const row = { activityType: 'care', plannedDate: '2026-03-20', title: 'Water', bedId: bed.id };
-  const [task] = (
+  const [activity] = (
     await db.query("select * from public.schedule_garden_activities($1,$2,$3,'UTC',$4,$5,$6,$7)", [
       garden,
       draft.id,
@@ -158,8 +158,8 @@ test('another member repeating the request id of planned work is refused', async
   const revise = () =>
     one("select * from public.revise_garden_activity($1,$2,$3,$4,'2026-03-21','Water','','','[]',false)", [
       garden,
-      task.id,
-      task.version,
+      activity.id,
+      activity.version,
       request,
     ]);
   const revised = await revise();
@@ -170,7 +170,7 @@ test('another member repeating the request id of planned work is refused', async
   const complete = () =>
     one(
       "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,'2026-03-21','UTC','',true,null)->'activity')).*",
-      [garden, task.id, revised.version, done],
+      [garden, activity.id, revised.version, done],
     );
   const completed = await complete();
   assert.deepEqual(await complete(), completed);

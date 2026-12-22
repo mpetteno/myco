@@ -1,11 +1,11 @@
 /*
  * Changes to transplants already on the calendar: their positions, edited in the card and
- * saved together, and the sowing that grows their seedlings. The task is loaded again first,
- * and a task that changed elsewhere is refused.
+ * saved together, and the sowing that grows their seedlings. The activity is loaded again first,
+ * and an activity that changed elsewhere is refused.
  */
 
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { loadOwnPlannedTransplant } from '@/features/planning/api/plannedTaskRepository';
+import { loadOwnPlannedTransplant } from '@/features/planning/api/plannedActivityRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import { reviseTransplantBatch } from '@/features/records/api/activityRepository';
@@ -26,21 +26,21 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
   async function beginScheduledEdit(id: string) {
     if (disabled || needsDraftSave) return;
     await plan.run(async () => {
-      const task = await loadOwnPlannedTransplant(id, owner);
-      plan.openScheduledEdit(id, { task, batch: task.transplantBatch });
+      const activity = await loadOwnPlannedTransplant(id, owner);
+      plan.openScheduledEdit(id, { activity, batch: activity.transplantBatch });
     });
   }
 
   async function saveScheduledEdit(id: string) {
     const edit = plan.scheduledEdits[id];
     if (!edit || disabled || needsDraftSave) return;
-    const key = JSON.stringify(['revise-transplant-batch', id, edit.task.version, edit.batch]);
+    const key = JSON.stringify(['revise-transplant-batch', id, edit.activity.version, edit.batch]);
     await plan.run(async () => {
       const saved = await plan.request(key, (id) =>
-        reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, id),
+        reviseTransplantBatch(edit.activity, edit.batch, edit.activity.plannedDate, id),
       );
       plan.clearScheduledEdit(id);
-      await calendar.adoptTasks([], [saved], { close: false });
+      await calendar.adoptActivities([], [saved], { close: false });
     });
   }
 
@@ -52,12 +52,12 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
     }
     if (disabled || needsDraftSave) return;
     await plan.run(async () => {
-      const task = await loadOwnPlannedTransplant(entry.id, owner);
-      const batch = { ...task.transplantBatch, sowingBatchId: sowingId };
+      const activity = await loadOwnPlannedTransplant(entry.id, owner);
+      const batch = { ...activity.transplantBatch, sowingBatchId: sowingId };
       // The key names the version read, so the request after a change elsewhere is a new one.
-      const key = JSON.stringify(['link-sowing', task.id, task.version, batch]);
-      const updated = await plan.request(key, (id) => reviseTransplantBatch(task, batch, task.plannedDate, id));
-      await calendar.adoptTasks([], [updated], { close: false });
+      const key = JSON.stringify(['link-sowing', activity.id, activity.version, batch]);
+      const updated = await plan.request(key, (id) => reviseTransplantBatch(activity, batch, activity.plannedDate, id));
+      await calendar.adoptActivities([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
     });
   }

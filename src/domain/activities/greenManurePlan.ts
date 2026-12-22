@@ -14,8 +14,8 @@ import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 import { addDays, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/days';
 
+import type { ActivityWork } from './activityWork';
 import type { Suggestion } from './draftActivityPlan';
-import type { TaskWork } from './taskWork';
 
 /** The seasons a green manure is sown in, for a plan of when to cut it. */
 export const greenManureProfiles = ['autumn', 'spring'] as const;
@@ -43,7 +43,7 @@ export type GreenManureDraft = {
   readonly profile: GreenManureProfile;
   readonly cutDate: string;
   readonly nextCropDate?: string;
-  readonly cutDetails?: Partial<TaskWork> & { readonly title: string; readonly notes: string };
+  readonly cutDetails?: Partial<ActivityWork> & { readonly title: string; readonly notes: string };
 };
 
 export type GreenManureCutInput = {
@@ -82,7 +82,7 @@ export function validGreenManureCut(value: unknown): value is GreenManureCut {
   );
 }
 
-export function greenManureCutWork(profile: GreenManureProfile, t: Translator): TaskWork {
+export function greenManureCutWork(profile: GreenManureProfile, t: Translator): ActivityWork {
   const instructions = [t(greenManureCutHelp[profile]), t('greenManure.cutWork')];
   return {
     workRecap: instructions.join('\n'),

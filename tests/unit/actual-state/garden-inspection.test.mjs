@@ -17,8 +17,8 @@ after(cleanupModules);
 
 const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] };
 
-const task = (values = {}) => ({
-  id: 'task',
+const activity = (values = {}) => ({
+  id: 'activity',
   gardenId: 'garden',
   activityType: 'seedbed_sowing',
   plannedDate: '2026-04-02',
@@ -31,18 +31,18 @@ const task = (values = {}) => ({
 });
 
 test('a planned seedbed sowing is the sowing of its inspection, and has no garden to draw', () => {
-  const sowing = task();
-  const inspection = { kind: 'planned', date: '2026-04-02', task: sowing };
+  const sowing = activity();
+  const inspection = { kind: 'planned', date: '2026-04-02', activity: sowing };
   assert.equal(plannedSowing(inspection), sowing);
   assert.equal(inspectionDocument(inspection), undefined);
 });
 
 test('other planned work, a record and the seedbed work done are no planned sowing', () => {
-  const transplant = task({ activityType: 'transplant' });
-  assert.equal(plannedSowing({ kind: 'planned', date: '2026-04-02', task: transplant }), undefined);
-  assert.equal(inspectionDocument({ kind: 'planned', date: '2026-04-02', task: transplant }), garden);
-  assert.equal(plannedSowing({ kind: 'seedbed', date: '2026-04-02', task: task() }), undefined);
-  const event = { id: 'event', gardenId: 'garden', date: '2026-03-01', eventVersion: 1, document: garden };
-  assert.equal(plannedSowing({ kind: 'recorded', date: '2026-03-01', event, task: task() }), undefined);
+  const transplant = activity({ activityType: 'transplant' });
+  assert.equal(plannedSowing({ kind: 'planned', date: '2026-04-02', activity: transplant }), undefined);
+  assert.equal(inspectionDocument({ kind: 'planned', date: '2026-04-02', activity: transplant }), garden);
+  assert.equal(plannedSowing({ kind: 'seedbed', date: '2026-04-02', activity: activity() }), undefined);
+  const record = { id: 'record', gardenId: 'garden', date: '2026-03-01', version: 1, scene: garden };
+  assert.equal(plannedSowing({ kind: 'recorded', date: '2026-03-01', record, activity: activity() }), undefined);
   assert.equal(plannedSowing({ kind: 'empty', date: '2026-03-01' }), undefined);
 });

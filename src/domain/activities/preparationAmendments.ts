@@ -21,14 +21,14 @@ import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect } from '@/domain/layout/geometry';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
-import { compareEvents } from '@/domain/records/gardenHistory';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import { compareRecords } from '@/domain/records/records';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
+import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './activityWork';
+import type { ActivityWork, WorkItem } from './activityWork';
 import type { Suggestion } from './draftActivityPlan';
-import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './taskWork';
-import type { TaskWork, WorkItem } from './taskWork';
 
 /** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
@@ -122,10 +122,12 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   return [{ bounds: absoluteFootprint(bed), crops }, ...areas];
 }
 
-export function amendmentHistory(events: readonly GardenEventSnapshot[], through: string): AmendmentHistory {
-  const recorded = events.filter((event) => event.status !== 'planned' && event.date <= through).sort(compareEvents);
+export function amendmentHistory(records: readonly RecordWithScene[], through: string): AmendmentHistory {
+  const recorded = records
+    .filter((record) => record.status !== 'planned' && record.date <= through)
+    .sort(compareRecords);
   const latest = recorded.at(-1);
-  const organicCover = (latest?.document.beds ?? []).flatMap((bed) =>
+  const organicCover = (latest?.scene.beds ?? []).flatMap((bed) =>
     mulchedAreas(bed.areaPlan)
       .filter((area) => area.mulch.some(({ material }) => material.role && organicCoverRoles.includes(material.role)))
       .map((area) => absoluteFootprint(bed, area)),
@@ -208,7 +210,7 @@ export function addAmendmentTodo(items: readonly WorkItem[], text: string, advic
   ];
 }
 
-export function retainAmendmentTodos(work: TaskWork, previous: readonly WorkItem[]): TaskWork {
+export function retainAmendmentTodos(work: ActivityWork, previous: readonly WorkItem[]): ActivityWork {
   const amendments = previous.filter(isAmendment);
   return { ...work, workItems: [...work.workItems.slice(0, MAX_WORK_ITEMS - amendments.length), ...amendments] };
 }

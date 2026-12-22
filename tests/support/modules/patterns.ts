@@ -5,7 +5,7 @@ export * from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 export { previewPlan, plantTotalsByType } from '@/domain/layout/planPreview';
 export { gardenRecap } from '@/domain/layout/gardenRecap';
-export { generateTaskWork } from '@/domain/activities/taskWork';
+export { generateActivityWork } from '@/domain/activities/activityWork';
 export { groundHistory } from '@/domain/advice/groundHistory';
 export { areaCompanionAdvice } from '@/domain/advice/bedCompanions';
 export { pastedArea } from '@/domain/layout/areaClipboard';

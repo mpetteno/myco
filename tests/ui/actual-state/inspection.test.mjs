@@ -41,7 +41,7 @@ test('Garden inspects and completes the chosen planned snapshot while retaining 
   await calendar();
   await act(async () =>
     agenda()
-      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .find((item) => item.querySelector('strong').textContent === f().activities[0].title)
       .click(),
   );
   assert.equal(canvasProps('garden').mode.readOnly, true);
@@ -52,9 +52,9 @@ test('Garden inspects and completes the chosen planned snapshot while retaining 
   await act(async () => field('I confirm').click());
   await submit();
   assert.equal(selectedPage(), 'inspect');
-  assert.equal(f().historyEvents.at(-1).document.beds[0].xCm, 75);
+  assert.equal(f().records.at(-1).scene.beds[0].xCm, 75);
   assert.equal(f().drafts[0].document.beds[0].xCm, 125);
-  assert.equal(f().tasks[0].status, 'completed');
+  assert.equal(f().activities[0].status, 'completed');
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 125);
 });
@@ -67,7 +67,7 @@ test('Record done pressed twice while it saves records the work once', async () 
   await calendar();
   await act(async () =>
     agenda()
-      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .find((item) => item.querySelector('strong').textContent === f().activities[0].title)
       .click(),
   );
   await click('Record done');
@@ -87,7 +87,7 @@ test('Record done pressed twice while it saves records the work once', async () 
   assert.equal(form.querySelector('fieldset').disabled, true, 'the fields wait while it saves');
   await act(async () => release());
   assert.equal(calls, 1);
-  assert.equal(f().tasks[0].status, 'completed');
+  assert.equal(f().activities[0].status, 'completed');
 });
 
 test('inspection bed and area canvases remain read-only and cannot save or expose editor actions', async () => {
@@ -95,7 +95,7 @@ test('inspection bed and area canvases remain read-only and cannot save or expos
     ...garden,
     beds: [{ ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: true, areas: [] } }],
   };
-  await open({ historyEvents: [record('existing', '2026-01-01', doc)] });
+  await open({ records: [record('existing', '2026-01-01', doc)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   assert.equal(canvasProps().mode.readOnly, true);
@@ -146,7 +146,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     mulch: [],
   };
   const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };
-  await open({ historyEvents: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
+  await open({ records: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
   await click('Select fixture bed');
   await click('Inspect bed');
   const inspector = () => visible('aside#bed-inspector')[0];
@@ -190,7 +190,7 @@ test('Actual state area details replace Calendar and keep the recorded or planne
     ...garden,
     beds: [{ ...garden.beds[0], areaPlan: patternPlan({ ...area, rowSpacingCm }) }],
   });
-  const task = {
+  const activity = {
     id: 'planned',
     gardenId: garden.id,
     bedId: garden.beds[0].id,
@@ -203,15 +203,15 @@ test('Actual state area details replace Calendar and keep the recorded or planne
     status: 'planned',
     plannedSnapshot: documentOf(layout(30)),
   };
-  const areaTask = {
-    ...task,
+  const areaActivity = {
+    ...activity,
     id: 'scoped',
     title: 'Planned area',
     areaId: area.id,
     plannedSnapshot: documentOf(layout(35)),
   };
   const past = record('past', '2026-01-01', layout(25));
-  await open({ historyEvents: [past, record('current', '2026-01-02', layout(40))], tasks: [task, areaTask] });
+  await open({ records: [past, record('current', '2026-01-02', layout(40))], activities: [activity, areaActivity] });
   const calendarPanel = () => visible('aside[aria-label="Calendar"]')[0];
   const selectArea = (id, options) => act(async () => canvasProps().selection.onSelect(id, options));
   const details = () => visible('aside[aria-label="Area details"]')[0];
@@ -247,7 +247,7 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   await calendar();
   assert.equal(activityDate().value, past.date);
   await click('Today');
-  await openEntry(task.title);
+  await openEntry(activity.title);
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   assert.equal(canvasProps().selection.selectedId, null);
   await click('Edit planned activity');
@@ -261,19 +261,19 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   assert.ok(announced(/^Planned · /));
   assert.match(details().textContent, /Saved row spacing30 cm/);
   await calendar();
-  await openEntry(areaTask.title);
+  await openEntry(areaActivity.title);
   assert.equal(canvasProps().selection.selectedId, area.id);
   assert.equal(details(), undefined);
   await selectArea(area.id);
   assert.equal(calendarPanel(), undefined);
   assert.match(details().textContent, /Saved row spacing35 cm/);
-  assert.deepEqual(f().tasks, [task, areaTask]);
+  assert.deepEqual(f().activities, [activity, areaActivity]);
   assert.equal(f().draftWrites, undefined);
   assert.equal(f().planWrites, undefined);
 });
 
 test('Actual state keeps the selected bed through Refresh calendar, and a change of day clears it', async () => {
-  await open({ historyEvents: [record('existing', '2026-01-01', garden)] });
+  await open({ records: [record('existing', '2026-01-01', garden)] });
   await calendar();
   await click('Select fixture bed');
   assert.ok(button('Inspect bed'));
@@ -287,7 +287,7 @@ test('Actual state keeps the selected bed through Refresh calendar, and a change
 });
 
 test('a bed read on a day before any record says no garden state was recorded, as the preview does', async () => {
-  await open({ historyEvents: [record('existing', day(), garden)] });
+  await open({ records: [record('existing', day(), garden)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await calendar();
@@ -320,7 +320,7 @@ const plannedSowing = () => ({
 });
 
 async function sowingInGardenView(historyLoad) {
-  await open({ tasks: [plannedSowing()], historyEvents: [record('existing', '2026-01-01')] });
+  await open({ activities: [plannedSowing()], records: [record('existing', '2026-01-01')] });
   await calendar();
   await act(async () =>
     agenda()
@@ -349,7 +349,7 @@ test('a planned sowing whose day could not be read in the garden view offers its
 
 test('Focus in the garden of Actual state centres on the bed or the composter picked, and on nothing without one', async () => {
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
-  await open({ historyEvents: [record('with-bin', day(), { ...garden, composters: [bin] })] });
+  await open({ records: [record('with-bin', day(), { ...garden, composters: [bin] })] });
   assert.equal(button('Focus bed').disabled, true, 'Focus waits for a pick');
   await click('Select fixture bed');
   await click('Focus bed');

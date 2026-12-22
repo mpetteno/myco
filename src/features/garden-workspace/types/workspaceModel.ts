@@ -4,7 +4,7 @@
  * workspaceTypes.ts can name them without importing the reducer.
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
@@ -21,8 +21,8 @@ export type WorkspaceAction = {
   manualTitle?: string;
   manualDate?: string;
   activityFocus?: string;
-  task?: PlannedTask;
-  record?: Extract<GardenInspection, { kind: 'recorded' }>['event'];
+  activity?: Activity;
+  record?: Extract<GardenInspection, { kind: 'recorded' }>['record'];
   bedId?: string;
   surface?: 'picker' | 'inspection' | 'full' | 'phone';
 };

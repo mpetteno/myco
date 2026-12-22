@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import { layoutActivityTypes } from '@/domain/activities/activities';
+import type { ActivityDetails } from '@/domain/activities/activities';
+import { generateActivityWork } from '@/domain/activities/activityWork';
+import type { WorkLanguage } from '@/domain/activities/activityWork';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
-import { generateTaskWork } from '@/domain/activities/taskWork';
-import type { WorkLanguage } from '@/domain/activities/taskWork';
-import { layoutActivityTypes } from '@/domain/activities/workModel';
-import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { useSeedbedQuantities } from '@/features/actual-state/hooks/useSeedbedQuantities';
@@ -44,7 +44,7 @@ type Props = {
   action: DialogAction;
   garden: SavedGarden;
   start: DialogStart;
-  task?: PlannedTask;
+  activity?: Activity;
   inline?: boolean;
   onClose: () => void;
   onSubmit: TimelineSubmit;
@@ -66,7 +66,7 @@ type DoneConfirmationProps = {
   onChange: (checked: boolean) => void;
 };
 
-export function TimelineDialog({ action, garden, start, task, inline = false, onClose, onSubmit }: Props) {
+export function TimelineDialog({ action, garden, start, activity, inline = false, onClose, onSubmit }: Props) {
   const { t, locale } = useI18n();
   const today = useToday();
   const display = useCatalogueText();
@@ -75,19 +75,21 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const [checkError, setCheckError] = useState<Message | null>(null);
   const failure = save.failure && errorText(save.failure, t);
   const error = checkError ? messageText(t, checkError) : (failure ?? '');
-  const transplant = useTransplantRecording(task, garden, action === 'done');
-  const quantities = useSeedbedQuantities(task);
-  const [details, setDetails] = useState<TaskDetails>(() => startDetails(garden, start, task, { t, locale, display }));
+  const transplant = useTransplantRecording(activity, garden, action === 'done');
+  const quantities = useSeedbedQuantities(activity);
+  const [details, setDetails] = useState<ActivityDetails>(() =>
+    startDetails(garden, start, activity, { t, locale, display }),
+  );
   const [initialDetails] = useState(details);
   const [confirmed, setConfirmed] = useState(false);
-  const recordDraft = action === 'done' && !task;
-  const cut = task?.greenManureCut;
+  const recordDraft = action === 'done' && !activity;
+  const cut = activity?.greenManureCut;
   const seedbedType = isSeedbedActivityType(details.activityType) ? details.activityType : undefined;
-  const seedbedLines = task?.seedbedLines ?? [];
+  const seedbedLines = activity?.seedbedLines ?? [];
   // Work done and corrections of records cannot be dated after today.
   const pastOnly = action === 'done' || action === 'correct';
-  const fixedType = task && (task.draftActivity || isSeedbedActivityType(task.activityType));
-  const types = fixedType ? [task.activityType] : layoutActivityTypes;
+  const fixedType = activity && (activity.draftActivity || isSeedbedActivityType(activity.activityType));
+  const types = fixedType ? [activity.activityType] : layoutActivityTypes;
   const label = t(actionLabelKey(action));
   const transplanted = transplantCheck(transplant);
   const showSeedbedFields = action === 'done' && seedbedType && (!transplanted || transplantLossesShown(transplanted));
@@ -114,17 +116,17 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
       return false;
     }
     setCheckError(null);
-    const { event: record, actual } = checked;
-    const outcome = await save.run({ details, event: record, target: task, actual });
+    const { recordDetails, actual } = checked;
+    const outcome = await save.run({ details, recordDetails, target: activity, actual });
     return outcome.status === 'saved';
   }
 
   function regenerateWork() {
     const work = cut
       ? greenManureCutWork(cut.profile, t)
-      : generateTaskWork(
+      : generateActivityWork(
           garden,
-          { bedId: details.bedId, activity: details.activityType, areaId: task?.areaId },
+          { bedId: details.bedId, activity: details.activityType, areaId: activity?.areaId },
           { t, locale, display },
         );
     setDetails({ ...details, ...work });
@@ -133,14 +135,14 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const content = (
     <form data-timeline-form ref={form} noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
       {inline && <h3 className="font-semibold">{label}</h3>}
-      <Hint size="sm">{t(actionHelpKey(action, !!task?.draftActivity))}</Hint>
+      <Hint size="sm">{t(actionHelpKey(action, !!activity?.draftActivity))}</Hint>
       {error && <ErrorText role="alert">{error}</ErrorText>}
       <fieldset disabled={save.pending} className="space-y-4">
         <TimelineRecordFields
           action={action}
           details={details}
           beds={garden.beds}
-          titleReadOnly={action === 'done' && !!task}
+          titleReadOnly={action === 'done' && !!activity}
           latestDay={pastOnly ? today : LAST_DAY}
           chooseScope={recordDraft}
           onDetails={setDetails}
@@ -148,7 +150,7 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
         {cut && (action === 'revise' || action === 'done') && (
           <GreenManureCutAdvice
             profile={cut.profile}
-            sowingDate={task?.greenManureSownOn ?? ''}
+            sowingDate={activity?.greenManureSownOn ?? ''}
             cutDate={details.plannedDate}
             nextCropDate={cut.nextCropDate}
             onUseDate={action === 'revise' ? (plannedDate) => setDetails({ ...details, plannedDate }) : undefined}
@@ -236,19 +238,19 @@ function DoneConfirmation({ checked, cut, onChange }: DoneConfirmationProps) {
 function startDetails(
   garden: SavedGarden,
   { date, title, notes = '', bedId = '' }: DialogStart,
-  task: PlannedTask | undefined,
+  activity: Activity | undefined,
   language: WorkLanguage,
-): TaskDetails {
+): ActivityDetails {
   return {
     gardenId: garden.id,
-    bedId: task?.bedId ?? bedId,
-    activityType: task?.activityType ?? 'planting',
+    bedId: activity?.bedId ?? bedId,
+    activityType: activity?.activityType ?? 'planting',
     plannedDate: date,
     title,
     notes,
-    ...(task
-      ? { workRecap: task.workRecap ?? '', workItems: structuredClone(task.workItems ?? []) }
-      : generateTaskWork(garden, { bedId, activity: 'planting' }, language)),
+    ...(activity
+      ? { workRecap: activity.workRecap ?? '', workItems: structuredClone(activity.workItems ?? []) }
+      : generateActivityWork(garden, { bedId, activity: 'planting' }, language)),
   };
 }
 

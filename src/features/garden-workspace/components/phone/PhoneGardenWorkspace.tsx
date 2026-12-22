@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import { usePhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
 import type {
   PhoneActions,
@@ -38,8 +38,8 @@ type Props = {
 };
 
 type RecentWorkProps = {
-  entries: readonly WorkEntry[];
-  onOpen: (entry: WorkEntry) => void;
+  entries: readonly CalendarEntry[];
+  onOpen: (entry: CalendarEntry) => void;
   onShowCompleted: () => void;
 };
 

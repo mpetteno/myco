@@ -8,10 +8,10 @@
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { SaveComposters } from '@/features/actual-state/types/inspectionPage';
-import { saveActualComposters } from '@/features/composters/api/composterRepository';
+import { saveComposters } from '@/features/composters/api/composterRepository';
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
@@ -31,7 +31,7 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 type Parts = Pick<
   WorkspaceState,
   | 'draftListed'
-  | 'eventSaved'
+  | 'recordSaved'
   | 'fail'
   | 'inspection'
   | 'isAlive'
@@ -41,12 +41,12 @@ type Parts = Pick<
   | 'selectedDraft'
   | 'send'
   | 'sendChange'
-  | 'tasksSaved'
+  | 'activitiesSaved'
 >;
 
 export type WorkspaceSaves = {
   saveSeedbedAdjustment: SaveSeedbedAdjustment;
-  savePlantOutcome: (layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
+  savePlantOutcome: (layout: RecordWithScene, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
   saveComposters: SaveComposters;
   draftSave: GardenSession['save'];
   /** Keeps what the editor saved as the open draft. */
@@ -63,7 +63,7 @@ export function useWorkspaceSaves(
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
   const { t, locale } = useI18n();
-  const { metadata, inspection, sendChange, isAlive, tasksSaved, eventSaved } = ws;
+  const { metadata, inspection, sendChange, isAlive, activitiesSaved, recordSaved } = ws;
   // The editor's autosave runs inside a step that saves the open draft first, so it is not a
   // change of the workspace: it has a save of its own, one at a time in the editor's queue.
   const drafts = useSave<DraftWrite, GardenDraft>({
@@ -80,8 +80,8 @@ export function useWorkspaceSaves(
         const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
         // The same checks as the other record saves: the workspace is still open, and on the same inspection.
         if (!isAlive()) return;
-        tasksSaved([completed]);
-        if (!dayRead.movedSince(inspected)) showResult({ kind: 'seedbed', date: details.date, task: completed });
+        activitiesSaved([completed]);
+        if (!dayRead.movedSince(inspected)) showResult({ kind: 'seedbed', date: details.date, activity: completed });
         void refresh('keepDay');
       },
     });
@@ -89,7 +89,7 @@ export function useWorkspaceSaves(
     if (sent.status === 'failed') throw sent.failure;
   };
 
-  async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
+  async function savePlantOutcome(layout: RecordWithScene, bedId: string, outcome: PlantOutcomeInput) {
     const title = t(outcomeTitleKey(outcome.kind));
     const selection = {
       ...outcome,
@@ -103,14 +103,14 @@ export function useWorkspaceSaves(
     };
     const inspected = dayRead.mark();
     const sent = await sendChange({
-      key: JSON.stringify(['plant outcome', layout.id, layout.eventVersion, bedId, title, selection]),
+      key: JSON.stringify(['plant outcome', layout.id, layout.version, bedId, title, selection]),
       send: async ([requestId]) => {
-        const event = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, requestId);
+        const record = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, requestId);
         if (!isAlive()) return;
         const stillInspecting = !dayRead.movedSince(inspected);
         if (stillInspecting)
-          ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: event.date, event } });
-        eventSaved({ ...event, deleted: false, bedName: event.document.beds.find((bed) => bed.id === bedId)?.name });
+          ws.send({ type: 'outcomeRecorded', inspection: { kind: 'recorded', date: record.date, record } });
+        recordSaved({ ...record, deleted: false, bedName: record.scene.beds.find((bed) => bed.id === bedId)?.name });
         void refresh(stillInspecting ? 'todaysGarden' : 'keepDay');
       },
     });
@@ -119,9 +119,9 @@ export function useWorkspaceSaves(
     if (sent.status === 'failed') throw sent.failure;
   }
 
-  const saveComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
-    const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
-    const layout = recorded ? { id: recorded.id, version: recorded.eventVersion } : null;
+  const sendComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
+    const recorded = inspection.kind === 'recorded' ? inspection.record : undefined;
+    const layout = recorded ? { id: recorded.id, version: recorded.version } : null;
     const date = inspection.date;
     const details = { date, ...describeComposterChange(change, t, locale) };
     const inspected = dayRead.mark();
@@ -129,15 +129,15 @@ export function useWorkspaceSaves(
       key: JSON.stringify(['composters', metadata.id, layout, details, composters]),
       send: async ([requestId]) => {
         const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
-        const event = await saveActualComposters(target, requestId, details, composters);
+        const record = await saveComposters(target, requestId, details, composters);
         if (!isAlive()) return;
         if (!dayRead.movedSince(inspected)) {
-          showResult({ kind: 'recorded', date, event });
+          showResult({ kind: 'recorded', date, record });
           const { phoneInspection } = ws;
           if (phoneInspection?.composterId && !composters.some((bin) => bin.id === phoneInspection.composterId))
             ws.send({ type: 'phoneInspectionClosed' });
         }
-        eventSaved({ ...event, deleted: false });
+        recordSaved({ ...record, deleted: false });
         void refresh('keepDay');
       },
     });
@@ -169,7 +169,7 @@ export function useWorkspaceSaves(
     if (selected) ws.openDraftSaved({ ...selected, document: documentOf(current), version: current.version });
   }
 
-  return { saveSeedbedAdjustment, savePlantOutcome, saveComposters, draftSave, draftSaved };
+  return { saveSeedbedAdjustment, savePlantOutcome, saveComposters: sendComposters, draftSave, draftSaved };
 }
 
 // The title of a plant outcome record: a death, a picking, or a harvest.

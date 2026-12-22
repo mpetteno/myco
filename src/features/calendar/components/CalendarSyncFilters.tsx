@@ -1,5 +1,5 @@
-import { activityTypes, activityTypeLabels, workStatusLabels, calendarStatuses } from '@/domain/activities/workModel';
-import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
+import { activityTypes, activityTypeLabels, workStatusLabels, calendarStatuses } from '@/domain/activities/activities';
+import type { ActivityType, CalendarStatus } from '@/domain/activities/activities';
 import type { Filters } from '@/features/calendar/types/calendarFeed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

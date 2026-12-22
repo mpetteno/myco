@@ -9,14 +9,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { WorkEvent } from '@/domain/activities/workModel';
+import type { ListedRecord } from '@/domain/activities/activities';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from '@/domain/calendar/harvestModel';
 import type { HarvestBed, HarvestMatch, SnapshotsByDay } from '@/domain/calendar/harvestModel';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import { fetchWithPlantCatalogue, referenceRead } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';
@@ -24,16 +24,16 @@ import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
 // list of records, which it keeps as its owner.
 type HarvestCache = {
-  owner: { userId: string; visible: boolean; events: readonly WorkEvent[] };
+  owner: { userId: string; visible: boolean; records: readonly ListedRecord[] };
   references?: Promise<ReferenceTablesWithCrops>;
-  snapshots: Map<string, Promise<GardenEventSnapshot>>;
+  snapshots: Map<string, Promise<RecordWithScene>>;
 };
 
 type Loaded = {
   cache: HarvestCache;
   requested: SnapshotsByDay;
   references?: ReferenceTablesWithCrops;
-  snapshots: Map<string, GardenEventSnapshot>;
+  snapshots: Map<string, RecordWithScene>;
   uncovered: readonly GardenSummary[];
   failed: boolean;
 };
@@ -61,7 +61,7 @@ export function useHarvestCalendar({
   userId,
   visible,
   gardens,
-  events,
+  records,
   month,
   day,
   today,
@@ -71,7 +71,7 @@ export function useHarvestCalendar({
   userId: string;
   visible: boolean;
   gardens: readonly GardenSummary[];
-  events: readonly WorkEvent[];
+  records: readonly ListedRecord[];
   month: string;
   day: string;
   today: string;
@@ -81,7 +81,7 @@ export function useHarvestCalendar({
   const client = useQueryClient();
   const [loaded, setLoaded] = useState<Loaded>();
   // Kept by hand: one cache for each person, view and set of records; a new one reads every snapshot again.
-  const cache = useMemo(() => newCache({ userId, visible, events }), [userId, visible, events]);
+  const cache = useMemo(() => newCache({ userId, visible, records }), [userId, visible, records]);
   const singleDay = showMonth ? '' : day;
   // Kept by hand: the read's effect and the answer it keeps are matched by this value.
   const requested = useMemo(() => {
@@ -92,11 +92,11 @@ export function useHarvestCalendar({
           .filter(parseDay);
     return harvestSnapshotsByDay(
       gardens.map((garden) => garden.id),
-      events,
+      records,
       days,
       today,
     );
-  }, [gardens, events, month, today, singleDay]);
+  }, [gardens, records, month, today, singleDay]);
 
   const current = visible && loaded?.cache === cache && loaded.requested === requested ? loaded : undefined;
   // Kept by hand: it matches every recorded crop with the harvest windows of the days asked for.
@@ -137,21 +137,21 @@ function harvestsByDay(
   const counts = new Map<string, number>();
   const beds = new Map<string, HarvestBed>();
   for (const snapshot of current?.snapshots.values() ?? []) {
-    for (const { id, name } of snapshot.document.beds) {
+    for (const { id, name } of snapshot.scene.beds) {
       beds.set(`${snapshot.gardenId}:${id}`, { gardenId: snapshot.gardenId, id, name });
     }
   }
   if (!current?.references) return { byDay, counts, beds };
   const byId = new Map(gardens.map((garden) => [garden.id, garden]));
   const bySnapshotMonth = new Map<string, readonly HarvestMatch[]>();
-  for (const [date, events] of requested) {
+  for (const [date, records] of requested) {
     const month = monthNumberOf(date);
     const daily: HarvestMatch[] = [];
-    for (const event of events) {
-      const snapshot = current.snapshots.get(event.id),
-        garden = byId.get(event.gardenId);
+    for (const record of records) {
+      const snapshot = current.snapshots.get(record.id),
+        garden = byId.get(record.gardenId);
       if (!snapshot || !garden) continue;
-      const key = `${event.id}:${month}`;
+      const key = `${record.id}:${month}`;
       let matches = bySnapshotMonth.get(key);
       if (!matches) {
         matches = onBed(harvestMatches(garden, snapshot, month, current.references), bedKey);
@@ -181,8 +181,8 @@ async function loadHarvest(
   cache: HarvestCache,
   { client, gardens, requested }: { client: QueryClient; gardens: readonly GardenSummary[]; requested: SnapshotsByDay },
 ): Promise<Omit<Loaded, 'cache' | 'requested'>> {
-  const unique = [...new Map([...requested.values()].flat().map((event) => [event.id, event])).values()];
-  const snapshotRequests = unique.map((event) => cachedSnapshot(cache, event));
+  const unique = [...new Map([...requested.values()].flat().map((record) => [record.id, record])).values()];
+  const snapshotRequests = unique.map((record) => cachedSnapshot(cache, record));
   if (gardens.some((garden) => garden.location)) cache.references ??= fetchWithPlantCatalogue(client, referenceRead);
   const [[reference], results] = await Promise.all([
     Promise.allSettled([cache.references]),
@@ -192,15 +192,15 @@ async function loadHarvest(
   const uncovered = gardens.filter(
     (garden) => !garden.location || (references && !regionalCalendar(references, garden.location)),
   );
-  const snapshots = new Map<string, GardenEventSnapshot>();
+  const snapshots = new Map<string, RecordWithScene>();
   for (const [index, result] of results.entries()) {
-    const event = unique[index];
+    const record = unique[index];
     if (
       result.status === 'fulfilled' &&
-      result.value?.date === event.date &&
-      result.value.eventVersion === event.eventVersion
+      result.value?.date === record.date &&
+      result.value.version === record.version
     ) {
-      snapshots.set(event.id, result.value);
+      snapshots.set(record.id, result.value);
     }
   }
   return {
@@ -216,11 +216,11 @@ function newCache(owner: HarvestCache['owner']): HarvestCache {
   return { owner, snapshots: new Map() };
 }
 
-function cachedSnapshot(cache: HarvestCache, event: WorkEvent): Promise<GardenEventSnapshot> {
-  let snapshot = cache.snapshots.get(event.id);
+function cachedSnapshot(cache: HarvestCache, record: ListedRecord): Promise<RecordWithScene> {
+  let snapshot = cache.snapshots.get(record.id);
   if (!snapshot) {
-    snapshot = loadRecord(event.gardenId, event.id);
-    cache.snapshots.set(event.id, snapshot);
+    snapshot = loadRecord(record.gardenId, record.id);
+    cache.snapshots.set(record.id, snapshot);
   }
   return snapshot;
 }

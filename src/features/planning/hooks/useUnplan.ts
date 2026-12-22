@@ -7,18 +7,18 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope, scopeAreas, scopedSeedbed } from '@/domain/activities/draftActivityPlan';
 import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';
 import { draftRowKey, greenManureDraftFromCut, savedRow, sowingCrop } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
-import { loadOwnPlannedTask } from '@/features/planning/api/plannedTaskRepository';
+import { loadOwnPlannedActivity } from '@/features/planning/api/plannedActivityRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { unplanDraftActivity } from '@/features/records/api/activityRepository';
 
 type Restoring = {
-  task: PlannedTask;
+  activity: Activity;
   scheduled: RelatedActivity;
   suggestion: Suggestion | undefined;
   scope: Pick<Suggestion, 'bedId' | 'areaId'>;
@@ -39,13 +39,13 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
   }
 
   async function sendUnplan(scheduled: RelatedActivity) {
-    const task = await loadOwnPlannedTask(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
-    const { next, restored, restoredCut, replaced, savedRows } = restoration(plan, task, scheduled);
+    const activity = await loadOwnPlannedActivity(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
+    const { next, restored, restoredCut, replaced, savedRows } = restoration(plan, activity, scheduled);
     const keep = (row: SavedPlanRow) => row.id !== restored.id && !replaced.has(draftRowKey(row));
-    // Keep the editable details before releasing the calendar slot. While the task is still planned,
+    // Keep the editable details before releasing the calendar slot. While the activity is still planned,
     // its cached row stays hidden, so a failed request or a reload cannot duplicate it.
     await plan.storeRows(source, [...savedRows.filter(keep), savedRow(restored)]);
-    await unplanDraftActivity(source, task);
+    await unplanDraftActivity(source, activity);
     const restoredPlan = [...rows.filter((row) => row.id !== restoredCut?.id && keep(savedRow(row))), restored];
     edit({
       type: 'activityUnplanned',
@@ -56,46 +56,49 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
       title: scheduled.title,
     });
     plan.focusAfterUpdate(restored.id);
-    plan.onUnplanned(task.id);
+    plan.onUnplanned(activity.id);
   }
 
   return { unplan };
 }
 
-// The review without the task, the row it comes back as, the green manure cut that comes back with
+// The review without the activity, the row it comes back as, the green manure cut that comes back with
 // it, and the stored rows it replaces: the earlier row of a sowing planned in the planner included.
-function restoration(plan: Plan, task: PlannedTask, scheduled: RelatedActivity) {
+function restoration(plan: Plan, activity: Activity, scheduled: RelatedActivity) {
   const { source, review, context, garden, proposals, rows } = plan;
   const nextReview = {
     ...review,
-    related: review.related.filter((row) => row.id !== task.id),
-    transplantReservations: review.transplantReservations.filter((row) => row.id !== task.id),
+    related: review.related.filter((row) => row.id !== activity.id),
+    transplantReservations: review.transplantReservations.filter((row) => row.id !== activity.id),
   };
   const savedGarden = source.garden;
   const next = { ...context, review: nextReview, proposals: activitySuggestions(savedGarden, nextReview) };
   const suggestion =
-    task.greenManureCut || task.transplantBatch || task.sowingBatchId
+    activity.greenManureCut || activity.transplantBatch || activity.sowingBatchId
       ? undefined
       : next.proposals.find((proposal) =>
           matchesActivityScope(proposal, {
-            type: task.activityType,
-            bedId: task.bedId,
-            areaId: task.areaId,
-            seedbedLines: task.seedbedLines,
+            type: activity.activityType,
+            bedId: activity.bedId,
+            areaId: activity.areaId,
+            seedbedLines: activity.seedbedLines,
           }),
         );
-  const bed = garden.beds.find((bed) => bed.id === task.bedId);
+  const bed = garden.beds.find((bed) => bed.id === activity.bedId);
   const scope =
     suggestion ??
-    (task.greenManureCut
-      ? task
-      : { bedId: bed?.id, areaId: bed && scopeAreas(bed).includes(task.areaId ?? '') ? task.areaId : undefined });
+    (activity.greenManureCut
+      ? activity
+      : {
+          bedId: bed?.id,
+          areaId: bed && scopeAreas(bed).includes(activity.areaId ?? '') ? activity.areaId : undefined,
+        });
   const savedRows = plan.stored.rows;
   const restoredCut =
     suggestion && greenManureArea(garden, suggestion)
-      ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === task.id)
+      ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === activity.id)
       : undefined;
-  const restored = restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut });
+  const restored = restoredRow({ activity, scheduled, suggestion, scope, savedGarden, restoredCut });
   const replaced = new Set([draftRowKey(savedRow(restored))]);
   const crop = suggestion && sowingCrop(suggestion);
   if (crop && savedGarden.seedbed?.links.some((link) => link.cropKey === crop && link.sowingManagedInPlanner)) {
@@ -107,29 +110,31 @@ function restoration(plan: Plan, task: PlannedTask, scheduled: RelatedActivity) 
   return { next, restored, restoredCut, replaced, savedRows };
 }
 
-function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
-  const madeUpBatch = !task.sowingBatchId && task.activityType === 'seedbed_sowing' && task.seedbedLines?.length === 1;
+function restoredRow({ activity, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
+  const madeUpBatch =
+    !activity.sowingBatchId && activity.activityType === 'seedbed_sowing' && activity.seedbedLines?.length === 1;
   return {
-    id: task.id,
+    id: activity.id,
     suggestion,
-    activityType: task.activityType,
+    activityType: activity.activityType,
     bedId: scope.bedId ?? '',
     areaId: scope.areaId,
-    transplantCropKey: suggestion?.transplantCropKey ?? task.transplantBatch?.cropKey,
-    transplantBatch: task.transplantBatch,
-    sowingBatchId: task.sowingBatchId ?? (madeUpBatch ? task.id : undefined),
-    seedbedLines: isSeedbedActivityType(task.activityType)
-      ? (restoredSeedbedLines(madeUpBatch, task, suggestion) ?? scopedSeedbed(savedGarden, task.activityType, scope))
+    transplantCropKey: suggestion?.transplantCropKey ?? activity.transplantBatch?.cropKey,
+    transplantBatch: activity.transplantBatch,
+    sowingBatchId: activity.sowingBatchId ?? (madeUpBatch ? activity.id : undefined),
+    seedbedLines: isSeedbedActivityType(activity.activityType)
+      ? (restoredSeedbedLines(madeUpBatch, activity, suggestion) ??
+        scopedSeedbed(savedGarden, activity.activityType, scope))
       : undefined,
-    plannedDate: task.plannedDate,
+    plannedDate: activity.plannedDate,
     title: scheduled.title,
-    notes: task.notes,
-    workRecap: task.workRecap,
-    workItems: task.workItems,
-    greenManureCut: task.greenManureCut && {
-      profile: task.greenManureCut.profile,
-      sowingId: task.greenManureCut.sowingId,
-      nextCropDate: task.greenManureCut.nextCropDate,
+    notes: activity.notes,
+    workRecap: activity.workRecap,
+    workItems: activity.workItems,
+    greenManureCut: activity.greenManureCut && {
+      profile: activity.greenManureCut.profile,
+      sowingId: activity.greenManureCut.sowingId,
+      nextCropDate: activity.greenManureCut.nextCropDate,
     },
     greenManureDraft: restoredCut?.greenManureCut
       ? greenManureDraftFromCut(restoredCut, restoredCut.greenManureCut.profile)
@@ -141,8 +146,8 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
 // skips any row with a batch id, so its saved plan (buffer and transplant target) is kept.
 function restoredSeedbedLines(
   madeUpBatch: boolean,
-  task: PlannedTask,
+  activity: Activity,
   suggestion: Suggestion | undefined,
 ): PlannerRow['seedbedLines'] {
-  return madeUpBatch ? task.seedbedLines : (suggestion?.seedbedLines ?? task.seedbedLines);
+  return madeUpBatch ? activity.seedbedLines : (suggestion?.seedbedLines ?? activity.seedbedLines);
 }

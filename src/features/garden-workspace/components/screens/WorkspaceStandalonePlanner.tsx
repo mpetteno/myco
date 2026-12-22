@@ -56,7 +56,7 @@ export function WorkspaceStandalonePlanner({ shown, data, commands, heading, act
         <div
           className={phone ? 'phone-content' : 'px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6'}
         >
-          <div className={action.task ? 'mx-auto max-w-3xl' : 'mx-auto max-w-[88rem]'}>{form}</div>
+          <div className={action.activity ? 'mx-auto max-w-3xl' : 'mx-auto max-w-[88rem]'}>{form}</div>
         </div>
       </EditorScreen>
     </div>

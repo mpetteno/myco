@@ -172,7 +172,7 @@ catalogue and interpolate named values. Render text as React text, never HTML.
 Display-formatted numbers use the resolved locale; numeric input values and
 stored centimetres/densities stay unchanged. Every domain check returns a
 message, never text; code that writes text kept in a record, such as a copy's
-name or a task's generated work, takes a translator, English by default for
+name or an activity's generated work, takes a translator, English by default for
 callers outside the interface.
 
 ### Text stays in the catalogs
@@ -217,7 +217,7 @@ and unit symbols are the same in every language and stay in the markup.
 
 ### A value names its message through a table
 
-A set of fixed values, such as note categories, task statuses or planting
+A set of fixed values, such as note categories, activity statuses or planting
 methods, is defined once: an `as const` list in `src/domain/`, with its type
 derived from the list. Beside it sits a table that gives each value its message:
 

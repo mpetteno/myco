@@ -1,13 +1,13 @@
 /*
  * The stand-in for composterRepository in the UI tests: a composter change adds a record to the
- * fixture's `historyEvents`, refused as the database refuses it when the record on screen is no
+ * fixture's `records`, refused as the database refuses it when the record on screen is no
  * longer the latest; fill levels live in `fillReadings`, read a page at a time (`fillPageSize`)
  * as the database pages them, behind the gate `fillLoad`.
  */
 
 import { fillLoadTexts, fillSaveTexts } from '@/features/composters/api/composterErrors';
 import type * as Real from '@/features/composters/api/composterRepository';
-import { historyTexts } from '@/features/records/api/historyErrors';
+import { recordTexts } from '@/features/records/api/recordErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { wordedBy } from './failures';
@@ -15,27 +15,27 @@ import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from '.
 import { addRecord, recordedLayout } from './recordingRepository';
 
 // A failure as the real repository throws it.
-const historyFailure = wordedBy(historyTexts);
+const recordFailure = wordedBy(recordTexts);
 
-export const saveActualComposters: typeof Real.saveActualComposters = async (
+export const saveComposters: typeof Real.saveComposters = async (
   { gardenId, layout },
   id,
   { date, title, notes },
   composters,
 ) => {
   const data = fixture();
-  await passGate(data.composterSave, historyFailure);
-  const existing = data.historyEvents?.find((event) => event.id === id);
+  await passGate(data.composterSave, recordFailure);
+  const existing = data.records?.find((record) => record.id === id);
   if (existing) return clone(existing);
   const latest = recordedLayout(gardenId, date);
-  if (latest?.id !== layout?.id || latest?.eventVersion !== layout?.version)
-    throw historyFailure(refusal(errorCodes.rowChanged));
+  if (latest?.id !== layout?.id || latest?.version !== layout?.version)
+    throw recordFailure(refusal(errorCodes.rowChanged));
   const garden = data.currentGarden;
-  const document = latest?.document ?? { name: garden?.name ?? '', dimensions: garden!.dimensions, beds: [] };
+  const scene = latest?.scene ?? { name: garden?.name ?? '', dimensions: garden!.dimensions, beds: [] };
   const withoutPosition = (bins: readonly { id: string; xCm: number; yCm: number }[]) =>
     bins.map(({ xCm: _x, yCm: _y, ...bin }) => bin).sort((a, b) => a.id.localeCompare(b.id));
   const layoutOnly =
-    JSON.stringify(withoutPosition(document.composters ?? [])) === JSON.stringify(withoutPosition(composters));
+    JSON.stringify(withoutPosition(scene.composters ?? [])) === JSON.stringify(withoutPosition(composters));
   return addRecord({
     id,
     gardenId,
@@ -45,12 +45,12 @@ export const saveActualComposters: typeof Real.saveActualComposters = async (
     layoutOnly,
     kind: 'layout',
     status: 'completed',
-    order: (data.historyEvents?.length ?? 0) + 1,
-    eventVersion: 1,
+    order: (data.records?.length ?? 0) + 1,
+    version: 1,
     sourceVersion: 1,
     recordedAt: date,
     actorId: null,
-    document: clone({ ...document, composters }),
+    scene: clone({ ...scene, composters }),
   });
 };
 
@@ -58,7 +58,7 @@ export const saveActualComposters: typeof Real.saveActualComposters = async (
  * A page of readings, newest first, as the database pages them: `fillPageSize` at a time (20
  * unless the fixture says), each before the order of the last reading shown.
  */
-export const loadFillReadings: typeof Real.loadFillReadings = async (gardenId, binId, day, before) => {
+export const loadComposterReadings: typeof Real.loadComposterReadings = async (gardenId, binId, day, before) => {
   const data = fixture();
   data.fillReads = (data.fillReads ?? 0) + 1;
   await passGate(data.fillLoad, wordedBy(fillLoadTexts));
@@ -70,7 +70,7 @@ export const loadFillReadings: typeof Real.loadFillReadings = async (gardenId, b
   return { readings: clone(readings.slice(0, size)), hasMore: readings.length > size };
 };
 
-export const recordFillReading: typeof Real.recordFillReading = async (
+export const recordComposterReading: typeof Real.recordComposterReading = async (
   { gardenId, binId, layout },
   { expected, requestId, percent },
 ) => {
@@ -95,4 +95,4 @@ export const recordFillReading: typeof Real.recordFillReading = async (
   return clone(reading);
 };
 
-standsInFor<typeof Real>({ saveActualComposters, loadFillReadings, recordFillReading });
+standsInFor<typeof Real>({ saveComposters, loadComposterReadings, recordComposterReading });

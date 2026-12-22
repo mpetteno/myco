@@ -48,7 +48,7 @@ export function SeedbedStage({ controls }: Props) {
         day={inspection.date}
         noteActions={noteActions}
         cropSelection={cropSelection}
-        selectedTaskId={scene.seedbedSelection?.id}
+        selectedActivityId={scene.seedbedSelection?.id}
         disabled={screen.busy}
         onAdjust={seedbed.onSaveAdjustment}
       />

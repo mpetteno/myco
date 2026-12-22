@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type {
   FullSelection,
@@ -120,7 +120,7 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
     props.fullCalendar.onShowGarden();
   }
 
-  async function openFullEntry(entry: WorkEntry) {
+  async function openFullEntry(entry: CalendarEntry) {
     const id = ++fullGeneration.current;
     const [value, garden] = await Promise.all([
       phone ? readPhoneActivity(entry) : readEntry(entry),
@@ -148,12 +148,12 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
   };
 }
 
-/** The events' revision the upcoming work reads its review at, and the failure of the draft's save. */
-export function useWorkspaceHistory(events: readonly WorkEvent[]): WorkspaceHistory {
+/** The records' revision the upcoming work reads its review at, and the failure of the draft's save. */
+export function useWorkspaceHistory(records: readonly ListedRecord[]): WorkspaceHistory {
   const [draftError, setDraftError] = useState<DataError | null>(null);
-  // The upcoming work reads its review itself, again when the events change (until it moves onto
+  // The upcoming work reads its review itself, again when the records change (until it moves onto
   // a query); the History panel reads the records, which the workspace marks (useWorkspaceData.ts).
-  const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
+  const historyRevision = JSON.stringify(records.map((record) => [record.id, record.version, record.deleted]));
   const onSaveError = (failure: DataError | null) => setDraftError(failure);
   return { historyRevision, draftError, onSaveError };
 }

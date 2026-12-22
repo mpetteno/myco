@@ -251,7 +251,7 @@ test('a rename that fails after Actual state closed Garden settings by itself le
   let load;
   let fail;
   await open({
-    historyEvents: [record('existing', day())],
+    records: [record('existing', day())],
     timelineLoad: () => new Promise((resolve) => (load = resolve)),
     gardenRename: () => new Promise((_resolve, reject) => (fail = reject)),
   });

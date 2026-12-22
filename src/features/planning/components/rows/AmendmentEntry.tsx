@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
+import type { WorkItem } from '@/domain/activities/activityWork';
 import {
   addAmendmentTodo,
   amendmentKind,
@@ -11,7 +12,6 @@ import {
   hasAmendmentAdvice,
 } from '@/domain/activities/preparationAmendments';
 import type { AmendmentAdvice, AmendmentTarget } from '@/domain/activities/preparationAmendments';
-import type { WorkItem } from '@/domain/activities/taskWork';
 import { formatAmount, validAmount, amendmentReferenceLabels } from '@/domain/catalogue/productCatalogue';
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';

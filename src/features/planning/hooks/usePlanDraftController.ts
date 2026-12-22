@@ -96,7 +96,7 @@ export function usePlanDraftController({ draft, opened, today }: ReviewScheduleP
     listError: error && !plan.hasRemovals && !plan.refreshContext ? error : '',
     record: recording && {
       garden,
-      task: recording.task,
+      activity: recording.activity,
       date: today,
       onClose: () => plan.edit({ type: 'recordingClosed' }),
       onSubmit: records.completeActivity,

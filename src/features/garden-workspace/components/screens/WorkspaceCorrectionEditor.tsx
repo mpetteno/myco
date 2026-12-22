@@ -30,13 +30,13 @@ export function WorkspaceCorrectionEditor({ model, shown, data, commands, header
     onReloadVersion: () => void commands.editorActions.onReload(),
     bridge: commands.bridge,
     save: async (current, document) => ({ ...current, ...document, version: current.version + 1 }),
-    bedId: correction.event.bedId,
+    bedId: correction.record.bedId,
     hasLocalChanges: commands.hasLocalChanges,
   };
   return (
     <GardenEditor
       key={correction.key}
-      garden={{ ...data.garden, ...correction.event.document, version: 1 }}
+      garden={{ ...data.garden, ...correction.record.scene, version: 1 }}
       session={session}
       active={shown.active && model.page === 'drafts' && !shown.editorHidden}
       actions={commands.editorActions}

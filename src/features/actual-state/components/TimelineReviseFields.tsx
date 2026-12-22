@@ -1,19 +1,19 @@
-import type { TaskDetails } from '@/domain/activities/workModel';
-import { activityTypeLabels } from '@/domain/activities/workModel';
+import type { ActivityDetails } from '@/domain/activities/activities';
+import { activityTypeLabels } from '@/domain/activities/activities';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
-import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
+import { ActivityWorkFields } from '@/features/planning/components/work/ActivityWorkFields';
 import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
 
 type Props = {
-  details: TaskDetails;
+  details: ActivityDetails;
   /** The activity types the work may change to; one when it cannot change. */
-  types: readonly TaskDetails['activityType'][];
+  types: readonly ActivityDetails['activityType'][];
   seedbedLines: readonly SeedbedLine[];
   pending: boolean;
-  onDetails: (details: TaskDetails) => void;
+  onDetails: (details: ActivityDetails) => void;
   /** Writes the work again from the garden. */
   onGenerate: () => void;
 };
@@ -50,7 +50,7 @@ export function TimelineReviseFields({ details, types, seedbedLines, pending, on
       {seedbedType ? (
         <SeedbedLinesPreview lines={seedbedLines} type={seedbedType} />
       ) : (
-        <TaskWorkFields
+        <ActivityWorkFields
           pending={pending}
           work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
           onChange={(work) => onDetails({ ...details, ...work })}

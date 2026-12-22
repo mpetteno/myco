@@ -8,14 +8,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { combineWork } from '@/domain/activities/activities';
+import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
 import { latestRecorded, sameRecord } from '@/domain/activities/gardenTimeline';
-import { combineWork } from '@/domain/activities/workModel';
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { noteTargets } from '@/domain/notes/noteModel';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
+import type { RecordWithScene } from '@/domain/records/records';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
@@ -38,7 +38,7 @@ type Parts = Pick<
   | 'draft'
   | 'draftError'
   | 'error'
-  | 'events'
+  | 'records'
   | 'fullOpen'
   | 'gardenView'
   | 'inspection'
@@ -50,7 +50,7 @@ type Parts = Pick<
   | 'restoreDraftId'
   | 'seedbedError'
   | 'seedbedEvents'
-  | 'tasks'
+  | 'activities'
   | 'today'
   | 'workError'
   | 'workFailure'
@@ -61,15 +61,15 @@ export type WorkspaceScreens = WorkspaceShown & {
   /** What shows, as one value. */
   shown: WorkspaceShown;
   closableDraftIds: ReadonlySet<string>;
-  currentEvent: WorkEvent | null;
-  entries: readonly WorkEntry[];
+  currentRecord: ListedRecord | null;
+  entries: readonly CalendarEntry[];
   targets: readonly NoteTarget[];
   /** The garden as recorded matches the latest record. */
   currentRecap: boolean;
   statistics: LifecycleStatistics;
   inspectedStatistics: LifecycleStatistics;
   /** The inspected record, when it is the latest: plant outcomes are saved on it. */
-  currentInspection: GardenEventSnapshot | undefined;
+  currentInspection: RecordWithScene | undefined;
   locationsUnavailable: boolean;
   plannerHeading: RefObject<HTMLHeadingElement | null>;
   feedbackMessage: string | false | null;
@@ -83,7 +83,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const plannerHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
   const { props, phone, page, draft, correction, restoreDraftId } = ws;
-  const { tasks, events, today, seedbedEvents, workLoaded, workError, inspection, notes, fullOpen } = ws;
+  const { activities, records, today, seedbedEvents, workLoaded, workError, inspection, notes, fullOpen } = ws;
   const { actualGarden, actualRecord } = ws;
   const around = {
     phone,
@@ -97,39 +97,43 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const screen = shown(ws, around);
   const address = addressOf(ws, around);
 
-  const pendingDraftIds = new Set(tasks.filter((task) => task.status === 'planned').map((task) => task.sourceDraftId));
+  const pendingDraftIds = new Set(
+    activities.filter((activity) => activity.status === 'planned').map((activity) => activity.sourceDraftId),
+  );
   const closableDraftIds = new Set<string>();
   if (workLoaded && !workError) {
-    for (const task of tasks) {
-      if (task.status === 'completed' && task.sourceDraftId && !pendingDraftIds.has(task.sourceDraftId))
-        closableDraftIds.add(task.sourceDraftId);
+    for (const activity of activities) {
+      if (activity.status === 'completed' && activity.sourceDraftId && !pendingDraftIds.has(activity.sourceDraftId))
+        closableDraftIds.add(activity.sourceDraftId);
     }
   }
-  const currentEvent = latestRecorded(events, today);
-  // Kept by hand: it joins every task with its record.
-  const entries = useMemo(() => combineWork(tasks, events, today), [tasks, events, today]);
+  const currentRecord = latestRecorded(records, today);
+  // Kept by hand: it joins every activity with its record.
+  const entries = useMemo(() => combineWork(activities, records, today), [activities, records, today]);
   const targets = noteTargets(actualGarden, (area) => display.area(area, t), {
     events: seedbedEvents ?? [],
     today,
     plantName: display.crop,
   });
-  const currentRecap = sameRecord(actualRecord, currentEvent);
+  const currentRecap = sameRecord(actualRecord, currentRecord);
   // Kept by hand: it counts the plants of every record.
   const statistics = useMemo(
-    () => lifecycleStatistics(today, events, seedbedEvents ?? [], tasks),
-    [today, events, seedbedEvents, tasks],
+    () => lifecycleStatistics(today, records, seedbedEvents ?? [], activities),
+    [today, records, seedbedEvents, activities],
   );
   // Kept by hand: it counts the plants of every record up to the day shown.
   const inspectedStatistics = useMemo(
     () =>
-      inspection.date === today ? statistics : lifecycleStatistics(inspection.date, events, seedbedEvents ?? [], tasks),
-    [today, inspection.date, events, seedbedEvents, tasks, statistics],
+      inspection.date === today
+        ? statistics
+        : lifecycleStatistics(inspection.date, records, seedbedEvents ?? [], activities),
+    [today, inspection.date, records, seedbedEvents, activities, statistics],
   );
   const currentInspection =
-    inspection.kind === 'recorded' && sameRecord(inspection.event, currentEvent) ? inspection.event : undefined;
+    inspection.kind === 'recorded' && sameRecord(inspection.record, currentRecord) ? inspection.record : undefined;
 
   const locationsUnavailable =
-    !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
+    !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentRecord && !currentRecap);
   const { standalonePlanner } = screen;
   // The address of this garden follows the page, the open draft and the view of Actual state,
   // in the same history entry. It waits while the draft the address names is still being opened,
@@ -147,7 +151,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
 
   return {
     closableDraftIds,
-    currentEvent,
+    currentRecord,
     entries,
     targets,
     currentRecap: !!currentRecap,
@@ -163,7 +167,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     viewingCurrentLayout:
       page === 'inspect' &&
       inspection.kind === 'recorded' &&
-      sameRecord(inspection.event, currentEvent) &&
+      sameRecord(inspection.record, currentRecord) &&
       inspection.date === today,
   };
 }

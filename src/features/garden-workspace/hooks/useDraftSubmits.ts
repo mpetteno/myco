@@ -4,15 +4,15 @@
  * the same dialog again, even from a dialog opened again, is recognised as the same request.
  */
 
+import type { ActivityDetails } from '@/domain/activities/activities';
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
+import { deleteDraft, saveDraft } from '@/features/records/api/draftRepository';
 import { recordDraft } from '@/features/records/api/recordingRepository';
 
 import type { InspectionMoves } from './useInspectionMoves';
@@ -37,8 +37,8 @@ export type SubmitInput = {
   action: WorkspaceAction;
   current: SavedGarden;
   selected: GardenDraft | undefined;
-  details: TaskDetails;
-  event: GardenEventDetails;
+  details: ActivityDetails;
+  recordDetails: RecordDetails;
   actual?: readonly SeedbedActual[];
 };
 
@@ -94,9 +94,9 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
     };
   }
 
-  function recordFromDraft({ action, current, selected, details, event }: SubmitInput): WorkspaceChange {
+  function recordFromDraft({ action, current, selected, details, recordDetails }: SubmitInput): WorkspaceChange {
     return {
-      key: JSON.stringify(['record draft', selected?.id, current.version, event, details.bedId]),
+      key: JSON.stringify(['record draft', selected?.id, current.version, recordDetails, details.bedId]),
       // The new record's id, then the request's.
       ids: 2,
       send: async ([recordId, requestId]) => {
@@ -107,8 +107,8 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
           garden: current,
         };
         if (!source) return;
-        const recorded = await recordDraft(source, event, { bedId: details.bedId, recordId, requestId });
-        showResult({ kind: 'recorded', date: recorded.date, event: recorded }, action.surface);
+        const recorded = await recordDraft(source, recordDetails, { bedId: details.bedId, recordId, requestId });
+        showResult({ kind: 'recorded', date: recorded.date, record: recorded }, action.surface);
       },
     };
   }
@@ -118,7 +118,7 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
     return {
       send: async () => {
         if (!selected) return;
-        await removeDraft({ ...selected, version: current.version });
+        await deleteDraft({ ...selected, version: current.version });
         ws.openDraftGone();
         ws.draftUnlisted(selected.id);
       },

@@ -116,10 +116,10 @@ export const record = (id, date, doc = garden) => ({
   order: 1,
   status: 'completed',
   kind: 'layout',
-  eventVersion: 1,
+  version: 1,
   sourceVersion: 1,
   recordedAt: date,
-  document: documentOf(doc),
+  scene: documentOf(doc),
 });
 
 export const f = () => globalThis.__fixture;
@@ -536,8 +536,8 @@ function startingFixture(shown, options) {
   const { garden: _garden, locale: _locale, ...values } = options;
   return workspaceFixture({
     drafts: [draft()],
-    tasks: [],
-    historyEvents: [record('existing', '2026-01-01')],
+    activities: [],
+    records: [record('existing', '2026-01-01')],
     catalogue: { families: [], crops: [], rules: [] },
     gardens: [shown],
     ...values,

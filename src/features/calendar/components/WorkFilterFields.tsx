@@ -1,4 +1,4 @@
-import { activityTypeLabels, activityTypes, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
+import { activityTypeLabels, activityTypes, workStatusLabels, workStatuses } from '@/domain/activities/activities';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
 import { calendarScopeLabels, calendarScopes } from '@/features/calendar/utils/workScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';

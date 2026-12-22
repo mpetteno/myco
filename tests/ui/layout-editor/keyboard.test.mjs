@@ -39,7 +39,7 @@ async function open(beds = [bed], options = {}) {
   globalThis.__fixture = layoutEditorFixture({
     saves: [],
     save: async () => {},
-    historyEvents: [],
+    records: [],
     historyDocument: document,
     seedMixtures: [],
     mulchCatalogue: { types: [straw, chips] },
@@ -146,7 +146,7 @@ test('areas copy their planting snapshots and ordered mulch independently, and u
   await key('z', { ctrlKey: true, shiftKey: true });
   assert.deepEqual(canvasProps().plan.areas[1], pasted);
   assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0].areaPlan, canvasProps().plan);
-  assert.equal(globalThis.__fixture.historyEvents.length, 0);
+  assert.equal(globalThis.__fixture.records.length, 0);
 });
 
 test('focused areas support copy/paste and the same undo/redo history as the bed editor', async () => {

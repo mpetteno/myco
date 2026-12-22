@@ -2,14 +2,14 @@
  * Reads the records of a garden from garden_records, each with its scene: the whole garden as it
  * stood after the record. A deleted record, or a scene the app's own validation rejects, is an
  * error, never an empty garden. recordFromRow is the one reader of a record's own columns: the
- * calendar adds its two to it. A refusal becomes the app's error in the words of historyTexts
- * (historyErrors.ts). See docs/database.md, "Planning and history".
+ * calendar adds its two to it. A refusal becomes the app's error in the words of recordTexts
+ * (recordErrors.ts). See docs/database.md, "Planning and history".
  */
 
 import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { GardenEvent, GardenEventSnapshot, RecordKind } from '@/domain/records/gardenHistory';
 import type { PlantOutcome } from '@/domain/records/plantOutcomes';
+import type { GardenRecord, RecordWithScene, RecordKind } from '@/domain/records/records';
 import { dataError, dataErrorOfKind } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, readOne } from '@/shared/supabase/database';
@@ -17,7 +17,7 @@ import { readAllAfter } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, rowOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
-import { historyTexts } from './historyErrors';
+import { recordTexts } from './recordErrors';
 
 // The two kinds the database writes.
 const isRecordKind = oneOf<RecordKind>(['layout', 'bed']);
@@ -26,7 +26,7 @@ const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,activity_planned_date,version,updated_at,layout_only,plant_outcome,scene';
 
 /** A record's own columns, without its scene: what the history and the calendars both read. */
-export function recordFromRow(row: Row): GardenEvent {
+export function recordFromRow(row: Row): GardenRecord {
   return {
     id: text(row, 'id'),
     gardenId: text(row, 'garden_id'),
@@ -36,7 +36,7 @@ export function recordFromRow(row: Row): GardenEvent {
     notes: text(row, 'notes'),
     recordedAt: text(row, 'recorded_at'),
     actorId: optionalText(row, 'actor_id') ?? null,
-    eventVersion: integer(row, 'version'),
+    version: integer(row, 'version'),
     updatedAt: text(row, 'updated_at'),
     kind: checked(row, 'kind', isRecordKind),
     status: 'completed',
@@ -48,15 +48,15 @@ export function recordFromRow(row: Row): GardenEvent {
 }
 
 /** A record row carries the whole garden as it stood after the record: its scene. */
-export function recordWithSceneFromRow(value: unknown): GardenEventSnapshot {
+export function recordWithSceneFromRow(value: unknown): RecordWithScene {
   const row = rowOf(value);
-  if (row.deleted_at) throw dataErrorOfKind('gone', historyTexts);
-  const document = row.scene;
-  if (!isScene(document)) throw dataError('history.invalidLayout');
-  return { ...recordFromRow(row), document };
+  if (row.deleted_at) throw dataErrorOfKind('gone', recordTexts);
+  const { scene } = row;
+  if (!isScene(scene)) throw dataError('history.invalidLayout');
+  return { ...recordFromRow(row), scene };
 }
 
-export async function loadRecord(gardenId: string, id: string): Promise<GardenEventSnapshot> {
+export async function loadRecord(gardenId: string, id: string): Promise<RecordWithScene> {
   const row = await readOne(
     getSupabaseClient()
       .from('garden_records')
@@ -65,16 +65,16 @@ export async function loadRecord(gardenId: string, id: string): Promise<GardenEv
       .eq('id', id)
       .is('deleted_at', null)
       .maybeSingle(),
-    historyTexts,
+    recordTexts,
   );
   return recordWithSceneFromRow(row);
 }
 
 /** Every record of a garden in date order, for advice that depends on what grew where. */
-export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot[]> {
+export async function loadRecords(gardenId: string): Promise<RecordWithScene[]> {
   const client = getSupabaseClient();
-  const garden = await dataOf(client.from('gardens').select('id').eq('id', gardenId).maybeSingle(), historyTexts);
-  if (!garden) throw dataErrorOfKind('gone', historyTexts);
+  const garden = await dataOf(client.from('gardens').select('id').eq('id', gardenId).maybeSingle(), recordTexts);
+  if (!garden) throw dataErrorOfKind('gone', recordTexts);
   const rows = await readAllAfter(
     'record_order',
     (after, limit) =>
@@ -86,7 +86,7 @@ export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot
         .gt('record_order', after)
         .order('record_order')
         .limit(limit),
-    historyTexts,
+    recordTexts,
   );
   return rows.map(recordWithSceneFromRow).sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
 }

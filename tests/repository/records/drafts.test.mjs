@@ -59,13 +59,13 @@ test('a draft the app refuses is not sent', async () => {
 
 test('removing a draft sends the version that was loaded', async () => {
   const { requests } = fakeSupabase([{ data: null }]);
-  await repository.removeDraft(summary);
+  await repository.deleteDraft(summary);
   assert.deepEqual(requests[0].body, { p_garden_id: 'garden-1', p_draft_id: 'draft-1', p_expected_version: 3 });
 });
 
 test('removing a draft that changed is a conflict', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Draft changed' }, status: 409 }]);
-  await assert.rejects(repository.removeDraft(summary), (error) => error.kind === 'conflict');
+  await assert.rejects(repository.deleteDraft(summary), (error) => error.kind === 'conflict');
 });
 
 test('closing a draft returns it closed', async () => {

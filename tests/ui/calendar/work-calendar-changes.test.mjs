@@ -17,7 +17,7 @@ import {
   openTwoGardens,
   pickGarden,
   settle,
-  task,
+  activity,
   until,
 } from '../../support/ui/work-calendar.mjs';
 import {
@@ -56,7 +56,7 @@ test('an activity of another garden cancelled from the full calendar leaves its 
   const form = document.querySelector('dialog[open] form');
   await act(async () => form.requestSubmit());
   await settle();
-  assert.equal(f().tasks.find((item) => item.id === 'there').status, 'cancelled');
+  assert.equal(f().activities.find((item) => item.id === 'there').status, 'cancelled');
   await click('Back to activities calendar');
   await settle();
   assert.doesNotMatch(agendaText(), /Water there/);
@@ -70,7 +70,7 @@ test('a garden shared after the calendar read the list, then chosen, shows its o
   await open({
     garden,
     gardens: [garden],
-    tasks: [task('here', garden.id, 'Water here'), task('orchard', orchard.id, 'Water orchard')],
+    activities: [activity('here', garden.id, 'Water here'), activity('orchard', orchard.id, 'Water orchard')],
   });
   await openCalendar();
   assert.match(agendaText(), /Water here/);
@@ -107,7 +107,7 @@ test("a garden deleted in the app is no longer covered by another garden's calen
 
 test("the open garden's calendar shows its work from a list read before the garden was there", async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
-  await open({ garden, gardens: [garden, orchard], tasks: [task('orchard', orchard.id, 'Water orchard')] });
+  await open({ garden, gardens: [garden, orchard], activities: [activity('orchard', orchard.id, 'Water orchard')] });
   await pickGarden('Garden', 'Orchard');
   // The list as a read before Orchard was made or shared would have answered.
   await act(async () => queries().setQueryData(['garden', 'list'], [garden]));

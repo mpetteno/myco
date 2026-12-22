@@ -1,7 +1,7 @@
+import { activityTypeLabels, plannedActivityTypes } from '@/domain/activities/activities';
 import { scopeAreas, scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { rowActivity } from '@/domain/activities/plannerRows';
-import { activityTypeLabels, plannedActivityTypes } from '@/domain/activities/workModel';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';

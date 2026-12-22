@@ -509,7 +509,7 @@ lists what breaks them.
    its requests one at a time through `usePlanRunner`, one `useSave` that
    asks for no ids; each save inside a run takes its ids from
    `sendWithKeptIds`, by the same rule, under a key made in the run, some
-   from what it first reads again (a task's version). The open garden document
+   from what it first reads again (an activity's version). The open garden document
    is the exception: its session (`features/gardens/utils/GardenDocumentSession.ts`)
    saves every change it takes through its `GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open

@@ -3,13 +3,13 @@
  * agenda. See docs/history.md.
  */
 
-import type { ActivityType, WorkEntry, WorkStatus } from '@/domain/activities/workModel';
+import type { ActivityType, CalendarEntry, WorkStatus } from '@/domain/activities/activities';
 import type { CalendarScope } from '@/features/calendar/utils/workScope';
 
 /** How the calendar reaches the workspace: the day it opens on, opening an entry, planning on a day. */
 export type TimelineWorkCalendar = {
   initialDay?: string;
-  onEntry: (entry: WorkEntry) => Promise<void>;
+  onEntry: (entry: CalendarEntry) => Promise<void>;
   onPlan: (day: string, title?: string) => void;
 };
 

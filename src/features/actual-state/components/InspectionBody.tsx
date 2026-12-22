@@ -9,7 +9,7 @@
 
 import type { ReactNode } from 'react';
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { missingMessage } from '@/features/actual-state/utils/gardenInspection';
@@ -39,20 +39,20 @@ type Props = {
 export function InspectionBody({ inspection, work, document, bed, garden, missing }: Props) {
   const { t } = useI18n();
   const colors = useGardenCropColors(document?.beds ?? []);
-  if (inspection.kind === 'work') return <CompletedWork task={inspection.task} date={inspection.date} />;
+  if (inspection.kind === 'work') return <CompletedWork activity={inspection.activity} date={inspection.date} />;
   if (work.sowingActivity)
     return (
       <div className="min-h-0 overflow-y-auto p-4">
         <SeedbedLinesPreview lines={work.sowingActivity.seedbedLines ?? []} type="seedbed_sowing" />
       </div>
     );
-  const { focusTask: task, transplantPlan } = work;
-  // The compiler keeps it while the plan, the garden and the task stay the same.
-  const layout = transplantPlan && document && task ? transplantArea(document, task) : undefined;
+  const { focusActivity: activity, transplantPlan } = work;
+  // The compiler keeps it while the plan, the garden and the activity stay the same.
+  const layout = transplantPlan && document && activity ? transplantArea(document, activity) : undefined;
   const drawn = bed || garden;
   return (
     <CropColorContext value={colors}>
-      <TransplantNotice task={task} transplanted={!!work.transplant} />
+      <TransplantNotice activity={activity} transplanted={!!work.transplant} />
       {layout && transplantPlan ? (
         <div className="min-h-0 overflow-y-auto p-4">
           <p className="mb-2 text-sm">{t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
@@ -66,20 +66,20 @@ export function InspectionBody({ inspection, work, document, bed, garden, missin
 }
 
 // How many plants a completed transplant placed, or that a recorded one has positions planned.
-function TransplantNotice({ task, transplanted }: { task?: PlannedTask; transplanted: boolean }) {
+function TransplantNotice({ activity, transplanted }: { activity?: Activity; transplanted: boolean }) {
   const { t } = useI18n();
-  if (!task?.completedTransplantPositions) {
+  if (!activity?.completedTransplantPositions) {
     return transplanted && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>;
   }
-  const count = task.completedTransplantPositions.length;
+  const count = activity.completedTransplantPositions.length;
   return (
     <div className="shrink-0 p-2 text-sm">
       <p>{t('timeline.actualPositionCount', { count })}</p>
-      {task.transplantBatch && (
+      {activity.transplantBatch && (
         <p>
           {t(
             'timeline.transplantSourceSplit',
-            transplantSourceCounts(task.transplantBatch, count, task.completedTransplantSeedbedCount),
+            transplantSourceCounts(activity.transplantBatch, count, activity.completedTransplantSeedbedCount),
           )}
         </p>
       )}

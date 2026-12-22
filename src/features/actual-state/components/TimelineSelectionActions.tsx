@@ -26,30 +26,30 @@ type Props = {
 /** What can be done with the record or planned activity selected. */
 export function TimelineSelectionActions({ inspection, variant, busy, canEditLayout, onAction }: Props) {
   const { t } = useI18n();
-  const task = inspection.kind === 'planned' ? inspection.task : undefined;
+  const activity = inspection.kind === 'planned' ? inspection.activity : undefined;
   const compact = variant === 'phone';
   return (
     <div className="space-y-2">
       {variant === 'calendar' && inspection.kind === 'recorded' && (
         <p className="text-sm break-words">
-          {t('workspace.effective', { date: inspection.event.date })} · {inspection.event.title}
+          {t('workspace.effective', { date: inspection.record.date })} · {inspection.record.title}
         </p>
       )}
-      {(variant === 'calendar' || variant === 'sheet') && task && (
+      {(variant === 'calendar' || variant === 'sheet') && activity && (
         <p className="text-sm break-words">
-          {task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}
-          {task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}
+          {activity.title} · {t('workspace.versionScope', { name: activity.bedName ?? t('timeline.whole') })}
+          {activity.areaNumber && ` · ${t('editor.areaNumber', { number: activity.areaNumber })}`}
         </p>
       )}
-      {!compact && task?.status === 'planned' && task.greenManureCut && (
+      {!compact && activity?.status === 'planned' && activity.greenManureCut && (
         <GreenManureCutAdvice
-          profile={task.greenManureCut.profile}
-          sowingDate={task.greenManureSownOn ?? ''}
-          cutDate={task.plannedDate}
-          nextCropDate={task.greenManureCut.nextCropDate}
+          profile={activity.greenManureCut.profile}
+          sowingDate={activity.greenManureSownOn ?? ''}
+          cutDate={activity.plannedDate}
+          nextCropDate={activity.greenManureCut.nextCropDate}
         />
       )}
-      {task?.status === 'planned' && (
+      {activity?.status === 'planned' && (
         <>
           {!compact && (
             <Button disabled={busy} onClick={() => onAction('done', inspection)}>
@@ -63,7 +63,7 @@ export function TimelineSelectionActions({ inspection, variant, busy, canEditLay
       )}
       {canEditLayout && inspectionDocument(inspection) && (
         <Button variant="secondary" disabled={busy} onClick={() => onAction('copy', inspection)}>
-          {t(task ? 'workspace.copyPlan' : 'workspace.fromVersion')}
+          {t(activity ? 'workspace.copyPlan' : 'workspace.fromVersion')}
         </Button>
       )}
       {inspection.kind === 'recorded' && (
@@ -78,7 +78,7 @@ export function TimelineSelectionActions({ inspection, variant, busy, canEditLay
           </Button>
         </>
       )}
-      {task?.status === 'planned' && (
+      {activity?.status === 'planned' && (
         <Button variant="danger" disabled={busy} onClick={() => onAction('cancel', inspection)}>
           {t('timeline.cancelPlan')}
         </Button>

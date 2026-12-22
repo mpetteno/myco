@@ -37,7 +37,7 @@ test('missing translations use English and interpolation preserves values litera
 
 test("a check's refusal is a key, worded in the language of the screen that shows it", () => {
   const details = { date: '2026-11-17', title: '', notes: '' },
-    refusal = module.validateEventDetails(details);
+    refusal = module.validateRecordDetails(details);
   assert.equal(module.messageText(module.createI18n('it', messages).t, refusal), 'Inserisci un titolo.');
   assert.equal(module.messageText(module.english, refusal), 'Enter a title of 1 to 120 characters.');
 });

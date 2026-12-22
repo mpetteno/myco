@@ -8,7 +8,7 @@ import { act, button, change, click, garden, open, visible } from './workspace.m
 export const other = { ...garden, id: 'other-garden', name: 'Other garden' };
 
 /** A planned activity of `gardenId` in this garden's first bed. */
-export const task = (id, gardenId, title) => ({
+export const activity = (id, gardenId, title) => ({
   id,
   title,
   gardenId,
@@ -54,7 +54,7 @@ export async function openTwoGardens(t, values = {}) {
   await open({
     garden,
     gardens: [garden, other],
-    tasks: [task('here', garden.id, 'Water here'), task('there', other.id, 'Water there')],
+    activities: [activity('here', garden.id, 'Water here'), activity('there', other.id, 'Water there')],
     ...values,
   });
   await openCalendar();

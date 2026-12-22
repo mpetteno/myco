@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { PhoneStatus } from '@/features/garden-workspace/types/phoneWorkspace';
 import { phoneScrollClass, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,11 +12,11 @@ type Props = {
   shown: boolean;
   scrollRef: RefObject<HTMLDivElement | null>;
   status: PhoneStatus;
-  entries: readonly WorkEntry[];
+  entries: readonly CalendarEntry[];
   /** Whether the agenda lists the completed work, and the way to switch. */
   filter: { completed: boolean; onFilter: (completed: boolean) => void };
   retry: ReactNode;
-  onOpen: (entry: WorkEntry) => void;
+  onOpen: (entry: CalendarEntry) => void;
   onRefresh: () => void;
 };
 

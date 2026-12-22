@@ -161,7 +161,7 @@ test('the first dated row of a crop takes every free position, and positions tak
 test('reserved positions are not free, an undated row takes none, and a row without an area has no plan', () => {
   const [reservedPosition] = transplantPositionPlans([transplant('row')], layout, review()).get('row').available;
   const reservation = {
-    id: 'task',
+    id: 'activity',
     bedId: bed.id,
     areaId: area.id,
     changes: [
@@ -193,7 +193,7 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
   const [reservedPosition, otherDay, activeDay, edited, ...free] = all;
   assert.ok(free.length > 0);
   const reservation = {
-    id: 'task',
+    id: 'activity',
     bedId: bed.id,
     areaId: area.id,
     changes: [
@@ -223,7 +223,7 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
   assert.deepEqual(positions.available, [activeDay, ...free]);
   assert.deepEqual(positions.counts, { scheduled: 1, planted: 0, remaining: all.length - 3 });
 
-  const editing = transplantCardPositions(target, cropKey, reserved, use({ editedTaskId: 'task' }));
+  const editing = transplantCardPositions(target, cropKey, reserved, use({ editedActivityId: 'activity' }));
   assert.deepEqual(editing.scheduled, []);
   assert.deepEqual(editing.available, all);
   assert.equal(editing.counts.scheduled, 1);
@@ -231,7 +231,7 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
 
 test('an area has transplant work once one is scheduled or done there, or a draft row has taken positions', () => {
   const scope = { bedId: bed.id, areaId: area.id };
-  const scheduled = { id: 'task', type: 'transplant', bedId: bed.id, areaId: area.id };
+  const scheduled = { id: 'activity', type: 'transplant', bedId: bed.id, areaId: area.id };
   const batch = { cropKey, source: 'seedbed', positions: ['position'], seedbedCount: 1 };
 
   assert.equal(areaHasTransplantWork(scope, [], [transplant('row')]), false);

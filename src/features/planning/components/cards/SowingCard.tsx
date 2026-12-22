@@ -18,7 +18,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
   const { today, seedbedEvents, reference, disabled, timingFor, newDatedSowing, activeSowings } = usePlannerView();
   const { showSowing, fail, changeRow, showNewSowing } = usePlannerActions();
   const dates = card.items.map<SowingDate>((item) => {
-    const event = item.kind === 'completed' ? seedbedEvents?.find((event) => event.taskId === item.id) : undefined;
+    const event = item.kind === 'completed' ? seedbedEvents?.find((event) => event.activityId === item.id) : undefined;
     return {
       id: item.id,
       date: item.kind === 'draft' ? item.row.plannedDate : (item.row.completedDate ?? item.row.date),

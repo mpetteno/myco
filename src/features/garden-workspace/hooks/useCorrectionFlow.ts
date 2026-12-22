@@ -69,9 +69,9 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
   function startCorrection(selection: GardenInspection, onStart?: () => void) {
     if (selection.kind !== 'recorded') return;
     guarded(async () => {
-      const { event } = selection;
+      const { record } = selection;
       onStart?.();
-      correctionOpened(event);
+      correctionOpened(record);
       send({ type: 'correctionStarted', inspection: selection });
     });
   }
@@ -82,12 +82,12 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
         void run(async () => {
           const problem = await corrector.current?.beforeLeaving();
           if (problem) throw problem;
-          const event = correctionRef.current?.event;
+          const record = correctionRef.current?.record;
           const current = corrector.current?.getCurrent();
-          if (event && current)
+          if (record && current)
             send({
               type: 'dialogOpened',
-              action: { kind: 'correct', garden: current, date: event.date, title: event.title, notes: event.notes },
+              action: { kind: 'correct', garden: current, date: record.date, title: record.title, notes: record.notes },
             });
         }),
     );
@@ -99,8 +99,8 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
         const old = correctionRef.current;
         if (!old) return;
         void run(async () => {
-          const event = await loadRecord(metadata.id, old.event.id);
-          correctionOpened(event);
+          const record = await loadRecord(metadata.id, old.record.id);
+          correctionOpened(record);
         });
       });
       return;

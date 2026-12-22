@@ -1,6 +1,6 @@
 /*
  * How a row of a plan draft goes to the calendar and comes back from it: the activity a row
- * sends, the problem that stops it, and what the plan keeps once the calendar holds a task.
+ * sends, the problem that stops it, and what the plan keeps once the calendar holds an activity.
  * A scheduled row leaves the plan; a green manure cut planned with its sowing stays, now
  * linked to the scheduled sowing.
  */
@@ -8,12 +8,12 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import { rowProblem, scheduleRowOf } from '@/domain/activities/planChecks';
 import {
   draftRowKey,
   relatedActivity,
-  reservationForTask,
+  reservationForActivity,
   savedRow,
   isPositionSuggestion,
 } from '@/domain/activities/plannerRows';
@@ -32,10 +32,10 @@ export type CalendarRows = {
   ) => TranslationKey | undefined;
   /** Marks the row, says why it stopped the plan, and opens the row on its first invalid field. */
   reportRowProblem: (row: PlannerRow, problem: TranslationKey) => void;
-  /** Takes the tasks the calendar saved for `selected` into the review, drops their rows, and returns the new context. */
-  adoptTasks: (
+  /** Takes the activities the calendar saved for `selected` into the review, drops their rows, and returns the new context. */
+  adoptActivities: (
     selected: readonly PlannerRow[],
-    tasks: readonly PlannedTask[],
+    activities: readonly Activity[],
     options: { close: boolean },
   ) => Promise<ReviewContext>;
 };
@@ -73,12 +73,12 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     plan.openPlannerActivity(row.id);
   }
 
-  async function adoptTasks(
+  async function adoptActivities(
     selected: readonly PlannerRow[],
-    tasks: readonly PlannedTask[],
+    activities: readonly Activity[],
     { close }: { close: boolean },
   ): Promise<ReviewContext> {
-    const { next, committed, promotedCuts, replaced } = adoption(plan, selected, tasks);
+    const { next, committed, promotedCuts, replaced } = adoption(plan, selected, activities);
     const remaining = [...editableRows.filter((row) => !committed.has(row.id)), ...promotedCuts];
     const extraPositions = plan.missingPositionRows(remaining, next);
     const baseline = [...initialRows.filter((row) => !committed.has(row.id)), ...promotedCuts, ...extraPositions];
@@ -90,45 +90,45 @@ export function useCalendarRows(plan: Plan): CalendarRows {
         failure = problem;
       });
     const stored = failure === undefined;
-    const [task] = tasks;
-    const told = !close && tasks.length === 1;
+    const [activity] = activities;
+    const told = !close && activities.length === 1;
     edit({
-      type: 'tasksAdopted',
+      type: 'activitiesAdopted',
       context: next,
       rows: [...remaining, ...extraPositions],
       // A cut whose rows could not be saved is not saved, so it does not count as such.
       baseline: stored ? baseline : baseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)),
       notice: told
         ? {
-            key: task.status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved',
-            activity: task.title,
+            key: activity.status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved',
+            activity: activity.title,
           }
         : undefined,
     });
-    if (told) focusAfterUpdate(task.id);
+    if (told) focusAfterUpdate(activity.id);
     if (!stored) fail(failure);
-    plan.onSaved(tasks, close && stored);
+    plan.onSaved(activities, close && stored);
     return next;
   }
 
-  return { rowPayload, invalidActivity, reportRowProblem, adoptTasks };
+  return { rowPayload, invalidActivity, reportRowProblem, adoptActivities };
 }
 
-// What the calendar's tasks change in the plan: the review holds them, their rows leave, and a
-// green manure cut planned with a scheduled sowing now points at the sowing's task.
-function adoption(plan: Plan, selected: readonly PlannerRow[], tasks: readonly PlannedTask[]) {
+// What the calendar's activities change in the plan: the review holds them, their rows leave, and a
+// green manure cut planned with a scheduled sowing now points at the sowing's activity.
+function adoption(plan: Plan, selected: readonly PlannerRow[], activities: readonly Activity[]) {
   const { review, context, garden, visibleRows } = plan;
-  const committed = new Map(selected.map((row, index) => [row.id, tasks[index]]));
-  const updated = tasks.map(relatedActivity);
-  const updatedIds = new Set(updated.map((task) => task.id));
+  const committed = new Map(selected.map((row, index) => [row.id, activities[index]]));
+  const updated = activities.map(relatedActivity);
+  const updatedIds = new Set(updated.map((activity) => activity.id));
   const nextReview = {
     ...review,
     related: [...review.related.filter((row) => !updatedIds.has(row.id)), ...updated],
     transplantReservations: [
       ...review.transplantReservations.filter((row) => !updatedIds.has(row.id)),
-      ...tasks
-        .filter((task) => task.activityType === 'transplant' && task.status === 'planned')
-        .map(reservationForTask),
+      ...activities
+        .filter((activity) => activity.activityType === 'transplant' && activity.status === 'planned')
+        .map(reservationForActivity),
     ],
   };
   const promotedCuts = visibleRows.flatMap((row) => {

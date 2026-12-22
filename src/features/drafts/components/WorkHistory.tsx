@@ -1,5 +1,5 @@
-import { activityTypeLabels } from '@/domain/activities/workModel';
-import type { WorkEntry } from '@/domain/activities/workModel';
+import { activityTypeLabels } from '@/domain/activities/activities';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { Bed } from '@/domain/layout/bed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
@@ -13,7 +13,7 @@ import { HistoryLoad } from './HistoryLoad';
 import { RecentRecords } from './RecentRecords';
 
 type Props = {
-  work: LoadedRecords<WorkEntry>;
+  work: LoadedRecords<CalendarEntry>;
   refresh: HistoryRefresh;
   today: string;
   bed?: Bed;
@@ -45,13 +45,19 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
               <p className="font-medium">{entry.title}</p>
               <Hint>
                 {formatDay(entry.date, locale)} ·{' '}
-                {t(activityTypeLabels[entry.event?.kind === 'layout' && !entry.task ? 'layout' : entry.activityType])}
+                {t(
+                  activityTypeLabels[
+                    entry.record?.kind === 'layout' && !entry.activity ? 'layout' : entry.activityType
+                  ],
+                )}
                 {' · '}
                 {bedLabel(entry, { names, bed, t })}
-                {entry.task?.areaNumber ? ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}` : ''}
+                {entry.activity?.areaNumber
+                  ? ` · ${t('editor.areaNumber', { number: entry.activity.areaNumber })}`
+                  : ''}
               </Hint>
-              {entry.event?.plantOutcome ? (
-                <PlantOutcomeDetails outcome={entry.event.plantOutcome} notes={entry.notes} showDate={false} />
+              {entry.record?.plantOutcome ? (
+                <PlantOutcomeDetails outcome={entry.record.plantOutcome} notes={entry.notes} showDate={false} />
               ) : (
                 entry.notes && <p className="mt-1 whitespace-pre-wrap">{entry.notes}</p>
               )}
@@ -65,7 +71,7 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
 
 // The bed a record names: its saved name, its name in the latest layout, the open bed's, or the garden.
 function bedLabel(
-  entry: WorkEntry,
+  entry: CalendarEntry,
   { names, bed, t }: { names: ReadonlyMap<string, string>; bed?: Bed; t: Translator },
 ): string {
   if (!entry.bedId) return t('draftHistory.garden');

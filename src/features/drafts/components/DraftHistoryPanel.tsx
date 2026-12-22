@@ -1,4 +1,4 @@
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useDraftHistory } from '@/features/drafts/hooks/useDraftHistory';
 import type { BedHistoryScope, HistoryRefresh, LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
@@ -23,7 +23,7 @@ type Props = {
   today: string;
   /** The recorded layouts the panel reads while it is open. */
   layouts: LayoutsRead;
-  work: LoadedRecords<WorkEntry>;
+  work: LoadedRecords<CalendarEntry>;
   seedbed: LoadedRecords<SeedbedEvent>;
   refresh: HistoryRefresh;
   onClose: () => void;
@@ -39,7 +39,7 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
   const history = useDraftHistory(layouts, today);
   const ground = history.ground;
   const title = bed?.name ?? t(scope.kind === 'seedbed' ? 'draftHistory.seedbed' : 'draftHistory.garden');
-  const names = new Map(ground?.latest?.document.beds.map((item) => [item.id, item.name]));
+  const names = new Map(ground?.latest?.scene.beds.map((item) => [item.id, item.name]));
   return (
     <EditorSidebar
       id={draftHistoryPanelId}

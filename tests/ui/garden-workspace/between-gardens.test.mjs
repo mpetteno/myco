@@ -77,7 +77,7 @@ function failListReads() {
 
 // Garden, then Orchard chosen from the list, with a correction moved in Orchard.
 async function correctingOrchard() {
-  await open({ gardens: [garden, orchard], historyEvents: records });
+  await open({ gardens: [garden, orchard], records: records });
   await click('Choose garden. Current garden: Garden.');
   await pick('Orchard');
   await inspectAction('Correct record');
@@ -99,7 +99,7 @@ test("from the catalogue over a garden, Back to another garden's entry shows the
 });
 
 test("the catalogue's Back with another garden's entry behind it shows the open garden, with its correction", async () => {
-  await open({ gardens: [garden, orchard], historyEvents: records });
+  await open({ gardens: [garden, orchard], records: records });
   await goTo('Catalogue');
   await goTo('Gardens');
   await click('Choose garden. Current garden: Garden.');

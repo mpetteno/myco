@@ -3,9 +3,9 @@
  * instead of a dialog; every other action has its dialog. See docs/history.md.
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { TaskDetails } from '@/domain/activities/workModel';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { ActivityDetails } from '@/domain/activities/activities';
+import type { Activity } from '@/domain/activities/gardenTimeline';
+import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 
 export type TimelineAction =
@@ -24,9 +24,9 @@ export type DialogAction = Exclude<TimelineAction, 'plan'>;
 
 /** What the dialog saves: the work, the record, and the seedbed and product amounts actually used. */
 export type TimelineSubmission = {
-  readonly details: TaskDetails;
-  readonly event: GardenEventDetails;
-  readonly target?: PlannedTask;
+  readonly details: ActivityDetails;
+  readonly recordDetails: RecordDetails;
+  readonly target?: Activity;
   readonly actual?: readonly SeedbedActual[];
 };
 

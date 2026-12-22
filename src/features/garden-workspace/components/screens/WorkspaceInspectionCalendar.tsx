@@ -16,7 +16,7 @@ export function WorkspaceInspectionCalendar({ model, shown, data, commands, form
         inspection,
         bedId: model.inspectionBed?.id,
         entries: data.entries,
-        events: data.events,
+        records: data.records,
         garden: data.garden,
       }}
       status={{

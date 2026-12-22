@@ -92,7 +92,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
       isAlive: requests.isAlive,
       send: navigation.send,
     }),
-    ...useWorkspaceHistory(data.events),
+    ...useWorkspaceHistory(data.records),
   };
   // One value of the state and the steps: each hook below reads the parts its type names.
   const ws = { ...state, ...useWorkspaceSteps(state) };

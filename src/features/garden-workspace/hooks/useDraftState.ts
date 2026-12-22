@@ -150,10 +150,10 @@ export function useCorrection(): WorkspaceCorrection {
   function isCorrectionDirty() {
     return correctionDirty.current;
   }
-  // A correction of `event` starts with nothing changed, under a key of its own, so its editor starts afresh.
-  function correctionOpened(event: GardenCorrection['event']) {
+  // A correction of `record` starts with nothing changed, under a key of its own, so its editor starts afresh.
+  function correctionOpened(record: GardenCorrection['record']) {
     correctionDirty.current = false;
-    setCorrection({ key: `${event.id}:${event.eventVersion}:${crypto.randomUUID()}`, event });
+    setCorrection({ key: `${record.id}:${record.version}:${crypto.randomUUID()}`, record });
   }
   function clearCorrection() {
     setCorrection(undefined);
@@ -161,7 +161,7 @@ export function useCorrection(): WorkspaceCorrection {
     correctionDirty.current = false;
   }
   function correctionSaved(current: SavedGarden) {
-    correctionDirty.current = !!correctionRef.current && !sameDocument(current, correctionRef.current.event.document);
+    correctionDirty.current = !!correctionRef.current && !sameDocument(current, correctionRef.current.record.scene);
   }
 
   return {

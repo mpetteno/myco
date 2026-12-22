@@ -41,9 +41,9 @@ export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: P
       title: draft.title,
       seedbedEvents: data.seedbed.items,
       reviewRevision: JSON.stringify(
-        data.tasks
-          .filter((task) => task.sourceDraftId === draft.id)
-          .map((task) => [task.id, task.status, task.version]),
+        data.activities
+          .filter((activity) => activity.sourceDraftId === draft.id)
+          .map((activity) => [activity.id, activity.status, activity.version]),
       ),
       onPlanActivity: commands.planActivity,
     },

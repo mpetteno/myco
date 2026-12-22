@@ -1,4 +1,4 @@
-import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
+import type { CalendarEntry, WorkStatus } from '@/domain/activities/activities';
 import type { DayGrid } from '@/features/calendar/types/monthGrid';
 import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
 import { useToday } from '@/shared/hooks/useToday';
@@ -8,7 +8,7 @@ import { utcDay, parseDay } from '@/shared/units/days';
 type Props = {
   date: Date;
   index: number;
-  items: readonly WorkEntry[];
+  items: readonly CalendarEntry[];
   grid: DayGrid;
 };
 

@@ -9,7 +9,7 @@ import type { ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of this area for each refusal. A draft, activity or record that is denied or gone reads as access removed. */
-export const timelineTexts: ErrorTexts = {
+export const activityTexts: ErrorTexts = {
   [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
   [errorCodes.activityGeometry]: 'timeline.activityGeometry',
   [errorCodes.activityBackdated]: 'timeline.activityBackdated',
@@ -39,4 +39,4 @@ export const timelineTexts: ErrorTexts = {
 };
 
 /** Saving a draft or its planner rows: what the person typed is still on screen. */
-export const draftSaveTexts: ErrorTexts = { ...timelineTexts, offline: 'error.offlineEditsKept' };
+export const draftSaveTexts: ErrorTexts = { ...activityTexts, offline: 'error.offlineEditsKept' };

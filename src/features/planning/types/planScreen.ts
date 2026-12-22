@@ -4,7 +4,7 @@
  * None of them holds a ref, so the screen compiles.
  */
 
-import type { ActivityType } from '@/domain/activities/workModel';
+import type { ActivityType } from '@/domain/activities/activities';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { PlannerActions, PlannerView } from '@/features/planning/hooks/plannerContext';
 import type { DraftSave } from '@/features/planning/hooks/useDraftSave';

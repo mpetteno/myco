@@ -1,7 +1,7 @@
-import type { TaskWork } from '@/domain/activities/taskWork';
+import type { ActivityWork } from '@/domain/activities/activityWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-export function TaskWorkPreview({ work, open = false }: { work: Partial<TaskWork>; open?: boolean }) {
+export function ActivityWorkPreview({ work, open = false }: { work: Partial<ActivityWork>; open?: boolean }) {
   const { t } = useI18n();
   const items = work.workItems ?? [];
   if (!work.workRecap && !items.length) return null;

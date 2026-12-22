@@ -9,7 +9,7 @@ import type { ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of this area for each refusal. */
-export const historyTexts: ErrorTexts = {
+export const recordTexts: ErrorTexts = {
   denied: 'error.accessRemoved',
   gone: 'error.accessRemoved',
   [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',

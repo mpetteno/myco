@@ -7,7 +7,7 @@ const api = await loadModule('tests/support/modules/work-calendar.ts', 'work-rep
 after(cleanupModules);
 
 const row = {
-  id: 'task',
+  id: 'activity',
   garden_id: 'garden',
   activity_order: 1,
   bed_id: 'bed',
@@ -44,19 +44,19 @@ test('work reads are permission-checked and paginated independently, retaining d
       ? [{ id: 'garden' }]
       : url.pathname.endsWith('garden_activities')
         ? url.searchParams.get('activity_order') === 'gt.0'
-          ? Array.from({ length: 200 }, (_, i) => ({ ...row, id: `task-${i}`, activity_order: i + 1 }))
+          ? Array.from({ length: 200 }, (_, i) => ({ ...row, id: `activity-${i}`, activity_order: i + 1 }))
           : [{ ...row, activity_order: 201 }]
         : [
-            { ...record, id: 'event', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
+            { ...record, id: 'record', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
             { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
           ],
   }));
   const result = await api.loadGardensWork(['garden']);
-  assert.equal(result.tasks.length, 201);
-  assert.equal(result.events[0].deleted, true);
-  assert.equal(result.events[1].layoutOnly, true);
-  assert.equal(result.events[1].kind, 'bed');
-  assert.equal(result.events[0].date, '2026-11-25');
+  assert.equal(result.activities.length, 201);
+  assert.equal(result.records[0].deleted, true);
+  assert.equal(result.records[1].layoutOnly, true);
+  assert.equal(result.records[1].kind, 'bed');
+  assert.equal(result.records[0].date, '2026-11-25');
   assert.ok(requests.some((r) => r.url.searchParams.get('activity_order') === 'gt.200'));
   assert.ok(
     requests
@@ -74,20 +74,20 @@ test('work reads are permission-checked and paginated independently, retaining d
 
 test('empty scopes make no requests and lost access fails without reading private activity or record rows', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
-  assert.deepEqual(await api.loadGardensWork([]), { tasks: [], events: [] });
+  assert.deepEqual(await api.loadGardensWork([]), { activities: [], records: [] });
   assert.equal(requests.length, 0);
   await assert.rejects(api.loadGardensWork(['garden']), /no longer available/);
   assert.equal(requests.length, 1);
 });
 
-test('task failures read as a conflict, a lost connection, removed access or an unknown answer', async () => {
-  const taskError = (problem) => api.toDataError(problem, api.taskTexts);
-  const conflict = taskError({ code: '40001' });
+test('activity failures read as a conflict, a lost connection, removed access or an unknown answer', async () => {
+  const activityListError = (problem) => api.toDataError(problem, api.activityListTexts);
+  const conflict = activityListError({ code: '40001' });
   assert.equal(conflict.kind, 'conflict');
   assert.match(conflict.message, /Reload/);
-  assert.match(taskError(new TypeError('Failed to fetch')).message, /Could not connect/);
-  assert.match(taskError({ code: '42501' }).message, /access to the garden was removed/);
-  assert.match(taskError({ code: 'XX000' }).message, /Something went wrong/);
+  assert.match(activityListError(new TypeError('Failed to fetch')).message, /Could not connect/);
+  assert.match(activityListError({ code: '42501' }).message, /access to the garden was removed/);
+  assert.match(activityListError({ code: 'XX000' }).message, /Something went wrong/);
 });
 
 test('a failed activity or record read fails the whole load', async () => {
@@ -128,13 +128,13 @@ test('activity reads carry the checklist, area scope, seedbed lines and green ma
       ],
     };
   });
-  const current = (await api.loadGardensWork(['garden'])).tasks[0];
+  const current = (await api.loadGardensWork(['garden'])).activities[0];
   assert.deepEqual(current.seedbedLines, plan);
   assert.equal(current.greenManureSowing, true);
   assert.deepEqual(current.greenManureCut, cut);
   assert.equal(current.areaNumber, 1);
   assert.equal(current.workRecap, 'Recap');
-  assert.equal(current.completionEventId, 'record');
+  assert.equal(current.completionRecordId, 'record');
   assert.equal(current.recordsLayout, true, 'a cut changes the layout even without frozen area changes');
   assert.equal(
     requests.filter((r) => r.url.pathname.endsWith('garden_activities')).length,
@@ -154,14 +154,18 @@ test("a garden's work reads its activities once, with their source draft and tra
       ],
     };
   });
-  const { tasks } = await api.loadGardensWork(['garden']);
+  const { activities } = await api.loadGardensWork(['garden']);
   const reads = requests.filter((r) => r.url.pathname.endsWith('garden_activities'));
   assert.equal(reads.length, 1);
   const columns = reads[0].url.searchParams.get('select').split(',');
   for (const column of ['source_draft_id', 'source_draft_version', 'completed_transplant_count'])
     assert.ok(columns.includes(column), `${column} is read`);
   assert.deepEqual(
-    tasks.map((task) => [task.sourceDraftId, task.plannedSourceVersion, task.completedTransplantCount]),
+    activities.map((activity) => [
+      activity.sourceDraftId,
+      activity.plannedSourceVersion,
+      activity.completedTransplantCount,
+    ]),
     [
       ['draft', 3, 12],
       [undefined, undefined, undefined],

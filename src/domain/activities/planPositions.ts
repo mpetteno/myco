@@ -40,7 +40,7 @@ export type CardPositions = {
 type CardUse = {
   readonly scope: AreaScope;
   /** The scheduled transplant being edited: its own reservation does not stand in its way. */
-  readonly editedTaskId?: string;
+  readonly editedActivityId?: string;
   /** The positions of each draft day of the card, by row id. */
   readonly drafts: readonly { readonly id: string; readonly positions: readonly string[] }[];
   readonly activeDraftId?: string;
@@ -92,11 +92,11 @@ export function transplantCardPositions(
   layout: TransplantArea,
   cropKey: string,
   review: ActivityReview,
-  { scope, editedTaskId, drafts, activeDraftId, otherEdits }: CardUse,
+  { scope, editedActivityId, drafts, activeDraftId, otherEdits }: CardUse,
 ): CardPositions {
   const targetPositions = positionsForCrop(layout.points, cropKey);
   const planted = plantedPositions(layout, transplantArea(review.base, scope));
-  const reserved = positionReservations(review, scope, editedTaskId);
+  const reserved = positionReservations(review, scope, editedActivityId);
   const assigned = drafts.flatMap((draft) => (draft.id !== activeDraftId ? draft.positions : []));
   const unavailable = new Set([...planted, ...reserved.positions, ...assigned, ...otherEdits]);
   const available = targetPositions.filter((position) => !unavailable.has(position));

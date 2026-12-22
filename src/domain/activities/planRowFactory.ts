@@ -9,15 +9,15 @@ import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
+import { activityTypeLabels } from './activities';
 import { activityTitle, isPreparationActivity } from './activityTitle';
+import { generateActivityWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RECAP_LENGTH } from './activityWork';
+import type { ActivityWork } from './activityWork';
 import { activityAreaLabel, suggestionInstructions } from './draftActivityPlan';
 import type { ActivityReview, ScheduleRow, Suggestion } from './draftActivityPlan';
 import type { DraftSource } from './gardenTimeline';
 import { greenManureArea, greenManureCutWork } from './greenManurePlan';
 import type { PlannerRow, SavedPlanRow } from './plannerRows';
-import { generateTaskWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RECAP_LENGTH } from './taskWork';
-import type { TaskWork } from './taskWork';
-import { activityTypeLabels } from './workModel';
 
 /** The draft and the review of it that a row is written for. */
 export type PlanContext = { readonly source: DraftSource; readonly review: ActivityReview };
@@ -28,7 +28,7 @@ export type PlanLanguage = { readonly t: Translator; readonly locale: string; re
 type TitledActivity = Suggestion & { readonly greenManureCut?: ScheduleRow['greenManureCut'] };
 
 /** The work of a new row: the review's instructions when it has some, else generated work. Seedbed rows list none. */
-export function rowWork(suggestion: Suggestion, { source, review }: PlanContext, language: PlanLanguage): TaskWork {
+export function rowWork(suggestion: Suggestion, { source, review }: PlanContext, language: PlanLanguage): ActivityWork {
   const instructions = suggestionInstructions(suggestion, source.garden, review.base, language.t);
   if (instructions.length)
     return {
@@ -39,7 +39,7 @@ export function rowWork(suggestion: Suggestion, { source, review }: PlanContext,
     };
   return isSeedbedActivityType(suggestion.type)
     ? { workRecap: '', workItems: [] }
-    : generateTaskWork(
+    : generateActivityWork(
         source.garden,
         { bedId: suggestion.bedId ?? '', activity: suggestion.type, areaId: suggestion.areaId },
         language,

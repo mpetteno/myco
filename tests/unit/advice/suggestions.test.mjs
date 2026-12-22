@@ -7,7 +7,7 @@ import {
   area,
   plan,
   bed,
-  event,
+  record,
   entry,
   window,
   references,
@@ -183,7 +183,7 @@ test('ranking puts supported choices first, remains deterministic and cites matc
     rotation_rules: [rotation({ current_family_id: null, current_crop_id: 'crop' })],
   });
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old', 'old-family') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old', 'old-family') })) })])],
     '2026-11-18',
   );
   const result = suggest(input({ catalogue, references: data, history }));

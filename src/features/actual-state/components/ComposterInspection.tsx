@@ -47,7 +47,7 @@ export function ComposterInspection({ composter }: Props) {
           binId={composter.id}
           day={inspection.date}
           disabled={screen.busy}
-          layout={scene.canRecordFill ? { id: recorded.id, version: recorded.eventVersion } : undefined}
+          layout={scene.canRecordFill ? { id: recorded.id, version: recorded.version } : undefined}
           onRefresh={composters.onRefresh}
         />
       )}

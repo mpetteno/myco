@@ -1,4 +1,4 @@
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { BedHistoryScope, RecordedGround } from '@/features/drafts/types/historyPanel';
 import { describeGround } from '@/features/drafts/utils/draftHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,10 +27,10 @@ export function GroundHistory({ ground, bedScope }: Props) {
 }
 
 // The ground of every bed of the latest recorded layout.
-function GardenGround({ ground, latest }: { ground: RecordedGround; latest: GardenEventSnapshot }) {
+function GardenGround({ ground, latest }: { ground: RecordedGround; latest: RecordWithScene }) {
   const { t } = useI18n();
-  if (!latest.document.beds.length) return <p>{t('draftHistory.noBeds')}</p>;
-  return latest.document.beds.map((item) => (
+  if (!latest.scene.beds.length) return <p>{t('draftHistory.noBeds')}</p>;
+  return latest.scene.beds.map((item) => (
     <section key={item.id} className="space-y-1">
       <h3 className="font-semibold">{item.name}</h3>
       <GroundDetails details={describeGround(ground, [item], { includePrevious: false })} />

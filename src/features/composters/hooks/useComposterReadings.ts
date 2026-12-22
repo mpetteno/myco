@@ -13,9 +13,9 @@ import type { InfiniteData } from '@tanstack/react-query';
 import { useContext, useState } from 'react';
 
 import type { FillLevel } from '@/domain/layout/composter';
-import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
-import { fillReadingsKey, fillReadingsQuery } from '@/features/composters/api/queries';
-import type { FillPage, FillReading, RecordedLayout } from '@/features/composters/types/fillReadings';
+import { loadComposterReadings, recordComposterReading } from '@/features/composters/api/composterRepository';
+import { composterReadingsKey, composterReadingsQuery } from '@/features/composters/api/queries';
+import type { FillPage, ComposterReading, RecordedLayout } from '@/features/composters/types/composterReadings';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -41,7 +41,7 @@ export type FillOptions = {
  * The readings, the level chosen in the form and what loading and saving report. `percent` is the
  * latest reading's level, absent before the first one; `selected` is absent until a level is chosen.
  */
-export type FillReadings = {
+export type ComposterReadings = {
   page?: FillPage;
   percent?: FillLevel;
   selected?: FillLevel;
@@ -55,21 +55,28 @@ export type FillReadings = {
   save: () => Promise<void>;
 };
 
-export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefresh }: FillOptions): FillReadings {
+export function useComposterReadings({
+  gardenId,
+  binId,
+  day,
+  layout,
+  disabled,
+  onRefresh,
+}: FillOptions): ComposterReadings {
   const { t } = useI18n();
   const client = useQueryClient();
   const shown = useContext(ScreenShownScope);
-  const read = useInfiniteQuery({ ...fillReadingsQuery(gardenId, binId, day), enabled: shown });
+  const read = useInfiniteQuery({ ...composterReadingsQuery(gardenId, binId, day), enabled: shown });
   const [choice, setChoice] = useState<FillLevel>();
   const [saved, setSaved] = useState(false);
   const [conflict, setConflict] = useState(false);
-  const recording = useSave<FillChoice, FillReading>({
+  const recording = useSave<FillChoice, ComposterReading>({
     name: 'fill reading',
     requestIds: 1,
     key: ({ layout: seen, expected, percent: level }) =>
       JSON.stringify([gardenId, binId, seen.id, seen.version, expected, level, day]),
     save: ({ layout: seen, expected, percent: level }, [requestId]) =>
-      recordFillReading({ gardenId, binId, layout: seen }, { expected, requestId, percent: level, day }),
+      recordComposterReading({ gardenId, binId, layout: seen }, { expected, requestId, percent: level, day }),
   });
   // Reading older readings, or the latest page again: one at a time, its failure held.
   const reading = useSave<boolean, void>({
@@ -93,9 +100,12 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
   // After a conflict the layout is read again first: the reading is made against it.
   async function readAgain() {
     if (conflict) await onRefresh?.();
-    await client.cancelQueries({ queryKey: fillReadingsKey(gardenId, binId, day), exact: true });
-    const first = await loadFillReadings(gardenId, binId, day);
-    client.setQueryData<FillPages>(fillReadingsKey(gardenId, binId, day), { pages: [first], pageParams: [undefined] });
+    await client.cancelQueries({ queryKey: composterReadingsKey(gardenId, binId, day), exact: true });
+    const first = await loadComposterReadings(gardenId, binId, day);
+    client.setQueryData<FillPages>(composterReadingsKey(gardenId, binId, day), {
+      pages: [first],
+      pageParams: [undefined],
+    });
   }
 
   function choose(level: FillLevel | undefined) {
@@ -119,9 +129,9 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
     reading.clear();
     const outcome = await recording.run({ layout, expected: latest?.id ?? null, percent: selected });
     if (outcome.status === 'saved') {
-      await client.cancelQueries({ queryKey: fillReadingsKey(gardenId, binId, day), exact: true });
+      await client.cancelQueries({ queryKey: composterReadingsKey(gardenId, binId, day), exact: true });
       client.setQueryData<FillPages>(
-        fillReadingsKey(gardenId, binId, day),
+        composterReadingsKey(gardenId, binId, day),
         (held) => held && withReading(held, outcome.result),
       );
       setChoice(undefined);
@@ -131,7 +141,7 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
       // Another reading came first, or the answer was lost after the reading was made: the
       // store's next read of them, from this form or one opened again, reads them anew.
       await client.invalidateQueries({
-        queryKey: fillReadingsKey(gardenId, binId, day),
+        queryKey: composterReadingsKey(gardenId, binId, day),
         exact: true,
         refetchType: 'none',
       });
@@ -143,7 +153,7 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
 
 // The pages with `reading` put first, as the latest. A retry answered with a reading the store
 // has read again meanwhile is that reading: it is listed once.
-function withReading(held: FillPages, reading: FillReading): FillPages {
+function withReading(held: FillPages, reading: ComposterReading): FillPages {
   const pages = held.pages.map((page) => ({
     ...page,
     readings: page.readings.filter((each) => each.id !== reading.id),

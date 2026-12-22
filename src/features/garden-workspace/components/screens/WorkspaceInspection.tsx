@@ -54,7 +54,7 @@ export function WorkspaceInspection({ model, shown, data, commands, header, form
           onSaveAdjustment: commands.saveSeedbedAdjustment,
         }}
         records={{
-          currentLayout: data.currentEvent ?? undefined,
+          currentLayout: data.currentRecord ?? undefined,
           onPlantOutcome:
             workLoaded && !workError && currentInspection
               ? (bedId, details) => commands.savePlantOutcome(currentInspection, bedId, details)

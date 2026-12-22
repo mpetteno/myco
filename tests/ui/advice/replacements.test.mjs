@@ -133,7 +133,7 @@ test('stale component actions cannot replace a changed target, changed pattern, 
     ...replacementOptions(),
     saves: [],
     save: async () => {},
-    historyEvents: [],
+    records: [],
     seedMixtures: [],
   });
   function Harness() {

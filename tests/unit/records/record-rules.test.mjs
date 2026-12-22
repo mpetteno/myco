@@ -131,19 +131,19 @@ test('an accepted completion saves the dialog fields as the record', () => {
   const checked = rules.checkSubmission(submission());
   assert.deepEqual(checked, {
     error: null,
-    event: { date: today, title: 'Water', notes: '' },
+    recordDetails: { date: today, title: 'Water', notes: '' },
     actual: undefined,
   });
 });
 
 // The inspected day: today's record of the current layout, with every handler offered.
 const handlers = { onSaveComposters: () => {}, onPlantOutcome: () => {}, onNotes: () => {} };
-const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, event: { id, eventVersion: 1 } });
+const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, record: { id, version: 1 } });
 
 const scope = (values = {}) => ({
   today,
   loading: false,
-  currentLayout: { id: 'record-1', eventVersion: 1 },
+  currentLayout: { id: 'record-1', version: 1 },
   inBed: false,
   showingSeedbed: false,
   calendarOpen: false,
@@ -230,12 +230,12 @@ test("the sidebar's note button opens the seedbed's notes on the seedbed and the
 });
 
 // What an inspected day puts in focus.
-const task = (values = {}) => ({ id: 'task-1', version: 2, activityType: 'care', areaId: 'area-a', ...values });
+const activity = (values = {}) => ({ id: 'activity-1', version: 2, activityType: 'care', areaId: 'area-a', ...values });
 
 const outcomeRecord = (date, bedId = 'bed-a') => ({
   kind: 'recorded',
   date,
-  event: { id: 'record-1', eventVersion: 3, bedId, plantOutcome: { areaId: 'area-b' } },
+  record: { id: 'record-1', version: 3, bedId, plantOutcome: { areaId: 'area-b' } },
 });
 
 const focus = (inspection, values = {}) =>
@@ -247,9 +247,9 @@ const focus = (inspection, values = {}) =>
   });
 
 test('a planned activity opens its area, keyed by its version, the area and the bed', () => {
-  const inFocus = focus({ kind: 'planned', date: today, task: task() });
+  const inFocus = focus({ kind: 'planned', date: today, activity: activity() });
   assert.equal(inFocus.areaId, 'area-a');
-  assert.equal(inFocus.bedKey, 'task-1:2:area-a:bed-a');
+  assert.equal(inFocus.bedKey, 'activity-1:2:area-a:bed-a');
 });
 
 test('a recorded plant outcome on the bed in focus opens its area', () => {
@@ -267,24 +267,24 @@ test("a plant outcome is under review on an earlier day or from the calendar, no
 });
 
 test('only a planned seedbed sowing is a sowing plan', () => {
-  const sowing = task({ activityType: 'seedbed_sowing' });
-  assert.equal(focus({ kind: 'planned', date: today, task: sowing }).sowingActivity, sowing);
-  assert.equal(focus({ kind: 'work', date: today, task: sowing }).sowingActivity, undefined);
+  const sowing = activity({ activityType: 'seedbed_sowing' });
+  assert.equal(focus({ kind: 'planned', date: today, activity: sowing }).sowingActivity, sowing);
+  assert.equal(focus({ kind: 'work', date: today, activity: sowing }).sowingActivity, undefined);
 });
 
 test('a recorded day shows the seedbed change it made', () => {
-  const events = [
-    { id: 'seedbed-1', layoutEventId: 'record-0' },
-    { id: 'seedbed-2', layoutEventId: 'record-1' },
+  const records = [
+    { id: 'seedbed-1', layoutRecordId: 'record-0' },
+    { id: 'seedbed-2', layoutRecordId: 'record-1' },
   ];
-  assert.equal(focus(outcomeRecord(today), { seedbedEvents: events }).transplant.id, 'seedbed-2');
+  assert.equal(focus(outcomeRecord(today), { seedbedEvents: records }).transplant.id, 'seedbed-2');
 });
 
 test("only a planned transplant shows its batch, not a recorded one's", () => {
-  const planned = task({ activityType: 'transplant', transplantBatch: batch });
-  assert.equal(focus({ kind: 'planned', date: today, task: planned }).transplantPlan, batch);
+  const planned = activity({ activityType: 'transplant', transplantBatch: batch });
+  assert.equal(focus({ kind: 'planned', date: today, activity: planned }).transplantPlan, batch);
   assert.equal(
-    focus({ kind: 'recorded', date: today, event: { id: 'record-1', eventVersion: 1 }, task: planned }).transplantPlan,
+    focus({ kind: 'recorded', date: today, record: { id: 'record-1', version: 1 }, activity: planned }).transplantPlan,
     undefined,
   );
 });
@@ -315,7 +315,7 @@ test('a draft leaves out work that is planned or dated after today', () => {
 
 test('a draft leaves out work removed from history and work whose record is only planned', () => {
   assert.deepEqual(
-    shownWork([work('removed', { historyRemoved: true }), work('pending', { event: { status: 'planned' } })]),
+    shownWork([work('removed', { historyRemoved: true }), work('pending', { record: { status: 'planned' } })]),
     [],
   );
 });
@@ -329,12 +329,12 @@ test("a bed's history keeps its own work and garden-wide work, not another bed's
   assert.deepEqual(shownWork(entries, 'bed-a'), ['garden', 'own']);
 });
 
-test("an area's history keeps only work on that area of that bed, from the task or the plant outcome", () => {
+test("an area's history keeps only work on that area of that bed, from the activity or the plant outcome", () => {
   const entries = [
-    work('task', { task: { areaId: 'area-a' } }),
-    work('outcome', { event: { status: 'completed', plantOutcome: { areaId: 'area-a' } } }),
-    work('elsewhere', { task: { areaId: 'area-b' } }),
-    work('garden', { bedId: undefined, task: { areaId: 'area-a' } }),
+    work('activity', { activity: { areaId: 'area-a' } }),
+    work('outcome', { record: { status: 'completed', plantOutcome: { areaId: 'area-a' } } }),
+    work('elsewhere', { activity: { areaId: 'area-b' } }),
+    work('garden', { bedId: undefined, activity: { areaId: 'area-a' } }),
   ];
-  assert.deepEqual(shownWork(entries, 'bed-a', 'area-a'), ['outcome', 'task']);
+  assert.deepEqual(shownWork(entries, 'bed-a', 'area-a'), ['outcome', 'activity']);
 });

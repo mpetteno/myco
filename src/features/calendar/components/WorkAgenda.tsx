@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/activities/activities';
 import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,14 +11,14 @@ import { WorkEntryCard } from './WorkEntryCard';
 
 type Props = {
   dates: CalendarDates;
-  entries: readonly WorkEntry[];
+  entries: readonly CalendarEntry[];
   loading: boolean;
   /** The work could not be read; the screen says why. */
   failed: boolean;
   /** Opening an entry is off while another opens. */
   disabled: boolean;
   gardenName: (id: string) => string;
-  onOpen: (entry: WorkEntry) => void;
+  onOpen: (entry: CalendarEntry) => void;
   /** Placed above the work: the harvest of the days shown. */
   children?: ReactNode;
 };

@@ -154,10 +154,10 @@ function inspectionData(parts: WorkspaceParts): InspectionData {
   return {
     garden: parts.metadata,
     entries: parts.entries,
-    events: parts.events,
+    records: parts.records,
     seedbedEvents: parts.seedbedEvents,
     seedbedError,
-    currentEvent: parts.currentEvent,
+    currentRecord: parts.currentRecord,
     currentInspection: parts.currentInspection,
     workLoaded,
     workError,
@@ -188,7 +188,7 @@ function inspectionCommands(parts: WorkspaceParts): InspectionCommands {
     openEntry: (entry) =>
       parts.openActivity(
         () => readEntry(entry),
-        entry.task?.activityType,
+        entry.activity?.activityType,
         !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
         { fromCalendar: true },
       ),
@@ -204,7 +204,7 @@ function inspectionCommands(parts: WorkspaceParts): InspectionCommands {
 }
 
 function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen {
-  const { actualRecord, currentRecap, currentEvent, workLoaded, workError, actualReadError } = parts;
+  const { actualRecord, currentRecap, currentRecord, workLoaded, workError, actualReadError } = parts;
   return {
     shown,
     data: {
@@ -216,7 +216,7 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
         notes: notesGarden(parts, shown),
       },
       status: {
-        recapLoading: !workLoaded || (!!currentEvent && !currentRecap && !actualReadError && !workError),
+        recapLoading: !workLoaded || (!!currentRecord && !currentRecap && !actualReadError && !workError),
         recapError: actualReadError,
         workLoaded,
         workError,
@@ -278,15 +278,15 @@ function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen
       close: () => send({ type: 'dialogClosed' }),
       draftChanged: (value) => parts.adoptDraft(value, action?.bedId ?? parts.bedToOpen?.id),
       unplanned: (id) => {
-        parts.taskRemoved(id);
+        parts.activityRemoved(id);
         if (fromFull) parts.otherWorkChanged();
       },
       planSaved: (scheduled, close) => {
-        parts.tasksSaved(scheduled);
+        parts.activitiesSaved(scheduled);
         if (fromFull) parts.otherWorkChanged();
         if (close) send({ type: 'dialogClosed' });
         // Work recorded from the plan changes what Actual state shows, so its view is read again.
-        void parts.refresh(scheduled.some((task) => task.status === 'completed') ? 'readDayAgain' : 'keepDay');
+        void parts.refresh(scheduled.some((activity) => activity.status === 'completed') ? 'readDayAgain' : 'keepDay');
       },
       submit: parts.submit,
     },

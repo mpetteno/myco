@@ -97,7 +97,7 @@ function manualSowingProposals(garden: SavedGarden): Suggestion[] {
 }
 
 // A proposal is dropped when planned work already makes its change, when a green manure cut in
-// this version of the garden already covers its planting or mulch, or when a task covers its seedbed lines.
+// this version of the garden already covers its planting or mulch, or when an activity covers its seedbed lines.
 function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Suggestion) => boolean {
   const pendingWork = new Set(
     review.related.filter((row) => row.status === 'planned').flatMap((row) => (row.changes ?? []).map(workKey)),
@@ -114,7 +114,7 @@ function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Suggest
       !(['planting', 'mulch'].includes(row.type) && completedGreenManure.has(areaKey(row))) &&
       !(
         seedbedLines &&
-        review.related.some((task) => coversSeedbedLines(task, { ...row, seedbedLines }, garden.version))
+        review.related.some((activity) => coversSeedbedLines(activity, { ...row, seedbedLines }, garden.version))
       )
     );
   };
@@ -124,17 +124,18 @@ function changesPending(row: Suggestion, pendingWork: ReadonlySet<string>): bool
   return !!row.changes?.some((change) => change.facet !== 'transplant-positions' && pendingWork.has(workKey(change)));
 }
 
-// Whether a task planned, or done in this version of the garden, already covers the proposal's seedbed lines.
+// Whether an activity planned, or done in this version of the garden, already covers the proposal's seedbed lines.
 function coversSeedbedLines(
-  task: RelatedActivity,
+  activity: RelatedActivity,
   row: Suggestion & { readonly seedbedLines: readonly SeedbedLine[] },
   version: number,
 ): boolean {
-  if (task.type !== row.type || !task.seedbedLines) return false;
-  const current = task.status === 'planned' || (task.status === 'completed' && task.sourceVersion === version);
+  if (activity.type !== row.type || !activity.seedbedLines) return false;
+  const current =
+    activity.status === 'planned' || (activity.status === 'completed' && activity.sourceVersion === version);
   return (
     current &&
     !row.changes?.some((change) => change.facet === 'transplant-positions') &&
-    seedbedKey(task.seedbedLines) === seedbedKey(row.seedbedLines)
+    seedbedKey(activity.seedbedLines) === seedbedKey(row.seedbedLines)
   );
 }

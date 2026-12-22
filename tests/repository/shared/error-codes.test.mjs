@@ -44,10 +44,10 @@ const wordedBy = (texts) => (problem) => m.toDataError(failure(problem), texts);
 // How each area words a failure: by its table of words, or, where the table is the repository's
 // own, by asking the repository while the request fails.
 const areas = {
-  timeline: wordedBy(m.timelineTexts),
+  timeline: wordedBy(m.activityTexts),
   draftSave: wordedBy(m.draftSaveTexts),
-  history: wordedBy(m.historyTexts),
-  tasks: wordedBy(m.taskTexts),
+  history: wordedBy(m.recordTexts),
+  activities: wordedBy(m.activityListTexts),
   calendarFeed: wordedBy(m.calendarSyncTexts),
   noteLoad: wordedBy(m.noteLoadTexts),
   noteSave: wordedBy(m.noteSaveTexts),
@@ -101,7 +101,7 @@ const expected = {
     22023: 'history.invalid',
     23514: 'history.invalid',
   },
-  tasks: {
+  activities: {
     ...everywhere,
     ...accessRemoved,
     P4503: 'history.bedConflict',
@@ -210,7 +210,7 @@ test('no answer is offline and a stale version is a conflict, in every area', as
 
 test('a failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
   const own = m.dataError('timeline.plannedActivityChanged');
-  const timeline = (problem) => m.toDataError(problem, m.timelineTexts);
+  const timeline = (problem) => m.toDataError(problem, m.activityTexts);
   assert.equal(timeline(own), own);
   const fault = timeline(new TypeError("Cannot read properties of undefined (reading 'id')"));
   assert.equal(fault.messageKey, 'error.offline');

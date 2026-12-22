@@ -12,16 +12,16 @@ import type { PlantOutcome } from './plantOutcomes';
 
 /** What a record changed. */
 export type RecordKind = 'layout' | 'bed' | 'planting' | 'mulch';
-export type GardenEventDetails = { readonly date: string; readonly title: string; readonly notes: string };
+export type RecordDetails = { readonly date: string; readonly title: string; readonly notes: string };
 
-export type GardenEvent = GardenEventDetails & {
+export type GardenRecord = RecordDetails & {
   readonly id: string;
   readonly gardenId: string;
   readonly order: number;
   readonly recordedAt: string;
   readonly actorId: string | null;
   /** The record's version: 1 when it was recorded, one more for each correction and for its deletion. */
-  readonly eventVersion: number;
+  readonly version: number;
   readonly updatedAt?: string;
   readonly kind: RecordKind;
   readonly status?: 'planned' | 'completed';
@@ -31,14 +31,14 @@ export type GardenEvent = GardenEventDetails & {
   readonly plantOutcome?: PlantOutcome;
 };
 
-export type GardenEventSnapshot = GardenEvent & { readonly document: GardenDocument };
+export type RecordWithScene = GardenRecord & { readonly scene: GardenDocument };
 
-export function validateEventDetails(details: GardenEventDetails): Message | null {
+export function validateRecordDetails(details: RecordDetails): Message | null {
   if (!parseDay(details.date)) return { key: 'validation.eventDate' };
   if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'validation.eventTitle' };
   if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'validation.eventNotes' };
   return null;
 }
 
-export const compareEvents = (a: GardenEvent, b: GardenEvent): number =>
+export const compareRecords = (a: GardenRecord, b: GardenRecord): number =>
   a.date.localeCompare(b.date) || a.order - b.order;

@@ -27,7 +27,7 @@ import {
 } from '@/domain/catalogue/referenceOptions';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
-import { photoTexts } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';

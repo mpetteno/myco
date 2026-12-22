@@ -8,10 +8,10 @@
  * See docs/history.md, "Recorded state by date".
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export type BedFocus = Pick<Bed, 'id' | 'name'>;
@@ -21,23 +21,23 @@ export type GardenInspection =
   | {
       kind: 'recorded';
       date: string;
-      event: GardenEventSnapshot;
-      task?: PlannedTask;
+      record: RecordWithScene;
+      activity?: Activity;
       /** Read as its day: the latest record by then, which a newer record of the day replaces. */
       latestOfDay?: true;
       /** The scene this record took the place of in the background, which it keeps (see `sceneKey`). */
       follows?: string;
     }
-  | { kind: 'seedbed'; date: string; task: PlannedTask }
-  | { kind: 'work'; date: string; task: PlannedTask }
-  | { kind: 'planned'; date: string; task: PlannedTask };
+  | { kind: 'seedbed'; date: string; activity: Activity }
+  | { kind: 'work'; date: string; activity: Activity }
+  | { kind: 'planned'; date: string; activity: Activity };
 
-export type GardenCorrection = { key: string; event: GardenEventSnapshot; task?: PlannedTask };
+export type GardenCorrection = { key: string; record: RecordWithScene; activity?: Activity };
 
 /** The garden an inspection draws: a record's, or the plan's for planned work in the garden. */
 export function inspectionDocument(inspection: GardenInspection): GardenDocument | undefined {
-  if (inspection.kind === 'recorded') return inspection.event.document;
-  if (inspection.kind === 'planned' && !plannedSowing(inspection)) return inspection.task.plannedSnapshot;
+  if (inspection.kind === 'recorded') return inspection.record.scene;
+  if (inspection.kind === 'planned' && !plannedSowing(inspection)) return inspection.activity.plannedSnapshot;
 }
 
 /** Why an inspection draws nothing: the bed asked for is not in its garden, or it has no garden. */
@@ -47,8 +47,9 @@ export function missingMessage(inspection: GardenInspection, document: GardenDoc
 }
 
 /** A planned seedbed sowing: planned work with no garden to draw, shown as its seedbed lines. */
-export function plannedSowing(inspection: GardenInspection): PlannedTask | undefined {
-  if (inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing') return inspection.task;
+export function plannedSowing(inspection: GardenInspection): Activity | undefined {
+  if (inspection.kind === 'planned' && inspection.activity.activityType === 'seedbed_sowing')
+    return inspection.activity;
 }
 
 /** What the page starts afresh on: the record or activity shown, or the scene a record took the place of. */
@@ -57,8 +58,8 @@ export function sceneKey(inspection: GardenInspection): string {
 }
 
 export function inspectionKey(inspection: GardenInspection): string {
-  if (inspection.kind === 'recorded') return `${inspection.event.id}:${inspection.event.eventVersion}`;
+  if (inspection.kind === 'recorded') return `${inspection.record.id}:${inspection.record.version}`;
   if (inspection.kind === 'planned' || inspection.kind === 'seedbed' || inspection.kind === 'work')
-    return `${inspection.task.id}:${inspection.task.version}`;
+    return `${inspection.activity.id}:${inspection.activity.version}`;
   return 'empty';
 }

@@ -53,10 +53,10 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
   });
   const result = await repository.loadRecords('garden-a');
   assert.equal(result.length, 201);
-  assert.equal(result[0].document.name, 'Backdated');
+  assert.equal(result[0].scene.name, 'Backdated');
   assert.equal(result[0].kind, 'bed');
   assert.equal(result[0].bedId, 'bed-a');
-  assert.equal(result.at(-1).document.name, 'Frozen 199');
+  assert.equal(result.at(-1).scene.name, 'Frozen 199');
   assert.equal(requests.length, 3, 'one authorization read plus bulk pages, no request per record');
   assert.equal(requests[2].url.searchParams.get('record_order'), 'gt.200');
   for (const request of requests.slice(1)) {
@@ -81,7 +81,7 @@ test('suggestion history rejects revoked access and partial page failures', asyn
 test('loads a scoped snapshot by garden and record id', async () => {
   const { requests } = fakeSupabase(() => ({ data: [row] }));
   const loaded = await repository.loadRecord('garden-a', 'event-a');
-  assert.deepEqual(loaded.document, document);
+  assert.deepEqual(loaded.scene, document);
   assert.equal(requests[0].url.searchParams.get('id'), 'eq.event-a');
 });
 
@@ -108,17 +108,17 @@ test('a bed record loads its own scene in one read', async () => {
   const { requests } = fakeSupabase(() => ({
     data: [{ ...row, kind: 'bed', bed_id: 'bed-a', version: 3, scene: displayed }],
   }));
-  const event = await repository.loadRecord('garden-a', 'event-a');
-  assert.deepEqual(event.document, displayed);
-  assert.equal(event.eventVersion, 3);
+  const record = await repository.loadRecord('garden-a', 'event-a');
+  assert.deepEqual(record.scene, displayed);
+  assert.equal(record.version, 3);
   assert.equal(requests.length, 1);
 });
 
 test('historical writes send an explicit document, revision, scope and retry identity without updating the live garden', async () => {
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
-  const record = { id: 'event-a', eventVersion: 1, kind: 'layout', date: '2026-02-10', title: 'Old', notes: '' };
+  const record = { id: 'event-a', version: 1, kind: 'layout', date: '2026-02-10', title: 'Old', notes: '' };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveRecord('garden-a', record, { document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { scene: document, details }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -138,7 +138,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     repository.saveRecord(
       'garden-a',
       record,
-      { document: { ...document, dimensions: { widthCm: 0, lengthCm: 300 } }, details },
+      { scene: { ...document, dimensions: { widthCm: 0, lengthCm: 300 } }, details },
       'retry-b',
     ),
     /dimensions/,
@@ -211,7 +211,7 @@ test('drafts are listed in pages with their creator labels and closed state', as
 });
 
 test('a refused activity request shows the message for its code, and only a changed row is a conflict', () => {
-  const refused = (code) => repository.toDataError({ code }, repository.timelineTexts);
+  const refused = (code) => repository.toDataError({ code }, repository.activityTexts);
   const stale = refused('40001');
   const unchosen = refused('P4525');
   const unknown = refused('XX000');
@@ -280,8 +280,8 @@ test('a draft whose creator is not among the listed creators is marked as by som
 
 test("a record correction sends the browser's time zone", async () => {
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
-  const record = { id: 'event-a', eventVersion: 1, kind: 'layout' };
+  const record = { id: 'event-a', version: 1, kind: 'layout' };
   const details = { date: '2026-01-10', title: 'Correction', notes: '' };
-  await repository.saveRecord('garden-a', record, { document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { scene: document, details }, 'retry-a');
   assert.equal(requests[0].body.p_time_zone, browserZone);
 });

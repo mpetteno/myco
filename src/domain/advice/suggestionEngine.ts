@@ -188,14 +188,14 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
         date: observation.lastDate,
         percent: Math.round((overlapCm2 / targetSurface) * FULL_PERCENT),
       },
-      sourceIds: [observation.eventId],
+      sourceIds: [observation.recordId],
     });
     if (!observation.endedAt)
       rotation.push({
         code: 'suggestions.ongoing',
         crop: observation.crop,
         values: { plant: cropLabel(observation.crop) },
-        sourceIds: [observation.eventId],
+        sourceIds: [observation.recordId],
       });
   }
   return { location, ground: { observations, rotation }, other };

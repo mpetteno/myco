@@ -44,8 +44,8 @@ export type SeedbedChange = {
 
 export type SeedbedEvent = {
   readonly id: string;
-  readonly taskId: string;
-  readonly layoutEventId?: string;
+  readonly activityId: string;
+  readonly layoutRecordId?: string;
   readonly order: number;
   readonly date: string;
   readonly notes: string;

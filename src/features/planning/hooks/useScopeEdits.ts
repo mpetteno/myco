@@ -4,12 +4,12 @@
  * again, so the seedbed plans the seedlings it needs.
  */
 
+import type { ActivityType } from '@/domain/activities/activities';
 import { draftActivityBed, scopedSeedbed } from '@/domain/activities/draftActivityPlan';
 import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { ActivityType } from '@/domain/activities/workModel';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';

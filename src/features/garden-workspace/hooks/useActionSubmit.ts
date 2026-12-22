@@ -51,9 +51,9 @@ type Saves = {
 export function useActionSubmit(ws: Parts, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
   const { action, metadata, send } = ws;
 
-  async function submit({ details, event, actual }: TimelineSubmission) {
+  async function submit({ details, recordDetails, actual }: TimelineSubmission) {
     if (!action) return;
-    const input = { action, current: action.garden, selected: ws.selectedDraft(), details, event, actual };
+    const input = { action, current: action.garden, selected: ws.selectedDraft(), details, recordDetails, actual };
     const opened: { draft?: GardenDraft } = {};
     const change = dialogChange(input, (draft) => {
       opened.draft = draft;
@@ -77,7 +77,7 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
       case 'rename':
         return drafts.rename(input);
       case 'done':
-        return input.action.task ? records.complete(input) : drafts.recordFromDraft(input);
+        return input.action.activity ? records.complete(input) : drafts.recordFromDraft(input);
       case 'correct':
         return records.correct(input);
       case 'revise':
@@ -107,19 +107,19 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
       ws.leave('newDraft', begin);
       return;
     }
-    const task = selection.kind === 'planned' ? selection.task : undefined;
-    const record = selection.kind === 'recorded' ? selection.event : undefined;
+    const activity = selection.kind === 'planned' ? selection.activity : undefined;
+    const record = selection.kind === 'recorded' ? selection.record : undefined;
     const document = inspectionDocument(selection) ?? { name: garden.name, dimensions: garden.dimensions, beds: [] };
     send({
       type: 'dialogOpened',
       action: {
         kind,
         garden: { ...garden, ...document },
-        title: record?.title ?? task?.title ?? garden.name,
-        date: kind === 'done' ? localDay() : (record?.date ?? task?.plannedDate ?? selection.date),
-        notes: record?.notes ?? task?.notes,
+        title: record?.title ?? activity?.title ?? garden.name,
+        date: kind === 'done' ? localDay() : (record?.date ?? activity?.plannedDate ?? selection.date),
+        notes: record?.notes ?? activity?.notes,
         record,
-        task,
+        activity,
         surface,
       },
     });

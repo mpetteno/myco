@@ -1,4 +1,4 @@
-import type { TaskDetails } from '@/domain/activities/workModel';
+import type { ActivityDetails } from '@/domain/activities/activities';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { DialogAction } from '@/features/actual-state/types/timelineAction';
@@ -9,7 +9,7 @@ import { FIRST_DAY } from '@/shared/units/days';
 
 type Props = {
   action: DialogAction;
-  details: TaskDetails;
+  details: ActivityDetails;
   beds: SavedGarden['beds'];
   /** Whether the title is fixed, as for a planned activity recorded as done. */
   titleReadOnly: boolean;
@@ -17,7 +17,7 @@ type Props = {
   latestDay: string;
   /** Whether the work is recorded for a bed or the whole garden chosen here. */
   chooseScope: boolean;
-  onDetails: (details: TaskDetails) => void;
+  onDetails: (details: ActivityDetails) => void;
 };
 
 /** The title, date, notes and bed of the work, as far as the action changes them. */

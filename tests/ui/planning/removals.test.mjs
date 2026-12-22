@@ -185,7 +185,7 @@ test('removing a bed move saves the original position and retains other draft ed
   await open({
     garden: recorded,
     drafts: [draft('draft-a', 'Spring', { ...recorded, beds: [draftBed] })],
-    historyEvents: [record('existing', '2026-01-01', recorded)],
+    records: [record('existing', '2026-01-01', recorded)],
     activityProposals: ({ garden: current }) => {
       const currentBed = current.beds[0];
       return [
@@ -325,7 +325,7 @@ test('removing planting and mulch activities restores only those editor objects'
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(original) }] };
   await open({
     garden: recorded,
-    historyEvents: [record('existing', '2026-01-01', recorded)],
+    records: [record('existing', '2026-01-01', recorded)],
     drafts: [draft('draft-a', 'Spring', { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(edited) }] })],
     activityProposals: ({ garden: current }) => {
       const area = current.beds[0].areaPlan.areas[0];
@@ -417,7 +417,7 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
   assert.deepEqual(planRows(), []);
   assert.match(planDay(transplant(), '2026-05-05').textContent, /○ 6/);
   assert.equal(notes().value, 'Water after transplanting.');
-  assert.deepEqual(f().tasks, []);
+  assert.deepEqual(f().activities, []);
   await click('Back to draft');
   assert.equal(document.querySelector('dialog[open]'), null);
 });
@@ -441,7 +441,7 @@ test('save and leave keeps draft dates and manual activities without scheduling 
   assert.equal(currentForm(), undefined);
   assert.equal(f().planWrites, undefined);
   assert.equal(f().draftWrites, undefined);
-  assert.deepEqual(f().tasks, []);
+  assert.deepEqual(f().activities, []);
   const saved = f();
   await act(async () => root.unmount());
   await open(saved);

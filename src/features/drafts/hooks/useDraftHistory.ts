@@ -18,7 +18,7 @@ export type DraftHistory = { ground: RecordedGround | undefined; error: boolean;
 /** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
 export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
   const records = useGardenRecords(shown ? gardenId : undefined, markedAt);
-  const snapshots = records.events;
+  const snapshots = records.records;
   // Kept by hand: it reads every record of the garden.
   const ground = useMemo(() => {
     if (!snapshots) return undefined;

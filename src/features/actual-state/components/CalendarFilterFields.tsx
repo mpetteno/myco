@@ -1,4 +1,4 @@
-import { activityTypes, activityTypeLabels, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
+import { activityTypes, activityTypeLabels, workStatusLabels, workStatuses } from '@/domain/activities/activities';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';

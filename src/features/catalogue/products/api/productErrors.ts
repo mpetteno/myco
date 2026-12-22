@@ -6,7 +6,7 @@
  */
 
 import type { ErrorTexts } from '@/shared/errors/dataError';
-import { photoTexts } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of a product or category save. */

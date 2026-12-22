@@ -29,7 +29,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   const area = patternArea('single');
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
-  await open({ historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })] });
+  await open({ records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })] });
   const targets = [
     { label: 'Garden observation', kind: 'garden' },
     { label: 'Bed observation', kind: 'bed' },
@@ -168,11 +168,11 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
-    historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
     seedbedEvents: [
       {
         id: 'sowing',
-        taskId: 'task',
+        activityId: 'activity',
         date: day(),
         order: 1,
         kind: 'seedbed_sowing',
@@ -218,7 +218,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   const secondArea = patternArea('single', { id: 'second-area' });
   const firstBed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(firstArea) };
   const secondBed = { ...firstBed, id: 'second-bed', name: 'South bed', xCm: 150, areaPlan: patternPlan(secondArea) };
-  await open({ historyEvents: [record('with-two-beds', day(), { ...garden, beds: [firstBed, secondBed] })] });
+  await open({ records: [record('with-two-beds', day(), { ...garden, beds: [firstBed, secondBed] })] });
   await click('Select fixture bed');
   await click('Notes');
   assert.equal(visible('[data-notes-page]').length, 1);
@@ -258,11 +258,11 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
-    historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
     seedbedEvents: [
       {
         id: 'sowing',
-        taskId: 'task',
+        activityId: 'activity',
         date: day(),
         order: 1,
         kind: 'seedbed_sowing',
@@ -322,7 +322,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
 });
 
 test('a garden without a recorded layout can start a Whole garden note from the sidebar', async () => {
-  await open({ historyEvents: [] });
+  await open({ records: [] });
   const control = visible('[data-canvas-sidebar="garden"] button[aria-label="Add note"]')[0];
   assert.ok(control);
   assert.equal(control.disabled, false);

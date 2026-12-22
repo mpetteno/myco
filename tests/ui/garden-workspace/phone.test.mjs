@@ -30,8 +30,8 @@ import {
 
 test('phone recap leads to dated work, its instructions, and the existing completion flow', async () => {
   const restore = emulatePhone();
-  const task = {
-    id: 'phone-task',
+  const activity = {
+    id: 'phone-activity',
     gardenId: garden.id,
     bedId: 'bed-a',
     bedName: 'Herbs',
@@ -46,15 +46,17 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     plannedSnapshot: documentOf(garden),
   };
   try {
-    await open({ tasks: [task, { ...task, id: 'overdue', plannedDate: addDays(day(), -1), title: 'Clear weeds' }] });
+    await open({
+      activities: [activity, { ...activity, id: 'overdue', plannedDate: addDays(day(), -1), title: 'Clear weeds' }],
+    });
     assert.equal(visible('h1')[0].textContent, garden.name);
     assert.ok(button('Add note'));
     assert.equal(stateSelector(), undefined);
     await click('Activities');
     assert.ok(visible('button').some((item) => item.textContent.startsWith('Clear weeds')));
-    const activity = visible('button').find((item) => item.textContent.startsWith(task.title));
-    activity.focus();
-    await act(async () => activity.click());
+    const card = visible('button').find((item) => item.textContent.startsWith(activity.title));
+    card.focus();
+    await act(async () => card.click());
     assert.match(visible('details[open]')[0].textContent, /Water near the roots/);
     assert.ok(button('More').closest('[data-phone-top-row]'));
     await click('Record done');
@@ -63,9 +65,9 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     assert.equal(f().completionWrites.length, 1);
     assert.equal(button('Record done'), undefined);
     await click('Back to activities');
-    assert.ok(!visible('button').some((item) => item.textContent.startsWith(task.title)));
+    assert.ok(!visible('button').some((item) => item.textContent.startsWith(activity.title)));
     await click('Completed');
-    assert.ok(visible('button').some((item) => item.textContent.startsWith(task.title)));
+    assert.ok(visible('button').some((item) => item.textContent.startsWith(activity.title)));
   } finally {
     restore();
   }
@@ -194,7 +196,7 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
   };
   try {
     await open({
-      historyEvents: [],
+      records: [],
       seedbedEvents: [],
       notes: [
         note,
@@ -243,7 +245,7 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     ],
   };
   try {
-    await open({ garden: layout, historyEvents: [record('existing', '2026-01-01', layout)] });
+    await open({ garden: layout, records: [record('existing', '2026-01-01', layout)] });
     const buttons = visible('section[aria-label="Beds"] li button').map((item) => item.textContent.trim());
     assert.ok(buttons.indexOf('Bed 2') < buttons.indexOf('Bed 10'));
     assert.ok(button('Switch to dark mode').closest('header'));
@@ -379,7 +381,7 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
   };
   const areas = () => visible('section[aria-label="Areas"]')[0];
   try {
-    await open({ historyEvents: [record('recorded-beds', '2026-01-01', layout)] });
+    await open({ records: [record('recorded-beds', '2026-01-01', layout)] });
     assert.ok(button('View garden map'));
     await click('Herbs');
     assert.ok(button('View bed map'));
@@ -447,7 +449,7 @@ test('phone area notes show only the selected bed and area and return to the exp
       .join(' ');
   try {
     await open({
-      historyEvents: [record('recorded-beds', '2026-01-01', { ...garden, beds: [bed, otherBed] })],
+      records: [record('recorded-beds', '2026-01-01', { ...garden, beds: [bed, otherBed] })],
       notes: [
         savedNote,
         {
@@ -572,7 +574,7 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
     assert.equal(visible('#garden-draft-choice').length, 0);
     assert.equal(f().drafts.find((item) => item.title === 'Phone layout').document.beds[0].areaPlan.areas.length, 1);
-    assert.equal(f().historyEvents[0].document.beds[0].areaPlan, undefined);
+    assert.equal(f().records[0].scene.beds[0].areaPlan, undefined);
   } finally {
     restore();
   }
@@ -599,7 +601,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
   try {
     const area = patternArea('alternating', { lengthCm: 100, occupiedPlantPositions: ['0:0:0', '0:0:1', '1:1:0'] });
     const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-    await open({ historyEvents: [record('plants', addDays(day(), -2), recorded)] });
+    await open({ records: [record('plants', addDays(day(), -2), recorded)] });
     await click('Herbs');
     const areaSummary = visible('summary').find((summary) => summary.textContent.includes('Area 1'));
     assert.ok(areaSummary);
@@ -662,7 +664,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await change(field('Date of harvest or loss'), addDays(day(), -1));
     await change(field('Comment'), 'Picked before the rain.');
     await submit();
-    const picked = f().historyEvents.at(-1);
+    const picked = f().records.at(-1);
     assert.deepEqual(
       picked.plantOutcome.groups.map((group) => group.weightGrams),
       [475, 325],
@@ -670,7 +672,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     assert.equal(picked.plantOutcome.occurredOn, addDays(day(), -1));
     assert.equal(picked.date, day());
     assert.equal(picked.notes, 'Picked before the rain.');
-    assert.deepEqual(picked.document.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:0', '0:0:1', '1:1:0']);
+    assert.deepEqual(picked.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:0', '0:0:1', '1:1:0']);
     assert.equal(plantSelectionPanel(), undefined);
 
     await click('Select plants');
@@ -678,10 +680,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await click('Mark dead');
     assert.equal(field('Crop a'), undefined);
     await submit();
-    assert.deepEqual(f().historyEvents.at(-1).document.beds[0].areaPlan.areas[0].occupiedPlantPositions, [
-      '0:0:1',
-      '1:1:0',
-    ]);
+    assert.deepEqual(f().records.at(-1).scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:1', '1:1:0']);
     assert.equal(button('Mark dead'), undefined);
 
     await click('Back to recap');

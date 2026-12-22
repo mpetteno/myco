@@ -6,7 +6,7 @@
 
 import { sameRecord } from '@/domain/activities/gardenTimeline';
 import type { RecordVersion } from '@/domain/activities/gardenTimeline';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import type {
   InspectionComposters,
   OpenItemNotes,
@@ -17,7 +17,7 @@ import type { GardenInspection } from './gardenInspection';
 
 /** The changes open on the inspected day; an absent handler means the change is not offered. */
 export type InspectionAccess = {
-  readonly recorded?: GardenEventSnapshot;
+  readonly recorded?: RecordWithScene;
   /** The day is today's record, so composter fills can be recorded on it. */
   readonly canRecordFill: boolean;
   /** The page shows the garden as it is now. */
@@ -52,7 +52,7 @@ type AccessScope = {
 export function inspectionAccess(inspection: GardenInspection, scope: AccessScope): InspectionAccess {
   const { loading, currentLayout, calendarOpen, calendarReviewing, onNotes } = scope;
   const today = inspection.date === scope.today;
-  const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
+  const recorded = inspection.kind === 'recorded' ? inspection.record : undefined;
   const canRecordFill = sameRecord(recorded, currentLayout) && today;
   const currentScene = !loading && (canRecordFill || (!currentLayout && inspection.kind === 'empty' && today));
   const quiet = !calendarOpen && !calendarReviewing;

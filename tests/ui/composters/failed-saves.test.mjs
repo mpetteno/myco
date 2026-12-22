@@ -25,7 +25,7 @@ const alerts = () =>
     .join(' ');
 
 async function openBin() {
-  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await open({ records: [record('current', day(), { ...garden, composters: [bin] })] });
   await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
 }
 
@@ -35,11 +35,11 @@ test('a composter that fails to save keeps the form as typed and says why', asyn
   await click('Add composter');
   await change(document.getElementById('composter-side'), '100');
   f().failing('saveComposter');
-  const records = f().historyEvents.length;
+  const records = f().records.length;
   await act(async () => composterForm().requestSubmit());
   assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
   assert.equal(document.getElementById('composter-side').value, '100');
-  assert.equal(f().historyEvents.length, records);
+  assert.equal(f().records.length, records);
 });
 
 test('a fill level that fails to save stays chosen and says it was not saved', async () => {
@@ -124,7 +124,7 @@ const readings = [1, 2, 3].map((order) => ({
 
 test('Load older readings adds the readings before the oldest one shown', async () => {
   await open({
-    historyEvents: [record('current', day(), { ...garden, composters: [bin] })],
+    records: [record('current', day(), { ...garden, composters: [bin] })],
     fillReadings: structuredClone(readings),
     fillPageSize: 2,
   });
@@ -137,7 +137,7 @@ test('Load older readings adds the readings before the oldest one shown', async 
 
 test('a refresh after a conflict reads the latest readings again and drops the older ones shown', async () => {
   await open({
-    historyEvents: [record('current', day(), { ...garden, composters: [bin] })],
+    records: [record('current', day(), { ...garden, composters: [bin] })],
     fillReadings: structuredClone(readings),
     fillPageSize: 2,
   });

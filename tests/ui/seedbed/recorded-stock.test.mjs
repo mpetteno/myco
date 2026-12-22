@@ -44,7 +44,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
       manual: [{ crop, seeds: 4 }],
     },
   };
-  await open({ drafts: [withSeedbed], historyEvents: [] });
+  await open({ drafts: [withSeedbed], records: [] });
   const stock = () => document.querySelector('section[aria-label="Recorded seedbed"]');
   const setDay = async (date) => change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
   const schedule = async (type, title, date) => {
@@ -95,11 +95,11 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   );
   await finish('2026-03-01', 'Actually sown', '16');
   assert.match(stock().textContent, /16 remaining/);
-  assert.equal(f().historyEvents.length, 0);
+  assert.equal(f().records.length, 0);
 
   await schedule('transplant', 'Transplant · Type A · Area 1', '2026-03-12');
   await finish('2026-03-12', 'Home-grown seedlings transplanted', '10', 2);
-  assert.equal(f().historyEvents.length, 1);
+  assert.equal(f().records.length, 1);
   if (button('Select fixture bed')) {
     await click('Select fixture bed');
     await click('Inspect bed');

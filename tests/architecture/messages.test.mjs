@@ -75,7 +75,7 @@ test('every message is used, exists in both languages and is defined once; no ke
   assert.deepEqual(
     catalogProblems(),
     [],
-    'Delete a message nothing uses. Map a value to its key with a table: see activityTypeLabels in workModel.ts.',
+    'Delete a message nothing uses. Map a value to its key with a table: see activityTypeLabels in activities.ts.',
   );
 });
 

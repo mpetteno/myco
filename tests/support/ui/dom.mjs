@@ -42,7 +42,7 @@ window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
 
-// Like a browser, closing an open dialog fires `close` in a later task.
+// Like a browser, closing an open dialog fires `close` in a later activity.
 window.HTMLDialogElement.prototype.close = function () {
   if (!this.hasAttribute('open')) return;
   this.removeAttribute('open');
@@ -119,7 +119,7 @@ const stopWaiting = globalThis.clearTimeout;
 
 /**
  * Runs `move`, which sends the browser Back or Forward, and waits until it has arrived: the
- * page hears of it a task later. For the browser's own buttons call it with nothing else,
+ * page hears of it an activity later. For the browser's own buttons call it with nothing else,
  * `travel(() => window.history.back())`; for a Back on the screen, with the click. A move the
  * app holds for the leave prompt is undone by a second one: wait for that with `travel()`.
  */

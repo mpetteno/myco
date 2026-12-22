@@ -7,10 +7,10 @@
 import type { FillLevel } from '@/domain/layout/composter';
 
 /** One fill level recorded on a day; `order` places it among the readings of that day. */
-export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
+export type ComposterReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
 
 /** A page of readings, newest first, and whether older ones remain. */
-export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
+export type FillPage = { readings: readonly ComposterReading[]; hasMore: boolean };
 
 /** The recorded layout a reading or a composter change is made against. */
 export type RecordedLayout = { id: string; version: number };

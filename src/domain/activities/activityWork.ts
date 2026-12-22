@@ -23,7 +23,7 @@ import { isObject } from '@/shared/types/isObject';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
-import type { ActivityType } from './workModel';
+import type { ActivityType } from './activities';
 
 // How a work recap words each way of repeating crops along a row.
 const sequencePhrases = {
@@ -34,7 +34,7 @@ const sequencePhrases = {
 
 export type WorkItem = { readonly id: string; readonly text: string; readonly done: boolean };
 
-export type TaskWork = { readonly workRecap: string; readonly workItems: readonly WorkItem[] };
+export type ActivityWork = { readonly workRecap: string; readonly workItems: readonly WorkItem[] };
 
 export const MAX_WORK_ITEMS = 100;
 
@@ -116,11 +116,11 @@ export function validateWork(recap: unknown, items: unknown): Message | null {
   return null;
 }
 
-export function generateTaskWork(
+export function generateActivityWork(
   garden: SavedGarden,
   { bedId, activity, areaId }: WorkTarget,
   language: WorkLanguage = { t: english, locale: 'en' },
-): TaskWork {
+): ActivityWork {
   const writer = workWriter(language);
   const { t, number } = writer;
   const beds = bedId ? garden.beds.filter((bed) => bed.id === bedId) : garden.beds;

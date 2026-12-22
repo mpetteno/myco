@@ -60,7 +60,7 @@ const recordKeys = [
   'draftSave',
   'draftWrites',
   'draftActivities',
-  'tasks',
+  'activities',
   'timelineLoad',
   'workReads',
   'draftListReads',
@@ -77,12 +77,12 @@ const recordKeys = [
   'unplanResponse',
   'completionSave',
   'completionWrites',
-  'historyEvents',
+  'records',
   'historyLoad',
   'suggestionHistoryLoad',
   'suggestionReads',
   'recordReads',
-  'historyEdits',
+  'recordEdits',
   'historyDeletes',
   'historyDelete',
   'outcomeSave',
@@ -119,7 +119,7 @@ const calendarSyncKeys = [
 
 // The suggestions a bed editor asks for read the records and the history.
 const suggestionKeys = [
-  'historyEvents',
+  'records',
   'suggestionHistoryLoad',
   'suggestionReads',
 ] as const satisfies readonly (keyof StandInFixture)[];
@@ -142,7 +142,7 @@ const requestGates = {
   deleteRecord: 'historyDelete',
   saveComposter: 'composterSave',
   saveFillReading: 'fillSave',
-  loadFillReadings: 'fillLoad',
+  loadComposterReadings: 'fillLoad',
   listNotes: 'notesLoad',
   deleteNote: 'noteDelete',
   syncCalendar: 'calendarSyncGate',

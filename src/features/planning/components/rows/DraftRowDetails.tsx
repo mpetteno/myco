@@ -4,7 +4,7 @@ import { rowActivity } from '@/domain/activities/plannerRows';
 import { retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
-import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
+import { ActivityWorkFields } from '@/features/planning/components/work/ActivityWorkFields';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -44,7 +44,7 @@ export function DraftRowDetails({ row }: { row: PlannerRow }) {
         {seedbed ? (
           <SeedbedLinesPreview type={seedbed} lines={row.seedbedLines ?? []} />
         ) : (
-          <TaskWorkFields
+          <ActivityWorkFields
             work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}
             pending={pending}
             recapId={`activity-recap-${row.id}`}

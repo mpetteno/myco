@@ -26,7 +26,8 @@ const forbidden = {
 // the areas form layers, as docs/architecture.md, "Layers", lists them.
 const areaImports = {
   'actual-state': {
-    calendar: "Its calendar and harvest views draw the month grid and the harvest agenda, and a task's work preview.",
+    calendar:
+      "Its calendar and harvest views draw the month grid and the harvest agenda, and an activity's work preview.",
     canvas: 'Its garden and bed drawings move with the camera.',
     catalogue: "It names crops in the person's language.",
     composters: "It shows a composter's details, fill and form, and the work recorded on it.",
@@ -61,14 +62,14 @@ const areaImports = {
   },
   'garden-workspace': {
     'actual-state': 'The workspace shows Actual state, its timeline and its details.',
-    calendar: "It opens the full calendar and previews a task's work on a phone.",
+    calendar: "It opens the full calendar and previews an activity's work on a phone.",
     catalogue: "It names crops in the person's language.",
     composters: "It saves the composters as the day's record and words the activity that records the change.",
     drafts: 'It shows the draft picker, its actions, its page and its history.',
     gardens: 'The full calendar opens an entry of another garden by reading that garden.',
     'layout-editor': 'It shows the garden editor, its recap and its settings.',
     notes: "It shows the garden's notes.",
-    planning: "It shows the planner and a task's green manure advice.",
+    planning: "It shows the planner and an activity's green manure advice.",
     records: 'It reads and saves drafts, records and activities.',
     seedbed: "It reads the seedbed's events, saves a loss or a discard, and previews a sowing plan on a phone.",
   },
@@ -87,7 +88,7 @@ const areaImports = {
   },
   seedbed: {
     catalogue: 'It picks crops from the catalogue and names them.',
-    records: "It reads and saves the seedbed's tasks and timeline.",
+    records: "It reads and saves the seedbed's activities and timeline.",
   },
 };
 
@@ -364,7 +365,10 @@ test('the seedbed, the calendar and the planner no longer import the areas moves
     !edges.seedbed.includes('layout-editor'),
     'The seedbed takes the crop fields from the catalogue (move M7).',
   );
-  assert.ok(!edges.calendar.includes('planning'), "The calendar draws a task's work preview of its own (move M8).");
+  assert.ok(
+    !edges.calendar.includes('planning'),
+    "The calendar draws an activity's work preview of its own (move M8).",
+  );
   assert.ok(!edges.planning.includes('advice'), 'The planner reads its references with a hook of its own (move M9).');
 });
 

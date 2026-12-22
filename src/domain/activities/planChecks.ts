@@ -9,13 +9,13 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { sameData } from '@/shared/types/sameData';
 import { parseDay } from '@/shared/units/days';
 
+import { validateActivity } from './activities';
 import type { RelatedActivity, ScheduleRow } from './draftActivityPlan';
-import type { PlannedTask } from './gardenTimeline';
+import type { Activity } from './gardenTimeline';
 import { positionCropKey, savedRow } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
 import type { TransplantBatch } from './transplantPositions';
-import { validateTask } from './workModel';
 
 type RowCheck = {
   readonly gardenId: string;
@@ -53,7 +53,7 @@ export function rowProblem(row: PlannerRow, check: RowCheck): TranslationKey | u
   const early = sowingProblem(row, check.referencesLoaded) ?? positionProblem(row, check.positionPlan);
   if (early) return early;
   if (
-    validateTask({ ...row, gardenId: check.gardenId }) ||
+    validateActivity({ ...row, gardenId: check.gardenId }) ||
     (isSeedbedActivityType(row.activityType) && !row.seedbedLines?.length) ||
     (row.activityType === 'transplant' && !row.suggestion && !row.transplantCropKey) ||
     (row.greenManureCut?.nextCropDate && !parseDay(row.greenManureCut.nextCropDate))
@@ -77,12 +77,12 @@ export function rowsEdited(rows: readonly PlannerRow[], initial: readonly Planne
  * count) or how many plants come from the seedbed.
  */
 export function transplantEditsPending(
-  edits: readonly { readonly task: PlannedTask; readonly batch: TransplantBatch }[],
+  edits: readonly { readonly activity: Activity; readonly batch: TransplantBatch }[],
 ): boolean {
   return edits.some(
-    ({ task, batch }) =>
-      !samePositions(task.transplantBatch?.positions, batch.positions) ||
-      (!!task.transplantBatch && task.transplantBatch.seedbedCount !== batch.seedbedCount),
+    ({ activity, batch }) =>
+      !samePositions(activity.transplantBatch?.positions, batch.positions) ||
+      (!!activity.transplantBatch && activity.transplantBatch.seedbedCount !== batch.seedbedCount),
   );
 }
 

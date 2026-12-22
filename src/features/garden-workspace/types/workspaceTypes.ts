@@ -6,11 +6,11 @@
 
 import type { RefObject } from 'react';
 
-import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
+import type { GardenDraft, GardenDraftSummary, Activity } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
@@ -84,7 +84,7 @@ export type WorkspaceActual = {
   settingsSaved: (value: SavedGarden) => void;
   /** The garden as last recorded. */
   actualGarden: SavedGarden;
-  actualRecord: GardenEventSnapshot | undefined;
+  actualRecord: RecordWithScene | undefined;
   actualReadError: boolean;
 };
 
@@ -92,55 +92,55 @@ export type WorkspaceActual = {
 export type WorkspaceReads = {
   /**
    * Reads the work and the seedbed now, whatever their age; the first read of a garden joins the
-   * one the store has started. Gives the recorded events, or nothing when the work's read failed.
+   * one the store has started. Gives the records, or nothing when the work's read failed.
    */
-  readWork: (first: boolean) => Promise<readonly WorkEvent[] | undefined>;
+  readWork: (first: boolean) => Promise<readonly ListedRecord[] | undefined>;
   /**
-   * Reads the garden as the latest of `events` left it, again when it is the one already read;
+   * Reads the garden as the latest of `records` left it, again when it is the one already read;
    * the first read of a garden joins the one the store has started. Gives its failure.
    */
-  readLatestRecord: (events: readonly WorkEvent[], first: boolean) => Promise<DataError | undefined>;
-  /** Reads the garden as the latest of `events` left it, unless it is stored and fresh; gives a failure without showing it. */
-  fetchLatestRecord: (events: readonly WorkEvent[]) => Promise<void>;
+  readLatestRecord: (records: readonly ListedRecord[], first: boolean) => Promise<DataError | undefined>;
+  /** Reads the garden as the latest of `records` left it, unless it is stored and fresh; gives a failure without showing it. */
+  fetchLatestRecord: (records: readonly ListedRecord[]) => Promise<void>;
 };
 
 export type WorkspaceWork = {
   today: string;
-  tasks: readonly PlannedTask[];
-  events: readonly WorkEvent[];
-  /** The events as stored now, for a save that finishes after a refresh changed them. */
-  eventsNow: () => readonly WorkEvent[];
+  activities: readonly Activity[];
+  records: readonly ListedRecord[];
+  /** The records as stored now, for a save that finishes after a refresh changed them. */
+  recordsNow: () => readonly ListedRecord[];
   seedbedEvents: readonly SeedbedEvent[] | undefined;
   seedbedError: boolean;
   workLoaded: boolean;
   /** Whether the work failed to load; `workFailure` is its message, kept until a load succeeds. */
   workError: boolean;
   workFailure: string;
-  /** Keeps the tasks a save answered: each takes the place of the one with its id, or is added. */
-  tasksSaved: (tasks: readonly PlannedTask[]) => void;
-  /** Keeps a task a save changed, where it was. */
-  taskChanged: (task: PlannedTask) => void;
-  /** Drops a task a save removed. */
-  taskRemoved: (id: string) => void;
-  /** Keeps an event a save recorded: it takes the place of the one with its id, or is added. */
-  eventSaved: (event: WorkEvent) => void;
-  /** Drops an event a save deleted. */
-  eventRemoved: (id: string) => void;
+  /** Keeps the activities a save answered: each takes the place of the one with its id, or is added. */
+  activitiesSaved: (activities: readonly Activity[]) => void;
+  /** Keeps an activity a save changed, where it was. */
+  activityChanged: (activity: Activity) => void;
+  /** Drops an activity a save removed. */
+  activityRemoved: (id: string) => void;
+  /** Keeps a record a save made: it takes the place of the one with its id, or is added. */
+  recordSaved: (record: ListedRecord) => void;
+  /** Drops a record a save deleted. */
+  recordRemoved: (id: string) => void;
   /**
    * A save made from the full calendar, which may be of another garden's entry: every other
    * garden's work is marked out of date, so the calendar reads it again.
    */
   otherWorkChanged: () => void;
   /**
-   * When the garden's records were last marked out of date, 0 before that: the events shown
+   * When the garden's records were last marked out of date, 0 before that: those shown
    * changed, by a save or a read, and a record panel that read them earlier says when a read fails.
    */
   recordsMarkedAt: number;
   /**
-   * The events of work the store read on its own, which the screen does not show yet: they show
+   * The records of work the store read on its own, which the screen does not show yet: they show
    * once the inspected day has followed them (useWorkspaceRefresh.ts).
    */
-  pendingEvents: readonly WorkEvent[] | undefined;
+  pendingRecords: readonly ListedRecord[] | undefined;
   /** When the store read the work it holds back, 0 when it holds none: each new read tries the day again. */
   pendingAt: number;
   /** Shows the work as stored now. */
@@ -193,8 +193,8 @@ export type WorkspaceDraft = {
 
 export type WorkspaceCorrection = {
   correction: GardenCorrection | undefined;
-  /** Starts a correction of `event`, with nothing changed yet. */
-  correctionOpened: (event: GardenCorrection['event']) => void;
+  /** Starts a correction of `record`, with nothing changed yet. */
+  correctionOpened: (record: GardenCorrection['record']) => void;
   /** The correction of the last render, emptied at once when the correction ends. */
   correctionRef: RefObject<GardenCorrection | undefined>;
   corrector: RefObject<HistoryDraftBridge | null>;
@@ -233,7 +233,7 @@ export type WorkspaceRequests = {
   run: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export type FullSelection = { garden: SavedGarden; value: GardenInspection; entry: WorkEntry };
+export type FullSelection = { garden: SavedGarden; value: GardenInspection; entry: CalendarEntry };
 
 export type WorkspaceFull = {
   fullOpen: boolean;
@@ -247,7 +247,7 @@ export type WorkspaceFull = {
   closeFullCalendar: () => void;
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
   leaveFullCalendar: () => void;
-  openFullEntry: (entry: WorkEntry) => Promise<void>;
+  openFullEntry: (entry: CalendarEntry) => Promise<void>;
 };
 
 export type WorkspaceHistory = {

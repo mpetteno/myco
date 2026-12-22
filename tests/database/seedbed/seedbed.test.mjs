@@ -193,10 +193,10 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     '[]',
   ]);
   const items = (actual, lost = 0, discarded = 0) => ({ actual, lost, discarded });
-  const complete = (task, date, quantities, request = crypto.randomUUID()) =>
+  const complete = (activity, date, quantities, request = crypto.randomUUID()) =>
     row(
       "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,1,$3,$4,'UTC',$5,true,$6)->'activity')).*",
-      [gardenId, task.id, request, date, '', quantities === null ? null : JSON.stringify(quantities)],
+      [gardenId, activity.id, request, date, '', quantities === null ? null : JSON.stringify(quantities)],
     );
   const adjust = (kind, date, count, request = crypto.randomUUID(), crop = cropKey) =>
     row(

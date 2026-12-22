@@ -8,7 +8,7 @@ import {
   area,
   plan,
   bed,
-  event,
+  record,
   entry,
   window,
   references,
@@ -25,12 +25,12 @@ const { suggest, rotationAdvice, groundHistory, precedingCrops, subtract, replac
 after(cleanupModules);
 
 test('history follows physical ground through IDs, moves and replacement beds, with edge contact excluded', () => {
-  const events = [
-    event('1', '2025-01-01', [bed({ id: 'old', xCm: 100 })]),
-    event('2', '2025-06-01', []),
-    event('3', '2027-01-01', [bed({ xCm: 100, areaPlan: plan(area({ crop: cropSnapshot('future') })) })]),
+  const records = [
+    record('1', '2025-01-01', [bed({ id: 'old', xCm: 100 })]),
+    record('2', '2025-06-01', []),
+    record('3', '2027-01-01', [bed({ xCm: 100, areaPlan: plan(area({ crop: cropSnapshot('future') })) })]),
   ];
-  const observations = groundHistory(events, '2026-11-18');
+  const observations = groundHistory(records, '2026-11-18');
   assert.equal(observations.length, 1);
   assert.equal(observations[0].xCm, 100);
   assert.equal(observations[0].endedAt, '2025-06-01');
@@ -42,22 +42,22 @@ test('history follows physical ground through IDs, moves and replacement beds, w
 test('unchanged checkpoints extend one observation, including area recreation', () => {
   const observations = groundHistory(
     [
-      event('1', '2025-01-01', [bed()]),
-      event('2', '2025-02-01', [bed({ id: 'replacement', areaPlan: plan(area({ id: 'new-area' })) })]),
+      record('1', '2025-01-01', [bed()]),
+      record('2', '2025-02-01', [bed({ id: 'replacement', areaPlan: plan(area({ id: 'new-area' })) })]),
     ],
     '2026-11-18',
   );
   assert.equal(observations.length, 1);
   assert.equal(observations[0].since, '2025-01-01');
   assert.equal(observations[0].lastDate, '2025-02-01');
-  assert.equal(observations[0].eventId, '2');
+  assert.equal(observations[0].recordId, '2');
 });
 
 test('splits and partial overlap retain the latest predecessor on each ground portion', () => {
   const observations = groundHistory(
     [
-      event('1', '2025-01-01', [bed()]),
-      event('2', '2025-02-01', [bed({ areaPlan: plan(area({ widthCm: 50, crop: cropSnapshot('new') })) })]),
+      record('1', '2025-01-01', [bed()]),
+      record('2', '2025-02-01', [bed({ areaPlan: plan(area({ widthCm: 50, crop: cropSnapshot('new') })) })]),
     ],
     '2026-11-18',
   );
@@ -79,18 +79,18 @@ test('splits and partial overlap retain the latest predecessor on each ground po
   );
 });
 
-test('same-day event ordering and planned exclusion retain saved crop identity', () => {
+test('same-day record ordering and planned exclusion retain saved crop identity', () => {
   const observations = groundHistory(
     [
-      event('2', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('new') })) })]),
-      event('1', '2025-01-01', [bed()]),
-      event('3', '2025-02-01', [], { status: 'planned' }),
+      record('2', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('new') })) })]),
+      record('1', '2025-01-01', [bed()]),
+      record('3', '2025-02-01', [], { status: 'planned' }),
     ],
     '2026-11-18',
   );
   assert.equal(precedingCrops(observations, bounds).crops[0].observation.crop.id, 'new');
   assert.equal(observations.find((o) => o.crop.id === 'crop').endedAt, '2025-01-01');
-  // A planned event with an empty garden would end the crop if it counted.
+  // A planned record with an empty garden would end the crop if it counted.
   assert.equal(observations.find((o) => o.crop.id === 'new').endedAt, undefined);
 });
 
@@ -140,7 +140,7 @@ test('rotation intervals use removal upper bounds and never invent removal of on
   const data = references({
     plant_guidance: [{ id: 'care', version: 1, crop_id: 'crop', cultivar_id: null, rotation_years: 2 }],
   });
-  const history = groundHistory([event('1', '2020-01-01', [bed()]), event('2', '2025-01-01', [])], '2026-11-18');
+  const history = groundHistory([record('1', '2020-01-01', [bed()]), record('2', '2025-01-01', [])], '2026-11-18');
   assert.ok(
     codes(suggest(input({ references: data, history })).candidates[0]).includes('suggestions.rotationInterval'),
   );
@@ -149,7 +149,7 @@ test('rotation intervals use removal upper bounds and never invent removal of on
       'suggestions.rotationInterval',
     ),
   );
-  const ongoing = groundHistory([event('1', '2020-01-01', [bed()])], '2030-01-01');
+  const ongoing = groundHistory([record('1', '2020-01-01', [bed()])], '2030-01-01');
   const result = suggest(input({ references: data, history: ongoing, date: '2030-01-01' }));
   assert.equal(
     result.candidates[0].reasons.find((r) => r.code === 'suggestions.rotationInterval').values.date,
@@ -199,7 +199,7 @@ test('mixtures evaluate every component and preserve all predecessors observed t
       },
     },
   });
-  const observations = groundHistory([event('1', '2025-01-01', [bed({ areaPlan: plan(mixtureArea) })])], '2026-11-18');
+  const observations = groundHistory([record('1', '2025-01-01', [bed({ areaPlan: plan(mixtureArea) })])], '2026-11-18');
   assert.equal(precedingCrops(observations, bounds).crops.length, 2);
 });
 
@@ -244,10 +244,10 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
   const draftWithNeighbor = plan(area(), neighbor);
   const draftWithoutNeighbor = plan(area());
   const recordedTarget = area({ crop: cropSnapshot('other') });
-  const record = (id, date, layout) => event(id, date, [{ ...wideBed, areaPlan: layout }]);
+  const wideRecord = (id, date, layout) => record(id, date, [{ ...wideBed, areaPlan: layout }]);
 
   for (const recordedNeighbor of [neighbor, mixture]) {
-    const recorded = record('1', '2026-01-01', plan(recordedTarget, recordedNeighbor));
+    const recorded = wideRecord('1', '2026-01-01', plan(recordedTarget, recordedNeighbor));
     const history = groundHistory([recorded], '2026-11-18');
     const before = suggest(input({ catalogue, bed: wideBed, plan: draftWithNeighbor, history }));
     const after = suggest(input({ catalogue, bed: wideBed, plan: draftWithoutNeighbor, history }));
@@ -259,7 +259,7 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
       ['other'],
     );
 
-    const newer = record('2', '2026-10-01', plan(recordedTarget));
+    const newer = wideRecord('2', '2026-10-01', plan(recordedTarget));
     const updatedHistory = groundHistory([recorded, newer], '2026-11-18');
     const updated = suggest(input({ catalogue, bed: wideBed, plan: draftWithNeighbor, history: updatedHistory }));
     assert.ok(!codes(updated.candidates[0]).includes('suggestions.companionCaution'));
@@ -360,7 +360,7 @@ test('explicit family, crop and cultivar exceptions override the automatic fallb
 
 test('automatic family advice uses recorded ground evidence, works without reference data and leaves history intact', () => {
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
     '2026-11-18',
   );
   const before = structuredClone(history);
@@ -381,7 +381,7 @@ test('automatic family advice uses recorded ground evidence, works without refer
 
 test('interval warnings replace duplicate automatic warnings, while explicit exceptions retain independent interval warnings', () => {
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
     '2026-11-18',
   );
   const data = references({
@@ -418,7 +418,7 @@ test('family fallback is reflected in candidate ranking and each green-manure co
     { id: 'new-family', name: 'New family', version: 1 },
   );
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
     '2026-11-18',
   );
   const mixtures = [
@@ -526,7 +526,10 @@ test('mixed replacements use recorded companions outside the selected entry as d
   options.mixtures = [
     { id: 'mix', name: 'Mix', version: 1, components: [{ cropId: 'new', cultivarId: null, percentage: 100 }] },
   ];
-  const history = groundHistory([event('1', '2026-01-01', [{ ...options.bed, areaPlan: recordedPlan }])], options.date);
+  const history = groundHistory(
+    [record('1', '2026-01-01', [{ ...options.bed, areaPlan: recordedPlan }])],
+    options.date,
+  );
   assert.ok(!codes(suggest(options).candidates[0]).includes('suggestions.companionCaution'));
 
   const before = suggest({ ...options, history });
@@ -561,7 +564,7 @@ test('rotation advice and evidence percentages use only the ground of the select
       since: '2025-01-01',
       lastDate: '2025-01-01',
       endedAt: '2025-02-01',
-      eventId: region.componentId,
+      recordId: region.componentId,
       order: 1,
     }));
     const result = suggest(options),
@@ -596,7 +599,7 @@ test('repeated alternating components use disjoint strips and affect only the se
     since: '2025-01-01',
     lastDate: '2025-01-01',
     endedAt: '2025-02-01',
-    eventId: region.componentId,
+    recordId: region.componentId,
     order: 1,
   }));
   const suggestion = suggest(options).candidates[0];
@@ -628,7 +631,7 @@ test('repeated alternating components use disjoint strips and affect only the se
     since: '2025-01-01',
     lastDate: '2025-01-01',
     endedAt: '2025-02-01',
-    eventId: 'ground',
+    recordId: 'ground',
     order: 1,
   });
   const evidence = (history) =>

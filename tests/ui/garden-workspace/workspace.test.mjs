@@ -114,7 +114,7 @@ test('Garden opens Today as read-only recorded state with no draft selector or e
   assert.equal(button('Add bed'), undefined);
   assert.equal(canvasProps('garden').handlers.onMoveBed, undefined);
   assert.equal(f().draftWrites, undefined);
-  assert.equal(f().historyEvents[0].document.beds[0].xCm, 0);
+  assert.equal(f().records[0].scene.beds[0].xCm, 0);
   assert.equal(document.querySelector('aside input[type="date"]'), null);
   assert.equal(visible('[data-page-header]').length, 1);
   await calendar();
@@ -199,11 +199,11 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
   assert.equal(button('Plan draft'), undefined);
-  const before = structuredClone(f().historyEvents);
+  const before = structuredClone(f().records);
   await calendar();
   assert.equal(visible('aside[aria-label="Calendar"]').length, 1);
   await closeCalendar();
-  assert.deepEqual(f().historyEvents, before);
+  assert.deepEqual(f().records, before);
   await switchPage('drafts');
   assert.equal(visible('[data-page-header]').length, 1);
   assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
@@ -342,7 +342,7 @@ test('opening a different draft bed from Actual state protects unapplied edits i
   const documentWithBeds = { ...garden, beds: [...garden.beds, other] };
   await open({
     drafts: [draft('draft-a', 'Spring', documentWithBeds)],
-    historyEvents: [record('existing', '2026-01-01', documentWithBeds)],
+    records: [record('existing', '2026-01-01', documentWithBeds)],
   });
   await editDraft();
   await click('Select fixture bed');
@@ -586,7 +586,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
     occupiedPlantPositions: ['1:0:1'],
   });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area, otherArea) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   const mapTools = visible('[data-canvas-sidebar="bed"]')[0];
@@ -629,7 +629,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
 test('the harvest form with a comment asks before the page is left and before its sheet closes', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));
@@ -698,7 +698,7 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
   await open({
     historyLoad: async (id) => {
       if (!reachable) throw Error('Could not read the recorded garden');
-      return structuredClone(f().historyEvents.find((item) => item.id === id));
+      return structuredClone(f().records.find((item) => item.id === id));
     },
   });
   const failure = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));

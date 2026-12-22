@@ -16,7 +16,7 @@ type Language = { readonly t: Translator; readonly locale: string };
 export function headerTitle(data: HeaderData, context: EditorHeaderContext): string {
   return (
     context.title ??
-    data.correction?.event.title ??
+    data.correction?.record.title ??
     (data.page === 'drafts' && !data.choosingDraft ? data.draft?.title : undefined) ??
     data.gardenName
   );
@@ -35,13 +35,13 @@ export function headerSubtitle(
       name: activeDraft.title,
       date: formatInstantDay(activeDraft.createdAt, locale),
     });
-  if (correction) return t('workspace.correcting', { date: correction.event.date });
+  if (correction) return t('workspace.correcting', { date: correction.record.date });
   if (data.page === 'drafts') {
     if (choosingDraft) return data.phoneBedEdit?.name;
     return draft && context.title ? `${gardenName} · ${draft.title}` : gardenName;
   }
   if (inspection.kind === 'planned')
-    return `${t('timeline.planned', { date: inspection.date })} · ${inspection.task.title}`;
+    return `${t('timeline.planned', { date: inspection.date })} · ${inspection.activity.title}`;
   return t(inspection.date === data.today ? 'workspace.current' : 'workspace.past', { date: inspection.date });
 }
 

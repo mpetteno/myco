@@ -1,20 +1,20 @@
 /*
  * Activities as the calendar lists them: the types and statuses the database accepts, and the
- * one list that joins planned tasks with recorded events. A task and the record that completed
- * it make one entry. Overdue is never stored: it is a planned task whose day has passed.
+ * one list that joins activities with records. An activity and the record that completed
+ * it make one entry. Overdue is never stored: it is a planned activity whose day has passed.
  * See docs/activities.md.
  */
 
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
-import type { GardenEvent } from '@/domain/records/gardenHistory';
+import type { GardenRecord } from '@/domain/records/records';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { parseDay } from '@/shared/units/days';
 
+import { validateWork } from './activityWork';
+import type { WorkItem } from './activityWork';
 import type { GreenManureCut } from './greenManurePlan';
-import { validateWork } from './taskWork';
-import type { WorkItem } from './taskWork';
 
 export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
 
@@ -39,9 +39,9 @@ export const activityTypeLabels = {
 } as const satisfies Record<ActivityType, TranslationKey>;
 
 /** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
-export const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
+export const activityStatuses = ['planned', 'completed', 'cancelled'] as const;
 
-export type TaskStatus = (typeof taskStatuses)[number];
+export type ActivityStatus = (typeof activityStatuses)[number];
 
 /** The statuses a calendar subscription can include. */
 export const calendarStatuses = ['planned', 'completed'] as const;
@@ -60,7 +60,7 @@ export const workStatusLabels = {
   cancelled: 'timeline.cancelled',
 } as const satisfies Record<WorkStatus, TranslationKey>;
 
-export type TaskDetails = {
+export type ActivityDetails = {
   readonly gardenId: string;
   readonly bedId: string;
   readonly activityType: ActivityType;
@@ -71,7 +71,7 @@ export type TaskDetails = {
   readonly workItems?: readonly WorkItem[];
 };
 
-export type GardenTask = TaskDetails & {
+export type ListedActivity = ActivityDetails & {
   readonly id: string;
   readonly order: number;
   readonly version: number;
@@ -80,18 +80,18 @@ export type GardenTask = TaskDetails & {
   readonly areaNumber?: number;
   readonly draftActivity?: boolean;
   readonly recordsLayout?: boolean;
-  readonly status: TaskStatus;
+  readonly status: ActivityStatus;
   readonly completedDate?: string;
   readonly completedNotes?: string;
-  readonly completionEventId?: string;
+  readonly completionRecordId?: string;
   readonly greenManureCut?: GreenManureCut;
   readonly seedbedLines?: readonly SeedbedLine[];
   readonly greenManureSowing?: boolean;
 };
 
-export type WorkEvent = GardenEvent & { readonly bedName?: string; readonly deleted: boolean };
+export type ListedRecord = GardenRecord & { readonly bedName?: string; readonly deleted: boolean };
 
-export type WorkEntry = {
+export type CalendarEntry = {
   readonly id: string;
   readonly gardenId: string;
   readonly bedId?: string;
@@ -101,8 +101,8 @@ export type WorkEntry = {
   readonly date: string;
   readonly status: WorkStatus;
   readonly activityType: ActivityType;
-  readonly task?: GardenTask;
-  readonly event?: WorkEvent;
+  readonly activity?: ListedActivity;
+  readonly record?: ListedRecord;
   readonly historyRemoved?: boolean;
   readonly plannedDate?: string;
 };
@@ -119,7 +119,7 @@ export type WorkFilters = {
   readonly allDates: boolean;
 };
 
-export function validateTask(details: TaskDetails): Message | null {
+export function validateActivity(details: ActivityDetails): Message | null {
   if (!details.gardenId) return { key: 'calendar.chooseGarden' };
   if (!activityTypes.includes(details.activityType)) return { key: 'calendar.chooseType' };
   if (!parseDay(details.plannedDate)) return { key: 'calendar.invalidDate' };
@@ -130,29 +130,33 @@ export function validateTask(details: TaskDetails): Message | null {
   return null;
 }
 
-export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
-  !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
+export const isWorkOnlyCompletion = (activity: ListedActivity): boolean =>
+  !!activity.draftActivity && !activity.recordsLayout && !isSeedbedOnlyActivity(activity.activityType);
 
 /**
- * Tasks and recorded events in one list by date: a completed task shows what its event recorded.
+ * Activities and records in one list by date: a completed activity shows what its record says.
  * `today` is the person's day, which tells planned work from work left undone.
  */
-export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today: string): WorkEntry[] {
-  const byId = new Map(events.map((event) => [event.id, event]));
-  const linked = new Set(tasks.map((task) => task.completionEventId).filter(Boolean));
-  const result: WorkEntry[] = tasks.map((task) => taskEntry(task, byId, today));
-  for (const event of events)
-    if (!event.deleted && !event.layoutOnly && !linked.has(event.id)) result.push(eventEntry(event));
+export function combineWork(
+  activities: readonly ListedActivity[],
+  records: readonly ListedRecord[],
+  today: string,
+): CalendarEntry[] {
+  const byId = new Map(records.map((record) => [record.id, record]));
+  const linked = new Set(activities.map((activity) => activity.completionRecordId).filter(Boolean));
+  const result: CalendarEntry[] = activities.map((activity) => activityEntry(activity, byId, today));
+  for (const record of records)
+    if (!record.deleted && !record.layoutOnly && !linked.has(record.id)) result.push(recordEntry(record));
   return result.sort(
     (a, b) =>
       a.date.localeCompare(b.date) ||
-      (a.event?.order ?? a.task?.order ?? 0) - (b.event?.order ?? b.task?.order ?? 0) ||
+      (a.record?.order ?? a.activity?.order ?? 0) - (b.record?.order ?? b.activity?.order ?? 0) ||
       a.id.localeCompare(b.id),
   );
 }
 
 /** With no status chosen, cancelled work is left out. */
-export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters): WorkEntry[] {
+export function filterWork(entries: readonly CalendarEntry[], filters: WorkFilters): CalendarEntry[] {
   return entries.filter(
     (entry) =>
       filters.gardenIds.includes(entry.gardenId) &&
@@ -164,53 +168,59 @@ export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters):
   );
 }
 
-// A task as an entry; once completed, it shows what its event recorded.
-function taskEntry(task: GardenTask, byId: ReadonlyMap<string, WorkEvent>, today: string): WorkEntry {
-  const event = task.completionEventId ? byId.get(task.completionEventId) : undefined;
-  const completed = task.status === 'completed';
+// An activity as an entry; once completed, it shows what its record says.
+function activityEntry(
+  activity: ListedActivity,
+  byId: ReadonlyMap<string, ListedRecord>,
+  today: string,
+): CalendarEntry {
+  const record = activity.completionRecordId ? byId.get(activity.completionRecordId) : undefined;
+  const completed = activity.status === 'completed';
   return {
-    id: `task:${task.id}`,
-    gardenId: task.gardenId,
-    bedId: task.bedId || undefined,
-    bedName: event?.bedName ?? task.bedName,
-    title: event?.title ?? task.title,
-    notes: event?.notes ?? (completed ? (task.completedNotes ?? '') : task.notes),
-    date: completed ? (event?.date ?? task.completedDate ?? task.plannedDate) : task.plannedDate,
-    status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
-    activityType: task.activityType,
-    task,
-    event: event?.deleted ? undefined : event,
+    id: `work:${activity.id}`,
+    gardenId: activity.gardenId,
+    bedId: activity.bedId || undefined,
+    bedName: record?.bedName ?? activity.bedName,
+    title: record?.title ?? activity.title,
+    notes: record?.notes ?? (completed ? (activity.completedNotes ?? '') : activity.notes),
+    date: completed ? (record?.date ?? activity.completedDate ?? activity.plannedDate) : activity.plannedDate,
+    status: activity.status === 'planned' && activity.plannedDate < today ? 'overdue' : activity.status,
+    activityType: activity.activityType,
+    activity,
+    record: record?.deleted ? undefined : record,
     historyRemoved:
       completed &&
-      !isSeedbedOnlyActivity(task.activityType) &&
-      !isWorkOnlyCompletion(task) &&
-      (!event || event.deleted),
+      !isSeedbedOnlyActivity(activity.activityType) &&
+      !isWorkOnlyCompletion(activity) &&
+      (!record || record.deleted),
     plannedDate:
-      task.activityType === 'seedbed_loss' || task.activityType === 'seedbed_discard' ? undefined : task.plannedDate,
+      activity.activityType === 'seedbed_loss' || activity.activityType === 'seedbed_discard'
+        ? undefined
+        : activity.plannedDate,
   };
 }
 
-// A recorded event no task stands for.
-function eventEntry(event: WorkEvent): WorkEntry {
+// A record no activity stands for.
+function recordEntry(record: ListedRecord): CalendarEntry {
   return {
-    id: `event:${event.id}`,
-    gardenId: event.gardenId,
-    bedId: event.bedId,
-    bedName: event.bedName,
-    title: event.title,
-    notes: event.notes,
-    date: event.plantOutcome?.occurredOn ?? event.date,
+    id: `record:${record.id}`,
+    gardenId: record.gardenId,
+    bedId: record.bedId,
+    bedName: record.bedName,
+    title: record.title,
+    notes: record.notes,
+    date: record.plantOutcome?.occurredOn ?? record.date,
     status: 'completed',
-    activityType: eventActivityType(event),
-    event,
-    plannedDate: event.plannedDate,
+    activityType: recordActivityType(record),
+    record,
+    plannedDate: record.plannedDate,
   };
 }
 
-// A harvest outcome counts as a harvest; other events by their kind.
-function eventActivityType(event: WorkEvent): WorkEntry['activityType'] {
-  if (event.plantOutcome && event.plantOutcome.kind !== 'dead') return 'harvest';
-  if (event.kind === 'mulch') return 'mulch';
-  if (event.kind === 'planting') return 'planting';
+// A harvest outcome counts as a harvest; other records by their kind.
+function recordActivityType(record: ListedRecord): CalendarEntry['activityType'] {
+  if (record.plantOutcome && record.plantOutcome.kind !== 'dead') return 'harvest';
+  if (record.kind === 'mulch') return 'mulch';
+  if (record.kind === 'planting') return 'planting';
   return 'other';
 }

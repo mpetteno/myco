@@ -3,15 +3,15 @@
  * workspace around it, and where its choices lead. See docs/history.md.
  */
 
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 
 /** The day shown and the work of the garden. */
 export type CalendarSource = {
   readonly inspection: GardenInspection;
-  readonly entries: readonly WorkEntry[];
-  readonly events: readonly WorkEvent[];
+  readonly entries: readonly CalendarEntry[];
+  readonly records: readonly ListedRecord[];
   readonly garden: GardenSummary;
   /** The bed the calendar is limited to, when Actual state shows one bed. */
   readonly bedId?: string;
@@ -34,8 +34,8 @@ export type CalendarNavigation = {
   readonly onToday: () => void;
   /** Back to the day an activity was opened from. */
   readonly onBackToDay?: () => void;
-  readonly onEntry: (entry: WorkEntry) => void;
-  readonly onRecord: (event: WorkEvent) => void;
+  readonly onEntry: (entry: CalendarEntry) => void;
+  readonly onRecord: (record: ListedRecord) => void;
 };
 
 /** The buttons of the panel itself. */

@@ -2,7 +2,7 @@
  * How the events of a plan draft change its state (types/planModel.ts). A row edit, a removal,
  * a seedbed choice, the record dialog and the result of each request are events; the requests
  * themselves run in the hooks, which send what they learned. The three results that rebuild the
- * rows (the draft kept, the plan refreshed, tasks adopted) set the rows, the baseline they are
+ * rows (the draft kept, the plan refreshed, activities adopted) set the rows, the baseline they are
  * compared with and the review context through one helper, `rebuilt`, which also drops the
  * seedbed changes and the refused row. An activity taken off the calendar comes back beside the
  * rows instead, as seedbed changes may wait while it is. See docs/architecture.md, "Follow the code".
@@ -26,7 +26,7 @@ const results: ReadonlySet<PlanEvent['type']> = new Set<PlanResult['type']>([
   'refreshStarted',
   'draftKept',
   'planRefreshed',
-  'tasksAdopted',
+  'activitiesAdopted',
   'activityUnplanned',
 ]);
 
@@ -116,7 +116,7 @@ function answeredPlan(model: PlanModel, event: PlanResult): PlanModel {
         refreshContext: undefined,
         ...(event.baseline ? {} : { removedLocalBatches: new Set<string>(), saved: true }),
       };
-    case 'tasksAdopted':
+    case 'activitiesAdopted':
       return {
         ...rebuilt(model, event),
         saved: false,

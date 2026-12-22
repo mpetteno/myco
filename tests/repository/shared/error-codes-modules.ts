@@ -1,6 +1,6 @@
-export { draftSaveTexts, timelineTexts } from '@/features/records/api/timelineErrors';
-export { historyTexts } from '@/features/records/api/historyErrors';
-export { taskTexts } from '@/features/records/api/taskErrors';
+export { draftSaveTexts, activityTexts } from '@/features/records/api/activityErrors';
+export { recordTexts } from '@/features/records/api/recordErrors';
+export { activityListTexts } from '@/features/records/api/activityListErrors';
 export { calendarSyncTexts } from '@/features/calendar/api/calendarSyncErrors';
 export { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from '@/features/notes/api/noteErrors';
 export { fillLoadTexts, fillSaveTexts } from '@/features/composters/api/composterErrors';

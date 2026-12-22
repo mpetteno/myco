@@ -1,5 +1,5 @@
+import type { ActivityType } from '@/domain/activities/activities';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { ActivityType } from '@/domain/activities/workModel';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';

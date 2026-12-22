@@ -14,14 +14,14 @@ import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
+import { activityTypes } from './activities';
+import type { WorkItem } from './activityWork';
 import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
-import type { DraftSource, PlannedTask } from './gardenTimeline';
+import type { DraftSource, Activity } from './gardenTimeline';
 import type { GreenManureDraft } from './greenManurePlan';
-import type { WorkItem } from './taskWork';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
-import { activityTypes } from './workModel';
 
 /** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
 export type PlannerRow = ScheduleRow & {
@@ -108,8 +108,8 @@ export function positionCropScopeKey(row: PlannerRow): string {
   return JSON.stringify([areaKey(row), positionCropKey(row)]);
 }
 
-export function reservationForTask(task: PlannedTask): ActivityReview['transplantReservations'][number] {
-  const { id, bedId, areaId, activityChanges: changes } = task;
+export function reservationForActivity(activity: Activity): ActivityReview['transplantReservations'][number] {
+  const { id, bedId, areaId, activityChanges: changes } = activity;
   return { id, bedId, areaId, changes };
 }
 
@@ -141,26 +141,26 @@ export function committedGroupStatus(items: readonly Pick<PlanItem, 'kind'>[]): 
   return items.some((item) => item.kind === 'draft') ? 'scheduled' : 'cancelled';
 }
 
-/** A planned task as the review lists it, so a task just saved joins the review without a new read. */
-export function relatedActivity(task: PlannedTask): RelatedActivity {
+/** A planned activity as the review lists it, so an activity just saved joins the review without a new read. */
+export function relatedActivity(activity: Activity): RelatedActivity {
   return {
-    id: task.id,
-    title: task.title,
-    type: task.activityType,
-    bedId: task.bedId,
-    areaId: task.areaId,
-    status: task.status,
-    date: task.plannedDate,
-    completedDate: task.completedDate,
-    sourceVersion: task.plannedSourceVersion ?? 0,
-    changes: task.activityChanges,
-    seedbedLines: task.seedbedLines,
-    greenManureCut: task.greenManureCut,
-    transplantCropKey: task.transplantBatch?.cropKey,
-    transplantBatch: task.transplantBatch,
-    completedTransplantPositions: task.completedTransplantPositions,
-    completedTransplantSeedbedCount: task.completedTransplantSeedbedCount,
-    sowingBatchId: task.sowingBatchId,
+    id: activity.id,
+    title: activity.title,
+    type: activity.activityType,
+    bedId: activity.bedId,
+    areaId: activity.areaId,
+    status: activity.status,
+    date: activity.plannedDate,
+    completedDate: activity.completedDate,
+    sourceVersion: activity.plannedSourceVersion ?? 0,
+    changes: activity.activityChanges,
+    seedbedLines: activity.seedbedLines,
+    greenManureCut: activity.greenManureCut,
+    transplantCropKey: activity.transplantBatch?.cropKey,
+    transplantBatch: activity.transplantBatch,
+    completedTransplantPositions: activity.completedTransplantPositions,
+    completedTransplantSeedbedCount: activity.completedTransplantSeedbedCount,
+    sowingBatchId: activity.sowingBatchId,
   };
 }
 

@@ -1,11 +1,11 @@
 /*
  * What became of plants (picked, harvested, dead) and the counts drawn from the records: sown,
  * transplanted, harvested, lost, picked, and weight in grams. Pickings count records, harvests
- * and losses count plants, and a transplant counts once, from its task or else its seedbed event.
+ * and losses count plants, and a transplant counts once, from its activity or else its seedbed event.
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
-import type { ActivityType, TaskStatus } from '@/domain/activities/workModel';
+import type { ActivityType, ActivityStatus } from '@/domain/activities/activities';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { areaKey, rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
@@ -16,7 +16,7 @@ import type { SeedbedEvent, SeedbedLine } from '@/domain/seedbed/recordedSeedbed
 import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import type { Mutable } from '@/shared/types/mutable';
 
-import type { GardenEvent } from './gardenHistory';
+import type { GardenRecord } from './records';
 
 /** What an outcome records of its plants, in the order the tools offer them. */
 export const plantOutcomeKinds = ['picked', 'harvested', 'dead'] as const;
@@ -61,11 +61,11 @@ type LifecycleTotals = {
   readonly weightGrams: number | null;
 };
 
-type TransplantRecord = {
+type CompletedTransplant = {
   readonly id: string;
   readonly activityType: ActivityType;
-  readonly status: TaskStatus;
-  readonly completionEventId?: string;
+  readonly status: ActivityStatus;
+  readonly completionRecordId?: string;
   readonly completedTransplantCount?: number;
   readonly seedbedLines?: readonly SeedbedLine[];
   readonly bedId?: string;
@@ -75,15 +75,15 @@ type TransplantRecord = {
 type CropTotals = LifecycleTotals & { readonly crop: SeedbedCrop };
 
 // The counts of one garden, bed or area while the records are added up.
-type Totals = { totals: Mutable<LifecycleTotals>; crops: Map<string, Mutable<CropTotals>> };
+type Counts = { overall: Mutable<LifecycleTotals>; crops: Map<string, Mutable<CropTotals>> };
 
 // Every count while the records are added up: the garden's, each bed's and each area's.
-type Tally = { garden: Totals; beds: Map<string, Totals>; areas: Map<string, Totals> };
+type Tally = { garden: Counts; beds: Map<string, Counts>; areas: Map<string, Counts> };
 
 // What the counting reads: the day, the records that happened, and where the counts go.
-type Records = {
+type Counting = {
   readonly day: string;
-  readonly recorded: ReadonlyMap<string, GardenEvent & { deleted?: boolean }>;
+  readonly recorded: ReadonlyMap<string, GardenRecord & { deleted?: boolean }>;
   readonly tally: Tally;
 };
 
@@ -105,19 +105,19 @@ export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefin
 /** Plant counts on a day: outcomes and sowings up to it, and each transplant once. */
 export function lifecycleStatistics(
   day: string,
-  events: readonly (GardenEvent & { deleted?: boolean })[],
+  records: readonly (GardenRecord & { deleted?: boolean })[],
   seedbedEvents: readonly SeedbedEvent[],
-  tasks: readonly TransplantRecord[],
+  activities: readonly CompletedTransplant[],
 ): LifecycleStatistics {
-  const tally: Tally = { garden: bucket(), beds: new Map(), areas: new Map() };
+  const tally: Tally = { garden: emptyCounts(), beds: new Map(), areas: new Map() };
   const recorded = new Map(
-    events.filter((event) => !event.deleted && event.status !== 'planned').map((event) => [event.id, event]),
+    records.filter((record) => !record.deleted && record.status !== 'planned').map((record) => [record.id, record]),
   );
-  const records = { day, recorded, tally };
-  addOutcomes(records);
-  const counted = addTaskTransplants(records, tasks);
-  addSeedbedEvents(records, seedbedEvents, counted);
-  const summarize = (scope = bucket()) => ({ totals: scope.totals, crops: [...scope.crops.values()] });
+  const counting = { day, recorded, tally };
+  addOutcomes(counting);
+  const counted = addActivityTransplants(counting, activities);
+  addSeedbedEvents(counting, seedbedEvents, counted);
+  const summarize = (scope = emptyCounts()) => ({ totals: scope.overall, crops: [...scope.crops.values()] });
   return {
     ...summarize(tally.garden),
     forScope: (bedId: string, areaId?: string) =>
@@ -126,17 +126,17 @@ export function lifecycleStatistics(
 }
 
 // The outcomes recorded up to the day, in the garden, its bed and its area.
-function addOutcomes({ day, recorded, tally }: Records): void {
-  for (const event of recorded.values()) {
-    const outcome = event.plantOutcome;
+function addOutcomes({ day, recorded, tally }: Counting): void {
+  for (const record of recorded.values()) {
+    const outcome = record.plantOutcome;
     if (!outcome || outcome.occurredOn > day) continue;
-    for (const scope of atScope(tally, event.bedId, outcome.areaId)) addOutcome(scope, outcome);
+    for (const scope of atScope(tally, record.bedId, outcome.areaId)) addOutcome(scope, outcome);
   }
 }
 
 // A picking counts once in the totals and once per crop; harvests and losses count plants.
-function addOutcome(scope: Totals, outcome: PlantOutcome): void {
-  if (outcome.kind === 'picked') scope.totals.picked++;
+function addOutcome(scope: Counts, outcome: PlantOutcome): void {
+  if (outcome.kind === 'picked') scope.overall.picked++;
   for (const group of outcome.groups) {
     if (outcome.kind === 'picked') addToCrop(scope, group.crop, 'picked', 1);
     else addCount(scope, group.crop, outcome.kind, group.count);
@@ -144,43 +144,46 @@ function addOutcome(scope: Totals, outcome: PlantOutcome): void {
   }
 }
 
-// The completed transplant tasks up to the day; returns the ids of the tasks counted.
-function addTaskTransplants({ day, recorded, tally }: Records, tasks: readonly TransplantRecord[]): Set<string> {
+// The completed transplant activities up to the day; returns the ids of the activities counted.
+function addActivityTransplants(
+  { day, recorded, tally }: Counting,
+  activities: readonly CompletedTransplant[],
+): Set<string> {
   const counted = new Set<string>();
-  for (const task of tasks) {
-    const event = task.completionEventId && recorded.get(task.completionEventId);
-    const line = task.seedbedLines?.[0];
+  for (const activity of activities) {
+    const record = activity.completionRecordId && recorded.get(activity.completionRecordId);
+    const line = activity.seedbedLines?.[0];
     if (
-      task.activityType !== 'transplant' ||
-      task.status !== 'completed' ||
-      !event ||
-      event.date > day ||
-      task.completedTransplantCount === undefined ||
+      activity.activityType !== 'transplant' ||
+      activity.status !== 'completed' ||
+      !record ||
+      record.date > day ||
+      activity.completedTransplantCount === undefined ||
       !line
     )
       continue;
     const source = line.sources?.length === 1 ? line.sources[0] : undefined;
-    const bedId = task.bedId || source?.bedId || event.bedId;
-    const scopes = atScope(tally, bedId, task.areaId || (source?.bedId === bedId ? source?.areaId : undefined));
-    for (const scope of scopes) addCount(scope, line.crop, 'transplanted', task.completedTransplantCount);
-    counted.add(task.id);
+    const bedId = activity.bedId || source?.bedId || record.bedId;
+    const scopes = atScope(tally, bedId, activity.areaId || (source?.bedId === bedId ? source?.areaId : undefined));
+    for (const scope of scopes) addCount(scope, line.crop, 'transplanted', activity.completedTransplantCount);
+    counted.add(activity.id);
   }
   return counted;
 }
 
-// Seedbed sowings count for the garden only; a seedbed transplant counts when no task counted it.
+// Seedbed sowings count for the garden only; a seedbed transplant counts when no activity counted it.
 function addSeedbedEvents(
-  { day, recorded, tally }: Records,
+  { day, recorded, tally }: Counting,
   seedbedEvents: readonly SeedbedEvent[],
   counted: ReadonlySet<string>,
 ): void {
   for (const event of seedbedEvents) {
-    const layout = event.layoutEventId && recorded.get(event.layoutEventId);
-    const date = event.layoutEventId ? layout && layout.date : event.date;
+    const layout = event.layoutRecordId && recorded.get(event.layoutRecordId);
+    const date = event.layoutRecordId ? layout && layout.date : event.date;
     if (!date || date > day) continue;
     for (const change of event.changes) {
       if (event.kind === 'seedbed_sowing') addCount(tally.garden, change.crop, 'sown', change.sown);
-      if (event.kind !== 'transplant' || counted.has(event.taskId)) continue;
+      if (event.kind !== 'transplant' || counted.has(event.activityId)) continue;
       const scopes = atScope(tally, change.area?.bedId || (layout ? layout.bedId : undefined), change.area?.areaId);
       for (const scope of scopes) addCount(scope, change.crop, 'transplanted', change.transplanted);
     }
@@ -188,26 +191,26 @@ function addSeedbedEvents(
 }
 
 // The garden, and the bed and area when given, creating their counts on first use.
-function atScope({ garden, beds, areas }: Tally, bedId?: string, areaId?: string): Totals[] {
+function atScope({ garden, beds, areas }: Tally, bedId?: string, areaId?: string): Counts[] {
   if (!bedId) return [garden];
-  const bed = beds.get(bedId) ?? bucket();
+  const bed = beds.get(bedId) ?? emptyCounts();
   beds.set(bedId, bed);
   if (!areaId) return [garden, bed];
   const key = areaKey({ bedId, areaId });
-  const area = areas.get(key) ?? bucket();
+  const area = areas.get(key) ?? emptyCounts();
   areas.set(key, area);
   return [garden, bed, area];
 }
 
 // Adds to a crop's count and to the scope's total.
-function addCount(scope: Totals, crop: SeedbedCrop, field: keyof LifecycleTotals, count: number): void {
+function addCount(scope: Counts, crop: SeedbedCrop, field: keyof LifecycleTotals, count: number): void {
   if (!count) return;
   addToCrop(scope, crop, field, count);
-  scope.totals[field] = (scope.totals[field] ?? 0) + count;
+  scope.overall[field] = (scope.overall[field] ?? 0) + count;
 }
 
 // Adds to a crop's count only.
-function addToCrop(scope: Totals, crop: SeedbedCrop, field: keyof LifecycleTotals, count: number): void {
+function addToCrop(scope: Counts, crop: SeedbedCrop, field: keyof LifecycleTotals, count: number): void {
   if (!count) return;
   const key = cropSelectionKey(crop);
   const totals = scope.crops.get(key) ?? { crop, ...emptyTotals() };
@@ -224,4 +227,4 @@ const emptyTotals = (): LifecycleTotals => ({
   weightGrams: null,
 });
 
-const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
+const emptyCounts = (): Counts => ({ overall: emptyTotals(), crops: new Map() });

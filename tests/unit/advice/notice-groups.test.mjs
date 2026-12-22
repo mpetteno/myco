@@ -25,7 +25,7 @@ const growing = {
   since: '2025-01-01',
   lastDate: '2025-06-01',
   endedAt: null,
-  eventId: 'old',
+  recordId: 'old',
   order: 1,
 };
 

@@ -46,7 +46,7 @@ calendar, and **Record done** saves completed work. See
 **Plan** shows the next regional window in the upcoming 12 months for the
 activity being scheduled. Multi-crop activities use the shared window.
 When there is no shared window or some crops have no timing guidance, each
-crop’s timing is shown and the task date stays open for manual selection.
+crop’s timing is shown and the activity date stays open for manual selection.
 
 Catalogue administrators can set **Moon preference** on crops and cultivars.
 Crops start at **Any phase**. Cultivars inherit the crop’s preference unless
@@ -193,7 +193,7 @@ entry.
 Applying a replacement is one normal autosave and Undo/Redo step. Suggestions
 captured for another target or an older pattern are rejected and recomputed.
 Opening advice, changing targets and browsing dates never change saved planting,
-record completed history or regenerate existing task text. English and Italian
+record completed history or regenerate existing activity text. English and Italian
 messages are provided.
 
 ## What history establishes
@@ -229,7 +229,7 @@ current catalogue references; recorded evidence retains its saved family IDs.
 An applicable rotation-interval warning suppresses the duplicate automatic
 family caution for that observation. Explicit rule explanations and independent
 interval warnings remain visible together, so a favourable exception does not
-silence a rotation interval. Automatic cautions cite the real history event;
+silence a rotation interval. Automatic cautions cite the real record;
 they do not create synthetic stored rules or rewrite history. Missing history
 continues to mean unknown rather than safe rotation.
 
@@ -245,7 +245,7 @@ suggestions use the planned footprint and recorded history. See
 A calendar harvest window does not establish crop ripeness. Uncovered
 or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
-and feeding are never labelled overdue without task records.
+and feeding are never labelled overdue without recorded activities.
 
 Editing recomputes advice locally. Returning from history reloads the
 evidence, including corrected/deleted records, and a catalogue save reloads

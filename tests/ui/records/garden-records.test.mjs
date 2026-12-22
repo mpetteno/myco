@@ -19,8 +19,8 @@ after(cleanupModules);
 
 // A screen that shows how many records it has.
 function Reader() {
-  const { events } = useGardenRecords('garden-a');
-  return h('p', null, events === undefined ? 'reading' : String(events.length));
+  const { records } = useGardenRecords('garden-a');
+  return h('p', null, records === undefined ? 'reading' : String(records.length));
 }
 
 const reads = () => globalThis.__fixture.suggestionReads ?? 0;
@@ -32,12 +32,12 @@ const marked = () => act(() => queries().invalidateQueries({ queryKey: ['garden'
 const settle = () => act(() => new Promise((resolve) => setImmediate(resolve)));
 
 test('a reader mounted after a save reads the records again, though none was mounted at the save', async () => {
-  globalThis.__fixture = { historyEvents: [] };
+  globalThis.__fixture = { records: [] };
   await render(h(Reader));
   await settle();
   assert.equal(reads(), 1);
   await render(null);
-  globalThis.__fixture.historyEvents = [{ id: 'recorded' }];
+  globalThis.__fixture.records = [{ id: 'recorded' }];
   await marked();
   await render(h(Reader));
   await settle();
@@ -46,7 +46,7 @@ test('a reader mounted after a save reads the records again, though none was mou
 });
 
 test('two readers read the records again once after a save', async () => {
-  globalThis.__fixture = { historyEvents: [] };
+  globalThis.__fixture = { records: [] };
   await render(h('div', null, h(Reader), h(Reader)));
   await settle();
   assert.equal(reads(), 1);
@@ -56,7 +56,7 @@ test('two readers read the records again once after a save', async () => {
 });
 
 test('a reader mounted again with nothing saved reads nothing more', async () => {
-  globalThis.__fixture = { historyEvents: [] };
+  globalThis.__fixture = { records: [] };
   await render(h(Reader));
   await settle();
   await render(null);

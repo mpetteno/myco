@@ -150,7 +150,7 @@ test("a draft copied while the list's first read is still running shows in the l
   const first = held();
   let reads = 0;
   await open({
-    historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
+    records: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
     drafts: [draft()],
     draftListLoad: async () => {
       if (reads++ > 0) return;

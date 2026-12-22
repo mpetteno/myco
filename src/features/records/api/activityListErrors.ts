@@ -8,7 +8,7 @@ import type { ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of this area for each refusal. */
-export const taskTexts: ErrorTexts = {
+export const activityListTexts: ErrorTexts = {
   [errorCodes.invalidInput]: 'calendar.invalid',
   [errorCodes.checkFailed]: 'calendar.invalid',
   denied: 'error.accessRemoved',

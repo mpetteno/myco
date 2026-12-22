@@ -198,7 +198,7 @@ test('the checks catch a policy set beside a query and a key of another kind or 
       'export const own = queryOptions({ queryKey: ownKey, queryFn });',
       'export const records = (id: string) => queryOptions({ queryKey: recordsKey(id), queryFn, staleTime: 0 });',
       "export const notes = (id: string) => queryOptions({ queryKey: ['notes', id], queryFn });",
-      "export const tasks = (id: string) => queryOptions({ queryKey: ['garden', id, 'tasks'], queryFn });",
+      "export const activities = (id: string) => queryOptions({ queryKey: ['garden', id, 'activities'], queryFn });",
     ].join('\n'),
     'src/features/advice/hooks/useAdvice.ts': [
       "import { focusManager, useQuery } from '@tanstack/react-query';",

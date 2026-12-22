@@ -59,7 +59,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     (entry) => entry.date === chosen && entry.status === 'planned' && scheduledEdits[entry.id],
   );
   const edit = currentScheduled && scheduledEdits[currentScheduled.id];
-  const layout = transplantArea(edit?.task.plannedSnapshot ?? garden, scope) ?? transplantArea(review.base, scope);
+  const layout = transplantArea(edit?.activity.plannedSnapshot ?? garden, scope) ?? transplantArea(review.base, scope);
   if (!cropKey || !layout)
     return card.items
       .filter((item) => item.kind !== 'draft')
@@ -71,13 +71,13 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       ));
   const positions = transplantCardPositions(layout, cropKey, review, {
     scope,
-    editedTaskId: edit?.task.id,
+    editedActivityId: edit?.activity.id,
     drafts: dates.flatMap((entry) =>
       entry.status === 'draft' ? [{ id: entry.id, positions: entry.batch.positions }] : [],
     ),
     activeDraftId: activeDraft?.id,
     otherEdits: relatedItems.flatMap((item) =>
-      item.id !== edit?.task.id ? (scheduledEdits[item.id]?.batch.positions ?? []) : [],
+      item.id !== edit?.activity.id ? (scheduledEdits[item.id]?.batch.positions ?? []) : [],
     ),
   });
   const summary = t('timeline.transplantCardSummary', positions.counts);
@@ -208,14 +208,14 @@ function transplantActions(
     onSchedule: () => currentDraft && void planner.schedule([currentDraft]),
     onRecord: (entry) => {
       if (entry.status === 'draft' && currentDraft) planner.recordRow(currentDraft);
-      const task = relatedById.get(entry.id);
-      if (entry.status === 'planned' && task) void planner.recordScheduled(task);
+      const activity = relatedById.get(entry.id);
+      if (entry.status === 'planned' && activity) void planner.recordScheduled(activity);
     },
     onUnplan: planner.unplanDisabled
       ? undefined
       : (id) => {
-          const task = relatedById.get(id);
-          if (task) void planner.unplan(task);
+          const activity = relatedById.get(id);
+          if (activity) void planner.unplan(activity);
         },
     onClear: (id) => {
       const row = draftItems.find((row) => row.id === id);

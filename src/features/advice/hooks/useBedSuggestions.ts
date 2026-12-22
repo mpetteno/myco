@@ -57,16 +57,16 @@ export function useBedSuggestions(
   const historyLoad = useGardenRecords(live ? gardenId : undefined);
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
-  const events = historyLoad.events;
+  const records = historyLoad.records;
   // Kept by hand: it reads every record of the garden.
   const normalized = useMemo(() => {
-    if (!events) return { observations: null, failed: false };
+    if (!records) return { observations: null, failed: false };
     try {
-      return { observations: groundHistory(events, date), failed: false };
+      return { observations: groundHistory(records, date), failed: false };
     } catch {
       return { observations: null, failed: true };
     }
-  }, [events, date]);
+  }, [records, date]);
   const { bed, plan, catalogue, mixtures, selectedId, componentId } = input;
   const references = referenceLoad.data ?? null;
   const history = normalized.observations;

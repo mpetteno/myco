@@ -9,7 +9,7 @@
  * that wrote the row, with the same content (`replayed`).
  */
 
-import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, Activity } from '@/domain/activities/gardenTimeline';
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { CatalogueTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
@@ -17,11 +17,11 @@ import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
 import type { ReferenceTables } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { Subscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import type { FillReading } from '@/features/composters/types/fillReadings';
+import type { ComposterReading } from '@/features/composters/types/composterReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
 import type { DraftActivities } from '@/features/records/api/draftRepository';
@@ -44,14 +44,14 @@ export type LosableRequest =
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
 
 /** A record, with the fields the database keeps about the draft it came from. */
-export type FixtureEvent = Mutable<GardenEventSnapshot> & {
+export type FixtureRecord = Mutable<RecordWithScene> & {
   deleted?: boolean;
   sourceVersion?: number;
   sourceDraftId?: string;
   sourceDraftVersion?: number;
 };
 
-export type FixtureTask = Mutable<PlannedTask>;
+export type FixtureActivity = Mutable<Activity>;
 
 /** A catalogue write: the table, or `crop_editor`, and what was sent. */
 export type FixtureWrite = { readonly table: string } & Record<string, unknown>;
@@ -136,7 +136,7 @@ export type StandInFixture = {
   draftWrites?: Record<string, unknown>[];
   /** The planner's rows of each draft, by draft id. */
   draftActivities?: Record<string, DraftActivities>;
-  tasks?: FixtureTask[];
+  activities?: FixtureActivity[];
   timelineLoad?: Gate;
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
   workReads?: number;
@@ -160,13 +160,13 @@ export type StandInFixture = {
   completionWrites?: Record<string, unknown>[];
   /** The activity each recording request scheduled, kept as the database keeps its receipt. */
   recordReceipts?: Record<string, string>;
-  historyEvents?: FixtureEvent[];
+  records?: FixtureRecord[];
   historyLoad?: (id: string) => unknown;
   suggestionHistoryLoad?: () => unknown;
   suggestionReads?: number;
   /** The reads of one record (`loadRecord`), counted by the stand-in. */
   recordReads?: number;
-  historyEdits?: Record<string, unknown>[];
+  recordEdits?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
   historyDelete?: Gate;
   outcomeSave?: Gate;
@@ -176,7 +176,7 @@ export type StandInFixture = {
   seedbedReads?: number;
   adjustmentSave?: Gate;
   composterSave?: Gate;
-  fillReadings?: (FillReading & { gardenId: string; binId: string })[];
+  fillReadings?: (ComposterReading & { gardenId: string; binId: string })[];
   /** How many times a composter's fill readings were read. */
   fillReads?: number;
   /** How many fill readings a page holds; 20 unless given. */

@@ -16,10 +16,10 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
+import type { ActivityType, ActivityDetails, ActivityStatus } from './activities';
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 import { validTransplantBatch } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
-import type { ActivityType, TaskDetails, TaskStatus } from './workModel';
 
 // What a change touches: the facets `private.scene_changes` and scheduling produce.
 const changeFacets = [
@@ -58,7 +58,7 @@ export type RelatedActivity = Suggestion & {
   readonly id: string;
   readonly title: string;
   readonly date: string;
-  readonly status: TaskStatus;
+  readonly status: ActivityStatus;
   readonly sourceVersion: number;
   readonly completedDate?: string;
   readonly greenManureCut?: GreenManureCut;
@@ -79,7 +79,7 @@ export type ActivityReview = {
   })[];
 };
 
-export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
+export type ScheduleRow = Omit<ActivityDetails, 'gardenId'> & {
   readonly areaId?: string;
   readonly seedbedLines?: readonly SeedbedLine[];
   readonly sowingBatchId?: string;

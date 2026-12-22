@@ -31,7 +31,7 @@ async function todaysGarden() {
 
 async function openAt(t, now) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now });
-  await open({ historyEvents: [record('existing', '2026-01-01'), ahead] });
+  await open({ records: [record('existing', '2026-01-01'), ahead] });
 }
 
 // What a garden shows for today, however it got there: the new day's record, current, with the

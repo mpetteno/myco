@@ -1,4 +1,4 @@
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { CalendarEntry, ListedRecord } from '@/domain/activities/activities';
 import type { CalendarNavigation, CalendarStatus, HistoryStart } from '@/features/actual-state/types/gardenCalendar';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthLegend } from '@/features/calendar/components/MonthLegend';
@@ -9,12 +9,12 @@ import { plainInput } from '@/shared/ui/classNames';
 import { FIRST_DAY, LAST_DAY, monthOf } from '@/shared/units/days';
 
 // The records just before and after the one shown, to step through the history.
-type AdjacentRecords = { previous?: WorkEvent; next?: WorkEvent };
+type AdjacentRecords = { previous?: ListedRecord; next?: ListedRecord };
 
 type Props = {
   day: string;
   /** The filtered activities, marked on their days. */
-  entries: readonly WorkEntry[];
+  entries: readonly CalendarEntry[];
   marker?: HistoryStart;
   adjacent: AdjacentRecords;
   status: CalendarStatus;
