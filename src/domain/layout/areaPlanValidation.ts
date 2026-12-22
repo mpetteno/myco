@@ -20,6 +20,8 @@ import {
   rowClearanceSettings,
 } from './areaPlan';
 import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
+import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
+import { plantSelectionKey, validPlantSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { SizeCm } from './garden';
 import { contains, overlaps } from './geometry';
@@ -27,7 +29,6 @@ import { MAX_MULCH_LAYERS, validateMulchLayers } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
-import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED, plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 // The areas already checked and the mulch layers they hold, what a later area must not repeat or
@@ -178,13 +179,13 @@ function validateSowing(area: BroadcastArea): Message | null {
 
 function validateArea(area: PlanArea, checked: Checked): Message | null {
   if (!area || typeof area !== 'object') return { key: 'planting.validation.invalidArea' };
-  const holding = area.kind === 'rows' ? validateRow(area) : null;
-  if (holding) return holding;
+  const rowError = area.kind === 'rows' ? validateRow(area) : null;
+  if (rowError) return rowError;
   if (area.kind !== 'rows' && 'pattern' in area) return { key: 'planting.validation.onlyRows' };
   if (!validAreaFields(area) || checked.areas.some((other) => other.id === area.id))
     return { key: 'planting.validation.areaFields' };
-  const use = validateAreaUse(area);
-  if (use) return use;
+  const useError = validateAreaUse(area);
+  if (useError) return useError;
   if (checked.areas.some((other) => overlaps(area, other))) return { key: 'planting.validation.areaOverlap' };
   return validateAreaMulch(area, checked) ?? (area.kind === 'broadcast' ? validateSowing(area) : null);
 }

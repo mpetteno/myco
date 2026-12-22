@@ -18,8 +18,8 @@ export function plantAtPointer(
   pointer: CanvasPoint,
   view: PlanCamera,
 ): string | undefined {
-  const x = (pointer.x - view.xPx) / view.pixelsPerCm;
-  const y = (pointer.y - view.yPx) / view.pixelsPerCm;
+  const x = (pointer.xPx - view.xPx) / view.pixelsPerCm;
+  const y = (pointer.yPx - view.yPx) / view.pixelsPerCm;
   const xCm = view.rotationDeg === 90 ? y : x;
   const yCm = view.rotationDeg === 90 ? -x : y;
   let nearest: string | undefined;

@@ -28,24 +28,24 @@ export function MulchEstimateSummary({
         <>
           <dl className={recapBox}>
             {totals.map((total) => {
-              const { key, name, missingDepth, missingWeight } = total;
+              const { key, name, layersWithoutDepth, layersWithoutWeight } = total;
               const amount = formatMulchEstimate(total, locale);
               return (
                 <div key={key} className="flex flex-wrap justify-between gap-x-3">
                   <dt className="min-w-0 break-words">{name}</dt>
                   <dd className="tabular-nums">
-                    {amount && (missingDepth ? t('mulch.partialEstimate', { quantity: amount }) : amount)}
-                    {missingDepth > 0 && (
+                    {amount && (layersWithoutDepth ? t('mulch.partialEstimate', { quantity: amount }) : amount)}
+                    {layersWithoutDepth > 0 && (
                       <span className={`block text-xs ${mutedText}`}>
-                        {t(missingDepth === 1 ? 'mulch.missingDepthOne' : 'mulch.missingDepthMany', {
-                          count: missingDepth.toLocaleString(locale),
+                        {t(layersWithoutDepth === 1 ? 'mulch.missingDepthOne' : 'mulch.missingDepthMany', {
+                          count: layersWithoutDepth.toLocaleString(locale),
                         })}
                       </span>
                     )}
-                    {missingWeight > 0 && (
+                    {layersWithoutWeight > 0 && (
                       <span className={`block text-xs ${mutedText}`}>
-                        {t(missingWeight === 1 ? 'mulch.missingWeightOne' : 'mulch.missingWeightMany', {
-                          count: missingWeight.toLocaleString(locale),
+                        {t(layersWithoutWeight === 1 ? 'mulch.missingWeightOne' : 'mulch.missingWeightMany', {
+                          count: layersWithoutWeight.toLocaleString(locale),
                         })}
                       </span>
                     )}

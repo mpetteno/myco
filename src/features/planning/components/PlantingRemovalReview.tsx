@@ -1,7 +1,7 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';

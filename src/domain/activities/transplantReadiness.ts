@@ -9,7 +9,7 @@ import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTim
 import { seedbedGrowingDays } from '@/domain/catalogue/cropGuidance';
 import type { GrowingDays } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { addDays, FIRST_DAY, LAST_DAY, parseDay } from '@/shared/units/days';

@@ -7,9 +7,7 @@
 
 import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm } from '@/domain/layout/geometry';
-import type { PlanCamera } from '@/features/canvas/utils/planCamera';
-
-type ViewportSizePx = { width: number; height: number };
+import type { CanvasSize, PlanCamera } from '@/features/canvas/utils/planCamera';
 
 export function getLayoutBounds(garden: SizeCm, footprints: readonly RectCm[]): RectCm {
   let left = 0,
@@ -25,10 +23,10 @@ export function getLayoutBounds(garden: SizeCm, footprints: readonly RectCm[]): 
   return { xCm: left, yCm: top, widthCm: right - left, lengthCm: bottom - top };
 }
 
-export function getGardenViewport(garden: SizeCm, sizePx: ViewportSizePx, layout?: RectCm): PlanCamera | null {
+export function getGardenViewport(garden: SizeCm, sizePx: CanvasSize, layout?: RectCm): PlanCamera | null {
   const paddingPx = layout ? 28 : 18; // Leave room for labels outside composter footprints.
-  const availableWidthPx = sizePx.width - paddingPx * 2;
-  const availableHeightPx = sizePx.height - paddingPx * 2;
+  const availableWidthPx = sizePx.widthPx - paddingPx * 2;
+  const availableHeightPx = sizePx.heightPx - paddingPx * 2;
   if (availableWidthPx <= 0 || availableHeightPx <= 0) return null;
 
   const { widthCm, lengthCm } = layout ?? garden;
@@ -46,7 +44,7 @@ export function getGardenViewport(garden: SizeCm, sizePx: ViewportSizePx, layout
   return {
     pixelsPerCm,
     rotationDeg,
-    xPx: (sizePx.width - widthPx) / 2 + (turned ? widthPx + top * pixelsPerCm : -left * pixelsPerCm),
-    yPx: (sizePx.height - heightPx) / 2 - (turned ? left : top) * pixelsPerCm,
+    xPx: (sizePx.widthPx - widthPx) / 2 + (turned ? widthPx + top * pixelsPerCm : -left * pixelsPerCm),
+    yPx: (sizePx.heightPx - heightPx) / 2 - (turned ? left : top) * pixelsPerCm,
   };
 }

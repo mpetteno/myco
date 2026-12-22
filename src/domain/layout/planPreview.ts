@@ -12,6 +12,8 @@ import type { Mutable } from '@/shared/types/mutable';
 import { AREA_PLAN_FORMAT, plannedLayout, rowAreas } from './areaPlan';
 import type { AreaPlan, PatternRowArea } from './areaPlan';
 import { checkAreaPlan } from './areaPlanValidation';
+import type { PlantSnapshot } from './cropSnapshot';
+import { plantSelectionKey } from './cropSnapshot';
 import type { SizeCm } from './garden';
 import { drawPatternRows } from './planPreviewRows';
 import type {
@@ -22,8 +24,6 @@ import type {
   PatternRows,
   PatternWarning,
 } from './planPreviewRows';
-import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey } from './plantingPlan';
 
 /** A row guide as drawn: warned when a spacing beside its row is below what its crops advise. */
 export type PlantRowGuide = PatternGuide & { readonly warning: boolean };

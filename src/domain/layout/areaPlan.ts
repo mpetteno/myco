@@ -10,15 +10,16 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { CM2_PER_M2 } from '@/shared/units/area';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
+import type { RowDirection } from './areaRows';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed } from './bed';
+import type { PlantSnapshot } from './cropSnapshot';
+import { plantLabel } from './cropSnapshot';
 import type { SizeCm } from './garden';
 import type { RectCm } from './geometry';
 import { contains } from './geometry';
 import type { MulchLayer } from './mulchPlan';
 import type { ClearanceSettings, PlantClearances } from './plantClearances';
-import type { PlantSnapshot, RowDirection } from './plantingPlan';
-import { plantLabel } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 import type { MixedPattern, RowPattern } from './rowPattern';
 

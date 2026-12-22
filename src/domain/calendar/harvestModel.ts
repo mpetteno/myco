@@ -13,7 +13,7 @@ import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCal
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { Mutable } from '@/shared/types/mutable';

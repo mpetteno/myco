@@ -1,12 +1,13 @@
+import type { CompanionPair } from '@/domain/advice/bedCompanions';
 import { areaClearances } from '@/domain/layout/areaMeasurements';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearances';
 import type { ClearanceSide } from '@/domain/layout/plantClearances';
-import type { CompanionPair, PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';

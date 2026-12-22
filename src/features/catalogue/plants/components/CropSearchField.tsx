@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { pickerKey } from '@/domain/layout/plantingPlan';
+import { pickerKey } from '@/domain/layout/pickerKey';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';

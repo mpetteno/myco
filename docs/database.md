@@ -339,7 +339,7 @@ the same limit first, to explain it. The app declares each limit once:
 | --- | --- |
 | Lengths shared by every record: names 100, titles 120, identifiers 128, notes 2000; the largest `integer` | `src/domain/fieldLimits.ts` |
 | Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
-| Plants in a plan, rows in an area | `src/domain/layout/plantingPlan.ts` |
+| Plants in a plan, rows in an area | `src/domain/layout/areaRows.ts` |
 | Crops in a row pattern; mulch layers; amendment doses | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
 | Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
 | Checklist items, their text, the recap | `src/domain/activities/taskWork.ts` |

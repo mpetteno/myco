@@ -20,7 +20,7 @@ import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SeedbedChange } from '@/domain/activities/plannerSeedbed';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { RefreshContext, ReviewContext } from '@/features/planning/types/planDraftTypes';

@@ -7,9 +7,9 @@
  * "Persistence and geometry".
  */
 
+import type { RowDirection } from './areaRows';
 import type { SizeCm } from './garden';
 import type { ClearanceSide } from './plantClearances';
-import type { RowDirection } from './plantingPlan';
 
 /** A point, in cm. */
 export type PointCm = { readonly xCm: number; readonly yCm: number };
@@ -18,16 +18,16 @@ export type PointCm = { readonly xCm: number; readonly yCm: number };
 export type RectCm = PointCm & SizeCm;
 
 /** How a rectangle faces a side of another: the gap between them and the stretch of the side they share. */
-export type Facing = { readonly gapCm: number; readonly start: number; readonly end: number };
+export type Facing = { readonly gapCm: number; readonly startCm: number; readonly endCm: number };
 
 /** An area seen along its rows and across them: where each starts and how long it is, in cm. */
 export type RowFrame = {
   /** Whether the rows run along the width of the bed. */
   readonly alongWidth: boolean;
-  readonly alongOrigin: number;
-  readonly acrossOrigin: number;
-  readonly alongSize: number;
-  readonly acrossSize: number;
+  readonly alongOriginCm: number;
+  readonly acrossOriginCm: number;
+  readonly alongSizeCm: number;
+  readonly acrossSizeCm: number;
 };
 
 // For each side: the axis it lies across, the size on that axis, the axis along it, and whether
@@ -89,17 +89,17 @@ export function facing(rect: RectCm, other: RectCm, side: ClearanceSide): Facing
   const gapCm = near ? rect[axis] - other[axis] - other[size] : other[axis] - rect[axis] - rect[size];
   const start = Math.max(rect[along], other[along]);
   const end = Math.min(rect[along] + rect[alongSize], other[along] + other[alongSize]);
-  return gapCm >= 0 && end > start ? { gapCm, start, end } : null;
+  return gapCm >= 0 && end > start ? { gapCm, startCm: start, endCm: end } : null;
 }
 
 export function rowFrame(area: RectCm & { readonly rowDirection: RowDirection }): RowFrame {
   const alongWidth = area.rowDirection === 'width';
   return {
     alongWidth,
-    alongOrigin: alongWidth ? area.xCm : area.yCm,
-    acrossOrigin: alongWidth ? area.yCm : area.xCm,
-    alongSize: alongWidth ? area.widthCm : area.lengthCm,
-    acrossSize: alongWidth ? area.lengthCm : area.widthCm,
+    alongOriginCm: alongWidth ? area.xCm : area.yCm,
+    acrossOriginCm: alongWidth ? area.yCm : area.xCm,
+    alongSizeCm: alongWidth ? area.widthCm : area.lengthCm,
+    acrossSizeCm: alongWidth ? area.lengthCm : area.widthCm,
   };
 }
 

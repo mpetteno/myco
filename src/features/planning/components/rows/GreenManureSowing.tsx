@@ -1,7 +1,7 @@
 import type { GreenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
 import { greenManureProfileLabels, greenManureProfiles, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';

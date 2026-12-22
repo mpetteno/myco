@@ -1,6 +1,6 @@
 import { scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import {
   MAX_DESTINATION_SEEDS,

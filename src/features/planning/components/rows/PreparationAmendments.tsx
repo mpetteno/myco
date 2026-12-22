@@ -11,7 +11,7 @@ import {
 import type { AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
 import type { WorkItem } from '@/domain/activities/taskWork';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
-import type { CropIdentity } from '@/domain/layout/plantingPlan';
+import type { CropIdentity } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
 import type { AmendmentHistoryState } from '@/features/planning/hooks/useAmendmentHistory';

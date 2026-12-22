@@ -2,7 +2,7 @@
  * The rectangle a new area takes in a bed: each side is tried at the whole bed, half of it,
  * 100 cm and 5 cm, largest first, and the first size with free space wins. So the first area
  * of an empty bed fills it.
- * See docs/planting.md, "Using the planner".
+ * See docs/planting.md, "Using the bed editor".
  */
 
 import { findFreePosition } from './bed';

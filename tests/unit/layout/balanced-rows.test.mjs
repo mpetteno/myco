@@ -22,7 +22,7 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
     const draft = areaPlan(area);
     const size = { ...bed, widthCm };
     const layout = model.balancedAreaLayout(layoutArea({ widthCm, rowCount: 2 }));
-    assert.deepEqual([layout.rowPosition(0), layout.rowPosition(1)], expected);
+    assert.deepEqual([layout.rowPositionCm(0), layout.rowPositionCm(1)], expected);
     assert.equal(layout.error, null);
     const preview = model.previewPlan(draft, size);
     assert.equal(preview.areas.get(area.id).rows, 2);
@@ -40,10 +40,10 @@ test('resizing keeps spacing as a target and restores it when the area grows aga
   const area = layoutArea({ rowCount: 3 });
   const narrow = { ...area, widthCm: 80 };
   const compressed = model.balancedAreaLayout(narrow);
-  assert.deepEqual([0, 1, 2].map(compressed.rowPosition), [15, 40, 65]);
-  assert.equal(compressed.rowStep, 25);
+  assert.deepEqual([0, 1, 2].map(compressed.rowPositionCm), [15, 40, 65]);
+  assert.equal(compressed.rowStepCm, 25);
   const wider = model.balancedAreaLayout({ ...area, widthCm: 140 });
-  assert.deepEqual([0, 1, 2].map(wider.rowPosition), [30, 70, 110]);
+  assert.deepEqual([0, 1, 2].map(wider.rowPositionCm), [30, 70, 110]);
   assert.equal(area.rowSpacingCm, 40);
 });
 
@@ -78,7 +78,7 @@ test('automatic counts, single rows, fractional spacing and explicit overrides r
   ]) {
     const layout = model.balancedAreaLayout(layoutArea(values));
     assert.deepEqual(
-      Array.from({ length: layout.rows }, (_, index) => layout.rowPosition(index)),
+      Array.from({ length: layout.rows }, (_, index) => layout.rowPositionCm(index)),
       expected,
     );
   }
@@ -125,6 +125,9 @@ test('measurements remain bounded and malformed spacing does not produce invalid
 
 test('three rows whose gaps cannot be equal report the smallest gap as their step', () => {
   const rows = model.balancedAreaLayout(layoutArea({ widthCm: 65, rowCount: 3 }));
-  assert.deepEqual([rows.rowPosition(1) - rows.rowPosition(0), rows.rowPosition(2) - rows.rowPosition(1)], [20, 15]);
-  assert.equal(rows.rowStep, 15);
+  assert.deepEqual(
+    [rows.rowPositionCm(1) - rows.rowPositionCm(0), rows.rowPositionCm(2) - rows.rowPositionCm(1)],
+    [20, 15],
+  );
+  assert.equal(rows.rowStepCm, 15);
 });

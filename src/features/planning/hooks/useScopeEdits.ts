@@ -10,7 +10,7 @@ import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { ActivityType } from '@/domain/activities/workModel';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Plan } from '@/features/planning/types/planDraftTypes';

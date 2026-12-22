@@ -6,9 +6,9 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { PatternPoint } from '@/domain/layout/planPreviewRows';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 
 /** One crop of the picked area and the positions it holds. */

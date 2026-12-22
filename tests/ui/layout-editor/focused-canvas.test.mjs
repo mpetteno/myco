@@ -100,7 +100,7 @@ afterEach(() => {
 after(cleanupModules);
 
 test('current area canvas shows resize handles only in explicit Resize mode', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   globalThis.__focusHandles = [];
   const root = createRoot(document.getElementById('root'));
   const props = {
@@ -129,7 +129,7 @@ const cameraSnapshot = () => ({
 const surface = () => document.getElementById('bed-area-canvas');
 
 test('area canvas distinguishes clicks from drags and supports selecting and opening areas by keyboard', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root')),
     selections = [];
   const first = rows({ id: 'first', widthCm: 50 }),
@@ -160,7 +160,7 @@ test('area canvas distinguishes clicks from drags and supports selecting and ope
 });
 
 test('the read-only bed canvas supports keyboard selection in the workspace without enabling edits', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root'));
   const unified = rows({ id: 'recorded-area' }),
     selections = [];
@@ -205,7 +205,7 @@ function touch(type, points) {
 
 test('a tap right after a pinch selects nothing, and one after the click window selects', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root')),
     selections = [];
   const props = { bed, plan: areaPlan(rows()), handlers: { onBounds() {} } };
@@ -236,14 +236,14 @@ test('a tap right after a pinch selects nothing, and one after the click window 
 test('anchored zoom keeps the same point under the cursor at either bed rotation and clamps extreme wheel input', () => {
   for (const rotationDeg of [0, 90]) {
     const view = { xPx: 230, yPx: 80, pixelsPerCm: 2, rotationDeg },
-      anchor = { x: 300, y: 200 };
+      anchor = { xPx: 300, yPx: 200 };
     const zoomed = zoomCamera(view, anchor, 1.75, 2);
-    assert.equal((anchor.x - zoomed.xPx) / zoomed.pixelsPerCm, (anchor.x - view.xPx) / view.pixelsPerCm);
-    assert.equal((anchor.y - zoomed.yPx) / zoomed.pixelsPerCm, (anchor.y - view.yPx) / view.pixelsPerCm);
+    assert.equal((anchor.xPx - zoomed.xPx) / zoomed.pixelsPerCm, (anchor.xPx - view.xPx) / view.pixelsPerCm);
+    assert.equal((anchor.yPx - zoomed.yPx) / zoomed.pixelsPerCm, (anchor.yPx - view.yPx) / view.pixelsPerCm);
     assert.equal(zoomCamera(view, anchor, 1e9, 2).pixelsPerCm, 64);
     assert.equal(zoomCamera(view, anchor, 1e-9, 2).pixelsPerCm, 1);
     const area = { xCm: 70, yCm: 40, widthCm: 20, lengthCm: 60 };
-    const focused = fitBoundsCamera(area, { width: 600, height: 400 }, view);
+    const focused = fitBoundsCamera(area, { widthPx: 600, heightPx: 400 }, view);
     const center = rotationDeg ? { x: -70, y: 80 } : { x: 80, y: 70 };
     assert.equal(focused.xPx + center.x * focused.pixelsPerCm, 300);
     assert.equal(focused.yPx + center.y * focused.pixelsPerCm, 200);
@@ -252,7 +252,7 @@ test('anchored zoom keeps the same point under the cursor at either bed rotation
 });
 
 test('inline focus keeps neighbours and selection, edits, resize previews and status headers never refit the camera', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root'));
   const first = rows({ id: 'first', widthCm: 50, lengthCm: 80 }),
     second = rows({ id: 'second', xCm: 50, widthCm: 50, lengthCm: 80 });
@@ -292,7 +292,7 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
 });
 
 test('wheel and touch zoom and mouse pan change only the camera, including cancelling an area drag before a pinch', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root')),
     commits = [],
     selections = [];
@@ -354,7 +354,7 @@ test('wheel and touch zoom and mouse pan change only the camera, including cance
 });
 
 test('garden handles keep their preview across a drag and resize their areas and stop below minimum planting space', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root')),
     commits = [],
     blocked = [];
@@ -418,7 +418,7 @@ test('garden handles keep their preview across a drag and resize their areas and
 });
 
 test('garden canvas shows dimensions only for the selected bed in both editing and read-only views', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const container = document.getElementById('root');
   const root = createRoot(container);
   const other = { ...bed, id: 'other', name: 'South bed', xCm: 150, widthCm: 80 };
@@ -452,7 +452,7 @@ test('garden canvas selects and moves composter footprints without bed handles i
     selections = [],
     commits = [],
     opened = [];
-  globalThis.__focusSize = { width: 360, height: 640 };
+  globalThis.__focusSize = { widthPx: 360, heightPx: 640 };
   const bin = { id: 'composter', name: 'Composter', shape: 'cylinder', radiusCm: 25, heightCm: 70, xCm: 150, yCm: 0 };
   const props = {
     dimensions: { widthCm: 500, lengthCm: 500 },
@@ -531,8 +531,8 @@ test('garden canvas selects and moves composter footprints without bed handles i
   assert.equal(globalThis.__composterLabel.rotation, -90);
   assert.ok(globalThis.__composterLabel.x > outside.sideCm, 'the label sits outside the rotated footprint');
   for (const screen of [
-    { width: 360, height: 640 },
-    { width: 1000, height: 600 },
+    { widthPx: 360, heightPx: 640 },
+    { widthPx: 1000, heightPx: 600 },
   ]) {
     globalThis.__focusSize = screen;
     await render({ readOnly: true, composters: [outside] });
@@ -540,7 +540,7 @@ test('garden canvas selects and moves composter footprints without bed handles i
     const turn = camera.rotation === 90;
     const project = (x, y) => [camera.x + (turn ? -y : x) * camera.scale, camera.y + (turn ? x : y) * camera.scale];
     for (const [x, y] of [project(outside.xCm, outside.yCm), project(outside.xCm + 50, outside.yCm + 50)]) {
-      assert.ok(x > 0 && x < screen.width && y > 0 && y < screen.height, 'the exterior footprint stays in frame');
+      assert.ok(x > 0 && x < screen.widthPx && y > 0 && y < screen.heightPx, 'the exterior footprint stays in frame');
     }
     if (!turn) assert.ok(globalThis.__composterLabel.y > outside.sideCm, 'the label sits below an unrotated footprint');
   }
@@ -562,7 +562,7 @@ test('opening a composter sidebar shortens its label without shifting the label 
   ]) {
     const widths = [];
     for (const width of [closedWidth, openWidth, closedWidth]) {
-      globalThis.__focusSize = { width, height };
+      globalThis.__focusSize = { widthPx: width, heightPx: height };
       await act(async () => root.render(createElement(GardenCanvas, props)));
       const camera = cameraSnapshot();
       const label = globalThis.__composterLabel;
@@ -584,7 +584,7 @@ test('opening a composter sidebar shortens its label without shifting the label 
 });
 
 test('garden keyboard selection replaces the removed bed list and respects read-only and scoped editing', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const root = createRoot(document.getElementById('root')),
     selected = [],
     opened = [];
@@ -650,19 +650,19 @@ test('garden dimensions match the displayed axes and update with the layout', as
   const render = (overrides) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...overrides })));
   const labels = () => [...container.querySelectorAll('span')].map((label) => label.textContent);
 
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   await render();
   assert.deepEqual(labels(), ['900 cm', '350 cm']);
 
-  globalThis.__focusSize = { width: 320, height: 600 };
+  globalThis.__focusSize = { widthPx: 320, heightPx: 600 };
   await render({ dimensions: { widthCm: 900, lengthCm: 400 } });
   assert.deepEqual(labels(), ['400 cm', '900 cm']);
 });
 
 test('garden focus, zoom and fit retain the chosen bed, stable camera and model geometry in either rotation', async () => {
   for (const size of [
-    { width: 1000, height: 600 },
-    { width: 320, height: 600 },
+    { widthPx: 1000, heightPx: 600 },
+    { widthPx: 320, heightPx: 600 },
   ]) {
     globalThis.__focusSize = size;
     const root = createRoot(document.getElementById('root')),
@@ -698,13 +698,13 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
     const center = focused.rotation
       ? { x: -(bed.yCm + bed.lengthCm / 2), y: bed.xCm + bed.widthCm / 2 }
       : { x: bed.xCm + bed.widthCm / 2, y: bed.yCm + bed.lengthCm / 2 };
-    assert.equal(focused.x + center.x * focused.scale, size.width / 2);
-    assert.equal(focused.y + center.y * focused.scale, size.height / 2);
+    assert.equal(focused.x + center.x * focused.scale, size.widthPx / 2);
+    assert.equal(focused.y + center.y * focused.scale, size.heightPx / 2);
     await render({ selectedId: null });
     assert.deepEqual(cameraSnapshot(), focused);
     await render({ beds: [{ ...bed, widthCm: bed.widthCm + 20 }], resizing: true });
     assert.deepEqual(cameraSnapshot(), focused);
-    globalThis.__focusSize = { width: size.width + 100, height: size.height + 40 };
+    globalThis.__focusSize = { widthPx: size.widthPx + 100, heightPx: size.heightPx + 40 };
     await render();
     assert.equal(cameraSnapshot().x, focused.x + 50);
     assert.equal(cameraSnapshot().y, focused.y + 20);
@@ -720,7 +720,7 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
 });
 
 test('garden wheel, pinch and Pan never move or resize beds, including an interrupted handle drag and read-only history', async () => {
-  globalThis.__focusSize = { width: 320, height: 600 };
+  globalThis.__focusSize = { widthPx: 320, heightPx: 600 };
   const root = createRoot(document.getElementById('root')),
     writes = [];
   const props = {
@@ -797,8 +797,8 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
 
 test('mixed canvas resizing preserves camera and patterns, shrinks neighbours and stops before rows fail', async () => {
   for (const size of [
-    { width: 1000, height: 600 },
-    { width: 360, height: 740 },
+    { widthPx: 1000, heightPx: 600 },
+    { widthPx: 360, heightPx: 740 },
   ]) {
     globalThis.__focusSize = size;
     globalThis.__focusHandles = [];
@@ -853,7 +853,7 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
 });
 
 test('an area being moved keeps its shape where the drag started: a move is not drawn as a resize', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   globalThis.__focusShapes = {};
   const root = createRoot(document.getElementById('root'));
   const first = rows({ id: 'first', widthCm: 50, lengthCm: 80 }),
@@ -880,7 +880,7 @@ test('an area being moved keeps its shape where the drag started: a move is not 
 });
 
 test('a canvas drawn again on the same handle starts fitted, and one back from zero size keeps its view', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const handle = cameraHandle();
   const props = {
     dimensions: { widthCm: 1000, lengthCm: 500 },
@@ -902,16 +902,16 @@ test('a canvas drawn again on the same handle starts fitted, and one back from z
   await act(async () => handle.zoomIn());
   const zoomed = cameraSnapshot();
   assert.ok(zoomed.scale > fitted.scale, 'the canvas drawn again takes the moves');
-  globalThis.__focusSize = { width: 0, height: 0 };
+  globalThis.__focusSize = { widthPx: 0, heightPx: 0 };
   await render();
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   await render();
   assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size keeps the view');
   await unmount();
 });
 
 test('Zoom in after Focus on a small bed in a large garden makes the plan larger', async () => {
-  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const small = { ...bed, xCm: 1000, yCm: 1000, widthCm: 20, lengthCm: 20 };
   const props = {
     dimensions: { widthCm: 2000, lengthCm: 2000 },

@@ -8,7 +8,7 @@
 import { canvasPalettes } from '@/shared/theme/canvasPalette';
 
 import type { Bed } from './bed';
-import type { PlantSnapshot } from './plantingPlan';
+import type { PlantSnapshot } from './cropSnapshot';
 import { patternComponents } from './rowPattern';
 
 // Spreads the keys of crops over the colours; any odd prime does.

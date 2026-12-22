@@ -13,12 +13,12 @@ import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
+import { plantLabel, plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
-import { plantLabel, plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
 import { monthNumberOf } from '@/shared/units/days';
 import { FULL_PERCENT } from '@/shared/units/percent';
@@ -146,14 +146,14 @@ function componentRegions(
 
 function precedingEvidence(history: readonly GroundObservation[], target: readonly RectCm[]): PrecedingEvidence {
   const crops = new Map<GroundObservation, number>();
-  let unknownArea = 0;
+  let unknownAreaCm2 = 0;
   for (const region of target) {
     const evidence = precedingCrops(history, region);
-    unknownArea += evidence.unknownArea;
-    for (const { observation, overlap } of evidence.crops)
-      crops.set(observation, (crops.get(observation) ?? 0) + overlap);
+    unknownAreaCm2 += evidence.unknownAreaCm2;
+    for (const { observation, overlapCm2 } of evidence.crops)
+      crops.set(observation, (crops.get(observation) ?? 0) + overlapCm2);
   }
-  return { unknownArea, crops: [...crops].map(([observation, overlap]) => ({ observation, overlap })) };
+  return { unknownAreaCm2, crops: [...crops].map(([observation, overlapCm2]) => ({ observation, overlapCm2 })) };
 }
 
 // Crops still recorded on the part of the bed outside the target.
@@ -177,16 +177,16 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
   if (mixed && !component) other.push({ code: 'suggestions.componentMissing' });
   const observations: SuggestionReason[] = [],
     rotation: SuggestionReason[] = [];
-  if (preceding?.unknownArea) rotation.push({ code: 'suggestions.partialHistory' });
+  if (preceding?.unknownAreaCm2) rotation.push({ code: 'suggestions.partialHistory' });
   const targetSurface = scope.target.reduce((sum, region) => sum + areaCm2(region), 0);
-  for (const { observation, overlap } of preceding?.crops ?? []) {
+  for (const { observation, overlapCm2 } of preceding?.crops ?? []) {
     observations.push({
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
       crop: observation.crop,
       values: {
         plant: plantLabel(observation.crop),
         date: observation.lastDate,
-        percent: Math.round((overlap / targetSurface) * FULL_PERCENT),
+        percent: Math.round((overlapCm2 / targetSurface) * FULL_PERCENT),
       },
       sourceIds: [observation.eventId],
     });

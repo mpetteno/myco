@@ -53,7 +53,7 @@ import type { PlannedSowing, SowingWindow } from '@/domain/activities/transplant
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';

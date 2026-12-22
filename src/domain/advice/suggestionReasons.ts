@@ -13,16 +13,17 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import { rotationAdvice } from '@/domain/catalogue/rotationRules';
 import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import { defaultRowDirection } from '@/domain/layout/areaRows';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed } from '@/domain/layout/bed';
+import { plantLabel } from '@/domain/layout/cropSnapshot';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm } from '@/domain/layout/geometry';
 import { intersect } from '@/domain/layout/geometry';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PatternWarning } from '@/domain/layout/planPreviewRows';
 import { validateClearances } from '@/domain/layout/plantClearances';
-import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
 import type { suggestionMessages } from '@/shared/i18n/messages/suggestionMessages';
 import { shiftYears } from '@/shared/units/days';
@@ -40,8 +41,8 @@ export type SuggestionReason = {
 
 /** The crops that grew on the target ground before, with how much of it each covered. */
 export type PrecedingEvidence = {
-  readonly unknownArea: number;
-  readonly crops: readonly { readonly observation: GroundObservation; readonly overlap: number }[];
+  readonly unknownAreaCm2: number;
+  readonly crops: readonly { readonly observation: GroundObservation; readonly overlapCm2: number }[];
 };
 
 /** What every reason is weighed against: the area, its ground, its history and the catalogue. */
@@ -109,18 +110,18 @@ const patternWarningCodes = {
 export function evaluatePlants(
   scope: SuggestionScope,
   plants: readonly PlantSnapshot[],
-  { mixture = false }: { mixture?: boolean } = {},
+  { mixture: isMixture = false }: { mixture?: boolean } = {},
 ): { season: PlantingSeason; reasons: SuggestionReason[] } {
   const reasons: SuggestionReason[] = [];
   const seasons: PlantingSeason[] = [];
   const season: SeasonCheck = {
     calendar: { references: scope.references, profileId: scope.profileId },
     month: scope.month,
-    activities: mixture || scope.selected?.kind === 'broadcast' ? ['direct_sowing'] : ['direct_sowing', 'transplant'],
+    activities: isMixture || scope.selected?.kind === 'broadcast' ? ['direct_sowing'] : ['direct_sowing', 'transplant'],
   };
   const { references, target, date, history, preceding } = scope;
   const rotation: RotationCheck | null = history ? { references, target, date, history, preceding } : null;
-  const fit: FitCheck = { area: scope.selected, mixed: scope.mixed || mixture, bed: scope.bed };
+  const fit: FitCheck = { area: scope.selected, mixed: scope.mixed || isMixture, bed: scope.bed };
   for (const plant of plants) {
     const timing = seasonReasons(season, plant);
     seasons.push(timing.season);

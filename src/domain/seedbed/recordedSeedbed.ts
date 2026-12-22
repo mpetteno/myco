@@ -6,7 +6,7 @@
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isObject } from '@/shared/types/isObject';
 
 import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';

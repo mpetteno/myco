@@ -10,9 +10,9 @@ import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { everyValue } from '@/shared/types/everyValue';
 import { isOneOf } from '@/shared/types/isOneOf';
 
+import type { PlantSnapshot } from './cropSnapshot';
+import { plantSelectionKey, validPlantSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM, ceilToGridCm } from './garden';
-import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
 export type RowComponent = { readonly id: string; readonly crop: PlantSnapshot; readonly plantSpacingCm: number };
 

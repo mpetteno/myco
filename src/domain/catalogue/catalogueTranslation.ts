@@ -6,7 +6,7 @@
  */
 
 import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
@@ -167,7 +167,7 @@ function plantName(field: FieldText, saved: SavedPlant): string {
 }
 
 // The variety's name when one is chosen, otherwise the crop's.
-function plantLabel(field: FieldText, saved: SavedPlant): string {
+function cultivarOrCropName(field: FieldText, saved: SavedPlant): string {
   return saved.cultivarId && saved.cultivarName
     ? field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)
     : field('crops', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
@@ -203,7 +203,7 @@ function areaName(
   t: Translator,
 ): string {
   if (value.kind === 'rows') return rowAreaName(value, field, t);
-  if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return plantLabel(field, value.sowing.crop);
+  if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return cultivarOrCropName(field, value.sowing.crop);
   if (value.kind === 'broadcast') return seed(value.sowing) || t('editor.chooseMixture');
   // An area with nothing planned has only its own name to go by, when it has one.
   return value.name || t('editor.unplanted');
@@ -213,7 +213,7 @@ function areaName(
 function rowAreaName(value: Extract<PlanArea, { kind: 'rows' }>, field: FieldText, t: Translator): string {
   if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
   const names = plantedPatternComponents(value.pattern, value.occupiedPlantPositions).map((entry) =>
-    entry.crop.id ? plantLabel(field, entry.crop) : t('editor.chooseCrop'),
+    entry.crop.id ? cultivarOrCropName(field, entry.crop) : t('editor.chooseCrop'),
   );
   if (!names.length) return t('editor.unplanted');
   if (value.pattern.kind === 'single') return names[0];

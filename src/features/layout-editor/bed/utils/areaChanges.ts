@@ -11,17 +11,12 @@ import type { SeedMixture, SeedMixtureSnapshot } from '@/domain/catalogue/seedMi
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { AreaKind, AreaPurpose, AreaPlan, PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import { MAX_AREAS, emptyMixtureSelection } from '@/domain/layout/areaPlan';
+import { DEFAULT_AREA_ROWS, defaultRowDirection, rowSpacingFor } from '@/domain/layout/areaRows';
 import type { Bed } from '@/domain/layout/bed';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { snapshotPlant } from '@/domain/layout/cropSnapshot';
 import { newAreaRectangle } from '@/domain/layout/newAreaRectangle';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import {
-  DEFAULT_AREA_ROWS,
-  defaultRowDirection,
-  parsePickerKey,
-  rowSpacingFor,
-  snapshotFromPickerKey,
-  snapshotPlant,
-} from '@/domain/layout/plantingPlan';
+import { parsePickerKey, snapshotFromPickerKey } from '@/domain/layout/pickerKey';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { Message } from '@/shared/i18n/i18n';
 

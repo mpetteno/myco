@@ -81,7 +81,7 @@ function facingGaps(bed: Bed, other: Bed): { side: ClearanceSide; start: PointCm
   return gapSides.flatMap((side) => {
     const faced = facing(bed, other, side);
     if (!faced) return [];
-    const middle = (faced.start + faced.end) / 2;
+    const middle = (faced.startCm + faced.endCm) / 2;
     const sideways = side === 'left' || side === 'right';
     const edge = { left: bed.xCm, right: bed.xCm + bed.widthCm, top: bed.yCm, bottom: bed.yCm + bed.lengthCm }[side];
     const [from, to] = side === 'left' || side === 'top' ? [edge - faced.gapCm, edge] : [edge, edge + faced.gapCm];

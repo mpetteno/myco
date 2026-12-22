@@ -33,7 +33,7 @@ focus. Its Undo is the editor's Undo: it brings the bed back, selects it and
 puts the focus on the drawing. The message goes with the next change to the
 garden, when its Undo would no longer mean the bed.
 
-## Using the planner
+## Using the bed editor
 
 For alternating crops by whole row or plant by plant within each row, use the
 Pattern selector in Plant rows. Use separate areas for spatial crop blocks. See [mixed crop planting](mixed-crop-planting.md)

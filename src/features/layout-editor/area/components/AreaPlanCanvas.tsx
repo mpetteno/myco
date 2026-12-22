@@ -124,7 +124,7 @@ export function AreaPlanCanvas({
     if (plantSelection?.areaId) {
       const pointer = event.target.getStage()?.getPointerPosition();
       if (!view || !pointer || !canInteract()) return;
-      const id = plantAtPointer(preview.points, row?.id ?? '', pointer, view);
+      const id = plantAtPointer(preview.points, row?.id ?? '', { xPx: pointer.x, yPx: pointer.y }, view);
       if (id) plantSelection.onToggle(id);
     } else if (event.target === event.target.getStage()) select(null);
   }

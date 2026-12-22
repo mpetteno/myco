@@ -6,10 +6,10 @@
  */
 
 import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
 import { sameData } from '@/shared/types/sameData';
 

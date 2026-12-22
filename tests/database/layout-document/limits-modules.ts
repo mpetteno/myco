@@ -5,7 +5,7 @@ export { validateGarden } from '@/domain/gardens/gardenDocument';
 export { MAX_AREAS, MAX_SOWING_DENSITY_G_PER_M2 } from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 export { MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
-export { MAX_PLANTS_PER_BED } from '@/domain/layout/plantingPlan';
+export { MAX_PLANTS_PER_BED } from '@/domain/layout/areaRows';
 export { MAX_ROW_COMPONENTS } from '@/domain/layout/rowPattern';
 
 export {

@@ -4,7 +4,7 @@
  * database would. `addSeedbedEvent` is shared with the activity stand-in.
  */
 
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { timelineTexts } from '@/features/records/api/timelineErrors';
 import type * as Real from '@/features/seedbed/api/recordedSeedbedRepository';

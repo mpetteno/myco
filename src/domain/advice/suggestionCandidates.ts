@@ -8,8 +8,9 @@ import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { AreaPurpose, PlanArea } from '@/domain/layout/areaPlan';
-import { pickerKey, plantLabel, snapshotPlant } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { plantLabel, snapshotPlant } from '@/domain/layout/cropSnapshot';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { pickerKey } from '@/domain/layout/pickerKey';
 
 import { replacePatternCrop } from './patternReplacement';
 import { addPatternWarnings, evaluatePlants, seasonWeight } from './suggestionReasons';

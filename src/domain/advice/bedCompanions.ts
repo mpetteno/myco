@@ -5,14 +5,24 @@
  */
 
 import { companionAdvice } from '@/domain/catalogue/catalogue';
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { Catalogue, CompanionVerdict } from '@/domain/catalogue/catalogue';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
-import type { CompanionPair, PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import { patternComponents } from '@/domain/layout/rowPattern';
 
 // The notes of every rule that applies to a pair of crops, joined, are cut at this length.
 const MAX_ADVICE_NOTES_LENGTH = 4000;
+
+/** Two different crops of one plan, by their areas, and what the catalogue says of them together. */
+export type CompanionPair = {
+  readonly firstAreaId: string;
+  readonly secondAreaId: string;
+  readonly relationship: CompanionVerdict;
+  readonly notes: string;
+  readonly firstPlant?: PlantSnapshot;
+  readonly secondPlant?: PlantSnapshot;
+};
 
 type AreaCrop = { readonly area: { readonly id: string }; readonly crop: PlantSnapshot };
 

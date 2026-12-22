@@ -7,13 +7,13 @@
 
 import { rowClearanceSettings } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
+import type { RowDirection } from './areaRows';
 import { framePoint, rowFrame } from './geometry';
 import type { PointCm, RowFrame } from './geometry';
 import type { PlanPreview } from './planPreview';
 import type { PatternPoint } from './planPreviewRows';
 import { clearancesOrMinimum } from './plantClearances';
 import type { ClearanceSide } from './plantClearances';
-import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
 export type AreaMeasurement = {
@@ -86,35 +86,35 @@ function borderMeasurements(
   points: readonly PatternPoint[],
   across: readonly number[],
 ): AreaMeasurement[] {
-  const { alongWidth, alongOrigin, acrossOrigin, alongSize, acrossSize } = frame;
+  const { alongWidth, alongOriginCm, acrossOriginCm, alongSizeCm: alongSize, acrossSizeCm } = frame;
   const margins = clearancesOrMinimum(rowClearanceSettings(area));
   const along = points.map((point) => (alongWidth ? point.xCm : point.yCm));
   const lastRow = across[across.length - 1];
-  const centre = alongOrigin + alongSize / 2,
+  const centre = alongOriginCm + alongSize / 2,
     midRow = (across[0] + lastRow) / 2;
   return [
     measurement({
       id: 'row-start',
-      start: framePoint(frame, centre, acrossOrigin),
+      start: framePoint(frame, centre, acrossOriginCm),
       end: framePoint(frame, centre, across[0]),
       recommendedCm: alongWidth ? margins.top : margins.left,
     }),
     measurement({
       id: 'row-end',
       start: framePoint(frame, centre, lastRow),
-      end: framePoint(frame, centre, acrossOrigin + acrossSize),
+      end: framePoint(frame, centre, acrossOriginCm + acrossSizeCm),
       recommendedCm: alongWidth ? margins.bottom : margins.right,
     }),
     measurement({
       id: 'plant-start',
-      start: framePoint(frame, alongOrigin, midRow),
+      start: framePoint(frame, alongOriginCm, midRow),
       end: framePoint(frame, Math.min(...along), midRow),
       recommendedCm: alongWidth ? margins.left : margins.top,
     }),
     measurement({
       id: 'plant-end',
       start: framePoint(frame, Math.max(...along), midRow),
-      end: framePoint(frame, alongOrigin + alongSize, midRow),
+      end: framePoint(frame, alongOriginCm + alongSize, midRow),
       recommendedCm: alongWidth ? margins.right : margins.bottom,
     }),
   ];
@@ -127,14 +127,17 @@ function rowGapMeasurements(
   across: readonly number[],
   rowIndex: (position: number) => number,
 ): AreaMeasurement[] {
-  const entries = patternComponents(area.pattern);
-  const centre = frame.alongOrigin + frame.alongSize / 2;
+  const components = patternComponents(area.pattern);
+  const centre = frame.alongOriginCm + frame.alongSizeCm / 2;
   const measurements: AreaMeasurement[] = [];
   for (let row = 1; row < across.length; row++) {
     const adjacent =
       area.pattern.kind === 'alternating'
-        ? [entries[rowIndex(across[row - 1]) % entries.length], entries[rowIndex(across[row]) % entries.length]]
-        : entries;
+        ? [
+            components[rowIndex(across[row - 1]) % components.length],
+            components[rowIndex(across[row]) % components.length],
+          ]
+        : components;
     measurements.push(
       measurement({
         id: `row-gap-${row}`,
@@ -151,7 +154,7 @@ function rowGapMeasurements(
 // In an in-row pattern, the gap between neighbouring plants of the first row.
 function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoint[]): AreaMeasurement[] {
   if (area.pattern.kind !== 'in-row') return [];
-  const entries = patternComponents(area.pattern);
+  const components = patternComponents(area.pattern);
   const firstRow = points.filter((point) => point.rowIndex === 0);
   const measurements: AreaMeasurement[] = [];
   for (let i = 1; i < firstRow.length; i++) {
@@ -159,7 +162,7 @@ function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoin
       after = firstRow[i];
     // A crop missing from the pattern makes the pair's recommendation unknown.
     const spacings = [before, after].map(
-      (point) => entries.find((entry) => entry.id === point.componentId)?.crop.plantSpacingCm ?? null,
+      (point) => components.find((entry) => entry.id === point.componentId)?.crop.plantSpacingCm ?? null,
     );
     measurements.push(
       measurement({

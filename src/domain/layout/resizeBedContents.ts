@@ -24,8 +24,8 @@ export function resizeBedContents(original: Bed, bounds: RectCm): { bed: Bed; er
     return { bed, error: { key: 'planting.validation.bedGrid' } };
   if (original.widthCm === bounds.widthCm && original.lengthCm === bounds.lengthCm) return { bed, error: null };
   function scale<T extends RectCm>(area: T): T {
-    const edge = (value: number, oldSize: number, newSize: number) =>
-      Math.max(0, Math.min(newSize, snapToGridCm((value * newSize) / oldSize)));
+    const edge = (valueCm: number, oldSizeCm: number, newSizeCm: number) =>
+      Math.max(0, Math.min(newSizeCm, snapToGridCm((valueCm * newSizeCm) / oldSizeCm)));
     const xCm = edge(area.xCm, original.widthCm, bounds.widthCm),
       yCm = edge(area.yCm, original.lengthCm, bounds.lengthCm);
     return {

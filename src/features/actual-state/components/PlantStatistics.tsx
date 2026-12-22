@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { ScopedPlantStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';

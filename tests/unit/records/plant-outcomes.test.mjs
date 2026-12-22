@@ -28,10 +28,10 @@ test('map hit testing accounts for rotation, scale, area boundaries and touch di
     { xCm: 34, yCm: 50, positionId: '0:0:0', areaId: 'area-b' },
   ];
   const view = { xPx: 120, yPx: 15, pixelsPerCm: 2, rotationDeg: 90 };
-  assert.equal(plantAtPointer(points, 'area-a', { x: 20, y: 80 }, view), '0:0:1');
-  assert.equal(plantAtPointer(points, 'area-b', { x: 20, y: 80 }, view), '0:0:0');
-  assert.equal(plantAtPointer(points, 'area-a', { x: 60, y: 80 }, view), undefined);
-  assert.equal(plantAtPointer(points, 'area-a', { x: 160, y: 115 }, { ...view, rotationDeg: 0 }), '0:0:0');
+  assert.equal(plantAtPointer(points, 'area-a', { xPx: 20, yPx: 80 }, view), '0:0:1');
+  assert.equal(plantAtPointer(points, 'area-b', { xPx: 20, yPx: 80 }, view), '0:0:0');
+  assert.equal(plantAtPointer(points, 'area-a', { xPx: 60, yPx: 80 }, view), undefined);
+  assert.equal(plantAtPointer(points, 'area-a', { xPx: 160, yPx: 115 }, { ...view, rotationDeg: 0 }), '0:0:0');
 });
 
 test('scoped statistics count recorded destinations, use the occurrence date and count a mixed picking once', () => {

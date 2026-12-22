@@ -6,8 +6,8 @@
  */
 
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { plantSelectionKey, snapshotPlant } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { plantSelectionKey, snapshotPlant } from '@/domain/layout/cropSnapshot';
 import type { Message } from '@/shared/i18n/i18n';
 import { FULL_PERCENT } from '@/shared/units/percent';
 

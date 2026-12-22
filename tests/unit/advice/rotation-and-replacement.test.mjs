@@ -36,7 +36,7 @@ test('history follows physical ground through IDs, moves and replacement beds, w
   assert.equal(observations[0].endedAt, '2025-06-01');
   assert.equal(precedingCrops(observations, { ...bounds, xCm: 100 }).crops[0].observation.crop.id, 'crop');
   assert.equal(precedingCrops(observations, { ...bounds, xCm: 200 }).crops.length, 0);
-  assert.equal(precedingCrops(observations, bounds).unknownArea, 10000);
+  assert.equal(precedingCrops(observations, bounds).unknownAreaCm2, 10000);
 });
 
 test('unchanged checkpoints extend one observation, including area recreation', () => {
@@ -62,9 +62,9 @@ test('splits and partial overlap retain the latest predecessor on each ground po
     '2026-11-18',
   );
   const result = precedingCrops(observations, bounds);
-  assert.equal(result.unknownArea, 0);
+  assert.equal(result.unknownAreaCm2, 0);
   assert.deepEqual(
-    result.crops.map((c) => [c.observation.crop.id, c.overlap]),
+    result.crops.map((c) => [c.observation.crop.id, c.overlapCm2]),
     [
       ['new', 5000],
       ['crop', 5000],

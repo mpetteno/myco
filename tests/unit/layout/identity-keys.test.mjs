@@ -8,7 +8,11 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const planting = await loadModule('src/domain/layout/plantingPlan.ts', 'identity-planting');
+const planting = {
+  ...(await loadModule('src/domain/layout/cropSnapshot.ts', 'identity-snapshot')),
+  ...(await loadModule('src/domain/layout/pickerKey.ts', 'identity-picker')),
+};
+
 const areas = await loadModule('src/domain/layout/areaPlan.ts', 'identity-areas');
 const colors = await loadModule('src/domain/layout/cropColors.ts', 'identity-colors');
 

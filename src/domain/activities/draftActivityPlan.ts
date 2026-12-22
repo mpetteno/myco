@@ -9,7 +9,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { AreaScope } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { seedbedLinesFor } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { Translator } from '@/shared/i18n/i18n';

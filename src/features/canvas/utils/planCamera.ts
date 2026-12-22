@@ -6,8 +6,8 @@
 
 import type { RectCm } from '@/domain/layout/geometry';
 
-export type CanvasSize = { width: number; height: number };
-export type CanvasPoint = { x: number; y: number };
+export type CanvasSize = { widthPx: number; heightPx: number };
+export type CanvasPoint = { xPx: number; yPx: number };
 export type PlanCamera = { xPx: number; yPx: number; pixelsPerCm: number; rotationDeg: 0 | 90 };
 
 /** Zooms about `anchor`, between half and 32 times `fitScale`, the scale at which the plan fits. */
@@ -17,8 +17,8 @@ export function zoomCamera(view: PlanCamera, anchor: CanvasPoint, factor: number
   return {
     ...view,
     pixelsPerCm,
-    xPx: anchor.x - (anchor.x - view.xPx) * ratio,
-    yPx: anchor.y - (anchor.y - view.yPx) * ratio,
+    xPx: anchor.xPx - (anchor.xPx - view.xPx) * ratio,
+    yPx: anchor.yPx - (anchor.yPx - view.yPx) * ratio,
   };
 }
 
@@ -29,21 +29,21 @@ export function zoomCamera(view: PlanCamera, anchor: CanvasPoint, factor: number
 export function fitBoundsCamera(bounds: RectCm, size: CanvasSize, view: PlanCamera, fitScale?: number): PlanCamera {
   const turned = view.rotationDeg === 90;
   const room = Math.min(
-    Math.max(1, size.width - 64) / (turned ? bounds.lengthCm : bounds.widthCm),
-    Math.max(1, size.height - 64) / (turned ? bounds.widthCm : bounds.lengthCm),
+    Math.max(1, size.widthPx - 64) / (turned ? bounds.lengthCm : bounds.widthCm),
+    Math.max(1, size.heightPx - 64) / (turned ? bounds.widthCm : bounds.lengthCm),
   );
   const scale = fitScale ? zoomRange(room, fitScale) : room;
   const center = { x: bounds.xCm + bounds.widthCm / 2, y: bounds.yCm + bounds.lengthCm / 2 };
   return {
     ...view,
     pixelsPerCm: scale,
-    xPx: size.width / 2 - (turned ? -center.y : center.x) * scale,
-    yPx: size.height / 2 - (turned ? center.x : center.y) * scale,
+    xPx: size.widthPx / 2 - (turned ? -center.y : center.x) * scale,
+    yPx: size.heightPx / 2 - (turned ? center.x : center.y) * scale,
   };
 }
 
 export function panCamera(view: PlanCamera, delta: CanvasPoint): PlanCamera {
-  return { ...view, xPx: view.xPx + delta.x, yPx: view.yPx + delta.y };
+  return { ...view, xPx: view.xPx + delta.xPx, yPx: view.yPx + delta.yPx };
 }
 
 // A scale between half and 32 times the scale at which the plan fits.

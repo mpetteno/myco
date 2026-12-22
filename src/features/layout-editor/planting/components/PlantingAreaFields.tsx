@@ -2,9 +2,9 @@ import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { singleRowLayout } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -75,9 +75,9 @@ export function PlantingAreaFields({
         !layout.error &&
         layout.rows > 1 &&
         crop.crop.rowSpacingCm !== null &&
-        layout.rowStep < crop.crop.rowSpacingCm && (
+        layout.rowStepCm < crop.crop.rowSpacingCm && (
           <ErrorText role="status">
-            {t('editor.rowWarning', { actual: layout.rowStep, recommended: crop.crop.rowSpacingCm })}
+            {t('editor.rowWarning', { actual: layout.rowStepCm, recommended: crop.crop.rowSpacingCm })}
           </ErrorText>
         )}
       <PlantClearanceFields area={area} plan={plan} bed={bed} onChange={onClearances} />

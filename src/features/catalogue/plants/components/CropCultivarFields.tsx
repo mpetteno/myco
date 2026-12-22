@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { pickerKey, snapshotFromPickerKey } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
+import { pickerKey, snapshotFromPickerKey } from '@/domain/layout/pickerKey';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';

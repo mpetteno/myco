@@ -6,8 +6,8 @@
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { AreaKind, AreaPurpose, AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { changeRowPattern, splitPlanArea } from '@/domain/layout/rowPatternEdits';

@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 
 import { areaCompanionAdvice } from '@/domain/advice/bedCompanions';
+import type { CompanionPair } from '@/domain/advice/bedCompanions';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
@@ -22,7 +23,6 @@ import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
-import type { CompanionPair } from '@/domain/layout/plantingPlan';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';

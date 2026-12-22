@@ -11,8 +11,8 @@ import type { CalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCa
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
 import { utcDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY, parseDay } from '@/shared/units/days';

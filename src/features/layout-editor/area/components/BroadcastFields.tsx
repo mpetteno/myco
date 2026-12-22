@@ -1,6 +1,6 @@
 import { MAX_SOWING_DENSITY_G_PER_M2, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import type { BedCatalogues, BedPlanActions } from '@/features/layout-editor/bed/hooks/useBedEditor';

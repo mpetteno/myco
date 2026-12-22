@@ -7,11 +7,11 @@
 
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PatternRegion } from '@/domain/layout/planPreviewRows';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { compareEvents } from '@/domain/records/gardenHistory';
@@ -76,21 +76,21 @@ export function groundHistory(events: readonly GardenEventSnapshot[], date: stri
 export function precedingCrops(
   observations: readonly GroundObservation[],
   target: RectCm,
-): { crops: readonly { observation: GroundObservation; overlap: number }[]; unknownArea: number } {
+): { crops: readonly { observation: GroundObservation; overlapCm2: number }[]; unknownAreaCm2: number } {
   const ordered = [...observations].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order);
   let uncovered = [target];
-  const result: { observation: GroundObservation; overlap: number }[] = [];
+  const result: { observation: GroundObservation; overlapCm2: number }[] = [];
   for (let i = 0; i < ordered.length;) {
     const first = ordered[i],
       group: GroundObservation[] = [];
     while (i < ordered.length && ordered[i].eventId === first.eventId) group.push(ordered[i++]);
     for (const observation of group) {
-      const overlap = uncovered.reduce((sum, r) => sum + sharedArea(r, observation), 0);
-      if (overlap) result.push({ observation, overlap });
+      const overlapCm2 = uncovered.reduce((sum, r) => sum + sharedArea(r, observation), 0);
+      if (overlapCm2) result.push({ observation, overlapCm2 });
     }
     for (const observation of group) uncovered = uncovered.flatMap((r) => subtract(r, observation));
   }
-  return { crops: result, unknownArea: uncovered.reduce((sum, r) => sum + areaCm2(r), 0) };
+  return { crops: result, unknownAreaCm2: uncovered.reduce((sum, r) => sum + areaCm2(r), 0) };
 }
 
 // The ground two rectangles share, in cm².

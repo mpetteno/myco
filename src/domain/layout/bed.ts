@@ -29,16 +29,16 @@ export type BedCopy = BedDetails & Pick<Bed, 'areaPlan'>;
 export type LayoutFootprint = RectCm & { readonly id: string };
 
 /** The first free place for a rectangle, row by row from the top left; null when there is none. */
-export function findFreePosition(details: SizeCm, garden: SizeCm, beds: readonly RectCm[]): PointCm | null {
+export function findFreePosition(size: SizeCm, container: SizeCm, obstacles: readonly RectCm[]): PointCm | null {
   // The first free position must start at the origin or at an existing bed's edge.
   // Checking those edges avoids scanning every 5 cm cell of a large garden.
-  const xPositions = [...new Set([0, ...beds.map((bed) => bed.xCm + bed.widthCm)])].sort((a, b) => a - b);
-  const yPositions = [...new Set([0, ...beds.map((bed) => bed.yCm + bed.lengthCm)])].sort((a, b) => a - b);
+  const xPositions = [...new Set([0, ...obstacles.map((bed) => bed.xCm + bed.widthCm)])].sort((a, b) => a - b);
+  const yPositions = [...new Set([0, ...obstacles.map((bed) => bed.yCm + bed.lengthCm)])].sort((a, b) => a - b);
 
   for (const yCm of yPositions) {
     for (const xCm of xPositions) {
-      const candidate = { ...details, xCm, yCm };
-      if (contains(garden, candidate) && !beds.some((bed) => overlaps(candidate, bed))) {
+      const candidate = { ...size, xCm, yCm };
+      if (contains(container, candidate) && !obstacles.some((bed) => overlaps(candidate, bed))) {
         return { xCm, yCm };
       }
     }

@@ -96,7 +96,7 @@ const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/su
 
 // A read of the clock: the time now (`new Date()`, `Date()`, `Date.now` called or passed on,
 // `performance.now`), or today's day.
-const clockRead = /(?<![\w.$])Date\(\s*\)|\bDate\.now\b|\bperformance\.now\b|\bdayKey\(\s*\)/;
+const clockRead = /(?<![\w.$])Date\(\s*\)|\bDate\.now\b|\bperformance\.now\b|\blocalDay\(\s*\)/;
 
 // The code of a file without its comments, which may name what the code does not do.
 const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';

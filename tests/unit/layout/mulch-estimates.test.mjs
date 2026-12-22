@@ -36,11 +36,11 @@ test('estimates add every layer across areas, group by material and unit, and fl
     ],
   });
   assert.deepEqual(
-    totalMulchEstimates([first, second]).map(({ material, unit, quantity, missingDepth }) => [
+    totalMulchEstimates([first, second]).map(({ material, unit, quantity, layersWithoutDepth }) => [
       material.id,
       unit,
       quantity,
-      missingDepth,
+      layersWithoutDepth,
     ]),
     [
       [straw.id, 'L', 225, 1],
@@ -88,8 +88,8 @@ test('kilograms use unrounded layer estimates and distinguish missing weights fr
   assert.deepEqual(single, { unit: 'L', quantity: 6.25, weightKg: 0.75 });
   assert.equal(formatMulchEstimate(single, 'en'), '6 L · 1 kg');
   const [total] = totalMulchEstimates([{ ...smallArea, mulch: [measured, measured, layer] }]);
-  assert.equal(total.missingWeight, 1);
-  assert.equal(total.missingDepth, 0);
+  assert.equal(total.layersWithoutWeight, 1);
+  assert.equal(total.layersWithoutDepth, 0);
   assert.equal(formatMulchEstimate(total, 'en'), '19 L · 2 kg');
   const sheet = { material: { ...chips, estimateMode: 'sheet' }, weightPerUnit: 0.4 };
   const [sheetTotal] = totalMulchEstimates([mulchArea({ mulch: [sheet, sheet] })]);

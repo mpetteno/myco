@@ -1,18 +1,18 @@
 /*
  * The plants of a plan's rows: every point, row guide, crop region and spacing warning,
  * built from the row layouts of rows that passed their checks. planPreview.ts is the one
- * entry point that checks them and calls it. See docs/areas.md.
+ * component point that checks them and calls it. See docs/areas.md.
  */
 
 import type { Mutable } from '@/shared/types/mutable';
 
 import type { PatternRowArea } from './areaPlan';
 import type { Stretch } from './balancedAreaLayout';
+import type { PlantSnapshot } from './cropSnapshot';
 import { framePoint } from './geometry';
 import type { PointCm, RectCm } from './geometry';
 import type { Band, PatternRowLayout } from './patternLayout';
 import { plantedOnly } from './planPreviewPlanted';
-import type { PlantSnapshot } from './plantingPlan';
 import { inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
 import type { InRowSequence, RowComponent } from './rowPattern';
 
@@ -73,11 +73,11 @@ export type PatternRows = {
 };
 
 // One area being drawn: where its points, guides, regions and warnings go.
-type Canvas = {
+type AreaDrawing = {
   readonly result: Mutable<PatternRows>;
   readonly area: PatternRowArea;
-  readonly item: PatternRowLayout;
-  readonly entries: readonly RowComponent[];
+  readonly layout: PatternRowLayout;
+  readonly components: readonly RowComponent[];
   readonly count: Tally;
 };
 
@@ -102,157 +102,166 @@ export function drawPatternRows(areas: readonly PatternRowArea[], layouts: reado
   return plantedOnly(result, areas);
 }
 
-function drawArea(result: Mutable<PatternRows>, area: PatternRowArea, item: PatternRowLayout): void {
-  const entries = patternComponents(area.pattern);
+function drawArea(result: Mutable<PatternRows>, area: PatternRowArea, layout: PatternRowLayout): void {
+  const components = patternComponents(area.pattern);
   const count: Tally = {
     areaId: area.id,
     plants: 0,
-    rows: item.rows,
-    components: entries.map((entry) => ({ componentId: entry.id, crop: entry.crop, plants: 0 })),
+    rows: layout.rows,
+    components: components.map((component) => ({ componentId: component.id, crop: component.crop, plants: 0 })),
   };
   result.counts.push(count);
-  const canvas = { result, area, item, entries, count };
-  if (area.pattern.kind === 'in-row' && item.inRowBand) {
-    for (let rowIndex = 0; rowIndex < item.rows; rowIndex++)
-      drawInRowRow(canvas, item.inRowBand, area.pattern.sequence, rowIndex);
+  const drawing = { result, area, layout, components, count };
+  if (area.pattern.kind === 'in-row' && layout.inRowBand) {
+    for (let rowIndex = 0; rowIndex < layout.rows; rowIndex++)
+      drawInRowRow(drawing, layout.inRowBand, area.pattern.sequence, rowIndex);
     return;
   }
-  for (let rowIndex = 0; rowIndex < item.rows; rowIndex++) drawBandRow(canvas, rowIndex);
+  for (let rowIndex = 0; rowIndex < layout.rows; rowIndex++) drawBandRow(drawing, rowIndex);
   if (area.pattern.kind !== 'alternating') {
-    const across = areaAcross(item);
-    for (const band of item.bands) addRegion(canvas, band, across);
+    const across = areaAcross(layout);
+    for (const band of layout.bands) addRegion(drawing, band, across);
   }
 }
 
 // One row of an in-row pattern: the crops take turns along the row, in the sequence's order.
-function drawInRowRow(canvas: Canvas, band: Band, sequence: InRowSequence, rowIndex: number): void {
-  const { item, entries } = canvas;
-  const across = item.rowPosition(rowIndex);
-  const edges = rowEdges(item, rowIndex);
+function drawInRowRow(drawing: AreaDrawing, band: Band, sequence: InRowSequence, rowIndex: number): void {
+  const { layout, components } = drawing;
+  const across = layout.rowPositionCm(rowIndex);
+  const edges = rowEdges(layout, rowIndex);
   for (let column = 0; column < band.count; column++) {
-    const componentIndex = inRowComponentIndex(sequence, rowIndex, column, entries.length);
-    const entry = entries[componentIndex];
-    const along = band.start + column * band.step,
-      point = framePoint(item.frame, along, across);
-    addPoint(canvas, { ...point, rowIndex, entry, positionId: plantPositionId(rowIndex, componentIndex, column) });
+    const componentIndex = inRowComponentIndex(sequence, rowIndex, column, components.length);
+    const component = components[componentIndex];
+    const along = band.firstPlantCm + column * band.stepCm,
+      point = framePoint(layout.frame, along, across);
+    addPoint(drawing, { ...point, rowIndex, component, positionId: plantPositionId(rowIndex, componentIndex, column) });
     addRegion(
-      canvas,
+      drawing,
       {
         ...band,
-        entry,
-        intervalStart: column ? along - band.step / 2 : band.intervalStart,
-        intervalEnd: column + 1 < band.count ? along + band.step / 2 : band.intervalEnd,
+        component,
+        rowStartCm: column ? along - band.stepCm / 2 : band.rowStartCm,
+        rowEndCm: column + 1 < band.count ? along + band.stepCm / 2 : band.rowEndCm,
       },
       edges,
     );
     if (column + 1 < band.count) {
-      const next = entries[inRowComponentIndex(sequence, rowIndex, column + 1, entries.length)];
-      addGuide(canvas, {
+      const next = components[inRowComponentIndex(sequence, rowIndex, column + 1, components.length)];
+      addGuide(drawing, {
         rowIndex,
-        entry,
+        component,
         from: point,
-        to: framePoint(item.frame, along + band.step, across),
+        to: framePoint(layout.frame, along + band.stepCm, across),
       });
-      addWarning(canvas, { kind: 'transition-spacing', actualCm: band.step, rowIndex, ids: [entry.id, next.id] }, [
-        entry.crop.plantSpacingCm,
-        next.crop.plantSpacingCm,
-      ]);
+      addWarning(
+        drawing,
+        { kind: 'transition-spacing', actualCm: band.stepCm, rowIndex, ids: [component.id, next.id] },
+        [component.crop.plantSpacingCm, next.crop.plantSpacingCm],
+      );
     }
   }
-  if (rowIndex + 1 < item.rows) addRowSpacing(canvas, rowIndex, entries);
+  if (rowIndex + 1 < layout.rows) addRowSpacing(drawing, rowIndex, components);
 }
 
 // One row of a single or alternating pattern: each band is one crop at its own spacing.
-function drawBandRow(canvas: Canvas, rowIndex: number): void {
-  const { area, item, entries } = canvas;
+function drawBandRow(drawing: AreaDrawing, rowIndex: number): void {
+  const { area, layout, components } = drawing;
   const alternating = area.pattern.kind === 'alternating';
-  const selectedBands = alternating ? [item.bands[rowIndex % entries.length]] : item.bands;
+  const selectedBands = alternating ? [layout.bands[rowIndex % components.length]] : layout.bands;
   for (const band of selectedBands) {
-    drawBand(canvas, band, rowIndex);
-    if (alternating) addRegion(canvas, band, rowEdges(item, rowIndex));
+    drawBand(drawing, band, rowIndex);
+    if (alternating) addRegion(drawing, band, rowEdges(layout, rowIndex));
   }
-  if (rowIndex + 1 < item.rows) {
+  if (rowIndex + 1 < layout.rows) {
     const adjacent = alternating
-      ? [entries[rowIndex % entries.length], entries[(rowIndex + 1) % entries.length]]
-      : entries;
-    addRowSpacing(canvas, rowIndex, adjacent);
+      ? [components[rowIndex % components.length], components[(rowIndex + 1) % components.length]]
+      : components;
+    addRowSpacing(drawing, rowIndex, adjacent);
   }
 }
 
-function drawBand(canvas: Canvas, band: Band, rowIndex: number): void {
-  const { item, entries } = canvas;
-  const across = item.rowPosition(rowIndex);
-  const componentIndex = entries.findIndex(({ id }) => id === band.entry.id);
+function drawBand(drawing: AreaDrawing, band: Band, rowIndex: number): void {
+  const { layout, components } = drawing;
+  const across = layout.rowPositionCm(rowIndex);
+  const componentIndex = components.findIndex(({ id }) => id === band.component.id);
   for (let column = 0; column < band.count; column++)
-    addPoint(canvas, {
-      ...framePoint(item.frame, band.start + column * band.step, across),
+    addPoint(drawing, {
+      ...framePoint(layout.frame, band.firstPlantCm + column * band.stepCm, across),
       rowIndex,
-      entry: band.entry,
+      component: band.component,
       positionId: plantPositionId(rowIndex, componentIndex, column),
     });
   if (band.count)
-    addGuide(canvas, {
+    addGuide(drawing, {
       rowIndex,
-      entry: band.entry,
-      from: framePoint(item.frame, band.start, across),
-      to: framePoint(item.frame, band.end, across),
+      component: band.component,
+      from: framePoint(layout.frame, band.firstPlantCm, across),
+      to: framePoint(layout.frame, band.lastPlantCm, across),
     });
   if (band.count > 1)
-    addWarning(canvas, { kind: 'plant-spacing', actualCm: band.step, rowIndex, ids: [band.entry.id] }, [
-      band.entry.crop.plantSpacingCm,
+    addWarning(drawing, { kind: 'plant-spacing', actualCm: band.stepCm, rowIndex, ids: [band.component.id] }, [
+      band.component.crop.plantSpacingCm,
     ]);
 }
 
 // The gap from this row to the next, against the widest row spacing of the crops in either.
-function addRowSpacing(canvas: Canvas, rowIndex: number, adjacent: readonly RowComponent[]): void {
-  const { item } = canvas;
+function addRowSpacing(drawing: AreaDrawing, rowIndex: number, adjacent: readonly RowComponent[]): void {
+  const { layout } = drawing;
   addWarning(
-    canvas,
+    drawing,
     {
       kind: 'row-spacing',
-      actualCm: item.rowPosition(rowIndex + 1) - item.rowPosition(rowIndex),
+      actualCm: layout.rowPositionCm(rowIndex + 1) - layout.rowPositionCm(rowIndex),
       rowIndex,
-      ids: adjacent.map((entry) => entry.id),
+      ids: adjacent.map((component) => component.id),
     },
-    adjacent.map((entry) => entry.crop.rowSpacingCm),
+    adjacent.map((component) => component.crop.rowSpacingCm),
   );
 }
 
 // The whole area across the rows.
 function areaAcross({ frame }: PatternRowLayout): Stretch {
-  return { start: frame.acrossOrigin, end: frame.acrossOrigin + frame.acrossSize };
+  return { startCm: frame.acrossOriginCm, endCm: frame.acrossOriginCm + frame.acrossSizeCm };
 }
 
 // The ground across one row: halfway to each neighbouring row, or to the area's edge.
-function rowEdges(item: PatternRowLayout, rowIndex: number): Stretch {
-  const across = item.rowPosition(rowIndex);
-  const whole = areaAcross(item);
+function rowEdges(layout: PatternRowLayout, rowIndex: number): Stretch {
+  const across = layout.rowPositionCm(rowIndex);
+  const whole = areaAcross(layout);
   return {
-    start: rowIndex ? (item.rowPosition(rowIndex - 1) + across) / 2 : whole.start,
-    end: rowIndex + 1 < item.rows ? (across + item.rowPosition(rowIndex + 1)) / 2 : whole.end,
+    startCm: rowIndex ? (layout.rowPositionCm(rowIndex - 1) + across) / 2 : whole.startCm,
+    endCm: rowIndex + 1 < layout.rows ? (across + layout.rowPositionCm(rowIndex + 1)) / 2 : whole.endCm,
   };
 }
 
 function addPoint(
-  { result, area, count }: Canvas,
-  point: PointCm & { rowIndex: number; entry: RowComponent; positionId: string },
+  { result, area, count }: AreaDrawing,
+  point: PointCm & { rowIndex: number; component: RowComponent; positionId: string },
 ): void {
-  const { xCm, yCm, rowIndex, entry, positionId } = point;
-  result.points.push({ xCm, yCm, areaId: area.id, rowIndex, componentId: entry.id, crop: entry.crop, positionId });
+  const { xCm, yCm, rowIndex, component, positionId } = point;
+  result.points.push({
+    xCm,
+    yCm,
+    areaId: area.id,
+    rowIndex,
+    componentId: component.id,
+    crop: component.crop,
+    positionId,
+  });
   count.plants++;
-  const component = count.components.find(({ componentId }) => componentId === entry.id);
-  if (component) component.plants++;
+  const counted = count.components.find(({ componentId }) => componentId === component.id);
+  if (counted) counted.plants++;
 }
 
 function addGuide(
-  { result, area }: Canvas,
-  { rowIndex, entry, from, to }: { rowIndex: number; entry: RowComponent; from: PointCm; to: PointCm },
+  { result, area }: AreaDrawing,
+  { rowIndex, component, from, to }: { rowIndex: number; component: RowComponent; from: PointCm; to: PointCm },
 ): void {
   result.rowGuides.push({
     areaId: area.id,
     rowIndex,
-    componentId: entry.id,
-    crop: entry.crop,
+    componentId: component.id,
+    crop: component.crop,
     x1Cm: from.xCm,
     y1Cm: from.yCm,
     x2Cm: to.xCm,
@@ -260,22 +269,22 @@ function addGuide(
   });
 }
 
-function addRegion({ result, area, item }: Canvas, band: Band, across: Stretch): void {
-  const origin = framePoint(item.frame, band.intervalStart, across.start);
-  const alongCm = band.intervalEnd - band.intervalStart,
-    acrossCm = across.end - across.start;
+function addRegion({ result, area, layout }: AreaDrawing, band: Band, across: Stretch): void {
+  const origin = framePoint(layout.frame, band.rowStartCm, across.startCm);
+  const alongCm = band.rowEndCm - band.rowStartCm,
+    acrossCm = across.endCm - across.startCm;
   result.regions.push({
     ...origin,
-    widthCm: item.frame.alongWidth ? alongCm : acrossCm,
-    lengthCm: item.frame.alongWidth ? acrossCm : alongCm,
+    widthCm: layout.frame.alongWidth ? alongCm : acrossCm,
+    lengthCm: layout.frame.alongWidth ? acrossCm : alongCm,
     areaId: area.id,
-    componentId: band.entry.id,
-    crop: band.entry.crop,
+    componentId: band.component.id,
+    crop: band.component.crop,
   });
 }
 
 function addWarning(
-  { result, area }: Canvas,
+  { result, area }: AreaDrawing,
   { kind, actualCm, rowIndex, ids }: SpacingCheck,
   references: readonly (number | null)[],
 ): void {

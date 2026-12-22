@@ -5,7 +5,7 @@
  * See docs/suggestions.md, "What history establishes".
  */
 
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { targetKey } from './catalogue';
 import type { RotationRule } from './referenceModel';

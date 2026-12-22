@@ -8,7 +8,7 @@
 import { useReducer } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { OutcomeLayout, PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { outcomeReducer, outcomeStart } from '@/features/actual-state/utils/plantOutcome';

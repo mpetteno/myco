@@ -47,9 +47,9 @@ test('asymmetric minimums stay on bed axes in both row directions and survive ar
 test('manual rows compress to respect minima, automatic rows recalculate, and impossible layouts fail', () => {
   const clearancesCm = { left: 50, right: 15 };
   const layout = model.balancedAreaLayout(layoutArea({ rowCount: 2, clearancesCm }));
-  assert.equal(layout.rowStep, 35);
+  assert.equal(layout.rowStepCm, 35);
   assert.equal(layout.rows, 2);
-  assert.deepEqual([layout.rowPosition(0), layout.rowPosition(1)], [50, 85]);
+  assert.deepEqual([layout.rowPositionCm(0), layout.rowPositionCm(1)], [50, 85]);
   assert.equal(model.balancedAreaLayout(layoutArea({ clearancesCm })).rows, 1);
   for (const value of [
     row({ rowCount: 2, clearancesCm, widthCm: 65 }),

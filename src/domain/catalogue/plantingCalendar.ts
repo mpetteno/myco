@@ -5,7 +5,7 @@
  */
 
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './cropGuidance';

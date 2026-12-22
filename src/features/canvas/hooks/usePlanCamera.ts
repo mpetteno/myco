@@ -22,7 +22,7 @@ type CameraState = { view: PlanCamera; size: CanvasSize };
 // How long after a gesture ends a click still belongs to it.
 const CLICK_WINDOW_MS = 350;
 
-type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };
+type Gesture = { view: PlanCamera; center: CanvasPoint; distancePx: number };
 
 // What the gestures read between renders.
 type CameraNow = {
@@ -89,7 +89,10 @@ export function usePlanCamera(
   const suppressClickUntil = useRef(0);
   // Preserve the viewed world point when the available canvas changes size.
   const view = camera
-    ? panCamera(camera.view, { x: (size.width - camera.size.width) / 2, y: (size.height - camera.size.height) / 2 })
+    ? panCamera(camera.view, {
+        xPx: (size.widthPx - camera.size.widthPx) / 2,
+        yPx: (size.heightPx - camera.size.heightPx) / 2,
+      })
     : fit;
   // What the gestures read between renders. `update` moves the view here at once, so a second
   // event that arrives before the next render starts from where the first one ended.
@@ -134,7 +137,7 @@ function movedCamera({ view, fit, size, targets }: CameraNow, move: CameraMove):
     return target && fitBoundsCamera(target, size, view, fit.pixelsPerCm);
   }
   const zoom = move.action === 'zoom-in' ? 1.25 : 0.8;
-  return zoomCamera(view, { x: size.width / 2, y: size.height / 2 }, zoom, fit.pixelsPerCm);
+  return zoomCamera(view, { xPx: size.widthPx / 2, yPx: size.heightPx / 2 }, zoom, fit.pixelsPerCm);
 }
 
 // Adds the wheel, touch and mouse listeners; the cleanup removes them and ends any gesture.
@@ -170,7 +173,7 @@ function listenToGestures(scope: GestureScope): () => void {
 // A point of the page in canvas pixels.
 function canvasPoint(surface: HTMLDivElement, client: { clientX: number; clientY: number }): CanvasPoint {
   const rect = surface.getBoundingClientRect();
-  return { x: client.clientX - rect.left, y: client.clientY - rect.top };
+  return { xPx: client.clientX - rect.left, yPx: client.clientY - rect.top };
 }
 
 // A gesture starts: geometry commits stop, a click right after is ignored and any drag is cancelled.
@@ -188,7 +191,7 @@ function wheelHandler(scope: GestureScope): (event: WheelEvent) => void {
     const { view, fit } = current.current;
     if (!view || !fit || blocked.current || stage.current?.find((node: Konva.Node) => node.isDragging()).length) return;
     event.preventDefault();
-    const delta = event.deltaY * wheelUnit(event.deltaMode, current.current.size.height);
+    const delta = event.deltaY * wheelUnit(event.deltaMode, current.current.size.heightPx);
     update(
       zoomCamera(
         view,
@@ -229,17 +232,19 @@ function touchHandlers(
         fit = current.current.fit;
       if (!next || !gesture || !fit) return;
       // Rebase when another finger joins or leaves the gesture.
-      if (!!gesture.distance !== !!next.distance) {
+      if (!!gesture.distancePx !== !!next.distancePx) {
         gesture = next;
         return;
       }
       const zoomed = zoomCamera(
         gesture.view,
         gesture.center,
-        gesture.distance ? next.distance / gesture.distance : 1,
+        gesture.distancePx ? next.distancePx / gesture.distancePx : 1,
         fit.pixelsPerCm,
       );
-      update(panCamera(zoomed, { x: next.center.x - gesture.center.x, y: next.center.y - gesture.center.y }));
+      update(
+        panCamera(zoomed, { xPx: next.center.xPx - gesture.center.xPx, yPx: next.center.yPx - gesture.center.yPx }),
+      );
     },
     touchEnd(event) {
       if (!blocked.current) return;
@@ -263,8 +268,8 @@ function touchGesture({ surface, current }: GestureScope, event: TouchEvent): Ge
     second = event.touches[1] ? canvasPoint(surface, event.touches[1]) : first;
   return {
     view,
-    center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
-    distance: Math.hypot(second.x - first.x, second.y - first.y),
+    center: { xPx: (first.xPx + second.xPx) / 2, yPx: (first.yPx + second.yPx) / 2 },
+    distancePx: Math.hypot(second.xPx - first.xPx, second.yPx - first.yPx),
   };
 }
 
@@ -287,7 +292,7 @@ function mouseHandlers(scope: GestureScope): {
     mouseMove(event) {
       if (!mouse) return;
       const next = canvasPoint(surface, event);
-      update(panCamera(mouse.view, { x: next.x - mouse.point.x, y: next.y - mouse.point.y }));
+      update(panCamera(mouse.view, { xPx: next.xPx - mouse.point.xPx, yPx: next.yPx - mouse.point.yPx }));
     },
     mouseUp() {
       if (!mouse) return;

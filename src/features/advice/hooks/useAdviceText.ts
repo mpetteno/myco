@@ -3,7 +3,7 @@
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { SuggestionReason } from '@/domain/advice/suggestionReasons';
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
-import { parsePickerKey } from '@/domain/layout/plantingPlan';
+import { parsePickerKey } from '@/domain/layout/pickerKey';
 import {
   useCatalogueText,
   useCatalogueTranslations,

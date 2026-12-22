@@ -23,7 +23,7 @@ const axes = {
 } as const;
 
 // A stretch of one side facing the area `id`, with that area's outermost plants.
-type Stretch = { id: string; start: number; end: number; plants: Extents };
+type Stretch = { id: string; startCm: number; endCm: number; plants: Extents };
 
 /** Canvas-only distances. Keep areaMeasurements' individual border clearances
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
@@ -77,22 +77,22 @@ function facingStretches(
   const candidates = facingCandidates(area, side, obstacles);
   // Partition partial shared edges so a nearer rectangle, including broadcast
   // or unplanted ground, blocks guides to a crop behind it.
-  const boundaries = [...new Set(candidates.flatMap((candidate) => [candidate.start, candidate.end]))].sort(
+  const boundaries = [...new Set(candidates.flatMap((candidate) => [candidate.startCm, candidate.endCm]))].sort(
     (a, b) => a - b,
   );
   const stretches: Stretch[] = [];
   for (let i = 1; i < boundaries.length; i++) {
-    const start = boundaries[i - 1],
-      end = boundaries[i],
-      mid = (start + end) / 2;
+    const startCm = boundaries[i - 1],
+      endCm = boundaries[i],
+      midCm = (startCm + endCm) / 2;
     const visible = candidates
-      .filter((candidate) => candidate.start < mid && candidate.end > mid)
-      .sort((a, b) => a.gap - b.gap || a.other.id.localeCompare(b.other.id))[0];
+      .filter((candidate) => candidate.startCm < midCm && candidate.endCm > midCm)
+      .sort((a, b) => a.gapCm - b.gapCm || a.other.id.localeCompare(b.other.id))[0];
     const plants = visible && extents.get(visible.other.id);
     if (!plants) continue;
     const previous = stretches.at(-1);
-    if (previous?.id === visible.other.id && previous.end === start) previous.end = end;
-    else stretches.push({ id: visible.other.id, start, end, plants });
+    if (previous?.id === visible.other.id && previous.endCm === startCm) previous.endCm = endCm;
+    else stretches.push({ id: visible.other.id, startCm, endCm, plants });
   }
   return stretches;
 }
@@ -102,22 +102,22 @@ function facingCandidates(
   area: PatternRowArea,
   side: ClearanceSide,
   obstacles: readonly LayoutFootprint[],
-): { other: LayoutFootprint; gap: number; start: number; end: number }[] {
+): { other: LayoutFootprint; gapCm: number; startCm: number; endCm: number }[] {
   return obstacles.flatMap((other) => {
     const faced = other.id === area.id ? null : facing(area, other, side);
-    return faced ? [{ other, gap: faced.gapCm, start: faced.start, end: faced.end }] : [];
+    return faced ? [{ other, gapCm: faced.gapCm, startCm: faced.startCm, endCm: faced.endCm }] : [];
   });
 }
 
 // The whole gap from the selected area's plants to the facing area's, at the middle of the stretch.
 function areaGap(side: ClearanceSide, neighbor: Stretch, selected: Extents, other: Extents): AreaMeasurement {
   const axis = axes[side];
-  const across = (neighbor.start + neighbor.end) / 2;
+  const across = (neighbor.startCm + neighbor.endCm) / 2;
   const point = (normal: number) => (axis.axis === 'xCm' ? { xCm: normal, yCm: across } : { xCm: across, yCm: normal });
   const start = point(selected[side]),
     end = point(other[axis.opposite]);
   return {
-    id: `area-gap:${side}:${neighbor.id}:${neighbor.start}`,
+    id: `area-gap:${side}:${neighbor.id}:${neighbor.startCm}`,
     kind: 'area-gap' as const,
     start,
     end,

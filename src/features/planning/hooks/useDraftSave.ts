@@ -11,7 +11,7 @@ import { plannedEstablishment } from '@/domain/activities/plannerSeedbed';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';

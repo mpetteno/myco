@@ -6,7 +6,7 @@ import {
 } from '@/domain/activities/transplantReadiness';
 import type { SowingWindowIssue } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';

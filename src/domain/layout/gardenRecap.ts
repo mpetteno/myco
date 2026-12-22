@@ -11,11 +11,10 @@ import { mulchedAreas, sowingQuantity, seedLabel } from './areaPlan';
 import type { AreaPlan, PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
+import type { PlantSnapshot } from './cropSnapshot';
+import { plantLabel } from './cropSnapshot';
 import { plantTotalsByType, previewPlan } from './planPreview';
-import type { PlantSnapshot } from './plantingPlan';
-import { plantLabel } from './plantingPlan';
 
-// The totals a garden's recap shows.
 // How the recap names plants and seed.
 type RecapLabels = {
   readonly plant: (plant: PlantSnapshot) => string;
@@ -24,6 +23,7 @@ type RecapLabels = {
 
 const defaultLabels: RecapLabels = { plant: plantLabel, seed: seedLabel };
 
+/** The totals a garden's recap shows. */
 export type GardenRecapTotals = {
   readonly occupiedAreaCm2: number;
   readonly totalPlants: number;

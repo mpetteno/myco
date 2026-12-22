@@ -4,7 +4,7 @@ import { monthName } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { AdminCheckAlert } from '@/features/catalogue/components/AdminCheckAlert';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { useCalendarReference } from '@/features/catalogue/growing-calendar/hooks/useCalendarReference';

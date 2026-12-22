@@ -8,30 +8,30 @@ import type { Message } from '@/shared/i18n/i18n';
 
 import { minimumBorderCm } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
+import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
 import { rowFitError, rowPositions, spread } from './balancedAreaLayout';
 import type { RowPositions, Spread } from './balancedAreaLayout';
 import type { RowFrame } from './geometry';
-import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 import type { RowComponent } from './rowPattern';
 
 /** The plants of one crop along a row, and the stretch of the row that crop takes. */
 export type Band = Spread & {
-  readonly entry: RowComponent;
-  readonly intervalStart: number;
-  readonly intervalEnd: number;
+  readonly component: RowComponent;
+  readonly rowStartCm: number;
+  readonly rowEndCm: number;
 };
 
 /** The rows of an area with the stretch each crop takes along them. */
 export type PatternRowLayout = {
   readonly frame: RowFrame;
   readonly rows: number;
-  readonly rowPosition: (index: number) => number;
+  readonly rowPositionCm: (index: number) => number;
   readonly bands: readonly Band[];
   /** The band every crop shares when crops alternate along a row; null for the other patterns. */
   readonly inRowBand: Band | null;
   /** How many plants the rows hold across all crops. */
-  readonly candidates: number;
+  readonly plantCount: number;
   /** Why the rows do not fit; null when they do. */
   readonly error: Message | null;
 };
@@ -44,25 +44,25 @@ export function layoutRowAreas(areas: readonly PatternRowArea[]): {
 } {
   const layouts = areas.map((area) => layoutPatternRows(area));
   const fail = (error: Message) => ({ layouts: [], error });
-  let candidates = 0;
+  let plantCount = 0;
   for (const item of layouts) {
     if (item.error) return fail(item.error);
     if (item.rows > MAX_AREA_ROWS) return fail({ key: 'planting.validation.tooManyRows' });
-    candidates += item.candidates;
-    if (!Number.isSafeInteger(candidates) || candidates > MAX_PLANTS_PER_BED)
+    plantCount += item.plantCount;
+    if (!Number.isSafeInteger(plantCount) || plantCount > MAX_PLANTS_PER_BED)
       return fail({ key: 'planting.validation.tooManyPlants' });
   }
-  if (areas.length && !candidates) return fail({ key: 'planting.validation.noRowPlants' });
+  if (areas.length && !plantCount) return fail({ key: 'planting.validation.noRowPlants' });
   return { layouts, error: null };
 }
 
 // Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included.
-function band(entry: RowComponent, { planted, row }: RowPositions): Band {
-  return { ...spread(entry.plantSpacingCm, planted), entry, intervalStart: row.start, intervalEnd: row.end };
+function band(component: RowComponent, { planted, row }: RowPositions): Band {
+  return { ...spread(component.plantSpacingCm, planted), component, rowStartCm: row.startCm, rowEndCm: row.endCm };
 }
 
 // How many plants the rows hold: alternating rows give each crop every few rows only.
-function candidateCount(
+function rowPlantCount(
   rowCount: number,
   bands: readonly Band[],
   inRowBand: Band | null,
@@ -79,15 +79,18 @@ function candidateCount(
 
 // The rows of one area and the plants each crop would have along them.
 function layoutPatternRows(area: PatternRowArea): PatternRowLayout {
-  const entries = patternComponents(area.pattern),
-    first = entries[0];
+  const components = patternComponents(area.pattern),
+    first = components[0];
   const positions = rowPositions({ ...area, minimumClearanceCm: minimumBorderCm(area) });
-  const bands = entries.map((entry) => band(entry, positions));
+  const bands = components.map((component) => band(component, positions));
   const inRowBand =
     area.pattern.kind === 'in-row'
-      ? band({ ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) }, positions)
+      ? band(
+          { ...first, plantSpacingCm: Math.max(...components.map((component) => component.plantSpacingCm)) },
+          positions,
+        )
       : null;
-  const { frame, rows, rowPosition } = positions;
+  const { frame, rows, rowPositionCm } = positions;
   // One crop fits when its plants do; a mixed row when one grid position does, each crop's own
   // plants being the component check below.
   const plantsAlong = area.pattern.kind === 'single' ? bands[0].count : positions.maxColumns;
@@ -95,17 +98,17 @@ function layoutPatternRows(area: PatternRowArea): PatternRowLayout {
   const mixedError: Message | null =
     area.pattern.kind !== 'single' &&
     (!rows ||
-      (inRowBand ? inRowBand.count < entries.length : bands.some((b) => !b.count)) ||
-      (area.pattern.kind === 'alternating' && rows < entries.length))
+      (inRowBand ? inRowBand.count < components.length : bands.some((b) => !b.count)) ||
+      (area.pattern.kind === 'alternating' && rows < components.length))
       ? { key: 'planting.validation.componentFit' }
       : null;
   return {
     frame,
     rows,
-    rowPosition,
+    rowPositionCm,
     bands,
     inRowBand,
-    candidates: candidateCount(rows, bands, inRowBand, area.pattern.kind),
+    plantCount: rowPlantCount(rows, bands, inRowBand, area.pattern.kind),
     error: fitError ?? mixedError,
   };
 }

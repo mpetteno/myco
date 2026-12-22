@@ -22,8 +22,8 @@ export function AreaCanvasStage({ stage, size, view, bed, dark, onTap, children 
   return (
     <Stage
       ref={stage}
-      width={size.width}
-      height={size.height}
+      width={size.widthPx}
+      height={size.heightPx}
       className="touch-none select-none"
       onClick={onTap}
       onTap={onTap}

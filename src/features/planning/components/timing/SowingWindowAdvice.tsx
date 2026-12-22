@@ -1,6 +1,6 @@
 import { sowingWindowIssueMessages } from '@/domain/activities/transplantReadiness';
 import type { SowingWindow } from '@/domain/activities/transplantReadiness';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

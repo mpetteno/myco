@@ -143,8 +143,8 @@ export function GardenCanvas({
         {view && (
           <Stage
             ref={stage}
-            width={sizePx.width}
-            height={sizePx.height}
+            width={sizePx.widthPx}
+            height={sizePx.heightPx}
             className={`touch-none select-none ${stageCursor(panning || !readOnly, camera.gesturing)}`}
             onClick={(event) => {
               if (event.target === event.target.getStage()) select(null);
@@ -200,7 +200,7 @@ export function GardenCanvas({
                   key={`${item.id}:${camera.gesturing}`}
                   bin={item}
                   occupied={occupied}
-                  canvas={{ dark, view, widthPx: sizePx.width }}
+                  canvas={{ dark, view, widthPx: sizePx.widthPx }}
                   selected={item.id === selectedId}
                   movable={canMoveComposter}
                   onSelect={(activate) => select(item.id, activate)}

@@ -10,9 +10,9 @@ import { precedingCrops } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
+import { plantSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { intersect, subtract } from '@/domain/layout/geometry';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { BedAreas, GroundSummary, RecordedGround } from '@/features/drafts/types/historyPanel';
 

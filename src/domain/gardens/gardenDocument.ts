@@ -65,7 +65,7 @@ export function validateGarden(document: GardenDocument): Message | null {
   if (!document.name.trim() || document.name.trim().length > MAX_NAME_LENGTH)
     return { key: 'editor.gardenNameInvalid' };
   const { widthCm, lengthCm } = document.dimensions;
-  if (![widthCm, lengthCm].every((n) => isOnGridCm(n) && n >= GRID_SIZE_CM)) {
+  if (![widthCm, lengthCm].every((sideCm) => isOnGridCm(sideCm) && sideCm >= GRID_SIZE_CM)) {
     return { key: 'workspace.invalidDimensions' };
   }
   const ids = new Set<string>();
