@@ -732,3 +732,39 @@ test('on a phone, Delete with Draft actions open keeps the bed', async () => {
     restore();
   }
 });
+
+const notesCalendar = { todo: 'red: Calendar from the phone notes closes them; Back returns to the draft (Stage 6zl)' };
+
+test(
+  'on a phone, Calendar from the notes of a draft closes the notes, and Back from it returns to the draft',
+  notesCalendar,
+  async () => {
+    const restore = emulatePhone();
+    try {
+      await open();
+      await click('Herbs');
+      await click('Edit bed');
+      await click('Go to draft');
+      await click('Tools');
+      await act(async () =>
+        visible('dialog[open] button')
+          .find((item) => item.textContent === 'Notes')
+          .click(),
+      );
+      assert.ok(button('Add note'), 'the notes are open');
+      await click('More');
+      await act(async () =>
+        visible('dialog[open] button')
+          .find((item) => item.textContent === 'Calendar')
+          .click(),
+      );
+      assert.ok(button('Back to bed'), 'the calendar is open');
+      assert.equal(button('Add note'), undefined, 'the notes closed');
+      await click('Back to bed');
+      assert.ok(button('Add area'), 'back on the draft');
+      assert.equal(button('Add note'), undefined, 'not on the notes');
+    } finally {
+      restore();
+    }
+  },
+);

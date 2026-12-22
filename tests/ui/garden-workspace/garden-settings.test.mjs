@@ -148,6 +148,45 @@ test('a delete in flight cannot be sent twice or kept, and a failed one says so 
   await act(async () => finish.resolve());
 });
 
+test('while a delete runs, Actual state waits, and goes on once it fails', async () => {
+  let finish;
+  await open({
+    gardenDeletions: [],
+    gardenDelete: () =>
+      new Promise((resolve, reject) => {
+        finish = reject;
+      }),
+  });
+  const waiting = () => visible('[data-garden-page="inspect"] [inert]').length > 0;
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  assert.ok(waiting(), 'Actual state waits for the delete');
+  await act(async () => finish(Error('Network failed')));
+  assert.equal(waiting(), false);
+});
+
+test('while a leave runs, Actual state waits, and goes on once it fails', async () => {
+  const waiting = () => visible('[data-garden-page="inspect"] [inert]').length > 0;
+  let refuse;
+  fakeSupabase((request) =>
+    rpc(request) === 'leave_garden'
+      ? new Promise((resolve) => {
+          refuse = () => resolve({ data: { message: 'Network failed' }, status: 500 });
+        })
+      : { data: rpc(request) === 'list_garden_members' ? [] : null },
+  );
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await click('Garden settings');
+  await click('Leave garden');
+  await click('Leave garden');
+  await act(tick);
+  assert.ok(waiting(), 'Actual state waits for the leave');
+  await act(async () => refuse());
+  await act(tick);
+  assert.equal(waiting(), false);
+});
+
 // The rename form's field, in the side panel or in a phone's sheet.
 const nameField = () => visible('input[id$="garden-identity-name"]')[0];
 

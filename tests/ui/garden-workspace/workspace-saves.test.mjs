@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { settle } from '../../support/ui/work-calendar.mjs';
 import {
   act,
   addDays,
@@ -175,3 +176,33 @@ test('work done from the calendar shows the record it made without a read of its
   // The day shown is the record, not the work alone.
   assert.match(document.body.textContent, /Recorded on/);
 });
+
+const fullCalendarRecord = { todo: 'red: a record made in the full calendar reaches Actual state (Stage 6zl)' };
+
+test(
+  'work done from the full calendar shows in Actual state back in the garden, with no refresh',
+  fullCalendarRecord,
+  async () => {
+    await open({ tasks: [structuredClone(care)], historyEvents: [] });
+    await switchPage('inspect');
+    const nothingRecorded = /No completed garden state has been recorded/;
+    assert.match(document.body.textContent, nothingRecorded, 'nothing recorded yet');
+    await click('App menu');
+    await click('Calendar');
+    await settle();
+    const entry = visible('section[aria-label="Work agenda"] li').find((item) => item.textContent.includes(care.title));
+    await act(async () =>
+      [...entry.querySelectorAll('button')].find((item) => item.textContent === 'Open activity').click(),
+    );
+    await click('Record done');
+    await act(async () => field('I confirm').click());
+    await submit();
+    await settle();
+    await click('Back to work calendar');
+    await settle();
+    await click('Back to garden');
+    await settle();
+    assert.equal(selectedPage(), 'inspect');
+    assert.doesNotMatch(document.body.textContent, nothingRecorded, 'the record reached Actual state');
+  },
+);
