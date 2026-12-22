@@ -76,3 +76,29 @@ test('with rows shown, each row of an area gets one dashed line from its first p
     ['lineTo', 10, 50],
   ]);
 });
+
+test(
+  'a plant and its row take the colour cropColor gives their crop, and the chosen area is named by its id',
+  { todo: 'red: one plan preview, and one crop colour (Stage 6)' },
+  () => {
+    const leek = { id: 'leek' },
+      kale = { id: 'kale' };
+    const cropColor = (crop) => (crop.id === 'leek' ? '#00aa00' : '#aa00aa');
+    const points = [
+      point('a', { areaId: 'area-a', crop: leek }),
+      point('b', { areaId: 'area-a', crop: kale, xCm: 40, rowIndex: 1 }),
+      point('a', { areaId: 'area-b', crop: leek, xCm: 70 }),
+    ];
+    const calls = draw({
+      points,
+      cropColor,
+      showRows: true,
+      selection: { areaId: 'area-a', positions: new Set(['a']) },
+    });
+    const colours = (name) =>
+      calls.filter(([call, property]) => call === 'set' && property === name).map(([, , value]) => value);
+    assert.deepEqual(colours('fillStyle').sort(), ['#00aa00', '#aa00aa']);
+    assert.deepEqual(colours('strokeStyle').slice(0, 3), ['#00aa00', '#aa00aa', '#00aa00']);
+    assert.equal(arcs(calls, 7 / pixelsPerCm).length, 1);
+  },
+);
