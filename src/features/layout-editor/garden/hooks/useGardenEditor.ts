@@ -22,10 +22,10 @@ import { gardenEditorScene } from '@/features/layout-editor/garden/utils/gardenE
 import { gardenViewReducer, startGardenView } from '@/features/layout-editor/garden/utils/gardenView';
 import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { dataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
@@ -38,7 +38,6 @@ import { useSettingsSave } from './useSettingsSave';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const { session, active = true, garden, actions } = input;
-  const { t } = useI18n();
   const phone = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
@@ -70,7 +69,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     scopeBed,
     onBedRemoved: (id) =>
       undoMessage.show({
-        text: t('editor.bedRemoved'),
+        message: { key: 'editor.bedRemoved' },
         // Pressed in a later render than the one that showed it.
         onUndo: () => latest.current.restoreBed(id),
         focus: () => document.getElementById(canvasId),
@@ -114,7 +113,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   }
 
   useImperativeHandle(session.bridge, () => ({
-    beforeLeaving: async () => (bedUnsaved() ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
+    beforeLeaving: async () => (bedUnsaved() ? dataError('editor.finishAreaSignout') : persistence.beforeLeaving()),
     bedUnsaved,
     getCurrent: persistence.getCurrent,
     getEditingBedId: () => view.editingBedId,

@@ -10,6 +10,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { useSeedMixtures } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtures';
 import type { CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -24,11 +25,12 @@ export function SeedMixturePanel() {
   const display = useCatalogueText();
   const [view, setView] = useState<CatalogueListView<{ current?: SeedMixture }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<SeedMixture>();
-  const [message, setMessage] = useState('');
+  // What the last save or removal said, worded while the panel draws.
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const [search, setSearch] = useState('');
   const { data, isAdmin, error, reload, refresh } = useSeedMixtures(() => {
     setRemoving(undefined);
-    setMessage('');
+    setMessage(null);
   });
   if (!data) return <CatalogueLoadState loading="translation.loadingMixtures" error={error} onRetry={reload} />;
   const { catalogue, mixtures } = data;
@@ -63,11 +65,11 @@ export function SeedMixturePanel() {
           entry={removing}
           onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t(said));
+            setMessage(said);
           }}
         />
       )}
-      <SuccessText role="status">{message}</SuccessText>
+      <SuccessText role="status">{message && t(message)}</SuccessText>
       <CatalogueDescription isAdmin={isAdmin} />
       <Hint size="sm" className="leading-relaxed">
         {t('catalogue.mixtureGuidance')}

@@ -9,8 +9,7 @@ import type { GardenInspection } from '@/features/actual-state/utils/gardenInspe
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
-import { DataError, dataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
+import { dataError } from '@/shared/errors/dataError';
 import { useWorkspaceBeforeSignOut, useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 
 // The parts of the workspace this hook reads.
@@ -41,7 +40,6 @@ export type CorrectionFlow = {
 
 /** Corrects recorded layouts. */
 export function useCorrectionFlow(ws: Parts): CorrectionFlow {
-  const { t } = useI18n();
   const { metadata, correctionRef, corrector, editor, request, run, guarded, correctionUnsaved } = ws;
   const { correctionOpened, send } = ws;
 
@@ -49,7 +47,7 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
     if (correctionRef.current) {
       const problem = await corrector.current?.beforeLeaving();
       if (problem) return problem;
-      if (correctionUnsaved()) return t('timeline.discardHelp');
+      if (correctionUnsaved()) return dataError('timeline.discardHelp');
     }
     return (await editor.current?.beforeLeaving()) ?? null;
   });
@@ -83,7 +81,7 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
       () =>
         void run(async () => {
           const problem = await corrector.current?.beforeLeaving();
-          if (problem) throw new DataError('refused', { text: problem });
+          if (problem) throw problem;
           const event = correctionRef.current?.event;
           const current = corrector.current?.getCurrent();
           if (event && current)

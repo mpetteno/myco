@@ -3,6 +3,7 @@ import { ComposterDetails } from '@/features/composters/components/ComposterDeta
 import { ComposterForm } from '@/features/composters/components/ComposterForm';
 import { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
+import { invalidError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SidebarPanel } from '@/shared/ui/SidebarPanel';
@@ -70,7 +71,9 @@ export function GardenEditorSidebars({ editor }: Props) {
         >
           <ComposterForm
             beds={layout.beds}
-            onSave={(details) => layout.saveComposter(details, undefined, (id) => send({ type: 'composterAdded', id }))}
+            onSave={(details) =>
+              invalidError(layout.saveComposter(details, undefined, (id) => send({ type: 'composterAdded', id })))
+            }
           />
         </EditorSidebar>
       )}
@@ -86,7 +89,7 @@ export function GardenEditorSidebars({ editor }: Props) {
               key={selectedComposter.id}
               bin={selectedComposter}
               beds={layout.beds}
-              onSave={(details) => layout.saveComposter(details, selectedComposter.id)}
+              onSave={(details) => invalidError(layout.saveComposter(details, selectedComposter.id))}
               onRemove={() => {
                 layout.deleteComposter(selectedComposter.id);
                 editor.handlers.select(null);

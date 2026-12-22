@@ -6,8 +6,10 @@ import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
-import { errorText } from '@/shared/errors/dataError';
+import { dataError, errorText } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import type { Save } from '@/shared/hooks/useSave';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -23,7 +25,14 @@ import { GardenLocationFields } from './GardenLocationFields';
 const blankFields = { name: '', width: '', length: '' };
 
 // What is wrong, by the field it is shown under; `form` is for what no single field explains.
-type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
+// Why each field, and the whole form, was refused: worded while the form draws.
+type Problems = {
+  name?: TranslationKey;
+  width?: TranslationKey;
+  length?: TranslationKey;
+  region?: TranslationKey;
+  form?: DataError;
+};
 
 /** The form for a new garden. `create` is the creation's save, which the list that shows the form owns. */
 export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) {
@@ -58,10 +67,10 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
       lengthCm = parseDimensionCm(length);
     if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {
       setProblems({
-        name: name.trim() ? undefined : t('editor.gardenNameInvalid'),
-        width: widthCm ? undefined : t('workspace.gardenDimensionInvalid'),
-        length: lengthCm ? undefined : t('workspace.gardenDimensionInvalid'),
-        region: validGardenLocation(location) ? undefined : t('location.required'),
+        name: name.trim() ? undefined : 'editor.gardenNameInvalid',
+        width: widthCm ? undefined : 'workspace.gardenDimensionInvalid',
+        length: lengthCm ? undefined : 'workspace.gardenDimensionInvalid',
+        region: validGardenLocation(location) ? undefined : 'location.required',
       });
       refuse();
       return false;
@@ -70,7 +79,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
     const fields = JSON.stringify(document);
     if (failedFields.current !== undefined && fields !== failedFields.current && fields !== warnedFields.current) {
       warnedFields.current = fields;
-      setProblems({ form: t('workspace.gardenMayExist') });
+      setProblems({ form: dataError('workspace.gardenMayExist') });
       return false;
     }
     if (!pending) setProblems({});
@@ -82,7 +91,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
     }
     if (outcome.status === 'failed') {
       if (failedFields.current === undefined) failedFields.current = fields;
-      setProblems({ form: errorText(outcome.failure, t) });
+      setProblems({ form: outcome.failure });
     }
     return false;
   }
@@ -96,7 +105,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         required
         disabled={pending}
         value={name}
-        error={problems.name}
+        error={problems.name && t(problems.name)}
         onChange={(event) => setFields((fields) => ({ ...fields, name: event.target.value }))}
       />
       <NumberField
@@ -107,7 +116,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         required
         disabled={pending}
         value={width}
-        error={problems.width}
+        error={problems.width && t(problems.width)}
         onChange={(event) => setFields((fields) => ({ ...fields, width: event.target.value }))}
       />
       <NumberField
@@ -118,7 +127,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         required
         disabled={pending}
         value={length}
-        error={problems.length}
+        error={problems.length && t(problems.length)}
         onChange={(event) => setFields((fields) => ({ ...fields, length: event.target.value }))}
       />
       <GardenLocationFields
@@ -126,11 +135,11 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         value={location}
         onChange={setLocation}
         disabled={pending}
-        error={problems.region}
+        error={problems.region && t(problems.region)}
       />
       <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
-        <ErrorText role="alert">{problems.form}</ErrorText>
+        <ErrorText role="alert">{problems.form && errorText(problems.form, t)}</ErrorText>
         <Button type="submit" busy={pending} busyLabel={t('workspace.creatingGarden')}>
           {t('workspace.createGarden')}
         </Button>

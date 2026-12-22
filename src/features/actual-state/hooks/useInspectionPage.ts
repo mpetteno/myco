@@ -24,7 +24,6 @@ import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettin
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useToday } from '@/shared/hooks/useToday';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The page in one render: what it shows and what it does. */
 export type InspectionPage = { readonly shown: InspectionShown; readonly commands: InspectionCommands };
@@ -32,7 +31,6 @@ export type InspectionPage = { readonly shown: InspectionShown; readonly command
 /** Holds the page's panels and builds what it shows and does from its props. */
 export function useInspectionPage(props: InspectionProps): InspectionPage {
   const { inspection, screen, navigation, calendar, seedbed, records, composters } = props;
-  const { t } = useI18n();
   const display = useCatalogueText();
   const today = useToday();
   const wide = useWideLayout();
@@ -110,7 +108,7 @@ export function useInspectionPage(props: InspectionProps): InspectionPage {
     settingsOpen,
     settingsPending: settingsSave.pending,
   };
-  return { shown, commands: inspectionCommands(shown, send, { t, settingsSave, camera }) };
+  return { shown, commands: inspectionCommands(shown, send, { settingsSave, camera }) };
 }
 
 // The tool of the bed in focus: the one chosen for it, else its area when an outcome is reviewed,

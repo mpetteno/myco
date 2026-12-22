@@ -10,6 +10,7 @@ import type {
   DraftsScreen,
 } from '@/features/garden-workspace/types/draftScreens';
 import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
+import { messageText } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
@@ -65,7 +66,11 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
               onNew: commands.newDraft,
               newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
             }}
-            selectionError={model.bedDraftError ?? (unopenedDraft && t(unopenedKeys[unopenedDraft]))}
+            selectionError={
+              model.bedDraftError
+                ? messageText(t, model.bedDraftError)
+                : unopenedDraft && t(unopenedKeys[unopenedDraft])
+            }
           />
         </GardenDraftPage>
       </div>

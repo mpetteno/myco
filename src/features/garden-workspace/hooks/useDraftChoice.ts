@@ -15,7 +15,6 @@ import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace
 import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 import { dayKey } from '@/shared/units/days';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
@@ -66,7 +65,6 @@ export type DraftChoice = {
 export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
-  const { t } = useI18n();
   const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, pickerBed, send } = ws;
 
   // The plan asked for before a draft was chosen, opened in `value`.
@@ -88,7 +86,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
   }
 
   function missingBed(key: 'phone.draftMissingBed' | 'phone.recordedMissingBed', name: string) {
-    send({ type: 'bedMissing', message: t(key, { name }) });
+    send({ type: 'bedMissing', message: { key, values: { name } } });
   }
 
   function chooseDraft(id: string) {

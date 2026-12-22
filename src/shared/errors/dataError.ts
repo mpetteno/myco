@@ -16,8 +16,7 @@ type DataErrorDetails = {
   messageKey?: TranslationKey;
   values?: MessageValues;
   refusal?: ErrorCodeName;
-  text?: string;
-  /** For logs, when the error has no message key and no text. */
+  /** For logs, when the error has no message key. */
   message?: string;
   cause?: unknown;
 };
@@ -49,17 +48,14 @@ export class DataError extends Error {
   readonly messageKey?: TranslationKey;
   /** The values the message is worded with. */
   readonly values?: MessageValues;
-  /** Words without a key, shown as they are: a check composed them, or they are translated already. */
-  readonly text?: string;
 
-  constructor(kind: ErrorKind, { messageKey, values, refusal, text, message, cause }: DataErrorDetails = {}) {
-    super(messageKey ? messageText(english, { key: messageKey, values }) : (text ?? message ?? kind), { cause });
+  constructor(kind: ErrorKind, { messageKey, values, refusal, message, cause }: DataErrorDetails = {}) {
+    super(messageKey ? messageText(english, { key: messageKey, values }) : (message ?? kind), { cause });
     this.name = 'DataError';
     this.kind = kind;
     this.refusal = refusal;
     this.messageKey = messageKey;
     this.values = values;
-    this.text = text;
   }
 }
 
@@ -128,13 +124,12 @@ export function otherwise(key: TranslationKey): ErrorTexts {
 
 /**
  * What a person reads for anything that was thrown: the error's message in their language, or
- * its own words, or the one text of its kind. What is not the app's error reads as a lost
- * connection.
+ * the one text of its kind. What is not the app's error reads as a lost connection.
  */
 export function errorText(problem: unknown, t: Translator): string {
   const error = toDataError(problem);
   if (error.messageKey) return messageText(t, { key: error.messageKey, values: error.values });
-  return error.text ?? t(generalTexts[error.kind]);
+  return t(generalTexts[error.kind]);
 }
 
 /** The message a refused request's code has in `messages`, if any. */

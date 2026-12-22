@@ -5,16 +5,15 @@
 
 import { useState } from 'react';
 
-import { errorText } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** What leaving waits for, where it goes, and where it reports a failure. */
 export type BedLeaveOptions = {
-  readonly beforeLeaving: () => Promise<string | null>;
+  readonly beforeLeaving: () => Promise<DataError | null>;
   readonly onBack: () => void;
   /** Shows why leaving failed. */
-  readonly showError: (error: string) => void;
+  readonly showError: (failure: DataError) => void;
 };
 
 /** Whether the editor is leaving, whether it asks first, and the way back. */
@@ -31,12 +30,11 @@ export type BedLeave = {
 
 /** Goes back to the garden once beforeLeaving reports no problem, or shows the problem. */
 export function useBedLeave({ beforeLeaving, onBack, showError }: BedLeaveOptions): BedLeave {
-  const { t } = useI18n();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const leave = useSave({ name: 'bed-leave', save: () => beforeLeaving() });
   async function returnToGarden() {
     const outcome = await leave.run(undefined);
-    if (outcome.status === 'failed') showError(errorText(outcome.failure, t));
+    if (outcome.status === 'failed') showError(outcome.failure);
     else if (outcome.status === 'saved' && outcome.result) showError(outcome.result);
     else if (outcome.status === 'saved') onBack();
   }

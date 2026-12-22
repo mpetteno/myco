@@ -21,7 +21,8 @@ import {
   suggestionChange,
 } from '@/features/layout-editor/bed/utils/areaChanges';
 import type { BedPlanEvent } from '@/features/layout-editor/bed/utils/bedPlanState';
-import { messageText } from '@/shared/i18n/i18n';
+import { invalidError } from '@/shared/errors/dataError';
+import type { Message } from '@/shared/i18n/i18n';
 
 /** The plan, the selected area, what changes draw on, and where the changes go. */
 export type AreaChangeOptions = {
@@ -37,7 +38,7 @@ export type AreaChangeOptions = {
 /** Every change the editor makes to the areas. */
 export type AreaChanges = {
   readonly updateArea: (id: string, values: Partial<PlanArea>) => void;
-  readonly bounds: (id: string, next: BedBounds) => string | null;
+  readonly bounds: (id: string, next: BedBounds) => Message | null;
   readonly chooseCrop: (plant: PlantSnapshot) => void;
   readonly chooseMixture: (id: string) => void;
   readonly changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
@@ -53,19 +54,19 @@ export type AreaChanges = {
 export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
   const { plan, selected, send, sources, loading, suggestionComponentId } = options;
   const updateArea = (id: string, values: Partial<PlanArea>) => send({ type: 'areaUpdated', id, values });
-  const showError = (error: string) => send({ type: 'errorShown', error });
+  const showError = (error: Message | null) => send({ type: 'errorShown', error: invalidError(error) });
   // Applies a change to one area, or shows why it cannot; unless keepError, it drops an earlier problem.
   function apply(id: string, edit: AreaEdit, { keepError = false }: { keepError?: boolean } = {}) {
     if (!edit) return;
     if ('error' in edit) return showError(edit.error);
-    if (!keepError) showError('');
+    if (!keepError) showError(null);
     if ('values' in edit) updateArea(id, edit.values);
     else if ('plan' in edit) send({ type: 'planChanged', plan: edit.plan });
     else send({ type: 'areaReplaced', id, area: edit.area });
   }
-  function bounds(id: string, next: BedBounds) {
+  function bounds(id: string, next: BedBounds): Message | null {
     const areas = resizePlanAreas(plan, id, next, sources.bed);
-    if (!areas) return sources.t('editor.areaPositionBlocked');
+    if (!areas) return { key: 'editor.areaPositionBlocked' };
     send({ type: 'planChanged', plan: { ...plan, areas } });
     return null;
   }
@@ -77,7 +78,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
   function addArea() {
     const edit = newArea(plan.areas, sources, loading);
     if (!edit || !('area' in edit)) {
-      showError(edit && 'error' in edit ? edit.error : '');
+      showError(edit && 'error' in edit ? edit.error : null);
       return false;
     }
     send({ type: 'areaAdded', area: edit.area });
@@ -88,7 +89,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     if (!selected || plan.areas.length >= MAX_AREAS) return;
     const result = splitPlanArea(plan, selected.id, sources.bed);
     if (!result) return;
-    if ('error' in result) showError(messageText(sources.t, result.error));
+    if ('error' in result) showError(result.error);
     else send({ type: 'areaSplit', plan: result.plan, selectedId: result.selectedId });
   }
 

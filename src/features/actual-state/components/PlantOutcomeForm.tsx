@@ -30,6 +30,9 @@ export const outcomeActionLabels = {
   dead: 'plants.markDead',
 } as const;
 
+// Why the checks before a save refused it.
+type RefusalKey = 'plants.invalidDate' | 'plants.weightInvalid';
+
 export function PlantOutcomeForm({
   kind,
   layout,
@@ -64,8 +67,9 @@ export function PlantOutcomeForm({
   const outcome = useSave({ name: 'plant-outcome', save: (input: PlantOutcomeInput) => onSave(input) });
   const saving = outcome.pending;
   // What the checks before a save found, which the failure of a save replaces.
-  const [checkError, setCheckError] = useState('');
-  const error = checkError || (outcome.failure ? errorText(outcome.failure, t) : '');
+  const [refused, setRefused] = useState<RefusalKey | null>(null);
+  const failure = outcome.failure && errorText(outcome.failure, t);
+  const error = refused ? t(refused) : (failure ?? '');
   // Positions another save changed: the form offers to read them again instead of saving.
   const conflict = outcome.failure?.kind === 'conflict';
   const today = useToday();
@@ -74,9 +78,9 @@ export function PlantOutcomeForm({
   const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });
   const label = t(outcomeActionLabels[kind]);
 
-  function refuse(key: 'plants.invalidDate' | 'plants.weightInvalid') {
+  function refuse(key: RefusalKey) {
     outcome.clear();
-    setCheckError(t(key));
+    setRefused(key);
     focusFirstInvalid(form.current);
     return false;
   }
@@ -86,7 +90,7 @@ export function PlantOutcomeForm({
     if (!parseDay(fields.date) || fields.date > dayKey()) return refuse('plants.invalidDate');
     const selected = outcomeGroups(groups, fields.weights, kind);
     if (!selected) return refuse('plants.weightInvalid');
-    setCheckError('');
+    setRefused(null);
     const saved = await outcome.run({
       kind,
       areaId: layout.area.id,

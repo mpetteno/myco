@@ -34,8 +34,10 @@ import {
 } from '@/features/layout-editor/bed/utils/bedPlanState';
 import type { BedPlanEvent, BedPlanState, HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { errorText } from '@/shared/errors/dataError';
+import { errorText, invalidError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { messageText } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { AreaChanges } from './useAreaChanges';
@@ -122,8 +124,8 @@ export type BedPlanEditor = {
 /** The bed to edit, where its plan is saved, and how the editor goes back. */
 export type BedEditorOptions = {
   bed: Bed;
-  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
-  beforeLeaving: () => Promise<string | null>;
+  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => Message | null;
+  beforeLeaving: () => Promise<DataError | null>;
   onBack: () => void;
   suggestionContext?: SuggestionContext;
   gardenBeds?: readonly Bed[];
@@ -151,7 +153,7 @@ export function useBedEditor({
   const dirty = planUnsaved(state);
   // A problem shown and the resize handles change no plan, so they need not start from the
   // events before; a selection does, since Remove takes the selected area.
-  const showError = (text: string) => dispatch({ type: 'errorShown', error: text });
+  const showError = (failure: DataError) => dispatch({ type: 'errorShown', error: failure });
   function latest(): BedPlanState {
     return ran.current?.from === state ? ran.current.to : state;
   }
@@ -169,7 +171,7 @@ export function useBedEditor({
     const made = next.history.present;
     if (made === before || !planUnsaved(next) || validateAreaPlan(made, size ? { ...bed, ...size } : bed)) return;
     const problem = onSavePlan({ areaPlan: made }, size);
-    run(problem ? { type: 'errorShown', error: problem } : { type: 'saved' });
+    run(problem ? { type: 'errorShown', error: invalidError(problem) } : { type: 'saved' });
   }
   const references = useEditorReferences();
   const { catalogue, mixtures, mulchCatalogue, loading, referenceError } = references;
@@ -195,7 +197,7 @@ export function useBedEditor({
     return problem && messageText(t, problem);
   }, [plan, bed, t]);
   const leave = useBedLeave({ beforeLeaving, onBack, showError });
-  const sources = { catalogue, mixtures, bed, t };
+  const sources = { catalogue, mixtures, bed };
   const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
   const layers = useMulchLayers({ selected, mulchCatalogue, updateArea: changes.updateArea });
   // An unsaved plan makes closing the tab ask first.
@@ -235,7 +237,7 @@ export function useBedEditor({
       cropColors,
       advice,
       validation,
-      error,
+      error: error ? errorText(error, t) : '',
       dirty,
       resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
     },

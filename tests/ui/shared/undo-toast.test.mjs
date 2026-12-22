@@ -40,9 +40,13 @@ async function mount({ sheet = false } = {}) {
     render(h(UndoToastHost, null, h(Screen), open && h(Sheet, { title: 'Bed settings', onClose() {} }, 'Settings')));
   await draw(sheet);
   seen.draw = draw;
-  seen.remove = (text = 'Bed removed') =>
+  seen.remove = (key = 'editor.bedRemoved') =>
     act(async () =>
-      seen.message.show({ text, onUndo: () => seen.undone.push(text), focus: () => document.getElementById('bed') }),
+      seen.message.show({
+        message: { key },
+        onUndo: () => seen.undone.push(key),
+        focus: () => document.getElementById('bed'),
+      }),
     );
   return seen;
 }
@@ -64,7 +68,7 @@ test('Undo takes the removal back once, removes the message and gives the focus 
   const screen = await mount();
   await screen.remove();
   await press(undoButton());
-  assert.deepEqual(screen.undone, ['Bed removed']);
+  assert.deepEqual(screen.undone, ['editor.bedRemoved']);
   assert.equal(toast(), null);
   assert.equal(document.activeElement, document.getElementById('bed'));
 });
@@ -105,14 +109,14 @@ test('a second removal takes the place of the first, with eight seconds of its o
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const pass = (ms) => act(async () => t.mock.timers.tick(ms));
   const screen = await mount();
-  await screen.remove('Bed removed');
+  await screen.remove('editor.bedRemoved');
   await pass(5000);
-  await screen.remove('Area removed');
-  assert.equal(announced(), 'Area removed');
+  await screen.remove('editor.accessRemoved');
+  assert.equal(announced(), 'Access removed.');
   await pass(5000);
   assert.ok(toast(), 'the time of the first message does not end the second');
   await press(undoButton());
-  assert.deepEqual(screen.undone, ['Area removed']);
+  assert.deepEqual(screen.undone, ['editor.accessRemoved']);
 });
 
 test('the screen takes its message away, and the message goes with its screen', async () => {

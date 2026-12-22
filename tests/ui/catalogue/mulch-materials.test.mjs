@@ -101,9 +101,7 @@ test('administrators add and edit types; failed writes preserve the form and all
   assert.equal(globalThis.__fixture.writes.at(-1).current.version, 1);
 });
 
-const savedAfterSwitch = { todo: 'red: the panel keeps its saved line as worded when it saved (Stage 6zl-2)' };
-
-test('a saved line shown before a language switch shows in the new language', savedAfterSwitch, async () => {
+test('a saved line shown before a language switch shows in the new language', async () => {
   await open({ isAdmin: true, types: [], categories: [organic] });
   const shown = (locale) =>
     act(async () =>

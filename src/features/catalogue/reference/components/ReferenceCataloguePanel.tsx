@@ -32,10 +32,11 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   const [view, setView] = useState<CatalogueListView<{ current?: ReferenceRow }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ReferenceRow>();
   const [search, setSearch] = useState('');
-  const [message, setMessage] = useState('');
+  // What the last save or removal said, worded while the panel draws.
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const { data, isAdmin, error, reload, refresh } = useReferenceCatalogue(() => {
     setRemoving(undefined);
-    setMessage('');
+    setMessage(null);
   });
   const detailScroll = useDetailScroll(view.kind !== 'plant' && !!data);
   if (!data) return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onRetry={reload} />;
@@ -75,7 +76,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   }
   function removed(said: TranslationKey) {
     setRemoving(undefined);
-    setMessage(t(said));
+    setMessage(said);
   }
   return (
     <div className="space-y-4">
@@ -99,7 +100,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
         onChange={(event) => setSearch(event.target.value)}
       />
       {isAdmin && <Button onClick={() => setView({ kind: 'editor', editor: {} })}>{t('catalogue.addEntry')}</Button>}
-      <SuccessText role="status">{message}</SuccessText>
+      <SuccessText role="status">{message && t(message)}</SuccessText>
       <ul className="space-y-3">
         {rows.map((row) => (
           <CatalogueEntryRow
@@ -115,7 +116,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
                 onEdit={(current) => setView({ kind: 'editor', editor: { current } })}
                 onRemove={(current) => {
                   setRemoving(current);
-                  setMessage('');
+                  setMessage(null);
                 }}
               />
             }

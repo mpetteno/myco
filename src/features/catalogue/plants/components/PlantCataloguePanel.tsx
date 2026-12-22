@@ -35,11 +35,12 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
   const [view, setView] = useState<CatalogueListView<{ current?: PlantListEntry }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<PlantListEntry>();
   const [search, setSearch] = useState('');
-  const [message, setMessage] = useState('');
+  // What the last save or removal said, worded while the panel draws.
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const { data, isAdmin, error, reload, refresh } = usePlantCatalogue(() => {
     setView({ kind: 'list' });
     setRemoving(undefined);
-    setMessage('');
+    setMessage(null);
   });
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
   if (!data) return <CatalogueLoadState loading="translation.loadingPlants" error={error} onRetry={reload} />;
@@ -64,7 +65,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
         onCancel={() => setView({ kind: 'list' })}
         onSaved={(entry, readAgain) => {
           setView({ kind: 'editor', editor: { current: entry } });
-          setMessage(t(savedKey(readAgain)));
+          setMessage(savedKey(readAgain));
         }}
       />
     );
@@ -96,7 +97,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
           onCancel={() => setRemoving(undefined)}
           onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t(said));
+            setMessage(said);
           }}
         />
       )}
@@ -114,14 +115,14 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
           disabled={cannotAdd}
           onClick={() => {
             setView({ kind: 'editor', editor: {} });
-            setMessage('');
+            setMessage(null);
           }}
         >
           {t(addLabels[section])}
         </Button>
       )}
       {isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
-      <SuccessText role="status">{message}</SuccessText>
+      <SuccessText role="status">{message && t(message)}</SuccessText>
       <CatalogueEntries
         data={data}
         kind={section}

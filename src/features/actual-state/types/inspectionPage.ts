@@ -22,6 +22,7 @@ import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
+import type { DataError } from '@/shared/errors/dataError';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** Opens the notes of an item, or a new note on it; `origin` takes the focus back when they close. */
@@ -80,14 +81,14 @@ export type InspectionRecords = {
 };
 
 /**
- * Saves the composters and resolves to the message of a failure, or null, for the form that asked.
+ * Saves the composters and resolves to the failure, or null, for the form that asked.
  * A change with no form (a drag) passes `inBanner`, and its failure shows in the workspace banner.
  */
 export type SaveComposters = (
   composters: readonly Composter[],
   change: ComposterChange,
   options?: { readonly inBanner?: boolean },
-) => Promise<string | null>;
+) => Promise<DataError | null>;
 
 /** Composters: saving them, reading their fill, their notes, and one opened straight from the phone recap. */
 export type InspectionComposters = {

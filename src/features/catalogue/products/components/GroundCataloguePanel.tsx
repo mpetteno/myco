@@ -13,6 +13,7 @@ import { type GroundSection, type GroundEntry, isProduct } from '@/features/cata
 import { groundEntryName, groundGroups, matchingGroundEntries } from '@/features/catalogue/products/utils/groundList';
 import type { CatalogueDetail, CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SuccessText } from '@/shared/ui/SuccessText';
@@ -27,9 +28,10 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
   const [search, setSearch] = useState('');
   const [view, setView] = useState<CatalogueListView<CatalogueDetail<GroundEntry>>>({ kind: 'list' });
   const [removing, setRemoving] = useState<ProductCategory>();
-  const [message, setMessage] = useState('');
+  // What the last save or removal said, worded while the panel draws.
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   // A Refresh takes away what the last save or removal said of the lists.
-  const { data, isAdmin, error, reload, refresh } = useGroundSection(() => setMessage(''));
+  const { data, isAdmin, error, reload, refresh } = useGroundSection(() => setMessage(null));
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
   const container = useDetailFocus(view.kind === 'editor' ? view.editor.key : undefined);
   if (!data) return <CatalogueLoadState loading="translation.loadingProducts" error={error} onRetry={reload} />;
@@ -67,7 +69,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
           entry={removing}
           onRemoved={(said) => {
             setRemoving(undefined);
-            setMessage(t(said));
+            setMessage(said);
           }}
         />
       )}
@@ -90,7 +92,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
           {t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory')}
         </Button>
       )}
-      <SuccessText role="status">{message}</SuccessText>
+      <SuccessText role="status">{message && t(message)}</SuccessText>
       {!filtered.length && <p className="text-sm">{t('catalogue.noEntries')}</p>}
       {groups
         .filter((group) => group.items.length)
@@ -127,7 +129,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
                           variant="danger"
                           aria-label={t('catalogue.removeNamed', { name: name(entry) })}
                           onClick={() => {
-                            setMessage('');
+                            setMessage(null);
                             setRemoving(entry);
                           }}
                         >

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
 import { useChanged } from '@/shared/hooks/useChanged';
+import { messageText } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
@@ -23,8 +25,8 @@ type Props = {
   gridCm: number;
   /** Edits width and length too. Without it, the position only. */
   size?: boolean;
-  /** Returns why the geometry is refused, as text to show, or null once it is saved. */
-  onSave: (next: Geometry) => string | null;
+  /** Returns why the geometry is refused, or null once it is saved. */
+  onSave: (next: Geometry) => Message | null;
 };
 
 export function GeometryForm({ id, value, container, gridCm, size = false, onSave }: Props) {
@@ -33,8 +35,9 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
   const [fields, setFields] = useState(() =>
     Object.fromEntries(Object.entries(value).map(([key, n]) => [key, String(n)])),
   );
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  // Whether the last press saved the geometry, and why it was refused.
+  const [updated, setUpdated] = useState(false);
+  const [refusal, setRefusal] = useState<Message | null>(null);
   if (useChanged([value.xCm, value.yCm, value.widthCm, value.lengthCm])) {
     setFields({
       xCm: String(value.xCm),
@@ -57,8 +60,8 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          setError('');
-          setMessage('');
+          setRefusal(null);
+          setUpdated(false);
           const next = { ...value };
           for (const key of keys) {
             const n = Number(fields[key]);
@@ -68,14 +71,14 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
               n % gridCm !== 0 ||
               n < (key === 'widthCm' || key === 'lengthCm' ? gridCm : 0)
             ) {
-              setError(t('editor.geometryInvalid'));
+              setRefusal({ key: 'editor.geometryInvalid' });
               return;
             }
             next[key] = n;
           }
           const problem = onSave(next);
-          if (problem) setError(problem);
-          else setMessage(t('editor.positionUpdated'));
+          setRefusal(problem);
+          setUpdated(!problem);
         }}
       >
         <Hint size="sm">
@@ -95,19 +98,19 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
               aria-describedby={errorId}
               onChange={(event) => {
                 setFields({ ...fields, [key]: event.target.value });
-                setMessage('');
-                setError('');
+                setUpdated(false);
+                setRefusal(null);
               }}
             />
           ))}
         </div>
         <ErrorText id={errorId} role="alert">
-          {error}
+          {refusal && messageText(t, refusal)}
         </ErrorText>
         <Button variant="secondary" type="submit">
           {size ? t('editor.updateBounds') : t('editor.updatePosition')}
         </Button>
-        <StatusText>{message}</StatusText>
+        <StatusText>{updated && t('editor.positionUpdated')}</StatusText>
       </form>
     </Disclosure>
   );

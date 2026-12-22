@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
+import type { DataError } from '@/shared/errors/dataError';
 import { useLatest } from '@/shared/hooks/useLatest';
 
 import type { Place } from './address';
@@ -30,8 +31,8 @@ export type Navigation = {
   changedWithin: (within: Element | null) => boolean;
   register: (guard: LeaveGuard) => () => void;
   suspended: boolean;
-  registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
-  beforeSignOut: () => Promise<string | null>;
+  registerBeforeSignOut: (callback: () => Promise<DataError | null>) => () => void;
+  beforeSignOut: () => Promise<DataError | null>;
   /** Adds a check for the browser's Back or Forward (see `useWorkspaceLeaveCheck`); returns the function that removes it. */
   registerLeaveCheck: (check: ScreenLeaveCheck) => () => void;
 };
@@ -65,7 +66,7 @@ export function useWorkspaceNavigation(): Navigation {
   return navigation;
 }
 
-export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
+export function useWorkspaceBeforeSignOut(check: () => Promise<DataError | null>): void {
   const register = useWorkspaceNavigation().registerBeforeSignOut;
   const latest = useLatest(check);
   useLayoutEffect(() => register(() => latest.current()), [register, latest]);

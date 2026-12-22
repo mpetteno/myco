@@ -30,7 +30,8 @@ export function AuthScreen() {
   const credentials = useCredentials();
   const [mode, setMode] = useState<AuthMode>('signin');
   const [mismatch, setMismatch] = useState(false);
-  const [notice, setNotice] = useState('');
+  // Whether a sign-up asked for the address to be confirmed, which the page then says.
+  const [confirming, setConfirming] = useState(false);
   const { email, password, confirmation } = credentials;
   const signingUp = mode === 'signup';
   // Signs in, or signs up and answers whether the address must be confirmed first.
@@ -50,7 +51,7 @@ export function AuthScreen() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setNotice('');
+    setConfirming(false);
     const differs = signingUp && password !== confirmation;
     setMismatch(differs);
     if (differs) return;
@@ -58,7 +59,7 @@ export function AuthScreen() {
     if (outcome.status === 'saved' && outcome.result) {
       setMode('signin');
       credentials.clearPasswords();
-      setNotice(t('auth.confirmEmail'));
+      setConfirming(true);
     }
   }
 
@@ -67,7 +68,7 @@ export function AuthScreen() {
     credentials.clearPasswords();
     setMismatch(false);
     access.clear();
-    setNotice('');
+    setConfirming(false);
   }
 
   return (
@@ -75,7 +76,7 @@ export function AuthScreen() {
       title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}
       back={signingUp ? { label: t('auth.backToSignin'), onClick: switchMode, disabled: pending } : undefined}
     >
-      <SuccessText role="status">{notice}</SuccessText>
+      <SuccessText role="status">{confirming && t('auth.confirmEmail')}</SuccessText>
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
         <TextField
           id="auth-email"

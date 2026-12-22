@@ -1,6 +1,7 @@
 import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
 import { ComposterForm } from '@/features/composters/components/ComposterForm';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
+import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
@@ -27,7 +28,7 @@ export function ComposterEditor() {
         onSave={commands.saveComposter}
         onRemove={commands.removeComposter}
       />
-      {panels.removeError && <p role="alert">{panels.removeError}</p>}
+      {panels.removeError && <p role="alert">{errorText(panels.removeError, t)}</p>}
     </EditorSidebar>
   );
 }

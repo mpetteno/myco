@@ -425,7 +425,7 @@ test('after a refused action, a plan that stops saving still says why', async ()
 
 test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo offer it again', async () => {
   const offered = [];
-  let refusal = 'The garden refused this plan';
+  let refusal = { key: 'editor.areaPositionBlocked' };
   function Harness() {
     globalThis.__planEditor = useBedEditor({
       bed: { ...bed, areaPlan: areaPlan(rows()) },
@@ -443,7 +443,7 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   const editor = () => globalThis.__planEditor;
   await act(async () => editor().act.updateArea('area-a', { name: 'North' }));
   assert.deepEqual(offered, ['North']);
-  assert.equal(editor().plan.error, 'The garden refused this plan');
+  assert.match(editor().plan.error, /would overlap an area/);
   assert.equal(editor().plan.dirty, true);
   await act(async () => editor().act.selectArea('area-a'));
   assert.deepEqual(offered, ['North'], 'a plan already refused is not offered again by itself');
@@ -455,7 +455,7 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   assert.equal(editor().plan.dirty, false);
   await act(async () => editor().history.redo());
   assert.deepEqual(offered, ['North', 'North']);
-  assert.equal(editor().plan.error, 'The garden refused this plan');
+  assert.match(editor().plan.error, /would overlap an area/);
   assert.equal(editor().plan.dirty, true);
   refusal = null;
   await act(async () => editor().act.updateArea('area-a', { name: 'East' }));

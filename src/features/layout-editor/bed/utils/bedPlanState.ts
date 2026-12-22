@@ -13,6 +13,7 @@
 
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import type { DataError } from '@/shared/errors/dataError';
 import { recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
 import type { UndoHistory } from '@/shared/undo/undoHistory';
 
@@ -24,8 +25,8 @@ export type BedPlanState = {
   readonly selectedId: string | null;
   /** The area showing resize handles. */
   readonly resizingId: string | null;
-  /** Why the last action was refused, or empty. */
-  readonly error: string;
+  /** Why the last action was refused, or null. */
+  readonly error: DataError | null;
   /** The bed size on each side of a resize, for the plans Undo and Redo can still reach. */
   readonly sizes: ReadonlyMap<BedAreaPlan, GardenDimensions>;
 };
@@ -59,7 +60,7 @@ export type BedPlanEvent =
   | { readonly type: 'saved' }
   | { readonly type: 'selected'; readonly id: string | null }
   | { readonly type: 'resizingSet'; readonly active: boolean }
-  | { readonly type: 'errorShown'; readonly error: string };
+  | { readonly type: 'errorShown'; readonly error: DataError | null };
 
 /** The plan as opened, on the area named by initialAreaId when the plan has it. */
 export function startBedPlan(plan: BedAreaPlan, initialAreaId?: string): BedPlanState {
@@ -68,7 +69,7 @@ export function startBedPlan(plan: BedAreaPlan, initialAreaId?: string): BedPlan
     saved: plan,
     selectedId: plan.areas.find((area) => area.id === initialAreaId)?.id ?? null,
     resizingId: null,
-    error: '',
+    error: null,
     sizes: new Map(),
   };
 }
@@ -93,7 +94,7 @@ export function bedPlanReducer(state: BedPlanState, event: BedPlanEvent): BedPla
       return withPlan(state, { ...plan, areas: plan.areas.map((area) => (area.id === event.id ? event.area : area)) });
     case 'areaAdded': {
       const next = withPlan(state, { ...plan, areas: [...plan.areas, event.area] });
-      return { ...next, selectedId: event.area.id, resizingId: event.area.id, error: '' };
+      return { ...next, selectedId: event.area.id, resizingId: event.area.id, error: null };
     }
     case 'areaPasted':
       return {
@@ -102,7 +103,7 @@ export function bedPlanReducer(state: BedPlanState, event: BedPlanEvent): BedPla
         resizingId: null,
       };
     case 'areaSplit':
-      return { ...withPlan(state, event.plan), selectedId: event.selectedId, resizingId: null, error: '' };
+      return { ...withPlan(state, event.plan), selectedId: event.selectedId, resizingId: null, error: null };
     default:
       return selectionChanged(state, event);
   }
@@ -125,12 +126,12 @@ function selectionChanged(state: BedPlanState, event: BedPlanEvent): BedPlanStat
       return startBedPlan(event.plan);
     case 'resized': {
       const next = resized(state, event);
-      return { ...next, saved: next.history.present, resizingId: null, error: '' };
+      return { ...next, saved: next.history.present, resizingId: null, error: null };
     }
     case 'restored':
       return restored(state, event.direction);
     case 'saved':
-      return state.saved === plan && !state.error ? state : { ...state, saved: plan, error: '' };
+      return state.saved === plan && !state.error ? state : { ...state, saved: plan, error: null };
     case 'selected':
       return event.id === state.selectedId ? state : { ...state, selectedId: event.id, resizingId: null };
     case 'resizingSet': {
@@ -148,7 +149,7 @@ function selectionChanged(state: BedPlanState, event: BedPlanEvent): BedPlanStat
 function cleared(state: BedPlanState): BedPlanState {
   return state.selectedId === null && state.resizingId === null && !state.error
     ? state
-    : { ...state, selectedId: null, resizingId: null, error: '' };
+    : { ...state, selectedId: null, resizingId: null, error: null };
 }
 
 // The state with the plan as one more step, or the same state when the plan is no change. A plan
@@ -183,7 +184,7 @@ function restored(state: BedPlanState, direction: HistoryDirection): BedPlanStat
   const history = stepped(state.history, direction);
   if (!history) return state;
   const kept = history.present.areas.some((area) => area.id === state.selectedId);
-  return { ...state, history, selectedId: kept ? state.selectedId : null, resizingId: null, error: '' };
+  return { ...state, history, selectedId: kept ? state.selectedId : null, resizingId: null, error: null };
 }
 
 function stepped(history: UndoHistory<BedAreaPlan>, direction: HistoryDirection): UndoHistory<BedAreaPlan> | null {

@@ -14,6 +14,7 @@ import { PlantDetailContent } from '@/features/catalogue/plants/components/Plant
 import type { CatalogueDetail, CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -30,11 +31,12 @@ export function MulchCataloguePanel() {
   const [search, setSearch] = useState('');
   const [view, setView] = useState<CatalogueListView<CatalogueDetail<MulchType>>>({ kind: 'list' });
   const [removing, setRemoving] = useState<MulchType | null>(null);
-  const [message, setMessage] = useState('');
+  // What the last save or removal said, worded while the panel draws.
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const { data, isAdmin, error, reload, refresh } = useMulchCatalogue(() => {
     setView({ kind: 'list' });
     setRemoving(null);
-    setMessage('');
+    setMessage(null);
   });
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
   const detailContainer = useDetailFocus(view.kind === 'editor' ? view.editor.key : undefined);
@@ -50,7 +52,7 @@ export function MulchCataloguePanel() {
           ? { ...current.editor, current: entry }
           : { current: entry, sequence: [], key: entry.id },
     }));
-    setMessage(t(readAgain ? 'translation.materialSaved' : 'translation.savedNotReadAgain'));
+    setMessage(readAgain ? 'translation.materialSaved' : 'translation.savedNotReadAgain');
   }
   function edit(item: MulchType, group: MulchGroup) {
     detailScroll.remember();
@@ -58,7 +60,7 @@ export function MulchCataloguePanel() {
       kind: 'editor',
       editor: { current: item, sequence: group.items.map((entry) => entry.id), key: item.id },
     });
-    setMessage('');
+    setMessage(null);
   }
   function openPlant(item: MulchType, group: MulchGroup) {
     const target = plantTarget(item);
@@ -101,7 +103,7 @@ export function MulchCataloguePanel() {
           entry={removing}
           onRemoved={(said) => {
             setRemoving(null);
-            setMessage(t(said));
+            setMessage(said);
           }}
         />
       )}
@@ -117,13 +119,13 @@ export function MulchCataloguePanel() {
         <Button
           onClick={() => {
             setView({ kind: 'editor', editor: { sequence: [], key: 'new' } });
-            setMessage('');
+            setMessage(null);
           }}
         >
           {t('translation.addMaterial')}
         </Button>
       )}
-      <SuccessText role="status">{message}</SuccessText>
+      <SuccessText role="status">{message && t(message)}</SuccessText>
       {groups
         .filter((group) => group.items.length > 0 || group.living)
         .map((group) => (
@@ -136,7 +138,7 @@ export function MulchCataloguePanel() {
             onEdit={edit}
             onRemove={(item) => {
               setRemoving(item);
-              setMessage('');
+              setMessage(null);
             }}
             onOpenPlant={openPlant}
           />

@@ -336,7 +336,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await click('Edit bed');
   await click('Add area');
   await type('planting-plant-spacing', '');
-  assert.match(await globalThis.__signOutCheck(), /Complete or discard/);
+  assert.equal((await globalThis.__signOutCheck())?.messageKey, 'editor.finishAreaSignout');
   await type('planting-plant-spacing', '30');
   await click('Back to garden');
   let finish;

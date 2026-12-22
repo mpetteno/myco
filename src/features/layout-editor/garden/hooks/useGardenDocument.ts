@@ -16,10 +16,10 @@ import type { GardenDocumentSnapshot } from '@/features/gardens/utils/GardenDocu
 import { conflicted } from '@/features/gardens/utils/GardenSaveQueue';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
-import { errorText } from '@/shared/errors/dataError';
+import { toDataError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { useLatest } from '@/shared/hooks/useLatest';
-import { messageText } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** How the document is saved, who hears of a change, and whether a workflow holds it. */
@@ -62,12 +62,12 @@ export function useGardenDocument(garden: SavedGarden, options: GardenDocumentOp
   // An editor that goes leaves no failure behind it.
   useEffect(() => () => latest.current.onStatus?.({ state: 'saved' }), [latest]);
 
-  async function beforeLeaving(): Promise<string | null> {
+  async function beforeLeaving(): Promise<DataError | null> {
     try {
       await session.flush();
       return null;
     } catch (problem) {
-      return errorText(problem, t);
+      return toDataError(problem);
     }
   }
 
@@ -91,9 +91,9 @@ export function useGardenDocument(garden: SavedGarden, options: GardenDocumentOp
 function gardenLayout(session: GardenDocumentSession, snapshot: GardenDocumentSnapshot, t: Translator): GardenLayout {
   const context = { t, newId: () => crypto.randomUUID() };
   const edit = (change: GardenChange) => session.edit(change, context);
-  const refusal = (change: GardenChange, onCreated?: (id: string) => void): string | null => {
+  const refusal = (change: GardenChange, onCreated?: (id: string) => void): Message | null => {
     const outcome = edit(change);
-    if ('error' in outcome) return messageText(t, outcome.error);
+    if ('error' in outcome) return outcome.error;
     if (outcome.id) onCreated?.(outcome.id);
     return null;
   };

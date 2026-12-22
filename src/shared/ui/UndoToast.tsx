@@ -1,6 +1,7 @@
 import { useContext, useId, useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
+import { messageText } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
@@ -38,7 +39,7 @@ export function UndoToast({ page = false }: { page?: boolean }) {
         onBlur={() => messages.release('focus')}
       >
         <p aria-live="polite" className="min-w-0 text-sm font-medium">
-          {shown?.text}
+          {shown && messageText(t, shown.message)}
         </p>
         {shown && (
           <>

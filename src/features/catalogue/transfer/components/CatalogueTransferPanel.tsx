@@ -15,21 +15,22 @@ import { CatalogueImportControls } from './CatalogueImportControls';
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
   const { t } = useI18n();
   const exporting = useCatalogueExport();
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  // The line says what happened last: what a chosen or imported file says replaces an export's failure.
-  function importSaid(text: string) {
-    exporting.clear();
-    setError(text);
-  }
-  const fileImport = useCatalogueFileImport({ onStatus: setStatus, onError: importSaid, onImported });
+  // The name of the file the last export wrote, until a file is chosen or exported again.
+  const [exported, setExported] = useState<string>();
+  // The lines say what happened last: choosing a file takes away what an export said, and an export what a file said.
+  const fileImport = useCatalogueFileImport({
+    onChoose: () => {
+      exporting.clear();
+      setExported(undefined);
+    },
+    onImported,
+  });
   const exportHeading = useId();
   const importHeading = useId();
   async function download() {
-    setError('');
-    setStatus('');
-    const file = await exporting.download();
-    if (file) setStatus(t('catalogueTransfer.exported', { file }));
+    fileImport.clear();
+    setExported(undefined);
+    setExported(await exporting.download());
   }
 
   return (
@@ -55,8 +56,8 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         </h3>
         <CatalogueImportControls fileImport={fileImport} help={t('catalogueTransfer.importHelp')} />
       </section>
-      <StatusText>{status}</StatusText>
-      <ErrorText role="alert">{exporting.failure ? errorText(exporting.failure, t) : error}</ErrorText>
+      <StatusText>{exported ? t('catalogueTransfer.exported', { file: exported }) : fileImport.status}</StatusText>
+      <ErrorText role="alert">{exporting.failure ? errorText(exporting.failure, t) : fileImport.error}</ErrorText>
     </div>
   );
 }

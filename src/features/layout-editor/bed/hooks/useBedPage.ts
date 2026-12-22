@@ -22,7 +22,7 @@ import type { BedEditorTool } from '@/features/layout-editor/bed/utils/bedPanel'
 import { useChanged } from '@/shared/hooks/useChanged';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Message, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
@@ -62,8 +62,8 @@ export type BedInspectorPanel = {
 /** The bed's own settings: saving, placing, copying and deleting it. */
 export type BedSettingsTool = {
   /** Saves the bed's name and size; returns why they were refused, or null. */
-  readonly saveDetails: (details: BedDetails) => string | null;
-  readonly position: ((position: { xCm: number; yCm: number }) => string | null) | undefined;
+  readonly saveDetails: (details: BedDetails) => Message | null;
+  readonly position: ((position: { xCm: number; yCm: number }) => Message | null) | undefined;
   readonly remove: () => void;
   readonly copy: () => void;
   readonly copyMessage: string;
@@ -190,7 +190,6 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
           dirty: plan.dirty,
           recordResize: act.recordResize,
           onSaveDetails: actions.onSaveDetails,
-          t,
         }),
       position: actions.onPosition,
       remove: actions.onDelete,

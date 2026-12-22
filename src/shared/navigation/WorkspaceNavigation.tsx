@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } 
 import type { ReactNode } from 'react';
 
 import { dataError, errorText } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -41,7 +42,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
   const [intent, setIntent] = useState<{ action: () => void; within?: Element | null }>();
   // The forms already saved or discarded while this leave is asked, by guard key.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
-  const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
+  const signOutChecks = useRef<(() => Promise<DataError | null>)[]>([]);
   const leaveChecks = useRef<ScreenLeaveCheck[]>([]);
   // The prompt follows the guards while it is open. The rest of the time a form registers
   // without the workspace rendering again.
@@ -51,7 +52,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
   const leaving = useSave<{ save: boolean }, void>({ name: 'leave prompt', save: ({ save }) => answer(save) });
   const saving = leaving.pending;
   const error = leaving.failure ? errorText(leaving.failure, t) : '';
-  const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
+  const registerBeforeSignOut = useCallback((callback: () => Promise<DataError | null>) => {
     signOutChecks.current.push(callback);
     return () => {
       signOutChecks.current = signOutChecks.current.filter((item) => item !== callback);
@@ -64,7 +65,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
     };
   }, []);
   async function beforeSignOut() {
-    if (guards.active()) return t('translation.signoutDraft');
+    if (guards.active()) return dataError('translation.signoutDraft');
     for (const check of signOutChecks.current.slice().reverse()) {
       const problem = await check();
       if (problem) return problem;

@@ -7,6 +7,7 @@
  */
 
 import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { DataError } from '@/shared/errors/dataError';
 
 /** The side panel or sheet the page shows. */
 export type InspectionPanel = 'summary' | 'settings' | 'more' | 'composter' | 'add-composter' | 'edit-composter';
@@ -21,7 +22,7 @@ export type InspectionPanels = {
   readonly selected: string | null;
   readonly seedbedCrop: string | undefined;
   /** Why the last removal of a composter was refused. */
-  readonly removeError: string | null;
+  readonly removeError: DataError | null;
   /** A drag on the garden's canvas pans the view. */
   readonly panning: boolean;
   /** The id a composter being added will get. */
@@ -49,7 +50,7 @@ export type InspectionPanelsEvent =
   | { readonly type: 'composterStarted'; readonly id: string }
   | { readonly type: 'composterEditStarted' }
   | { readonly type: 'editorClosed'; readonly editing: boolean }
-  | { readonly type: 'removeAnswered'; readonly error: string | null }
+  | { readonly type: 'removeAnswered'; readonly error: DataError | null }
   | { readonly type: 'seedbedCropChosen'; readonly key: string | undefined }
   | { readonly type: 'panToggled' }
   | { readonly type: 'bedToolShown'; readonly key: string; readonly tool: BedTool; readonly open: boolean }

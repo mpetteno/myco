@@ -131,9 +131,7 @@ test('sign-up passes the app address for the confirmation link', async () => {
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
 });
 
-const noticeAfterSwitch = { todo: 'red: the sign-in page keeps its notice as worded when it was given (Stage 6zl-2)' };
-
-test('the sign-up notice shown before a language switch shows in the new language', noticeAfterSwitch, async () => {
+test('the sign-up notice shown before a language switch shows in the new language', async () => {
   const fake = fakeAuth({ confirmation: true });
   await render(fake);
   await click('Create an account');

@@ -19,12 +19,15 @@ const block = /^export const (\w+)[^=]*= \{\n([\s\S]*?)\n\}/gm;
 const keyLine = /^\s{2}'([^']+)':/gm;
 const builtKey = /\b(?:t|english|dataError)\(\s*`[^`]*\$\{/;
 
-// A setter handed text a translator wrote.
-const translatedSetter = /\bset[A-Z]\w*\(\s*(?:t|errorText|messageText|english)\(/g;
+// A setter's call, whose argument is read to its closing parenthesis.
+const setterCall = /\bset[A-Z]\w*\(/g;
 
-// A message kept in a state that holds text.
+// A translator's call, or the words of a failure or a message.
+const translated = /(?<![\w.])(?:t|errorText|messageText|english)\(/;
+
+// A message kept in a state that holds text: a string, or an object with a text.
 const stringMessage =
-  /\[(\w*(?:[Ee]rror|[Mm]essage|[Nn]otice|[Ss]tatus|[Pp]roblem)), set\w+\] = useState(?:<string>)?\(''\)/g;
+  /\[(\w*(?:[Ee]rror|[Mm]essage|[Nn]otice|[Ss]tatus|[Pp]roblem|[Ff]eedback)), set\w+\] = useState(?:<string>)?\((?:''|\{ text: '')/g;
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -113,16 +116,24 @@ export function keptTranslations(files = readAll(sources(join(root, 'src')))) {
   return Object.entries(files)
     .filter(([path]) => !isCatalog(path))
     .flatMap(([path, text]) => [
-      ...[...text.matchAll(translatedSetter)].map((found) => `${path}:${line(text, found.index)} sets translated text`),
+      ...[...text.matchAll(setterCall)]
+        .filter((found) => translated.test(argument(text, found.index + found[0].length)))
+        .map((found) => `${path}:${line(text, found.index)} sets translated text`),
       ...[...text.matchAll(stringMessage)].map(
         (found) => `${path}:${line(text, found.index)} keeps ${found[1]} as text`,
       ),
     ]);
 }
 
-const keptAsText = { todo: 'red: the messages are kept as text in 15 files (Stage 6zl-2)' };
+// The text of a call's argument, from `start` to the parenthesis that closes it.
+function argument(text, start) {
+  let depth = 1,
+    end = start;
+  for (; end < text.length && depth; end += 1) depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0;
+  return text.slice(start, end - 1);
+}
 
-test('a screen keeps a message as its key or its failure, and words it while it draws', keptAsText, () => {
+test('a screen keeps a message as its key or its failure, and words it while it draws', () => {
   assert.deepEqual(
     keptTranslations(),
     [],
@@ -143,12 +154,17 @@ test('the check catches translated setters and messages kept in string states', 
       ');',
       "setNotice({ key: 'x.saved' });",
       'setName(t.name);',
+      "const [feedback, setFeedback] = useState({ text: '', error: false });",
+      "setFeedback({ text: t('x.copied', { name: display(item) }), error: false });",
+      'setName(format(item.name));',
     ].join('\n'),
   };
   assert.deepEqual(keptTranslations(files), [
     'src/features/x/Panel.tsx:5 sets translated text',
     'src/features/x/Panel.tsx:6 sets translated text',
+    'src/features/x/Panel.tsx:12 sets translated text',
     'src/features/x/Panel.tsx:1 keeps message as text',
     'src/features/x/Panel.tsx:2 keeps checkError as text',
+    'src/features/x/Panel.tsx:11 keeps feedback as text',
   ]);
 });

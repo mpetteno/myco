@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
@@ -39,26 +40,33 @@ export type BedShortcuts = {
   readonly pasteArea: () => void;
 };
 
+// What a copy or paste said: its message and the area it names.
+type Said = {
+  readonly key: 'keyboard.areaCopied' | 'keyboard.areaNoSpace' | 'keyboard.areaPasted';
+  readonly area?: PlanArea;
+};
+
 /** Listens for the shortcuts while enabled; a pasted area is selected without resize handles. */
 export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
   const { bed, plan, act, history, areaClipboard, enabled, canEdit, canRemove } = options;
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [message, setMessage] = useState('');
+  // What the last copy or paste did, and the area it named: worded on each render.
+  const [said, setSaid] = useState<Said | null>(null);
   const { selected } = plan;
   function copyArea() {
     if (!selected) return;
     areaClipboard.copy(selected);
-    setMessage(t('keyboard.areaCopied', { name: display.area(selected, t) }));
+    setSaid({ key: 'keyboard.areaCopied', area: selected });
   }
   function pasteArea() {
     const area = areaClipboard.paste(bed, plan.areaPlan);
     if (!area) {
-      setMessage(t('keyboard.areaNoSpace'));
+      setSaid({ key: 'keyboard.areaNoSpace' });
       return;
     }
     act.pasteArea(area);
-    setMessage(t('keyboard.areaPasted', { name: display.area(area, t) }));
+    setSaid({ key: 'keyboard.areaPasted', area });
   }
   useEditorShortcuts({
     enabled,
@@ -69,5 +77,6 @@ export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
     onRemove: canEdit && canRemove && selected ? act.removeSelected : undefined,
   });
 
-  return { message: { text: message, dismiss: () => setMessage('') }, copyArea, pasteArea };
+  const text = said ? t(said.key, said.area && { name: display.area(said.area, t) }) : '';
+  return { message: { text, dismiss: () => setSaid(null) }, copyArea, pasteArea };
 }

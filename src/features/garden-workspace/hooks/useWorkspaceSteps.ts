@@ -9,7 +9,6 @@ import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
-import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 // The parts of the workspace this hook reads.
@@ -36,7 +35,7 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
 
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
-    if (problem) throw new DataError('refused', { text: problem });
+    if (problem) throw problem;
     return editor.current?.getCurrent();
   }
 

@@ -1,5 +1,6 @@
 import { useSignedInUser } from '@/shared/account/SessionProvider';
-import { DataError, errorText } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { interfaceLanguages } from '@/shared/i18n/userLanguage';
@@ -11,7 +12,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { useAuthService } from './AuthServiceProvider';
 import { useUserLanguage } from './UserLanguageProvider';
 
-export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<string | null> }) {
+export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<DataError | null> }) {
   const { t } = useI18n();
   const auth = useAuthService();
   const user = useSignedInUser();
@@ -19,9 +20,9 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
   const signOut = useSave<void, void>({
     name: 'sign out',
     save: async () => {
-      // What still has to be saved or finished first, in the reader's language.
+      // What still has to be saved or finished first.
       const problem = await beforeSignOut?.();
-      if (problem) throw new DataError('refused', { text: problem });
+      if (problem) throw problem;
       await auth.signOut();
     },
   });

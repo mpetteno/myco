@@ -15,8 +15,7 @@ import type { BedTool, InspectionPanelsEvent } from '@/features/actual-state/uti
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { ComposterForm } from '@/features/composters/components/ComposterForm';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
-import { messageText } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import { dataError, invalidError } from '@/shared/errors/dataError';
 
 /** The page's commands. */
 export type InspectionCommands = {
@@ -61,16 +60,12 @@ type Send = Dispatch<InspectionPanelsEvent>;
 export function inspectionCommands(
   shown: InspectionShown,
   send: Send,
-  {
-    t,
-    settingsSave,
-    camera,
-  }: { readonly t: Translator; readonly settingsSave: SettingsSave; readonly camera: CameraHandle },
+  { settingsSave, camera }: { readonly settingsSave: SettingsSave; readonly camera: CameraHandle },
 ): InspectionCommands {
   return {
     ...panelCommands(shown, send),
     ...gardenCommands(shown, send),
-    ...composterCommands(shown, send, t),
+    ...composterCommands(shown, send),
     settingsSave,
     camera,
   };
@@ -150,7 +145,7 @@ function gardenCommands(shown: InspectionShown, send: Send) {
 }
 
 // Today's composters: adding, saving, moving, editing and removing one, and closing its panels.
-function composterCommands(shown: InspectionShown, send: Send, t: Translator) {
+function composterCommands(shown: InspectionShown, send: Send) {
   const { props, document, panels } = shown;
   const { composters } = props;
   return {
@@ -158,10 +153,10 @@ function composterCommands(shown: InspectionShown, send: Send, t: Translator) {
     saveComposter: (details) => {
       const { editingComposter, saveComposters } = shown;
       const id = editingComposter?.id ?? panels.newComposterId;
-      if (!saveComposters || !id) return t('composter.unavailable');
+      if (!saveComposters || !id) return dataError('composter.unavailable');
       const layout = document ?? { ...props.screen.garden, beds: [] };
       const result = saveComposterInLayout(layout, details, { id, editing: !!editingComposter });
-      if (result.error !== undefined) return messageText(t, result.error);
+      if (result.error !== undefined) return invalidError(result.error);
       return saveComposters(
         result.composters,
         editingComposter

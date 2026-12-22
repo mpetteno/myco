@@ -13,6 +13,8 @@ import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue'
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenSession';
+import type { DataError } from '@/shared/errors/dataError';
+import type { Message } from '@/shared/i18n/i18n';
 
 /** The advice session whose work the bed editor can plan, and whether a plan is being saved. */
 export type BedAdvicePlanning = AdviceDraft;
@@ -69,11 +71,11 @@ export type BedPageFrame = {
 
 /** What the bed editor saves, and the ways out of it. */
 export type BedPageActions = {
-  onSaveDetails: (details: BedDetails) => string | null;
+  onSaveDetails: (details: BedDetails) => Message | null;
   /** Saves the plan; with a size, the bed takes that size in the same change (Undo across a resize). */
-  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
-  onPosition?: (position: { xCm: number; yCm: number }) => string | null;
-  beforeLeaving: () => Promise<string | null>;
+  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => Message | null;
+  onPosition?: (position: { xCm: number; yCm: number }) => Message | null;
+  beforeLeaving: () => Promise<DataError | null>;
   onBack: () => void;
   onDelete: () => void;
   onCopy: () => void;
