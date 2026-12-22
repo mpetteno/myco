@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import {
   act,
   button,
@@ -292,4 +293,20 @@ test("a correction of today's record keeps its note and composter actions while 
   f().timelineLoad = undefined;
   assert.ok(during.includes('Add note'), during.join(', '));
   assert.ok(during.includes('Add composter'), during.join(', '));
+});
+
+test('a correction whose open bed has unfinished area fields asks before the Calendar gives it up', async () => {
+  const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: areaPlan(rows({ lengthCm: 100 })) }] };
+  await open({ historyEvents: [record('existing', '2026-01-01', planted)] });
+  await inspectAction('Correct record');
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await act(async () => canvasProps().selection.onSelect('area-a'));
+  await change(document.getElementById('planting-plant-spacing'), '');
+  await click('App menu');
+  await click('Calendar');
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
+  await click('Keep editing');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+  assert.equal(document.getElementById('planting-plant-spacing').value, '');
 });

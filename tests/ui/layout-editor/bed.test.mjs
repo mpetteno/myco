@@ -22,6 +22,7 @@ import {
   selectArea,
   setRoot,
   type,
+  useBedEditor,
 } from '../../support/ui/layout-editor.mjs';
 
 test('Edit bed opens a dedicated non-modal screen and its controls keep the drawing mounted', async () => {
@@ -415,4 +416,42 @@ test('after a refused action, a plan that stops saving still says why', async ()
   await selectArea();
   await type('planting-plant-spacing', '');
   assert.match(bar(), /Check planting area dimensions and spacing/);
+});
+
+test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo offer it again', async () => {
+  const offered = [];
+  let refusal = 'The garden refused this plan';
+  function Harness() {
+    globalThis.__planEditor = useBedEditor({
+      bed: { ...bed, areaPlan: areaPlan(rows()) },
+      onSavePlan: (plans) => {
+        offered.push(plans.areaPlan.areas[0].name);
+        return refusal;
+      },
+      beforeLeaving: async () => null,
+      onBack() {},
+    });
+    return null;
+  }
+  setRoot(createRoot(document.getElementById('root')));
+  await act(async () => root.render(createElement(Harness)));
+  const editor = () => globalThis.__planEditor;
+  await act(async () => editor().draft.updateArea('area-a', { name: 'North' }));
+  assert.deepEqual(offered, ['North']);
+  assert.equal(editor().draft.error, 'The garden refused this plan');
+  assert.equal(editor().dirty, true);
+  await act(async () => editor().draft.selectArea('area-a'));
+  assert.deepEqual(offered, ['North'], 'a plan already refused is not offered again by itself');
+  await act(async () => editor().undo());
+  assert.deepEqual(offered, ['North'], 'the plan opened is the one saved');
+  assert.equal(editor().dirty, false);
+  await act(async () => editor().redo());
+  assert.deepEqual(offered, ['North', 'North']);
+  assert.equal(editor().draft.error, 'The garden refused this plan');
+  assert.equal(editor().dirty, true);
+  refusal = null;
+  await act(async () => editor().draft.updateArea('area-a', { name: 'East' }));
+  assert.deepEqual(offered.at(-1), 'East');
+  assert.equal(editor().draft.error, '');
+  assert.equal(editor().dirty, false);
 });
