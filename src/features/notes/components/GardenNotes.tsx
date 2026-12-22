@@ -75,6 +75,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       garden={garden}
       filters={{ target: target ?? location, kind, category }}
       onAction={notes.openScreen}
+      asked={notes.listRead}
       phone={phone}
     />
   );

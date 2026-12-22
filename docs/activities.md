@@ -6,8 +6,10 @@ state. Drafts autosave valid changes quietly; errors and invalid-field feedback
 retain recovery controls. Page switching preserves the active draft, unapplied
 fields and Undo. See [Garden and Drafts](history.md) for history and storage.
 
-Opening **Plan draft** or **Advice → Upcoming work** requests a review of the
-saved draft and computes suggestions. The review creates no activities. Saving the
+Opening **Plan draft** requests a review of the saved draft and computes
+suggestions; **Advice → Upcoming work** shows the review it read last for the
+same draft, version, day and history when that is under a minute old, and
+requests one otherwise. The review creates no activities. Saving the
 unscheduled review stores it with the draft, for every member of the garden.
 Scheduling writes activities to the shared calendar. Recording writes completed work and any dated changes. See
 [What Myco calculates and saves](data-lifecycle.md).

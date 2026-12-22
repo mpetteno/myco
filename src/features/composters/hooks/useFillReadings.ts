@@ -2,14 +2,15 @@
  * A composter's fill readings up to the inspected day, read through the store of loaded data a
  * page at a time, and a new fill level recorded through useSave. A reading refused because
  * another one was recorded first turns into a conflict that only a refresh clears; a retried
- * save, even from the form opened again, reuses its request id, and the form opened again reads
- * the readings anew after a failed save. A refresh reads the latest page again and drops the
- * older ones shown. See docs/architecture.md, "Loaded data".
+ * save, even from the form opened again, reuses its request id. A failed save marks the readings
+ * out of date, so the store reads them again on its next read: a form opened again, a focus or
+ * a reconnect. A refresh reads the latest page again and drops the older ones shown. Nothing is
+ * read while the screen is hidden. See docs/architecture.md, "Loaded data".
  */
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 
 import type { FillLevel } from '@/domain/layout/composter';
 import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
@@ -18,6 +19,7 @@ import type { FillPage, FillReading, RecordedLayout } from '@/features/composter
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
 // A reading as it is sent: the layout it was chosen on, the latest reading it replaces, its level.
 type FillChoice = { readonly layout: RecordedLayout; readonly expected: string | null; readonly percent: FillLevel };
@@ -56,7 +58,8 @@ export type FillReadings = {
 export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefresh }: FillOptions): FillReadings {
   const { t } = useI18n();
   const client = useQueryClient();
-  const read = useInfiniteQuery(fillReadingsQuery(gardenId, binId, day));
+  const shown = useContext(ScreenShownScope);
+  const read = useInfiniteQuery({ ...fillReadingsQuery(gardenId, binId, day), enabled: shown });
   const [choice, setChoice] = useState<FillLevel>();
   const [saved, setSaved] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -125,8 +128,8 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
       setSaved(true);
     } else if (outcome.status === 'failed') {
       setConflict(outcome.failure.kind === 'conflict');
-      // Another reading came first, or the answer was lost after the reading was made: the form
-      // opened again reads them anew. The one open keeps its page until it is refreshed.
+      // Another reading came first, or the answer was lost after the reading was made: the
+      // store's next read of them, from this form or one opened again, reads them anew.
       await client.invalidateQueries({
         queryKey: fillReadingsKey(gardenId, binId, day),
         exact: true,
@@ -138,9 +141,14 @@ export function useFillReadings({ gardenId, binId, day, layout, disabled, onRefr
   return { page, percent, selected, loading, saving, saved, conflict, error, choose, load, save };
 }
 
-// The pages with `reading` put first, as the latest.
+// The pages with `reading` put first, as the latest. A retry answered with a reading the store
+// has read again meanwhile is that reading: it is listed once.
 function withReading(held: FillPages, reading: FillReading): FillPages {
-  const [first, ...rest] = held.pages;
+  const pages = held.pages.map((page) => ({
+    ...page,
+    readings: page.readings.filter((each) => each.id !== reading.id),
+  }));
+  const [first, ...rest] = pages;
   if (!first) return held;
   return { ...held, pages: [{ ...first, readings: [reading, ...first.readings] }, ...rest] };
 }

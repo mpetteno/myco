@@ -293,27 +293,21 @@ async function openUpcomingWork() {
 
 const panel = () => visible('#garden-advice')[0].textContent;
 
-const hiddenWhileRead = { todo: 'red: a focus read after a quiet failure hides the upcoming work (Stage 6)' };
-
-test(
-  'a read of the review the store makes after a quiet failure keeps the upcoming work on screen',
-  hiddenWhileRead,
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
-    await openUpcomingWork();
-    assert.match(panel(), /Direct planting · Type A/);
-    t.mock.timers.setTime(Date.now() + 61_000);
-    f().reviewRead = () => {
-      throw Object.assign(new Error('Offline'), { status: 0 });
-    };
-    await focusWindow();
-    assert.match(panel(), /Direct planting · Type A/);
-    let release;
-    f().reviewRead = () => new Promise((resolve) => (release = resolve));
-    t.mock.timers.setTime(Date.now() + 61_000);
-    await focusWindow();
-    assert.match(panel(), /Direct planting · Type A/);
-    assert.doesNotMatch(panel(), /Loading garden arrangement/);
-    await act(async () => release());
-  },
-);
+test('a read of the review the store makes after a quiet failure keeps the upcoming work on screen', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
+  await openUpcomingWork();
+  assert.match(panel(), /Direct planting · Type A/);
+  t.mock.timers.setTime(Date.now() + 61_000);
+  f().reviewRead = () => {
+    throw Object.assign(new Error('Offline'), { status: 0 });
+  };
+  await focusWindow();
+  assert.match(panel(), /Direct planting · Type A/);
+  let release;
+  f().reviewRead = () => new Promise((resolve) => (release = resolve));
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await focusWindow();
+  assert.match(panel(), /Direct planting · Type A/);
+  assert.doesNotMatch(panel(), /Loading garden arrangement/);
+  await act(async () => release());
+});

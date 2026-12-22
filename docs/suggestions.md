@@ -29,7 +29,8 @@ so does coming back to the window once the history is more than a minute old. Su
 its reasons and the advice date are temporary.
 
 **Upcoming work** requests a fresh review of the saved draft when its inputs
-change. The server compares the draft with recorded state and the app builds
+change, and again on coming back to the window once the review is more than a
+minute old; that read keeps the list shown, and says nothing if it fails. The server compares the draft with recorded state and the app builds
 the list of unscheduled planting, seedbed sowing and transplant work with
 timing and readiness guidance. Opening Advice or browsing those results
 creates no scheduled or completed work.

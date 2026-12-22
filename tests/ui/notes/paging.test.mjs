@@ -84,9 +84,7 @@ const focusWindow = () => act(async () => window.dispatchEvent(new window.Event(
 const statusLines = () =>
   visible('[data-notes-page] [role="status"], [data-notes-page] [role="alert"]').map((item) => item.textContent);
 
-const loudFocusRead = { todo: 'red: a failed read on a focus shows its error over the notes shown (Stage 6)' };
-
-test('a read of the notes the store makes on a focus fails quietly while notes are shown', loudFocusRead, async (t) => {
+test('a read of the notes the store makes on a focus fails quietly while notes are shown', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date() });
   await open({ notes: structuredClone(notes), notesPageSize: 2 });
   await click('Notes');
@@ -122,9 +120,7 @@ test('Load more that fails says so, and tries the same page again', async () => 
   assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4', 'Note of day 3', 'Note of day 2']);
 });
 
-const readBehindCatalogue = { todo: 'red: the notes tab is read on a focus behind the catalogue (Stage 6)' };
-
-test('on a phone, the notes tab behind the catalogue is not read on a focus', readBehindCatalogue, async (t) => {
+test('on a phone, the notes tab behind the catalogue is not read on a focus', async (t) => {
   const restore = emulatePhone();
   try {
     t.mock.timers.enable({ apis: ['Date'], now: new Date() });

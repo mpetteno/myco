@@ -3,8 +3,7 @@
  * day that is not in the future. A save tried again with the same fields and photo, even from
  * a new form after a lost answer, sends the same note id, request id and photo path; an edit
  * made after a lost answer keeps the form's note id, and once the form has saved, the words
- * whose answer was lost free that id. A saved note marks every list of the garden's notes, and
- * those on screen are read again before the form answers. See docs/saved-gardens.md, "Garden Notes".
+ * whose answer was lost free that id. See docs/saved-gardens.md, "Garden Notes".
  */
 
 import { useRef, useState } from 'react';
@@ -12,7 +11,6 @@ import type { FormEvent, RefObject } from 'react';
 
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
-import { notesKey } from '@/features/notes/api/queries';
 import { mayHaveWritten } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
@@ -115,7 +113,6 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
       const path = photoPath === undefined ? (note?.imagePath ?? null) : photoPath;
       await saveNote(gardenId, { id, ...fields, imagePath: path }, note?.version ?? null, requestId);
     },
-    marks: () => [notesKey(gardenId)],
   });
   const form = useFormLeave({ dirty: dirty || pending, pending, submit, discard: events.onDiscard });
   const failure = saving.failure && (saving.failure.messageKey ?? 'notes.saveFailed');

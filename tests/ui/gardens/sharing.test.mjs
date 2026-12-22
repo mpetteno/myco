@@ -200,27 +200,19 @@ const focusWindow = () =>
 
 const offline = { data: { code: '', message: 'Offline' }, status: 503 };
 
-const loudFocusRead = { todo: 'red: a failed read on a focus shows its error over the editors shown (Stage 6)' };
+test('a read of the editors the store makes on a focus fails quietly while they are shown', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  let failing = false;
+  fakeSupabase((request) => (failing && rpc(request) === 'list_garden_members' ? offline : { data: [editor] }));
+  await show();
+  failing = true;
+  t.mock.timers.setTime(Date.now() + 61_000);
+  await focusWindow();
+  assert.match(text(), /Editors \(1\)/);
+  assert.doesNotMatch(text(), /Could not connect|Refresh access list|Loading editors/);
+});
 
-test(
-  'a read of the editors the store makes on a focus fails quietly while they are shown',
-  loudFocusRead,
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-    let failing = false;
-    fakeSupabase((request) => (failing && rpc(request) === 'list_garden_members' ? offline : { data: [editor] }));
-    await show();
-    failing = true;
-    t.mock.timers.setTime(Date.now() + 61_000);
-    await focusWindow();
-    assert.match(text(), /Editors \(1\)/);
-    assert.doesNotMatch(text(), /Could not connect|Refresh access list|Loading editors/);
-  },
-);
-
-const failureOutlivesRead = { todo: 'red: a failed read after a change stays after a later read answers (Stage 6)' };
-
-test('the failed read after a change is gone once a later read answers', failureOutlivesRead, async (t) => {
+test('the failed read after a change is gone once a later read answers', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   let failing = false;
   let members = [editor];
@@ -243,9 +235,7 @@ test('the failed read after a change is gone once a later read answers', failure
   assert.doesNotMatch(text(), /Could not connect|Refresh access list/);
 });
 
-const failureDuringChange = { todo: 'red: an earlier failed read shows while the next change runs (Stage 6)' };
-
-test('an earlier failed read is not shown while the next change runs', failureDuringChange, async () => {
+test('an earlier failed read is not shown while the next change runs', async () => {
   let failing = false;
   let release;
   fakeSupabase((request) => {

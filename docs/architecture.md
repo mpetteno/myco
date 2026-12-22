@@ -198,7 +198,10 @@ bridge (it saves the draft before a move from Actual state) and its unload,
 sign-out and leave checks; four workspace tests failed with it.
 `ScreenShownScope` is false for the gardens behind the catalogue, the
 catalogue behind the gardens or the calendar, and a catalogue section behind
-another: their reads wait and their sheets close.
+another: their reads wait and their sheets close. Every query of a garden
+waits there: the workspace's, the history, the drafts, the review of the
+upcoming work, the notes, the editors, the fill readings and a seedbed
+preview's.
 
 ### Addresses
 
@@ -362,7 +365,8 @@ without the person knowing.
   in `features/records/hooks`: it is kept under the draft, its version, the
   day and the revision of the history and work it was read after
   (`historyRevision`), so a change of any reads it again and a language
-  switch reads nothing.
+  switch reads nothing. A read the store makes on its own keeps the review
+  shown, and a failure of it says nothing.
 - **The garden workspace** reads three queries while it is shown
   (`features/garden-workspace/hooks/useWorkspaceData.ts`): the garden's work
   (`workQuery`), its seedbed events (`seedbedQuery`, in
@@ -402,7 +406,8 @@ without the person knowing.
   in `features/calendar/hooks`). A seedbed activity it previews reads its
   garden's seedbed through the workspace's query (`useGardenSeedbed` in
   `features/seedbed/hooks`), so the workspace and the preview of the same
-  garden share one read.
+  garden share one read, and the preview of the garden shown reads none of
+  its own.
 - **The garden's drafts** are a fourth query, `draftsQuery` in
   `features/records/api/queries.ts`, read by the workspace while it is shown
   (`useDraftList` in `features/garden-workspace/hooks/useDraftState.ts`), by
@@ -432,25 +437,37 @@ without the person knowing.
   each list by its filters (`notesListQuery` in
   `features/notes/api/queries.ts`, read with `useNotesList`). **Load more**
   reads the next page; a list read again reads as many pages as it shows, so
-  it keeps as many notes. A saved note marks every list of its garden
-  (`notesKey`), and the form answers once the lists on screen were read
-  again; a delete and **Refresh** read them again the same way. A list
-  hidden behind a form, or on the phone's notes tab under a note opened
-  from the recap, is on screen for the store, so it shows the change when
-  it is shown again; one not open reads the notes when it opens.
+  it keeps as many notes. A saved or deleted note, and **Refresh notes**
+  beside the filters, mark every list of the garden (`notesKey`) and read
+  those on screen again: a list hidden behind a form, or on the phone's
+  notes tab under a note opened from the recap, is on screen for the store,
+  so it shows the change when it is shown again, and one not open reads the
+  notes when it opens. The notes screen holds whether such a read runs and
+  whether the last one failed (`useGardenNotes`); its list says "Loading
+  notes" while it runs and the error while its own read stays failed, as it
+  does for the first read and for **Load more**. The list's own **Refresh
+  notes**, under an error, tries again what failed: the next page after
+  **Load more**, else every list of the garden. A read the store makes on
+  its own, on a focus or a reconnect, keeps the notes shown and says
+  nothing.
 - **A garden's editors** are read by its owner while the sharing panel is
   open (`membersQuery` in `features/gardens/api/queries.ts`, read with
   `useGardenSharing`). Adding or removing an editor reads the list again
-  as part of the change, so a failed read after it shows as its failure,
-  and the list on screen stays while it is read again.
+  after the change, and **Refresh access list** reads it on its own; either
+  read's failure shows until a read answers, and the list on screen stays
+  while it is read again. A read the store makes on its own fails quietly
+  while a list is shown.
 - **A composter's fill readings** are read a page at a time up to the
   inspected day, the latest first (`fillReadingsQuery` in
   `features/composters/api/queries.ts`, read with `useFillReadings`).
-  **Older** reads the next page; **Refresh** reads the latest page again and
-  drops the older ones shown, and after a conflict reads the garden first.
-  A saved reading is put first in the copy. A save that failed marks the
-  readings, so the form opened again reads them anew, while the one open
-  keeps its page.
+  **Load older readings** reads the next page. After a conflict, or a first
+  read that failed, the fill section offers **Refresh calendar**: it reads
+  the garden first after a conflict, then the latest page again, and drops
+  the older ones shown. A saved reading is put first in the copy, once,
+  even when the store has read it meanwhile. A save that failed marks the
+  readings, so the store's next read of them, from the form open on a focus
+  or a reconnect or from one opened again, reads them anew. A read the
+  store makes on its own fails quietly while readings are shown.
 - **Not in the store.** A photo is downloaded when it is shown, by
   `usePhotoUrl` in `shared/photos`, and its address dropped when it is not:
   an address the browser made for a file is no data to keep. The planner

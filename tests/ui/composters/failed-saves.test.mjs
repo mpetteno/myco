@@ -97,9 +97,7 @@ const levels = () => visible('aside li:has(> time) span').map((item) => item.tex
 
 const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
 
-const shownTwice = { todo: 'red: a retried reading answered after a focus read brought it shows twice (Stage 6)' };
-
-test('a retried fill level answered after the store read the readings again shows once', shownTwice, async () => {
+test('a retried fill level answered after the store read the readings again shows once', async () => {
   await openBin();
   await change(document.getElementById('composter-fill-level'), '60');
   f().losing('saveFillReading');

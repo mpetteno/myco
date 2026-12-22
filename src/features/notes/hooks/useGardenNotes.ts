@@ -1,11 +1,12 @@
 /*
  * The state of a garden's notes screen: the form shown over the list or the note a delete is
  * asked about, the save in progress, the filters, and the focus and Back handling. Leaving a
- * changed form asks first. A deleted note, or a refresh, reads every list of the garden's notes
- * again. See docs/saved-gardens.md, "Garden Notes".
+ * changed form asks first. A saved or deleted note, or a refresh, reads every list of the
+ * garden's notes again; the screen holds whether such a read runs and whether the last one
+ * failed, for its list to say so. See docs/saved-gardens.md, "Garden Notes".
  */
 
-import { useQueryClient } from '@tanstack/react-query';
+import { isCancelledError, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -15,7 +16,14 @@ import { deleteNote } from '@/features/notes/api/noteRepository';
 import { notesKey } from '@/features/notes/api/queries';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
-import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
+import type {
+  NotesDisplay,
+  NotesEvents,
+  NotesGarden,
+  NotesListRead,
+  NotesOpening,
+  Screen,
+} from '@/features/notes/types/gardenNotes';
 import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -52,6 +60,8 @@ export type NotesScreenState = {
   readonly dirty: boolean;
   /** The phone shows that a note was saved. */
   readonly saved: boolean;
+  /** The reads of the notes this screen asked for. */
+  readonly listRead: NotesListRead;
   readonly setPending: (pending: boolean) => void;
   readonly markDirty: () => void;
   /** Reads the garden's notes again. */
@@ -84,6 +94,8 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  // The reads of the notes asked for that are running, and whether the last one failed.
+  const [reads, setReads] = useState({ running: 0, failed: false });
   const note = screen && 'note' in screen ? screen.note : undefined;
   const original = note?.target ?? filters.applied.location ?? opening.defaultTarget ?? opening.target ?? wholeGarden;
   const initialTarget = garden.targets.find((option) => targetKey(option) === targetKey(original)) ?? original;
@@ -108,9 +120,15 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
 
   useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
 
-  // Every list of the garden's notes: those on screen are read again before this answers.
-  function readAgain() {
-    return client.invalidateQueries({ queryKey: notesKey(garden.id) });
+  // Every list of the garden's notes: those on screen are read again before this answers, which
+  // it never does with a rejection. A read replaced by a newer one is no failure.
+  function readAgain(): Promise<void> {
+    setReads((now) => ({ running: now.running + 1, failed: false }));
+    return client.invalidateQueries({ queryKey: notesKey(garden.id) }, { throwOnError: true }).then(
+      () => setReads((now) => ({ ...now, running: now.running - 1 })),
+      (problem: unknown) =>
+        setReads((now) => ({ running: now.running - 1, failed: now.failed || !isCancelledError(problem) })),
+    );
   }
 
   function openScreen(next: Screen) {
@@ -148,6 +166,7 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   }
 
   function noteSaved() {
+    void readAgain();
     if (phone && direct && onSaved) {
       onSaved();
       return;
@@ -178,6 +197,7 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     pending,
     dirty,
     saved,
+    listRead: { pending: reads.running > 0, failed: reads.failed, retry: () => void readAgain() },
     setPending,
     markDirty: () => setDirty(true),
     reload: () => void readAgain(),

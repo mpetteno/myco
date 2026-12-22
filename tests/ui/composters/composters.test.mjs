@@ -479,9 +479,7 @@ test("a language switch does not read a composter's fill readings again", async 
   assert.equal(f().fillReads, reads);
 });
 
-const readBehindCatalogue = { todo: 'red: the fill readings are read on a focus behind the catalogue (Stage 6)' };
-
-test("a composter's fill readings behind the catalogue are not read on a focus", readBehindCatalogue, async (t) => {
+test("a composter's fill readings behind the catalogue are not read on a focus", async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date() });
   const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
   await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });

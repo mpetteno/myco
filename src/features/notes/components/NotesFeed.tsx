@@ -1,6 +1,6 @@
 import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import { useNotesList } from '@/features/notes/hooks/useNotesList';
-import type { NoteListFilters, NotesGarden, Screen } from '@/features/notes/types/gardenNotes';
+import type { NoteListFilters, NotesGarden, NotesListRead, Screen } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -14,13 +14,15 @@ type Props = {
   filters: NoteListFilters;
   onAction: (screen: Screen) => void;
   phone?: boolean;
+  /** The reads of the notes the screen asked for. */
+  asked: NotesListRead;
 };
 
 /** One list of the notes: each note with its place, its day and what can be done with it. */
-export function NotesFeed({ garden, filters, onAction, phone }: Props) {
+export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
   const { t, locale } = useI18n();
   const { id: gardenId, targets, locationsUnavailable } = garden;
-  const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters);
+  const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters, asked);
 
   const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
   return (
