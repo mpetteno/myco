@@ -136,9 +136,8 @@ const rawSetterFiles = {
   'src/features/catalogue/plants/hooks/useCropLoad.ts': 1,
   'src/features/catalogue/plants/utils/draftEdits.ts': 1,
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
-  'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
-  'src/features/layout-editor/bed/hooks/useBedLeave.ts': 2,
-  'src/features/layout-editor/bed/hooks/usePlanAutoSave.ts': 1,
+  'src/features/layout-editor/bed/hooks/useBedEditor.ts': 1,
+  'src/features/layout-editor/bed/hooks/useBedLeave.ts': 1,
   'src/shared/photos/usePhotoDraft.ts': 1,
 };
 
@@ -155,10 +154,7 @@ const hooksWithSetters = [
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
   'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',
   'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts useAreaCanvasScene: setTransient',
-  'src/features/layout-editor/bed/hooks/useAreaSelection.ts useAreaSelection: setSelectedId, setResizingId',
-  'src/features/layout-editor/bed/hooks/useBedEditor.ts useBedEditor: setError',
   'src/features/layout-editor/bed/hooks/useBedLeave.ts useBedLeave: setConfirmLeave',
-  'src/features/layout-editor/bed/hooks/useBedPageTools.ts useBedPageTools: setAdviceView',
   'src/features/notes/hooks/useGardenNotes.ts useGardenNotes: setPending',
   'src/features/planning/hooks/useAmendmentAmount.ts useAmendmentAmount: setAdded',
   'src/shared/photos/usePhotoDraft.ts usePhotoDraft: setBlocked',

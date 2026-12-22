@@ -4,7 +4,6 @@
  */
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { BedPlanSave } from '@/domain/layout/bed';
@@ -14,7 +13,8 @@ export type PlanAutoSaveOptions = {
   readonly plan: BedAreaPlan;
   readonly validation: string | null;
   readonly onSavePlan: (plans: BedPlanSave) => string | null;
-  readonly setError: Dispatch<SetStateAction<string>>;
+  /** Shows why the save was refused, or clears it with an empty text. */
+  readonly showError: (error: string) => void;
 };
 
 /** Whether the plan differs from the one saved, and how to start over. */
@@ -30,7 +30,7 @@ export type PlanAutoSave = {
  * Saves after the render that made the plan dirty and valid, and not again for the same plan
  * until forgetAttempt.
  */
-export function usePlanAutoSave({ plan, validation, onSavePlan, setError }: PlanAutoSaveOptions): PlanAutoSave {
+export function usePlanAutoSave({ plan, validation, onSavePlan, showError }: PlanAutoSaveOptions): PlanAutoSave {
   const [savedKey, setSavedKey] = useState(() => JSON.stringify(plan));
   // Counts the forgotten attempts, so the save runs again after each.
   const [forgotten, setForgotten] = useState(0);
@@ -39,7 +39,7 @@ export function usePlanAutoSave({ plan, validation, onSavePlan, setError }: Plan
     dirty = draftKey !== savedKey;
   const save = useEffectEvent((key: string) => {
     const problem = onSavePlan({ areaPlan: plan });
-    setError(problem ?? '');
+    showError(problem ?? '');
     if (!problem) setSavedKey(key);
   });
   useEffect(() => {

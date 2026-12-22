@@ -13,7 +13,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 export type BedLeaveOptions = {
   readonly beforeLeaving: () => Promise<string | null>;
   readonly onBack: () => void;
-  readonly setError: Dispatch<SetStateAction<string>>;
+  /** Shows why leaving failed. */
+  readonly showError: (error: string) => void;
 };
 
 /** Whether the editor is leaving, whether it asks first, and the way back. */
@@ -26,7 +27,7 @@ export type BedLeave = {
 };
 
 /** Goes back to the garden once beforeLeaving reports no problem, or shows the problem. */
-export function useBedLeave({ beforeLeaving, onBack, setError }: BedLeaveOptions): BedLeave {
+export function useBedLeave({ beforeLeaving, onBack, showError }: BedLeaveOptions): BedLeave {
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
   const { t } = useI18n();
@@ -39,10 +40,10 @@ export function useBedLeave({ beforeLeaving, onBack, setError }: BedLeaveOptions
     setLeaving(true);
     try {
       const problem = await beforeLeaving();
-      if (problem) setError(problem);
+      if (problem) showError(problem);
       else onBack();
     } catch (problem) {
-      setError(errorText(problem, t));
+      showError(errorText(problem, t));
     } finally {
       busy.current = false;
       setLeaving(false);

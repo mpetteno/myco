@@ -3,7 +3,6 @@ export { I18nProvider, useI18n } from '@/shared/i18n/I18nProvider';
 export { AccountPanel } from '@/features/account/components/AccountPanel';
 export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 export { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-export { useUndoState } from '@/shared/hooks/useUndoState';
 export { parseInterfaceLanguage } from '@/shared/i18n/userLanguage';
 export { supabaseAuth, toAppUser } from '@/features/account/api/authRepository';
 export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';

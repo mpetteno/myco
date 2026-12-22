@@ -3,8 +3,6 @@
  * adding, splitting, removing, and applying suggestions. See docs/areas.md, "Editor".
  */
 
-import type { SetStateAction } from 'react';
-
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
@@ -22,20 +20,18 @@ import {
   purposeChange,
   suggestionChange,
 } from '@/features/layout-editor/bed/utils/areaChanges';
+import type { BedPlanEvent } from '@/features/layout-editor/bed/utils/bedPlanState';
 import { messageText } from '@/shared/i18n/i18n';
 
-import type { AreaSelection } from './useAreaSelection';
-
-/** The plan, the selected area, what changes draw on, and where a change reports a problem. */
+/** The plan, the selected area, what changes draw on, and where the changes go. */
 export type AreaChangeOptions = {
   readonly plan: BedAreaPlan;
-  readonly setPlan: (update: SetStateAction<BedAreaPlan>) => boolean;
   readonly selected: PlanArea | undefined;
-  readonly selection: AreaSelection;
+  /** The editing core's reducer, which records each change as one Undo step. */
+  readonly send: (event: BedPlanEvent) => void;
   readonly sources: AreaSources;
   readonly loading: boolean;
   readonly suggestionComponentId: string | null;
-  readonly setError: (error: string) => void;
 };
 
 /** Every change the editor makes to the areas. */
@@ -53,32 +49,24 @@ export type AreaChanges = {
   readonly applySuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
 };
 
-/** Changes the areas through setPlan, so each change can be undone. */
+/** Changes the areas through the editing core, so each change can be undone. */
 export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
-  const { plan, setPlan, selected, selection, sources, loading, suggestionComponentId, setError } = options;
-  const { selectedId, setSelectedId, setResizingId } = selection;
-  function updateArea(id: string, values: Partial<PlanArea>) {
-    setPlan((current) => ({
-      ...current,
-      areas: current.areas.map((area) => (area.id === id ? ({ ...area, ...values } as PlanArea) : area)),
-    }));
-  }
+  const { plan, selected, send, sources, loading, suggestionComponentId } = options;
+  const updateArea = (id: string, values: Partial<PlanArea>) => send({ type: 'areaUpdated', id, values });
+  const showError = (error: string) => send({ type: 'errorShown', error });
   // Applies a change to one area, or shows why it cannot; unless keepError, it drops an earlier problem.
   function apply(id: string, edit: AreaEdit, { keepError = false }: { keepError?: boolean } = {}) {
     if (!edit) return;
-    if ('error' in edit) return setError(edit.error);
-    if (!keepError) setError('');
+    if ('error' in edit) return showError(edit.error);
+    if (!keepError) showError('');
     if ('values' in edit) updateArea(id, edit.values);
-    else if ('plan' in edit) setPlan(edit.plan);
-    else {
-      const next = edit.area;
-      setPlan((current) => ({ ...current, areas: current.areas.map((area) => (area.id === id ? next : area)) }));
-    }
+    else if ('plan' in edit) send({ type: 'planChanged', plan: edit.plan });
+    else send({ type: 'areaReplaced', id, area: edit.area });
   }
   function bounds(id: string, next: BedBounds) {
     const areas = resizePlanAreas(plan, id, next, sources.bed);
     if (!areas) return sources.t('editor.areaPositionBlocked');
-    setPlan({ ...plan, areas });
+    send({ type: 'planChanged', plan: { ...plan, areas } });
     return null;
   }
   function applySuggestion(suggestion: PlantingSuggestion, areaId = selected?.id, componentId = suggestionComponentId) {
@@ -87,29 +75,21 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     apply(target.id, suggestionChange(plan, target, { suggestion, componentId }, sources));
   }
   function addArea() {
-    setError('');
     const edit = newArea(plan.areas, sources, loading);
     if (!edit || !('area' in edit)) {
-      if (edit && 'error' in edit) setError(edit.error);
+      showError(edit && 'error' in edit ? edit.error : '');
       return false;
     }
-    setPlan({ ...plan, areas: [...plan.areas, edit.area] });
-    setSelectedId(edit.area.id);
-    setResizingId(edit.area.id);
+    send({ type: 'areaAdded', area: edit.area });
     return true;
   }
   function splitSelected() {
-    setResizingId(null);
+    send({ type: 'resizingSet', active: false });
     if (!selected || plan.areas.length >= MAX_AREAS) return;
     const result = splitPlanArea(plan, selected.id, sources.bed);
     if (!result) return;
-    if ('error' in result) {
-      setError(messageText(sources.t, result.error));
-      return;
-    }
-    setError('');
-    setPlan(result.plan);
-    setSelectedId(result.selectedId);
+    if ('error' in result) showError(messageText(sources.t, result.error));
+    else send({ type: 'areaSplit', plan: result.plan, selectedId: result.selectedId });
   }
 
   return {
@@ -122,7 +102,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
       if (selected) apply(selected.id, mixtureChoice(selected, id, sources), { keepError: true });
     },
     changePattern: (kind: RowPattern['kind'], retainedId?: string) => {
-      if (selected) setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
+      if (selected) send({ type: 'planChanged', plan: changeRowPattern(plan, selected.id, kind, retainedId) });
     },
     changeKind: (kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop', retainedId?: string) => {
       if (selected) apply(selected.id, kindChange(selected, { kind, purpose, retainedId }, sources));
@@ -132,12 +112,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     },
     addArea,
     splitSelected,
-    removeSelected: () => {
-      setResizingId(null);
-      setPlan({ ...plan, areas: plan.areas.filter((area) => area.id !== selectedId) });
-      setSelectedId(null);
-      setError('');
-    },
+    removeSelected: () => send({ type: 'areaRemoved' }),
     applySuggestion,
   };
 }

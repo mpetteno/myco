@@ -10,11 +10,7 @@ import { after, test } from 'node:test';
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: the bed editor editing core as one reducer (Stage 6)' };
-
-const model = await loadModule('src/features/layout-editor/bed/utils/bedPlanState.ts', 'bed-plan-state').catch(
-  () => ({}),
-);
+const model = await loadModule('src/features/layout-editor/bed/utils/bedPlanState.ts', 'bed-plan-state');
 
 after(cleanupModules);
 
@@ -25,7 +21,7 @@ const play = (state, ...events) => events.reduce(model.bedPlanReducer, state);
 const planOf = (state) => state.history.present;
 const ids = (state) => planOf(state).areas.map((area) => area.id);
 
-test('the editor starts on the area it was opened for, when the plan has it', todo, () => {
+test('the editor starts on the area it was opened for, when the plan has it', () => {
   const state = model.startBedPlan(plan, 'first');
   assert.equal(state.selectedId, 'first');
   assert.equal(state.resizingId, null);
@@ -35,7 +31,7 @@ test('the editor starts on the area it was opened for, when the plan has it', to
   assert.equal(model.startBedPlan(plan).selectedId, null);
 });
 
-test('an added area is selected with handles; a pasted one without; the error goes with an add', todo, () => {
+test('an added area is selected with handles; a pasted one without; the error goes with an add', () => {
   const failed = play(model.startBedPlan(plan), { type: 'errorShown', error: 'Too many areas' });
   const added = play(failed, { type: 'areaAdded', area: second });
   assert.deepEqual(ids(added), ['first', 'second']);
@@ -51,7 +47,7 @@ test('an added area is selected with handles; a pasted one without; the error go
   assert.equal(pasted.resizingId, null);
 });
 
-test('selecting another area hides the handles; the same one keeps them', todo, () => {
+test('selecting another area hides the handles; the same one keeps them', () => {
   const resizing = play(model.startBedPlan(areaPlan(first, second), 'first'), { type: 'resizingSet', active: true });
   assert.equal(resizing.resizingId, 'first');
   assert.equal(play(resizing, { type: 'selected', id: 'first' }).resizingId, 'first');
@@ -61,7 +57,7 @@ test('selecting another area hides the handles; the same one keeps them', todo, 
   assert.equal(play(other, { type: 'resizingSet', active: false }).resizingId, null);
 });
 
-test('a split selects the new piece; removing one area or all leaves nothing selected', todo, () => {
+test('a split selects the new piece; removing one area or all leaves nothing selected', () => {
   const start = play(model.startBedPlan(plan, 'first'), { type: 'resizingSet', active: true });
   const split = play(start, { type: 'areaSplit', plan: areaPlan(first, second), selectedId: 'second' });
   assert.equal(split.selectedId, 'second');
@@ -76,7 +72,7 @@ test('a split selects the new piece; removing one area or all leaves nothing sel
   assert.equal(cleared.history.past.length, 1, 'removing every area can be undone');
 });
 
-test('a change records one step, an unchanged plan none, and areas change in turn', todo, () => {
+test('a change records one step, an unchanged plan none, and areas change in turn', () => {
   const start = model.startBedPlan(plan, 'first');
   const same = play(start, { type: 'planChanged', plan: structuredClone(plan) });
   assert.equal(same.history, start.history);
@@ -94,7 +90,7 @@ test('a change records one step, an unchanged plan none, and areas change in tur
   assert.equal(planOf(replaced).areas[0].name, 'South');
 });
 
-test('Undo and Redo keep a selection whose area is still there, and drop the handles', todo, () => {
+test('Undo and Redo keep a selection whose area is still there, and drop the handles', () => {
   const added = play(model.startBedPlan(plan, 'first'), { type: 'areaAdded', area: second });
   const undone = play(added, { type: 'restored', direction: 'undo', error: '' });
   assert.deepEqual(ids(undone), ['first']);
@@ -116,7 +112,7 @@ test('Undo and Redo keep a selection whose area is still there, and drop the han
   assert.equal(model.steppedPlan(model.startBedPlan(plan), 'redo'), null);
 });
 
-test('replacing the plan from the bed forgets the history, the selection and the sizes', todo, () => {
+test('replacing the plan from the bed forgets the history, the selection and the sizes', () => {
   const edited = play(model.startBedPlan(plan, 'first'), { type: 'areaAdded', area: second });
   const replaced = play(edited, { type: 'replacedFromBed', plan: areaPlan(second) });
   assert.deepEqual(ids(replaced), ['second']);
@@ -126,7 +122,7 @@ test('replacing the plan from the bed forgets the history, the selection and the
   assert.equal(replaced.sizes.size, 0);
 });
 
-test('a resize is one step with the bed size on both sides, and none when no area changed', todo, () => {
+test('a resize is one step with the bed size on both sides, and none when no area changed', () => {
   const before = { widthCm: 200, lengthCm: 100 },
     after = { widthCm: 300, lengthCm: 100 };
   const start = model.startBedPlan(plan, 'first');
@@ -140,7 +136,7 @@ test('a resize is one step with the bed size on both sides, and none when no are
   assert.deepEqual(unchanged.sizes.get(planOf(unchanged)), after, 'the plan shown takes the new size');
 });
 
-test('only the last 20 steps can be undone, and the sizes keep only plans of the history', todo, () => {
+test('only the last 20 steps can be undone, and the sizes keep only plans of the history', () => {
   let state = model.startBedPlan(plan);
   for (let step = 1; step <= 21; step += 1)
     state = play(state, { type: 'planChanged', plan: areaPlan({ ...first, xCm: step * 5 }) });

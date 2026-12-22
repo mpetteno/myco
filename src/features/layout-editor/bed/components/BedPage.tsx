@@ -66,7 +66,7 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
     recapOpen,
     onCloseHistory: draftHistory?.onClose,
   });
-  const { tool, inspectorOpen, editingArea } = tools;
+  const { tool, editingArea } = tools;
   const toolDisabled = editor.leaving || workflowBusy;
   // Leaving holds the bed too; the camera keeps working.
   const canEdit = garden.canEdit && !editor.leaving;
@@ -108,16 +108,13 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
         }
         toolbar={
           <BedEditorToolbar
-            tool={tool}
-            controlsOpen={inspectorOpen}
+            pressedTool={tools.pressedTool}
             disabled={toolDisabled}
             onHistory={draftHistory?.onToggle}
             historyOpen={recapOpen}
             onTool={tools.openTool}
             workflowActions={session.workflowActions}
-            onEditArea={
-              draft.selected && ((phone && !editingArea) || tools.adviceOpen || recapOpen) ? tools.editArea : undefined
-            }
+            onEditArea={tools.editAreaShown ? tools.editArea : undefined}
           />
         }
       >
@@ -130,7 +127,7 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
               locked={locked}
               tools={{
                 disabled: !canEdit,
-                settingsOpen: inspectorOpen && !recapOpen && tool === 'bed',
+                settingsOpen: tools.settingsOpen,
                 onSettings: () => tools.openTool('bed'),
                 onAddArea: tools.addArea,
                 onCloseHistory: draftHistory?.onClose,
@@ -147,11 +144,11 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
                 bed={bed}
                 editor={editor}
                 locked={locked}
-                panel={{ tool, open: tools.controlsOpen, onClose: tools.closeInspector }}
+                panel={{ tool, open: tools.open, onClose: tools.closeInspector }}
                 advice={{
                   planning: session.planning,
                   view: tools.adviceView,
-                  onView: tools.setAdviceView,
+                  onView: tools.showAdviceView,
                   historyRevision: session.historyRevision,
                   onSelectArea: tools.selectPanelArea,
                 }}

@@ -50,9 +50,7 @@ export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
       setMessage(t('keyboard.areaNoSpace'));
       return;
     }
-    editor.setResizing(false);
-    draft.setPlan({ ...draft.plan, areas: [...draft.plan.areas, area] });
-    draft.setSelectedId(area.id);
+    draft.pasteArea(area);
     setMessage(t('keyboard.areaPasted', { name: display.area(area, t) }));
   }
   useEditorShortcuts({

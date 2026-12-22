@@ -1,0 +1,169 @@
+/*
+ * The bed editor's editing core, as one reducer of named events: the plan with its Undo history,
+ * the selected area, the area showing resize handles, why the last action was refused, and the
+ * bed size on each side of a resize. Each operation is one event and makes the resets it needs:
+ * selecting another area hides the handles, Undo and Redo keep a selection whose area is still
+ * there, replacing the plan from the bed forgets its history. A plan with the same JSON text as
+ * the present one adds no step. An event that changes nothing gives the same state back.
+ * See docs/areas.md, "Editor".
+ */
+
+import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { GardenDimensions } from '@/domain/layout/garden';
+import { recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
+import type { UndoHistory } from '@/shared/undo/undoHistory';
+
+/** The plan being edited, its history, the selection and the last action's problem. */
+export type BedPlanState = {
+  readonly history: UndoHistory<BedAreaPlan>;
+  readonly selectedId: string | null;
+  /** The area showing resize handles. */
+  readonly resizingId: string | null;
+  /** Why the last action was refused, or empty. */
+  readonly error: string;
+  /** The bed size on each side of a resize, for the plans Undo and Redo can still reach. */
+  readonly sizes: ReadonlyMap<BedAreaPlan, GardenDimensions>;
+};
+
+/** One step of the history: Undo, or Redo. */
+export type HistoryDirection = 'undo' | 'redo';
+
+/** One thing done to the plan or its selection. */
+export type BedPlanEvent =
+  | { readonly type: 'planChanged'; readonly plan: BedAreaPlan }
+  | { readonly type: 'areaUpdated'; readonly id: string; readonly values: Partial<PlanArea> }
+  | { readonly type: 'areaReplaced'; readonly id: string; readonly area: PlanArea }
+  // Selected with resize handles.
+  | { readonly type: 'areaAdded'; readonly area: PlanArea }
+  // Selected without handles.
+  | { readonly type: 'areaPasted'; readonly area: PlanArea }
+  | { readonly type: 'areaSplit'; readonly plan: BedAreaPlan; readonly selectedId: string }
+  | { readonly type: 'areaRemoved' }
+  | { readonly type: 'allRemoved' }
+  | { readonly type: 'replacedFromBed'; readonly plan: BedAreaPlan }
+  // The bed resized from its settings: one step, with the bed size before and after it.
+  | {
+      readonly type: 'resized';
+      readonly plan: BedAreaPlan;
+      readonly before: GardenDimensions;
+      readonly after: GardenDimensions;
+    }
+  // `error`: why saving the restored plan at its own bed size failed, or empty.
+  | { readonly type: 'restored'; readonly direction: HistoryDirection; readonly error: string }
+  | { readonly type: 'selected'; readonly id: string | null }
+  | { readonly type: 'resizingSet'; readonly active: boolean }
+  | { readonly type: 'errorShown'; readonly error: string };
+
+/** The plan as opened, on the area named by initialAreaId when the plan has it. */
+export function startBedPlan(plan: BedAreaPlan, initialAreaId?: string): BedPlanState {
+  return {
+    history: startHistory(plan),
+    selectedId: plan.areas.find((area) => area.id === initialAreaId)?.id ?? null,
+    resizingId: null,
+    error: '',
+    sizes: new Map(),
+  };
+}
+
+/** The state after one event. */
+export function bedPlanReducer(state: BedPlanState, event: BedPlanEvent): BedPlanState {
+  const plan = state.history.present;
+  switch (event.type) {
+    case 'planChanged':
+      return withPlan(state, event.plan);
+    case 'areaUpdated':
+      return withPlan(state, {
+        ...plan,
+        areas: plan.areas.map((area) => (area.id === event.id ? ({ ...area, ...event.values } as PlanArea) : area)),
+      });
+    case 'areaReplaced':
+      return withPlan(state, { ...plan, areas: plan.areas.map((area) => (area.id === event.id ? event.area : area)) });
+    case 'areaAdded': {
+      const next = withPlan(state, { ...plan, areas: [...plan.areas, event.area] });
+      return { ...next, selectedId: event.area.id, resizingId: event.area.id, error: '' };
+    }
+    case 'areaPasted':
+      return {
+        ...withPlan(state, { ...plan, areas: [...plan.areas, event.area] }),
+        selectedId: event.area.id,
+        resizingId: null,
+      };
+    case 'areaSplit':
+      return { ...withPlan(state, event.plan), selectedId: event.selectedId, resizingId: null, error: '' };
+    default:
+      return selectionChanged(state, event);
+  }
+}
+
+/** The plan Undo or Redo would restore, or null when there is nothing to step to. */
+export function steppedPlan(state: BedPlanState, direction: HistoryDirection): BedAreaPlan | null {
+  return stepped(state.history, direction)?.present ?? null;
+}
+
+// Removing areas, the history's own steps, the selection and the problem shown.
+function selectionChanged(state: BedPlanState, event: BedPlanEvent): BedPlanState {
+  const plan = state.history.present;
+  const cleared = { selectedId: null, resizingId: null, error: '' };
+  switch (event.type) {
+    case 'areaRemoved':
+      return {
+        ...withPlan(state, { ...plan, areas: plan.areas.filter((area) => area.id !== state.selectedId) }),
+        ...cleared,
+      };
+    case 'allRemoved':
+      return { ...withPlan(state, { ...plan, areas: [] }), ...cleared };
+    case 'replacedFromBed':
+      return { history: startHistory(event.plan), sizes: new Map(), ...cleared };
+    case 'resized':
+      return { ...resized(state, event), resizingId: null, error: '' };
+    case 'restored':
+      return restored(state, event.direction, event.error);
+    case 'selected':
+      return event.id === state.selectedId ? state : { ...state, selectedId: event.id, resizingId: null };
+    case 'resizingSet': {
+      const resizingId = event.active ? state.selectedId : null;
+      return resizingId === state.resizingId ? state : { ...state, resizingId };
+    }
+    case 'errorShown':
+      return event.error === state.error ? state : { ...state, error: event.error };
+    default:
+      return state;
+  }
+}
+
+// The state with the plan as one more step, or the same state when the plan is no change.
+function withPlan(state: BedPlanState, plan: BedAreaPlan): BedPlanState {
+  const history = recorded(state.history, plan);
+  return history ? { ...state, history } : state;
+}
+
+// A resize as one step: the plan before it keeps the old bed size, the plan after it the new
+// one; a resize that changes no area adds no step, and the plan shown takes the new size.
+function resized(
+  state: BedPlanState,
+  {
+    plan,
+    before,
+    after,
+  }: { readonly plan: BedAreaPlan; readonly before: GardenDimensions; readonly after: GardenDimensions },
+): BedPlanState {
+  const history = recorded(state.history, plan) ?? state.history;
+  const sizes = new Map(state.sizes);
+  if (history !== state.history) sizes.set(state.history.present, before);
+  sizes.set(history.present, after);
+  const reachable = new Set([...history.past, history.present, ...history.future]);
+  for (const kept of sizes.keys()) if (!reachable.has(kept)) sizes.delete(kept);
+  return { ...state, history, sizes };
+}
+
+// One step back or forward, keeping the selection when its area is still there.
+function restored(state: BedPlanState, direction: HistoryDirection, error: string): BedPlanState {
+  const history = stepped(state.history, direction);
+  if (!history) return state;
+  const kept = history.present.areas.some((area) => area.id === state.selectedId);
+  return { ...state, history, selectedId: kept ? state.selectedId : null, resizingId: null, error };
+}
+
+function stepped(history: UndoHistory<BedAreaPlan>, direction: HistoryDirection): UndoHistory<BedAreaPlan> | null {
+  return direction === 'undo' ? undone(history) : redone(history);
+}

@@ -1,11 +1,12 @@
 /*
- * The area plan of one bed while it is edited: the plan with its Undo history, the selected
- * area, and the catalogues its pickers offer. Each valid plan that differs from the last one
+ * The area plan of one bed while it is edited: the plan with its Undo history and the selected
+ * area, in the editing core's reducer (`utils/bedPlanState.ts`), and the catalogues its pickers
+ * offer. Each valid plan that differs from the last one
  * handed over goes once to onSavePlan; an invalid plan stays here as a draft, counts as dirty
  * and makes Back ask first. See docs/areas.md, "Editor".
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useReducer } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { planAdvice } from '@/domain/advice/plantingAdvice';
@@ -26,15 +27,14 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
+import { bedPlanReducer, startBedPlan, steppedPlan } from '@/features/layout-editor/bed/utils/bedPlanState';
+import type { HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { errorText } from '@/shared/errors/dataError';
-import { useUndoState } from '@/shared/hooks/useUndoState';
-import type { UndoState } from '@/shared/hooks/useUndoState';
 import { messageText } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAreaChanges } from './useAreaChanges';
-import { useAreaSelection } from './useAreaSelection';
 import { useBedLeave } from './useBedLeave';
 import { useEditorReferences } from './useEditorReferences';
 import { useMulchLayers } from './useMulchLayers';
@@ -44,17 +44,17 @@ import { useSuggestionComponent } from './useSuggestionComponent';
 /** The plan of a bed while it is edited: its areas, the one selected, and what the catalogue offers. */
 export type AreaPlanDraft = {
   plan: BedAreaPlan;
-  /** Returns false when the update changes nothing. */
-  setPlan: (update: SetStateAction<BedAreaPlan>) => boolean;
   selected: PlanArea | undefined;
   selectedId: string | null;
-  setSelectedId: (id: string | null) => void;
+  /** Selects an area as the person does, hiding the handles of another. */
+  selectArea: (id: string | null) => void;
+  /** Adds a copied area, selected without resize handles. */
+  pasteArea: (area: PlanArea) => void;
   catalogue: Catalogue | null;
   mixtures: readonly SeedMixture[];
   loading: boolean;
   /** Why the last action was refused, or empty. */
   error: string;
-  setError: Dispatch<SetStateAction<string>>;
   /** Why the catalogues did not load, or empty; Retry loads them again. */
   referenceError: string;
   retry: () => void;
@@ -117,14 +117,6 @@ export type BedEditorOptions = {
   initialAreaId?: string;
 };
 
-// What the resize steps need: the bed, the plan history, and how a plan is saved.
-type ResizeStepOptions = {
-  readonly bed: Bed;
-  readonly edits: UndoState<BedAreaPlan>;
-  readonly onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => string | null;
-  readonly markSaved: (plan: BedAreaPlan) => void;
-};
-
 export function useBedEditor({
   bed,
   onSavePlan,
@@ -135,13 +127,12 @@ export function useBedEditor({
   initialAreaId,
 }: BedEditorOptions): BedEditor {
   const { t } = useI18n();
-  const [initial] = useState(() => areaPlanFromBed(bed));
-  const edits = useUndoState<BedAreaPlan>(initial);
-  const plan = edits.value,
-    setPlan = edits.setValue;
-  const [error, setError] = useState('');
-  const selection = useAreaSelection(initial, plan, initialAreaId);
-  const { selectedId, setSelectedId, setResizingId } = selection;
+  const [state, send] = useReducer(bedPlanReducer, bed, (opened) =>
+    startBedPlan(areaPlanFromBed(opened), initialAreaId),
+  );
+  const { history, selectedId, resizingId, error } = state;
+  const plan = history.present;
+  const showError = (text: string) => send({ type: 'errorShown', error: text });
   const references = useEditorReferences();
   const { catalogue, mixtures, mulchCatalogue, loading, referenceError } = references;
   const selected = plan.areas.find((area) => area.id === selectedId);
@@ -165,72 +156,64 @@ export function useBedEditor({
     const problem = validateAreaPlan(plan, bed);
     return problem && messageText(t, problem);
   }, [plan, bed, t]);
-  const { dirty, markSaved, forgetAttempt } = usePlanAutoSave({ plan, validation, onSavePlan, setError });
-  const leave = useBedLeave({ beforeLeaving, onBack, setError });
+  const { dirty, markSaved, forgetAttempt } = usePlanAutoSave({ plan, validation, onSavePlan, showError });
+  const leave = useBedLeave({ beforeLeaving, onBack, showError });
   const sources = { catalogue, mixtures, bed, t };
-  const changes = useAreaChanges({
-    plan,
-    setPlan,
-    selected,
-    selection,
-    sources,
-    loading,
-    suggestionComponentId,
-    setError,
-  });
+  const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
   const layers = useMulchLayers({ selected, mulchCatalogue, updateArea: changes.updateArea });
   function removeAllAreas() {
-    setResizingId(null);
     forgetAttempt();
-    setPlan((current) => ({ ...current, areas: [] }));
-    setSelectedId(null);
-    setError('');
+    send({ type: 'allRemoved' });
   }
-  function resetFromBed(next: Bed) {
-    setResizingId(null);
-    const value = areaPlanFromBed(next);
-    edits.reset(value);
-    setSelectedId(null);
+  function discardDraft() {
+    const value = areaPlanFromBed(bed);
+    send({ type: 'replacedFromBed', plan: value });
     markSaved(value);
     forgetAttempt();
-    setError('');
   }
-  const resizes = useResizeSteps({ bed, edits, onSavePlan, markSaved });
+  // A resize from the settings as one step of the plan history; across it, Undo and Redo save
+  // the plan with its bed size in one change.
   function recordResize(next: Bed) {
-    setResizingId(null);
-    resizes.record(next);
+    const value = areaPlanFromBed(next);
+    const before = { widthCm: bed.widthCm, lengthCm: bed.lengthCm };
+    send({ type: 'resized', plan: value, before, after: { widthCm: next.widthCm, lengthCm: next.lengthCm } });
+    markSaved(value);
     forgetAttempt();
-    setError('');
   }
-  function restoreEdit(next: BedAreaPlan | null) {
+  function restore(direction: HistoryDirection) {
+    const next = steppedPlan(state, direction);
     if (!next) return;
-    setResizingId(null);
     forgetAttempt();
-    setSelectedId(next.areas.some((area) => area.id === selectedId) ? selectedId : null);
-    setError(resizes.restore(next) ?? '');
+    send({ type: 'restored', direction, error: savedAtItsSize(next) ?? '' });
   }
-  const discardDraft = () => resetFromBed(bed);
+  // Saves a plan restored across a resize with the bed size it had, and returns why that failed.
+  function savedAtItsSize(next: BedAreaPlan): string | null {
+    const size = state.sizes.get(next);
+    if (!size || (size.widthCm === bed.widthCm && size.lengthCm === bed.lengthCm)) return null;
+    const problem = onSavePlan({ areaPlan: next }, size);
+    if (!problem) markSaved(next);
+    return problem;
+  }
   const { applySuggestion, ...areaChanges } = changes;
 
   return {
     bed,
     draft: {
       plan,
-      setPlan,
       selected,
       selectedId,
-      setSelectedId: selection.selectArea,
+      selectArea: (id: string | null) => send({ type: 'selected', id }),
+      pasteArea: (area: PlanArea) => send({ type: 'areaPasted', area }),
       catalogue,
       mixtures,
       loading,
       error,
-      setError,
       referenceError: referenceError ? errorText(referenceError, t) : '',
       retry: references.retry,
       ...areaChanges,
     },
-    resizing: selection.resizing,
-    setResizing: selection.setResizing,
+    resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
+    setResizing: (active: boolean) => send({ type: 'resizingSet', active }),
     bedAdvice: {
       suggestions,
       location: suggestionContext?.location,
@@ -254,10 +237,10 @@ export function useBedEditor({
     setConfirmLeave: leave.setConfirmLeave,
     mulchCatalogue,
     ...layers,
-    canUndo: edits.canUndo,
-    canRedo: edits.canRedo,
-    undo: () => restoreEdit(edits.undo()),
-    redo: () => restoreEdit(edits.redo()),
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
+    undo: () => restore('undo'),
+    redo: () => restore('redo'),
     back: () => {
       if (dirty) leave.setConfirmLeave(true);
       else void leave.returnToGarden();
@@ -269,29 +252,5 @@ export function useBedEditor({
     },
     recordResize,
     removeAllAreas,
-  };
-}
-
-// A resize from the settings as one step of the plan history. The bed size of the plans on either
-// side of a resize is kept; any other plan has the size of the bed. A resize that changes no area
-// adds no step, and the plan shown takes the new size. Across a resize, Undo and Redo save the plan
-// with its bed size in one change, and return why that failed, or null.
-function useResizeSteps({ bed, edits, onSavePlan, markSaved }: ResizeStepOptions) {
-  const [sizes] = useState(() => new WeakMap<BedAreaPlan, GardenDimensions>());
-  return {
-    record(next: Bed) {
-      const value = areaPlanFromBed(next);
-      const previous = edits.current.current;
-      if (edits.setValue(value)) sizes.set(previous, { widthCm: bed.widthCm, lengthCm: bed.lengthCm });
-      sizes.set(edits.current.current, { widthCm: next.widthCm, lengthCm: next.lengthCm });
-      markSaved(value);
-    },
-    restore(next: BedAreaPlan): string | null {
-      const size = sizes.get(next);
-      if (!size || (size.widthCm === bed.widthCm && size.lengthCm === bed.lengthCm)) return null;
-      const problem = onSavePlan({ areaPlan: next }, size);
-      if (!problem) markSaved(next);
-      return problem;
-    },
   };
 }

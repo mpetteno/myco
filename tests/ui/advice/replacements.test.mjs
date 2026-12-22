@@ -153,7 +153,7 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Harness)));
   const api = () => globalThis.__componentEditor;
-  await act(async () => api().draft.setSelectedId(area.id));
+  await act(async () => api().draft.selectArea(area.id));
   await act(async () => api().bedAdvice.selectComponent('second-a'));
   const stale = structuredClone(
     api().bedAdvice.suggestions.result.candidates.find((candidate) => candidate.id === 'type-c'),
@@ -172,14 +172,8 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   await act(async () => api().draft.updateArea(area.id, { rowCount: 4 }));
   await reject();
   await act(async () =>
-    api().draft.setPlan({
-      ...original,
-      areas: [
-        {
-          ...area,
-          pattern: { ...area.pattern, entries: area.pattern.entries.filter((entry) => entry.id !== 'second-a') },
-        },
-      ],
+    api().draft.updateArea(area.id, {
+      pattern: { ...area.pattern, entries: area.pattern.entries.filter((entry) => entry.id !== 'second-a') },
     }),
   );
   await reject();

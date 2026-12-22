@@ -10,9 +10,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: the bed editor side panel as one reducer (Stage 6)' };
-
-const model = await loadModule('src/features/layout-editor/bed/utils/bedPanel.ts', 'bed-panel').catch(() => ({}));
+const model = await loadModule('src/features/layout-editor/bed/utils/bedPanel.ts', 'bed-panel');
 
 after(cleanupModules);
 
@@ -23,7 +21,7 @@ const selectedOn = (screen) => ({ ...screen, selected: true });
 // Sends the events in turn from a panel.
 const play = (panel, ...events) => events.reduce(model.bedPanelReducer, panel);
 
-test('the panel starts on the recap following the screen width, or open on advice', todo, () => {
+test('the panel starts on the recap following the screen width, or open on advice', () => {
   assert.deepEqual(model.startBedPanel(false), { tool: 'recap', shown: 'width', adviceView: 'upcoming' });
   assert.deepEqual(model.startBedPanel(true), { tool: 'suggestions', shown: 'open', adviceView: 'cropIdeas' });
   const view = model.bedPanelView(model.startBedPanel(false), wide);
@@ -32,7 +30,7 @@ test('the panel starts on the recap following the screen width, or open on advic
   assert.equal(model.bedPanelView(model.startBedPanel(false), phone).inspectorOpen, false);
 });
 
-test('pressing a tool opens it, and pressing the tool shown closes the panel', todo, () => {
+test('pressing a tool opens it, and pressing the tool shown closes the panel', () => {
   const start = model.startBedPanel(false);
   const bed = play(start, { type: 'toolPressed', tool: 'bed', screen: wide });
   assert.deepEqual(bed, { tool: 'bed', shown: 'open', adviceView: 'upcoming' });
@@ -47,7 +45,7 @@ test('pressing a tool opens it, and pressing the tool shown closes the panel', t
   assert.equal(model.bedPanelView(bed, covered).pressedTool, null, 'the history panel covers the tools');
 });
 
-test('selecting an area opens its fields on a wide screen, but not on a phone or over advice', todo, () => {
+test('selecting an area opens its fields on a wide screen, but not on a phone or over advice', () => {
   const start = model.startBedPanel(false);
   const selected = play(start, { type: 'areaSelected', activate: true, screen: wide });
   assert.deepEqual(selected, { tool: 'area', shown: 'open', adviceView: 'upcoming' });
@@ -57,7 +55,7 @@ test('selecting an area opens its fields on a wide screen, but not on a phone or
   assert.equal(play(advice, { type: 'areaSelected', activate: true, screen: wide }), advice);
 });
 
-test('a deselection leaves the area’s fields for the recap, which follows the width again', todo, () => {
+test('a deselection leaves the area’s fields for the recap, which follows the width again', () => {
   const area = play(model.startBedPanel(false), { type: 'areaSelected', activate: true, screen: wide });
   assert.deepEqual(play(area, { type: 'deselected' }), { tool: 'recap', shown: 'width', adviceView: 'upcoming' });
   const settings = play(area, { type: 'toolPressed', tool: 'bed', screen: selectedOn(wide) });
@@ -66,7 +64,7 @@ test('a deselection leaves the area’s fields for the recap, which follows the 
   assert.equal(model.bedPanelView(area, selectedOn(wide)).tool, 'area');
 });
 
-test('an added area opens its fields; Back to bed and Close on a phone close them', todo, () => {
+test('an added area opens its fields; Back to bed and Close on a phone close them', () => {
   const added = play(model.startBedPanel(false), { type: 'areaAdded' });
   assert.deepEqual(added, { tool: 'area', shown: 'open', adviceView: 'upcoming' });
   const view = model.bedPanelView(added, selectedOn(phone));
@@ -77,7 +75,7 @@ test('an added area opens its fields; Back to bed and Close on a phone close the
   assert.deepEqual(play(added, { type: 'closed', screen: selectedOn(wide) }), { ...added, shown: 'closed' });
 });
 
-test('the Edit area button shows over advice, the history and on a phone away from the fields', todo, () => {
+test('the Edit area button shows over advice, the history and on a phone away from the fields', () => {
   const advice = model.startBedPanel(true);
   assert.equal(model.bedPanelView(advice, selectedOn(wide)).adviceOpen, true);
   assert.equal(model.bedPanelView(advice, selectedOn(wide)).editAreaShown, true);
@@ -89,7 +87,7 @@ test('the Edit area button shows over advice, the history and on a phone away fr
   assert.equal(model.bedPanelView(advice, { ...wide, recapOpen: true }).adviceOpen, false);
 });
 
-test('the advice view is kept as the person chooses it', todo, () => {
+test('the advice view is kept as the person chooses it', () => {
   const panel = play(model.startBedPanel(false), { type: 'adviceViewChosen', view: 'cropIdeas' });
   assert.equal(panel.adviceView, 'cropIdeas');
   assert.equal(play(panel, { type: 'deselected' }).adviceView, 'cropIdeas');

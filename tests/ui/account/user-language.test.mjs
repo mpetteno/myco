@@ -13,7 +13,7 @@ import {
   unmount,
 } from '../../support/ui/dom.mjs';
 
-const { useEffect } = await import('react');
+const { useEffect, useState } = await import('react');
 
 const m = await loadModule('tests/ui/account/user-language-modules.ts', 'language', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -55,9 +55,10 @@ function setup(current = user()) {
   globalThis.__languageFixture = fixture;
 }
 
+// An editor with an Undo history of its own, which a remount would lose.
 function Editor() {
-  const { t } = m.useI18n(),
-    edits = m.useUndoState({ text: 'Initial' });
+  const { t } = m.useI18n();
+  const [edits, setEdits] = useState({ text: 'Initial', past: [] });
   useEffect(() => {
     fixture.mounts++;
   }, []);
@@ -67,10 +68,17 @@ function Editor() {
     h('p', { id: 'translated-label' }, t('editor.addBed')),
     h('input', {
       id: 'editor-field',
-      value: edits.value.text,
-      onChange: (event) => edits.setValue({ text: event.target.value }),
+      value: edits.text,
+      onChange: (event) => setEdits({ text: event.target.value, past: [...edits.past, edits.text] }),
     }),
-    h('button', { onClick: edits.undo, disabled: !edits.canUndo }, 'Undo fixture'),
+    h(
+      'button',
+      {
+        onClick: () => setEdits({ text: edits.past.at(-1), past: edits.past.slice(0, -1) }),
+        disabled: !edits.past.length,
+      },
+      'Undo fixture',
+    ),
   );
 }
 

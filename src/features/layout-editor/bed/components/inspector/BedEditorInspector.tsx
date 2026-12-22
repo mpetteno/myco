@@ -8,6 +8,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedAdvicePlanning } from '@/features/layout-editor/bed/types/bedPage';
+import type { BedEditorTool } from '@/features/layout-editor/bed/utils/bedPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
@@ -16,7 +17,6 @@ import { Hint } from '@/shared/ui/Hint';
 
 import { BedAreaControls } from './BedAreaControls';
 import { BedAreaScopeField } from './BedAreaScopeField';
-import type { BedEditorTool } from './BedEditorToolbar';
 import { BedForm } from './BedForm';
 import { BedRecap } from './BedRecap';
 import { InspectorPanel } from './InspectorPanel';

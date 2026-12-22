@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 
+import type { BedEditorTool } from '@/features/layout-editor/bed/utils/bedPanel';
 import { DraftHistoryButton } from '@/features/layout-editor/garden/components/DraftHistoryButton';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { bottomBar } from '@/shared/ui/classNames';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 
-export type BedEditorTool = 'area' | 'bed' | 'recap' | 'suggestions';
-
 type BedEditorToolbarProps = {
-  tool: BedEditorTool;
-  controlsOpen: boolean;
+  /** The tool pressed, or none while the inspector is closed or covered. */
+  pressedTool: BedEditorTool | null;
   onTool: (tool: 'recap' | 'suggestions') => void;
   disabled: boolean;
   historyOpen?: boolean;
@@ -20,8 +19,7 @@ type BedEditorToolbarProps = {
 };
 
 export function BedEditorToolbar({
-  tool,
-  controlsOpen,
+  pressedTool,
   onTool,
   disabled,
   onHistory,
@@ -63,9 +61,9 @@ export function BedEditorToolbar({
                 aria-label={value === 'suggestions' ? t('editor.suggestions') : label}
                 variant="secondary"
                 disabled={disabled}
-                aria-pressed={controlsOpen && !historyOpen && tool === value}
+                aria-pressed={pressedTool === value}
                 aria-controls={`${prefix}bed-inspector`}
-                aria-expanded={controlsOpen && !historyOpen && tool === value}
+                aria-expanded={pressedTool === value}
                 onClick={() => onTool(value)}
               >
                 {value === 'recap' ? (
