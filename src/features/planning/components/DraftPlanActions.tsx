@@ -1,10 +1,10 @@
-import type { PlanActionsPart } from '@/features/planning/types/planScreen';
+import type { PlanActionsPart } from '@/features/planning/types/draftPlanScreen';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 
 /** The buttons under a plan draft. `onSeedbed` opens the seedbed planning. */
-export function PlanDraftActions({ actions, onSeedbed }: { actions: PlanActionsPart; onSeedbed: () => void }) {
+export function DraftPlanActions({ actions, onSeedbed }: { actions: PlanActionsPart; onSeedbed: () => void }) {
   const { t } = useI18n();
   const { disabled, hasRemovals, needsDraftSave } = actions;
   // Cancel leaves like Back to draft: with unsaved changes it asks first.

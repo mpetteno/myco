@@ -1,13 +1,13 @@
-import type { PlannerRow } from '@/domain/activities/plannerRows';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
 /** Schedule, done and remove for one draft activity, with what a green manure cut is still waiting for. */
-export function DraftRowActions({ row }: { row: PlannerRow }) {
+export function DraftRowActions({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
   const { needsDraftSave, relatedById } = usePlannerView();
-  const { changeRow, stageRemoval, schedule, recordRow } = usePlannerActions();
+  const { changeRow, stageRemoval, schedule, openRecordDialog } = usePlannerActions();
   const cut = row.greenManureCut;
   const waitingForSowing = cut && relatedById.get(cut.sowingId ?? '')?.status !== 'completed';
   return (
@@ -28,7 +28,7 @@ export function DraftRowActions({ row }: { row: PlannerRow }) {
           width="auto"
           variant="secondary"
           disabled={needsDraftSave || waitingForSowing}
-          onClick={() => recordRow(row)}
+          onClick={() => openRecordDialog(row)}
         >
           {t('timeline.done')}
         </Button>

@@ -1,5 +1,5 @@
-import { scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
+import { scopeLabel } from '@/domain/activities/activityProposals';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import {
@@ -13,7 +13,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { CountField } from '@/shared/ui/CountField';
 
 /** The seeds a sowing takes: a count per destination area, or one quantity for a sowing with no destination. */
-export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
+export function DraftRowSeedCounts({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
   const { review, garden, reference } = usePlannerView();
   const { changeRow } = usePlannerActions();

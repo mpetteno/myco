@@ -11,16 +11,16 @@ import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
 import {
   type ActivityReview,
-  type Suggestion,
+  type ActivityProposal,
   scopedSeedbed,
   positionReservations,
   type ActivityChange,
   type RelatedActivity,
-} from './draftActivityPlan';
+} from './activityProposals';
 import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
 import type { TransplantArea } from './transplantPositions';
 
-export function activitySuggestions(garden: SavedGarden, review: ActivityReview): Suggestion[] {
+export function draftProposals(garden: SavedGarden, review: ActivityReview): ActivityProposal[] {
   const transplants = scopedSeedbed(garden, 'transplant', {});
   const proposals = review.proposals.flatMap((row) => transplantProposals(garden, review, transplants, row));
   proposals.push(...manualSowingProposals(garden));
@@ -50,8 +50,8 @@ function transplantProposals(
   garden: SavedGarden,
   review: ActivityReview,
   transplants: readonly SeedbedLine[],
-  row: Suggestion,
-): Suggestion[] {
+  row: ActivityProposal,
+): ActivityProposal[] {
   if (row.type !== 'planting' || !row.changes?.some((change) => change.after)) return [row];
   const seedbedLines = transplants.filter((line) =>
     line.sources.some((source) => source.bedId === row.bedId && source.areaId === row.areaId),
@@ -66,10 +66,10 @@ function transplantProposals(
 // Transplants onto planned positions: a crop with no free position left gets none.
 function positionTransplants(
   review: ActivityReview,
-  row: Suggestion,
+  row: ActivityProposal,
   seedbedLines: readonly SeedbedLine[],
   layout: TransplantArea,
-): Suggestion[] {
+): ActivityProposal[] {
   const { positions } = positionReservations(review, row);
   const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);
   return seedbedLines.flatMap((line) => {
@@ -79,7 +79,7 @@ function positionTransplants(
   });
 }
 
-function positionTransplant(row: Suggestion, line: SeedbedLine, cropKey: string): Suggestion {
+function positionTransplant(row: ActivityProposal, line: SeedbedLine, cropKey: string): ActivityProposal {
   return {
     ...row,
     type: 'transplant',
@@ -92,13 +92,13 @@ function positionTransplant(row: Suggestion, line: SeedbedLine, cropKey: string)
 }
 
 // A sowing for each manual sowing of the draft's seedbed. Seeds for its transplants are sown from their cards.
-function manualSowingProposals(garden: SavedGarden): Suggestion[] {
+function manualSowingProposals(garden: SavedGarden): ActivityProposal[] {
   return scopedSeedbed(garden, 'seedbed_sowing', {}).map((line) => ({ type: 'seedbed_sowing', seedbedLines: [line] }));
 }
 
 // A proposal is dropped when planned work already makes its change, when a green manure cut in
 // this version of the garden already covers its planting or mulch, or when an activity covers its seedbed lines.
-function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Suggestion) => boolean {
+function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: ActivityProposal) => boolean {
   const pendingWork = new Set(
     review.related.filter((row) => row.status === 'planned').flatMap((row) => (row.changes ?? []).map(workKey)),
   );
@@ -120,14 +120,14 @@ function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Suggest
   };
 }
 
-function changesPending(row: Suggestion, pendingWork: ReadonlySet<string>): boolean {
+function changesPending(row: ActivityProposal, pendingWork: ReadonlySet<string>): boolean {
   return !!row.changes?.some((change) => change.facet !== 'transplant-positions' && pendingWork.has(workKey(change)));
 }
 
 // Whether an activity planned, or done in this version of the garden, already covers the proposal's seedbed lines.
 function coversSeedbedLines(
   activity: RelatedActivity,
-  row: Suggestion & { readonly seedbedLines: readonly SeedbedLine[] },
+  row: ActivityProposal & { readonly seedbedLines: readonly SeedbedLine[] },
   version: number,
 ): boolean {
   if (activity.type !== row.type || !activity.seedbedLines) return false;

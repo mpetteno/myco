@@ -1,13 +1,13 @@
+import { positionCropKey } from '@/domain/activities/draftActivities';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import type { TransplantCardGroup } from '@/domain/activities/planCards';
-import { positionCropKey } from '@/domain/activities/plannerRows';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { areaHasTransplantWork, transplantCardPositions } from '@/domain/activities/planPositions';
 import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { EstablishmentSelect } from '@/features/planning/components/rows/EstablishmentSelect';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
-import type { Planner } from '@/features/planning/hooks/plannerContext';
+import type { DraftPlanner } from '@/features/planning/hooks/plannerContext';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -21,7 +21,7 @@ import { TransplantDaySowing } from './TransplantDaySowing';
 export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const { t } = useI18n();
   // The card reads most of what the planner shows and does.
-  const planner: Planner = { ...usePlannerView(), ...usePlannerActions() };
+  const planner: DraftPlanner = { ...usePlannerView(), ...usePlannerActions() };
   const {
     review,
     garden,
@@ -148,7 +148,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
 }
 
 // One entry per transplant of the card that has positions: drafts take theirs from the position plans.
-function cardDays(card: TransplantCardGroup, plans: Planner['positionPlans']): TransplantDay[] {
+function cardDays(card: TransplantCardGroup, plans: DraftPlanner['positionPlans']): TransplantDay[] {
   return card.items.flatMap<TransplantDay>((item) => {
     if (item.kind === 'draft') {
       const batch = plans.get(item.id)?.batch;
@@ -190,12 +190,12 @@ function nearestDay(dates: readonly TransplantDay[], from: string): string {
 
 // What the date card can change, on the planner and on the card's draft rows.
 function transplantActions(
-  planner: Planner,
+  planner: DraftPlanner,
   {
     draftItems,
     currentDraft,
     onDraft,
-  }: { draftItems: readonly PlannerRow[]; currentDraft?: PlannerRow; onDraft: (batch: TransplantBatch) => void },
+  }: { draftItems: readonly DraftActivity[]; currentDraft?: DraftActivity; onDraft: (batch: TransplantBatch) => void },
 ): TransplantDayActions {
   const { changeRow, clearTransplantDay, relatedById } = planner;
   return {
@@ -207,9 +207,9 @@ function transplantActions(
     onSave: (id) => void planner.saveScheduledEdit(id),
     onSchedule: () => currentDraft && void planner.schedule([currentDraft]),
     onRecord: (entry) => {
-      if (entry.status === 'draft' && currentDraft) planner.recordRow(currentDraft);
+      if (entry.status === 'draft' && currentDraft) planner.openRecordDialog(currentDraft);
       const activity = relatedById.get(entry.id);
-      if (entry.status === 'planned' && activity) void planner.recordScheduled(activity);
+      if (entry.status === 'planned' && activity) void planner.openRecordDialogForActivity(activity);
     },
     onUnplan: planner.unplanDisabled
       ? undefined

@@ -45,7 +45,7 @@ export type ActivityChange = {
   readonly transplantBatch?: TransplantBatch;
 };
 
-export type Suggestion = AreaScope & {
+export type ActivityProposal = AreaScope & {
   readonly type: ActivityType;
   readonly changes?: readonly ActivityChange[];
   readonly seedbedLines?: readonly SeedbedLine[];
@@ -54,7 +54,7 @@ export type Suggestion = AreaScope & {
   readonly sowingBatchId?: string;
 };
 
-export type RelatedActivity = Suggestion & {
+export type RelatedActivity = ActivityProposal & {
   readonly id: string;
   readonly title: string;
   readonly date: string;
@@ -70,7 +70,7 @@ export type ActivityReview = {
   readonly base: GardenDocument;
   readonly baseId: string | null;
   readonly baseVersion: number;
-  readonly proposals: readonly Suggestion[];
+  readonly proposals: readonly ActivityProposal[];
   readonly related: readonly RelatedActivity[];
   readonly recorded?: boolean;
   readonly transplantReservations: readonly (AreaScope & {
@@ -79,7 +79,7 @@ export type ActivityReview = {
   })[];
 };
 
-export type ScheduleRow = Omit<ActivityDetails, 'gardenId'> & {
+export type ActivityToSchedule = Omit<ActivityDetails, 'gardenId'> & {
   readonly areaId?: string;
   readonly seedbedLines?: readonly SeedbedLine[];
   readonly sowingBatchId?: string;
@@ -118,7 +118,7 @@ export function validActivityChanges(value: unknown): value is readonly Activity
 
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
-  activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedLines'>,
+  activityFor: (item: T) => Pick<ActivityProposal, 'type' | 'seedbedLines'>,
 ): T[] {
   const sowingByCrop = new Map<string, T[]>();
   for (const item of items) {
@@ -144,8 +144,8 @@ export function orderSeedbedBeforeTransplants<T>(
   return [...ordered];
 }
 
-export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => Suggestion): T[] {
-  function phase(activity: Suggestion) {
+export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => ActivityProposal): T[] {
+  function phase(activity: ActivityProposal) {
     const clearsCrop =
       activity.type === 'planting' &&
       activity.changes?.some((change) => change.facet === 'crop' && change.after === null);
@@ -155,7 +155,7 @@ export function orderDraftActivities<T>(items: readonly T[], activityFor: (item:
 }
 
 /** '' is the whole garden; null is a seedbed sowing that does not feed exactly one bed. */
-export function draftActivityBed(activity: Suggestion): string | null {
+export function draftActivityBed(activity: ActivityProposal): string | null {
   if (activity.bedId || activity.type !== 'seedbed_sowing') return activity.bedId || '';
   const beds = new Set((activity.seedbedLines ?? []).flatMap((line) => line.sources.map((source) => source.bedId)));
   return beds.size === 1 ? [...beds][0] : null;
@@ -202,7 +202,7 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedActivityType,
  * Never their values, so a new spacing, depth or seed count keeps the key. The planner saves its
  * unscheduled rows with the draft under this key.
  */
-export function activityKey(row: Suggestion): string {
+export function activityKey(row: ActivityProposal): string {
   const crops = row.transplantCropKey
     ? [row.transplantCropKey]
     : distinctSorted((row.seedbedLines ?? []).map((line) => cropSelectionKey(line.crop)));
@@ -210,7 +210,7 @@ export function activityKey(row: Suggestion): string {
   return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, changes]);
 }
 
-export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
+export function matchesActivityScope(proposal: ActivityProposal, scheduled: ActivityProposal): boolean {
   if (
     proposal.type !== scheduled.type ||
     (proposal.bedId || '') !== (scheduled.bedId || '') ||
@@ -243,8 +243,8 @@ export function positionReservations(
 }
 
 /** The steps a proposal asks for, one work item each: its layout changes, or clearing a crop or a mulch. None for other work. */
-export function suggestionInstructions(
-  row: Suggestion,
+export function proposalInstructions(
+  row: ActivityProposal,
   garden: GardenDocument,
   base: GardenDocument,
   t: Translator,

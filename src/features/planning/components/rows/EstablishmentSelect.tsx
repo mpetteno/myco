@@ -1,10 +1,10 @@
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import { usePlannerActions } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
 
 type Props = {
-  scope: Suggestion;
+  scope: ActivityProposal;
   /** How the area is planted now. Choosing the other option switches it. */
   method: 'direct' | 'transplant';
   disabled: boolean;

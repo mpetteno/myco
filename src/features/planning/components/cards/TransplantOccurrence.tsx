@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
-import { dayStatus } from '@/features/planning/utils/transplantDays';
+import { dayStatusLabel } from '@/features/planning/utils/transplantDayStatus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard } from '@/shared/ui/classNames';
@@ -23,7 +23,7 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
   return (
     <div className={detailCard}>
       <p>
-        {t(dayStatus(entry.status))} ·{' '}
+        {t(dayStatusLabel(entry.status))} ·{' '}
         {entry.completedCount !== undefined
           ? t('timeline.actualPositionCount', { count: entry.completedCount })
           : t('timeline.selectedPositionCount', { count: entry.batch.positions.length })}

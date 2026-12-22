@@ -1,7 +1,7 @@
 import { GardenChangeDialog } from '@/features/actual-state/components/GardenChangeDialog';
 import type { ActionFormScreen } from '@/features/garden-workspace/types/workspaceScreens';
-import { DraftActivityPlanner } from '@/features/planning/components/DraftActivityPlanner';
-import type { RecordDialogProps } from '@/features/planning/types/planDraftTypes';
+import { DraftPlanPage } from '@/features/planning/components/DraftPlanPage';
+import type { RecordDialogProps } from '@/features/planning/types/draftPlan';
 
 type Props = ActionFormScreen;
 
@@ -12,12 +12,12 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
   if (action?.kind === 'plan') {
     if (!draft) return null;
     return (
-      <DraftActivityPlanner
+      <DraftPlanPage
         key={`${draft.id}:${action.garden.version}`}
         source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
         openedFor={action}
         seedbedEvents={seedbedEvents}
-        showHeading={!shown.standalonePlanner}
+        showHeading={!shown.draftPlanVisible}
         events={commands}
         recordDialog={planRecordDialog}
       />

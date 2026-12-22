@@ -433,12 +433,12 @@ test('the notes and the full calendar cover the pages; the planner alone covers 
   assert.equal(model.shown(at, { ...around, notes: true }).draftVisible, false);
   assert.equal(model.shown(at, { ...around, fullOpen: true }).draftVisible, false);
   const planning = { ...at, action: action('plan') };
-  assert.equal(model.shown(planning, around).standalonePlanner, true);
+  assert.equal(model.shown(planning, around).draftPlanVisible, true);
   assert.equal(model.shown(planning, around).draftVisible, false);
-  assert.equal(model.shown(planning, { ...around, draftId: undefined }).standalonePlanner, false);
+  assert.equal(model.shown(planning, { ...around, draftId: undefined }).draftPlanVisible, false);
   const fromFull = { ...at, action: action('plan', 'fullCalendar') };
-  assert.equal(model.shown(fromFull, around).standalonePlanner, false);
-  assert.equal(model.shown(fromFull, { ...around, fullOpen: true }).standalonePlanner, true);
+  assert.equal(model.shown(fromFull, around).draftPlanVisible, false);
+  assert.equal(model.shown(fromFull, { ...around, fullOpen: true }).draftPlanVisible, true);
 });
 
 test('the editor is active on the drafts page with nothing over it, and hidden under a dialog', async () => {

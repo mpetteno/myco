@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'activity-key');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'activity-key');
 after(cleanupModules);
 
 const crop = (after, before = null) => ({ facet: 'crop', bed: 'bed-a', area: 'area-a', before, after });

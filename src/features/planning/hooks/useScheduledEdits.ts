@@ -4,22 +4,22 @@
  * and an activity that changed elsewhere is refused.
  */
 
-import type { PlannerRow } from '@/domain/activities/plannerRows';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { loadOwnPlannedTransplant } from '@/features/planning/api/plannedActivityRepository';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanState } from '@/features/planning/types/draftPlan';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import { reviseTransplantBatch } from '@/features/records/api/activityRepository';
 
-import type { Planner } from './plannerContext';
-import type { CalendarRows } from './useCalendarRows';
+import type { DraftPlanner } from './plannerContext';
+import type { CalendarRows } from './useActivityAdoption';
 
-export type ScheduledEdits = Pick<Planner, 'beginScheduledEdit' | 'saveScheduledEdit' | 'linkSowing'>;
+export type ScheduledEdits = Pick<DraftPlanner, 'beginScheduledEdit' | 'saveScheduledEdit' | 'linkSowing'>;
 
 // What changes the rows, for a sowing linked to a transplant that is not scheduled yet.
-type RowChanges = Pick<Planner, 'changeRow' | 'showNewSowing'>;
+type RowChanges = Pick<DraftPlanner, 'changeRow' | 'showNewSowing'>;
 
 /** Edits scheduled transplants. */
-export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowChanges): ScheduledEdits {
+export function useScheduledEdits(plan: DraftPlanState, calendar: CalendarRows, rows: RowChanges): ScheduledEdits {
   const { source, garden, disabled, needsDraftSave } = plan;
   const owner = { gardenId: garden.id, draftId: source.draftId };
 
@@ -44,7 +44,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
     });
   }
 
-  async function linkSowing(entry: TransplantDay, sowingId?: string, newSowing?: PlannerRow) {
+  async function linkSowing(entry: TransplantDay, sowingId?: string, newSowing?: DraftActivity) {
     if (entry.status === 'draft') {
       rows.changeRow(entry.id, { transplantBatch: { ...entry.batch, sowingBatchId: sowingId } });
       if (newSowing) rows.showNewSowing(newSowing);

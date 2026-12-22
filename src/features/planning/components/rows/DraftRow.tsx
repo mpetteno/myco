@@ -1,9 +1,9 @@
+import { activityKey } from '@/domain/activities/activityProposals';
 import { isPreparationActivity } from '@/domain/activities/activityTitle';
-import { activityKey } from '@/domain/activities/draftActivityPlan';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import { rowProposal } from '@/domain/activities/draftActivities';
 import { activityCrops, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { rowActivity } from '@/domain/activities/plannerRows';
 import { transplantReadiness } from '@/domain/activities/transplantReadiness';
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import { areaKey } from '@/domain/layout/areaPlan';
@@ -13,7 +13,7 @@ import { ActivityReadiness } from '@/features/planning/components/timing/Activit
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
-import type { Planner } from '@/features/planning/hooks/plannerContext';
+import type { DraftPlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { warningText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -29,7 +29,7 @@ import { GreenManureSowing } from './GreenManureSowing';
 import { PreparationAmendments } from './PreparationAmendments';
 
 type Props = {
-  row: PlannerRow;
+  row: DraftActivity;
   /** The row sits under a sowing card, whose calendar already shows and sets its date. */
   sharedSowingCalendar?: boolean;
 };
@@ -60,7 +60,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
     positionPlans,
   } = usePlannerView();
   const { changeRow } = usePlannerActions();
-  const activity = rowActivity(row);
+  const activity = rowProposal(row);
   const amendmentScope = amendmentScopes.get(row.id);
   const greenArea = greenManureArea(garden, activity);
   const isPlanting = !!plantingActivity(activity);
@@ -166,7 +166,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
 }
 
 // The first line of a layout row is its work recap; a single sown crop is already the title.
-function rowOverview(row: PlannerRow, crops: readonly string[]): string | undefined {
+function rowOverview(row: DraftActivity, crops: readonly string[]): string | undefined {
   if (row.activityType === 'layout') return row.workRecap?.split('\n').slice(0, 2).join(' · ');
   return row.activityType === 'seedbed_sowing' && crops.length === 1 ? undefined : crops.join(', ');
 }
@@ -177,9 +177,9 @@ function RowLead({
   overview,
   sowingDateForCut,
 }: {
-  row: PlannerRow;
+  row: DraftActivity;
   overview: string | undefined;
-  sowingDateForCut: Planner['sowingDateForCut'];
+  sowingDateForCut: DraftPlanner['sowingDateForCut'];
 }) {
   if (row.greenManureCut)
     return (

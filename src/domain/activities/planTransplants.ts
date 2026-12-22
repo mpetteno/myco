@@ -8,10 +8,10 @@ import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
-import type { RelatedActivity, Suggestion } from './draftActivityPlan';
+import type { RelatedActivity, ActivityProposal } from './activityProposals';
+import { rowProposal, transplantSupplyLines } from './draftActivities';
+import type { DraftActivity } from './draftActivities';
 import { plantingActivity } from './draftActivityTiming';
-import { rowActivity, transplantSupplyLines } from './plannerRows';
-import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
 import { sowingWindowsForTransplant, transplantBatches } from './transplantReadiness';
 import type { PlannedSowing, SowingWindow, TransplantSupply } from './transplantReadiness';
@@ -19,7 +19,7 @@ import type { PlannedSowing, SowingWindow, TransplantSupply } from './transplant
 /** A transplant or a direct sowing of the plan with its day: drafted, scheduled or done. */
 export type OutdoorPlanting = {
   readonly id: string;
-  readonly activity: Suggestion | RelatedActivity;
+  readonly activity: ActivityProposal | RelatedActivity;
   readonly date: string;
 };
 
@@ -49,7 +49,7 @@ type TransplantSupplies = {
 /** The transplant options of a bed, or of one of its areas. */
 export function transplantOptionsIn(
   options: readonly SeedbedLine[],
-  { bedId, areaId }: Pick<Suggestion, 'bedId' | 'areaId'>,
+  { bedId, areaId }: Pick<ActivityProposal, 'bedId' | 'areaId'>,
 ): SeedbedLine[] {
   return options.filter(
     ({ sources: [source] }) => (!bedId || source.bedId === bedId) && (!areaId || source.areaId === areaId),
@@ -61,12 +61,12 @@ export function transplantOptionsIn(
  * hand (`manual`) without lines of its own, with the options of its scope.
  */
 export function timedTransplant(
-  row: PlannerRow,
+  row: DraftActivity,
   batch: PositionPlan['batch'] | undefined,
   manual: boolean,
   options: readonly SeedbedLine[],
-): Suggestion {
-  const activity = rowActivity(row);
+): ActivityProposal {
+  const activity = rowProposal(row);
   if (batch)
     return { ...activity, transplantBatch: batch, seedbedLines: transplantSupplyLines(row.seedbedLines, batch) };
   return manual && !activity.seedbedLines?.length
@@ -81,9 +81,9 @@ export function timedTransplant(
 
 /** The transplants and direct sowings among the rows and the scheduled or done activities. A row whose batch has no position has no day. */
 export function outdoorPlantings(
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
   committed: readonly RelatedActivity[],
-  activityOf: (row: PlannerRow) => Suggestion,
+  activityOf: (row: DraftActivity) => ActivityProposal,
 ): OutdoorPlanting[] {
   return [
     ...rows.map((row) => {
@@ -108,7 +108,7 @@ export function outdoorPlantings(
 }
 
 /** The seedbed sowings among the rows and the scheduled or done activities, each with its day and lines. */
-export function seedbedSowings(rows: readonly PlannerRow[], committed: readonly RelatedActivity[]): PlannedSowing[] {
+export function seedbedSowings(rows: readonly DraftActivity[], committed: readonly RelatedActivity[]): PlannedSowing[] {
   return [
     ...rows.flatMap((row) =>
       row.activityType === 'seedbed_sowing' && row.seedbedLines?.length

@@ -1,7 +1,7 @@
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
-import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/activityProposals';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import { activityCrops, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
+import { draftProposals } from '@/domain/activities/draftProposals';
 import type { DraftSource } from '@/domain/activities/drafts';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { AreaScope } from '@/domain/layout/areaPlan';
@@ -63,7 +63,7 @@ export function UpcomingWork({
 
   const garden = source.garden;
   if (review.recorded) return <p className="text-sm">{t('timeline.draftVersionRecorded')}</p>;
-  const chronological = activitySuggestions(garden, review)
+  const chronological = draftProposals(garden, review)
     .flatMap((proposal) => {
       const row = scopedActivity(proposal, scope);
       if (!row) return [];
@@ -112,7 +112,7 @@ export function UpcomingWork({
   );
 }
 
-function scopedActivity(row: Suggestion, scope?: AreaScope): Suggestion | undefined {
+function scopedActivity(row: ActivityProposal, scope?: AreaScope): ActivityProposal | undefined {
   if (!scope?.bedId) return row;
   const matches = (item: AreaScope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
   if (row.type === 'seedbed_sowing') {

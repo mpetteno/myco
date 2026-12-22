@@ -8,7 +8,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useContext } from 'react';
 
-import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview } from '@/domain/activities/activityProposals';
 import type { DraftSource } from '@/domain/activities/drafts';
 import { draftReviewQuery } from '@/features/records/api/queries';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';

@@ -6,7 +6,7 @@
  */
 
 import type { ActivityDetails, Activity } from '@/domain/activities/activities';
-import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityChange, ActivityProposal } from '@/domain/activities/activityProposals';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/activityRepository';
@@ -189,8 +189,8 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
   const base = latest?.scene ?? { beds: [], dimensions: source.garden.dimensions, name: source.garden.name };
   const configured = data.activityProposals;
   const proposals =
-    ((typeof configured === 'function' ? configured(source) : configured) as readonly Suggestion[] | undefined) ??
-    source.garden.beds.flatMap((bed): Suggestion[] => {
+    ((typeof configured === 'function' ? configured(source) : configured) as readonly ActivityProposal[] | undefined) ??
+    source.garden.beds.flatMap((bed): ActivityProposal[] => {
       const old = base.beds.find((value) => value.id === bed.id);
       return old?.xCm === bed.xCm && old?.yCm === bed.yCm
         ? []

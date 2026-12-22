@@ -25,7 +25,7 @@ import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedM
 import type { ComposterReading } from '@/features/composters/types/composterReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
-import type { DraftActivities } from '@/features/records/api/draftRepository';
+import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 import type { Mutable } from '@/shared/types/mutable';
 
 /** Awaited before a stand-in answers; a gate that throws makes the request fail. */
@@ -136,7 +136,7 @@ export type StandInFixture = {
   draftSave?: Gate;
   draftWrites?: Record<string, unknown>[];
   /** The planner's rows of each draft, by draft id. */
-  draftActivities?: Record<string, DraftActivities>;
+  draftActivities?: Record<string, SavedDraftActivities>;
   activities?: FixtureActivity[];
   timelineLoad?: Gate;
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */

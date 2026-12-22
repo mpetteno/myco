@@ -8,13 +8,13 @@
  * rows instead, as seedbed changes may wait while it is. See docs/architecture.md, "Follow the code".
  */
 
-import { activityKey } from '@/domain/activities/draftActivityPlan';
-import { draftRowKey, greenManureDraftFromCut, savedRow } from '@/domain/activities/plannerRows';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
+import { activityKey } from '@/domain/activities/activityProposals';
+import { draftRowKey, greenManureDraftFromCut, savedRow } from '@/domain/activities/draftActivities';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import type { SeedbedLinkChange } from '@/domain/activities/planSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
-import type { ReviewContext } from '@/features/planning/types/planDraftTypes';
+import type { ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
 import type { PlanEdit, PlanEvent, PlanModel, PlanOpening, PlanResult } from '@/features/planning/types/planModel';
 
 const results: ReadonlySet<PlanEvent['type']> = new Set<PlanResult['type']>([
@@ -40,9 +40,9 @@ export function openedPlan(opening: PlanOpening): PlanModel {
     unplannedTitle: '',
     invalidRows: new Set(),
     activityStatus: undefined,
-    removedLocalBatches: new Set(),
+    removedStoredRowKeys: new Set(),
     stagedRemovals: [],
-    refreshContext: undefined,
+    pendingRefresh: undefined,
     recording: undefined,
     reviewRefreshNeeded: false,
   };
@@ -101,11 +101,11 @@ function answeredPlan(model: PlanModel, event: PlanResult): PlanModel {
     case 'reviewReadFailed':
       return { ...model, reviewRefreshNeeded: true };
     case 'refreshStarted':
-      return { ...model, stagedRemovals: [], refreshContext: event.refresh };
+      return { ...model, stagedRemovals: [], pendingRefresh: event.refresh };
     case 'draftKept':
       return {
         ...rebuilt(model, { rows: event.rows, baseline: event.rows }),
-        removedLocalBatches: new Set(),
+        removedStoredRowKeys: new Set(),
         stagedRemovals: [],
         saved: true,
       };
@@ -113,8 +113,8 @@ function answeredPlan(model: PlanModel, event: PlanResult): PlanModel {
       return {
         ...rebuilt(model, { context: event.context, rows: event.rows, baseline: event.baseline ?? event.rows }),
         activityFocus: undefined,
-        refreshContext: undefined,
-        ...(event.baseline ? {} : { removedLocalBatches: new Set<string>(), saved: true }),
+        pendingRefresh: undefined,
+        ...(event.baseline ? {} : { removedStoredRowKeys: new Set<string>(), saved: true }),
       };
     case 'activitiesAdopted':
       return {
@@ -132,7 +132,7 @@ function answeredPlan(model: PlanModel, event: PlanResult): PlanModel {
 // what every rebuild of the plan does.
 function rebuilt(
   model: PlanModel,
-  next: { context?: ReviewContext; rows: readonly PlannerRow[]; baseline: readonly PlannerRow[] },
+  next: { context?: ReviewedDraftPlan; rows: readonly DraftActivity[]; baseline: readonly DraftActivity[] },
 ): PlanModel {
   return {
     ...model,
@@ -146,7 +146,7 @@ function rebuilt(
 
 // A change to a green manure cut is copied onto the draft of the sowing that plans it.
 function changedRow(model: PlanModel, { id, change, hidden, cut }: Extract<PlanEdit, { type: 'rowChanged' }>) {
-  const joins = (rows: readonly PlannerRow[]) => !!hidden && !rows.some((row) => row.id === id);
+  const joins = (rows: readonly DraftActivity[]) => !!hidden && !rows.some((row) => row.id === id);
   return {
     ...model,
     saved: false,
@@ -164,13 +164,13 @@ function changedRow(model: PlanModel, { id, change, hidden, cut }: Extract<PlanE
 }
 
 // The sowing's draft of its cut, after the cut changed.
-function withCutDraft(row: PlannerRow, cut: PlannerRow): PlannerRow {
+function withCutDraft(row: DraftActivity, cut: DraftActivity): DraftActivity {
   if (!row.greenManureDraft) return row;
   return { ...row, greenManureDraft: greenManureDraftFromCut(cut, row.greenManureDraft.profile) };
 }
 
 function revealedActivity(model: PlanModel, { id, parent, date }: Extract<PlanEdit, { type: 'activityRevealed' }>) {
-  const fillDate = (row: PlannerRow) =>
+  const fillDate = (row: DraftActivity) =>
     row.id === id && date && !row.plannedDate ? { ...row, plannedDate: date } : row;
   const dated = date ? { ...model, saved: false, unplannedTitle: '', activityStatus: undefined } : model;
   if (!parent) return date ? { ...dated, rows: model.rows.map(fillDate) } : dated;
@@ -184,14 +184,14 @@ function revealedActivity(model: PlanModel, { id, parent, date }: Extract<PlanEd
   };
 }
 
-function droppedRow(model: PlanModel, dropped: PlannerRow, stored: boolean): PlanModel {
+function droppedRow(model: PlanModel, dropped: DraftActivity, stored: boolean): PlanModel {
   return {
     ...model,
     saved: false,
     rows: model.rows.filter((row) => row.id !== dropped.id),
-    removedLocalBatches: stored
-      ? new Set([...model.removedLocalBatches, draftRowKey(savedRow(dropped))])
-      : model.removedLocalBatches,
+    removedStoredRowKeys: stored
+      ? new Set([...model.removedStoredRowKeys, draftRowKey(savedRow(dropped))])
+      : model.removedStoredRowKeys,
   };
 }
 
@@ -223,7 +223,7 @@ function chosenTransplant(model: PlanModel, id: string, link: SeedbedLinkTarget 
 
 // Each row keeps its proposal when the review still has one for it; a sowing batch keeps its seed plan.
 function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'reviewRead' }>): PlanModel {
-  const reviewedRows = (rows: readonly PlannerRow[]) =>
+  const reviewedRows = (rows: readonly DraftActivity[]) =>
     rows.flatMap((row) => {
       if (!row.suggestion) return [row];
       const suggestion = event.reviewed.get(activityKey(row.suggestion));
@@ -232,7 +232,7 @@ function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'review
         ? [{ ...row, suggestion }]
         : [{ ...row, suggestion, seedbedLines: suggestion.seedbedLines }];
     });
-  const merge = (rows: readonly PlannerRow[]) => {
+  const merge = (rows: readonly DraftActivity[]) => {
     const kept = model.activityFocus ? reviewedRows(rows) : [...reviewedRows(rows), ...event.added];
     const planned = new Set(kept.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));
     return [...kept, ...event.positions.filter((row) => row.suggestion && !planned.has(activityKey(row.suggestion)))];
@@ -240,13 +240,13 @@ function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'review
   return {
     ...model,
     context: event.context,
-    overviewDefaults: model.activityFocus
+    hiddenDefaultRows: model.activityFocus
       ? new Map(
-          [...reviewedRows([...model.overviewDefaults.values()]), ...event.added].flatMap((row) =>
+          [...reviewedRows([...model.hiddenDefaultRows.values()]), ...event.added].flatMap((row) =>
             row.suggestion ? [[activityKey(row.suggestion), row] as const] : [],
           ),
         )
-      : model.overviewDefaults,
+      : model.hiddenDefaultRows,
     rows: merge(model.rows),
     initialRows: merge(model.initialRows),
     reviewRefreshNeeded: false,
@@ -255,7 +255,7 @@ function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'review
 
 function unplannedActivity(model: PlanModel, event: Extract<PlanResult, { type: 'activityUnplanned' }>): PlanModel {
   const { ids, keys } = event.dropped;
-  const kept = (row: PlannerRow) => !ids.has(row.id) && !keys.has(draftRowKey(savedRow(row)));
+  const kept = (row: DraftActivity) => !ids.has(row.id) && !keys.has(draftRowKey(savedRow(row)));
   const back = [...event.restored, ...event.positions];
   return {
     ...model,

@@ -12,7 +12,7 @@ import type { Bed } from '@/domain/layout/bed';
 import type { RectCm } from '@/domain/layout/geometry';
 import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
 
-import type { ActivityChange } from './draftActivityPlan';
+import type { ActivityChange } from './activityProposals';
 
 export function undoDraftActivityChanges(
   document: GardenDocument,

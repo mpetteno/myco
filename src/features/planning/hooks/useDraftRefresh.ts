@@ -3,29 +3,29 @@
  * the rows are rebuilt from it (utils/refreshedPlan.ts), then saved with the draft.
  */
 
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
-import { draftRowKey, editableSavedRows } from '@/domain/activities/plannerRows';
-import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
+import { draftRowKey, editableSavedRows } from '@/domain/activities/draftActivities';
+import { draftProposals } from '@/domain/activities/draftProposals';
+import type { DraftPlanState, PendingRefresh } from '@/features/planning/types/draftPlan';
 import { refreshedPlan } from '@/features/planning/utils/refreshedPlan';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { dataError } from '@/shared/errors/dataError';
 
 export type DraftRefresh = {
   /** Rebuilds the plan from a saved draft. A failure keeps the context to retry from. */
-  refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
+  refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
 };
 
 /** Rebuilds the plan after a save. */
-export function useDraftRefresh(plan: Plan): DraftRefresh {
+export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
   const { edit, fail } = plan;
 
-  async function refreshPlan(refresh: RefreshContext) {
+  async function refreshPlan(refresh: PendingRefresh) {
     const { source: nextSource, removedKeys, focus } = refresh;
     const nextReview = await reviewDraftActivities(nextSource);
     const next = {
       source: nextSource,
       review: nextReview,
-      proposals: activitySuggestions(nextSource.garden, nextReview),
+      proposals: draftProposals(nextSource.garden, nextReview),
     };
     const { rows, baseline } = refreshedPlan({
       refresh,
@@ -59,7 +59,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
     return true;
   }
 
-  async function refreshSavedPlan(next: RefreshContext) {
+  async function refreshSavedPlan(next: PendingRefresh) {
     try {
       return await refreshPlan(next);
     } catch {

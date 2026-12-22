@@ -10,7 +10,7 @@ type Props = FullCalendarScreen & { fullSelection: FullSelectionScreen; form: Re
 
 /** The calendar of all gardens, opened from the workspace. It stays mounted once opened. */
 export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, form }: Props) {
-  const visible = data.open && !shown.standalonePlanner;
+  const visible = data.open && !shown.draftPlanVisible;
   return (
     <KeptScreen
       shown={visible}

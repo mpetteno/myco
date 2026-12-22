@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { PlanDraftPrompt } from '@/features/garden-workspace/components/PlanDraftPrompt';
+import { ChooseDraftPrompt } from '@/features/garden-workspace/components/ChooseDraftPrompt';
 import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
 import { useWorkspaceHeader } from '@/features/garden-workspace/hooks/useWorkspaceHeader';
 import type { HeaderPage, HeaderParts } from '@/features/garden-workspace/types/workspaceHeader';
@@ -90,7 +90,7 @@ export function WorkspacePageHeader({ page, context = {}, showsDraftList = false
         onToolsOpen={setToolsOpen}
       />
       <WorkspaceError notices={page.notices} />
-      {page.data.page === 'drafts' && <PlanDraftPrompt notices={page.notices} />}
+      {page.data.page === 'drafts' && <ChooseDraftPrompt notices={page.notices} />}
     </>
   );
 }

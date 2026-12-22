@@ -1,6 +1,6 @@
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import { rowProposal } from '@/domain/activities/draftActivities';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { rowActivity } from '@/domain/activities/plannerRows';
 import { retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
@@ -11,12 +11,12 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 
 /** The folded details of a draft activity: title, notes and the work to do. */
-export function DraftRowDetails({ row }: { row: PlannerRow }) {
+export function DraftRowDetails({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
   const { pending, workFor } = usePlannerView();
   const { changeRow } = usePlannerActions();
   const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
-  const activity = rowActivity(row);
+  const activity = rowProposal(row);
   return (
     <details className="text-sm">
       <summary className="min-h-11 cursor-pointer content-center">{t('timeline.activityDetails')}</summary>

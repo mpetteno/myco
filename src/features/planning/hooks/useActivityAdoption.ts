@@ -6,50 +6,50 @@
  */
 
 import type { Activity } from '@/domain/activities/activities';
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
-import { activityKey } from '@/domain/activities/draftActivityPlan';
-import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';
-import { rowProblem, scheduleRowOf } from '@/domain/activities/planChecks';
+import { activityKey } from '@/domain/activities/activityProposals';
+import type { ActivityToSchedule } from '@/domain/activities/activityProposals';
 import {
   draftRowKey,
   relatedActivity,
   reservationForActivity,
   savedRow,
-  isPositionSuggestion,
-} from '@/domain/activities/plannerRows';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
+  isPositionProposal,
+} from '@/domain/activities/draftActivities';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import { draftProposals } from '@/domain/activities/draftProposals';
+import { rowProblem, activityToSchedule } from '@/domain/activities/planChecks';
+import type { DraftPlanState, ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
 import { dataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export type CalendarRows = {
-  rowPayload: (row: PlannerRow, batchIds?: ReadonlySet<string>) => ScheduleRow;
+  rowPayload: (row: DraftActivity, batchIds?: ReadonlySet<string>) => ActivityToSchedule;
   /** The translation key of what stops the row from being scheduled, or recorded with `recordingDone`. */
-  invalidActivity: (
-    row: PlannerRow,
+  rowProblemKey: (
+    row: DraftActivity,
     batchIds: ReadonlySet<string>,
     options?: { recordingDone?: boolean },
   ) => TranslationKey | undefined;
   /** Marks the row, says why it stopped the plan, and opens the row on its first invalid field. */
-  reportRowProblem: (row: PlannerRow, problem: TranslationKey) => void;
+  reportRowProblem: (row: DraftActivity, problem: TranslationKey) => void;
   /** Takes the activities the calendar saved for `selected` into the review, drops their rows, and returns the new context. */
   adoptActivities: (
-    selected: readonly PlannerRow[],
+    selected: readonly DraftActivity[],
     activities: readonly Activity[],
     options: { close: boolean },
-  ) => Promise<ReviewContext>;
+  ) => Promise<ReviewedDraftPlan>;
 };
 
 /** Checks and sends rows to the calendar, and adopts what it saved. */
-export function useCalendarRows(plan: Plan): CalendarRows {
+export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
   const { source, garden, initialRows, editableRows, positionPlans, edit, fail, focusAfterUpdate } = plan;
 
-  function rowPayload(row: PlannerRow, batchIds?: ReadonlySet<string>) {
-    return scheduleRowOf(row, positionPlans.get(row.id), batchIds);
+  function rowPayload(row: DraftActivity, batchIds?: ReadonlySet<string>) {
+    return activityToSchedule(row, positionPlans.get(row.id), batchIds);
   }
 
-  function invalidActivity(
-    row: PlannerRow,
+  function rowProblemKey(
+    row: DraftActivity,
     batchIds: ReadonlySet<string>,
     { recordingDone = false }: { recordingDone?: boolean } = {},
   ) {
@@ -64,7 +64,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     });
   }
 
-  function reportRowProblem(row: PlannerRow, problem: TranslationKey) {
+  function reportRowProblem(row: DraftActivity, problem: TranslationKey) {
     edit({ type: 'rowRefused', id: row.id });
     fail(dataError(problem));
     const invalid = document.getElementById(row.id)?.querySelector(':invalid');
@@ -74,10 +74,10 @@ export function useCalendarRows(plan: Plan): CalendarRows {
   }
 
   async function adoptActivities(
-    selected: readonly PlannerRow[],
+    selected: readonly DraftActivity[],
     activities: readonly Activity[],
     { close }: { close: boolean },
-  ): Promise<ReviewContext> {
+  ): Promise<ReviewedDraftPlan> {
     const { next, committed, promotedCuts, replaced } = adoption(plan, selected, activities);
     const remaining = [...editableRows.filter((row) => !committed.has(row.id)), ...promotedCuts];
     const extraPositions = plan.missingPositionRows(remaining, next);
@@ -111,12 +111,12 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     return next;
   }
 
-  return { rowPayload, invalidActivity, reportRowProblem, adoptActivities };
+  return { rowPayload, rowProblemKey, reportRowProblem, adoptActivities };
 }
 
 // What the calendar's activities change in the plan: the review holds them, their rows leave, and a
 // green manure cut planned with a scheduled sowing now points at the sowing's activity.
-function adoption(plan: Plan, selected: readonly PlannerRow[], activities: readonly Activity[]) {
+function adoption(plan: DraftPlanState, selected: readonly DraftActivity[], activities: readonly Activity[]) {
   const { review, context, garden, visibleRows } = plan;
   const committed = new Map(selected.map((row, index) => [row.id, activities[index]]));
   const updated = activities.map(relatedActivity);
@@ -137,11 +137,11 @@ function adoption(plan: Plan, selected: readonly PlannerRow[], activities: reado
     return [{ ...row, cutParentId: undefined, greenManureCut: { ...row.greenManureCut, sowingId: parent.id } }];
   });
   const replaced = new Set(selected.map((row) => draftRowKey(savedRow(row))));
-  const next: ReviewContext = {
+  const next: ReviewedDraftPlan = {
     ...context,
     review: nextReview,
-    proposals: activitySuggestions(garden, nextReview).filter(
-      (proposal) => isPositionSuggestion(proposal) || !replaced.has(`activity:${activityKey(proposal)}`),
+    proposals: draftProposals(garden, nextReview).filter(
+      (proposal) => isPositionProposal(proposal) || !replaced.has(`activity:${activityKey(proposal)}`),
     ),
   };
   return { next, committed, promotedCuts, replaced };

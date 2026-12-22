@@ -5,9 +5,9 @@
  * cuts are listed whatever the version, because later rows of the plan depend on them.
  */
 
-import type { ActivityReview, RelatedActivity } from './draftActivityPlan';
+import type { ActivityReview, RelatedActivity } from './activityProposals';
+import type { PlanItem, DraftActivity } from './draftActivities';
 import type { DraftSource } from './drafts';
-import type { PlanItem, PlannerRow } from './plannerRows';
 
 /** The calendar activities of a review, by what became of them. */
 export type ReviewedWork = {
@@ -51,7 +51,7 @@ export function listedPlan(
   review: ActivityReview,
   sourceVersion: DraftSource['version'],
   { relatedById, related, completedCuts, completedWork }: ReviewedWork,
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
 ): ListedPlan {
   const activeCutSowings = new Set([
     ...[...related, ...completedCuts].map((row) => row.greenManureCut?.sowingId),
@@ -78,7 +78,7 @@ export function listedPlan(
 export function sowingDate(
   id: string | undefined,
   relatedById: ReadonlyMap<string, RelatedActivity>,
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
 ): string {
   const sowing = id ? relatedById.get(id) : undefined;
   return sowing?.completedDate ?? sowing?.date ?? rows.find((row) => row.id === id)?.plannedDate ?? '';

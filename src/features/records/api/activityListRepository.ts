@@ -9,8 +9,8 @@
 
 import { activityTypes, activityStatuses } from '@/domain/activities/activities';
 import type { ListedActivity, Activity } from '@/domain/activities/activities';
+import { validActivityChanges } from '@/domain/activities/activityProposals';
 import { validWorkItems } from '@/domain/activities/activityWork';
-import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
 import { validGreenManureCut } from '@/domain/activities/greenManurePlan';
 import type { ListedRecord } from '@/domain/records/records';
 import { validSeedbedLines } from '@/domain/seedbed/recordedSeedbed';

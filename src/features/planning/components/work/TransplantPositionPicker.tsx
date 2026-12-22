@@ -8,7 +8,7 @@ import { PositionControls } from './PositionControls';
 import { PositionPoint } from './PositionPoint';
 import type { PickerPoint } from './PositionPoint';
 
-const PAGE_SIZE = 180;
+const POSITIONS_PER_PAGE = 180;
 
 /** Positions other activities already use: scheduled, assigned to another batch, or planted. */
 export type TakenPositions = {
@@ -40,9 +40,9 @@ export function TransplantPositionPicker({
   const [page, setPage] = useState(0);
   const [anchor, setAnchor] = useState<{ id: string; selecting: boolean }>();
   const { scheduled = [], assigned = [], planted = [] } = taken;
-  const pages = Math.ceil(layout.points.length / PAGE_SIZE);
+  const pages = Math.ceil(layout.points.length / POSITIONS_PER_PAGE);
   const currentPage = Math.min(page, Math.max(0, pages - 1));
-  const points = layout.points.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const points = layout.points.slice(currentPage * POSITIONS_PER_PAGE, (currentPage + 1) * POSITIONS_PER_PAGE);
   const editable = new Set(selectable);
   const sets = {
     planted: new Set(planted),

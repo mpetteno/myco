@@ -1,6 +1,6 @@
 /*
- * The parts of a plan draft's screen, one for each component of ReviewSchedule.tsx:
- * usePlanDraftController.ts builds them from the plan, and each component reads its own.
+ * The parts of a plan draft's screen, one for each component of DraftPlanEditor.tsx:
+ * useDraftPlanController.ts builds them from the plan, and each component reads its own.
  * None of them holds a ref, so the screen compiles.
  */
 
@@ -13,7 +13,7 @@ import type { RowEdits } from '@/features/planning/hooks/useRowEdits';
 import type { ScopeEdits } from '@/features/planning/hooks/useScopeEdits';
 import type { FormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
-import type { Plan, RecordDialogProps, RefreshContext } from './planDraftTypes';
+import type { DraftPlanState, RecordDialogProps, PendingRefresh } from './draftPlan';
 
 /** What the plan calendar marks an activity with: its type, or a direct sowing. */
 export type CalendarActivity = ActivityType | 'direct_sowing';
@@ -33,12 +33,12 @@ export type DraftCalendarEntry = {
   activityId?: string;
 };
 
-/** What PlanDraftStatus shows: removals to save, the outcome of the last change, a refresh to retry. */
+/** What DraftPlanStatus shows: removals to save, the outcome of the last change, a refresh to retry. */
 export type PlanStatusPart = Pick<
-  Plan,
-  'stagedRemovals' | 'hasRemovals' | 'refreshContext' | 'reviewRefreshNeeded' | 'pending' | 'saved' | 'unplannedTitle'
+  DraftPlanState,
+  'stagedRemovals' | 'hasRemovals' | 'pendingRefresh' | 'reviewRefreshNeeded' | 'pending' | 'saved' | 'unplannedTitle'
 > &
-  Pick<Plan, 'removalReviewId' | 'run' | 'clearFailure'> &
+  Pick<DraftPlanState, 'removalReviewId' | 'run' | 'clearFailure'> &
   Pick<RowEdits, 'undoRemoval'> &
   Pick<DraftSave, 'savePlan'> &
   Pick<ActivityRecording, 'refreshAfterRecording'> & {
@@ -46,12 +46,12 @@ export type PlanStatusPart = Pick<
     /** Reads the plan again, shown when another tab or member saved its rows since it opened. */
     readonly reload: (() => void) | undefined;
     readonly activityNotice: string;
-    readonly refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
+    readonly refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
   };
 
 /** What PlanActivityList shows: the cards by bed, and what to say when there are none. */
 export type PlanListPart = Pick<
-  Plan,
+  DraftPlanState,
   | 'positionPlans'
   | 'reference'
   | 'visibleRows'
@@ -65,9 +65,9 @@ export type PlanListPart = Pick<
   readonly documents: { readonly garden: GardenDocument; readonly base: GardenDocument };
 };
 
-/** What PlanDraftActions offers under the plan. */
+/** What DraftPlanActions offers under the plan. */
 export type PlanActionsPart = Pick<
-  Plan,
+  DraftPlanState,
   | 'disabled'
   | 'hasRemovals'
   | 'needsDraftSave'
@@ -99,7 +99,7 @@ export type PlanSeedbedPart = {
   readonly save: DraftSave['savePlan'];
 };
 
-export type PlanDraftScreen = {
+export type DraftPlanScreen = {
   /** What the cards read: what they show, and what they do. */
   readonly planner: { readonly view: PlannerView; readonly actions: PlannerActions };
   readonly showHeading: boolean;

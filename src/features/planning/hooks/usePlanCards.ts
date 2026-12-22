@@ -6,29 +6,34 @@
 
 import { useId, useState } from 'react';
 
-import { draftActivityBed } from '@/domain/activities/draftActivityPlan';
-import { rowActivity } from '@/domain/activities/plannerRows';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { PlanCards } from '@/features/planning/types/planDraftTypes';
+import { draftActivityBed } from '@/domain/activities/activityProposals';
+import { rowProposal } from '@/domain/activities/draftActivities';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import type { PlanCards } from '@/features/planning/types/draftPlan';
 
 import type { ScheduledTransplantEdit } from './plannerContext';
 
-type Opened = { initialRows: readonly PlannerRow[]; initialFocus?: string; manualTitle?: string; manualDate?: string };
+type Opened = {
+  initialRows: readonly DraftActivity[];
+  initialFocus?: string;
+  manualTitle?: string;
+  manualDate?: string;
+};
 
 /** What the cards show. The bed open at first is the one of the activity the plan was opened for, or added. */
 export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDate }: Opened): PlanCards {
   const [transplantDays, setTransplantDays] = useState<Record<string, string>>({});
-  const [activeSowings, setActiveSowings] = useState<Record<string, string>>({});
+  const [shownSowingByCard, setActiveSowings] = useState<Record<string, string>>({});
   const [scheduledEdits, setScheduledEdits] = useState<Record<string, ScheduledTransplantEdit>>({});
   const [initiallyOpenBed] = useState(() => {
     const target = initiallyOpenRow({ initialRows, initialFocus, manualTitle, manualDate });
-    return target ? draftActivityBed(rowActivity(target)) : undefined;
+    return target ? draftActivityBed(rowProposal(target)) : undefined;
   });
   const removalReviewId = useId();
   return {
     transplantDays,
     showTransplantDay: (card, day) => setTransplantDays((current) => ({ ...current, [card]: day })),
-    activeSowings,
+    shownSowingByCard,
     showSowing: (card, sowing) => setActiveSowings((current) => ({ ...current, [card]: sowing })),
     scheduledEdits,
     openScheduledEdit: (id, edit) => setScheduledEdits((current) => ({ ...current, [id]: edit })),
@@ -42,7 +47,7 @@ export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDat
 }
 
 // A new manual activity opens the last row; an activity the plan was opened for opens the first.
-function initiallyOpenRow({ initialRows, initialFocus, manualTitle, manualDate }: Opened): PlannerRow | undefined {
+function initiallyOpenRow({ initialRows, initialFocus, manualTitle, manualDate }: Opened): DraftActivity | undefined {
   if (manualTitle || manualDate) return initialRows.at(-1);
   return initialFocus ? initialRows[0] : undefined;
 }

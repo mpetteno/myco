@@ -15,7 +15,7 @@ import { SowingDateCard } from './SowingDateCard';
 export function SowingCard({ card }: { card: SowingCardGroup }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { today, seedbedEvents, reference, disabled, timingFor, newDatedSowing, activeSowings } = usePlannerView();
+  const { today, seedbedEvents, reference, disabled, timingFor, newDatedSowing, shownSowingByCard } = usePlannerView();
   const { showSowing, fail, changeRow, showNewSowing } = usePlannerActions();
   const dates = card.items.map<SowingDate>((item) => {
     const event = item.kind === 'completed' ? seedbedEvents?.find((event) => event.activityId === item.id) : undefined;
@@ -28,7 +28,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     };
   });
   const active =
-    dates.find((entry) => entry.id === activeSowings[card.id]) ??
+    dates.find((entry) => entry.id === shownSowingByCard[card.id]) ??
     dates.find((entry) => entry.status === 'draft') ??
     dates[0];
   const item = card.items.find((item) => item.id === active?.id);

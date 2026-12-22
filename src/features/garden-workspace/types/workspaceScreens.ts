@@ -175,19 +175,19 @@ export type FullCalendarScreen = {
 };
 
 /** What the plan of the open draft does when it fills the workspace. */
-export type StandalonePlannerCommands = {
+export type WorkspaceDraftPlanCommands = {
   /** Closes the planner, once its changes are saved or given up. */
   readonly close: () => void;
 };
 
 /** The plan of the open draft, filling the workspace. */
-export type StandalonePlannerScreen = {
+export type WorkspaceDraftPlanParts = {
   readonly shown: ScreenShown;
   readonly data: {
     /** A change is being sent. */
     readonly busy: boolean;
   };
-  readonly commands: StandalonePlannerCommands;
+  readonly commands: WorkspaceDraftPlanCommands;
   /**
    * The planner's heading, which the workspace focuses when the planner opens. A part of its
    * own: the React Compiler takes an object a ref is read from for a ref.
@@ -267,6 +267,6 @@ export type ScreenValues = {
   readonly correctionEditor: CorrectionEditorScreen;
   readonly draftActions: DraftActionsScreen;
   readonly fullCalendar: FullCalendarScreen;
-  readonly standalonePlanner: StandalonePlannerScreen;
+  readonly draftPlanVisible: WorkspaceDraftPlanParts;
   readonly actionForm: ActionFormScreen;
 };

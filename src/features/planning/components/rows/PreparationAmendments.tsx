@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import type { WorkItem } from '@/domain/activities/activityWork';
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import {
   amendmentAdvice,
   amendmentHistory,
@@ -25,7 +25,7 @@ import { AmendmentEntry } from './AmendmentEntry';
 
 type Props = {
   scope: AmendmentScope;
-  transplants: readonly Suggestion[];
+  transplants: readonly ActivityProposal[];
   through: string;
   catalogue: ProductCatalogueState;
   reference: PlanningReferences;

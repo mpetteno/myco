@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { matchesActivityScope, orderDraftActivities } = await loadModule(
-  'src/domain/activities/draftActivityPlan.ts',
+  'src/domain/activities/activityProposals.ts',
   'rules-plan',
 );
 

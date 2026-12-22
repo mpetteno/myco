@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { openedPlan, planReducer } = await loadModule('src/features/planning/utils/planReducer.ts', 'plan-reducer');
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'plan-reducer-keys');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'plan-reducer-keys');
 after(cleanupModules);
 
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'basil' };
@@ -31,7 +31,7 @@ const row = (id, details = {}) => ({
 const proposal = (bedId, type = 'other') => ({ type, bedId, changes: [] });
 
 const plan = (details = {}) => ({
-  ...openedPlan({ context, activityFocus: undefined, initialRows: [], overviewDefaults: new Map() }),
+  ...openedPlan({ context, activityFocus: undefined, initialRows: [], hiddenDefaultRows: new Map() }),
   ...details,
 });
 
@@ -40,7 +40,7 @@ const apply = (model, ...events) => events.reduce(planReducer, model);
 const ids = (rows) => rows.map((item) => item.id);
 
 test('a plan opens with its rows as the baseline and nothing to say', () => {
-  const opened = openedPlan({ context, activityFocus: 'key', initialRows: [row('a')], overviewDefaults: new Map() });
+  const opened = openedPlan({ context, activityFocus: 'key', initialRows: [row('a')], hiddenDefaultRows: new Map() });
   assert.deepEqual(ids(opened.rows), ['a']);
   assert.equal(opened.rows, opened.initialRows);
   assert.equal(opened.saved, false);
@@ -109,7 +109,7 @@ test('a transplant day kept in the browser stays off its card once dropped', () 
     { type: 'rowDropped', row: row('fresh'), stored: false },
   );
   assert.deepEqual(ids(dropped.rows), []);
-  assert.deepEqual([...dropped.removedLocalBatches], ['manual:day']);
+  assert.deepEqual([...dropped.removedStoredRowKeys], ['manual:day']);
   assert.equal(dropped.saved, false);
 });
 
@@ -179,7 +179,7 @@ test('with a focus, the review read adds no new rows but gives the hidden activi
     plan({
       activityFocus: activityKey(kept),
       rows: [row('a', { suggestion: kept })],
-      overviewDefaults: new Map([[activityKey(kept), row('a-default', { suggestion: kept })]]),
+      hiddenDefaultRows: new Map([[activityKey(kept), row('a-default', { suggestion: kept })]]),
     }),
     {
       type: 'reviewRead',
@@ -190,30 +190,30 @@ test('with a focus, the review read adds no new rows but gives the hidden activi
     },
   );
   assert.deepEqual(ids(read.rows), ['a']);
-  assert.deepEqual([...read.overviewDefaults.keys()], [activityKey(kept), activityKey(fresh)]);
+  assert.deepEqual([...read.hiddenDefaultRows.keys()], [activityKey(kept), activityKey(fresh)]);
 });
 
 test('a refresh whose rows could not be kept keeps the removals and does not say saved', () => {
   const started = apply(
     plan({
       stagedRemovals: [{ row: row('x') }],
-      removedLocalBatches: new Set(['manual:x']),
+      removedStoredRowKeys: new Set(['manual:x']),
       invalidRows: new Set(['a']),
     }),
     { type: 'refreshStarted', refresh: { source: context.source } },
   );
   assert.deepEqual(started.stagedRemovals, []);
-  assert.ok(started.refreshContext);
+  assert.ok(started.pendingRefresh);
   const failed = planReducer(started, { type: 'planRefreshed', context, rows: [row('a')], baseline: [row('base')] });
   assert.deepEqual(ids(failed.initialRows), ['base']);
   assert.equal(failed.saved, false);
-  assert.equal(failed.removedLocalBatches.size, 1);
-  assert.equal(failed.refreshContext, undefined);
+  assert.equal(failed.removedStoredRowKeys.size, 1);
+  assert.equal(failed.pendingRefresh, undefined);
   assert.equal(failed.invalidRows.size, 0);
   const kept = planReducer(started, { type: 'planRefreshed', context, rows: [row('a')] });
   assert.deepEqual(ids(kept.initialRows), ['a']);
   assert.equal(kept.saved, true);
-  assert.equal(kept.removedLocalBatches.size, 0);
+  assert.equal(kept.removedStoredRowKeys.size, 0);
 });
 
 test('adopted activities rebuild the plan, and keep the notice when they give none', () => {
@@ -260,12 +260,12 @@ test('an unplanned activity comes back beside the seedbed changes, in place of t
 });
 
 test('the draft kept as it was keeps the rows as the baseline and says saved', () => {
-  const kept = planReducer(plan({ stagedRemovals: [{ row: row('x') }], removedLocalBatches: new Set(['x']) }), {
+  const kept = planReducer(plan({ stagedRemovals: [{ row: row('x') }], removedStoredRowKeys: new Set(['x']) }), {
     type: 'draftKept',
     rows: [row('a')],
   });
   assert.equal(kept.rows, kept.initialRows);
   assert.equal(kept.saved, true);
   assert.deepEqual(kept.stagedRemovals, []);
-  assert.equal(kept.removedLocalBatches.size, 0);
+  assert.equal(kept.removedStoredRowKeys.size, 0);
 });

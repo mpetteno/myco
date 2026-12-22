@@ -71,7 +71,7 @@ export type WorkspaceScreens = WorkspaceShown & {
   /** The record shown, when it is the latest: plant outcomes are saved on it. */
   latestRecordShown: RecordWithScene | undefined;
   locationsUnavailable: boolean;
-  plannerHeading: RefObject<HTMLHeadingElement | null>;
+  draftPlanHeading: RefObject<HTMLHeadingElement | null>;
   feedbackMessage: string | false | null;
   viewingCurrentLayout: boolean;
 };
@@ -80,7 +80,7 @@ export type WorkspaceScreens = WorkspaceShown & {
 export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const plannerHeading = useRef<HTMLHeadingElement>(null);
+  const draftPlanHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
   const { props, phoneLayout, page, draft, correction, restoreDraftId } = ws;
   const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullOpen } = ws;
@@ -134,7 +134,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
 
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentRecord && !currentRecap);
-  const { standalonePlanner } = screen;
+  const { draftPlanVisible } = screen;
   // The address of this garden follows the page, the open draft and the view of Actual state,
   // in the same history entry. It waits while the draft the address names is still being opened,
   // until the person opens the list of drafts or another page.
@@ -146,8 +146,8 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     navigate({ screen: 'garden', gardenId: props.garden.id, page, view, draftId }, 'replace');
   }, [onGarden, place, navigate, props.garden.id, page, view, draftId, waiting]);
   useEffect(() => {
-    if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
-  }, [standalonePlanner]);
+    if (draftPlanVisible) draftPlanHeading.current?.focus({ preventScroll: true });
+  }, [draftPlanVisible]);
 
   return {
     closableDraftIds,
@@ -159,7 +159,7 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     shownStatistics,
     latestRecordShown,
     locationsUnavailable,
-    plannerHeading,
+    draftPlanHeading,
     shown: screen,
     ...screen,
     feedbackMessage:

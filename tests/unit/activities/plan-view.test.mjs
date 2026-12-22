@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { planView } = await loadModule('src/domain/activities/planView.ts', 'plan-view');
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'plan-view-keys');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'plan-view-keys');
 after(cleanupModules);
 
 const garden = { id: 'garden', version: 3, name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] };

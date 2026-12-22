@@ -1,4 +1,4 @@
-import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview, ActivityProposal } from '@/domain/activities/activityProposals';
 import { seedbedShortages, needsGroundPreparation, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -14,7 +14,7 @@ export function ActivityReadiness({
   outdoor = false,
 }: {
   review: ActivityReview;
-  row: Suggestion;
+  row: ActivityProposal;
   events?: readonly SeedbedEvent[];
   today: string;
   outdoor?: boolean;

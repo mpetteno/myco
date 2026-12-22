@@ -26,9 +26,9 @@ import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
+import type { ActivityProposal } from './activityProposals';
 import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './activityWork';
 import type { ActivityWork, WorkItem } from './activityWork';
-import type { Suggestion } from './draftActivityPlan';
 
 /** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
@@ -82,7 +82,10 @@ export const amendmentKind = (category: ProductCategory): AmendmentKind | undefi
 
 export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items.some(isAdvice);
 
-export function preparationAmendmentScope(garden: GardenDocument, activity: Suggestion): AmendmentScope | undefined {
+export function preparationAmendmentScope(
+  garden: GardenDocument,
+  activity: ActivityProposal,
+): AmendmentScope | undefined {
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
   if (!bed || activity.type !== 'layout') return;
   const changes = (activity.changes ?? []).filter((change) => change.bed === bed.id);
@@ -104,7 +107,7 @@ export function preparationAmendmentScope(garden: GardenDocument, activity: Sugg
   if (wholeBed || areas.length) return { bed, wholeBed, areas };
 }
 
-export function amendmentTargets(scope: AmendmentScope, transplants: readonly Suggestion[]): AmendmentTarget[] {
+export function amendmentTargets(scope: AmendmentScope, transplants: readonly ActivityProposal[]): AmendmentTarget[] {
   const { bed } = scope;
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
@@ -234,7 +237,7 @@ function uniqueCrops(crops: readonly AmendmentCrop[]) {
 }
 
 // The crops the seedbed transplants send to this area.
-function seedbedTransplants(transplants: readonly Suggestion[], bedId: string, areaId: string): AmendmentCrop[] {
+function seedbedTransplants(transplants: readonly ActivityProposal[], bedId: string, areaId: string): AmendmentCrop[] {
   return transplants.flatMap((activity) =>
     (activity.seedbedLines ?? [])
       .filter(({ sources }) => sources.some((source) => source.bedId === bedId && source.areaId === areaId))

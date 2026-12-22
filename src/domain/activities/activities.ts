@@ -10,9 +10,9 @@ import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { parseDay } from '@/shared/units/days';
 
+import type { ActivityChange } from './activityProposals';
 import { validateWork } from './activityWork';
 import type { WorkItem } from './activityWork';
-import type { ActivityChange } from './draftActivityPlan';
 import type { GreenManureCut } from './greenManurePlan';
 import type { TransplantBatch } from './transplantPositions';
 

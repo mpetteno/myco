@@ -9,9 +9,9 @@ import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed, Establishment, SeedbedLink, SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 
+import { scopedRowSeedbed } from './draftActivities';
+import type { DraftActivity } from './draftActivities';
 import type { DraftSource } from './drafts';
-import { scopedRowSeedbed } from './plannerRows';
-import type { PlannerRow } from './plannerRows';
 
 /** The seedbed link of a transplant added by hand. */
 export type SeedbedLinkChange = {
@@ -42,7 +42,7 @@ export function gardenWithSeedbedChanges<Garden extends GardenDocument>(
 export function seedbedProjection(
   garden: DraftSource['garden'],
   changes: ReadonlyMap<string, SeedbedLinkChange>,
-): (row: PlannerRow) => PlannerRow {
+): (row: DraftActivity) => DraftActivity {
   return (row) =>
     changes.size && row.activityType === 'transplant' && !row.suggestion && !row.sowingBatchId
       ? { ...row, seedbedLines: scopedRowSeedbed(garden, 'transplant', row) }
@@ -58,7 +58,7 @@ export function seedbedProjection(
 export function plannedEstablishment(
   seedbed: DraftSeedbed,
   choice: Establishment,
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
 ): DraftSeedbed {
   const sownByHand = new Set(
     rows

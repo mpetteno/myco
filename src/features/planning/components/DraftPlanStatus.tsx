@@ -1,4 +1,4 @@
-import type { PlanStatusPart } from '@/features/planning/types/planScreen';
+import type { PlanStatusPart } from '@/features/planning/types/draftPlanScreen';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -6,9 +6,9 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { PlantingRemovalReview } from './PlantingRemovalReview';
 
 /** What the last change of a plan draft left to say: removals to save, the outcome, and a refresh to retry. */
-export function PlanDraftStatus({ status }: { status: PlanStatusPart }) {
+export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
   const { t } = useI18n();
-  const { stagedRemovals, hasRemovals, refreshContext, reviewRefreshNeeded, pending, error } = status;
+  const { stagedRemovals, hasRemovals, pendingRefresh, reviewRefreshNeeded, pending, error } = status;
   return (
     <>
       {hasRemovals && (
@@ -23,8 +23,8 @@ export function PlanDraftStatus({ status }: { status: PlanStatusPart }) {
           onSave={() => void status.savePlan()}
         />
       )}
-      {error && (hasRemovals || refreshContext) && <ErrorText role="alert">{error}</ErrorText>}
-      {status.saved && !refreshContext && !hasRemovals && (
+      {error && (hasRemovals || pendingRefresh) && <ErrorText role="alert">{error}</ErrorText>}
+      {status.saved && !pendingRefresh && !hasRemovals && (
         <p role="status" className="text-sm">
           {t('timeline.sowingRemovalSaved')}
         </p>
@@ -39,13 +39,13 @@ export function PlanDraftStatus({ status }: { status: PlanStatusPart }) {
           {t('timeline.activityUnplanned', { activity: status.unplannedTitle })}
         </p>
       )}
-      {refreshContext && (
+      {pendingRefresh && (
         <div className="inline-block">
           <Button
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => void status.run(() => status.refreshSavedPlan(refreshContext))}
+            onClick={() => void status.run(() => status.refreshSavedPlan(pendingRefresh))}
           >
             {t('timeline.refresh')}
           </Button>

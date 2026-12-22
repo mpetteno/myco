@@ -2,22 +2,22 @@ import { useRef } from 'react';
 
 import { emptySeedbed, setManualSowing } from '@/domain/seedbed/seedbed';
 import { PlannerActionsContext, PlannerViewContext } from '@/features/planning/hooks/plannerContext';
-import { usePlanDraftController } from '@/features/planning/hooks/usePlanDraftController';
-import type { ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import { useDraftPlanController } from '@/features/planning/hooks/useDraftPlanController';
+import type { DraftPlanEditorProps } from '@/features/planning/types/draftPlan';
 import { SeedbedPage } from '@/features/seedbed/components/SeedbedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { ErrorText } from '@/shared/ui/ErrorText';
 
 import { DraftCalendar } from './DraftCalendar';
+import { DraftPlanActions } from './DraftPlanActions';
+import { DraftPlanStatus } from './DraftPlanStatus';
 import { PlanActivityList } from './PlanActivityList';
-import { PlanDraftActions } from './PlanDraftActions';
-import { PlanDraftStatus } from './PlanDraftStatus';
 
 /** The plan of a draft that has not been recorded: its rows, the calendar they go to and the seedbed behind them. */
-export function ReviewSchedule(props: ReviewScheduleProps) {
+export function DraftPlanEditor(props: DraftPlanEditorProps) {
   const { t } = useI18n();
-  const { planner, status, list, actions, calendar, seedbed, listError, record, leave } = usePlanDraftController(props);
+  const { planner, status, list, actions, calendar, seedbed, listError, record, leave } = useDraftPlanController(props);
   const form = useFormLeave(leave);
   const seedbedSection = useRef<HTMLDetailsElement>(null);
   return (
@@ -32,13 +32,13 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           className="space-y-4"
         >
           {props.draft.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
-          <PlanDraftStatus status={status} />
+          <DraftPlanStatus status={status} />
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
             <DraftCalendar today={calendar.today} entries={calendar.entries} onActivity={calendar.open} />
             <section aria-label={t('planning.draftActivities')} className="min-w-0 space-y-4">
               <PlanActivityList list={list} />
               {listError && <ErrorText role="alert">{listError}</ErrorText>}
-              <PlanDraftActions
+              <DraftPlanActions
                 actions={actions}
                 onSeedbed={() => {
                   const section = seedbedSection.current;

@@ -6,49 +6,53 @@
  * its row survives the seedbed's new lines and takes them. useDraftRefresh.ts reads the review and keeps the result.
  */
 
-import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/draftActivityPlan';
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/drafts';
+import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/activityProposals';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import {
-  manualDraftRows,
+  manualDraftActivities,
   manualSowingCrops,
-  rowActivity,
+  rowProposal,
   scopedRowSeedbed,
   sowingCrop,
-} from '@/domain/activities/plannerRows';
-import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
-import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
-import { withDraftDetails } from '@/domain/activities/planRowFactory';
+} from '@/domain/activities/draftActivities';
+import type { DraftActivity, SavedDraftActivity } from '@/domain/activities/draftActivities';
+import type { DraftSource } from '@/domain/activities/drafts';
+import { withDraftDetails } from '@/domain/activities/newDraftActivities';
+import type { SeedbedLinkChange } from '@/domain/activities/planSeedbed';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import type { RefreshContext, ReviewContext } from '@/features/planning/types/planDraftTypes';
+import type { PendingRefresh, ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
 
 /** What the rows are rebuilt from: the plan before the save, the next review and the rows saved with the draft. */
 export type RefreshInputs = {
-  readonly refresh: RefreshContext;
+  readonly refresh: PendingRefresh;
   /** The review context of the saved version. */
-  readonly next: ReviewContext;
+  readonly next: ReviewedDraftPlan;
   /** The proposals the plan had before the save. */
-  readonly proposals: readonly Suggestion[];
-  readonly initialRows: readonly PlannerRow[];
+  readonly proposals: readonly ActivityProposal[];
+  readonly initialRows: readonly DraftActivity[];
   readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   readonly savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
   readonly activityFocus: string | undefined;
   /** The rows saved with the draft, as the saved version still uses them, less those a removal took away. */
-  readonly cached: readonly SavedPlanRow[];
-  readonly newRow: (suggestion: Suggestion, options: { automatic: boolean }, current: ReviewContext) => PlannerRow;
+  readonly cached: readonly SavedDraftActivity[];
+  readonly newRow: (
+    suggestion: ActivityProposal,
+    options: { automatic: boolean },
+    current: ReviewedDraftPlan,
+  ) => DraftActivity;
 };
 
 /** The rebuilt rows, and the baseline they are compared with when they could not be saved. */
-export type RefreshedPlan = { readonly rows: PlannerRow[]; readonly baseline: PlannerRow[] };
+export type RefreshedPlan = { readonly rows: DraftActivity[]; readonly baseline: DraftActivity[] };
 
 type RefreshedSuggestion = {
-  readonly baseline: PlannerRow;
-  readonly previous: PlannerRow | undefined;
+  readonly baseline: DraftActivity;
+  readonly previous: DraftActivity | undefined;
   readonly crop: string | undefined;
-  readonly row: PlannerRow;
+  readonly row: DraftActivity;
 };
 
 /** Rebuilds the rows of the plan from the saved version: see the top of this file. */
@@ -72,11 +76,11 @@ export function refreshedPlan(inputs: RefreshInputs): RefreshedPlan {
 // hand that it now covers, or the details kept for it.
 function refreshedSuggestions(inputs: RefreshInputs) {
   const { refresh, next, proposals, initialRows, cached, newRow } = inputs;
-  const reviewKey = (proposal: Suggestion) => {
+  const reviewKey = (proposal: ActivityProposal) => {
     const crop = refresh.keepSowings && sowingCrop(proposal);
     return crop ? JSON.stringify(['seedbed_sowing', crop]) : activityKey(proposal);
   };
-  const bySuggestion = (items: readonly PlannerRow[]) =>
+  const bySuggestion = (items: readonly DraftActivity[]) =>
     new Map(items.flatMap((row) => (row.suggestion ? [[reviewKey(row.suggestion), row] as const] : [])));
   const previousRows = bySuggestion(refresh.editedRows);
   const previousDefaults = bySuggestion(initialRows);
@@ -116,13 +120,13 @@ function manualTransplantCover({ refresh, seedbedChanges, savedSeedbedLinks }: R
   const newTransplantScopes = new Set(
     [...seedbedChanges].flatMap(([key, { link }]) => (savedSeedbedLinks.has(key) ? [] : [areaKey(link)])),
   );
-  return (proposal: Suggestion) =>
+  return (proposal: ActivityProposal) =>
     proposal.type === 'transplant' && newTransplantScopes.has(areaKey(proposal))
       ? refresh.editedRows.find(
           (row) =>
             !row.suggestion &&
             row.activityType === 'transplant' &&
-            (matchesActivityScope(proposal, rowActivity(row)) ||
+            (matchesActivityScope(proposal, rowProposal(row)) ||
               JSON.stringify(row.seedbedLines) === JSON.stringify(proposal.seedbedLines)),
         )
       : undefined;
@@ -130,13 +134,13 @@ function manualTransplantCover({ refresh, seedbedChanges, savedSeedbedLinks }: R
 
 // The key keeps a proposal through new values, so the row takes them unless they are the same.
 // A transplant keeps its own lines, which its card edits.
-function updatedRow(row: PlannerRow, proposal: Suggestion): PlannerRow {
+function updatedRow(row: DraftActivity, proposal: ActivityProposal): DraftActivity {
   return row.suggestion && proposalValues(row.suggestion) === proposalValues(proposal)
     ? row
     : { ...row, suggestion: proposal, seedbedLines: proposal.seedbedLines };
 }
 
-function proposalValues(proposal: Suggestion): string {
+function proposalValues(proposal: ActivityProposal): string {
   const values = proposal.transplantCropKey ? [] : [proposal.changes, proposal.seedbedLines];
   return JSON.stringify([activityKey(proposal), ...values]);
 }
@@ -145,10 +149,12 @@ function proposalValues(proposal: Suggestion): string {
 function refreshedManualRows(
   { refresh, next, cached, activityFocus }: RefreshInputs,
   mergedTransplants: ReadonlySet<string>,
-): PlannerRow[] {
+): DraftActivity[] {
   const { editedRows, keepSowings } = refresh;
   const nextSource = next.source;
-  const manualInputs = new Map((activityFocus ? manualDraftRows(cached, nextSource) : []).map((row) => [row.id, row]));
+  const manualInputs = new Map(
+    (activityFocus ? manualDraftActivities(cached, nextSource) : []).map((row) => [row.id, row]),
+  );
   for (const row of editedRows) if (!row.suggestion) manualInputs.set(row.id, row);
   return [...manualInputs.values()].flatMap((row) => {
     if (row.suggestion || mergedTransplants.has(row.id) || !placeExists(nextSource, row)) return [];
@@ -165,7 +171,7 @@ function refreshedManualRows(
 }
 
 // A row of an area needs the area in the saved version; a row of a bed or of the seedbed always has its place.
-function placeExists(source: DraftSource, { bedId, areaId }: PlannerRow): boolean {
+function placeExists(source: DraftSource, { bedId, areaId }: DraftActivity): boolean {
   if (!areaId) return true;
   return source.garden.beds.some((bed) => bed.id === bedId && scopeAreas(bed).includes(areaId));
 }

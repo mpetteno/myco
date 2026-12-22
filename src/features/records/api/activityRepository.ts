@@ -7,8 +7,8 @@
  */
 
 import type { ActivityDetails, Activity } from '@/domain/activities/activities';
-import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
-import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
+import { validActivityChanges } from '@/domain/activities/activityProposals';
+import type { ActivityReview, ActivityToSchedule } from '@/domain/activities/activityProposals';
 import type { DraftSource } from '@/domain/activities/drafts';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { validDocumentShape } from '@/domain/gardens/gardenDocument';
@@ -37,7 +37,7 @@ export type ReviewedDraft = { readonly source: DraftSource; readonly review: Act
 
 /** One activity of a reviewed draft, recorded as done. */
 export type ActivityRecord = {
-  readonly row: ScheduleRow;
+  readonly row: ActivityToSchedule;
   readonly details: RecordDetails;
   readonly actual?: readonly SeedbedActual[];
 };
@@ -141,7 +141,7 @@ export async function reviewDraftActivities(source: DraftSource): Promise<Activi
 
 export async function scheduleDraftActivities(
   { source, review }: ReviewedDraft,
-  activities: readonly ScheduleRow[],
+  activities: readonly ActivityToSchedule[],
   requestId: string,
 ): Promise<Activity[]> {
   const data = await call(

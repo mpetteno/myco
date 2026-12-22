@@ -9,10 +9,10 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaKey } from '@/domain/layout/areaPlan';
 import type { AreaScope } from '@/domain/layout/areaPlan';
 
-import { positionReservations } from './draftActivityPlan';
-import type { ActivityReview, PositionReservations, RelatedActivity } from './draftActivityPlan';
-import { positionCropKey, positionCropScopeKey } from './plannerRows';
-import type { PlannerRow } from './plannerRows';
+import { positionReservations } from './activityProposals';
+import type { ActivityReview, PositionReservations, RelatedActivity } from './activityProposals';
+import { positionCropKey, positionCropScopeKey } from './draftActivities';
+import type { DraftActivity } from './draftActivities';
 import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
 import type { TransplantArea, TransplantBatch } from './transplantPositions';
 
@@ -50,13 +50,13 @@ type CardUse = {
 
 /** The position plan of every transplant row that names an area and a crop, by row id. */
 export function transplantPositionPlans(
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
   garden: GardenDocument,
   review: ActivityReview,
 ): Map<string, PositionPlan> {
   const positionRows = rows.filter((row) => row.activityType === 'transplant' && row.areaId && positionCropKey(row));
   const models = areaPositions(positionRows, garden, review);
-  const choicesByCrop = new Map<string, PlannerRow[]>();
+  const choicesByCrop = new Map<string, DraftActivity[]>();
   for (const row of positionRows) {
     const key = positionCropScopeKey(row);
     const list = choicesByCrop.get(key) ?? [];
@@ -120,7 +120,7 @@ export function transplantCardPositions(
 export function areaHasTransplantWork(
   scope: AreaScope,
   activities: readonly RelatedActivity[],
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
 ): boolean {
   return (
     activities.some((row) => row.type === 'transplant' && row.bedId === scope.bedId && row.areaId === scope.areaId) ||
@@ -132,9 +132,9 @@ export function areaHasTransplantWork(
 
 /** The rows that can go on the calendar as they are: a transplant once it has a date and positions, any other row always. */
 export function rowsReadyToSchedule(
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
   plans: ReadonlyMap<string, PositionPlan>,
-): PlannerRow[] {
+): DraftActivity[] {
   return rows.filter((row) => {
     const positionPlan = plans.get(row.id);
     if (!positionPlan) return row.activityType !== 'transplant';
@@ -143,7 +143,7 @@ export function rowsReadyToSchedule(
 }
 
 function areaPositions(
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
   garden: GardenDocument,
   review: ActivityReview,
 ): Map<string, AreaPositions> {

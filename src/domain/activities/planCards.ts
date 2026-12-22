@@ -4,22 +4,22 @@
  * transplant card; a draft transplant joins by the batch its position plan gives it.
  */
 
-import type { Suggestion } from './draftActivityPlan';
-import { committedGroupStatus, itemActivity, itemStatus, sowingCrop } from './plannerRows';
-import type { PlanItem, PlanItemStatus } from './plannerRows';
+import type { ActivityProposal } from './activityProposals';
+import { committedGroupStatus, itemProposal, itemStatus, sowingCrop } from './draftActivities';
+import type { PlanItem, PlanItemStatus } from './draftActivities';
 import type { PositionPlan } from './planPositions';
 
 export type TransplantCardGroup = {
   readonly id: string;
   readonly kind: 'transplant-card';
-  readonly row: Suggestion;
+  readonly row: ActivityProposal;
   readonly items: readonly PlanItem[];
 };
 
 export type SowingCardGroup = {
   readonly id: string;
   readonly kind: 'sowing-card';
-  readonly row: Suggestion;
+  readonly row: ActivityProposal;
   readonly items: readonly PlanItem[];
 };
 
@@ -36,7 +36,7 @@ export function sowingCardsByItem(items: readonly PlanItem[]): Map<string, Sowin
   const cards = new Map<string, SowingCardGroup & { readonly items: PlanItem[] }>();
   const cardForItem = new Map<string, SowingCardGroup>();
   for (const item of items) {
-    const activity = itemActivity(item);
+    const activity = itemProposal(item);
     const cropKey = sowingCrop(activity);
     if (!cropKey) continue;
     const card = cards.get(cropKey) ?? {
@@ -60,7 +60,7 @@ export function transplantCardsByItem(
   const cards = new Map<string, TransplantCardGroup & { readonly items: PlanItem[] }>();
   const cardForItem = new Map<string, TransplantCardGroup>();
   for (const item of items) {
-    const activity = itemActivity(item);
+    const activity = itemProposal(item);
     const batch = item.kind === 'draft' ? positionPlans.get(item.id)?.batch : activity.transplantBatch;
     if (!batch || !activity.areaId || !activity.bedId) continue;
     const key = JSON.stringify([activity.bedId, activity.areaId, batch.cropKey]);

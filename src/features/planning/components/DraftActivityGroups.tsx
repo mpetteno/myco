@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
-import { draftActivityBed, orderDraftActivities, scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import { draftActivityBed, orderDraftActivities, scopeLabel } from '@/domain/activities/activityProposals';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -23,7 +23,7 @@ const groupStyles = {
 
 /** How the groups read an item: its activity, where it stands, and the crop it goes with. */
 export type GroupReaders<T> = {
-  readonly activityFor: (item: T) => Suggestion;
+  readonly activityFor: (item: T) => ActivityProposal;
   readonly statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   readonly cropFor: (item: T) => string | undefined;
 };

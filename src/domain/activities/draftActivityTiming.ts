@@ -22,8 +22,8 @@ import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { addDays } from '@/shared/units/days';
 
+import type { ActivityReview, ActivityProposal } from './activityProposals';
 import { isPreparationActivity } from './activityTitle';
-import type { ActivityReview, Suggestion } from './draftActivityPlan';
 
 // The ground is prepared ten to fifteen days before planting.
 const PREPARATION_SHORTEST_LEAD_DAYS = 10;
@@ -39,13 +39,13 @@ export type TimingOptions = {
   readonly allowedMonths?: readonly number[];
 };
 
-export function plantingActivity(row: Suggestion): PlantingActivity | undefined {
+export function plantingActivity(row: ActivityProposal): PlantingActivity | undefined {
   if (row.type === 'seedbed_sowing' || row.type === 'transplant') return row.type;
   if (row.type === 'planting' && !row.changes?.some((change) => change.facet === 'crop' && change.after === null))
     return 'direct_sowing';
 }
 
-export function activityCrops(garden: GardenDocument, row: Suggestion): TimingCrop[] {
+export function activityCrops(garden: GardenDocument, row: ActivityProposal): TimingCrop[] {
   if (row.type === 'seedbed_sowing' || row.type === 'transplant')
     return row.seedbedLines?.map((line) => line.crop) ?? [];
   if (row.type !== 'planting') return [];
@@ -60,7 +60,7 @@ export function activityCrops(garden: GardenDocument, row: Suggestion): TimingCr
 
 export function draftActivityTiming(
   garden: GardenDocument,
-  row: Suggestion,
+  row: ActivityProposal,
   references: ReferenceTablesWithCrops | null,
   { from, readiness, allowedMonths }: TimingOptions,
 ): ActivityTiming | undefined {
@@ -78,8 +78,8 @@ export function windowTiming(window: DateRange, preferred = suggestedDay(window)
 }
 
 export function preparationTiming(
-  row: Suggestion,
-  outdoor: readonly { activity: Suggestion; date: string }[],
+  row: ActivityProposal,
+  outdoor: readonly { activity: ActivityProposal; date: string }[],
   today: string,
 ): ActivityTiming | undefined {
   if (!isPreparationActivity(row.type)) return undefined;
@@ -111,7 +111,7 @@ export function preparationTiming(
 
 export function seedbedTiming(
   garden: GardenDocument,
-  row: Suggestion,
+  row: ActivityProposal,
   references: ReferenceTablesWithCrops | null,
   { from, readiness }: Omit<TimingOptions, 'allowedMonths'>,
 ): ActivityTiming | undefined {
@@ -138,7 +138,7 @@ export function seedbedTiming(
   };
 }
 
-export function needsGroundPreparation(review: ActivityReview, row: Suggestion): boolean {
+export function needsGroundPreparation(review: ActivityReview, row: ActivityProposal): boolean {
   if (row.type !== 'planting' && row.type !== 'transplant') return false;
   return [...review.proposals, ...review.related.filter((activity) => activity.status === 'planned')].some(
     (activity) =>
@@ -152,7 +152,7 @@ export function needsGroundPreparation(review: ActivityReview, row: Suggestion):
 }
 
 export function seedbedShortages(
-  row: Suggestion,
+  row: ActivityProposal,
   events: readonly SeedbedEvent[] | undefined,
   today: string,
 ): { crop: TimingCrop; needed: number; available: number }[] {

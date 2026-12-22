@@ -7,7 +7,7 @@ import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 /** The label of a transplant's status. */
-export function dayStatus(status: TransplantDay['status']): TranslationKey {
+export function dayStatusLabel(status: TransplantDay['status']): TranslationKey {
   switch (status) {
     case 'planned':
       return 'timeline.activityScheduled';

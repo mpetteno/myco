@@ -1,21 +1,21 @@
 /*
  * Puts the hooks of a plan draft together: its state, what is derived from it, and the
  * actions on it. The planner value the cards read (plannerContext.ts) and the parts of
- * ReviewSchedule.tsx's screen (types/planScreen.ts) are both taken from the result. The plan
+ * DraftPlanEditor.tsx's screen (types/draftPlanScreen.ts) are both taken from the result. The plan
  * cannot be left with unsaved changes without the leave prompt.
  */
 
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
-import type { Plan, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
-import type { PlanDraftScreen } from '@/features/planning/types/planScreen';
+import type { DraftPlanState, DraftPlanEditorProps } from '@/features/planning/types/draftPlan';
+import type { DraftPlanScreen } from '@/features/planning/types/draftPlanScreen';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { Planner, PlannerActions } from './plannerContext';
-import { useCalendarRows } from './useCalendarRows';
+import type { DraftPlanner, PlannerActions } from './plannerContext';
+import { useActivityAdoption } from './useActivityAdoption';
 import { useDraftRefresh } from './useDraftRefresh';
 import { useDraftSave } from './useDraftSave';
 import { usePlanCards } from './usePlanCards';
@@ -31,7 +31,7 @@ import { useScopeEdits } from './useScopeEdits';
 import { useUnplan } from './useUnplan';
 
 /** The plan of a draft whose review has loaded. */
-export function usePlanDraftController({ draft, opened, today }: ReviewScheduleProps): PlanDraftScreen {
+export function useDraftPlanController({ draft, opened, today }: DraftPlanEditorProps): DraftPlanScreen {
   const { t } = useI18n();
   // The draft's source is the one the review and rows were read for (`opened`), which a reload moves on.
   const { seedbedEvents, recordDialog, showHeading = true } = draft;
@@ -44,13 +44,13 @@ export function usePlanDraftController({ draft, opened, today }: ReviewScheduleP
   const cards = usePlanCards({ ...given, initialRows: model.initialRows, initialFocus });
   const state = { ...given, onClose, initialFocus, ...model, ...runner, ...cards };
   const viewed = { ...state, ...usePlanView(state) };
-  const plan: Plan = { ...viewed, ...usePlannerFocus(viewed) };
+  const plan: DraftPlanState = { ...viewed, ...usePlannerFocus(viewed) };
 
   const rowEdits = useRowEdits(plan);
   const scopeEdits = useScopeEdits(plan, rowEdits.changeRow);
   const refresh = useDraftRefresh(plan);
   const draftSave = useDraftSave(plan, refresh);
-  const calendar = useCalendarRows(plan);
+  const calendar = useActivityAdoption(plan);
   const records = useRecording(plan, calendar);
   const screen = {
     ...plan,
@@ -62,9 +62,9 @@ export function usePlanDraftController({ draft, opened, today }: ReviewScheduleP
     ...useUnplan(plan),
     seedbedEvents: plan.seedbedEvents,
   };
-  const planner: Planner = screen;
+  const planner: DraftPlanner = screen;
 
-  const edited = rowsEdited(plan.editableRows, plan.initialRows) || plan.removedLocalBatches.size > 0;
+  const edited = rowsEdited(plan.editableRows, plan.initialRows) || plan.removedStoredRowKeys.size > 0;
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
   const error = plan.failure ? errorText(plan.failure, t) : '';
@@ -93,7 +93,7 @@ export function usePlanDraftController({ draft, opened, today }: ReviewScheduleP
       open: (id) => screen.revealActivity(id),
     },
     seedbed: { garden, disabled: plan.disabled, save: draftSave.savePlan },
-    listError: error && !plan.hasRemovals && !plan.refreshContext ? error : '',
+    listError: error && !plan.hasRemovals && !plan.pendingRefresh ? error : '',
     record: recording && {
       garden,
       activity: recording.activity,
@@ -115,7 +115,7 @@ export function usePlanDraftController({ draft, opened, today }: ReviewScheduleP
 }
 
 // What the cards do, apart from what they show.
-function plannerActions(planner: Planner): PlannerActions {
+function plannerActions(planner: DraftPlanner): PlannerActions {
   return {
     showSowing: planner.showSowing,
     showTransplantDay: planner.showTransplantDay,
@@ -134,8 +134,8 @@ function plannerActions(planner: Planner): PlannerActions {
     showNewSowing: planner.showNewSowing,
     linkSowing: planner.linkSowing,
     schedule: planner.schedule,
-    recordRow: planner.recordRow,
-    recordScheduled: planner.recordScheduled,
+    openRecordDialog: planner.openRecordDialog,
+    openRecordDialogForActivity: planner.openRecordDialogForActivity,
     unplan: planner.unplan,
     beginScheduledEdit: planner.beginScheduledEdit,
     saveScheduledEdit: planner.saveScheduledEdit,
@@ -144,10 +144,10 @@ function plannerActions(planner: Planner): PlannerActions {
 
 // Why the draft cannot be saved yet, most urgent first: a failed refresh, then an unsaved calendar edit.
 function saveBlockerKey(
-  { refreshContext, reviewRefreshNeeded }: Pick<Plan, 'refreshContext' | 'reviewRefreshNeeded'>,
+  { pendingRefresh, reviewRefreshNeeded }: Pick<DraftPlanState, 'pendingRefresh' | 'reviewRefreshNeeded'>,
   unsavedCalendarEdit: boolean,
 ): TranslationKey | undefined {
-  if (refreshContext) return 'timeline.sowingRemovalRefreshFailed';
+  if (pendingRefresh) return 'timeline.sowingRemovalRefreshFailed';
   if (reviewRefreshNeeded) return 'timeline.activityReviewRefreshFailed';
   return unsavedCalendarEdit ? 'timeline.transplantEditLeaveHelp' : undefined;
 }

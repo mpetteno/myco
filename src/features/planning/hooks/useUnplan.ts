@@ -5,29 +5,29 @@
  */
 
 import type { Activity } from '@/domain/activities/activities';
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
-import { activityKey, matchesActivityScope, scopeAreas, scopedSeedbed } from '@/domain/activities/draftActivityPlan';
-import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
+import { activityKey, matchesActivityScope, scopeAreas, scopedSeedbed } from '@/domain/activities/activityProposals';
+import type { RelatedActivity, ActivityProposal } from '@/domain/activities/activityProposals';
+import { draftRowKey, greenManureDraftFromCut, savedRow, sowingCrop } from '@/domain/activities/draftActivities';
+import type { DraftActivity, SavedDraftActivity } from '@/domain/activities/draftActivities';
+import { draftProposals } from '@/domain/activities/draftProposals';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';
-import { draftRowKey, greenManureDraftFromCut, savedRow, sowingCrop } from '@/domain/activities/plannerRows';
-import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { loadOwnPlannedActivity } from '@/features/planning/api/plannedActivityRepository';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanState } from '@/features/planning/types/draftPlan';
 import { unplanDraftActivity } from '@/features/records/api/activityRepository';
 
 type Restoring = {
   activity: Activity;
   scheduled: RelatedActivity;
-  suggestion: Suggestion | undefined;
-  scope: Pick<Suggestion, 'bedId' | 'areaId'>;
+  suggestion: ActivityProposal | undefined;
+  scope: Pick<ActivityProposal, 'bedId' | 'areaId'>;
   savedGarden: SavedGarden;
-  restoredCut: PlannerRow | undefined;
+  restoredCut: DraftActivity | undefined;
 };
 
 /** Brings scheduled activities back into the plan. */
-export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
+export function useUnplan(plan: DraftPlanState): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
   const { source, garden, rows, edit } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
@@ -41,7 +41,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
   async function sendUnplan(scheduled: RelatedActivity) {
     const activity = await loadOwnPlannedActivity(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
     const { next, restored, restoredCut, replaced, savedRows } = restoration(plan, activity, scheduled);
-    const keep = (row: SavedPlanRow) => row.id !== restored.id && !replaced.has(draftRowKey(row));
+    const keep = (row: SavedDraftActivity) => row.id !== restored.id && !replaced.has(draftRowKey(row));
     // Keep the editable details before releasing the calendar slot. While the activity is still planned,
     // its cached row stays hidden, so a failed request or a reload cannot duplicate it.
     await plan.storeRows(source, [...savedRows.filter(keep), savedRow(restored)]);
@@ -64,7 +64,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
 
 // The review without the activity, the row it comes back as, the green manure cut that comes back with
 // it, and the stored rows it replaces: the earlier row of a sowing planned in the planner included.
-function restoration(plan: Plan, activity: Activity, scheduled: RelatedActivity) {
+function restoration(plan: DraftPlanState, activity: Activity, scheduled: RelatedActivity) {
   const { source, review, context, garden, proposals, rows } = plan;
   const nextReview = {
     ...review,
@@ -72,7 +72,7 @@ function restoration(plan: Plan, activity: Activity, scheduled: RelatedActivity)
     transplantReservations: review.transplantReservations.filter((row) => row.id !== activity.id),
   };
   const savedGarden = source.garden;
-  const next = { ...context, review: nextReview, proposals: activitySuggestions(savedGarden, nextReview) };
+  const next = { ...context, review: nextReview, proposals: draftProposals(savedGarden, nextReview) };
   const suggestion =
     activity.greenManureCut || activity.transplantBatch || activity.sowingBatchId
       ? undefined
@@ -110,7 +110,7 @@ function restoration(plan: Plan, activity: Activity, scheduled: RelatedActivity)
   return { next, restored, restoredCut, replaced, savedRows };
 }
 
-function restoredRow({ activity, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
+function restoredRow({ activity, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): DraftActivity {
   const madeUpBatch =
     !activity.sowingBatchId && activity.activityType === 'seedbed_sowing' && activity.seedbedLines?.length === 1;
   return {
@@ -147,7 +147,7 @@ function restoredRow({ activity, scheduled, suggestion, scope, savedGarden, rest
 function restoredSeedbedLines(
   madeUpBatch: boolean,
   activity: Activity,
-  suggestion: Suggestion | undefined,
-): PlannerRow['seedbedLines'] {
+  suggestion: ActivityProposal | undefined,
+): DraftActivity['seedbedLines'] {
   return madeUpBatch ? activity.seedbedLines : (suggestion?.seedbedLines ?? activity.seedbedLines);
 }

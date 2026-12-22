@@ -4,32 +4,32 @@
  * change to a green manure cut is copied onto the sowing that plans it.
  */
 
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import type { DraftPlanState } from '@/features/planning/types/draftPlan';
 
-import type { Planner } from './plannerContext';
+import type { DraftPlanner } from './plannerContext';
 
 export type RowEdits = Pick<
-  Planner,
+  DraftPlanner,
   'clearTransplantDay' | 'addRow' | 'changeRow' | 'revealActivity' | 'stageRemoval'
 > & { undoRemoval: (id: string) => void };
 
 /** Edits the rows. */
-export function useRowEdits(plan: Plan): RowEdits {
+export function useRowEdits(plan: DraftPlanState): RowEdits {
   const { edit, clearFailure, initialRows, hiddenRows, visibleRows, allRows, visibleIds } = plan;
   const { cardForItem, sowingCardForItem, stagedRemovals, openPlannerActivity, focusAfterUpdate } = plan;
 
   // A suggested row stays, without its date and positions; a row added for this day goes.
-  function clearTransplantDay(row: PlannerRow) {
+  function clearTransplantDay(row: DraftActivity) {
     if (row.suggestion) {
       changeRow(row.id, { plannedDate: '', transplantBatch: undefined });
       return;
     }
-    const kept = (rows: readonly PlannerRow[]) => rows.some((value) => value.id === row.id);
+    const kept = (rows: readonly DraftActivity[]) => rows.some((value) => value.id === row.id);
     edit({ type: 'rowDropped', row, stored: kept(initialRows) || kept(hiddenRows) });
   }
 
-  function changeRow(id: string, change: Partial<PlannerRow>) {
+  function changeRow(id: string, change: Partial<DraftActivity>) {
     const cut = visibleRows.find((row) => row.id === id && row.cutParentId);
     const hidden =
       cardForItem.has(id) || sowingCardForItem.has(id) ? hiddenRows.find((row) => row.id === id) : undefined;
@@ -48,7 +48,7 @@ export function useRowEdits(plan: Plan): RowEdits {
     if (!parent) openPlannerActivity(id);
   }
 
-  function stageRemoval(row: PlannerRow, { positionsOnly = false }: { positionsOnly?: boolean } = {}) {
+  function stageRemoval(row: DraftActivity, { positionsOnly = false }: { positionsOnly?: boolean } = {}) {
     focusAfterUpdate(plan.removalReviewId);
     edit({ type: 'removalStaged', removal: { row, positionsOnly } });
     clearFailure();

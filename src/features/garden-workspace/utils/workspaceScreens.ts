@@ -125,13 +125,13 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
     correctionEditor: correctionEditorScreen(parts, shown),
     draftActions: draftActionsScreen(parts),
     fullCalendar: fullCalendar(parts, shown),
-    standalonePlanner: {
+    draftPlanVisible: {
       shown,
       data: { busy },
       commands: {
         close: () => parts.request(() => parts.send({ type: 'dialogClosed' })),
       },
-      heading: parts.plannerHeading,
+      heading: parts.draftPlanHeading,
     },
     actionForm: actionForm(parts, shown),
   };

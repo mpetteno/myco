@@ -10,14 +10,14 @@ const {
   editableSavedRows,
   greenManureDraftFromCut,
   itemStatus,
-  manualDraftRows,
+  manualDraftActivities,
   manualSowingCrops,
   positionCropKey,
   savedRow,
   storedProposal,
-} = await loadModule('src/domain/activities/plannerRows.ts', 'planner-rows');
+} = await loadModule('src/domain/activities/draftActivities.ts', 'planner-rows');
 
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'planner-rows-keys');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'planner-rows-keys');
 after(cleanupModules);
 
 const leek = { id: 'leek', name: 'Leek' };
@@ -103,7 +103,7 @@ test('rows added by hand come back for the beds that still exist; proposals come
     batch,
   ];
 
-  const rows = manualDraftRows(
+  const rows = manualDraftActivities(
     saved,
     source([{ id: 'bed', name: 'Bed', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 }]),
   );

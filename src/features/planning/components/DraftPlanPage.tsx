@@ -1,14 +1,14 @@
 import { useDraftPlanReading } from '@/features/planning/hooks/useDraftPlanReading';
-import type { PlanDraftProps } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanProps } from '@/features/planning/types/draftPlan';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
+import { DraftPlanEditor } from './DraftPlanEditor';
 import { RecordedPlan } from './RecordedPlan';
-import { ReviewSchedule } from './ReviewSchedule';
 
 /** Plan draft: reads the review of a draft and its saved rows, then shows its plan, or what was planned once the draft is recorded. */
-export function DraftActivityPlanner(props: PlanDraftProps) {
+export function DraftPlanPage(props: DraftPlanProps) {
   const { t } = useI18n();
   const today = useToday();
   const { opened, error, readAgain, readAt } = useDraftPlanReading(props.source);
@@ -24,7 +24,7 @@ export function DraftActivityPlanner(props: PlanDraftProps) {
       />
     );
   }
-  if (plan) return <ReviewSchedule draft={props} opened={plan} today={today} />;
+  if (plan) return <DraftPlanEditor draft={props} opened={plan} today={today} />;
   return (
     <section className="space-y-3">
       {props.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}

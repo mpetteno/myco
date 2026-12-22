@@ -7,7 +7,7 @@
 
 import { useLayoutEffect, useState } from 'react';
 
-import type { PlannerFocus, PlanViewed } from '@/features/planning/types/planDraftTypes';
+import type { PlannerFocus, PlanViewed } from '@/features/planning/types/draftPlan';
 import { cardOpening, focusDraftActivity } from '@/features/planning/utils/cardOpening';
 
 // An activity to open once a change has rendered, with what the plan held when it was named:

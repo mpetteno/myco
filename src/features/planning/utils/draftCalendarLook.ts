@@ -3,7 +3,7 @@
  * and the colours of its activity. An activity with no colour of its own is drawn in grey.
  */
 
-import type { CalendarActivity, CalendarEntryStatus } from '@/features/planning/types/planScreen';
+import type { CalendarActivity, CalendarEntryStatus } from '@/features/planning/types/draftPlanScreen';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 /** The name of each status an entry can have. */

@@ -132,7 +132,7 @@ export type WorkspaceAround = {
 
 export type WorkspaceShown = {
   /** The plan of the open draft fills the workspace. */
-  readonly standalonePlanner: boolean;
+  readonly draftPlanVisible: boolean;
   readonly phoneVisible: boolean;
   readonly actualStateVisible: boolean;
   readonly draftVisible: boolean;

@@ -1,26 +1,26 @@
 /*
  * What a plan draft is opened with, and the state its hooks share. Each hook behind
- * usePlanDraftController.ts owns one part of it; the types live here so that the hooks
+ * useDraftPlanController.ts owns one part of it; the types live here so that the hooks
  * can be put together without importing each other.
  */
 
 import type { ReactNode } from 'react';
 
 import type { Activity } from '@/domain/activities/activities';
+import type { ActivityReview, ActivityProposal } from '@/domain/activities/activityProposals';
 import type { ActivityWork } from '@/domain/activities/activityWork';
-import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { DraftActivity, SavedDraftActivity } from '@/domain/activities/draftActivities';
 import type { DraftSource, GardenDraft } from '@/domain/activities/drafts';
-import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
-import type { PlanContext } from '@/domain/activities/planRowFactory';
+import type { PlanInput } from '@/domain/activities/newDraftActivities';
 import type { PlanView } from '@/domain/activities/planView';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import type { Planner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
+import type { DraftPlanner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanEvent, PlanModel } from '@/features/planning/types/planModel';
-import type { DraftActivities } from '@/features/records/api/draftRepository';
+import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 
 /** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
 export type RecordDialogProps = {
@@ -42,19 +42,19 @@ export type PlanOpenedFor = {
 };
 
 /** What the plan tells the screen it is drawn in. */
-export type PlanDraftEvents = {
+export type DraftPlanEvents = {
   readonly close: () => void;
   readonly draftChanged: (draft: GardenDraft) => void;
   readonly unplanned: (id: string) => void;
   readonly planSaved: (activities: readonly Activity[], close: boolean) => void;
 };
 
-export type PlanDraftProps = {
+export type DraftPlanProps = {
   source: DraftSource;
   openedFor: PlanOpenedFor;
   seedbedEvents?: readonly SeedbedEvent[];
   showHeading?: boolean;
-  events: PlanDraftEvents;
+  events: DraftPlanEvents;
   /** Draws the record dialog of Record done: the workspace's, which records the work it shows. */
   recordDialog: (recording: RecordDialogProps) => ReactNode;
 };
@@ -64,37 +64,37 @@ export type PlanOpenedWith = {
   /** The draft both were read for: the one the plan opened for, or the one it showed at a reload. */
   readonly source: DraftSource;
   readonly review: ActivityReview;
-  readonly stored: DraftActivities;
+  readonly stored: SavedDraftActivities;
   /** Reads both again for `source`, the draft the plan shows now, and opens the plan anew, for rows another tab or member saved since. */
   readonly reload: (source: DraftSource) => void;
 };
 
 /** A plan draft whose review and rows have loaded. */
-export type ReviewScheduleProps = { draft: PlanDraftProps; opened: PlanOpenedWith; today: string };
+export type DraftPlanEditorProps = { draft: DraftPlanProps; opened: PlanOpenedWith; today: string };
 
 /** The props as the plan's hooks read them: what it was opened for and what it tells, one by one. */
-export type PlanGiven = Pick<PlanDraftProps, 'source' | 'seedbedEvents' | 'recordDialog'> &
+export type OpeningProps = Pick<DraftPlanProps, 'source' | 'seedbedEvents' | 'recordDialog'> &
   Omit<PlanOpenedFor, 'activityFocus'> &
   PlanOpenedWith & {
     readonly today: string;
-    readonly onClose: PlanDraftEvents['close'];
-    readonly onDraftChanged: PlanDraftEvents['draftChanged'];
-    readonly onUnplanned: PlanDraftEvents['unplanned'];
-    readonly onSaved: PlanDraftEvents['planSaved'];
+    readonly onClose: DraftPlanEvents['close'];
+    readonly onDraftChanged: DraftPlanEvents['draftChanged'];
+    readonly onUnplanned: DraftPlanEvents['unplanned'];
+    readonly onSaved: DraftPlanEvents['planSaved'];
   };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
-export type Removal = { row: PlannerRow; positionsOnly?: boolean };
-export type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: readonly Suggestion[] };
+export type Removal = { row: DraftActivity; positionsOnly?: boolean };
+export type ReviewedDraftPlan = { source: DraftSource; review: ActivityReview; proposals: readonly ActivityProposal[] };
 
 /** What the rows are rebuilt from after the draft was saved. It is kept until that succeeds. */
-export type RefreshContext = {
+export type PendingRefresh = {
   source: DraftSource;
   keepSowings: boolean;
   removedKeys: ReadonlySet<string>;
-  editedRows: readonly PlannerRow[];
+  editedRows: readonly DraftActivity[];
   /** The area whose planting row takes the focus once the plan is rebuilt, after a planting-method change. */
-  focus?: Pick<PlannerRow, 'bedId' | 'areaId'>;
+  focus?: Pick<DraftActivity, 'bedId' | 'areaId'>;
 };
 
 /** What the plan says of the activity it last scheduled or recorded, worded where it shows. */
@@ -104,7 +104,7 @@ export type PlanNotice = {
 };
 
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */
-export type Recording = { row?: PlannerRow; activity: Activity };
+export type Recording = { row?: DraftActivity; activity: Activity };
 
 /**
  * The props the hooks read, with the signed-in person's id. usePlanModel keeps the source and
@@ -113,7 +113,7 @@ export type Recording = { row?: PlannerRow; activity: Activity };
  * refresh, an adoption, an unplan and the review read after a record each replace.
  */
 export type PlanInputs = Pick<
-  PlanGiven,
+  OpeningProps,
   | 'today'
   | 'seedbedEvents'
   | 'bedId'
@@ -129,31 +129,31 @@ export type PlanInputs = Pick<
 export type PlanModelState = PlanModel & {
   source: DraftSource;
   review: ActivityReview;
-  proposals: readonly Suggestion[];
+  proposals: readonly ActivityProposal[];
   savedSeedbedLinks: ReadonlyMap<string, SeedbedLink>;
-  garden: Planner['garden'];
+  garden: DraftPlanner['garden'];
   seedbedEdited: boolean;
-  focusedProposals: readonly Suggestion[];
+  focusedProposals: readonly ActivityProposal[];
   /** Changes the plan by a named event. */
   edit: (event: PlanEvent) => void;
-  workFor: (suggestion: Suggestion, current?: PlanContext) => ActivityWork;
-  newRow: (suggestion: Suggestion, options: { automatic: boolean }, current?: PlanContext) => PlannerRow;
+  workFor: (suggestion: ActivityProposal, current?: PlanInput) => ActivityWork;
+  newRow: (suggestion: ActivityProposal, options: { automatic: boolean }, current?: PlanInput) => DraftActivity;
   /** The position rows the review suggests that `current` does not hold yet. */
-  missingPositionRows: (current: readonly PlannerRow[], next: ReviewContext) => PlannerRow[];
+  missingPositionRows: (current: readonly DraftActivity[], next: ReviewedDraftPlan) => DraftActivity[];
   /** Saves the rows with the draft. With a focus, the rows of the other activities stay as saved. */
   persistPlan: (
     nextSource: DraftSource,
-    nextRows: readonly PlannerRow[],
+    nextRows: readonly DraftActivity[],
     focus?: string,
     removedKeys?: ReadonlySet<string>,
   ) => Promise<void>;
   /** Saves `rows` as the draft's whole list, and keeps the list the save sends back. */
-  storeRows: (nextSource: DraftSource, rows: readonly SavedPlanRow[]) => Promise<void>;
+  storeRows: (nextSource: DraftSource, rows: readonly SavedDraftActivity[]) => Promise<void>;
 };
 
 export type PlanCards = Pick<
-  Planner,
-  | 'activeSowings'
+  DraftPlanner,
+  | 'shownSowingByCard'
   | 'showSowing'
   | 'transplantDays'
   | 'showTransplantDay'
@@ -170,7 +170,7 @@ export type PlanCards = Pick<
 /** What the plan shows, worked out on every render by usePlanView: the view of planView and where the planner stands. */
 export type PlanViewState = PlanView &
   Pick<
-    Planner,
+    DraftPlanner,
     | 'reference'
     | 'amendmentCatalogue'
     | 'amendmentHistory'
@@ -193,4 +193,4 @@ export type PlannerFocus = {
 };
 
 /** Everything the hooks of a plan draft share. */
-export type Plan = PlanViewed & PlannerFocus;
+export type DraftPlanState = PlanViewed & PlannerFocus;

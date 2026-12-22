@@ -10,9 +10,9 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { DraftActionsSheet } from './DraftActionsSheet';
 import { WorkspacePhoneRecap } from './phone/WorkspacePhoneRecap';
 import { WorkspaceActualState } from './screens/WorkspaceActualState';
+import { WorkspaceDraftPlan } from './screens/WorkspaceDraftPlan';
 import { WorkspaceDrafts } from './screens/WorkspaceDrafts';
 import { WorkspaceFullCalendar } from './screens/WorkspaceFullCalendar';
-import { WorkspaceStandalonePlanner } from './screens/WorkspaceStandalonePlanner';
 import { WorkspaceActionForm } from './WorkspaceActionForm';
 import { WorkspaceError } from './WorkspaceError';
 
@@ -66,9 +66,9 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
         {shown.draftVisible && !data.correction && draft && model.draftActionsOpen && (
           <DraftActionsSheet {...screens.draftActions} draft={draft} />
         )}
-        {shown.standalonePlanner && action && draft ? (
-          <WorkspaceStandalonePlanner
-            {...screens.standalonePlanner}
+        {shown.draftPlanVisible && action && draft ? (
+          <WorkspaceDraftPlan
+            {...screens.draftPlanVisible}
             action={action}
             draft={draft}
             form={form}

@@ -12,7 +12,7 @@ import { skipToken } from '@tanstack/react-query';
 import type { Query as StoredQuery } from '@tanstack/react-query';
 
 import type { Activity } from '@/domain/activities/activities';
-import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview } from '@/domain/activities/activityProposals';
 import type { DraftSource, DraftListItem } from '@/domain/activities/drafts';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { Query } from '@/shared/types/query';

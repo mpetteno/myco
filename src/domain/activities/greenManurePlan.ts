@@ -14,8 +14,8 @@ import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 import { addDays, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/days';
 
+import type { ActivityProposal } from './activityProposals';
 import type { ActivityWork } from './activityWork';
-import type { Suggestion } from './draftActivityPlan';
 
 /** The seasons a green manure is sown in, for a plan of when to cut it. */
 export const greenManureProfiles = ['autumn', 'spring'] as const;
@@ -90,7 +90,7 @@ export function greenManureCutWork(profile: GreenManureProfile, t: Translator): 
   };
 }
 
-export function greenManureArea(garden: GardenDocument, activity: Suggestion): GreenManureArea | undefined {
+export function greenManureArea(garden: GardenDocument, activity: ActivityProposal): GreenManureArea | undefined {
   if (
     activity.type !== 'planting' ||
     !activity.areaId ||

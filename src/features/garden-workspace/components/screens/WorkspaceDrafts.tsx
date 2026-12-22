@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 import { DraftList } from '@/features/drafts/components/DraftList';
 import { GardenDraftPage } from '@/features/drafts/components/GardenDraftPage';
+import { ChooseDraftPrompt } from '@/features/garden-workspace/components/ChooseDraftPrompt';
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
-import { PlanDraftPrompt } from '@/features/garden-workspace/components/PlanDraftPrompt';
 import type {
   CorrectionEditorScreen,
   DraftEditorScreen,
@@ -38,7 +38,7 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
   const { draft, correction, unopenedDraft } = data;
   return (
     <KeptScreen shown={shown.draftVisible} prefix="hidden-editor-" className="flex min-h-0 flex-1 flex-col">
-      {!shown.phoneLayout && <PlanDraftPrompt notices={header.notices} />}
+      {!shown.phoneLayout && <ChooseDraftPrompt notices={header.notices} />}
       <div className="min-h-0 flex-1">
         <GardenDraftPage
           active={shown.draftVisible && shown.active}

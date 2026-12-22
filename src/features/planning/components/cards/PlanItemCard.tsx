@@ -1,4 +1,4 @@
-import type { PlanItem } from '@/domain/activities/plannerRows';
+import type { PlanItem } from '@/domain/activities/draftActivities';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
@@ -18,7 +18,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
   const { t } = useI18n();
   const { disabled, hasRemovals, unplanDisabled, needsDraftSave, relatedById, cancelledCuts, sowingDateForCut } =
     usePlannerView();
-  const { planCutAgain, recordScheduled, unplan } = usePlannerActions();
+  const { planCutAgain, openRecordDialogForActivity, unplan } = usePlannerActions();
   if (item.kind === 'draft') return <DraftRow row={item.row} />;
   const { row, kind } = item;
   const cut = row.greenManureCut;
@@ -47,7 +47,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
               type="button"
               width="auto"
               disabled={disabled || needsDraftSave || waitingForSowing}
-              onClick={() => void recordScheduled(row)}
+              onClick={() => void openRecordDialogForActivity(row)}
             >
               {t('timeline.done')}
             </Button>

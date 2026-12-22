@@ -1,7 +1,7 @@
 /*
  * What the cards of the plan draft share, in two values: what they show (`PlannerView`: the
  * rows, what the review and the seedbed say about them, where the planner stands) and what they
- * do (`PlannerActions`). usePlanDraftController.ts builds both on every render; a card reads
+ * do (`PlannerActions`). useDraftPlanController.ts builds both on every render; a card reads
  * them with `usePlannerView` and `usePlannerActions`, so nothing here is memoized or kept
  * between renders.
  */
@@ -9,11 +9,11 @@
 import { createContext, useContext } from 'react';
 
 import type { ActivityType, Activity } from '@/domain/activities/activities';
+import type { ActivityReview, RelatedActivity, ActivityProposal } from '@/domain/activities/activityProposals';
 import type { ActivityWork } from '@/domain/activities/activityWork';
-import type { ActivityReview, RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import type { DraftSource } from '@/domain/activities/drafts';
 import type { GreenManureCutInput } from '@/domain/activities/greenManurePlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { PositionPlan } from '@/domain/activities/planPositions';
 import type { TransplantPlan } from '@/domain/activities/planTransplants';
 import type { AmendmentScope } from '@/domain/activities/preparationAmendments';
@@ -57,7 +57,7 @@ export type PlannerView = {
   needsDraftSave: boolean;
 
   // The rows.
-  baseRows: readonly PlannerRow[];
+  baseRows: readonly DraftActivity[];
   visibleIds: ReadonlySet<string>;
   /** The row the last attempt to schedule or record stopped at. */
   invalidRows: ReadonlySet<string>;
@@ -66,28 +66,28 @@ export type PlannerView = {
   completed: readonly RelatedActivity[];
   cancelledCuts: ReadonlySet<RelatedActivity>;
   amendmentScopes: ReadonlyMap<string, AmendmentScope>;
-  amendmentTransplants: readonly (RelatedActivity | Suggestion)[];
-  timingFor: (row: PlannerRow) => ActivityTiming | undefined;
-  workFor: (suggestion: Suggestion) => ActivityWork;
-  newRow: (suggestion: Suggestion, options: { automatic: boolean }) => PlannerRow;
+  amendmentTransplants: readonly (RelatedActivity | ActivityProposal)[];
+  timingFor: (row: DraftActivity) => ActivityTiming | undefined;
+  workFor: (suggestion: ActivityProposal) => ActivityWork;
+  newRow: (suggestion: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
   sowingDateForCut: (sowingId?: string) => string;
 
   // Sowings and the transplants they supply.
   sowings: readonly PlannedSowing[];
-  editableSowings: ReadonlyMap<string, PlannerRow>;
+  editableSowings: ReadonlyMap<string, DraftActivity>;
   seedbedLinks: ReadonlyMap<string, SeedbedLink>;
   transplantOptionsByLink: ReadonlyMap<string, SeedbedLine>;
   positionPlans: ReadonlyMap<string, PositionPlan>;
   transplantPlans: ReadonlyMap<string, TransplantPlan>;
   manualTransplants: ReadonlySet<string>;
   windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedLine[];
-  transplantTimingActivity: (row: PlannerRow) => Suggestion;
-  newDatedSowing: (line: SeedbedLine, date?: string) => PlannerRow;
+  scopedTransplantOptions: (scope: ActivityProposal) => readonly SeedbedLine[];
+  transplantTimingActivity: (row: DraftActivity) => ActivityProposal;
+  newDatedSowing: (line: SeedbedLine, date?: string) => DraftActivity;
 
   // What the cards remember between renders.
   /** The sowing shown in each sowing card, by card id. */
-  activeSowings: Readonly<Record<string, string>>;
+  shownSowingByCard: Readonly<Record<string, string>>;
   /** The day shown in each transplant card, by card id. */
   transplantDays: Readonly<Record<string, string>>;
   scheduledEdits: Readonly<Record<string, ScheduledTransplantEdit>>;
@@ -105,31 +105,31 @@ export type PlannerActions = {
   // Changes to the rows.
   /** Shows why the plan cannot go on, as the failure of a request shows. */
   fail: (problem: unknown) => void;
-  changeRow: (id: string, change: Partial<PlannerRow>) => void;
+  changeRow: (id: string, change: Partial<DraftActivity>) => void;
   /** Adds a row as it is given. */
-  addRow: (row: PlannerRow) => void;
+  addRow: (row: DraftActivity) => void;
   /** Takes a transplant day out of the plan: a suggested row loses its date and positions, any other row goes. */
-  clearTransplantDay: (row: PlannerRow) => void;
-  changeScope: (row: PlannerRow, type: ActivityType, bedId: string, areaId?: string) => void;
-  chooseEstablishment: (scope: Suggestion, method: 'direct' | 'transplant') => void;
-  chooseManualTransplant: (row: PlannerRow, scope: AreaScope | Suggestion, line?: SeedbedLine) => void;
-  stageRemoval: (row: PlannerRow, options?: { positionsOnly?: boolean }) => void;
+  clearTransplantDay: (row: DraftActivity) => void;
+  changeScope: (row: DraftActivity, type: ActivityType, bedId: string, areaId?: string) => void;
+  chooseEstablishment: (scope: ActivityProposal, method: 'direct' | 'transplant') => void;
+  chooseManualTransplant: (row: DraftActivity, scope: AreaScope | ActivityProposal, line?: SeedbedLine) => void;
+  stageRemoval: (row: DraftActivity, options?: { positionsOnly?: boolean }) => void;
   planCutAgain: (row: RelatedActivity, cut: GreenManureCutInput & { readonly sowingId: string }) => void;
   /** Shows the activity, adding its row when it was hidden, and fills in `date` when the row has none. */
   revealActivity: (id: string, date?: string) => void;
-  showNewSowing: (row: PlannerRow) => void;
-  linkSowing: (entry: TransplantDay, sowingId?: string, newSowing?: PlannerRow) => Promise<void>;
+  showNewSowing: (row: DraftActivity) => void;
+  linkSowing: (entry: TransplantDay, sowingId?: string, newSowing?: DraftActivity) => Promise<void>;
 
   // The calendar.
-  schedule: (rows: readonly PlannerRow[], options?: { close?: boolean }) => Promise<void>;
-  recordRow: (row: PlannerRow) => void;
-  recordScheduled: (scheduled: RelatedActivity) => Promise<void>;
+  schedule: (rows: readonly DraftActivity[], options?: { close?: boolean }) => Promise<void>;
+  openRecordDialog: (row: DraftActivity) => void;
+  openRecordDialogForActivity: (scheduled: RelatedActivity) => Promise<void>;
   unplan: (scheduled: RelatedActivity) => Promise<void>;
   beginScheduledEdit: (id: string) => Promise<void>;
   saveScheduledEdit: (id: string) => Promise<void>;
 };
 
-export type Planner = PlannerView & PlannerActions;
+export type DraftPlanner = PlannerView & PlannerActions;
 
 export const PlannerViewContext = createContext<PlannerView | null>(null);
 

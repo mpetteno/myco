@@ -24,10 +24,10 @@ const deepModules = {
       'transplantCardsByItem',
       'visibleGroups',
     ],
-    'src/domain/activities/plannerSeedbed.ts': ['seedbedProjection'],
+    'src/domain/activities/planSeedbed.ts': ['seedbedProjection'],
     'src/domain/activities/planPositions.ts': ['rowsReadyToSchedule', 'transplantPositionPlans'],
     'src/domain/activities/planReview.ts': ['listedPlan', 'reviewedWork'],
-    'src/domain/activities/planRowFactory.ts': ['pairedCut'],
+    'src/domain/activities/newDraftActivities.ts': ['pairedCut'],
     'src/domain/activities/planTiming.ts': ['planTimings'],
     'src/domain/activities/planTransplants.ts': [
       'outdoorPlantings',

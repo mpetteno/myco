@@ -4,7 +4,7 @@ import type { GardenDraft } from '@/domain/activities/drafts';
 import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
 import type { WorkspaceNotices } from '@/features/garden-workspace/types/workspaceHeader';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
-import type { StandalonePlannerScreen } from '@/features/garden-workspace/types/workspaceScreens';
+import type { WorkspaceDraftPlanParts } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -12,7 +12,7 @@ import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
-type Props = StandalonePlannerScreen & {
+type Props = WorkspaceDraftPlanParts & {
   action: WorkspaceAction;
   draft: GardenDraft;
   form: ReactNode;
@@ -21,7 +21,7 @@ type Props = StandalonePlannerScreen & {
 };
 
 /** The plan of the open draft, filling the workspace. */
-export function WorkspaceStandalonePlanner({ shown, data, commands, heading, action, draft, form, notices }: Props) {
+export function WorkspaceDraftPlan({ shown, data, commands, heading, action, draft, form, notices }: Props) {
   const { t } = useI18n();
   const { phoneLayout } = shown;
   return (

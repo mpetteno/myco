@@ -8,8 +8,8 @@
  * that changed, and the list keeps the rows as the repository sends them.
  */
 
+import { storedRow } from '@/domain/activities/draftActivities';
 import type { DraftListItem } from '@/domain/activities/drafts';
-import { storedRow } from '@/domain/activities/plannerRows';
 import { draftSaveTexts, activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/draftRepository';
 import { errorCodes } from '@/shared/supabase/errorCodes';

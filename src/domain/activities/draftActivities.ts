@@ -16,26 +16,26 @@ import { isOneOf } from '@/shared/types/isOneOf';
 
 import { activityTypes } from './activities';
 import type { Activity } from './activities';
+import { activityKey, scopeAreas, scopedSeedbed } from './activityProposals';
+import type { ActivityReview, RelatedActivity, ActivityToSchedule, ActivityProposal } from './activityProposals';
 import type { WorkItem } from './activityWork';
-import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
-import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
 import type { DraftSource } from './drafts';
 import type { GreenManureDraft } from './greenManurePlan';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 
 /** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
-export type PlannerRow = ScheduleRow & {
+export type DraftActivity = ActivityToSchedule & {
   readonly id: string;
   /** The crop of a transplant row, which a mixed area needs before the row has positions. */
   readonly transplantCropKey?: string;
-  readonly suggestion?: Suggestion;
+  readonly suggestion?: ActivityProposal;
   readonly greenManureDraft?: GreenManureDraft;
   readonly cutParentId?: string;
 };
 
 /** What is saved of a row with the draft. `sowingLines` holds the seedbed lines of a sowing batch only. */
-export type SavedPlanRow = Omit<ScheduleRow, 'seedbedLines' | 'greenManureSowing'> & {
+export type SavedDraftActivity = Omit<ActivityToSchedule, 'seedbedLines' | 'greenManureSowing'> & {
   readonly id: string;
   readonly transplantCropKey?: string;
   readonly activityKey?: string;
@@ -45,7 +45,7 @@ export type SavedPlanRow = Omit<ScheduleRow, 'seedbedLines' | 'greenManureSowing
 
 /** One line of the plan: a row still being drafted, or an activity that is scheduled, done or cancelled. */
 export type PlanItem =
-  | { readonly id: string; readonly row: PlannerRow; readonly kind: 'draft' }
+  | { readonly id: string; readonly row: DraftActivity; readonly kind: 'draft' }
   | { readonly id: string; readonly row: RelatedActivity; readonly kind: 'scheduled' | 'completed' | 'cancelled' };
 
 export type PlanItemStatus = 'remaining' | 'scheduled' | 'completed' | 'cancelled';
@@ -62,7 +62,7 @@ export type SowingDestination = {
  * none, its title and notes. The database checks every field of a row when it is saved
  * (`private.valid_draft_activities`); these are the ones every row has.
  */
-export function validSavedPlanRows(value: unknown): value is readonly SavedPlanRow[] {
+export function validSavedDraftActivities(value: unknown): value is readonly SavedDraftActivity[] {
   return (
     Array.isArray(value) &&
     value.every(
@@ -78,7 +78,7 @@ export function validSavedPlanRows(value: unknown): value is readonly SavedPlanR
   );
 }
 
-export function rowActivity(row: PlannerRow): Suggestion {
+export function rowProposal(row: DraftActivity): ActivityProposal {
   return (
     row.suggestion ?? {
       type: row.activityType,
@@ -92,7 +92,7 @@ export function rowActivity(row: PlannerRow): Suggestion {
   );
 }
 
-export function isPositionSuggestion(row: Suggestion): boolean {
+export function isPositionProposal(row: ActivityProposal): boolean {
   return !!row.changes?.some((change) => change.facet === 'transplant-positions');
 }
 
@@ -101,11 +101,11 @@ export function isPositionSuggestion(row: Suggestion): boolean {
  * line. A batch chosen for the row is checked against it (`planChecks.ts`), so the batch does not
  * come first here.
  */
-export function positionCropKey(row: Pick<PlannerRow, 'transplantCropKey' | 'seedbedLines'>): string | undefined {
+export function positionCropKey(row: Pick<DraftActivity, 'transplantCropKey' | 'seedbedLines'>): string | undefined {
   return row.transplantCropKey ?? onlyLineCrop(row.seedbedLines);
 }
 
-export function positionCropScopeKey(row: PlannerRow): string {
+export function positionCropScopeKey(row: DraftActivity): string {
   return JSON.stringify([areaKey(row), positionCropKey(row)]);
 }
 
@@ -127,8 +127,8 @@ export function transplantSupplyLines(
   }));
 }
 
-export function itemActivity(item: PlanItem): Suggestion {
-  return item.kind === 'draft' ? rowActivity(item.row) : item.row;
+export function itemProposal(item: PlanItem): ActivityProposal {
+  return item.kind === 'draft' ? rowProposal(item.row) : item.row;
 }
 
 export function itemStatus(item: PlanItem): PlanItemStatus {
@@ -166,19 +166,19 @@ export function relatedActivity(activity: Activity): RelatedActivity {
 }
 
 /** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
-export function sowingCrop(suggestion: Suggestion): string | undefined {
+export function sowingCrop(suggestion: ActivityProposal): string | undefined {
   if (suggestion.type === 'seedbed_sowing') return onlyLineCrop(suggestion.seedbedLines);
 }
 
 /** The crop that puts a sowing beside the transplant it supplies in the plan: a transplant's batch first, as the batch is what it plants. */
-export function companionCrop(activity: Suggestion): string | undefined {
+export function companionCrop(activity: ActivityProposal): string | undefined {
   if (activity.type === 'seedbed_sowing') return sowingCrop(activity);
   if (activity.type !== 'transplant') return;
   return activity.transplantBatch?.cropKey ?? positionCropKey(activity);
 }
 
 /** The draft a green manure sowing keeps of its cut, planted with `profile`. */
-export function greenManureDraftFromCut(cut: PlannerRow, profile: GreenManureDraft['profile']): GreenManureDraft {
+export function greenManureDraftFromCut(cut: DraftActivity, profile: GreenManureDraft['profile']): GreenManureDraft {
   return {
     profile,
     cutDate: cut.plannedDate,
@@ -188,7 +188,7 @@ export function greenManureDraftFromCut(cut: PlannerRow, profile: GreenManureDra
 }
 
 /** The crops the seedbed sowings among `rows` sow. */
-export function manualSowingCrops(rows: readonly PlannerRow[]): Set<string> {
+export function manualSowingCrops(rows: readonly DraftActivity[]): Set<string> {
   return new Set(
     rows
       .filter((row) => row.activityType === 'seedbed_sowing')
@@ -206,7 +206,7 @@ export function sowingDestinations(lines: readonly SeedbedLine[]): SowingDestina
   );
 }
 
-export function savedRow({ suggestion, seedbedLines: _seedbed, ...row }: PlannerRow): SavedPlanRow {
+export function savedRow({ suggestion, seedbedLines: _seedbed, ...row }: DraftActivity): SavedDraftActivity {
   return {
     ...row,
     ...(row.sowingBatchId ? { sowingLines: _seedbed } : {}),
@@ -218,7 +218,7 @@ export function savedRow({ suggestion, seedbedLines: _seedbed, ...row }: Planner
  * A saved row as the draft's list in the database keeps it: each field named, so what only the screen uses
  * stays behind, and no empty checklist item.
  */
-export function storedRow(row: SavedPlanRow): SavedPlanRow {
+export function storedRow(row: SavedDraftActivity): SavedDraftActivity {
   const manure = row.greenManureDraft;
   const cut = manure?.cutDetails;
   return {
@@ -252,7 +252,7 @@ export function storedRow(row: SavedPlanRow): SavedPlanRow {
 }
 
 /** Names a saved row: by its proposal when it has one, so the row of the same proposal replaces it. */
-export function draftRowKey(row: SavedPlanRow): string {
+export function draftRowKey(row: SavedDraftActivity): string {
   return row.activityKey ? `activity:${row.activityKey}` : `manual:${row.id}`;
 }
 
@@ -260,7 +260,7 @@ export function draftRowKey(row: SavedPlanRow): string {
  * The saved rows that can still be edited: none that is scheduled, no transplant left without positions unless it
  * answers a proposal (it then loses its date), and no cut that its sowing row already carries.
  */
-export function editableSavedRows(saved: readonly SavedPlanRow[], review: ActivityReview): SavedPlanRow[] {
+export function editableSavedRows(saved: readonly SavedDraftActivity[], review: ActivityReview): SavedDraftActivity[] {
   const scheduled = new Set(review.related.filter((row) => row.status === 'planned').map((row) => row.id));
   const editable = saved.flatMap((row) => {
     if (scheduled.has(row.id)) return [];
@@ -273,8 +273,8 @@ export function editableSavedRows(saved: readonly SavedPlanRow[], review: Activi
 }
 
 /** The saved rows added by hand, as rows of `nextSource`: one whose bed or area is gone is dropped. */
-export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: DraftSource): PlannerRow[] {
-  return saved.flatMap((row): PlannerRow[] => {
+export function manualDraftActivities(saved: readonly SavedDraftActivity[], nextSource: DraftSource): DraftActivity[] {
+  return saved.flatMap((row): DraftActivity[] => {
     if (row.activityKey) return [];
     if (
       row.bedId &&
@@ -315,7 +315,7 @@ export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: Draf
 export function scopedRowSeedbed(
   garden: DraftSource['garden'],
   type: SeedbedActivityType,
-  row: Pick<PlannerRow, 'bedId' | 'areaId' | 'transplantCropKey'>,
+  row: Pick<DraftActivity, 'bedId' | 'areaId' | 'transplantCropKey'>,
 ): SeedbedLine[] {
   const lines = scopedSeedbed(garden, type, row);
   return type === 'transplant' && row.transplantCropKey
@@ -324,7 +324,10 @@ export function scopedRowSeedbed(
 }
 
 /** The saved row of a proposal. */
-export function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion): SavedPlanRow | undefined {
+export function storedProposal(
+  cached: readonly SavedDraftActivity[],
+  proposal: ActivityProposal,
+): SavedDraftActivity | undefined {
   return cached.find((row) => row.activityKey === activityKey(proposal));
 }
 

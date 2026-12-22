@@ -4,13 +4,13 @@
  * a date takes the suggested day when one is given.
  */
 
-import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import { scopeLabel } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview } from '@/domain/activities/activityProposals';
+import { scopeLabel } from '@/domain/activities/activityProposals';
+import { itemProposal } from '@/domain/activities/draftActivities';
+import type { PlanItem } from '@/domain/activities/draftActivities';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/drafts';
-import { itemActivity } from '@/domain/activities/plannerRows';
-import type { PlanItem } from '@/domain/activities/plannerRows';
-import type { DraftCalendarEntry } from '@/features/planning/types/planScreen';
+import type { DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The garden and plan an entry is named in, and the language of its names. */
@@ -25,7 +25,7 @@ export function planCalendarEntry(
   { garden, base, t }: EntryScope,
   suggestedDate?: string,
 ): DraftCalendarEntry {
-  const activity = itemActivity(item);
+  const activity = itemProposal(item);
   const scoped = (bedId?: string, areaId?: string) => scopeLabel(garden, base, { bedId, areaId }, t);
   const sources =
     activity.type === 'seedbed_sowing' ? (activity.seedbedLines?.flatMap((line) => line.sources) ?? []) : [];

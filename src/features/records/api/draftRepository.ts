@@ -5,9 +5,9 @@
  * list is refused. See docs/database.md.
  */
 
+import { storedRow, validSavedDraftActivities } from '@/domain/activities/draftActivities';
+import type { SavedDraftActivity } from '@/domain/activities/draftActivities';
 import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
-import { storedRow, validSavedPlanRows } from '@/domain/activities/plannerRows';
-import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { invalidError } from '@/shared/errors/dataError';
@@ -28,7 +28,10 @@ export type DraftChange = {
 };
 
 /** The planner's rows of a draft that are not scheduled yet, and the version of their list: none before a save. */
-export type DraftActivities = { readonly version: number | undefined; readonly rows: readonly SavedPlanRow[] };
+export type SavedDraftActivities = {
+  readonly version: number | undefined;
+  readonly rows: readonly SavedDraftActivity[];
+};
 
 const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by,closed_at';
 
@@ -117,7 +120,7 @@ export async function setDraftClosed(current: DraftListItem, closed: boolean): P
   return summary(rowOf(data));
 }
 
-export async function loadDraftActivities(draftId: string): Promise<DraftActivities> {
+export async function loadDraftActivities(draftId: string): Promise<SavedDraftActivities> {
   const data = await dataOf(
     getSupabaseClient()
       .from('garden_draft_activities')
@@ -136,9 +139,9 @@ export async function loadDraftActivities(draftId: string): Promise<DraftActivit
 export async function saveDraftActivities(
   draft: Pick<DraftListItem, 'gardenId' | 'id' | 'version'>,
   currentVersion: number | undefined,
-  rows: readonly SavedPlanRow[],
+  rows: readonly SavedDraftActivity[],
   requestId: string,
-): Promise<DraftActivities> {
+): Promise<SavedDraftActivities> {
   const data = await call(
     'save_garden_draft_activities',
     {
@@ -154,9 +157,9 @@ export async function saveDraftActivities(
   return activityList(rowOf(data));
 }
 
-const activityList = (row: DatabaseRow): DraftActivities => ({
+const activityList = (row: DatabaseRow): SavedDraftActivities => ({
   version: integer(row, 'version'),
-  rows: checked(row, 'activities', validSavedPlanRows),
+  rows: checked(row, 'activities', validSavedDraftActivities),
 });
 
 const summary = (row: DatabaseRow): DraftListItem => ({

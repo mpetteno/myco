@@ -4,36 +4,36 @@
  * draft has changes to save first. Rows are checked, and sent, in the order they happen.
  */
 
-import { orderDraftActivities, orderSeedbedBeforeTransplants } from '@/domain/activities/draftActivityPlan';
-import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';
-import { rowActivity } from '@/domain/activities/plannerRows';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
+import { orderDraftActivities, orderSeedbedBeforeTransplants } from '@/domain/activities/activityProposals';
+import type { RelatedActivity } from '@/domain/activities/activityProposals';
+import { rowProposal } from '@/domain/activities/draftActivities';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
 import { loadOwnPlannedActivity } from '@/features/planning/api/plannedActivityRepository';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanState } from '@/features/planning/types/draftPlan';
 import { scheduleDraftActivities } from '@/features/records/api/activityRepository';
 
-import type { Planner } from './plannerContext';
-import type { CalendarRows } from './useCalendarRows';
+import type { DraftPlanner } from './plannerContext';
+import type { CalendarRows } from './useActivityAdoption';
 
-export type Scheduling = Pick<Planner, 'schedule' | 'recordRow' | 'recordScheduled'>;
+export type Scheduling = Pick<DraftPlanner, 'schedule' | 'openRecordDialog' | 'openRecordDialogForActivity'>;
 
 /** Schedules rows, and starts recording one. */
-export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
+export function useScheduling(plan: DraftPlanState, calendar: CalendarRows): Scheduling {
   const { source, review, garden, today, disabled, needsDraftSave } = plan;
-  const { rowPayload, invalidActivity, reportRowProblem } = calendar;
+  const { rowPayload, rowProblemKey, reportRowProblem } = calendar;
 
-  async function schedule(selected: readonly PlannerRow[], { close = false }: { close?: boolean } = {}) {
+  async function schedule(selected: readonly DraftActivity[], { close = false }: { close?: boolean } = {}) {
     if (disabled || needsDraftSave || !selected.length) return;
     const batchIds = new Set(selected.map((row) => row.id));
-    for (const row of orderDraftActivities(selected, rowActivity)) {
-      const problem = invalidActivity(row, batchIds);
+    for (const row of orderDraftActivities(selected, rowProposal)) {
+      const problem = rowProblemKey(row, batchIds);
       if (problem) {
         reportRowProblem(row, problem);
         return;
       }
     }
-    const ordered = orderSeedbedBeforeTransplants(orderDraftActivities(selected, rowActivity), rowActivity);
+    const ordered = orderSeedbedBeforeTransplants(orderDraftActivities(selected, rowProposal), rowProposal);
     const payload = ordered.map((row) => rowPayload(row, batchIds));
     const key = JSON.stringify([
       'schedule',
@@ -49,9 +49,9 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     });
   }
 
-  function recordRow(row: PlannerRow) {
+  function openRecordDialog(row: DraftActivity) {
     if (disabled || needsDraftSave) return;
-    const problem = invalidActivity({ ...row, plannedDate: today }, new Set(), { recordingDone: true });
+    const problem = rowProblemKey({ ...row, plannedDate: today }, new Set(), { recordingDone: true });
     if (problem) {
       reportRowProblem(row, problem);
       return;
@@ -83,7 +83,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     });
   }
 
-  async function recordScheduled(scheduled: RelatedActivity) {
+  async function openRecordDialogForActivity(scheduled: RelatedActivity) {
     if (disabled || needsDraftSave) return;
     await plan.run(async () => {
       const activity = await loadOwnPlannedActivity(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
@@ -91,5 +91,5 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     });
   }
 
-  return { schedule, recordRow, recordScheduled };
+  return { schedule, openRecordDialog, openRecordDialogForActivity };
 }

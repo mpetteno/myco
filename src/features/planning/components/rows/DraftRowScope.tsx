@@ -1,7 +1,7 @@
 import { activityTypeLabels, plannedActivityTypes } from '@/domain/activities/activities';
-import { scopeAreas, scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { rowActivity } from '@/domain/activities/plannerRows';
+import { scopeAreas, scopeLabel } from '@/domain/activities/activityProposals';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import { rowProposal } from '@/domain/activities/draftActivities';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
@@ -14,7 +14,7 @@ import { Select } from '@/shared/ui/Select';
 const scopeTypes = ['layout', ...plannedActivityTypes] as const;
 
 /** What an activity added by hand is about: its type, its bed and area and, for a transplant, its crop. */
-export function DraftRowScope({ row }: { row: PlannerRow }) {
+export function DraftRowScope({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const { review, garden, transplantOptionsByLink, scopedTransplantOptions } = usePlannerView();
@@ -23,7 +23,7 @@ export function DraftRowScope({ row }: { row: PlannerRow }) {
   const areas = bed ? scopeAreas(bed) : [];
   const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   const cropOptions =
-    row.activityType === 'transplant' && !row.suggestion && row.bedId ? scopedTransplantOptions(rowActivity(row)) : [];
+    row.activityType === 'transplant' && !row.suggestion && row.bedId ? scopedTransplantOptions(rowProposal(row)) : [];
   return (
     <>
       <label className="block text-sm">

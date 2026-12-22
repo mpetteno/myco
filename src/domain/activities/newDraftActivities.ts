@@ -10,26 +10,30 @@ import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { activityTypeLabels } from './activities';
+import { activityAreaLabel, proposalInstructions } from './activityProposals';
+import type { ActivityReview, ActivityToSchedule, ActivityProposal } from './activityProposals';
 import { activityTitle, isPreparationActivity } from './activityTitle';
 import { generateActivityWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RECAP_LENGTH } from './activityWork';
 import type { ActivityWork } from './activityWork';
-import { activityAreaLabel, suggestionInstructions } from './draftActivityPlan';
-import type { ActivityReview, ScheduleRow, Suggestion } from './draftActivityPlan';
+import type { DraftActivity, SavedDraftActivity } from './draftActivities';
 import type { DraftSource } from './drafts';
 import { greenManureArea, greenManureCutWork } from './greenManurePlan';
-import type { PlannerRow, SavedPlanRow } from './plannerRows';
 
 /** The draft and the review of it that a row is written for. */
-export type PlanContext = { readonly source: DraftSource; readonly review: ActivityReview };
+export type PlanInput = { readonly source: DraftSource; readonly review: ActivityReview };
 
 /** The language rows are written in: interface text, number format and catalogue names. */
 export type PlanLanguage = { readonly t: Translator; readonly locale: string; readonly display: CatalogueText };
 
-type TitledActivity = Suggestion & { readonly greenManureCut?: ScheduleRow['greenManureCut'] };
+type TitledActivity = ActivityProposal & { readonly greenManureCut?: ActivityToSchedule['greenManureCut'] };
 
 /** The work of a new row: the review's instructions when it has some, else generated work. Seedbed rows list none. */
-export function rowWork(suggestion: Suggestion, { source, review }: PlanContext, language: PlanLanguage): ActivityWork {
-  const instructions = suggestionInstructions(suggestion, source.garden, review.base, language.t);
+export function rowWork(
+  suggestion: ActivityProposal,
+  { source, review }: PlanInput,
+  language: PlanLanguage,
+): ActivityWork {
+  const instructions = proposalInstructions(suggestion, source.garden, review.base, language.t);
   if (instructions.length)
     return {
       workRecap: instructions.join('\n').slice(0, MAX_WORK_RECAP_LENGTH),
@@ -47,7 +51,7 @@ export function rowWork(suggestion: Suggestion, { source, review }: PlanContext,
 }
 
 /** The row with what was saved for it. The activity, the place and the crop stay the row's own. */
-export function withDraftDetails(row: PlannerRow, saved: SavedPlanRow): PlannerRow {
+export function withDraftDetails(row: DraftActivity, saved: SavedDraftActivity): DraftActivity {
   const {
     activityKey: _key,
     activityType: _type,
@@ -60,12 +64,12 @@ export function withDraftDetails(row: PlannerRow, saved: SavedPlanRow): PlannerR
 }
 
 /** A new, undated row for a suggestion. An `automatic` row keeps the suggestion, which marks it as proposed by the review. */
-export function newPlannerRow(
-  suggestion: Suggestion,
+export function draftActivityFromProposal(
+  suggestion: ActivityProposal,
   { automatic }: { readonly automatic: boolean },
-  context: PlanContext,
+  context: PlanInput,
   language: PlanLanguage,
-): PlannerRow {
+): DraftActivity {
   return {
     id: crypto.randomUUID(),
     suggestion: automatic ? suggestion : undefined,
@@ -82,7 +86,7 @@ export function newPlannerRow(
 }
 
 /** The cut a green manure sowing has planned, as a row whose id ends in `-cut`. No row without a plan. */
-export function pairedCut(sowing: PlannerRow, context: PlanContext, language: PlanLanguage): PlannerRow[] {
+export function pairedCut(sowing: DraftActivity, context: PlanInput, language: PlanLanguage): DraftActivity[] {
   const plan = sowing.greenManureDraft;
   if (!plan) return [];
   const greenManureCut = { profile: plan.profile, sowingId: sowing.id, nextCropDate: plan.nextCropDate };
@@ -112,7 +116,7 @@ function activityNameKey(activity: TitledActivity, garden: DraftSource['garden']
 }
 
 // A row's title: what is done, the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area.
-function rowTitle(activity: TitledActivity, context: PlanContext, { t, display }: PlanLanguage): string {
+function rowTitle(activity: TitledActivity, context: PlanInput, { t, display }: PlanLanguage): string {
   const {
     source: { garden },
     review,

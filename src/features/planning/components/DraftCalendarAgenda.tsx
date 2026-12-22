@@ -1,4 +1,4 @@
-import type { DraftCalendarEntry } from '@/features/planning/types/planScreen';
+import type { DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import { entryActivityColors, entryStatusLabels } from '@/features/planning/utils/draftCalendarLook';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

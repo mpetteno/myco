@@ -11,9 +11,9 @@ import { parseDay } from '@/shared/units/days';
 
 import { validateActivity } from './activities';
 import type { Activity } from './activities';
-import type { RelatedActivity, ScheduleRow } from './draftActivityPlan';
-import { positionCropKey, savedRow } from './plannerRows';
-import type { PlannerRow } from './plannerRows';
+import type { RelatedActivity, ActivityToSchedule } from './activityProposals';
+import { positionCropKey, savedRow } from './draftActivities';
+import type { DraftActivity } from './draftActivities';
 import type { PositionPlan } from './planPositions';
 import type { TransplantBatch } from './transplantPositions';
 
@@ -32,11 +32,11 @@ type RowCheck = {
 };
 
 /** A row as the calendar takes it. `batchIds` are the rows sent with it: a cut sent with its sowing names no sowing yet. */
-export function scheduleRowOf(
-  row: PlannerRow,
+export function activityToSchedule(
+  row: DraftActivity,
   positionPlan: PositionPlan | undefined,
   batchIds: ReadonlySet<string> = new Set(),
-): ScheduleRow {
+): ActivityToSchedule {
   const { id: _id, suggestion: _suggestion, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
   if (positionPlan) {
     return { ...details, transplantBatch: positionPlan.batch };
@@ -49,7 +49,7 @@ export function scheduleRowOf(
 }
 
 /** The first reason a row cannot be scheduled or recorded, as the key of its message. Nothing when it can. */
-export function rowProblem(row: PlannerRow, check: RowCheck): TranslationKey | undefined {
+export function rowProblem(row: DraftActivity, check: RowCheck): TranslationKey | undefined {
   const early = sowingProblem(row, check.referencesLoaded) ?? positionProblem(row, check.positionPlan);
   if (early) return early;
   if (
@@ -64,7 +64,7 @@ export function rowProblem(row: PlannerRow, check: RowCheck): TranslationKey | u
 }
 
 /** True when a row is new or differs, in what is saved of it, from the row of the same id in `initial`. */
-export function rowsEdited(rows: readonly PlannerRow[], initial: readonly PlannerRow[]): boolean {
+export function rowsEdited(rows: readonly DraftActivity[], initial: readonly DraftActivity[]): boolean {
   const baseline = new Map(initial.map((row) => [row.id, row]));
   return rows.some((row) => {
     const previous = baseline.get(row.id);
@@ -92,14 +92,14 @@ function samePositions(saved: readonly string[] | undefined, edited: readonly st
   return edited.every((position) => kept.has(position));
 }
 
-function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationKey | undefined {
+function sowingProblem(row: DraftActivity, referencesLoaded: boolean): TranslationKey | undefined {
   if (row.activityType !== 'seedbed_sowing') return;
   if (!referencesLoaded && !row.sowingBatchId && row.seedbedLines?.some((line) => line.sources.length))
     return 'seedbed.loadingSurvival';
   if (row.seedbedLines?.some((line) => !validActual(line.planned))) return 'seedbed.checkQuantities';
 }
 
-function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
+function positionProblem(row: DraftActivity, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
   if (!positionPlan)
     return row.activityType === 'transplant' && row.areaId && positionCropKey(row)
       ? 'planning.fixTransplantArea'
@@ -114,7 +114,7 @@ function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined
 }
 
 // Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it.
-function cutProblem(row: PlannerRow, check: RowCheck): TranslationKey | undefined {
+function cutProblem(row: DraftActivity, check: RowCheck): TranslationKey | undefined {
   const cut = row.greenManureCut;
   if (!cut) return;
   const { batchIds, relatedById, sowingDate, recordingDone: record = false } = check;

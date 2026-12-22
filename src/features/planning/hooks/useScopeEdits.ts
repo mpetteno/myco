@@ -5,32 +5,32 @@
  */
 
 import type { ActivityType } from '@/domain/activities/activities';
-import { draftActivityBed, scopedSeedbed } from '@/domain/activities/draftActivityPlan';
-import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
+import { draftActivityBed, scopedSeedbed } from '@/domain/activities/activityProposals';
+import type { RelatedActivity, ActivityProposal } from '@/domain/activities/activityProposals';
+import { rowProposal } from '@/domain/activities/draftActivities';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
-import { rowActivity } from '@/domain/activities/plannerRows';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isSeedbedActivityType, transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanState } from '@/features/planning/types/draftPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { Planner } from './plannerContext';
+import type { DraftPlanner } from './plannerContext';
 
 export type ScopeEdits = Pick<
-  Planner,
+  DraftPlanner,
   'changeScope' | 'chooseManualTransplant' | 'newDatedSowing' | 'showNewSowing' | 'planCutAgain'
 > & { addActivity: () => void };
 
 /** Moves rows to another kind, place or seedbed, and adds rows. */
-export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): ScopeEdits {
+export function useScopeEdits(plan: DraftPlanState, changeRow: DraftPlanner['changeRow']): ScopeEdits {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
   const { t } = useI18n();
   const { garden, newRow, edit, focusAfterUpdate } = plan;
 
-  function changeScope(row: PlannerRow, type: ActivityType, nextBedId: string, areaId?: string) {
+  function changeScope(row: DraftActivity, type: ActivityType, nextBedId: string, areaId?: string) {
     const scope = {
       bedId: type === 'seedbed_sowing' ? undefined : nextBedId || undefined,
       areaId: type === 'seedbed_sowing' ? undefined : areaId,
@@ -50,7 +50,7 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
       { ...scope, type, seedbedLines: isSeedbedActivityType(type) ? scopedSeedbed(garden, type, scope) : undefined },
       { automatic: false },
     );
-    if (draftActivityBed(rowActivity(row)) !== draftActivityBed(rowActivity(next))) focusAfterUpdate(row.id);
+    if (draftActivityBed(rowProposal(row)) !== draftActivityBed(rowProposal(next))) focusAfterUpdate(row.id);
     changeRow(row.id, { ...next, id: row.id, plannedDate: row.plannedDate, notes: row.notes });
   }
 
@@ -59,8 +59,8 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
   }
 
   function chooseManualTransplant(
-    row: PlannerRow,
-    scope: Suggestion | Pick<Suggestion, 'bedId' | 'areaId'>,
+    row: DraftActivity,
+    scope: ActivityProposal | Pick<ActivityProposal, 'bedId' | 'areaId'>,
     line?: SeedbedLine,
   ) {
     const cropKey = line && cropSelectionKey(line.crop);
@@ -91,12 +91,12 @@ export function useScopeEdits(plan: Plan, changeRow: Planner['changeRow']): Scop
     });
   }
 
-  function newDatedSowing(line: SeedbedLine, date = ''): PlannerRow {
+  function newDatedSowing(line: SeedbedLine, date = ''): DraftActivity {
     const row = newRow({ type: 'seedbed_sowing', seedbedLines: [line] }, { automatic: false });
     return { ...row, sowingBatchId: row.id, plannedDate: date };
   }
 
-  function showNewSowing(row: PlannerRow) {
+  function showNewSowing(row: DraftActivity) {
     focusAfterUpdate(row.id);
     edit({ type: 'rowAdded', row });
   }

@@ -5,7 +5,7 @@ import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { DraftCalendarAgenda } from '@/features/planning/components/DraftCalendarAgenda';
-import type { CalendarActivity, DraftCalendarEntry } from '@/features/planning/types/planScreen';
+import type { CalendarActivity, DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import { focusDraftActivity } from '@/features/planning/utils/cardOpening';
 import { entryActivityColors, entryStatusLabels } from '@/features/planning/utils/draftCalendarLook';
 import type { TranslationKey } from '@/shared/i18n/i18n';

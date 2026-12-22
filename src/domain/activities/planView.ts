@@ -8,10 +8,21 @@
  * shared with the hooks and the cards. Nothing is stored.
  */
 
+import { activityKey } from '@/domain/activities/activityProposals';
+import type { ActivityReview, RelatedActivity, ActivityProposal } from '@/domain/activities/activityProposals';
 import { isPreparationActivity } from '@/domain/activities/activityTitle';
-import { activityKey } from '@/domain/activities/draftActivityPlan';
-import type { ActivityReview, RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
+import {
+  draftRowKey,
+  editableSavedRows,
+  manualDraftActivities,
+  rowProposal,
+  savedRow,
+  storedProposal,
+} from '@/domain/activities/draftActivities';
+import type { PlanItem, DraftActivity, SavedDraftActivity } from '@/domain/activities/draftActivities';
 import type { DraftSource } from '@/domain/activities/drafts';
+import { pairedCut, withDraftDetails } from '@/domain/activities/newDraftActivities';
+import type { PlanInput, PlanLanguage } from '@/domain/activities/newDraftActivities';
 import {
   calendarItems,
   groupedPlanItems,
@@ -20,23 +31,12 @@ import {
   visibleGroups,
 } from '@/domain/activities/planCards';
 import type { PlanGroup, SowingCardGroup, TransplantCardGroup } from '@/domain/activities/planCards';
-import {
-  draftRowKey,
-  editableSavedRows,
-  manualDraftRows,
-  rowActivity,
-  savedRow,
-  storedProposal,
-} from '@/domain/activities/plannerRows';
-import type { PlanItem, PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
-import { seedbedProjection } from '@/domain/activities/plannerSeedbed';
-import type { SeedbedLinkChange } from '@/domain/activities/plannerSeedbed';
 import { rowsReadyToSchedule, transplantPositionPlans } from '@/domain/activities/planPositions';
 import type { PositionPlan } from '@/domain/activities/planPositions';
 import { listedPlan, reviewedWork, sowingDate } from '@/domain/activities/planReview';
 import type { ReviewedWork } from '@/domain/activities/planReview';
-import { pairedCut, withDraftDetails } from '@/domain/activities/planRowFactory';
-import type { PlanContext, PlanLanguage } from '@/domain/activities/planRowFactory';
+import { seedbedProjection } from '@/domain/activities/planSeedbed';
+import type { SeedbedLinkChange } from '@/domain/activities/planSeedbed';
 import { planTimings } from '@/domain/activities/planTiming';
 import {
   outdoorPlantings,
@@ -63,22 +63,22 @@ export type PlanViewInput = {
   readonly source: DraftSource;
   readonly review: ActivityReview;
   /** The review's proposals for the draft as it is planned. */
-  readonly proposals: readonly Suggestion[];
+  readonly proposals: readonly ActivityProposal[];
   /** The draft with the seedbed changes of the plan applied. */
   readonly garden: SavedGarden;
   readonly seedbedChanges: ReadonlyMap<string, SeedbedLinkChange>;
   /** The rows being edited. */
-  readonly rows: readonly PlannerRow[];
+  readonly rows: readonly DraftActivity[];
   /** The rows taken out of the plan until the draft is saved. */
-  readonly removed: readonly PlannerRow[];
+  readonly removed: readonly DraftActivity[];
   /** The stored rows a removal took away: they stay off their cards until the plan is saved. */
   readonly removedStoredKeys: ReadonlySet<string>;
   /** The activity the plan was opened for: the rows of the others are hidden, but still count. */
   readonly focus?: {
     /** The generated row of each other activity, by activity key. */
-    readonly defaults: ReadonlyMap<string, PlannerRow>;
+    readonly defaults: ReadonlyMap<string, DraftActivity>;
     /** The rows kept for the draft, whose details the hidden rows take. */
-    readonly stored: readonly SavedPlanRow[];
+    readonly stored: readonly SavedDraftActivity[];
   };
   readonly references: { readonly data: ReferenceTablesWithCrops | null; readonly loaded: boolean };
   /** The seedlings the draft's seedbed offers for transplanting. */
@@ -95,15 +95,15 @@ export type PlanView = {
   readonly cancelledCuts: ReadonlySet<RelatedActivity>;
   readonly seedbedLinks: ReadonlyMap<string, SeedbedLink>;
   /** The edited rows, with the seedbed changes projected on them. */
-  readonly editableRows: readonly PlannerRow[];
+  readonly editableRows: readonly DraftActivity[];
   /** The rows of the activities the focus hides. */
-  readonly hiddenRows: readonly PlannerRow[];
+  readonly hiddenRows: readonly DraftActivity[];
   /** Every row, shown or hidden, before the cuts their sowings carry. */
-  readonly baseRows: readonly PlannerRow[];
+  readonly baseRows: readonly DraftActivity[];
   /** The rows shown, with the cuts of their sowings. */
-  readonly visibleRows: readonly PlannerRow[];
+  readonly visibleRows: readonly DraftActivity[];
   readonly visibleIds: ReadonlySet<string>;
-  readonly allRows: readonly PlannerRow[];
+  readonly allRows: readonly DraftActivity[];
   readonly positionPlans: ReadonlyMap<string, PositionPlan>;
   readonly amendmentScopes: ReadonlyMap<string, AmendmentScope>;
   readonly sowingCardForItem: ReadonlyMap<string, SowingCardGroup>;
@@ -114,18 +114,18 @@ export type PlanView = {
   readonly shownGroups: readonly PlanGroup[];
   /** What the draft calendar shows, with the day a draft row is suggested for when it has none. */
   readonly calendar: readonly { readonly item: PlanItem; readonly suggestedDay?: string }[];
-  readonly scheduleRows: readonly PlannerRow[];
+  readonly scheduleRows: readonly DraftActivity[];
   readonly transplantOptionsByLink: ReadonlyMap<string, SeedbedLine>;
   readonly manualTransplants: ReadonlySet<string>;
-  readonly amendmentTransplants: readonly (RelatedActivity | Suggestion)[];
+  readonly amendmentTransplants: readonly (RelatedActivity | ActivityProposal)[];
   readonly sowings: readonly PlannedSowing[];
-  readonly editableSowings: ReadonlyMap<string, PlannerRow>;
+  readonly editableSowings: ReadonlyMap<string, DraftActivity>;
   readonly transplantPlans: ReadonlyMap<string, TransplantPlan>;
   readonly windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  readonly scopedTransplantOptions: (scope: Suggestion) => readonly SeedbedLine[];
-  readonly transplantTimingActivity: (row: PlannerRow) => Suggestion;
+  readonly scopedTransplantOptions: (scope: ActivityProposal) => readonly SeedbedLine[];
+  readonly transplantTimingActivity: (row: DraftActivity) => ActivityProposal;
   readonly sowingDateForCut: (sowingId?: string) => string;
-  readonly timingFor: (row: PlannerRow) => ActivityTiming | undefined;
+  readonly timingFor: (row: DraftActivity) => ActivityTiming | undefined;
 };
 
 // The rows planView works out first, which the sowings and timings are read from.
@@ -163,7 +163,7 @@ export function planView(input: PlanViewInput): PlanView {
     seedbedLinks: seedbedLinksByKey(garden.seedbed?.links),
     amendmentScopes: new Map(
       allRows.flatMap((row) => {
-        const scope = preparationAmendmentScope(garden, rowActivity(row));
+        const scope = preparationAmendmentScope(garden, rowProposal(row));
         return scope ? [[row.id, scope] as const] : [];
       }),
     ),
@@ -192,8 +192,8 @@ function plannedRows(input: PlanViewInput): PlannedRows {
   const editableRows = input.rows.map(projectSeedbed);
   const hiddenRows = hiddenRowsOf(input).map(projectSeedbed);
   const baseRows = [...editableRows, ...hiddenRows];
-  const context: PlanContext = { source, review };
-  const withCut = (row: PlannerRow) => [row, ...pairedCut(row, context, input.language)];
+  const context: PlanInput = { source, review };
+  const withCut = (row: DraftActivity) => [row, ...pairedCut(row, context, input.language)];
   const visibleRows = editableRows.flatMap(withCut);
   return {
     work,
@@ -214,7 +214,7 @@ function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, posit
   const manualTransplants = new Set(
     baseRows.filter((row) => row.activityType === 'transplant' && !row.suggestion).map((row) => row.id),
   );
-  const transplantTimingActivity = (row: PlannerRow) =>
+  const transplantTimingActivity = (row: DraftActivity) =>
     timedTransplant(row, positionPlans.get(row.id)?.batch, manualTransplants.has(row.id), transplantOptions);
   const outdoor = outdoorPlantings(baseRows, done, transplantTimingActivity);
   const sowings = seedbedSowings(baseRows, done);
@@ -276,7 +276,7 @@ function hiddenRowsOf({ focus, proposals, rows, removed, removedStoredKeys, revi
       return editedIds.has(candidate.id) ? [] : [candidate];
     }),
     // A saved manual day cleared here stays off its card until the plan is saved without it.
-    ...manualDraftRows(stored, source).filter(
+    ...manualDraftActivities(stored, source).filter(
       (row) => !editedIds.has(row.id) && !removedStoredKeys.has(draftRowKey(savedRow(row))),
     ),
   ];

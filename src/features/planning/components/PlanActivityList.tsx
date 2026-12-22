@@ -1,9 +1,9 @@
+import { companionCrop, itemProposal, rowProposal } from '@/domain/activities/draftActivities';
+import type { PlanItem } from '@/domain/activities/draftActivities';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { groupStatus } from '@/domain/activities/planCards';
 import type { PlanGroup } from '@/domain/activities/planCards';
-import { companionCrop, itemActivity, rowActivity } from '@/domain/activities/plannerRows';
-import type { PlanItem } from '@/domain/activities/plannerRows';
-import type { PlanListPart } from '@/features/planning/types/planScreen';
+import type { PlanListPart } from '@/features/planning/types/draftPlanScreen';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -27,12 +27,12 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
   const { positionPlans, reference } = list;
   const readers: GroupReaders<PlanGroup> = {
     activityFor: (item) =>
-      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemActivity(item),
+      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemProposal(item),
     statusFor: (item) => groupStatus(item, positionPlans),
     cropFor: (item) =>
       item.kind === 'transplant-card' || item.kind === 'sowing-card'
-        ? item.items.map((member) => companionCrop(itemActivity(member))).find(Boolean)
-        : companionCrop(itemActivity(item)),
+        ? item.items.map((member) => companionCrop(itemProposal(member))).find(Boolean)
+        : companionCrop(itemProposal(item)),
   };
   return (
     <>
@@ -41,7 +41,7 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
       )}
       {reference.loadFailed &&
         list.editableRows.some(
-          (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowActivity(row)),
+          (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowProposal(row)),
         ) && (
           <div className="space-y-2">
             <p role="status" className="text-sm">

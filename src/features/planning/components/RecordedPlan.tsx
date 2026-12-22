@@ -1,6 +1,6 @@
-import type { ActivityReview, RelatedActivity } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview, RelatedActivity } from '@/domain/activities/activityProposals';
+import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/draftActivities';
 import type { DraftSource } from '@/domain/activities/drafts';
-import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/plannerRows';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

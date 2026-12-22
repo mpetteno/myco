@@ -8,30 +8,30 @@
 
 import { useReducer } from 'react';
 
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
-import { activityKey } from '@/domain/activities/draftActivityPlan';
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/drafts';
+import { activityKey } from '@/domain/activities/activityProposals';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import {
   draftRowKey,
   editableSavedRows,
-  manualDraftRows,
+  manualDraftActivities,
   manualSowingCrops,
   savedRow,
   sowingCrop,
   storedProposal,
-  isPositionSuggestion,
-} from '@/domain/activities/plannerRows';
-import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
-import { gardenWithSeedbedChanges } from '@/domain/activities/plannerSeedbed';
-import { newPlannerRow, rowWork, withDraftDetails } from '@/domain/activities/planRowFactory';
-import type { PlanContext, PlanLanguage } from '@/domain/activities/planRowFactory';
+  isPositionProposal,
+} from '@/domain/activities/draftActivities';
+import type { DraftActivity, SavedDraftActivity } from '@/domain/activities/draftActivities';
+import { draftProposals } from '@/domain/activities/draftProposals';
+import type { DraftSource } from '@/domain/activities/drafts';
+import { draftActivityFromProposal, rowWork, withDraftDetails } from '@/domain/activities/newDraftActivities';
+import type { PlanInput, PlanLanguage } from '@/domain/activities/newDraftActivities';
+import { gardenWithSeedbedChanges } from '@/domain/activities/planSeedbed';
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
-import type { PlanModelState, ReviewContext, PlanGiven } from '@/features/planning/types/planDraftTypes';
+import type { PlanModelState, ReviewedDraftPlan, OpeningProps } from '@/features/planning/types/draftPlan';
 import type { PlanOpening } from '@/features/planning/types/planModel';
 import { openedPlan, planReducer } from '@/features/planning/utils/planReducer';
 import { loadDraftActivities, saveDraftActivities } from '@/features/records/api/draftRepository';
@@ -39,15 +39,15 @@ import { dataError, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Opening = {
-  cached: readonly SavedPlanRow[];
+  cached: readonly SavedDraftActivity[];
   source: DraftSource;
   garden: SavedGarden;
-  focusedProposals: readonly Suggestion[];
+  focusedProposals: readonly ActivityProposal[];
   activityFocus: string | undefined;
-  newRow: (suggestion: Suggestion, options: { automatic: boolean }) => PlannerRow;
-} & Pick<PlanGiven, 'bedId' | 'manualTitle' | 'manualDate'>;
+  newRow: (suggestion: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
+} & Pick<OpeningProps, 'bedId' | 'manualTitle' | 'manualDate'>;
 
-type Opened = Pick<PlanGiven, 'source' | 'review' | 'stored' | 'bedId' | 'manualTitle' | 'manualDate'> &
+type Opened = Pick<OpeningProps, 'source' | 'review' | 'stored' | 'bedId' | 'manualTitle' | 'manualDate'> &
   Pick<PlanRunner, 'request'> & {
     initialFocus?: string;
   };
@@ -66,20 +66,20 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
   const savedSeedbedLinks = seedbedLinksByKey(source.garden.seedbed?.links);
   const garden = gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges);
 
-  function workFor(suggestion: Suggestion, current: PlanContext = context) {
+  function workFor(suggestion: ActivityProposal, current: PlanInput = context) {
     return rowWork(suggestion, current, language);
   }
 
-  function newRow(suggestion: Suggestion, options: { automatic: boolean }, current: PlanContext = context) {
-    return newPlannerRow(suggestion, options, current, language);
+  function newRow(suggestion: ActivityProposal, options: { automatic: boolean }, current: PlanInput = context) {
+    return draftActivityFromProposal(suggestion, options, current, language);
   }
 
-  function missingPositionRows(current: readonly PlannerRow[], next: ReviewContext) {
+  function missingPositionRows(current: readonly DraftActivity[], next: ReviewedDraftPlan) {
     const active = new Set(current.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));
     return next.proposals
       .filter(
         (proposal) =>
-          isPositionSuggestion(proposal) &&
+          isPositionProposal(proposal) &&
           !active.has(activityKey(proposal)) &&
           (!activityFocus || activityFocus === activityKey(proposal)),
       )
@@ -88,7 +88,7 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
 
   // The list and the draft refuse with the same conflict. Only a list another tab or member saved
   // since it was read says so, to reload the plan; a draft saved elsewhere reads as any conflict.
-  async function storeRows(nextSource: DraftSource, rows: readonly SavedPlanRow[]) {
+  async function storeRows(nextSource: DraftSource, rows: readonly SavedDraftActivity[]) {
     const { draftId } = nextSource;
     if (!draftId) return;
     const draft = { gardenId: nextSource.garden.id, id: draftId, version: nextSource.version };
@@ -110,7 +110,7 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
 
   async function persistPlan(
     nextSource: DraftSource,
-    nextRows: readonly PlannerRow[],
+    nextRows: readonly DraftActivity[],
     focus?: string,
     removedKeys?: ReadonlySet<string>,
   ) {
@@ -148,9 +148,9 @@ function openingPlan(
   { source, review, stored, initialFocus, ...added }: Omit<Opened, 'request'>,
   language: PlanLanguage,
 ): PlanOpening {
-  const context = { source, review, proposals: activitySuggestions(source.garden, review) };
-  const newRow = (suggestion: Suggestion, options: { automatic: boolean }) =>
-    newPlannerRow(suggestion, options, context, language);
+  const context = { source, review, proposals: draftProposals(source.garden, review) };
+  const newRow = (suggestion: ActivityProposal, options: { automatic: boolean }) =>
+    draftActivityFromProposal(suggestion, options, context, language);
   const focusedProposals = initialFocus
     ? context.proposals.filter((row) => activityKey(row) === initialFocus)
     : context.proposals;
@@ -164,17 +164,17 @@ function openingPlan(
     newRow,
     ...added,
   });
-  const overviewDefaults = new Map(
+  const hiddenDefaultRows = new Map(
     initialFocus
       ? context.proposals.map((proposal) => [activityKey(proposal), newRow(proposal, { automatic: true })] as const)
       : [],
   );
-  return { context, activityFocus: initialFocus, initialRows, overviewDefaults, stored };
+  return { context, activityFocus: initialFocus, initialRows, hiddenDefaultRows, stored };
 }
 
 function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: Opening) {
   const { bedId, manualTitle, manualDate } = added;
-  const manual = activityFocus ? [] : manualDraftRows(cached, source);
+  const manual = activityFocus ? [] : manualDraftActivities(cached, source);
   const manualCrops = manualSowingCrops(manual);
   const plannedCrops = new Set(
     garden.seedbed?.links.filter((link) => link.sowingManagedInPlanner).map((link) => link.cropKey),

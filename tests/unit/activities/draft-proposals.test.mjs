@@ -5,10 +5,7 @@ import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.m
 import { snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { activitySuggestions } = await loadModule(
-  'src/domain/activities/activitySuggestions.ts',
-  'activity-suggestions',
-);
+const { draftProposals } = await loadModule('src/domain/activities/draftProposals.ts', 'activity-suggestions');
 
 const { transplantArea } = await loadModule('src/domain/activities/transplantPositions.ts', 'suggestion-positions');
 
@@ -49,12 +46,12 @@ const review = (values = {}) => ({
 const types = (rows) => rows.map((row) => row.type);
 
 test('a planting the seedbed does not feed is proposed as it is', () => {
-  assert.deepEqual(activitySuggestions(garden(), review()), [planting]);
+  assert.deepEqual(draftProposals(garden(), review()), [planting]);
 });
 
 test('a planting fed by the seedbed becomes a transplant of its crop, and a manual sowing a sowing', () => {
   const draft = { ...garden({ links: [link] }), seedbed: { links: [link], manual: [{ crop: leek, seeds: 5 }] } };
-  const [transplant, sowing, ...rest] = activitySuggestions(draft, review());
+  const [transplant, sowing, ...rest] = draftProposals(draft, review());
   assert.equal(transplant.type, 'transplant');
   assert.equal(transplant.transplantCropKey, 'leek');
   assert.deepEqual(
@@ -83,8 +80,8 @@ test('a crop gets a transplant while a position is free, and none once scheduled
         },
       ],
     });
-  assert.deepEqual(types(activitySuggestions(draft, reserving(positions.slice(1)))), ['transplant']);
-  assert.deepEqual(activitySuggestions(draft, reserving(positions)), []);
+  assert.deepEqual(types(draftProposals(draft, reserving(positions.slice(1)))), ['transplant']);
+  assert.deepEqual(draftProposals(draft, reserving(positions)), []);
 });
 
 test('a change that a planned activity already makes is not proposed again', () => {
@@ -96,7 +93,7 @@ test('a change that a planned activity already makes is not proposed again', () 
     sourceVersion: 4,
     ...planting,
   };
-  assert.deepEqual(activitySuggestions(garden(), review({ related: [planned] })), []);
+  assert.deepEqual(draftProposals(garden(), review({ related: [planned] })), []);
 });
 
 test('a planting covered by a green manure cut done in this version of the garden is not proposed', () => {
@@ -111,13 +108,13 @@ test('a planting covered by a green manure cut done in this version of the garde
     areaId: 'rows-1',
     greenManureCut: { profile: 'autumn', sowingId: 'sowing' },
   });
-  assert.deepEqual(activitySuggestions(garden(), review({ related: [cut(4)] })), []);
-  assert.deepEqual(activitySuggestions(garden(), review({ related: [cut(3)] })), [planting]);
+  assert.deepEqual(draftProposals(garden(), review({ related: [cut(4)] })), []);
+  assert.deepEqual(draftProposals(garden(), review({ related: [cut(3)] })), [planting]);
 });
 
 test('a sowing that a planned sowing already covers is not proposed again', () => {
   const draft = garden({ links: [link] });
-  const [, sowing] = activitySuggestions(draft, review());
+  const [, sowing] = draftProposals(draft, review());
   const planned = { ...sowing, id: 'sowing', title: 'Sow', date: '2026-03-01', status: 'planned', sourceVersion: 4 };
-  assert.deepEqual(types(activitySuggestions(draft, review({ related: [planned] }))), ['transplant']);
+  assert.deepEqual(types(draftProposals(draft, review({ related: [planned] }))), ['transplant']);
 });

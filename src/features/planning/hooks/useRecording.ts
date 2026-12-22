@@ -5,11 +5,11 @@
  * plan, as it does while seedbed links change.
  */
 
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
-import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
+import { activityKey, matchesActivityScope } from '@/domain/activities/activityProposals';
+import { draftProposals } from '@/domain/activities/draftProposals';
 import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanState, ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
 import {
   completeActivity,
   recordDraftActivity,
@@ -17,7 +17,7 @@ import {
 } from '@/features/records/api/activityRepository';
 import { dataError } from '@/shared/errors/dataError';
 
-import type { CalendarRows } from './useCalendarRows';
+import type { CalendarRows } from './useActivityAdoption';
 
 export type ActivityRecording = {
   /**
@@ -25,7 +25,7 @@ export type ActivityRecording = {
    * those of `previous`, the context the recording left (the current one when none is given). A
    * failure asks for a refresh by hand.
    */
-  refreshAfterRecording: (previous?: ReviewContext) => Promise<void>;
+  refreshAfterRecording: (previous?: ReviewedDraftPlan) => Promise<void>;
   /**
    * Records the activity of the record dialog, then reads the review again. A failure of the record
    * is thrown for the dialog to show.
@@ -34,17 +34,17 @@ export type ActivityRecording = {
 };
 
 /** Records activities as done, and follows the review. */
-export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecording {
+export function useRecording(plan: DraftPlanState, calendar: CalendarRows): ActivityRecording {
   const { source, review, context, garden, edit, newRow, missingPositionRows } = plan;
 
-  function refreshAfterRecording(previous: ReviewContext = context) {
+  function refreshAfterRecording(previous: ReviewedDraftPlan = context) {
     return plan.read(() => readReview(previous));
   }
 
-  async function readReview(previous: ReviewContext) {
+  async function readReview(previous: ReviewedDraftPlan) {
     try {
       const nextReview = await reviewDraftActivities(source);
-      const next = { ...previous, review: nextReview, proposals: activitySuggestions(garden, nextReview) };
+      const next = { ...previous, review: nextReview, proposals: draftProposals(garden, nextReview) };
       const nextByKey = new Map(next.proposals.map((proposal) => [activityKey(proposal), proposal]));
       const reviewedProposals = new Map(
         previous.proposals.flatMap((earlier) => {
@@ -78,7 +78,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     if (!recording || plan.needsDraftSave) return;
     const { row, activity } = recording;
     if (row) {
-      const problem = calendar.invalidActivity({ ...row, plannedDate: details.date }, new Set(), {
+      const problem = calendar.rowProblemKey({ ...row, plannedDate: details.date }, new Set(), {
         recordingDone: true,
       });
       if (problem) throw dataError(problem);

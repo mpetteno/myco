@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { gardenWithSeedbedChanges } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'plan-seedbed');
+const { gardenWithSeedbedChanges } = await loadModule('src/domain/activities/planSeedbed.ts', 'plan-seedbed');
 
 const { sowingCardsByItem, transplantCardsByItem } = await loadModule(
   'src/domain/activities/planCards.ts',

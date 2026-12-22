@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { plannedEstablishment } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'planned-establishment');
+const { plannedEstablishment } = await loadModule('src/domain/activities/planSeedbed.ts', 'planned-establishment');
 after(cleanupModules);
 
 const basil = { id: 'basil', name: 'Basil' };

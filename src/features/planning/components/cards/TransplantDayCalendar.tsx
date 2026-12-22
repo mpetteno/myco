@@ -4,7 +4,7 @@ import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { useShownMonth } from '@/features/planning/hooks/useShownMonth';
 import type { TransplantCalendar } from '@/features/planning/types/transplantDays';
-import { dayCount, dayMark, dayStatus } from '@/features/planning/utils/transplantDays';
+import { dayCount, dayMark, dayStatusLabel } from '@/features/planning/utils/transplantDayStatus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
@@ -35,7 +35,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
             label: [
               formatDay(date, locale),
               ...(tone ? [t('planning.possibleDays')] : []),
-              ...batches.map((entry) => `${t(dayStatus(entry.status))} · ${dayCount(entry)}`),
+              ...batches.map((entry) => `${t(dayStatusLabel(entry.status))} · ${dayCount(entry)}`),
             ].join('. '),
           };
         }}

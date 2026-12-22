@@ -12,7 +12,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { useProductCatalogue } from '@/features/catalogue/products/hooks/useProductCatalogue';
 import { usePlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
-import type { PlanCards, PlanInputs, PlanModelState, PlanViewState } from '@/features/planning/types/planDraftTypes';
+import type { PlanCards, PlanInputs, PlanModelState, PlanViewState } from '@/features/planning/types/draftPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAmendmentHistory } from './useAmendmentHistory';
@@ -35,9 +35,9 @@ export function usePlanView(plan: PlanState): PlanViewState {
     seedbedChanges: plan.seedbedChanges,
     rows: plan.rows,
     removed: stagedRemovals.map(({ row }) => row),
-    removedStoredKeys: plan.removedLocalBatches,
+    removedStoredKeys: plan.removedStoredRowKeys,
     // The rows saved with the draft give the hidden rows their details.
-    focus: activityFocus ? { defaults: plan.overviewDefaults, stored: plan.stored.rows } : undefined,
+    focus: activityFocus ? { defaults: plan.hiddenDefaultRows, stored: plan.stored.rows } : undefined,
     references: { data: reference.references, loaded: reference.loaded },
     transplantOptions,
     today: plan.today,
@@ -47,7 +47,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
   const amendmentCatalogue = useProductCatalogue({ enabled: amendments });
   const amendmentHistory = useAmendmentHistory(garden.id, amendments);
   const hasRemovals = stagedRemovals.length > 0;
-  const disabled = plan.pending || !!plan.refreshContext || plan.reviewRefreshNeeded;
+  const disabled = plan.pending || !!plan.pendingRefresh || plan.reviewRefreshNeeded;
 
   return {
     ...view,

@@ -263,13 +263,13 @@ export function shown(
 ): WorkspaceShown {
   const { page, action, draftListOpen, discard } = model;
   const { notes, fullOpen, correcting } = around;
-  const standalonePlanner =
+  const draftPlanVisible =
     action?.kind === 'plan' && !!around.draftId && (action.surface !== 'fullCalendar' || fullOpen);
-  const covered = notes || fullOpen || standalonePlanner;
+  const covered = notes || fullOpen || draftPlanVisible;
   const phoneVisible = around.phoneLayout && !model.phoneFocus && page === 'actualState' && !covered;
   const overEditor = !!action || !!discard || draftListOpen;
   return {
-    standalonePlanner,
+    draftPlanVisible,
     phoneVisible,
     actualStateVisible: page === 'actualState' && !phoneVisible && !covered,
     draftVisible: page === 'drafts' && !covered,

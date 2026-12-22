@@ -6,7 +6,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { listedPlan, reviewedWork, sowingDate } = await loadModule('src/domain/activities/planReview.ts', 'plan-review');
 
-const { rowProblem, rowsEdited, scheduleRowOf, transplantEditsPending } = await loadModule(
+const { rowProblem, rowsEdited, activityToSchedule, transplantEditsPending } = await loadModule(
   'src/domain/activities/planChecks.ts',
   'plan-checks',
 );
@@ -18,10 +18,10 @@ const { calendarItems, groupedPlanItems, groupStatus, visibleGroups } = await lo
 
 const { rowsReadyToSchedule } = await loadModule('src/domain/activities/planPositions.ts', 'plan-ready');
 
-const { seedbedProjection } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'plan-projection');
+const { seedbedProjection } = await loadModule('src/domain/activities/planSeedbed.ts', 'plan-projection');
 
-const { newPlannerRow, pairedCut, withDraftDetails } = await loadModule(
-  'src/domain/activities/planRowFactory.ts',
+const { draftActivityFromProposal, pairedCut, withDraftDetails } = await loadModule(
+  'src/domain/activities/newDraftActivities.ts',
   'plan-row-factory',
 );
 
@@ -128,18 +128,18 @@ test('the day of a sowing is the day it was done, else its calendar day, else th
 });
 
 test('a row goes to the calendar without its id, suggestion and crop key, with the batch of its position plan', () => {
-  const plain = scheduleRowOf(row('plain', { suggestion: { type: 'other' } }), undefined);
+  const plain = activityToSchedule(row('plain', { suggestion: { type: 'other' } }), undefined);
   assert.equal('id' in plain || 'suggestion' in plain, false);
   assert.equal(plain.title, 'plain');
 
-  const transplant = scheduleRowOf(row('transplant', { activityType: 'transplant' }), {
+  const transplant = activityToSchedule(row('transplant', { activityType: 'transplant' }), {
     batch: batch(['a', 'b']),
     available: ['a', 'b'],
   });
   assert.equal('transplantCropKey' in transplant, false);
   assert.deepEqual(transplant.transplantBatch, batch(['a', 'b']));
 
-  const sowing = scheduleRowOf(row('sowing', { greenManureDraft: { profile: 'autumn', cutDate: '' } }), undefined);
+  const sowing = activityToSchedule(row('sowing', { greenManureDraft: { profile: 'autumn', cutDate: '' } }), undefined);
   assert.equal(sowing.greenManureSowing, true);
   assert.equal('greenManureDraft' in sowing, false);
 
@@ -147,8 +147,8 @@ test('a row goes to the calendar without its id, suggestion and crop key, with t
     cutParentId: 'sowing',
     greenManureCut: { profile: 'autumn', sowingId: 'sowing' },
   });
-  assert.equal(scheduleRowOf(cutRow, undefined, new Set(['sowing'])).greenManureCut.sowingId, undefined);
-  assert.equal(scheduleRowOf(cutRow, undefined).greenManureCut.sowingId, 'sowing');
+  assert.equal(activityToSchedule(cutRow, undefined, new Set(['sowing'])).greenManureCut.sowingId, undefined);
+  assert.equal(activityToSchedule(cutRow, undefined).greenManureCut.sowingId, 'sowing');
 });
 
 test('a row is refused for its quantities, its positions, its fields, then for the order of a cut and its sowing', () => {
@@ -348,8 +348,8 @@ const context = {
 test('a new row carries its suggestion only when the review proposed it; saved details never move it', () => {
   const suggestion = { type: 'seedbed_sowing', seedbedLines: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
 
-  const proposed = newPlannerRow(suggestion, { automatic: true }, context, language);
-  const byHand = newPlannerRow(suggestion, { automatic: false }, context, language);
+  const proposed = draftActivityFromProposal(suggestion, { automatic: true }, context, language);
+  const byHand = draftActivityFromProposal(suggestion, { automatic: false }, context, language);
 
   assert.equal(proposed.suggestion, suggestion);
   assert.equal(byHand.suggestion, undefined);
@@ -385,14 +385,14 @@ test('a layout proposal lists one work item for each change, and its recap gives
   ];
   const suggestion = { type: 'layout', bedId: '', changes };
 
-  const { workRecap, workItems } = newPlannerRow(suggestion, { automatic: true }, context, language);
+  const { workRecap, workItems } = draftActivityFromProposal(suggestion, { automatic: true }, context, language);
 
   assert.deepEqual(
     workItems.map((item) => item.text),
     ['timeline.layoutAdd', 'timeline.layoutClear'],
   );
   assert.equal(workRecap, 'timeline.layoutAdd\ntimeline.layoutClear');
-  const plain = newPlannerRow({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
+  const plain = draftActivityFromProposal({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
   assert.deepEqual(
     plain.workItems.map((item) => item.text),
     ['timeline.layoutInstructions'],

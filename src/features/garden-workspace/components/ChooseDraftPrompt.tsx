@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button';
 type Props = { notices: WorkspaceNotices };
 
 /** Asks for the draft to plan in, after planning was asked for with no draft open; nothing otherwise. */
-export function PlanDraftPrompt({ notices }: Props) {
+export function ChooseDraftPrompt({ notices }: Props) {
   const { t } = useI18n();
   if (!notices.planRequested) return null;
   return (
