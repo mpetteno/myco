@@ -21,7 +21,8 @@ which cannot show those questions, such a Back shows the open garden again
 first.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
-location. It stores no layout. The create form makes the garden's id and sends
+location. It stores no layout. The database makes the person who creates a
+garden its owner; the app does not send it. The create form makes the garden's id and sends
 the same id when Create is pressed again, so a retry after a lost answer opens
 the garden already made instead of making a second one. Editable layouts are named drafts with their
 own version and JSON document in `garden_drafts`. Draft size, beds and their

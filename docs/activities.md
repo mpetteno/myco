@@ -237,6 +237,13 @@ and dates. **Reset link** replaces the URL, and **Disable sync** revokes it.
 Calendar apps may retain events they already downloaded. See
 [deployment](deployment.md#calendar-sync) for backend setup.
 
+A failed request says what went wrong and offers **Reload sync settings**. A
+save or **Disable sync** made after another device reset the link is refused:
+the sheet says the feed was changed on another device and shows it as it now
+is, dropping filters that were not saved. A person who is no longer the
+garden's owner is told that only the owner can manage the feed, and a lost
+connection says to check it.
+
 ## Storage
 
 Planned activities are rows of `garden_activities`, and completed work is
