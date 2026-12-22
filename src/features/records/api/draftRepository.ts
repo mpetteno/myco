@@ -1,7 +1,8 @@
 /*
  * Reads a garden's named drafts and calls the database functions that save, close and delete
- * them, with the planner's rows each draft keeps. Each save names the version the person saw,
- * so a stale draft or list is refused. See docs/database.md.
+ * them, with the planner's rows each draft keeps. A draft's document and its rows are checked by
+ * their shape as they are read. Each save names the version the person saw, so a stale draft or
+ * list is refused. See docs/database.md.
  */
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
