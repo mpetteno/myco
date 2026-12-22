@@ -1,6 +1,6 @@
 /*
  * The stand-in for groundRepository in the UI tests: the product catalogue is the fixture's
- * `groundCatalogue` (`groundLoadError` fails its load), and a save is logged in `writes` and
+ * `groundCatalogue` (`groundLoadError` fails its load, `groundLoadWait` holds it), and a save is logged in `writes` and
  * stored as the database would keep it.
  */
 
@@ -24,6 +24,7 @@ import {
 
 export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => {
   noteRead('products');
+  await fixture().groundLoadWait?.();
   const { groundCatalogue, groundLoadError } = fixture();
   if (groundLoadError) throw toDataError(offline);
   if (!groundCatalogue) throw new Error('No product catalogue in the stand-in fixture');

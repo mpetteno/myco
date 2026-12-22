@@ -1,8 +1,7 @@
 /*
  * The stand-in for catalogueRepository in the UI tests: the catalogue is the fixture's
  * `catalogue` (`catalogueLoadError` fails its load, `catalogueLoadWait` holds it, `adminCheckError`
- * fails the administrator check),
- * and a save is logged in `writes` and kept in the fixture's catalogue, in the order of the names,
+ * fails the administrator check, `adminCheckWait` holds it), and a save is logged in `writes` and kept in the fixture's catalogue, in the order of the names,
  * as the database shows it on the next load. The person administers the catalogue when every
  * catalogue the fixture holds says so, and never without a fixture.
  */
@@ -39,6 +38,7 @@ export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
   noteRead('administrator');
   const data = fixtureIfSet();
   if (!data) return false;
+  await data.adminCheckWait?.();
   if (data.adminCheckError) throw toDataError(offline, catalogueTexts);
   const held = [data.catalogue, data.references, data.mulchCatalogue, data.groundCatalogue, data.translations];
   const flags = held.flatMap((catalogue) => (catalogue ? [catalogue.isAdmin] : []));

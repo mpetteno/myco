@@ -92,8 +92,12 @@ export type StandInFixture = {
   referenceLoadError?: boolean;
   /** `isCatalogueAdmin` fails as with no connection. */
   adminCheckError?: boolean;
+  /** Holds each read of the administrator flag until it resolves. */
+  adminCheckWait?: Gate;
   groundCatalogue?: GroundCatalogue;
   groundLoadError?: boolean;
+  /** Holds each read of the product catalogue until it resolves. */
+  groundLoadWait?: Gate;
   /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
   mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
