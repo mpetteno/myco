@@ -8,7 +8,17 @@ import type * as Real from '@/features/catalogue/seed-mixtures/api/seedMixtureRe
 import { toDataError } from '@/shared/errors/dataError';
 
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, noteRead, offline, savedRevision, standsInFor } from './fixture';
+import {
+  answer,
+  catalogueWrite,
+  clone,
+  createdBefore,
+  fixture,
+  noteRead,
+  offline,
+  savedRevision,
+  standsInFor,
+} from './fixture';
 
 export const loadSeedMixtures: typeof Real.loadSeedMixtures = async () => {
   noteRead('seed-mixtures');
@@ -17,12 +27,17 @@ export const loadSeedMixtures: typeof Real.loadSeedMixtures = async () => {
   return clone(data.seedMixtures ?? []);
 };
 
-export const saveSeedMixture: typeof Real.saveSeedMixture = async (details, current) => {
-  await catalogueWrite({ table: 'seed_mixtures', details, current }, wordedBy(catalogueTexts));
+export const saveSeedMixture: typeof Real.saveSeedMixture = async (details, current, created?: string) => {
+  const mapError = wordedBy(catalogueTexts);
+  await catalogueWrite({ table: 'seed_mixtures', details, current, created }, mapError);
   const data = fixture();
-  const row = { ...details, ...savedRevision(current, 'new-mix') };
-  data.seedMixtures = [...(data.seedMixtures ?? []).filter((item) => item.id !== row.id), row];
+  const stored = data.seedMixtures ?? [];
+  const written = current ? undefined : createdBefore(stored, { created, name: details.name }, mapError);
+  if (written) return written.id;
+  const row = { ...details, ...savedRevision(current, created ?? 'new-mix') };
+  data.seedMixtures = [...stored.filter((item) => item.id !== row.id), row];
   data.afterMixtureSave?.();
+  answer('saveCatalogueEntry', mapError);
   return row.id;
 };
 

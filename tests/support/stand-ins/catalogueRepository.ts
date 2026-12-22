@@ -13,7 +13,18 @@ import { toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { wordedBy } from './failures';
-import { catalogueWrite, clone, fixture, fixtureIfSet, noteRead, offline, savedRevision, standsInFor } from './fixture';
+import {
+  answer,
+  catalogueWrite,
+  clone,
+  createdBefore,
+  fixture,
+  fixtureIfSet,
+  noteRead,
+  offline,
+  savedRevision,
+  standsInFor,
+} from './fixture';
 
 export const loadCatalogue: typeof Real.loadCatalogue = async () => {
   noteRead('plants');
@@ -34,24 +45,35 @@ export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
   return flags.length > 0 && flags.every(Boolean);
 };
 
-async function save<T>(table: string, details: object, current?: { id: string; version: number }): Promise<T> {
-  await catalogueWrite({ table, details, current }, wordedBy(catalogueTexts));
-  return { ...details, ...savedRevision(current, 'new') } as T;
+// A save of a family or a crop: a new one named `created` that an earlier press wrote is answered
+// as written; a name another entry of `entries` has is refused; else it is logged and written.
+async function save<T extends { readonly id: string; readonly name: string; readonly version: number }>(
+  table: string,
+  { details, current, created }: { details: { readonly name: string }; current?: T; created?: string },
+  entries: readonly T[],
+): Promise<T> {
+  const mapError = wordedBy(catalogueTexts);
+  await catalogueWrite({ table, details, current, created }, mapError);
+  const written = current ? undefined : createdBefore(entries, { created, name: details.name }, mapError);
+  return written ?? ({ ...details, ...savedRevision(current, created ?? 'new') } as unknown as T);
 }
 
-export const saveFamily: typeof Real.saveFamily = async (details, current) => {
-  const saved = await save<Awaited<ReturnType<typeof Real.saveFamily>>>('families', details, current);
+export const saveFamily: typeof Real.saveFamily = async (details, current, created?: string) => {
   const data = fixture();
+  const saved = await save('families', { details, current, created }, data.catalogue?.families ?? []);
   if (data.catalogue)
     (data.catalogue as Mutable<typeof data.catalogue>).families = withSaved(data.catalogue.families, saved);
+  answer('saveCatalogueEntry', wordedBy(catalogueTexts));
   return saved;
 };
 
-export const savePlant: typeof Real.savePlant = async (details, current) => {
-  const saved = await save<Awaited<ReturnType<typeof Real.savePlant>>>('plants', details, current);
+export const savePlant: typeof Real.savePlant = async (details, current, created?: string) => {
   const data = fixture();
+  const crops = (data.catalogue?.plants ?? []).filter((item) => item.familyId === details.familyId);
+  const saved = await save('plants', { details, current, created }, crops);
   if (data.catalogue)
     (data.catalogue as Mutable<typeof data.catalogue>).plants = withSaved(data.catalogue.plants, saved);
+  answer('saveCatalogueEntry', wordedBy(catalogueTexts));
   return saved;
 };
 

@@ -34,6 +34,27 @@ test('mixtures load crop/cultivar components in composition order and save atomi
   });
 });
 
+const createdMixture = { todo: 'red: a new mixture is saved under its id and answers the mixture (Stage 6zg)' };
+
+test(
+  'a new mixture is saved under the id the app gives it and answers the mixture as sent',
+  createdMixture,
+  async () => {
+    const row = functionRow('seed_mixtures', { id: 'mix-new', name: 'Cover mix', notes: 'Notes', version: 1 });
+    const { requests } = fakeSupabase(() => ({ data: row }));
+    const saved = await repo.saveSeedMixture(details, undefined, 'mix-new');
+    assert.equal(requests[0].body.p_mixture_id, 'mix-new');
+    assert.equal(requests[0].body.p_expected_version, null);
+    assert.deepEqual(saved, {
+      id: 'mix-new',
+      name: 'Cover mix',
+      notes: 'Notes',
+      version: 1,
+      components: details.components,
+    });
+  },
+);
+
 test('invalid totals make no request; conflicts, revoked permissions and missing data surface to the form', async () => {
   const { requests } = fakeSupabase(() => ({ data: null }));
   await assert.rejects(

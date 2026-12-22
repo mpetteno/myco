@@ -52,6 +52,26 @@ const serverValid = async (plan) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([{ ...bed, areaPlan: plan }])]))
     .rows[0].valid;
 
+const mixtureReplayed = { todo: "red: a new mixture's id saved twice is one mixture (Stage 6zg)" };
+
+test(
+  'a new mixture is made under the id it is given, and the same id again answers that mixture',
+  mixtureReplayed,
+  async () => {
+    await db.as(admin);
+    const id = crypto.randomUUID();
+    const first = (await save(id, null, composition(), 'Named mix')).rows[0];
+    assert.equal(first.id, id);
+    assert.equal(first.version, 1);
+    const again = (await save(id, null, composition(), 'Named mix')).rows[0];
+    assert.deepEqual(again, first);
+    const count = async (table, column) =>
+      (await db.query(`select count(*)::integer as n from public.${table} where ${column}=$1`, [id])).rows[0].n;
+    assert.equal(await count('seed_mixtures', 'id'), 1);
+    assert.equal(await count('seed_mixture_components', 'mixture_id'), 2);
+  },
+);
+
 test('mixtures save atomically, reject stale revisions, invalid totals, duplicate components and mismatched cultivars', async () => {
   await db.as(admin);
   const id = (await save()).rows[0].id;

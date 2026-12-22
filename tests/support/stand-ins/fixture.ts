@@ -33,6 +33,7 @@ export type Gate = () => unknown;
 /** The saves whose answer a test can lose (`losing` in fixtureBuilders.ts). */
 export type LosableRequest =
   | 'recordCompletion'
+  | 'saveCatalogueEntry'
   | 'saveCorrection'
   | 'saveFillReading'
   | 'saveNote'
@@ -257,6 +258,24 @@ export async function catalogueWrite(write: FixtureWrite, mapError: (problem: un
   if (data.saveError) throw mapError(refusal(data.saveError));
   if (!data.writes) throw new Error(`No catalogue write is expected by this fixture: ${write.table}`);
   data.writes.push(write);
+}
+
+/**
+ * A new catalogue entry as the database takes it, before it is written: the entry `created`
+ * names is answered as written when an earlier press wrote it (the insert is refused as a
+ * duplicate and the row of that id read); another of the same name, by `sameName`, is refused
+ * as a duplicate (23505) through the repository's `mapError`. Undefined: write a new entry.
+ */
+export function createdBefore<Entry extends { readonly id: string; readonly name: string }>(
+  entries: readonly Entry[],
+  { created, name }: { readonly created: string | undefined; readonly name: string },
+  mapError: (problem: unknown) => unknown,
+): Entry | undefined {
+  const written = created === undefined ? undefined : entries.find((entry) => entry.id === created);
+  if (written) return written;
+  const named = (value: string) => value.trim().toLocaleLowerCase();
+  if (entries.some((entry) => named(entry.name) === named(name))) throw mapError(refusal('23505'));
+  return undefined;
 }
 
 /** The id and version a save returns: the current entry's, one version on, or `id` for a new one. */
