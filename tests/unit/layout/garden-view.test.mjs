@@ -136,11 +136,11 @@ test('a new bed is selected for resizing and its panel closes; a new composter o
     { type: 'bedAdded', id: 'bed-b' },
   ]);
   assert.deepEqual([bed.selectedId, bed.resizingId, bed.panel], ['bed-b', 'bed-b', null]);
-  const bin = viewAfter([
+  const composter = viewAfter([
     { type: 'panelToggled', panel: 'add-composter' },
     { type: 'composterAdded', id: 'bin-a' },
   ]);
-  assert.deepEqual([bin.selectedId, bin.panel], ['bin-a', 'composter']);
+  assert.deepEqual([composter.selectedId, composter.panel], ['bin-a', 'composter']);
 });
 
 test('a panel toggles, closes the history and ends a resize; Add drops the selection and stops panning', () => {

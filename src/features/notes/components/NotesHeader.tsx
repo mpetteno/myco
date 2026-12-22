@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 
 import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
-import type { Screen } from '@/features/notes/types/gardenNotes';
+import type { NoteScreen } from '@/features/notes/types/gardenNotes';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
@@ -14,7 +14,7 @@ import { PageTitle } from '@/shared/ui/PageTitle';
 const formTitles = {
   new: 'notes.add',
   edit: 'notes.edit',
-} as const satisfies Record<Exclude<Screen['kind'], 'delete'>, TranslationKey>;
+} as const satisfies Record<Exclude<NoteScreen['kind'], 'delete'>, TranslationKey>;
 
 // What the header reads of the notes screen.
 type HeaderNotes = Pick<

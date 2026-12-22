@@ -1,6 +1,6 @@
 import { noteTargetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/notes';
 import { useNotesList } from '@/features/notes/hooks/useNotesList';
-import type { NoteListFilters, NotesGarden, NotesListRead, Screen } from '@/features/notes/types/gardenNotes';
+import type { NoteListFilters, NotesGarden, NotesListRead, NoteScreen } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -12,7 +12,7 @@ import { NotePhoto } from './NotePhoto';
 type Props = {
   garden: NotesGarden;
   filters: NoteListFilters;
-  onAction: (screen: Screen) => void;
+  onAction: (screen: NoteScreen) => void;
   phoneLayout?: boolean;
   /** The reads of the notes the screen asked for. */
   asked: NotesListRead;
@@ -42,11 +42,11 @@ export function NotesFeed({ garden, filters, onAction, phoneLayout, asked }: Pro
               {!locationsUnavailable && !current && 'label' in location && ` · ${t('notes.removed')}`}
             </p>
             <p className={`text-sm ${subduedText}`}>
-              <time dateTime={note.date}>{formatDay(note.date, locale)}</time>
+              <time dateTime={note.observedOn}>{formatDay(note.observedOn, locale)}</time>
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
-            <NotePhoto path={note.imagePath} lazy={phoneLayout} />
+            <NotePhoto path={note.photoPath} lazy={phoneLayout} />
             <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
               <Button type="button" variant="secondary" onClick={() => onAction({ kind: 'edit', note })}>
                 {t('notes.edit')}

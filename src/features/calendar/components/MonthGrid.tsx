@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { MonthGridContext } from '@/features/calendar/hooks/monthGridContext';
-import type { MonthGrid } from '@/features/calendar/hooks/monthGridContext';
+import type { MonthGridDisplay } from '@/features/calendar/hooks/monthGridContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Props = {
@@ -16,9 +16,9 @@ type Props = {
 };
 
 /** The frame of a month grid. The parts inside it read the month and how the grid behaves from it. */
-export function WorkMonthGrid({ month, minDay, disabled = false, compact = false, children }: Props) {
+export function MonthGrid({ month, minDay, disabled = false, compact = false, children }: Props) {
   const { t } = useI18n();
-  const grid: MonthGrid = { month, minDay, disabled, compact };
+  const grid: MonthGridDisplay = { month, minDay, disabled, compact };
   return (
     <section
       aria-label={t('timeline.month')}

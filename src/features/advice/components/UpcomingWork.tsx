@@ -19,7 +19,7 @@ import { LAST_DAY } from '@/shared/units/days';
 
 export function UpcomingWork({
   source,
-  revision,
+  revision: recordsRevision,
   saving,
   saveFailed,
   saveConflict,
@@ -38,7 +38,7 @@ export function UpcomingWork({
   const display = useCatalogueText();
   const reference = usePlanningReferences();
   const today = useToday();
-  const read = useDraftReview(source, today, `${revision}|${session.reviewRevision}`);
+  const read = useDraftReview(source, today, `${recordsRevision}|${session.reviewRevision}`);
 
   if (saving || read.reading)
     return (

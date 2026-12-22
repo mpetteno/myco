@@ -76,34 +76,42 @@ test('a time zone further than 14 hours from UTC is invalid, so it cannot move t
 
 test('composter geometry is validated, recorded in Actual State, and preserved during bed work', async () => {
   const garden = await createGarden();
-  const bin = { id: id(), name: 'Rear composter', shape: 'cylinder', radiusCm: 27.5, heightCm: 70, xCm: 250, yCm: 0 };
-  const document = { ...base, composters: [bin] };
+  const composter = {
+    id: id(),
+    name: 'Rear composter',
+    shape: 'cylinder',
+    radiusCm: 27.5,
+    heightCm: 70,
+    xCm: 250,
+    yCm: 0,
+  };
+  const document = { ...base, composters: [composter] };
   for (const invalid of [
-    { ...bin, xCm: 245 },
-    { ...bin, xCm: -57 },
-    { ...bin, radiusCm: 28 },
-    { ...bin, heightCm: 0 },
-    { ...bin, id: bed.id },
+    { ...composter, xCm: 245 },
+    { ...composter, xCm: -57 },
+    { ...composter, radiusCm: 28 },
+    { ...composter, heightCm: 0 },
+    { ...composter, id: bed.id },
   ])
     await rejectsWith(save(garden, { ...base, composters: [invalid] }), '23514');
-  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), '23514');
-  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, xCm: 350 }] }), '23514');
-  const outside = { ...bin, xCm: -55, yCm: -20 };
+  await rejectsWith(save(garden, { ...base, composters: [composter, { ...composter, id: id() }] }), '23514');
+  await rejectsWith(save(garden, { ...base, composters: [composter, { ...composter, xCm: 350 }] }), '23514');
+  const outside = { ...composter, xCm: -55, yCm: -20 };
   assert.deepEqual((await save(garden, { ...base, composters: [outside] })).document.composters, [outside]);
   await rejectsWith(save(garden, { ...base, composters: [outside, { ...outside, id: id(), xCm: -60 }] }), '23514');
 
   const draft = await save(garden, document);
-  assert.deepEqual(draft.document.composters, [bin]);
+  assert.deepEqual(draft.document.composters, [composter]);
   const info = await review(draft);
   assert.deepEqual(info.proposals, []);
-  assert.deepEqual((await recordComposters(garden, [bin])).scene.composters, [bin]);
+  assert.deepEqual((await recordComposters(garden, [composter])).scene.composters, [composter]);
 
   // Bed work after the composters were recorded today keeps them.
   const { day } = await one("select (now() at time zone 'UTC')::date::text as day");
   const movedBed = { ...bed, yCm: 100 };
   const future = await save(
     garden,
-    { ...base, beds: [movedBed], composters: [{ ...bin, xCm: 500 }] },
+    { ...base, beds: [movedBed], composters: [{ ...composter, xCm: 500 }] },
     draft.id,
     draft.version,
   );
@@ -118,7 +126,7 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
     '',
     bed.id,
   ]);
-  assert.deepEqual(bedRecord.scene.composters, [bin]);
+  assert.deepEqual(bedRecord.scene.composters, [composter]);
   assert.deepEqual(bedRecord.scene.beds, [movedBed]);
   const altered = { ...bedRecord.scene, composters: [] };
   await rejectsWith(
@@ -136,15 +144,15 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
     ]),
     '22023',
   );
-  assert.deepEqual((await record(future, day)).scene.composters, [bin]);
+  assert.deepEqual((await record(future, day)).scene.composters, [composter]);
 });
 
 test('composter moves stay in layout history and out of subscribed activities', async () => {
   const garden = await createGarden();
-  const bin = { id: id(), name: 'Rear bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
-  const added = await recordComposters(garden, [bin]);
+  const composter = { id: id(), name: 'Rear bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const added = await recordComposters(garden, [composter]);
   assert.equal(added.layout_only, false);
-  const movedBin = { ...bin, xCm: 300 };
+  const movedBin = { ...composter, xCm: 300 };
   const args = [
     garden,
     added.id,
@@ -196,15 +204,15 @@ test('composter moves stay in layout history and out of subscribed activities', 
 test('fill readings are independent, revision checked, idempotent and available to garden members', async () => {
   const garden = await createGarden();
   const otherGarden = await createGarden();
-  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
-  const draft = await save(garden, { ...base, composters: [bin] });
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
+  const draft = await save(garden, { ...base, composters: [composter] });
   const currentDay = new Date().toISOString().slice(0, 10);
   const pastDay = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const event = await recordComposters(garden, [bin]);
+  const event = await recordComposters(garden, [composter]);
   const fill = (percent, expected = null, request = id(), gardenId = garden, layout = event, day = currentDay) =>
     one('select * from public.record_garden_composter_reading($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
       gardenId,
-      bin.id,
+      composter.id,
       layout.id,
       layout.version,
       expected,
@@ -260,7 +268,7 @@ test('fill readings are independent, revision checked, idempotent and available 
     scene: event.scene,
   });
   const lastReading = (await readings()).at(-1);
-  const moved = await recordComposters(garden, [{ ...bin, xCm: 300, sideCm: 105 }]);
+  const moved = await recordComposters(garden, [{ ...composter, xCm: 300, sideCm: 105 }]);
   await rejectsWith(fill(20, lastReading.id), '40001');
   await fill(20, lastReading.id, id(), garden, moved);
   assert.equal((await readings()).length, 7);
@@ -276,14 +284,14 @@ const latestRecord = (garden) =>
 
 test('composters are saved today in the sent time zone, on top of the record the caller saw', async () => {
   const garden = await createGarden();
-  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
   const seen = await latestRecord(garden);
   const write = (gardenId, seenId, seenVersion, zone = 'Pacific/Kiritimati', request = id()) =>
     one(
       `select * from public.save_garden_composters(p_garden_id => $1, p_seen_record_id => $2,
           p_seen_record_version => $3, p_record_id => $4, p_time_zone => $5, p_title => 'Composter added',
           p_composters => $6)`,
-      [gardenId, seenId, seenVersion, request, zone, JSON.stringify([bin])],
+      [gardenId, seenId, seenVersion, request, zone, JSON.stringify([composter])],
     );
   await rejectsWith(write(garden, seen.id, seen.version, null), '22023');
   await rejectsWith(write(garden, seen.id, seen.version + 1), '40001');
@@ -308,19 +316,19 @@ test('composters are saved today in the sent time zone, on top of the record the
   );
   await rejectsWith(write(empty.id, null, null), '40001');
   await rejectsWith(write(empty.id, null, empty.version + 1), '40001');
-  assert.deepEqual((await write(empty.id, null, empty.version)).scene.composters, [bin]);
+  assert.deepEqual((await write(empty.id, null, empty.version)).scene.composters, [composter]);
 });
 
 test('a first fill reading of 0% is saved, and a reading must change the level', async () => {
-  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
   const garden = await createGarden();
-  const seen = await recordComposters(garden, [bin]);
+  const seen = await recordComposters(garden, [composter]);
   const read = (percent, expected = null) =>
     one(
       `select * from public.record_garden_composter_reading(p_garden_id => $1, p_composter_id => $2,
           p_seen_record_id => $3, p_seen_record_version => $4, p_expected_reading_id => $5, p_request_id => $6,
           p_percent => $7, p_day => (now() at time zone 'UTC')::date, p_time_zone => 'UTC')`,
-      [garden, bin.id, seen.id, seen.version, expected, id(), percent],
+      [garden, composter.id, seen.id, seen.version, expected, id(), percent],
     );
   const first = await read(0);
   assert.equal(first.percent, 0);
@@ -329,9 +337,9 @@ test('a first fill reading of 0% is saved, and a reading must change the level',
 });
 
 test('a fill reading for a composter missing from the record the user saw is refused as bad input', async () => {
-  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
   const garden = await createGarden();
-  const seen = await recordComposters(garden, [bin]);
+  const seen = await recordComposters(garden, [composter]);
   const removed = await recordComposters(garden, []);
   const read = (composter, record) =>
     one(
@@ -340,7 +348,7 @@ test('a fill reading for a composter missing from the record the user saw is ref
             p_percent => 20, p_day => (now() at time zone 'UTC')::date, p_time_zone => 'UTC')`,
       [garden, composter, record.id, record.version, id()],
     );
-  await rejectsWith(read(bin.id, seen), '40001');
-  await rejectsWith(read(bin.id, removed), '22023');
+  await rejectsWith(read(composter.id, seen), '40001');
+  await rejectsWith(read(composter.id, removed), '22023');
   await rejectsWith(read(id(), removed), '22023');
 });

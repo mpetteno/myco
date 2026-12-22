@@ -22,13 +22,13 @@ import { ComposterCapacity } from './ComposterCapacity';
 import { ComposterCoverage } from './ComposterCoverage';
 
 export function ComposterForm({
-  bin,
+  composter,
   beds,
   disabled,
   onSave,
   onRemove,
 }: {
-  bin?: Composter;
+  composter?: Composter;
   beds: readonly Bed[];
   disabled?: boolean;
   onSave: (details: ComposterDetails) => DataError | null | Promise<DataError | null>;
@@ -39,11 +39,11 @@ export function ComposterForm({
   const { t } = useI18n();
   const formId = useScopedId('composter-dimensions');
   const defaults = {
-    name: bin?.name ?? t('composter.name'),
-    shape: bin?.shape ?? 'cube',
-    side: bin?.shape === 'cube' ? String(bin.sideCm) : '',
-    radius: bin?.shape === 'cylinder' ? String(bin.radiusCm) : '',
-    height: bin?.shape === 'cylinder' ? String(bin.heightCm) : '',
+    name: composter?.name ?? t('composter.name'),
+    shape: composter?.shape ?? 'cube',
+    side: composter?.shape === 'cube' ? String(composter.sideCm) : '',
+    radius: composter?.shape === 'cylinder' ? String(composter.radiusCm) : '',
+    height: composter?.shape === 'cylinder' ? String(composter.heightCm) : '',
   };
   const [fields, setFields] = useState(defaults);
   // Why the last save was refused, worded while the form draws.
@@ -64,7 +64,7 @@ export function ComposterForm({
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (disabled || saving) return false;
-    if (bin && !dirty) return true;
+    if (composter && !dirty) return true;
     const name = fields.name.trim();
     const problemKey = invalidField(name, shape, validShape);
     setRefusal(problemKey && dataError(problemKey, { kind: 'invalid' }));
@@ -159,8 +159,8 @@ export function ComposterForm({
       )}
       <div data-phone-form-actions className="space-y-2">
         {refusal && <ErrorText role="alert">{errorText(refusal, t)}</ErrorText>}
-        <Button type="submit" form={formId} disabled={disabled || saving || (!!bin && !dirty)}>
-          {t(bin ? 'composter.save' : 'composter.add')}
+        <Button type="submit" form={formId} disabled={disabled || saving || (!!composter && !dirty)}>
+          {t(composter ? 'composter.save' : 'composter.add')}
         </Button>
       </div>
     </>

@@ -1,5 +1,5 @@
 import { plantOutcomeKinds } from '@/domain/records/plantOutcomes';
-import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
+import type { PlantOutcomeRecording } from '@/features/actual-state/hooks/usePlantOutcome';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/Button';
 import { OutcomeCropShortcuts } from './OutcomeCropShortcuts';
 import { outcomeActionLabels } from './PlantOutcomeForm';
 
-type Props = { id: string; outcome: PlantOutcome; disabled?: boolean };
+type Props = { id: string; outcome: PlantOutcomeRecording; disabled?: boolean };
 
 /** The tools beside the bed while plants are picked: the status, the shortcuts and the actions. */
 export function OutcomePlantTools({ id, outcome, disabled }: Props) {
@@ -84,7 +84,7 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
   );
 }
 
-function selectionStatus(t: Translator, { area, positions }: PlantOutcome): string {
+function selectionStatus(t: Translator, { area, positions }: PlantOutcomeRecording): string {
   if (!area) return t('plants.chooseArea');
   if (positions.length) return t('timeline.selectedPositionCount', { count: positions.length });
   return t('plants.selectOnMap');

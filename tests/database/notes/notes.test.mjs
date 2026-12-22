@@ -53,8 +53,8 @@ const save = (
     image,
   ]);
 
-const stage = async (gardenId, imageId) =>
-  (await row('select public.stage_note_photo($1,$2) as ready', [gardenId, imageId])).ready;
+const stage = async (gardenId, photoId) =>
+  (await row('select public.stage_note_photo($1,$2) as ready', [gardenId, photoId])).ready;
 
 const upload = (path, bucket = notesBucket) =>
   db.query('insert into storage.objects(bucket_id,name) values($1,$2)', [bucket, path]);
@@ -162,18 +162,18 @@ test('recorded beds, areas and compost bins are valid targets and notes survive 
     lengthCm: 100,
     areaPlan: { version: 6, respectAreaSpacing: false, areas: [area] },
   };
-  const bin = { id: crypto.randomUUID(), name: 'Compost', xCm: 150, yCm: 0, sideCm: 50, shape: 'cube' };
+  const composter = { id: crypto.randomUUID(), name: 'Compost', xCm: 150, yCm: 0, sideCm: 50, shape: 'cube' };
   await db.as(null);
-  await scene(gardenId, '2020-06-01', [bed], [bin]);
+  await scene(gardenId, '2020-06-01', [bed], [composter]);
   await db.as(owner);
   const forBed = { kind: 'bed', target: bed.id, label: bed.name };
   const forArea = { kind: 'area', target: area.id, bed: bed.id, label: 'Perennials › Herbs' };
-  const forBin = { kind: 'composter', target: bin.id, label: bin.name };
-  for (const target of [forBed, forArea, forBin])
+  const forComposter = { kind: 'composter', target: composter.id, label: composter.name };
+  for (const target of [forBed, forArea, forComposter])
     assert.equal((await save(gardenId, target)).target_label, target.label);
   await rejectsWith(save(gardenId, { ...forArea, bed: 'another-bed' }), 'P4630');
   await rejectsWith(save(gardenId, { ...forBed, target: 'another-bed' }), 'P4630');
-  await rejectsWith(save(gardenId, { ...forBin, target: crypto.randomUUID() }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forComposter, target: crypto.randomUUID() }), 'P4630');
   await rejectsWith(save(gardenId, { ...forBed, label: null }), '23514');
   await rejectsWith(save(gardenId, { kind: 'garden', label: 'Unexpected' }), '23514');
   const saved = await save(gardenId, forArea);

@@ -8,7 +8,7 @@ after(cleanupModules);
 
 test('the reference read answers its rows and leaves the administrator flag to its own read', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
-  const data = await repo.loadReferenceData();
+  const data = await repo.loadReferenceTables();
   assert.equal('isAdmin' in data, false);
   assert.deepEqual(data.plant_guidance, []);
   assert.ok(!requests.some((r) => r.url.pathname.endsWith('catalogue_administrators')));
@@ -25,7 +25,7 @@ test('reference guidance loads all pages with a stable order', async () => {
         : [windowRow('last-window')]
       : [],
   }));
-  const result = await repo.loadReferenceData();
+  const result = await repo.loadReferenceTables();
   assert.equal(result.calendar_windows.length, 201);
   const pages = requests.filter((r) => r.url.pathname.endsWith('calendar_windows'));
   assert.equal(pages.length, 2);
@@ -91,7 +91,7 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
 
 test('the reference read asks for no crops, families or cultivars: the plant catalogue reads those', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
-  await repo.loadReferenceData();
+  await repo.loadReferenceTables();
   const tables = new Set(requests.map((request) => request.url.pathname.split('/').at(-1)));
   for (const table of ['crops', 'plant_families', 'plant_cultivars']) assert.equal(tables.has(table), false, table);
   assert.ok(tables.has('plant_guidance') && tables.has('calendar_windows'));
@@ -124,7 +124,7 @@ test('a reference row in a wrong shape fails with its column’s name', async ()
   ]) {
     fakeSupabase(({ url }) => ({ data: url.pathname.endsWith(table) ? rows[table] : [] }));
     await assert.rejects(
-      repo.loadReferenceData(),
+      repo.loadReferenceTables(),
       (error) => error.name === 'DataError' && error.message.includes(column),
       table,
     );
@@ -134,6 +134,6 @@ test('a reference row in a wrong shape fails with its column’s name', async ()
         ? [{ ...rows[table][0], [column]: table === 'calendar_windows' ? 3 : 'low' }]
         : [],
     }));
-    assert.equal((await repo.loadReferenceData())[table].length, 1, table);
+    assert.equal((await repo.loadReferenceTables())[table].length, 1, table);
   }
 });

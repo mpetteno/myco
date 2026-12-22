@@ -26,7 +26,7 @@ export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChan
         label={t('workspace.gardens')}
         value={values.scope}
         values={calendarScopes}
-        onChoose={(scope) => onChange({ scope, bed: '' })}
+        onChoose={(scope) => onChange({ scope, bedKey: '' })}
       >
         {calendarScopes.map((scope) => (
           <option key={scope} value={scope}>
@@ -37,11 +37,11 @@ export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChan
       <SelectField
         id="work-bed"
         label={t('record.bedLabel')}
-        value={values.bed}
-        onChange={(event) => onChange({ bed: event.target.value })}
+        value={values.bedKey}
+        onChange={(event) => onChange({ bedKey: event.target.value })}
       >
         <option value="">{t('calendar.allBeds')}</option>
-        {values.bed && !beds.has(values.bed) && <option value={values.bed}>{t('editor.bed')}</option>}
+        {values.bedKey && !beds.has(values.bedKey) && <option value={values.bedKey}>{t('editor.bed')}</option>}
         {[...beds].map(([key, location]) => (
           <option key={key} value={key}>
             {gardenName(location.gardenId)} · {location.name}

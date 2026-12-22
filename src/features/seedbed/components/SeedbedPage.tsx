@@ -27,10 +27,10 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ group?: ManualSowing }>();
   const [adviceKey, setAdviceKey] = useState<string>();
-  const groups = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
+  const manualSowings = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
     display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
-  const seeds = groups.reduce((total, group) => total + group.seeds, 0);
+  const seeds = manualSowings.reduce((total, group) => total + group.seeds, 0);
   return (
     <section aria-label={t('seedbed.title')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto max-w-6xl space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
@@ -42,9 +42,9 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
             </Button>
           </div>
         </div>
-        {!groups.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
+        {!manualSowings.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
-          {groups.map((group) => {
+          {manualSowings.map((group) => {
             const key = cropSelectionKey(group.crop);
             return (
               <li
@@ -87,7 +87,7 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
         >
           <ManualSowingForm
             group={editing.group}
-            groups={groups}
+            groups={manualSowings}
             disabled={disabled}
             onCancel={() => setEditing(undefined)}
             onSave={async (crop, count) => {

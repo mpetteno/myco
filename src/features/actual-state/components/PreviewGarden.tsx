@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import { useCameraControls } from '@/features/canvas/hooks/useCameraControls';
-import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
+import { ComposterDetailsPanel } from '@/features/composters/components/ComposterDetailsPanel';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
@@ -13,7 +13,7 @@ const readOnlyMode = { readOnly: true };
 export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument; day: string; gardenId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const camera = useCameraControls();
-  const composter = scene.composters?.find((bin) => bin.id === selected);
+  const composter = scene.composters?.find((composter) => composter.id === selected);
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1">
@@ -42,9 +42,9 @@ export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument;
           focusTarget={gardenCanvasId}
           onClose={() => setSelected(null)}
         >
-          <ComposterDetails bin={composter} beds={scene.beds} />
+          <ComposterDetailsPanel composter={composter} beds={scene.beds} />
           {gardenId && (
-            <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} binId={composter.id} day={day} />
+            <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} composterId={composter.id} day={day} />
           )}
         </EditorSidebar>
       )}

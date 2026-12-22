@@ -60,11 +60,11 @@ export type Note = {
   readonly id: string;
   readonly version: number;
   readonly target: NoteTarget;
-  readonly date: string;
+  readonly observedOn: string;
   readonly createdAt: string;
   readonly body: string;
   readonly category: NoteCategory | null;
-  readonly imagePath: string | null;
+  readonly photoPath: string | null;
 };
 
 export function noteTargetKey(target: NoteTarget): string {
@@ -102,6 +102,10 @@ export function noteTargets(
       const areaTargets = (bed.areaPlan?.areas ?? []).map((area) => areaNoteTarget(bed, area, areaName(area)));
       return [{ kind: 'bed', id: bed.id, label: bed.name }, ...areaTargets];
     }),
-    ...(document.composters ?? []).map((bin) => ({ kind: 'composter' as const, id: bin.id, label: bin.name })),
+    ...(document.composters ?? []).map((composter) => ({
+      kind: 'composter' as const,
+      id: composter.id,
+      label: composter.name,
+    })),
   ];
 }

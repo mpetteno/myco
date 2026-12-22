@@ -41,7 +41,7 @@ export function editorSelection(
   return {
     selectedBed,
     shownSelection,
-    selectedComposter: layout.composters?.find((bin) => bin.id === selectedId),
+    selectedComposter: layout.composters?.find((composter) => composter.id === selectedId),
     editingBed: layout.beds.find((bed) => bed.id === view.editingBedId),
     summaryBed,
     historyScope: selectedBed ? { kind: 'bed', bed: selectedBed } : { kind: 'garden' },

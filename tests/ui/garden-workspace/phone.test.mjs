@@ -111,10 +111,10 @@ test('on a phone, a note added from the recap shows in the notes tab opened befo
     version: 1,
     target: { kind: 'garden' },
     body: 'Older observation',
-    date: addDays(day(), -1),
+    observedOn: addDays(day(), -1),
     createdAt: addDays(day(), -1),
     category: null,
-    imagePath: null,
+    photoPath: null,
   };
   const bodies = () =>
     visible('[data-notes-page] article').map(
@@ -142,11 +142,11 @@ test('phone garden and bed notes open the matching scope from paired actions', a
     id,
     target,
     body,
-    date: day(),
+    observedOn: day(),
     createdAt: day(),
     revision: 1,
     category: null,
-    imagePath: null,
+    photoPath: null,
   });
   const cards = () => visible('[data-notes-page] article').map((item) => item.textContent);
   try {
@@ -188,11 +188,11 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
     id: 'seedbed-note',
     target,
     body: 'Seedbed observation',
-    date: day(),
+    observedOn: day(),
     createdAt: day(),
     revision: 1,
     category: null,
-    imagePath: null,
+    photoPath: null,
   };
   try {
     await open({
@@ -436,12 +436,12 @@ test('phone area notes show only the selected bed and area and return to the exp
   const savedNote = {
     id: 'area-note',
     revision: 1,
-    date: day(),
+    observedOn: day(),
     createdAt: day(),
     target,
     body: 'Watered this area',
     category: null,
-    imagePath: null,
+    photoPath: null,
   };
   const renderedNotes = () =>
     visible('[data-notes-page] article')

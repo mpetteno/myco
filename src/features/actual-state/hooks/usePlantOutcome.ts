@@ -29,7 +29,7 @@ export type PlantOutcomeOptions = {
 };
 
 /** One bed's outcome: the mode, the picked plants, the action and its fields, and what changes them. */
-export type PlantOutcome = Omit<OutcomeState, 'selecting'> & {
+export type PlantOutcomeRecording = Omit<OutcomeState, 'selecting'> & {
   /** The plants are being picked for an outcome. */
   readonly outcomeModeOn: boolean;
   readonly layout: OutcomeLayout | undefined;
@@ -57,7 +57,7 @@ export type PlantOutcome = Omit<OutcomeState, 'selecting'> & {
 };
 
 /** Holds one bed's plant outcome. */
-export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcomeOptions): PlantOutcome {
+export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcomeOptions): PlantOutcomeRecording {
   const today = useToday();
   const [state, send] = useReducer(outcomeReducer, today, outcomeStart);
   // First: the compiler keeps nothing made before a hook call and read after it.

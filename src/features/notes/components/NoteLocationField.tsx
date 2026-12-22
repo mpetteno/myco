@@ -26,7 +26,7 @@ export function NoteLocationField({
   const seedbed = current?.kind === 'seedbed' || current?.kind === 'seedbed_crop';
   const parent = bed ?? (seedbed ? targets.find((target) => target.kind === 'seedbed') : undefined);
   const children = childrenOf(bed, seedbed, targets);
-  const bins = targets.filter(
+  const composters = targets.filter(
     (target): target is NoteTarget & { id: string; label: string } => target.kind === 'composter',
   );
   const beds = targets.filter((target): target is NoteTarget & { id: string; label: string } => target.kind === 'bed');
@@ -64,9 +64,9 @@ export function NoteLocationField({
             ))}
           </optgroup>
         )}
-        {!!bins.length && (
+        {!!composters.length && (
           <optgroup label={t('notes.composters')}>
-            {bins.map((target) => (
+            {composters.map((target) => (
               <option key={target.id} value={noteTargetKey(target)}>
                 {target.label}
               </option>

@@ -1,6 +1,6 @@
 import type { Composter } from '@/domain/layout/composter';
 import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
-import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
+import { ComposterDetailsPanel } from '@/features/composters/components/ComposterDetailsPanel';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -34,7 +34,7 @@ export function ShownComposter({ composter }: Props) {
             {t('notes.title')}
           </Button>
         ))}
-      <ComposterDetails bin={composter} beds={shown.scene?.beds ?? []} />
+      <ComposterDetailsPanel composter={composter} beds={shown.scene?.beds ?? []} />
       {shown.saveComposters && (
         <Button variant="secondary" disabled={screen.busy} onClick={commands.editComposter}>
           {t('composter.edit')}
@@ -44,7 +44,7 @@ export function ShownComposter({ composter }: Props) {
         <ComposterFill
           key={`${shown.key}:${shownState.date}:${composter.id}`}
           gardenId={recorded.gardenId}
-          binId={composter.id}
+          composterId={composter.id}
           day={shownState.date}
           disabled={screen.busy}
           layout={shown.isTodaysRecord ? { id: recorded.id, version: recorded.version } : undefined}

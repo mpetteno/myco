@@ -9,8 +9,8 @@ import type { PagedQuery } from '@/shared/types/query';
 import { loadComposterReadings } from './composterRepository';
 
 /** The key of a composter's fill readings up to `day`. */
-export const composterReadingsKey = (gardenId: string, binId: string, day: string) =>
-  ['garden', gardenId, 'composter', binId, 'fill', day] as const;
+export const composterReadingsKey = (gardenId: string, composterId: string, day: string) =>
+  ['garden', gardenId, 'composter', composterId, 'fill', day] as const;
 
 /**
  * A composter's fill readings up to `day`, the latest first. A page goes on from the oldest
@@ -18,11 +18,11 @@ export const composterReadingsKey = (gardenId: string, binId: string, day: strin
  */
 export const composterReadingsQuery = (
   gardenId: string,
-  binId: string,
+  composterId: string,
   day: string,
 ): PagedQuery<FillPage, number | undefined> => ({
-  queryKey: composterReadingsKey(gardenId, binId, day),
-  queryFn: ({ pageParam }) => loadComposterReadings(gardenId, binId, day, pageParam),
+  queryKey: composterReadingsKey(gardenId, composterId, day),
+  queryFn: ({ pageParam }) => loadComposterReadings(gardenId, composterId, day, pageParam),
   initialPageParam: undefined,
   getNextPageParam: (last) => (last.hasMore ? last.readings.at(-1)?.order : undefined),
 });

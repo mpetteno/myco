@@ -97,8 +97,7 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   [lint: `react-budgets/component-file`]
 - No two files export the same name, whether a value, a component or a type: an
   import suggestion offers both. A name is exported where it is declared, never
-  passed on from another file. The names shared today are listed in the test
-  and only go. [`unique-names.test.mjs`]
+  passed on from another file. [`unique-names.test.mjs`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
 - Every file is reached from `src/main.tsx`, and every value a file exports
@@ -261,7 +260,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     actions and has a `PageTitle` inside; `Sheet` has its `SheetTools`
     inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
     or for controls (a subtitle takes its look from where the slot stands, a
-    panel's header or a page's row of tools, not from the window's width); `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
+    panel's header or a page's row of tools, not from the window's width); `MonthGrid` has `MonthSteps` or `RecordSteps`,
     `MonthDays` and the legend inside. An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
@@ -560,7 +559,7 @@ lists what breaks them.
     need. The hook that reads a context throws when no provider is above it,
     and no component adds a fallback provider. A frame may also share the
     values it is given with the parts placed inside it, through a context
-    that only those parts read (`WorkMonthGrid`, `monthGridContext.ts`): the
+    that only those parts read (`MonthGrid`, `monthGridContext.ts`): the
     screen then says each value once.
 11. **No store library without a measured need.** A store comes only where a
     profile shows readers rendering too often after the rules above. It is

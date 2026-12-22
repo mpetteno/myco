@@ -453,7 +453,15 @@ test('garden canvas selects and moves composter footprints without bed handles i
     commits = [],
     opened = [];
   globalThis.__focusSize = { widthPx: 360, heightPx: 640 };
-  const bin = { id: 'composter', name: 'Composter', shape: 'cylinder', radiusCm: 25, heightCm: 70, xCm: 150, yCm: 0 };
+  const composter = {
+    id: 'composter',
+    name: 'Composter',
+    shape: 'cylinder',
+    radiusCm: 25,
+    heightCm: 70,
+    xCm: 150,
+    yCm: 0,
+  };
   const props = {
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [bed],
@@ -465,7 +473,7 @@ test('garden canvas selects and moves composter footprints without bed handles i
     },
   };
   const onSelect = (...selection) => selections.push(selection);
-  const render = ({ selectedId = bin.id, readOnly, composters = [bin] }) =>
+  const render = ({ selectedId = composter.id, readOnly, composters = [composter] }) =>
     act(async () =>
       root.render(
         createElement(GardenCanvas, {
@@ -484,13 +492,13 @@ test('garden canvas selects and moves composter footprints without bed handles i
     );
   await render({ selectedId: bed.id });
   await key('ArrowRight');
-  assert.deepEqual(selections.at(-1), [bin.id, { openDetails: true }]);
+  assert.deepEqual(selections.at(-1), [composter.id, { openDetails: true }]);
   await render({});
   await key('Enter');
-  assert.deepEqual(selections.at(-1), [bin.id, { openDetails: true }]);
+  assert.deepEqual(selections.at(-1), [composter.id, { openDetails: true }]);
   assert.deepEqual(opened, []);
   await act(async () => globalThis.__composterGroup.onTap());
-  assert.deepEqual(selections.at(-1), [bin.id, { openDetails: true }]);
+  assert.deepEqual(selections.at(-1), [composter.id, { openDetails: true }]);
   assert.equal(
     globalThis.__focusHandles.some((shape) => shape.draggable),
     false,
@@ -514,15 +522,15 @@ test('garden canvas selects and moves composter footprints without bed handles i
     const shape = globalThis.__composterGroup;
     shape.onDragStart();
     shape.onDragMove({ target: node });
-    assert.equal(node.x(), bin.xCm, 'the bed blocks the cylinder footprint');
+    assert.equal(node.x(), composter.xCm, 'the bed blocks the cylinder footprint');
     node.position({ x: -62, y: -23 });
     shape.onDragMove({ target: node });
     shape.onDragEnd({ target: node });
   });
-  assert.deepEqual(commits, [[bin.id, { xCm: -60, yCm: -25 }]]);
+  assert.deepEqual(commits, [[composter.id, { xCm: -60, yCm: -25 }]]);
 
   globalThis.__focusDark = true;
-  const outside = { id: bin.id, name: bin.name, shape: 'cube', sideCm: 50, xCm: -150, yCm: 550 };
+  const outside = { id: composter.id, name: composter.name, shape: 'cube', sideCm: 50, xCm: -150, yCm: 550 };
   await render({ readOnly: true, composters: [outside] });
   assert.equal(globalThis.__composterGroup.draggable, false);
   assert.equal(globalThis.__focusRect.fill, '#476984');
@@ -548,12 +556,12 @@ test('garden canvas selects and moves composter footprints without bed handles i
 
 test('opening a composter sidebar shortens its label without shifting the label center', async () => {
   const root = createRoot(document.getElementById('root'));
-  const bin = { id: 'composter', name: 'Composter', shape: 'cube', sideCm: 50, xCm: 600, yCm: -50 };
+  const composter = { id: 'composter', name: 'Composter', shape: 'cube', sideCm: 50, xCm: 600, yCm: -50 };
   const props = {
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [bed],
-    composters: [bin],
-    selection: { selectedId: bin.id, onSelect() {} },
+    composters: [composter],
+    selection: { selectedId: composter.id, onSelect() {} },
     handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
   };
   for (const { closedWidth, openWidth, height, rotation } of [
@@ -569,10 +577,10 @@ test('opening a composter sidebar shortens its label without shifting the label 
       const text = label.children.props;
       assert.equal(camera.rotation, rotation);
       assert.equal(label.rotation, -rotation);
-      assert.equal(rotation ? label.y : label.x, bin.sideCm / 2);
+      assert.equal(rotation ? label.y : label.x, composter.sideCm / 2);
       assert.equal(text.align, 'center');
       assert.equal(text.x + text.width / 2, 0);
-      const centerPx = camera.x + (rotation ? -bin.yCm - label.y : bin.xCm + label.x) * camera.scale;
+      const centerPx = camera.x + (rotation ? -composter.yCm - label.y : composter.xCm + label.x) * camera.scale;
       const widthPx = text.width * camera.scale;
       assert.ok(centerPx - widthPx / 2 >= 7.99);
       assert.ok(centerPx + widthPx / 2 <= width - 7.99);

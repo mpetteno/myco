@@ -11,8 +11,8 @@ import type { ComposterDetails } from '@/domain/layout/composter';
 import type { Translator, TranslationKey } from '@/shared/i18n/i18n';
 
 export type ComposterChange =
-  | { kind: 'added' | 'moved' | 'removed'; bin: ComposterDetails }
-  | { kind: 'edited'; bin: ComposterDetails; previous: ComposterDetails };
+  | { kind: 'added' | 'moved' | 'removed'; composter: ComposterDetails }
+  | { kind: 'edited'; composter: ComposterDetails; previous: ComposterDetails };
 
 const changeTitles = {
   added: 'composter.activity.added',
@@ -26,12 +26,12 @@ export function describeComposterChange(
   t: Translator,
   locale: string,
 ): { title: string; notes: string } {
-  const { bin, kind } = change;
-  const titleCharacters = Array.from(t(changeTitles[kind], { name: bin.name }));
+  const { composter, kind } = change;
+  const titleCharacters = Array.from(t(changeTitles[kind], { name: composter.name }));
   const longTitle = titleCharacters.length > MAX_TITLE_LENGTH;
   const title = longTitle ? `${titleCharacters.slice(0, MAX_TITLE_LENGTH - 1).join('')}…` : titleCharacters.join('');
   const fieldValue = (field: string, value: string) => t('composter.activity.value', { field, value });
-  const lines = longTitle ? [fieldValue(t('editor.name'), bin.name)] : [];
+  const lines = longTitle ? [fieldValue(t('editor.name'), composter.name)] : [];
   const cm = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });
   function dimensions(details: ComposterDetails): [string, string][] {
     return details.shape === 'cube'
@@ -43,8 +43,8 @@ export function describeComposterChange(
   }
 
   if (kind === 'added') {
-    lines.push(fieldValue(t('composter.shape'), t(composterShapeLabels[bin.shape])));
-    lines.push(...dimensions(bin).map(([field, value]) => fieldValue(field, value)));
+    lines.push(fieldValue(t('composter.shape'), t(composterShapeLabels[composter.shape])));
+    lines.push(...dimensions(composter).map(([field, value]) => fieldValue(field, value)));
   }
 
   if (kind === 'edited') {
@@ -52,11 +52,15 @@ export function describeComposterChange(
     function fieldChange(field: string, before: string, after: string) {
       if (before !== after) lines.push(t('composter.activity.fieldChange', { field, before, after }));
     }
-    fieldChange(t('editor.name'), previous.name, bin.name);
-    fieldChange(t('composter.shape'), t(composterShapeLabels[previous.shape]), t(composterShapeLabels[bin.shape]));
+    fieldChange(t('editor.name'), previous.name, composter.name);
+    fieldChange(
+      t('composter.shape'),
+      t(composterShapeLabels[previous.shape]),
+      t(composterShapeLabels[composter.shape]),
+    );
     const before = dimensions(previous);
-    const after = dimensions(bin);
-    if (bin.shape === previous.shape) {
+    const after = dimensions(composter);
+    if (composter.shape === previous.shape) {
       after.forEach(([field, value], index) => fieldChange(field, before[index][1], value));
     } else {
       const describe = (values: readonly [string, string][]) =>

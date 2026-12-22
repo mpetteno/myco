@@ -205,7 +205,7 @@ export function GardenCanvas({
               {composters.map((item) => (
                 <ComposterDrawing
                   key={`${item.id}:${gesturing}`}
-                  bin={item}
+                  composter={item}
                   occupied={obstacles}
                   canvas={{ dark, camera, widthPx: sizePx.widthPx }}
                   selected={item.id === selectedId}

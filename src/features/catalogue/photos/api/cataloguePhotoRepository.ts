@@ -11,13 +11,13 @@ import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { call } from '@/shared/supabase/database';
 
 export function stageCataloguePhoto(
-  imageId: string,
+  photoId: string,
   file: File,
   texts: ErrorTexts = { ...catalogueTexts, ...photoTexts },
 ): Promise<string> {
   return uploadStagedPhoto(
-    `catalogue/${imageId}`,
+    `catalogue/${photoId}`,
     file,
-    async () => (await call('stage_catalogue_photo', { p_photo_id: imageId }, { texts })) === true,
+    async () => (await call('stage_catalogue_photo', { p_photo_id: photoId }, { texts })) === true,
   );
 }

@@ -49,17 +49,17 @@ export function useBedSuggestions(
   },
 ): BedSuggestionState {
   const today = useToday();
-  const [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
+  const [chosenDate, setChosenDate] = useState<string | null>(context?.initialDate ?? null);
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const live = enabled && gardenId;
   const referenceLoad = useWithPlantCatalogue(referenceRead, { enabled: !!live });
   const historyLoad = useGardenRecords(live ? gardenId : undefined);
-  if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
-  const date = override ?? today;
+  if (useChanged([gardenId, context?.initialDate])) setChosenDate(context?.initialDate ?? null);
+  const date = chosenDate ?? today;
   const records = historyLoad.records;
   // Kept by hand: it reads every record of the garden.
-  const normalized = useMemo(() => {
+  const ground = useMemo(() => {
     if (!records) return { observations: null, failed: false };
     try {
       return { observations: groundHistory(records, date), failed: false };
@@ -69,7 +69,7 @@ export function useBedSuggestions(
   }, [records, date]);
   const { bed, plan, catalogue, mixtures, selectedId, componentId } = input;
   const references = referenceLoad.data ?? null;
-  const history = normalized.observations;
+  const history = ground.observations;
   const location = context?.location;
   // Kept by hand: the crop ideas worked out with it, here and in each area's ideas, are kept while it stays the same.
   const forArea = useCallback(
@@ -96,15 +96,15 @@ export function useBedSuggestions(
     enabled,
     date,
     setDate: (value: string) => {
-      if (parseDay(value)) setOverride(value);
+      if (parseDay(value)) setChosenDate(value);
     },
-    today: () => setOverride(null),
+    today: () => setChosenDate(null),
     result,
     forArea,
     references,
     loading: enabled && ((!!live && referenceLoad.isPending) || historyLoad.loading),
     referenceError: referenceLoad.isError && referenceLoad.data === undefined,
-    historyError: historyLoad.loadFailed || normalized.failed,
+    historyError: historyLoad.loadFailed || ground.failed,
     retry: () => {
       void referenceLoad.refetch();
       historyLoad.retry();

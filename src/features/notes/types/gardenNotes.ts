@@ -15,7 +15,7 @@ export type NoteFilters = { location?: NoteTarget; kind: NoteTargetKind | ''; ca
 export type NoteListFilters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: CategoryFilter };
 
 /** The screen shown over the notes list: a new note, or one note to edit or delete. */
-export type Screen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
+export type NoteScreen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
 
 /** The reads of the notes the screen asked for: a refresh, or one after a save or a delete. */
 export type NotesListRead = {

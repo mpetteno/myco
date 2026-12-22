@@ -22,7 +22,7 @@ export function ComposterEditor() {
     >
       <ComposterForm
         key={editingComposter?.id}
-        bin={editingComposter}
+        composter={editingComposter}
         beds={shown.scene?.beds ?? []}
         disabled={busy}
         onSave={commands.saveComposter}

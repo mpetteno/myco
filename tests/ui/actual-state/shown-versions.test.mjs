@@ -348,15 +348,15 @@ test('a planned sowing whose day could not be read in the garden view offers its
 });
 
 test('Focus in the garden of Actual state centres on the bed or the composter picked, and on nothing without one', async () => {
-  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
-  await open({ records: [record('with-bin', day(), { ...garden, composters: [bin] })] });
+  const composter = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({ records: [record('with-bin', day(), { ...garden, composters: [composter] })] });
   assert.equal(button('Focus bed').disabled, true, 'Focus waits for a pick');
   await click('Select fixture bed');
   await click('Focus bed');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: false }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: false }));
   await click('Focus composter');
   assert.deepEqual(cameraMoves('garden'), [
     { action: 'focus', targetId: garden.beds[0].id },
-    { action: 'focus', targetId: bin.id },
+    { action: 'focus', targetId: composter.id },
   ]);
 });

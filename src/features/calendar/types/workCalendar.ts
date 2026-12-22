@@ -8,7 +8,7 @@ import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntrie
 import type { CalendarScope } from '@/features/calendar/utils/workScope';
 
 /** How the calendar reaches the workspace: the day it opens on, opening an entry, planning on a day. */
-export type TimelineWorkCalendar = {
+export type CalendarHost = {
   initialDay?: string;
   onEntry: (entry: CalendarEntry) => Promise<void>;
   onPlan: (day: string, title?: string) => void;
@@ -20,8 +20,8 @@ export type WorkRefresh = { readonly disabled: boolean; readonly onRefresh: () =
 /** Which gardens, beds, statuses and activity types the agenda shows. */
 export type CalendarFilters = {
   scope: CalendarScope;
-  selected: readonly string[];
-  bed: string;
+  selectedGardenIds: readonly string[];
+  bedKey: string;
   /** One status, or '' for the active ones. */
   status: WorkStatus | '';
   /** One activity, or '' for every activity. */

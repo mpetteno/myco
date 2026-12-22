@@ -2,10 +2,10 @@ import { useState } from 'react';
 
 import { activityTypeLabels } from '@/domain/activities/activities';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
-import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { DraftCalendarAgenda } from '@/features/planning/components/DraftCalendarAgenda';
-import type { CalendarActivity, DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
+import type { DraftCalendarActivity, DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import { focusDraftActivity } from '@/features/planning/utils/cardOpening';
 import { entryActivityColors, entryStatusLabels } from '@/features/planning/utils/draftCalendarLook';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -16,7 +16,7 @@ import { dayInMonth, entriesByDate, formatDay, monthOf } from '@/shared/units/da
 const activityLabels = {
   ...activityTypeLabels,
   direct_sowing: 'timeline.establishmentDirect',
-} as const satisfies Record<CalendarActivity, TranslationKey>;
+} as const satisfies Record<DraftCalendarActivity, TranslationKey>;
 
 const neutralDay =
   'border-transparent bg-white/70 text-stone-800 group-aria-pressed:bg-white/15 group-aria-pressed:text-white dark:bg-black/25 dark:text-stone-100 dark:group-aria-pressed:bg-black/10 dark:group-aria-pressed:text-green-950';
@@ -77,7 +77,7 @@ export function DraftCalendar({
       className="@container/draft-calendar min-w-0 space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100cqh-2.5rem)] lg:overflow-y-auto dark:border-stone-700 dark:bg-stone-900"
     >
       <h3 className="font-semibold">{t('timeline.draftCalendar')}</h3>
-      <WorkMonthGrid month={monthOf(day)}>
+      <MonthGrid month={monthOf(day)}>
         <MonthSteps
           onToday={() => setDay(today)}
           onMonth={(month) => {
@@ -107,7 +107,7 @@ export function DraftCalendar({
             };
           }}
         />
-      </WorkMonthGrid>
+      </MonthGrid>
       <section
         aria-label={t('workspace.agenda')}
         className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-950"

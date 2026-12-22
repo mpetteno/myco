@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { useWorkCalendar } from '@/features/calendar/hooks/useWorkCalendar';
-import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
+import type { CalendarHost } from '@/features/calendar/types/workCalendar';
 import { shownDay } from '@/features/calendar/utils/workCalendarState';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -13,26 +13,26 @@ import { DesktopWorkCommands } from './DesktopWorkCommands';
 import { GardenChoice } from './GardenChoice';
 import { HarvestAgenda } from './HarvestAgenda';
 import { MonthDays } from './MonthDays';
+import { MonthGrid } from './MonthGrid';
 import { MonthLegend } from './MonthLegend';
 import { MonthSteps } from './MonthSteps';
 import { PhoneWorkCommands } from './PhoneWorkCommands';
 import { WorkAgenda } from './WorkAgenda';
 import { WorkFilterFields } from './WorkFilterFields';
-import { WorkMonthGrid } from './WorkMonthGrid';
 
 type Props = {
   garden: SavedGarden;
   visible: boolean;
   planRequest?: { title: string; revision: number };
   onOpenSync?: () => void;
-  timeline: TimelineWorkCalendar;
+  host: CalendarHost;
 };
 
 /** The work of one garden, several or all of them, by month and in an agenda; see useWorkCalendar. */
-export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timeline }: Props) {
+export function WorkCalendar({ garden, visible, planRequest, onOpenSync, host: timeline }: Props) {
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();
-  const work = useWorkCalendar({ garden, visible, timeline, planRequest });
+  const work = useWorkCalendar({ garden, visible, host: timeline, planRequest });
   const { dates, filters, status } = work;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -92,7 +92,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timelin
       <StatusText>{status.loading ? t('calendar.loading') : ''}</StatusText>
       {work.noneChosen && <p className="text-sm">{t('calendar.chooseAtLeastOne')}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
-        <WorkMonthGrid month={dates.month}>
+        <MonthGrid month={dates.month}>
           <MonthSteps onMonth={dates.showMonth} onToday={() => dates.showDay(work.today)} />
           <MonthDays
             day={shownDay(dates.range)}
@@ -101,7 +101,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timelin
             onDay={dates.showDay}
           />
           <MonthLegend harvest={work.harvest.counts.size > 0} />
-        </WorkMonthGrid>
+        </MonthGrid>
         <WorkAgenda
           dates={dates}
           entries={work.agendaEntries}

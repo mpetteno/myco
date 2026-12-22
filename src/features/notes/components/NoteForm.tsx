@@ -46,7 +46,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
   );
   const photoField = (
     <PhotoField
-      path={note?.imagePath}
+      path={note?.photoPath}
       value={photo.value}
       onBlocked={photo.setBlocked}
       disabled={pending}

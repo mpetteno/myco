@@ -13,7 +13,7 @@ import { validateRecordDetails } from '@/domain/records/records';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { DialogAction } from '@/features/actual-state/types/gardenChange';
-import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
+import type { ActualFields } from '@/features/seedbed/types/recordedSeedbedLoad';
 import type { Message } from '@/shared/i18n/i18n';
 import { localDay } from '@/shared/units/days';
 

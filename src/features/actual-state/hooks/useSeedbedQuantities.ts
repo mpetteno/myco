@@ -6,7 +6,7 @@
 import { useState } from 'react';
 
 import type { Activity } from '@/domain/activities/activities';
-import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
+import type { ActualFields } from '@/features/seedbed/types/recordedSeedbedLoad';
 
 export type SeedbedQuantities = {
   readonly fields: readonly ActualFields[];

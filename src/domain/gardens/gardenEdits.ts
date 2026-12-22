@@ -93,7 +93,9 @@ export function editGarden(
     case 'composter-moved':
       return withComposterMoved(document, change.id, change.proposed);
     case 'composter-deleted':
-      return { document: { ...document, composters: document.composters?.filter((bin) => bin.id !== change.id) } };
+      return {
+        document: { ...document, composters: document.composters?.filter((composter) => composter.id !== change.id) },
+      };
   }
 }
 
@@ -187,18 +189,18 @@ function withComposterSaved(
   id: string | undefined,
   { newId }: GardenEditContext,
 ): GardenEditResult {
-  const binId = id ?? newId();
-  const result = saveComposterInLayout(document, details, { id: binId, editing: id !== undefined });
+  const composterId = id ?? newId();
+  const result = saveComposterInLayout(document, details, { id: composterId, editing: id !== undefined });
   if (result.error !== undefined) return { error: result.error };
-  return { document: { ...document, composters: result.composters }, id: id ? undefined : binId };
+  return { document: { ...document, composters: result.composters }, id: id ? undefined : composterId };
 }
 
 function withComposterMoved(document: GardenDocument, id: string, proposed: PointCm): GardenEditResult {
   const { composters = [] } = document;
-  const bin = composters.find((item) => item.id === id);
-  if (!bin) return { document };
-  const position = composterMovePosition(composterBounds(bin), proposed, obstacles(document));
-  if (!position || (position.xCm === bin.xCm && position.yCm === bin.yCm)) return { document };
+  const composter = composters.find((item) => item.id === id);
+  if (!composter) return { document };
+  const position = composterMovePosition(composterBounds(composter), proposed, obstacles(document));
+  if (!position || (position.xCm === composter.xCm && position.yCm === composter.yCm)) return { document };
   return {
     document: { ...document, composters: composters.map((item) => (item.id === id ? { ...item, ...position } : item)) },
   };

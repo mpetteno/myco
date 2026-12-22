@@ -28,8 +28,8 @@ import {
 test('garden Notes uses one form for garden, bed, area and compost-bin entries', async () => {
   const area = patternArea('single');
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
-  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
-  await open({ records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })] });
+  const composter = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({ records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [composter] })] });
   const targets = [
     { label: 'Garden observation', kind: 'garden' },
     { label: 'Bed observation', kind: 'bed' },
@@ -64,7 +64,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await add(targets[2]);
   assert.equal(f().noteWrites.at(-1).note.target.bedId, bed.id);
   await click('Back to garden');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   await openNotesIn(visible('aside[aria-label="Rear composter"]')[0]);
   await add(targets[3]);
 
@@ -116,7 +116,7 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.equal(uploads.length, 2);
   assert.equal(uploads[0].type, 'image/webp');
   assert.equal(uploads[0], uploads[1]);
-  assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
+  assert.match(f().noteWrites[0].note.photoPath, /^garden-a\//);
   assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
 });
 
@@ -166,14 +166,14 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   const area = patternArea('single');
   const crop = area.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
-  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  const composter = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
-    records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [composter] })],
     seedbedEvents: [
       {
         id: 'sowing',
         activityId: 'activity',
-        date: day(),
+        observedOn: day(),
         order: 1,
         kind: 'seedbed_sowing',
         changes: [{ crop, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
@@ -197,8 +197,8 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   };
   await click('Select fixture bed');
   await verify(JSON.stringify(['bed', null, bed.id]));
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
-  await verify(JSON.stringify(['composter', null, bin.id]));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+  await verify(JSON.stringify(['composter', null, composter.id]));
   await act(async () => canvasProps('garden').handlers.onEditBed(bed.id));
   await act(async () => canvasProps().selection.onSelect(area.id, { openDetails: false }));
   await verify(JSON.stringify(['area', bed.id, area.id]));
@@ -256,14 +256,14 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   const area = patternArea('single');
   const crop = area.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
-  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  const composter = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
-    records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    records: [record('with-targets', day(), { ...garden, beds: [bed], composters: [composter] })],
     seedbedEvents: [
       {
         id: 'sowing',
         activityId: 'activity',
-        date: day(),
+        observedOn: day(),
         order: 1,
         kind: 'seedbed_sowing',
         changes: [{ crop, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
@@ -305,10 +305,10 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   assert.equal(canvasProps().selection.selectedId, area.id);
 
   await click('Back to garden');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
-  await openItemForm('garden', ['composter', null, bin.id]);
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+  await openItemForm('garden', ['composter', null, composter.id]);
   await click('Cancel');
-  assert.equal(canvasProps('garden').selection.selectedId, bin.id);
+  assert.equal(canvasProps('garden').selection.selectedId, composter.id);
 
   await switchView('seedbed');
   await openItemForm('seedbed', 'seedbed');
@@ -357,7 +357,7 @@ test('a note left half written through midnight can be about the new day', async
   await change(field('Observation date'), '2026-03-11');
   await submit();
   assert.deepEqual(
-    f().noteWrites.map((write) => write.note.date),
+    f().noteWrites.map((write) => write.note.observedOn),
     ['2026-03-11'],
   );
 });

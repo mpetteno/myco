@@ -2,13 +2,13 @@ import { activityTypes, activityTypeLabels } from '@/domain/activities/activitie
 import type { ActivityType } from '@/domain/activities/activities';
 import { workStatusLabels, calendarStatuses } from '@/domain/calendar/calendarEntries';
 import type { CalendarStatus } from '@/domain/calendar/calendarEntries';
-import type { Filters } from '@/features/calendar/types/calendarFeed';
+import type { FeedFilters } from '@/features/calendar/types/calendarFeed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
-  filters: Filters;
+  filters: FeedFilters;
   onToggleStatus: (status: CalendarStatus) => void;
   onToggleType: (type: ActivityType) => void;
   /** Ticks every type, or none when every one is ticked. */

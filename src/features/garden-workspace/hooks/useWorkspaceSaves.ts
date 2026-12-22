@@ -134,7 +134,7 @@ export function useWorkspaceSaves(
         if (!dayRead.movedSince(dayMark)) {
           showResult({ kind: 'recorded', date, record });
           const { phoneFocus } = workspace;
-          if (phoneFocus?.composterId && !composters.some((bin) => bin.id === phoneFocus.composterId))
+          if (phoneFocus?.composterId && !composters.some((composter) => composter.id === phoneFocus.composterId))
             workspace.send({ type: 'phoneFocusClosed' });
         }
         recordSaved({ ...record, deleted: false });

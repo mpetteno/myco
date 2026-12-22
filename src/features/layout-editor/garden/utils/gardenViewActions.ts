@@ -24,7 +24,7 @@ export function gardenViewActions({ send, layout, correctionBedId, onBedRemoved 
   function target(id: string | null): SelectionTarget {
     if (id === null) return undefined;
     if (isBed(id)) return 'bed';
-    return layout.composters?.some((bin) => bin.id === id) ? 'composter' : undefined;
+    return layout.composters?.some((composter) => composter.id === id) ? 'composter' : undefined;
   }
   return {
     select: (id, { openDetails } = { openDetails: false }) =>

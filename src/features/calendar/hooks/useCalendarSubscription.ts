@@ -17,27 +17,31 @@ import type { ActivityType } from '@/domain/activities/activities';
 import type { CalendarStatus } from '@/domain/calendar/calendarEntries';
 import { calendarFeedUrl, subscriptionRequest } from '@/features/calendar/api/calendarSyncRepository';
 import { calendarFeedKey, calendarFeedQuery } from '@/features/calendar/api/queries';
-import type { Change, Filters, Subscription } from '@/features/calendar/types/calendarFeed';
+import type { FeedChange, FeedFilters, FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 
 // Planned work of every type, the filters of a feed that does not exist yet.
-const defaultFilters: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
+const defaultFilters: FeedFilters = { statuses: ['planned'], activityTypes: [...activityTypes] };
 
 // The filters edited and the feed read when they were: a feed read again with other values drops them.
-type Draft = { readonly from: Subscription | null; readonly filters: Filters };
+type Draft = { readonly from: FeedSubscription | null; readonly filters: FeedFilters };
 
 // What one change sends: the feed it was made against, and for a save the filters.
-type Sent = { readonly action: Change; readonly expectedFeedId: string | undefined; readonly filters?: Filters };
+type Sent = {
+  readonly action: FeedChange;
+  readonly expectedFeedId: string | undefined;
+  readonly filters?: FeedFilters;
+};
 
 /** The garden's feed, the filters being edited and the request in flight. */
 export type CalendarSubscription = {
   /** Undefined until the first load ends; null when the garden has no feed. */
-  readonly subscription: Subscription | null | undefined;
+  readonly subscription: FeedSubscription | null | undefined;
   /** The address calendar apps subscribe to; empty with no feed. */
   readonly link: string;
-  readonly filters: Filters;
+  readonly filters: FeedFilters;
   readonly toggleStatus: (status: CalendarStatus) => void;
   readonly toggleType: (type: ActivityType) => void;
   /** Ticks every type, or none when every one is ticked. */
@@ -49,7 +53,7 @@ export type CalendarSubscription = {
   /** Drops the edit and the failure of a change, and reads the feed again. */
   readonly reload: () => void;
   /** Sends the change; `onDone` runs with the new state when it succeeds. Rejects with the failure when it fails. */
-  readonly request: (action: Change, onDone: () => void) => Promise<void>;
+  readonly request: (action: FeedChange, onDone: () => void) => Promise<void>;
 };
 
 export function useCalendarSubscription(gardenId: string): CalendarSubscription {
@@ -60,7 +64,7 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
   const readAgain = () =>
     client.refetchQueries({ queryKey: calendarFeedKey(gardenId), exact: true }, { throwOnError: true });
   const reading = useSave<void, void>({ name: 'calendarFeedRead', save: readAgain });
-  const saving = useSave<Sent, Subscription | null>({
+  const saving = useSave<Sent, FeedSubscription | null>({
     name: 'calendarFeed',
     save: async ({ action, expectedFeedId, filters }) => {
       const result = await subscriptionRequest(gardenId, action, expectedFeedId, filters).catch(
@@ -87,7 +91,7 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
   const filters = shown(draft, subscription);
 
   // From the draft as it is when the change applies: two presses in one tick both count.
-  function edit(change: (current: Filters) => Filters) {
+  function edit(change: (current: FeedFilters) => FeedFilters) {
     if (subscription !== undefined)
       setDraft((current) => ({ from: subscription, filters: change(shown(current, subscription)) }));
   }
@@ -98,7 +102,7 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
     void reading.run();
   }
 
-  async function request(action: Change, onDone: () => void) {
+  async function request(action: FeedChange, onDone: () => void) {
     reading.clear();
     const outcome = await saving.run({
       action,
@@ -133,7 +137,7 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
 }
 
 // The filters on screen: the draft while it was edited from the feed read, else the feed's own.
-function shown(draft: Draft | undefined, subscription: Subscription | null | undefined): Filters {
+function shown(draft: Draft | undefined, subscription: FeedSubscription | null | undefined): FeedFilters {
   return draft && draft.from === subscription ? draft.filters : (subscription ?? defaultFilters);
 }
 

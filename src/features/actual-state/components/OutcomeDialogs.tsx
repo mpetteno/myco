@@ -1,4 +1,4 @@
-import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
+import type { PlantOutcomeRecording } from '@/features/actual-state/hooks/usePlantOutcome';
 import type { SavePlantOutcome } from '@/features/actual-state/types/actualStatePage';
 import { pickedCrops } from '@/features/actual-state/utils/plantOutcome';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
@@ -9,7 +9,7 @@ import { PlantOutcomeForm } from './PlantOutcomeForm';
 
 type Props = {
   bedId: string;
-  outcome: PlantOutcome;
+  outcome: PlantOutcomeRecording;
   onPlantOutcome?: SavePlantOutcome;
   onReloadPlants?: () => void;
 };

@@ -39,7 +39,7 @@ test('the next page of fill readings starts before the last one shown', async ()
 test('a fill level names the last reading seen and the recorded layout', async () => {
   const { requests } = fakeSupabase([{ data: functionRow('garden_composter_readings', reading(31)) }]);
   const saved = await repository.recordComposterReading(
-    { gardenId: 'garden-1', binId: 'bin-1', layout },
+    { gardenId: 'garden-1', composterId: 'bin-1', layout },
     { expected: 'reading-30', requestId: 'request-1', percent: 80, day: '2026-05-01' },
   );
   assert.equal(saved.order, 31);
@@ -58,7 +58,7 @@ test('composters saved against a changed layout are a conflict', async () => {
 test('a fill level names the record seen, under the function for readings', async () => {
   const { requests } = fakeSupabase([{ data: functionRow('garden_composter_readings', reading(31)) }]);
   await repository.recordComposterReading(
-    { gardenId: 'garden-1', binId: 'bin-1', layout },
+    { gardenId: 'garden-1', composterId: 'bin-1', layout },
     { expected: null, requestId: 'request-1', percent: 0, day: '2026-05-01' },
   );
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/record_garden_composter_reading');
@@ -80,9 +80,9 @@ test('composters are saved today on the record seen, or on the garden when nothi
     { data: { code: '40001', message: 'Changed' }, status: 409 },
     { data: { code: '40001', message: 'Changed' }, status: 409 },
   ]);
-  const bins = [{ id: 'bin-1', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 0, yCm: 0 }];
+  const composters = [{ id: 'bin-1', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 0, yCm: 0 }];
   await assert.rejects(
-    repository.saveComposters({ gardenId: 'garden-1', gardenVersion: 7, layout }, 'record-4', details, bins),
+    repository.saveComposters({ gardenId: 'garden-1', gardenVersion: 7, layout }, 'record-4', details, composters),
   );
   await assert.rejects(
     repository.saveComposters({ gardenId: 'garden-1', gardenVersion: 7, layout: null }, 'record-5', details, []),
@@ -94,7 +94,7 @@ test('composters are saved today on the record seen, or on the garden when nothi
     p_record_id: 'record-4',
     p_time_zone: browserZone,
     p_title: 'Composters',
-    p_composters: bins,
+    p_composters: composters,
     p_notes: '',
   });
   assert.deepEqual([requests[1].body.p_seen_record_id, requests[1].body.p_seen_record_version], [null, 7]);

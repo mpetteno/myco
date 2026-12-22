@@ -24,13 +24,13 @@ const noReferences = {
   rotation_rules: [],
   mulch_categories: [],
   calendar_windows: [],
-} satisfies Awaited<ReturnType<typeof Real.loadReferenceData>>;
+} satisfies Awaited<ReturnType<typeof Real.loadReferenceTables>>;
 
-export const loadReferenceData: typeof Real.loadReferenceData = async () => {
+export const loadReferenceTables: typeof Real.loadReferenceTables = async () => {
   noteRead('reference');
   const data = fixture();
   if (data.referenceLoadError) throw toDataError(offline, catalogueTexts);
-  if (data.referenceLoad) return (await data.referenceLoad()) as Awaited<ReturnType<typeof Real.loadReferenceData>>;
+  if (data.referenceLoad) return (await data.referenceLoad()) as Awaited<ReturnType<typeof Real.loadReferenceTables>>;
   return clone(data.references ?? noReferences);
 };
 
@@ -75,4 +75,4 @@ function keepCultivar(row: ReferenceRow): ReferenceRow {
   return row;
 }
 
-standsInFor<typeof Real>({ loadReferenceData, saveReference });
+standsInFor<typeof Real>({ loadReferenceTables, saveReference });

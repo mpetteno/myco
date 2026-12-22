@@ -147,8 +147,8 @@ test('a pasted bed takes the next id and a free place, and a full garden refuses
 });
 
 test('a bed may not grow onto a composter', () => {
-  const bin = { id: 'bin-a', name: 'Bin', shape: 'cube', sideCm: 60, xCm: 220, yCm: 100 };
-  const withBin = garden({ composters: [bin] });
+  const composter = { id: 'bin-a', name: 'Bin', shape: 'cube', sideCm: 60, xCm: 220, yCm: 100 };
+  const withBin = garden({ composters: [composter] });
   assert.deepEqual(
     edit(withBin, { kind: 'bed-saved', bedId: 'bed-a', details: { name: 'Bed A', widthCm: 150, lengthCm: 200 } }),
     { error: { key: 'composter.overlap' } },
@@ -186,8 +186,8 @@ test('a bed plan for a bed that is gone is refused, and with a size the bed take
 test('a new composter takes the next id; one dragged onto a bed stays; one removed goes', () => {
   const added = edit(garden(), { kind: 'composter-saved', details: { name: 'Bin', shape: 'cube', sideCm: 60 } });
   assert.equal(added.id, 'new-1');
-  const bin = added.document.composters.find((item) => item.id === 'new-1');
-  const onBed = edit(added.document, { kind: 'composter-moved', id: bin.id, proposed: { xCm: 120, yCm: 150 } });
+  const composter = added.document.composters.find((item) => item.id === 'new-1');
+  const onBed = edit(added.document, { kind: 'composter-moved', id: composter.id, proposed: { xCm: 120, yCm: 150 } });
   assert.equal(onBed.document, added.document);
-  assert.deepEqual(edit(added.document, { kind: 'composter-deleted', id: bin.id }).document.composters, []);
+  assert.deepEqual(edit(added.document, { kind: 'composter-deleted', id: composter.id }).document.composters, []);
 });

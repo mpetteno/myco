@@ -3,7 +3,7 @@
  * opened again drops it with the rest. See docs/architecture.md, "Loaded data".
  */
 
-import type { Subscription } from '@/features/calendar/types/calendarFeed';
+import type { FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import type { Query } from '@/shared/types/query';
 
 import { subscriptionRequest } from './calendarSyncRepository';
@@ -12,7 +12,7 @@ import { subscriptionRequest } from './calendarSyncRepository';
 export const calendarFeedKey = (gardenId: string) => ['garden', gardenId, 'calendarFeed'] as const;
 
 /** A garden's calendar feed; null when it has none. */
-export const calendarFeedQuery = (gardenId: string): Query<Subscription | null> => ({
+export const calendarFeedQuery = (gardenId: string): Query<FeedSubscription | null> => ({
   queryKey: calendarFeedKey(gardenId),
   queryFn: () => subscriptionRequest(gardenId, 'load'),
 });

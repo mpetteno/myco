@@ -7,7 +7,7 @@
  * (calendarSyncErrors.ts). See docs/activities.md, "Calendar sync".
  */
 
-import type { Action, Filters, Subscription } from '@/features/calendar/types/calendarFeed';
+import type { FeedAction, FeedFilters, FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { resultOf } from '@/shared/supabase/database';
 
@@ -16,12 +16,12 @@ import { calendarSyncTexts } from './calendarSyncErrors';
 /** The calendar-sync Edge Function manages the owner's subscription for a garden. */
 export async function subscriptionRequest(
   gardenId: string,
-  action: Action,
+  action: FeedAction,
   expectedFeedId?: string,
-  filters?: Filters,
-): Promise<Subscription | null> {
+  filters?: FeedFilters,
+): Promise<FeedSubscription | null> {
   return resultOf(
-    getSupabaseClient().functions.invoke<Subscription>('calendar-sync', {
+    getSupabaseClient().functions.invoke<FeedSubscription>('calendar-sync', {
       body: { gardenId, action, expectedFeedId, ...filters },
     }),
     calendarSyncTexts,

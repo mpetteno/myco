@@ -6,7 +6,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ComposterCapacity } from './ComposterCapacity';
 import { ComposterCoverage } from './ComposterCoverage';
 
-export function ComposterDetails({ bin, beds }: { bin: Composter; beds: readonly Bed[] }) {
+export function ComposterDetailsPanel({ composter, beds }: { composter: Composter; beds: readonly Bed[] }) {
   const { t, locale } = useI18n();
   const cm = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });
   return (
@@ -15,29 +15,29 @@ export function ComposterDetails({ bin, beds }: { bin: Composter; beds: readonly
         <dl className="space-y-1">
           <div className="flex justify-between gap-2">
             <dt>{t('composter.shape')}</dt>
-            <dd>{t(composterShapeLabels[bin.shape])}</dd>
+            <dd>{t(composterShapeLabels[composter.shape])}</dd>
           </div>
-          {bin.shape === 'cube' ? (
+          {composter.shape === 'cube' ? (
             <div className="flex justify-between gap-2">
               <dt>{t('composter.side')}</dt>
-              <dd>{cm.format(bin.sideCm)}</dd>
+              <dd>{cm.format(composter.sideCm)}</dd>
             </div>
           ) : (
             <>
               <div className="flex justify-between gap-2">
                 <dt>{t('composter.radius')}</dt>
-                <dd>{cm.format(bin.radiusCm)}</dd>
+                <dd>{cm.format(composter.radiusCm)}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt>{t('composter.height')}</dt>
-                <dd>{cm.format(bin.heightCm)}</dd>
+                <dd>{cm.format(composter.heightCm)}</dd>
               </div>
             </>
           )}
         </dl>
-        <ComposterCapacity shape={bin} />
+        <ComposterCapacity shape={composter} />
       </div>
-      <ComposterCoverage key={bin.id} shape={bin} beds={beds} />
+      <ComposterCoverage key={composter.id} shape={composter} beds={beds} />
     </>
   );
 }

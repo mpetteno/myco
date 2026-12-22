@@ -69,7 +69,7 @@ const windowColumns = 'id,version,calendar_entry_id,start_month,end_month';
  * The reference tables, each column checked as it is read. The plant catalogue they describe
  * and the administrator flag are read apart (queries.ts), so no table is read twice.
  */
-export async function loadReferenceData(): Promise<ReferenceTables> {
+export async function loadReferenceTables(): Promise<ReferenceTables> {
   const [guidance, depths, profiles, coverage, entries, rotation, mulch, windows] = await readTables();
   return {
     plant_guidance: guidance.map(careGuidance),

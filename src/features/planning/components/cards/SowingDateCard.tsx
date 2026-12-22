@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
-import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -62,7 +62,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
   return (
     <section className="space-y-3" aria-label={t('timeline.sowingDates')}>
       {timing && <ActivityWindow timing={timing} details />}
-      <WorkMonthGrid compact month={month} disabled={disabled}>
+      <MonthGrid compact month={month} disabled={disabled}>
         <MonthSteps
           onMonth={(month) => setNavigation({ batch: active?.id, month })}
           onToday={() => setNavigation({ batch: active?.id, month: monthOf(today), day: today })}
@@ -106,7 +106,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
             </p>
           )}
         </div>
-      </WorkMonthGrid>
+      </MonthGrid>
       <ul className="flex flex-wrap gap-2">
         {dates.map((entry) => (
           <li key={entry.id}>

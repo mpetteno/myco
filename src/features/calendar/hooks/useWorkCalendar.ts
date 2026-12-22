@@ -16,7 +16,7 @@ import { useReducer, useState } from 'react';
 import { combineWork, filterWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { CalendarDates, TimelineWorkCalendar, WorkFilterState } from '@/features/calendar/types/workCalendar';
+import type { CalendarDates, CalendarHost, WorkFilterState } from '@/features/calendar/types/workCalendar';
 import {
   activeFilterCount,
   gardenFilters,
@@ -43,12 +43,12 @@ import { usePlanRequest } from './usePlanRequest';
 export type WorkCalendarScope = {
   readonly garden: SavedGarden;
   readonly visible: boolean;
-  readonly timeline: TimelineWorkCalendar;
+  readonly host: CalendarHost;
   readonly planRequest?: { readonly title: string; readonly revision: number };
 };
 
 /** Everything the calendar draws, and what its controls do. */
-export type WorkCalendar = {
+export type ShownWorkCalendar = {
   readonly dates: CalendarDates;
   readonly filters: WorkFilterState;
   /** Every garden the person can open, for the choice of gardens. */
@@ -79,9 +79,14 @@ export type WorkCalendar = {
 };
 
 // The filters that choose the gardens.
-type CoveredFilters = { readonly scope: CalendarScope; readonly selected: readonly string[] };
+type CoveredFilters = { readonly scope: CalendarScope; readonly selectedGardenIds: readonly string[] };
 
-export function useWorkCalendar({ garden, visible, timeline, planRequest }: WorkCalendarScope): WorkCalendar {
+export function useWorkCalendar({
+  garden,
+  visible,
+  host: timeline,
+  planRequest,
+}: WorkCalendarScope): ShownWorkCalendar {
   const { t } = useI18n();
   const userId = useSignedInUser().id;
   const today = useToday();
@@ -102,7 +107,7 @@ export function useWorkCalendar({ garden, visible, timeline, planRequest }: Work
     onPlan: (title) => timeline.onPlan(day || today, title),
   });
   const entries = combineWork(read.activities, read.records, today);
-  const shown = { gardenIds: read.ids, bed: filters.bed, status: filters.status, activity: filters.activity, month };
+  const shown = { gardenIds: read.ids, bed: filters.bedKey, status: filters.status, activity: filters.activity, month };
   const harvest = useHarvestCalendar({
     userId,
     visible: visible && read.loaded,
@@ -111,7 +116,7 @@ export function useWorkCalendar({ garden, visible, timeline, planRequest }: Work
     month,
     day,
     today,
-    bedKey: filters.bed,
+    bedKey: filters.bedKey,
   });
   const beds = new Map(
     entries
@@ -204,7 +209,7 @@ function useCoveredWork(garden: SavedGarden, filters: CoveredFilters, visible: b
 // guidance that reads it needs (tests/unit/calendar/kept-choice.test.mjs).
 function useCoveredGardens(garden: SavedGarden, filters: CoveredFilters, visible: boolean) {
   const { data, isFetching, isError, error } = useQuery({ ...gardenListQuery, enabled: visible });
-  const choice = gardenChoice(data, garden, filters.scope, filters.selected);
+  const choice = gardenChoice(data, garden, filters.scope, filters.selectedGardenIds);
   const failure = data === undefined && isError && !isFetching ? error : null;
   return { ...choice, list: { read: data !== undefined, reading: isFetching, failed: isError, failure } };
 }

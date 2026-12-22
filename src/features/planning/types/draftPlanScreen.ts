@@ -16,7 +16,7 @@ import type { FormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import type { DraftPlanState, RecordDialogProps, PendingRefresh } from './draftPlan';
 
 /** What the plan calendar marks an activity with: its type, or a direct sowing. */
-export type CalendarActivity = ActivityType | 'direct_sowing';
+export type DraftCalendarActivity = ActivityType | 'direct_sowing';
 
 /** Where an activity of the plan calendar stands. */
 export type CalendarEntryStatus = 'draft' | 'suggested' | 'undated' | 'scheduled' | 'completed' | 'cancelled';
@@ -28,7 +28,7 @@ export type DraftCalendarEntry = {
   title: string;
   scopes: readonly string[];
   beds: readonly string[];
-  activity: CalendarActivity;
+  activity: DraftCalendarActivity;
   status: CalendarEntryStatus;
   activityId?: string;
 };

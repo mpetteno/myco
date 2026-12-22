@@ -15,7 +15,7 @@ import { UpcomingWork } from './UpcomingWork';
 
 export function GardenAdvice({
   garden,
-  scope,
+  requester: scope,
   selectedBedId,
   selection,
   draft,
@@ -26,7 +26,7 @@ export function GardenAdvice({
   const [view, setView] = useState<AdviceView>(selection ? 'cropIdeas' : 'upcoming');
   const [date, setDate] = useState(() => selection?.date ?? localDay());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
-  const { gardenId, revision } = scope;
+  const { gardenId, recordsRevision: revision } = scope;
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
   return (
     <EditorSidebar id={gardenAdvicePanel} title={t('editor.advice')} focusTarget={gardenAdviceButton} onClose={onClose}>

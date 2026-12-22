@@ -1,5 +1,5 @@
 import { GardenAdvice } from '@/features/advice/components/GardenAdvice';
-import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
+import { ComposterDetailsPanel } from '@/features/composters/components/ComposterDetailsPanel';
 import { ComposterForm } from '@/features/composters/components/ComposterForm';
 import { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
@@ -27,7 +27,7 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.adviceOpen && advicePlanning && (
         <GardenAdvice
           garden={{ ...layout, location: garden.location }}
-          scope={{ gardenId: garden.id, revision: draft?.recordsRevision ?? '' }}
+          requester={{ gardenId: garden.id, recordsRevision: draft?.recordsRevision ?? '' }}
           selectedBedId={view.selectedId}
           selection={view.adviceSelection}
           draft={advicePlanning}
@@ -89,7 +89,7 @@ export function GardenEditorSidebars({ editor }: Props) {
           {flags.canEditComposters ? (
             <ComposterForm
               key={selectedComposter.id}
-              bin={selectedComposter}
+              composter={selectedComposter}
               beds={layout.beds}
               onSave={(details) => invalidError(layout.saveComposter(details, selectedComposter.id))}
               onRemove={() => {
@@ -98,7 +98,7 @@ export function GardenEditorSidebars({ editor }: Props) {
               }}
             />
           ) : (
-            <ComposterDetails bin={selectedComposter} beds={layout.beds} />
+            <ComposterDetailsPanel composter={selectedComposter} beds={layout.beds} />
           )}
         </ComposterPanel>
       )}

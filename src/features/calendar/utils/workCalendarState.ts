@@ -52,7 +52,7 @@ export function workCalendarReducer(state: WorkCalendarState, event: WorkCalenda
 
 /** The filters of one garden's work, nothing else chosen: what Clear leaves. */
 export function gardenFilters(gardenId: string): CalendarFilters {
-  return { scope: 'current', selected: [gardenId], bed: '', status: '', activity: '' };
+  return { scope: 'current', selectedGardenIds: [gardenId], bedKey: '', status: '', activity: '' };
 }
 
 /** The day the agenda shows, or '' for the whole month or all dates. */
@@ -61,7 +61,7 @@ export function shownDay(range: AgendaRange): string {
 }
 
 /** How many filters narrow the work of the garden: other gardens, a bed, a status, an activity. */
-export function activeFilterCount({ scope, bed, status, activity }: CalendarFilters): number {
+export function activeFilterCount({ scope, bedKey: bed, status, activity }: CalendarFilters): number {
   return Number(scope !== 'current') + Number(!!bed) + Number(!!status) + Number(!!activity);
 }
 

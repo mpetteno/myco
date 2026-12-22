@@ -123,7 +123,7 @@ function gardenCommands(shown: ActualStateShown, send: Send) {
   return {
     selectGardenObject: (id, { openDetails }) => {
       const opensComposter =
-        openDetails && !!id && !!scene?.composters?.some((bin) => bin.id === id) && !calendar.reviewing;
+        openDetails && !!id && !!scene?.composters?.some((composter) => composter.id === id) && !calendar.reviewing;
       if (opensComposter) closeCalendar(props);
       send({ type: 'objectSelected', id, openDetails, opensComposter });
     },
@@ -160,8 +160,8 @@ function composterCommands(shown: ActualStateShown, send: Send) {
       return saveComposters(
         result.composters,
         editingComposter
-          ? { kind: 'edited', bin: details, previous: editingComposter }
-          : { kind: 'added', bin: details },
+          ? { kind: 'edited', composter: details, previous: editingComposter }
+          : { kind: 'added', composter: details },
       );
     },
     moveComposter: (id, proposed) => moveComposter(shown, id, proposed),
@@ -178,16 +178,16 @@ function composterCommands(shown: ActualStateShown, send: Send) {
 // Moves a composter on today's record to where it fits nearest the proposed place.
 function moveComposter({ scene, saveComposters }: ActualStateShown, id: string, proposed: PointCm) {
   if (!scene?.composters || !saveComposters) return;
-  const bin = scene.composters.find((item) => item.id === id);
-  if (!bin) return;
-  const position = composterMovePosition(composterBounds(bin), proposed, [
+  const composter = scene.composters.find((item) => item.id === id);
+  if (!composter) return;
+  const position = composterMovePosition(composterBounds(composter), proposed, [
     ...scene.beds,
     ...scene.composters.map(composterBounds),
   ]);
-  if (!position || (position.xCm === bin.xCm && position.yCm === bin.yCm)) return;
+  if (!position || (position.xCm === composter.xCm && position.yCm === composter.yCm)) return;
   void saveComposters(
     scene.composters.map((item) => (item.id === id ? { ...item, ...position } : item)),
-    { kind: 'moved', bin },
+    { kind: 'moved', composter },
     { inBanner: true },
   );
 }
@@ -201,8 +201,8 @@ function removeAction(
   return () => {
     send({ type: 'removeAnswered', error: null });
     void saveComposters(
-      (scene?.composters ?? []).filter((bin) => bin.id !== editingComposter.id),
-      { kind: 'removed', bin: editingComposter },
+      (scene?.composters ?? []).filter((composter) => composter.id !== editingComposter.id),
+      { kind: 'removed', composter: editingComposter },
     ).then((error) => send({ type: 'removeAnswered', error }));
   };
 }

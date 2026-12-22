@@ -27,7 +27,7 @@ type Props = {
 
 const noEntries: readonly CalendarEntry[] = [];
 
-/** The days of a month grid, under the names of the weekdays. Placed inside a `WorkMonthGrid`. */
+/** The days of a month grid, under the names of the weekdays. Placed inside a `MonthGrid`. */
 export function MonthDays({ day, onDay, entries = noEntries, decorate, renderContent, marker, harvestCounts }: Props) {
   const { t } = useI18n();
   const { month, minDay, disabled, compact } = useMonthGrid();

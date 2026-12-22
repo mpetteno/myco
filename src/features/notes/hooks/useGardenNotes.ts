@@ -24,7 +24,7 @@ import type {
   NotesGarden,
   NotesListRead,
   NotesOpening,
-  Screen,
+  NoteScreen,
 } from '@/features/notes/types/gardenNotes';
 import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
@@ -44,7 +44,7 @@ export type NotesScreenOptions = {
 /** The notes screen's state and what its parts can do. */
 export type NotesScreenState = {
   readonly filters: NoteFilterState;
-  readonly screen: Screen | undefined;
+  readonly screen: NoteScreen | undefined;
   /** The note being edited or deleted. */
   readonly note: Note | undefined;
   /** The place a new or edited note starts on. */
@@ -71,7 +71,7 @@ export type NotesScreenState = {
   readonly feedFilters: NoteListFilters;
   /** Reads the garden's notes again. */
   readonly reload: () => void;
-  readonly openScreen: (next: Screen) => void;
+  readonly openScreen: (next: NoteScreen) => void;
   /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
   readonly goBack: () => boolean;
   /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
@@ -97,7 +97,7 @@ export function useGardenNotes({
   const client = useQueryClient();
   const returnFocus = useRef<HTMLElement>(null);
   const filters = useNoteFilters();
-  const [screen, setScreen] = useState<Screen | undefined>(() =>
+  const [screen, setScreen] = useState<NoteScreen | undefined>(() =>
     opening.startInForm ? { kind: 'new', direct: true } : undefined,
   );
   const [pending, setPending] = useState(false);
@@ -146,7 +146,7 @@ export function useGardenNotes({
     );
   }
 
-  function openScreen(next: Screen) {
+  function openScreen(next: NoteScreen) {
     const returns = phoneLayout || next.kind === 'delete';
     if (returns && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
     setSaved(false);

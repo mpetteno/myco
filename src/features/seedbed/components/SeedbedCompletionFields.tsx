@@ -1,6 +1,6 @@
 import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLineKey } from '@/domain/seedbed/recordedSeedbed';
-import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
+import type { ActualFields } from '@/features/seedbed/types/recordedSeedbedLoad';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { keyedByText } from '@/shared/ui/listKeys';
 

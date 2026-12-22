@@ -19,7 +19,7 @@ import { isCatalogueAdmin, loadCatalogue } from '@/features/catalogue/api/catalo
 import { loadTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { loadProductCatalogue } from '@/features/catalogue/products/api/productRepository';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { loadReferenceTables } from '@/features/catalogue/reference/api/referenceRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 import type { Query } from '@/shared/types/query';
@@ -79,7 +79,7 @@ export const mulchRead: WithPlants<StoredMulch, MulchCatalogue> = {
 };
 
 // Care guidance, depths, rotation rules, planting calendars and mulch categories.
-const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn: loadReferenceData };
+const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn: loadReferenceTables };
 
 /** The reference tables, with the plant catalogue they describe. */
 export const referenceRead: WithPlants<ReferenceTables, ReferenceTablesWithCrops> = {

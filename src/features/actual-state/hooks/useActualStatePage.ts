@@ -52,7 +52,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
   const showingSeedbed = screen.view === 'seedbed';
   const bed = scene?.beds.find((value) => value.id === navigation.bedFocus?.id);
   const selectedBed = scene?.beds.find((value) => value.id === panels.selected);
-  const selectedComposter = scene?.composters?.find((bin) => bin.id === panels.selected);
+  const selectedComposter = scene?.composters?.find((composter) => composter.id === panels.selected);
   const access = actualStateAccess(shownState, {
     ...records,
     today,

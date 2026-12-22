@@ -20,7 +20,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/notes';
 import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { Subscription } from '@/features/calendar/types/calendarFeed';
+import type { FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { ComposterReading } from '@/features/composters/types/composterReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
@@ -89,7 +89,7 @@ export type StandInFixture = {
   catalogueLoadWait?: Gate;
   /** The reference tables; the plant catalogue they describe is `catalogue`. */
   references?: ReferenceTables;
-  /** Answers `loadReferenceData` instead of `references`. */
+  /** Answers `loadReferenceTables` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
   /** `isCatalogueAdmin` fails as with no connection. */
@@ -177,7 +177,7 @@ export type StandInFixture = {
   seedbedReads?: number;
   adjustmentSave?: Gate;
   composterSave?: Gate;
-  fillReadings?: (ComposterReading & { gardenId: string; binId: string })[];
+  fillReadings?: (ComposterReading & { gardenId: string; composterId: string })[];
   /** How many times a composter's fill readings were read. */
   fillReads?: number;
   /** How many fill readings a page holds; 20 unless given. */
@@ -197,7 +197,7 @@ export type StandInFixture = {
 
   // The calendar subscription (calendarSyncRepository).
   /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */
-  calendarSubscription?: Subscription | null;
+  calendarSubscription?: FeedSubscription | null;
   /** Every request sent to the calendar-sync function. */
   calendarSyncRequests?: Record<string, unknown>[];
   calendarSyncGate?: Gate;

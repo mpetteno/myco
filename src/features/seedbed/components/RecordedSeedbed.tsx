@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { RecordedSeedbedLoad, SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbed';
+import type { RecordedSeedbedLoad, SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbedLoad';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -14,7 +14,7 @@ import { RecordedSeedbedCrops } from './RecordedSeedbedCrops';
 
 type Props = {
   day: string;
-  record: RecordedSeedbedLoad;
+  seedbedLoad: RecordedSeedbedLoad;
   selectedActivityId?: string;
   disabled: boolean;
   onAdjust: SaveSeedbedAdjustment;
@@ -24,7 +24,7 @@ type Props = {
 
 export function RecordedSeedbed({
   day,
-  record,
+  seedbedLoad: record,
   selectedActivityId,
   disabled,
   onAdjust,
@@ -35,7 +35,7 @@ export function RecordedSeedbed({
   const display = useCatalogueText();
   const [adjusting, setAdjusting] = useState(false);
   const { events, error } = record;
-  const groups = remainingInSeedbed(events ?? [], day).sort((a, b) =>
+  const remainingCrops = remainingInSeedbed(events ?? [], day).sort((a, b) =>
     display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
   const selected = events?.find((event) => event.activityId === selectedActivityId);
@@ -46,7 +46,7 @@ export function RecordedSeedbed({
           <h2 className="font-semibold">
             {t('seedbed.recorded')} · {day}
           </h2>
-          {!!groups.length && (
+          {!!remainingCrops.length && (
             <div>
               <Button disabled={disabled || !!error} onClick={() => setAdjusting(true)}>
                 {t('seedbed.recordAdjustment')}
@@ -58,7 +58,12 @@ export function RecordedSeedbed({
         {error || !events ? (
           <RecordStatus error={error} onRefresh={record.onRefresh} />
         ) : (
-          <RecordedSeedbedCrops groups={groups} selected={selected} disabled={disabled} cropSelection={cropSelection} />
+          <RecordedSeedbedCrops
+            groups={remainingCrops}
+            selected={selected}
+            disabled={disabled}
+            cropSelection={cropSelection}
+          />
         )}
       </div>
       {adjusting && events && (

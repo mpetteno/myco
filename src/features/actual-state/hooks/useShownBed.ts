@@ -12,7 +12,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useActualStateCommands, useActualStateShown } from './actualStateContext';
-import type { PlantOutcome } from './usePlantOutcome';
+import type { PlantOutcomeRecording } from './usePlantOutcome';
 import { usePlantOutcome } from './usePlantOutcome';
 import type { RecordedBed } from './useRecordedBed';
 import { useRecordedBed } from './useRecordedBed';
@@ -20,7 +20,7 @@ import { useRecordedBed } from './useRecordedBed';
 /** The page's bed in one render. */
 export type ShownBedState = {
   readonly recorded: RecordedBed;
-  readonly outcome: PlantOutcome;
+  readonly outcome: PlantOutcomeRecording;
   /** Picks an area from the canvas; `openDetails: false` only moves the selection, as the arrow keys do. */
   readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
   /** Starts picking plants, on the selected area when it holds some, or stops. */

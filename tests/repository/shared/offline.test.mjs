@@ -90,7 +90,7 @@ const rows = {
     archiveProduct: (m) => m.archiveProduct({ ...entry, name: 'Pine biochar', archived: false }, true),
   },
   referenceRepository: {
-    loadReferenceData: (m) => m.loadReferenceData(),
+    loadReferenceTables: (m) => m.loadReferenceTables(),
     saveReference: (m) => m.saveReference('plant_cultivars', { name: 'Musselburgh' }, entry),
   },
   seedMixtureRepository: {
@@ -109,7 +109,7 @@ const rows = {
     loadComposterReadings: (m) => m.loadComposterReadings('garden-a', 'bin-a', '2026-05-01'),
     recordComposterReading: (m) =>
       m.recordComposterReading(
-        { gardenId: 'garden-a', binId: 'bin-a', layout: { id: 'record-a', version: 1 } },
+        { gardenId: 'garden-a', composterId: 'bin-a', layout: { id: 'record-a', version: 1 } },
         { expected: null, requestId: 'request-a', percent: 40, day: '2026-05-01' },
       ),
   },
@@ -130,7 +130,7 @@ const rows = {
   },
   noteRepository: {
     listNotes: (m) => m.listNotes('garden-a', {}),
-    stageNoteImage: (m) => m.stageNoteImage('garden-a', 'photo-a', photo()),
+    stageNotePhoto: (m) => m.stageNotePhoto('garden-a', 'photo-a', photo()),
     saveNote: (m) => m.saveNote('garden-a', note, null, 'request-a'),
     deleteNote: (m) => m.deleteNote('garden-a', note),
   },

@@ -59,15 +59,15 @@ test('moving the last entry further down changes nothing', () => {
   assert.equal(edits.reorderRowComponent(pattern, 1, 1), pattern);
 });
 
-const bin = { id: 'bin', xCm: 0, yCm: 0, widthCm: 50, lengthCm: 50 };
+const composter = { id: 'bin', xCm: 0, yCm: 0, widthCm: 50, lengthCm: 50 };
 
 test('a moved composter lands on the 5 cm grid', () => {
-  assert.deepEqual(edits.composterMovePosition(bin, { xCm: 112, yCm: 13 }, [bin]), { xCm: 110, yCm: 15 });
+  assert.deepEqual(edits.composterMovePosition(composter, { xCm: 112, yCm: 13 }, [composter]), { xCm: 110, yCm: 15 });
 });
 
 test('a composter cannot be moved over a bed', () => {
   const bed = { id: 'bed', xCm: 100, yCm: 0, widthCm: 100, lengthCm: 100 };
-  assert.equal(edits.composterMovePosition(bin, { xCm: 120, yCm: 20 }, [bin, bed]), null);
+  assert.equal(edits.composterMovePosition(composter, { xCm: 120, yCm: 20 }, [composter, bed]), null);
 });
 
 test('a new composter goes to a free place inside the garden', () => {

@@ -143,10 +143,10 @@ test('a plant outcome whose answer was lost, sent again, is one record', async (
 });
 
 test('a workspace error shown before a language switch shows in the new language', async () => {
-  const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
-  await open({ records: [record('current', day(), { ...garden, composters: [bin] })] });
+  const composter = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
+  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
   f().failing('saveComposter');
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 300, yCm: 300 }));
+  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 300, yCm: 300 }));
   const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
   assert.ok(
     alerts().some((text) => noConnection.test(text)),

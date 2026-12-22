@@ -138,7 +138,7 @@ export function useActualStateMoves(workspace: Parts): ActualStateMoves {
 
   function openPhoneComposter(id: string) {
     const { actualRecord } = workspace;
-    if (!actualRecord?.scene.composters?.some((bin) => bin.id === id)) return;
+    if (!actualRecord?.scene.composters?.some((composter) => composter.id === id)) return;
     replace();
     clearError();
     send({

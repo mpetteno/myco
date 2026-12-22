@@ -8,13 +8,13 @@ import type { ActivityType } from '@/domain/activities/activities';
 import type { CalendarStatus } from '@/domain/calendar/calendarEntries';
 
 /** The work a feed syncs: the entries of these statuses and types. */
-export type Filters = { statuses: readonly CalendarStatus[]; activityTypes: readonly ActivityType[] };
+export type FeedFilters = { statuses: readonly CalendarStatus[]; activityTypes: readonly ActivityType[] };
 
 /** The owner's feed: its filters, the id a change names, and the signed token of its address. */
-export type Subscription = Filters & { feedId: string; token: string };
+export type FeedSubscription = FeedFilters & { feedId: string; token: string };
 
 /** What a request asks the function for: the feed, or one of the three changes. */
-export type Action = 'load' | 'save' | 'reset' | 'disable';
+export type FeedAction = 'load' | 'save' | 'reset' | 'disable';
 
 /** A change to the feed. */
-export type Change = Exclude<Action, 'load'>;
+export type FeedChange = Exclude<FeedAction, 'load'>;

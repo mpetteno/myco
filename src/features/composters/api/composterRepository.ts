@@ -28,7 +28,7 @@ import { fillLoadTexts, fillSaveTexts } from './composterErrors';
 export type ComposterTarget = { gardenId: string; gardenVersion: number; layout: RecordedLayout | null };
 
 /** The composter whose fill level is recorded, in the recorded layout on screen. */
-export type FillTarget = { gardenId: string; binId: string; layout: RecordedLayout };
+export type FillTarget = { gardenId: string; composterId: string; layout: RecordedLayout };
 
 /** A new fill level for one day; `expected` is the id of the last reading seen. */
 export type FillWrite = { expected: string | null; requestId: string; percent: FillLevel; day: string };
@@ -64,7 +64,7 @@ export async function saveComposters(
 /** Newest first, 20 at a time, up to the end of `day`; `before` is the order of the last reading shown. */
 export async function loadComposterReadings(
   gardenId: string,
-  binId: string,
+  composterId: string,
   day: string,
   before?: number,
 ): Promise<FillPage> {
@@ -72,7 +72,7 @@ export async function loadComposterReadings(
     .from('garden_composter_readings')
     .select('id,reading_order,percent,recorded_at')
     .eq('garden_id', gardenId)
-    .eq('composter_id', binId)
+    .eq('composter_id', composterId)
     .lt('recorded_at', endOfDay(day))
     .order('reading_order', { ascending: false });
   if (before !== undefined) query = query.lt('reading_order', before);
@@ -81,14 +81,14 @@ export async function loadComposterReadings(
 }
 
 export async function recordComposterReading(
-  { gardenId, binId, layout }: FillTarget,
+  { gardenId, composterId, layout }: FillTarget,
   { expected, requestId, percent, day }: FillWrite,
 ): Promise<ComposterReading> {
   const data = await call(
     'record_garden_composter_reading',
     {
       p_garden_id: gardenId,
-      p_composter_id: binId,
+      p_composter_id: composterId,
       p_seen_record_id: layout.id,
       p_seen_record_version: layout.version,
       p_expected_reading_id: expected,

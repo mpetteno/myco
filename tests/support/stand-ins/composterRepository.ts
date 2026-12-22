@@ -32,8 +32,8 @@ export const saveComposters: typeof Real.saveComposters = async (
     throw recordFailure(refusal(errorCodes.rowChanged));
   const garden = data.currentGarden;
   const scene = latest?.scene ?? { name: garden?.name ?? '', dimensions: garden!.dimensions, beds: [] };
-  const withoutPosition = (bins: readonly { id: string; xCm: number; yCm: number }[]) =>
-    bins.map(({ xCm: _x, yCm: _y, ...bin }) => bin).sort((a, b) => a.id.localeCompare(b.id));
+  const withoutPosition = (composters: readonly { id: string; xCm: number; yCm: number }[]) =>
+    composters.map(({ xCm: _x, yCm: _y, ...composter }) => composter).sort((a, b) => a.id.localeCompare(b.id));
   const layoutOnly =
     JSON.stringify(withoutPosition(scene.composters ?? [])) === JSON.stringify(withoutPosition(composters));
   return addRecord({
@@ -58,34 +58,36 @@ export const saveComposters: typeof Real.saveComposters = async (
  * A page of readings, newest first, as the database pages them: `fillPageSize` at a time (20
  * unless the fixture says), each before the order of the last reading shown.
  */
-export const loadComposterReadings: typeof Real.loadComposterReadings = async (gardenId, binId, day, before) => {
+export const loadComposterReadings: typeof Real.loadComposterReadings = async (gardenId, composterId, day, before) => {
   const data = fixture();
   data.fillReads = (data.fillReads ?? 0) + 1;
   await passGate(data.fillLoad, wordedBy(fillLoadTexts));
   const size = data.fillPageSize ?? 20;
   const readings = (data.fillReadings ?? [])
-    .filter((item) => item.gardenId === gardenId && item.binId === binId && item.recordedAt.slice(0, 10) <= day)
+    .filter(
+      (item) => item.gardenId === gardenId && item.composterId === composterId && item.recordedAt.slice(0, 10) <= day,
+    )
     .filter((item) => before === undefined || item.order < before)
     .sort((a, b) => b.order - a.order);
   return { readings: clone(readings.slice(0, size)), hasMore: readings.length > size };
 };
 
 export const recordComposterReading: typeof Real.recordComposterReading = async (
-  { gardenId, binId, layout },
+  { gardenId, composterId, layout },
   { expected, requestId, percent },
 ) => {
   const data = fixture();
   await passGate(data.fillSave, wordedBy(fillSaveTexts));
-  logTo('fillWrites', { gardenId, binId, layout, expected, requestId, percent });
+  logTo('fillWrites', { gardenId, composterId, layout, expected, requestId, percent });
   // The database replays a request it knows before it checks the latest reading.
   const replayed = data.fillReadings?.find((item) => item.id === requestId);
   if (replayed) return clone(replayed);
-  const latest = data.fillReadings?.find((item) => item.gardenId === gardenId && item.binId === binId);
+  const latest = data.fillReadings?.find((item) => item.gardenId === gardenId && item.composterId === composterId);
   if ((latest?.id ?? null) !== expected) throw wordedBy(fillSaveTexts)(refusal('40001'));
   const reading = {
     id: requestId,
     gardenId,
-    binId,
+    composterId,
     percent,
     recordedAt: new Date().toISOString(),
     order: (data.fillReadings?.length ?? 0) + 1,

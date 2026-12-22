@@ -1,6 +1,6 @@
 import type { RemainingCrop, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbed';
+import type { SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbedLoad';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

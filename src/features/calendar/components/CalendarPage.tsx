@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
+import type { CalendarHost } from '@/features/calendar/types/workCalendar';
 import { SeasonalGuidance } from '@/features/catalogue/seasonal-guidance/components/SeasonalGuidance';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -27,13 +27,13 @@ export function CalendarPage({
   backLabel,
   onBack,
   active,
-  timeline,
+  timeline: host,
 }: {
   garden: SavedGarden;
   backLabel: string;
   onBack: () => void;
   active: boolean;
-  timeline: TimelineWorkCalendar & { overlay?: ReactNode };
+  timeline: CalendarHost & { overlay?: ReactNode };
 }) {
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();
@@ -48,7 +48,7 @@ export function CalendarPage({
     if (next === 'seasonal') setSeasonalVisited(true);
     setView(next);
   }
-  const covered = !!timeline.overlay;
+  const covered = !!host.overlay;
   // A detail of the seasonal view takes over Back while it is open.
   const back = (view === 'seasonal' && detailBack) || { label: backLabel, onClick: onBack };
   const views = (
@@ -98,7 +98,7 @@ export function CalendarPage({
                   planRequest={planRequest}
                   visible={active && !covered && view === 'work'}
                   onOpenSync={owner ? () => setSyncGardenId(garden.id) : undefined}
-                  timeline={timeline}
+                  host={host}
                 />
               </KeptScreen>
               <KeptScreen shown={view === 'seasonal'} prefix="hidden-seasonal-">
@@ -130,7 +130,7 @@ export function CalendarPage({
           onClose={() => setSyncGardenId(undefined)}
         />
       )}
-      {timeline.overlay}
+      {host.overlay}
     </>
   );
 }

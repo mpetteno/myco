@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarSyncFilters } from '@/features/calendar/components/CalendarSyncFilters';
 import { CalendarSyncLink } from '@/features/calendar/components/CalendarSyncLink';
 import { useCalendarSubscription } from '@/features/calendar/hooks/useCalendarSubscription';
-import type { Change } from '@/features/calendar/types/calendarFeed';
+import type { FeedChange } from '@/features/calendar/types/calendarFeed';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -36,7 +36,7 @@ export function CalendarSync({
   }, [showLink]);
 
   // Rejects when the request failed: the dialog that asked shows why.
-  async function change(action: Change) {
+  async function change(action: FeedChange) {
     setNotice(undefined);
     setShowLink(false);
     await sync.request(action, () => {

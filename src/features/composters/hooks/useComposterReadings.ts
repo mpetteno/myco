@@ -30,7 +30,7 @@ type FillPages = InfiniteData<FillPage, number | undefined>;
 /** The composter whose readings are shown, and what the fill form may do. */
 export type FillOptions = {
   gardenId: string;
-  binId: string;
+  composterId: string;
   day: string;
   layout?: RecordedLayout;
   disabled?: boolean;
@@ -57,7 +57,7 @@ export type ComposterReadings = {
 
 export function useComposterReadings({
   gardenId,
-  binId,
+  composterId,
   day,
   layout,
   disabled,
@@ -66,7 +66,7 @@ export function useComposterReadings({
   const { t } = useI18n();
   const client = useQueryClient();
   const shown = useContext(ScreenShownScope);
-  const read = useInfiniteQuery({ ...composterReadingsQuery(gardenId, binId, day), enabled: shown });
+  const read = useInfiniteQuery({ ...composterReadingsQuery(gardenId, composterId, day), enabled: shown });
   const [choice, setChoice] = useState<FillLevel>();
   const [saved, setSaved] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -74,9 +74,9 @@ export function useComposterReadings({
     name: 'fill reading',
     requestIds: 1,
     key: ({ layout: seen, expected, percent: level }) =>
-      JSON.stringify([gardenId, binId, seen.id, seen.version, expected, level, day]),
+      JSON.stringify([gardenId, composterId, seen.id, seen.version, expected, level, day]),
     save: ({ layout: seen, expected, percent: level }, [requestId]) =>
-      recordComposterReading({ gardenId, binId, layout: seen }, { expected, requestId, percent: level, day }),
+      recordComposterReading({ gardenId, composterId, layout: seen }, { expected, requestId, percent: level, day }),
   });
   // Reading older readings, or the latest page again: one at a time, its failure held.
   const reading = useSave<boolean, void>({
@@ -100,9 +100,9 @@ export function useComposterReadings({
   // After a conflict the layout is read again first: the reading is made against it.
   async function readAgain() {
     if (conflict) await onRefresh?.();
-    await client.cancelQueries({ queryKey: composterReadingsKey(gardenId, binId, day), exact: true });
-    const first = await loadComposterReadings(gardenId, binId, day);
-    client.setQueryData<FillPages>(composterReadingsKey(gardenId, binId, day), {
+    await client.cancelQueries({ queryKey: composterReadingsKey(gardenId, composterId, day), exact: true });
+    const first = await loadComposterReadings(gardenId, composterId, day);
+    client.setQueryData<FillPages>(composterReadingsKey(gardenId, composterId, day), {
       pages: [first],
       pageParams: [undefined],
     });
@@ -129,9 +129,9 @@ export function useComposterReadings({
     reading.clear();
     const outcome = await recording.run({ layout, expected: latest?.id ?? null, percent: selected });
     if (outcome.status === 'saved') {
-      await client.cancelQueries({ queryKey: composterReadingsKey(gardenId, binId, day), exact: true });
+      await client.cancelQueries({ queryKey: composterReadingsKey(gardenId, composterId, day), exact: true });
       client.setQueryData<FillPages>(
-        composterReadingsKey(gardenId, binId, day),
+        composterReadingsKey(gardenId, composterId, day),
         (held) => held && withReading(held, outcome.result),
       );
       setChoice(undefined);
@@ -141,7 +141,7 @@ export function useComposterReadings({
       // Another reading came first, or the answer was lost after the reading was made: the
       // store's next read of them, from this form or one opened again, reads them anew.
       await client.invalidateQueries({
-        queryKey: composterReadingsKey(gardenId, binId, day),
+        queryKey: composterReadingsKey(gardenId, composterId, day),
         exact: true,
         refetchType: 'none',
       });

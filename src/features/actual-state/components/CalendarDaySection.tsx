@@ -6,9 +6,9 @@ import type {
   HistoryStart,
 } from '@/features/actual-state/types/gardenCalendar';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthLegend } from '@/features/calendar/components/MonthLegend';
 import { RecordSteps } from '@/features/calendar/components/RecordSteps';
-import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 import { FIRST_DAY, LAST_DAY, monthOf } from '@/shared/units/days';
@@ -48,11 +48,11 @@ export function CalendarDaySection({ day, entries, marker, adjacent, status, nav
           />
         </label>
       </div>
-      <WorkMonthGrid compact month={monthOf(day)} disabled={status.busy || !status.historyReady}>
+      <MonthGrid compact month={monthOf(day)} disabled={status.busy || !status.historyReady}>
         <RecordSteps onPrevious={previous && (() => onRecord(previous))} onNext={next && (() => onRecord(next))} />
         <MonthDays day={day} entries={entries} marker={marker} onDay={onDay} />
         <MonthLegend />
-      </WorkMonthGrid>
+      </MonthGrid>
     </section>
   );
 }

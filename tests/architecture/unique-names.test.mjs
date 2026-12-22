@@ -1,8 +1,7 @@
 /*
  * No two files of src export the same name, whatever each one is: an import suggestion offers
  * both, and the type checker notices the wrong one only when the shapes differ. This test
- * reads the exports of src and names those that two files declare. The names in `sharedNames`
- * were there when the check began and may only go.
+ * reads the exports of src and names those that two files declare.
  * See docs/code-style.md, "Files and names".
  */
 
@@ -18,9 +17,6 @@ const declared =
 
 // A name passed on from another file, or listed apart from its declaration: the check above would not see it.
 const passedOn = /^export (?:type )?(?:\{|\*).*/gm;
-
-// Rename one of each pair, then take its name off this list.
-const sharedNames = ['CalendarActivity', 'CalendarFilters', 'ComposterDetails', 'PlantOutcome', 'WorkCalendar'];
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -47,16 +43,10 @@ export function namesExportedTwice(files = readAll(sources(join(root, 'src')))) 
 }
 
 test('no two files of src export the same name', () => {
-  const shared = namesExportedTwice();
   assert.deepEqual(
-    shared.filter(({ name }) => !sharedNames.includes(name)),
+    namesExportedTwice(),
     [],
     'Name one of them for what sets it apart: a type of state `…State`, a component by what it draws.',
-  );
-  assert.deepEqual(
-    sharedNames.filter((name) => !shared.some((item) => item.name === name)),
-    [],
-    'These names are exported once now: take them off the list.',
   );
 });
 
