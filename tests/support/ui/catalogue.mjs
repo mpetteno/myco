@@ -20,14 +20,13 @@ const fixtures = {
   useGardens: 'export const useGardens = () => globalThis.__fixture.store;',
   GardenPage: `import { createElement, useEffect, useState } from 'react';
     import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNav.tsx'))};
-    export function GardenPage({ active, shell: { onChooseGardens, onOpenCalendar } }) {
+    export function GardenPage({ active, shell: { onChooseGardens } }) {
       const [draft, setDraft] = useState(0);
       useEffect(() => { globalThis.__fixture.mounts++; }, []);
       return createElement('main', { 'data-testid': 'garden', 'data-paused': !active },
         createElement('p', { id: 'draft-value' }, String(draft)),
         createElement('button', { onClick: () => setDraft(draft + 1) }, 'Edit fixture plan'),
-        createElement('button', { onClick: onChooseGardens }, 'Your gardens'),
-        createElement('button', {onClick:onOpenCalendar}, 'Calendar'), createElement(WorkspaceNav));
+        createElement('button', { onClick: onChooseGardens }, 'Your gardens'), createElement(WorkspaceNav));
     }`,
   GardenTimelinePage: `export { GardenPage as GardenTimelinePage } from './GardenPage.mjs';`,
   AccountPanel: 'export const AccountPanel = () => null;',

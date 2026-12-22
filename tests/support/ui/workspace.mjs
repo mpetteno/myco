@@ -369,7 +369,8 @@ export const startAt = (path) => window.history.replaceState(null, '', path);
 
 /**
  * Opens the garden's page without the app's shell, so a test can watch what the page reports
- * to it: `f().metadata` is the last garden saved. The full calendar stays closed.
+ * to it: `f().metadata` is the last garden saved. The full calendar stays closed: a move to it,
+ * as to any other place, goes nowhere.
  */
 export async function openPageAlone(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
@@ -392,7 +393,6 @@ export async function openPageAlone(options = {}) {
               onChooseGardens: () => {},
               onDeleteGarden: async () => {},
               onLeaveGarden: async () => {},
-              onOpenCalendar: () => assert.fail('This page has no full calendar'),
               onReload: async () => {},
               onDiscardChanges: () => {},
             },

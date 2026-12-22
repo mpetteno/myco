@@ -258,8 +258,12 @@ Every screen reads the navigation through `useWorkspaceNavigation()`
 provider is above it. `GardensWorkspace` provides the workspace's; the pages
 before the workspace (the session check and its failure, sign-in, the password
 change) are drawn inside one with no destination (`App.tsx`), so their sheets
-and Help work as the workspace's and the menu offers no place to go. The tests
-mount their screens the same way (`tests/support/ui/navigation.mjs`). Each
+and Help work as the workspace's and the menu offers no place to go. Those
+pages share one store of loaded data, above their navigation, whose leave
+prompt saves through `useSave` as their forms do. The tests mount their
+screens the same way (`tests/support/ui/navigation.mjs`); their root puts a
+store over every screen, so a test of the pages before the workspace mounts
+`App` on a plain root, as `src/main.tsx` does. Each
 entry of the menu asks the screen, then leaves it and makes its move inside
 one leave prompt (`useWorkspaceMenuActions.ts`): to another place, to the
 garden's calendar through `CalendarOpenerScope.ts` (the workspace then opens

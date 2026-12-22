@@ -9,6 +9,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 // The sign-up confirmation link leads back to the start of the app on this host.
 dom.reconfigure({ url: 'http://localhost:5173/' });
@@ -66,12 +67,15 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
   };
 }
 
+// The screens as App.tsx draws them: the pages before the workspace in a navigation that goes
+// nowhere, the account panel in the workspace's.
 function Probe() {
   const session = m.useSession();
+  const beforeWorkspace = (page) => h(m.WorkspaceNavigation, { destination: null }, page);
   if (session === 'loading') return h('p', null, 'loading');
-  if (session === 'signed-out' || session === 'failed') return h(m.AuthScreen);
-  if (session.user.mustChangePassword) return h(m.PasswordChangeScreen, { email: session.user.email });
-  return h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel));
+  if (session === 'signed-out' || session === 'failed') return beforeWorkspace(h(m.AuthScreen));
+  if (session.user.mustChangePassword) return beforeWorkspace(h(m.PasswordChangeScreen, { email: session.user.email }));
+  return inWorkspace(m, h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel)));
 }
 
 async function render(fake) {

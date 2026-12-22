@@ -48,7 +48,8 @@ export function useWorkspaceMenuActions(
   const currentPanel = useContext(SheetPanelScope);
   const onOpenCalendar = useContext(CalendarOpenerScope);
   // Every entry asks the screen, then leaves it after the leave prompt and makes its move. With no
-  // move, the person is where the entry goes already, and only a sheet that fills the phone closes.
+  // move, the person is where the entry goes already, and only the screen that gives the menu its
+  // way out closes (a sheet that fills the phone, or the phone's notes).
   function choose(move?: () => void) {
     if ((!move && !screen) || beforeNavigate?.() === false) return;
     navigation.request(() => {

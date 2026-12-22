@@ -292,7 +292,7 @@ test('after an import, a translated name comes from the imported translations', 
       h(
         m.I18nProvider,
         { locale: 'it' },
-        inWorkspace(m, [h(CropName), h(m.CatalogueTransferPanel, { onImported() {} })]),
+        inWorkspace(m, h('div', null, h(CropName), h(m.CatalogueTransferPanel, { onImported() {} }))),
       ),
     ),
   );
