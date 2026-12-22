@@ -765,12 +765,6 @@ test('a failed administrator check says the administrator sections are hidden, a
   assert.doesNotMatch(document.body.textContent, /administrator sections are hidden/);
 });
 
-// Shows a section of the catalogue page: Products has a button of its own.
-async function showSection(section) {
-  if (section === 'products') await click('Products');
-  else await showCatalogueSection(section);
-}
-
 for (const [section, entry] of [
   ['families', 'Edit Cucurbitaceae'],
   ['seed_mixtures', 'Edit Cover mix'],
@@ -781,7 +775,7 @@ for (const [section, entry] of [
   test(`Refresh catalogue in ${section} says it reads, then why the read failed, and keeps the list`, async () => {
     const data = fixture();
     await open(CataloguePage, { onBack() {} }, data);
-    await showSection(section);
+    await showCatalogueSection(section);
     let answer;
     data.catalogueLoadWait = () =>
       new Promise((resolve) => {

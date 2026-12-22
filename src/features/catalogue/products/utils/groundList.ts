@@ -41,15 +41,16 @@ export function matchingGroundEntries({
 }: GroundListOptions): GroundEntry[] {
   const { categories, products } = catalogue;
   const entries: readonly GroundEntry[] = section === 'products' ? products : categories;
+  const name = (entry: GroundEntry) => groundEntryName(entry, display);
   return searchEntries(entries, {
     search,
     locale,
-    name: (entry) => groundEntryName(entry, display),
+    name,
     texts: (entry) => {
-      if (!isProduct(entry)) return [entry.name];
+      if (!isProduct(entry)) return [entry.name, name(entry)];
       const category = categories.find((item) => item.id === entry.category_id);
       const notes = display.field('products', { id: entry.id, version: entry.version }, 'notes', entry.notes);
-      return [entry.name, category && display.productCategory(category), notes];
+      return [entry.name, name(entry), category && display.productCategory(category), notes];
     },
   });
 }

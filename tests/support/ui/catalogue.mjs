@@ -102,6 +102,10 @@ export const alertText = () =>
     .join(' ')
     .trim();
 
+/** What every status line of the page says, hidden or not. */
+export const statusText = () =>
+  [...document.querySelectorAll('[role="status"]')].map((line) => line.textContent).join(' ');
+
 export async function click(text) {
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
@@ -132,7 +136,10 @@ const sectionLabels = {
   products: ['Products', 'Products'],
 };
 
-/** Shows a catalogue section: clicks its group (Plants, Calendar, Mulch or Products), then the section. */
+/**
+ * Shows a catalogue section: clicks its group (Plants, Calendar, Mulch or Products), then the
+ * section. A reader's Products group has one section, shown with no list of sections.
+ */
 export async function showCatalogueSection(section) {
   assert.ok(sectionLabels[section], 'Unknown catalogue section ' + section);
   const [group, label] = sectionLabels[section];
@@ -140,6 +147,7 @@ export async function showCatalogueSection(section) {
   const target = [...document.querySelectorAll('[aria-label="Catalogue sections"] button')].find(
     (item) => item.textContent.trim() === label,
   );
+  if (!target && label === group) return;
   assert.ok(target, `Missing section ${label} in ${group}`);
   await act(async () => target.click());
 }

@@ -1,8 +1,3 @@
-/*
- * The families or the crops of the plant catalogue that a search finds, in the order of their
- * names in the reader's language, each with View or Edit and, for an administrator, Remove.
- */
-
 import type { Catalogue, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
@@ -28,7 +23,10 @@ type Props = {
   readonly onRemove: (entry: PlantListEntry) => void;
 };
 
-/** The entries of the list that the search finds. */
+/**
+ * The families or the crops that the search finds, in the order of their names in the reader's
+ * language, each with View or Edit and, for an administrator, Remove.
+ */
 export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -40,7 +38,7 @@ export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove
           search,
           locale,
           name: nameOf,
-          texts: (item) => [item.name, display.field(table, { id: item.id }, 'notes', item.notes)],
+          texts: (item) => [item.name, nameOf(item), display.field(table, { id: item.id }, 'notes', item.notes)],
         })
       : searchEntries(data.plants, {
           search,
@@ -48,6 +46,7 @@ export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove
           name: nameOf,
           texts: (item) => [
             item.name,
+            nameOf(item),
             display.field(table, { id: item.id }, 'notes', item.notes),
             item.scientificName,
             data.families.find((family) => family.id === item.familyId)?.name,

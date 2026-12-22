@@ -47,7 +47,11 @@ export function SeedMixturePanel() {
     search,
     locale,
     name,
-    texts: (mixture) => [mixture.name, display.field('seed_mixtures', { id: mixture.id }, 'notes', mixture.notes)],
+    texts: (mixture) => [
+      mixture.name,
+      name(mixture),
+      display.field('seed_mixtures', { id: mixture.id }, 'notes', mixture.notes),
+    ],
   });
   return (
     <div className="space-y-4">

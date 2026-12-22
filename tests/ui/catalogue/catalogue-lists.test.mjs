@@ -18,16 +18,8 @@ import {
   GrowingCalendar,
   open,
   showCatalogueSection,
+  statusText,
 } from '../../support/ui/catalogue.mjs';
-
-// What the status lines on screen say.
-const statusText = () => [...document.querySelectorAll('[role="status"]')].map((line) => line.textContent).join(' ');
-
-// Shows a section of the catalogue page: Products has a button of its own.
-async function showSection(section) {
-  if (section === 'products') await click('Products');
-  else await showCatalogueSection(section);
-}
 
 // A gate a test opens when it chooses.
 function gate() {
@@ -51,7 +43,7 @@ for (const [section, entry] of lists) {
     const data = fixture();
     data.adminCheckError = true;
     await open(CataloguePage, { onBack() {} }, data);
-    await showSection(section);
+    await showCatalogueSection(section);
     assert.ok(button(`View ${entry}`), 'the list shows, as to a reader');
     assert.equal(button(`Edit ${entry}`), undefined);
     assert.match(alertText(), /administrator sections are hidden and the catalogue can only be viewed/);
@@ -69,7 +61,7 @@ test('with the administrator check failing, a family opens to view, and the chec
   let calls = 0;
   data.adminCheckWait = () => (++calls > 6 ? new Promise(() => {}) : Promise.resolve());
   await open(CataloguePage, { onBack() {} }, data);
-  await showSection('families');
+  await showCatalogueSection('families');
   await click('View Cucurbitaceae');
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
   assert.ok(calls <= 6, `checked ${calls} times: not in a loop`);
@@ -89,7 +81,7 @@ for (const press of ['Try again', 'Refresh catalogue']) {
     const data = fixture();
     data.adminCheckError = true;
     await open(CataloguePage, { onBack() {} }, data);
-    await showSection('families');
+    await showCatalogueSection('families');
     const check = gate();
     data.adminCheckWait = check.wait;
     await click(press);
@@ -100,49 +92,33 @@ for (const press of ['Try again', 'Refresh catalogue']) {
   });
 }
 
-const failedCheckRefresh = {
-  todo: 'red: a Refresh while the check fails says nothing of the reads it made (Stage 6zk)',
-};
+test('with the administrator check failing, Refresh catalogue reads the list and says nothing failed but the check', async () => {
+  const data = fixture();
+  data.adminCheckError = true;
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('families');
+  data.catalogue.families[0] = { ...data.catalogue.families[0], name: 'Cucurbits', version: 2 };
+  await click('Refresh catalogue');
+  assert.ok(button('View Cucurbits'), 'read again');
+  assert.equal(alertText(), checkFailed, 'only the check is said to have failed');
+});
 
-test(
-  'with the administrator check failing, Refresh catalogue reads the list and says nothing failed but the check',
-  failedCheckRefresh,
-  async () => {
-    const data = fixture();
-    data.adminCheckError = true;
-    await open(CataloguePage, { onBack() {} }, data);
-    await showSection('families');
-    data.catalogue.families[0] = { ...data.catalogue.families[0], name: 'Cucurbits', version: 2 };
-    await click('Refresh catalogue');
-    assert.ok(button('View Cucurbits'), 'read again');
-    assert.equal(alertText(), checkFailed, 'only the check is said to have failed');
-  },
-);
-
-const failedCheckCalendar = {
-  todo: 'red: the growing calendar says why its settings are hidden, and its Refresh says nothing of the guidance it read (Stage 6zk)',
-};
-
-test(
-  'with the administrator check failing, the growing calendar says why its settings are hidden, and its Refresh reads the guidance without saying it failed',
-  failedCheckCalendar,
-  async () => {
-    const data = fixture();
-    data.adminCheckError = true;
-    await open(GrowingCalendar, {}, data);
-    await click('Annual view');
-    assert.ok(button('Watermelon'));
-    assert.equal(alertText(), checkFailed);
-    assert.doesNotMatch(document.body.textContent, /Calendar settings/);
-    await click('Refresh calendar');
-    assert.ok(button('Watermelon'), 'the calendar stays');
-    assert.equal(alertText(), checkFailed, 'only the check is said to have failed');
-    data.adminCheckError = false;
-    await click('Try again');
-    assert.equal(alertText(), '');
-    assert.match(document.body.textContent, /Calendar settings/, 'the check answered: the settings show');
-  },
-);
+test('with the administrator check failing, the growing calendar says why its settings are hidden, and its Refresh reads the guidance without saying it failed', async () => {
+  const data = fixture();
+  data.adminCheckError = true;
+  await open(GrowingCalendar, {}, data);
+  await click('Annual view');
+  assert.ok(button('Watermelon'));
+  assert.equal(alertText(), checkFailed);
+  assert.doesNotMatch(document.body.textContent, /Calendar settings/);
+  await click('Refresh calendar');
+  assert.ok(button('Watermelon'), 'the calendar stays');
+  assert.equal(alertText(), checkFailed, 'only the check is said to have failed');
+  data.adminCheckError = false;
+  await click('Try again');
+  assert.equal(alertText(), '');
+  assert.match(document.body.textContent, /Calendar settings/, 'the check answered: the settings show');
+});
 
 test('the growing calendar waits for the administrator flag: no calendar without its settings first', async () => {
   const data = fixture();
@@ -155,9 +131,7 @@ test('the growing calendar waits for the administrator flag: no calendar without
   assert.match(document.body.textContent, /Calendar settings/);
 });
 
-const cropsAcross = { todo: 'red: the crops search runs from one text into the next, as before (Stage 6zk)' };
-
-test('in Crops, a search may run from the scientific name into the family, as it did', cropsAcross, async () => {
+test('in Crops, a search may run from the scientific name into the family, as it did', async () => {
   const data = fixture();
   data.catalogue.plants[0] = { ...data.catalogue.plants[0], scientificName: 'Citrullus lanatus' };
   await open(CataloguePage, { onBack() {} }, data);
@@ -191,7 +165,7 @@ for (const [section, refusal, shown] of reads) {
     const data = fixture();
     data[refusal] = true;
     await open(CataloguePage, { onBack() {} }, data);
-    await showSection(section);
+    await showCatalogueSection(section);
     assert.match(alertText(), /Could not connect\. Check your connection and try again\./);
     assert.equal(button(shown), undefined);
     data[refusal] = false;
@@ -206,7 +180,7 @@ test('the products say they load products while they are read', async () => {
   await open(CataloguePage, { onBack() {} }, data);
   const read = gate();
   data.groundLoadWait = read.wait;
-  await showSection('products');
+  await showCatalogueSection('products');
   assert.match(statusText(), /Loading products…/);
   assert.doesNotMatch(statusText(), /reference guidance/);
   await read.open();

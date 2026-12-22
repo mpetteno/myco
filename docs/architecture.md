@@ -507,7 +507,10 @@ without the person knowing.
   catalogue out of date and waits, with its form still busy, until the parts
   on screen were read again (`readCatalogueAgain` in
   `features/catalogue/api/queries.ts`); no list is patched by hand. The
-  reads on screen, the flag among them, are read again together, each once.
+  reads on screen, the flag among them, are read again together, each once;
+  a failed check fails no reload, as the page that reads it says so with its
+  own Try again, and it stays known while it is read again, so what is shown
+  stays (`hooks/useCatalogueAdmin.ts`).
   The family and crop, mulch material, product and seed
   mixture forms save through `features/catalogue/hooks/useCatalogueForm.ts`,
   on `useSave`, and the reference form through

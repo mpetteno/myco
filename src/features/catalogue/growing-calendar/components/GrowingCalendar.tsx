@@ -4,6 +4,7 @@ import { monthName } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { AdminCheckAlert } from '@/features/catalogue/components/AdminCheckAlert';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { useCalendarReference } from '@/features/catalogue/growing-calendar/hooks/useCalendarReference';
 import type {
@@ -98,6 +99,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
   return (
     <div ref={list} className="space-y-5">
       <ErrorText role="alert">{refresh.error && t('seasonal.refreshFailed')}</ErrorText>
+      <AdminCheckAlert />
       <CalendarProfileSummary
         profile={profile}
         regional={regional}

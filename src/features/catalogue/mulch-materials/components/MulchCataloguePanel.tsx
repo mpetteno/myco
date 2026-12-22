@@ -87,7 +87,7 @@ export function MulchCataloguePanel() {
     search,
     locale,
     name,
-    texts: (item) => [item.name, display.field('mulch_types', { id: item.id }, 'notes', item.notes)],
+    texts: (item) => [item.name, name(item), display.field('mulch_types', { id: item.id }, 'notes', item.notes)],
   });
   const groups = mulchGroups(data, matches, display);
   return (

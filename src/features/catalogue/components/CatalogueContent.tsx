@@ -17,15 +17,14 @@ import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { BackButton } from '@/shared/ui/BackButton';
-import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 import { Select } from '@/shared/ui/Select';
-import { StatusText } from '@/shared/ui/StatusText';
 
+import { AdminCheckAlert } from './AdminCheckAlert';
 import { CatalogueNavigation } from './CatalogueNavigation';
 
 export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
@@ -100,14 +99,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
               ))}
             </Select>
           )}
-          {admin.failed && (
-            <div className="space-y-2">
-              <StatusText alert>{t('catalogue.adminCheckFailed')}</StatusText>
-              <Button variant="secondary" width="auto" onClick={admin.retry}>
-                {t('translation.retry')}
-              </Button>
-            </div>
-          )}
+          <AdminCheckAlert />
           {!phone && (
             <>
               <Hint size="sm">{t('catalogue.description')}</Hint>

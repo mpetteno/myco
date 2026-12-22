@@ -1,6 +1,6 @@
 /*
- * What a catalogue list shows of its entries: those a search finds, in the shown name or in the
- * other texts of an entry, in the reader's language and in the order of the shown names; and the
+ * What a catalogue list shows of its entries: those a search finds in the texts of an entry read
+ * as one line, in the reader's language and in the order of the shown names; and the
  * entries before and after the one open, in the order it was opened from.
  */
 
@@ -49,11 +49,7 @@ test('a search finds the shown name and the other texts, whatever their case and
   assert.deepEqual(searchEntries(entries, search('kale')), []);
 });
 
-const acrossTexts = {
-  todo: 'red: a search runs from one text into the next, as the lists searched before (Stage 6zk)',
-};
-
-test('a search may run from one text into the next, in the order the list gives them', acrossTexts, async () => {
+test('a search may run from one text into the next, in the order the list gives them', async () => {
   const { searchEntries } = await catalogueList();
   assert.deepEqual(
     searchEntries(entries, search('chard bietola')).map((entry) => entry.id),

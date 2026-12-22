@@ -22,10 +22,8 @@ import {
   open,
   root,
   showCatalogueSection,
+  statusText,
 } from '../../support/ui/catalogue.mjs';
-
-// What the status lines on screen say.
-const statusText = () => [...document.querySelectorAll('[role="status"]')].map((line) => line.textContent).join(' ');
 
 // Chooses the photo `name` in the form shown.
 async function choosePhoto(name) {

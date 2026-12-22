@@ -1,8 +1,3 @@
-/*
- * A catalogue screen while its first read runs or after it failed: Back where the screen has
- * one, the words of what it reads, why it failed and Try again. See docs/catalogues.md.
- */
-
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -20,7 +15,10 @@ type Props = {
   readonly onBack?: () => void;
 };
 
-/** The words of a first read and, once it failed, why and Try again. */
+/**
+ * A catalogue screen while its first read runs or after it failed: Back where the screen has
+ * one, the words of what it reads, why it failed and Try again. See docs/catalogues.md.
+ */
 export function CatalogueLoadState({ loading, error, onRetry, onBack }: Props) {
   const { t } = useI18n();
   return (

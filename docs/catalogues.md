@@ -13,7 +13,9 @@ search its families and crops. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
 When the app cannot check the role, the catalogue can still be read: every
 entry opens with **View**, the page says the administrator sections are hidden
-and the catalogue can only be viewed, and **Try again** checks once more.
+and the catalogue can only be viewed, and **Try again** checks once more. The
+seasonal guidance says the same over its calendar, without **Calendar settings**.
+A **Refresh** meanwhile reads the catalogue and says only the check failed.
 A fresh database starts with an empty catalogue: migrations add no entries.
 Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
 or add entries as an administrator.
@@ -382,9 +384,12 @@ the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
 selection and controls. Contextual Back returns to the origin; changing gardens
 continues to use the existing save checks. Each catalogue section's search
-finds an entry by its name or notes as the page shows them (a crop also by its
-scientific name and family, a product by its category), in either case, and lists the matches by name in the page's language; the reference sections
-without names keep their stored order. Catalogue section searches and list
+reads an entry's stored name, its name as the page shows it and its notes as one
+line, in either case, so a search may run from one into the next; a crop is also
+found by its scientific name and its family's stored name, a product by its
+category, and a reference row by every field it shows. The matches are listed by
+name in the page's language; the reference sections without names keep their
+stored order. Catalogue section searches and list
 positions are retained when browsing details or switching sections. While a
 section is first read it says what it loads; a first read that fails says why,
 with **Try again**. Every

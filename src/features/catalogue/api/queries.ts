@@ -100,15 +100,20 @@ export async function fetchWithPlants<Rows, Data>(client: QueryClient, read: Wit
 }
 
 /**
- * Marks every catalogue read out of date and reads those on screen again. Resolves once they
- * were read; rejects with the failure of one that could not be read.
+ * Marks every catalogue read out of date and reads those on screen again, the administrator flag
+ * among them. Resolves once they were read; rejects with the failure of one that could not be
+ * read, but not with the flag's: a failed check is said by the page that reads it, with its own
+ * Try again, while the data it read is shown.
  */
 export async function reloadCatalogue(client: QueryClient): Promise<void> {
   await client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
-  await client.refetchQueries(
-    { queryKey: catalogueKey, type: 'active', predicate: (query) => !isWritten(query.queryKey) },
-    { throwOnError: true },
-  );
+  await Promise.all([
+    client.refetchQueries({ queryKey: administratorKey, exact: true, type: 'active' }),
+    client.refetchQueries(
+      { queryKey: catalogueKey, type: 'active', predicate: (query) => isData(query.queryKey) },
+      { throwOnError: true },
+    ),
+  ]);
   client.removeQueries({ queryKey: writtenKey });
 }
 
@@ -152,9 +157,9 @@ export async function catalogueSaved(client: QueryClient): Promise<void> {
   });
 }
 
-// The kept entries, which nothing reads from the server.
-function isWritten(key: QueryKey): boolean {
-  return key[1] === writtenKey[1];
+// The catalogue's data: neither the flag nor the kept entries, which nothing reads from the server.
+function isData(key: QueryKey): boolean {
+  return key[1] !== writtenKey[1] && key[1] !== administratorKey[1];
 }
 
 // Where the entry `id` a form saved under `name` is kept; see writtenKey.
