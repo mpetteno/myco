@@ -4,11 +4,11 @@
  * control does on the screen under the header.
  */
 
-import { formatDraftDate } from '@/domain/activities/gardenTimeline';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import type { Translator } from '@/shared/i18n/i18n';
+import { formatInstantDay } from '@/shared/units/days';
 
 type Language = { readonly t: Translator; readonly locale: string };
 
@@ -33,7 +33,7 @@ export function headerSubtitle(
   if (activeDraft)
     return t('workspace.draftHeader', {
       name: activeDraft.title,
-      date: formatDraftDate(activeDraft.createdAt, locale),
+      date: formatInstantDay(activeDraft.createdAt, locale),
     });
   if (correction) return t('workspace.correcting', { date: correction.event.date });
   if (data.page === 'drafts') {

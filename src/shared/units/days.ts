@@ -122,6 +122,12 @@ export function formatDay(day: string, locale: string, style: DayStyle = 'medium
   return date ? dayFormat(locale, style).format(date) : day;
 }
 
+/** The day an instant (ISO text) falls on where the person is, as `formatDay` writes it. Text that is not an instant is returned as it is. */
+export function formatInstantDay(at: string, locale: string): string {
+  const date = new Date(at);
+  return Number.isNaN(date.getTime()) ? at : formatDay(dayKey(date), locale);
+}
+
 /** A month (`2026-03`) and its year as a person reads them. Text that is not a month is returned as it is. */
 export function formatMonth(month: string, locale: string, style: MonthStyle = 'long'): string {
   const date = parseDay(`${month}-01`);

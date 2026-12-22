@@ -85,6 +85,20 @@ test('a day is written as itself in a time zone behind UTC and in one ahead of i
   }
 });
 
+test('an instant is written as the day it falls on where the person is', () => {
+  const zone = process.env.TZ;
+  try {
+    process.env.TZ = 'Pacific/Kiritimati';
+    assert.equal(days.formatInstantDay('2026-03-05T20:00:00Z', 'en'), 'Mar 6, 2026');
+    process.env.TZ = 'America/New_York';
+    assert.equal(days.formatInstantDay('2026-03-05T02:00:00Z', 'it'), '4 mar 2026');
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+  assert.equal(days.formatInstantDay('not an instant', 'en'), 'not an instant');
+});
+
 test('a day is written with the whole month in the long style', () => {
   assert.equal(days.formatDay('2026-03-05', 'en', 'long'), 'March 5, 2026');
   assert.equal(days.formatDay('2026-03-05', 'it', 'long'), '5 marzo 2026');

@@ -10,7 +10,7 @@ import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
-import { dayKey, parseDay } from '@/shared/units/days';
+import { parseDay } from '@/shared/units/days';
 
 import type { GreenManureCut } from './greenManurePlan';
 import { validateWork } from './taskWork';
@@ -131,8 +131,11 @@ export function validateTask(details: TaskDetails): Message | null {
 export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
-/** Tasks and recorded events in one list by date: a completed task shows what its event recorded. */
-export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today = dayKey()): WorkEntry[] {
+/**
+ * Tasks and recorded events in one list by date: a completed task shows what its event recorded.
+ * `today` is the person's day, which tells planned work from work left undone.
+ */
+export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today: string): WorkEntry[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const linked = new Set(tasks.map((task) => task.completionEventId).filter(Boolean));
   const result: WorkEntry[] = tasks.map((task) => taskEntry(task, byId, today));

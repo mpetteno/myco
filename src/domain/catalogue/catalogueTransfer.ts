@@ -7,7 +7,6 @@
  */
 
 import { dataError } from '@/shared/errors/dataError';
-import { isoDay } from '@/shared/units/days';
 
 // The format this app and its database write and read.
 const CATALOGUE_FORMAT_VERSION = 3;
@@ -77,7 +76,7 @@ export function summarizeCatalogue(data: CatalogueExport): CatalogueFileSummary 
 export const importedRows = (result: CatalogueImportResult): number =>
   Object.values(result.tables).reduce((total, rows) => total + rows, 0);
 
-export function catalogueFileName(exportedAt: string): string {
-  const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? isoDay(new Date());
+export function catalogueFileName(exportedAt: string, today: string): string {
+  const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? today;
   return `myco-catalogue-${date}.json`;
 }

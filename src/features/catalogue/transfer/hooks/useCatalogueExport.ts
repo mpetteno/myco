@@ -9,6 +9,7 @@ import type { CatalogueExport } from '@/domain/catalogue/catalogueTransfer';
 import { exportCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
+import { isoDay } from '@/shared/units/days';
 
 export type CatalogueExportState = {
   /** Exports the catalogue and hands the browser the file; answers its name, or none when it failed. */
@@ -28,7 +29,7 @@ export function useCatalogueExport(): CatalogueExportState {
     const outcome = await exporting.run();
     if (outcome.status !== 'saved') return undefined;
     const data = outcome.result;
-    const file = catalogueFileName(data.exportedAt);
+    const file = catalogueFileName(data.exportedAt, isoDay(new Date()));
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     link.download = file;

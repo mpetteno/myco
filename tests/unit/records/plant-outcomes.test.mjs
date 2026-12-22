@@ -116,7 +116,7 @@ test('scoped statistics count recorded destinations, use the occurrence date and
   assert.equal(result.forScope('second', 'area').totals.transplanted, 2);
   assert.equal(result.forScope('bed', 'area').crops.find((crop) => crop.crop.id === 'other').weightGrams, 30);
   assert.equal(lifecycleStatistics('2026-07-13', events, seedbed, tasks).totals.weightGrams, null);
-  const picked = combineWork([], events).find((item) => item.id === 'event:picked');
+  const picked = combineWork([], events, date).find((item) => item.id === 'event:picked');
   assert.equal(picked.date, date);
   assert.equal(picked.activityType, 'harvest');
   assert.equal(picked.event.date, '2026-07-15');

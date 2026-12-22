@@ -94,6 +94,12 @@ const areaImports = {
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
 
+// A read of the clock: the time now, or today's day.
+const clockRead = /\bnew Date\(\s*\)|\bDate\.now\(|\bdayKey\(\s*\)/;
+
+// Two values compared as JSON text, on one line or across two.
+const textCompare = /JSON\.stringify\([^;]*?\)\s*[!=]==|[!=]==\s*JSON\.stringify\(/;
+
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
@@ -175,6 +181,22 @@ export function impurities(
   ]);
 }
 
+/** The domain files that read the clock. */
+export function clockReads(
+  files = sources(join(root, 'src/domain')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  return files.filter((path) => clockRead.test(read(path)));
+}
+
+/** The domain files that compare values as JSON text. */
+export function textCompares(
+  files = sources(join(root, 'src/domain')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  return files.filter((path) => textCompare.test(read(path)));
+}
+
 test('no layer imports from a layer above it', () => {
   assert.deepEqual(
     violations(),
@@ -233,6 +255,43 @@ test('the domain check catches components, React, the canvas and the backend cli
       'src/domain/gardens/gardens.ts imports @/shared/supabase/client',
       'src/domain/gardens/session.ts imports @supabase/supabase-js',
     ],
+  );
+});
+
+test('the domain reads no clock: the day or the time comes from its caller', () => {
+  assert.deepEqual(
+    clockReads(),
+    [],
+    'Take the day as a parameter; a hook reads it with useToday. See docs/code-style.md.',
+  );
+});
+
+test('the clock check catches the time now and today, not a date that is given', () => {
+  const files = {
+    'src/domain/a.ts': 'const at = new Date();',
+    'src/domain/b.ts': 'const stamp = Date.now();',
+    'src/domain/c.ts': 'export function f(today = dayKey()) {}',
+    'src/domain/d.ts': 'const day = dayKey(new Date(at)); const parsed = new Date(text);',
+  };
+  assert.deepEqual(
+    clockReads(Object.keys(files), (path) => files[path]),
+    ['src/domain/a.ts', 'src/domain/b.ts', 'src/domain/c.ts'],
+  );
+});
+
+test('the domain compares data by what it holds, not as JSON text', () => {
+  assert.deepEqual(textCompares(), [], 'Compare with sameData (src/shared/types/sameData.ts).');
+});
+
+test('the text check catches a comparison on one line or across two, not JSON written for a key', () => {
+  const files = {
+    'src/domain/a.ts': 'const same = JSON.stringify(a) === JSON.stringify(b);',
+    'src/domain/b.ts': 'const edited =\n  JSON.stringify(saved(a)) !==\n  JSON.stringify(saved(b));',
+    'src/domain/c.ts': 'const key = JSON.stringify([bed, area]);\nconst found = keys.has(key) === true;',
+  };
+  assert.deepEqual(
+    textCompares(Object.keys(files), (path) => files[path]),
+    ['src/domain/a.ts', 'src/domain/b.ts'],
   );
 });
 

@@ -246,8 +246,9 @@ test("a file chosen after a failed export shows the file's refusal, not the expo
   assert.equal(text('[role=alert]'), 'This file is not a Myco catalogue export.');
 });
 
-test('an export file is named after the catalogue even when its date cannot be read', () => {
-  assert.equal(m.catalogueFileName('not a date').startsWith('myco-catalogue-'), true);
+test('an export file is named after its day, or the day it is saved when its date cannot be read', () => {
+  assert.equal(m.catalogueFileName('2026-12-20T09:00:00Z', '2026-12-22'), 'myco-catalogue-2026-12-20.json');
+  assert.equal(m.catalogueFileName('not a date', '2026-12-22'), 'myco-catalogue-2026-12-22.json');
 });
 
 test('after an import, a translated name comes from the imported translations', async () => {

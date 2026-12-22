@@ -6,6 +6,7 @@
 
 import { isSeedbedPlanType, validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { sameData } from '@/shared/types/sameData';
 import { parseDay } from '@/shared/units/days';
 
 import type { RelatedActivity, ScheduleRow } from './draftActivityPlan';
@@ -67,7 +68,7 @@ export function rowsEdited(rows: readonly PlannerRow[], initial: readonly Planne
   const baseline = new Map(initial.map((row) => [row.id, row]));
   return rows.some((row) => {
     const previous = baseline.get(row.id);
-    return !previous || (row !== previous && JSON.stringify(savedRow(row)) !== JSON.stringify(savedRow(previous)));
+    return !previous || (row !== previous && !sameData(savedRow(row), savedRow(previous)));
   });
 }
 

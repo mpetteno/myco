@@ -82,7 +82,11 @@ test('linked task completion appears once and uses corrected frozen history meta
 
 test('removed completed records leave completed task metadata without a history link; unlinked deleted records remain absent', () => {
   const done = task({ status: 'completed', completedDate: '2026-11-25', completionEventId: 'event' });
-  const entries = model.combineWork([done], [event({ deleted: true }), event({ id: 'removed', deleted: true })]);
+  const entries = model.combineWork(
+    [done],
+    [event({ deleted: true }), event({ id: 'removed', deleted: true })],
+    '2026-11-25',
+  );
   assert.equal(entries.length, 1);
   assert.equal(entries[0].status, 'completed');
   assert.equal(entries[0].historyRemoved, true);
@@ -227,7 +231,7 @@ test('completed task work and unchecked progress survive history correction and 
     workRecap: 'Original scope',
     workItems: [{ id: 'a', text: 'Plant tomatoes', done: false }],
   });
-  const result = model.combineWork([done], [event({ title: 'Corrected', deleted: true })])[0];
+  const result = model.combineWork([done], [event({ title: 'Corrected', deleted: true })], '2026-11-25')[0];
   assert.equal(result.status, 'completed');
   assert.equal(result.task.workRecap, 'Original scope');
   assert.equal(result.task.workItems[0].done, false);
