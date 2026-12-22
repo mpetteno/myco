@@ -157,7 +157,7 @@ export function useGardens(ownerId: string): GardenList {
     setEditorVersion((value) => value + 1);
   }
   async function create(document: GardenDocument, id: string) {
-    open(await createGarden(ownerId, document, id));
+    open(await createGarden(document, id));
   }
   function forget(garden: SavedGarden) {
     deleted.current.add(garden.id);

@@ -1,18 +1,17 @@
 /*
  * The owner's calendar subscription for a garden, read and changed through the calendar-sync
  * Edge Function, and the address of the feed that calendar apps fetch. A change passes the feed id
- * on screen. A save, or turning off a feed that is still live, is refused once another feed has
- * replaced it; a reset then answers the current feed, and turning off a feed already gone succeeds
- * quietly. A refusal, or no answer, is the app's error. See docs/activities.md, "Calendar sync".
+ * on screen. A save, or turning off a feed that is still live, is refused as a conflict once
+ * another feed has replaced it; a reset then answers the current feed, and turning off a feed
+ * already gone succeeds quietly. A refusal, or no answer, is the app's error, in the feed's words
+ * (calendarSyncErrors.ts). See docs/activities.md, "Calendar sync".
  */
 
-import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
+import type { Action, Filters, Subscription } from '@/features/calendar/types/calendarFeed';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { resultOf } from '@/shared/supabase/database';
 
-export type Filters = { statuses: readonly CalendarStatus[]; activityTypes: readonly ActivityType[] };
-export type Subscription = Filters & { feedId: string; token: string };
-export type Action = 'load' | 'save' | 'reset' | 'disable';
+import { calendarSyncTexts } from './calendarSyncErrors';
 
 /** The calendar-sync Edge Function manages the owner's subscription for a garden. */
 export async function subscriptionRequest(
@@ -25,6 +24,7 @@ export async function subscriptionRequest(
     getSupabaseClient().functions.invoke<Subscription>('calendar-sync', {
       body: { gardenId, action, expectedFeedId, ...filters },
     }),
+    calendarSyncTexts,
   );
 }
 

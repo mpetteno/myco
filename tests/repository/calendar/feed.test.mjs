@@ -14,8 +14,6 @@ after(cleanupModules);
 
 const filters = { statuses: ['planned'], activityTypes: ['harvest'] };
 
-const red = { todo: 'red: the calendar feed says why it was refused (Stage 6)' };
-
 const refused = (status, kind, messageKey) => async () => {
   const { requests } = fakeSupabase([{ data: null, status }]);
   await assert.rejects(repository.subscriptionRequest('garden-1', 'save', 'feed-1', filters), (error) => {
@@ -29,18 +27,15 @@ const refused = (status, kind, messageKey) => async () => {
 
 test(
   "a feed another device replaced is refused as a conflict, in the feed's words",
-  red,
   refused(409, 'conflict', 'calendarSync.replaced'),
 );
 
 test(
   "a person who is no longer the owner is refused in the feed's words",
-  red,
   refused(403, 'denied', 'calendarSync.notOwner'),
 );
 
 test(
   'a failure with no words of its own says the feed could not be loaded or changed',
-  red,
   refused(503, 'unknown', 'calendarSync.error'),
 );

@@ -1,6 +1,7 @@
 /*
  * Reads, creates, renames, relocates and deletes gardens. The gardens row holds the name,
  * location, owner and starting size, never the layout, so a garden loaded here has no beds.
+ * The database makes the person signed in the owner of a garden they create.
  * A change names the loaded version, and a stale version is reported as a conflict. Only the
  * owner renames, relocates and deletes a garden.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
@@ -64,12 +65,12 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
  * Creates a garden under `id`, made by the form and repeated when the same form retries. A retry
  * whose first insert went through, with its answer lost, finds the id taken and opens that garden.
  */
-export async function createGarden(ownerId: string, document: GardenDocument, id: string): Promise<SavedGarden> {
+export async function createGarden(document: GardenDocument, id: string): Promise<SavedGarden> {
   const body = payload(document);
   if (!validGardenLocation(document.location)) throw dataError('editor.requiredRegion');
   const insert = getSupabaseClient()
     .from('gardens')
-    .insert({ id, ...body, owner_id: ownerId, location: document.location })
+    .insert({ id, ...body, location: document.location })
     .select(columns)
     .single();
   try {
@@ -108,7 +109,7 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
   return saved(rowOf(row));
 }
 
-// The location is JSON the database checked when it was saved.
+// The location is JSON the database checked when it was saved; one that fails the app's check is left out.
 const summary = (row: Row): GardenSummary => ({
   id: text(row, 'id'),
   ownerId: text(row, 'owner_id'),
@@ -116,7 +117,7 @@ const summary = (row: Row): GardenSummary => ({
   dimensions: { widthCm: integer(row, 'width_cm'), lengthCm: integer(row, 'length_cm') },
   version: integer(row, 'version'),
   updatedAt: text(row, 'updated_at'),
-  ...(row.location ? { location: row.location as GardenLocation } : {}),
+  ...(validGardenLocation(row.location) ? { location: row.location } : {}),
 });
 
 function saved(row: Row): SavedGarden {

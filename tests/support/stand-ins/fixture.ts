@@ -19,9 +19,9 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
+import type { Subscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import type { FillReading } from '@/features/composters/api/composterRepository';
+import type { FillReading } from '@/features/composters/types/fillReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
 import type { DraftActivities } from '@/features/records/api/draftRepository';
@@ -179,7 +179,7 @@ export type StandInFixture = {
 
   // The calendar subscription (calendarSyncRepository).
   /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */
-  calendarSubscription?: CalendarSync.Subscription | null;
+  calendarSubscription?: Subscription | null;
   /** Every request sent to the calendar-sync function. */
   calendarSyncRequests?: Record<string, unknown>[];
   calendarSyncGate?: Gate;

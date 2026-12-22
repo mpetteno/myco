@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 
 import type { FillLevel } from '@/domain/layout/composter';
 import { loadFillReadings, recordFillReading } from '@/features/composters/api/composterRepository';
-import type { FillPage, FillReading, RecordedLayout } from '@/features/composters/api/composterRepository';
+import type { FillPage, FillReading, RecordedLayout } from '@/features/composters/types/fillReadings';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';

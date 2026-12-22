@@ -1,19 +1,31 @@
 import { activityTypes, activityTypeLabels, workStatusLabels, calendarStatuses } from '@/domain/activities/workModel';
-import type { Filters } from '@/features/calendar/api/calendarSyncRepository';
+import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
+import type { Filters } from '@/features/calendar/types/calendarFeed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
   filters: Filters;
-  onFiltersChange: (update: (current: Filters) => Filters) => void;
+  onToggleStatus: (status: CalendarStatus) => void;
+  onToggleType: (type: ActivityType) => void;
+  /** Ticks every type, or none when every one is ticked. */
+  onToggleAllTypes: () => void;
   /** Set while a request runs or a reset or disable waits for confirmation. */
   locked: boolean;
   subscribed: boolean;
   onSave: () => void;
 };
 
-export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscribed, onSave }: Props) {
+export function CalendarSyncFilters({
+  filters,
+  onToggleStatus,
+  onToggleType,
+  onToggleAllTypes,
+  locked,
+  subscribed,
+  onSave,
+}: Props) {
   const { t } = useI18n();
   const allTypes = filters.activityTypes.length === activityTypes.length;
   return (
@@ -31,23 +43,13 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
             key={status}
             label={t(workStatusLabels[status])}
             checked={filters.statuses.includes(status)}
-            onChange={() => onFiltersChange((current) => ({ ...current, statuses: toggle(current.statuses, status) }))}
+            onChange={() => onToggleStatus(status)}
           />
         ))}
       </fieldset>
       <fieldset disabled={locked} className="grid grid-cols-2 gap-x-3">
         <legend className="font-semibold">{t('timeline.type')}</legend>
-        <Button
-          variant="link"
-          type="button"
-          className="col-span-2 justify-self-start"
-          onClick={() =>
-            onFiltersChange((current) => ({
-              ...current,
-              activityTypes: current.activityTypes.length === activityTypes.length ? [] : [...activityTypes],
-            }))
-          }
-        >
+        <Button variant="link" type="button" className="col-span-2 justify-self-start" onClick={onToggleAllTypes}>
           {t(allTypes ? 'calendarSync.clearTypes' : 'calendarSync.selectTypes')}
         </Button>
         {activityTypes.map((type) => (
@@ -55,9 +57,7 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
             key={type}
             label={t(activityTypeLabels[type])}
             checked={filters.activityTypes.includes(type)}
-            onChange={() =>
-              onFiltersChange((current) => ({ ...current, activityTypes: toggle(current.activityTypes, type) }))
-            }
+            onChange={() => onToggleType(type)}
           />
         ))}
       </fieldset>
@@ -68,8 +68,4 @@ export function CalendarSyncFilters({ filters, onFiltersChange, locked, subscrib
       </div>
     </form>
   );
-}
-
-function toggle<T>(values: readonly T[], item: T) {
-  return values.includes(item) ? values.filter((value) => value !== item) : [...values, item];
 }

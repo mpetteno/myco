@@ -67,6 +67,4 @@ export const stageNoteImage: typeof Real.stageNoteImage = async (gardenId, id, f
 // A failed upload, in the words the photo repository gives it.
 const uploadFailure = (problem: unknown) => dataError('notes.uploadFailed', { kind: toDataError(problem).kind });
 
-export const downloadNoteImage: typeof Real.downloadNoteImage = async () => new Blob(['photo'], { type: 'image/png' });
-
-standsInFor<typeof Real>({ listNotes, saveNote, deleteNote, stageNoteImage, downloadNoteImage });
+standsInFor<typeof Real>({ listNotes, saveNote, deleteNote, stageNoteImage });

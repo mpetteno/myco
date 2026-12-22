@@ -115,7 +115,7 @@ const rows = {
     listGardens: (m) => m.listGardens(),
     loadGarden: (m) => m.loadGarden('garden-a'),
     loadCoveredRegions: (m) => m.loadCoveredRegions(),
-    createGarden: (m) => m.createGarden('owner-a', document, 'garden-a'),
+    createGarden: (m) => m.createGarden(document, 'garden-a'),
     saveGardenLocation: (m) => m.saveGardenLocation(garden, location),
     deleteGarden: (m) => m.deleteGarden(garden),
     saveGardenName: (m) => m.saveGardenName(garden, 'Plot'),
@@ -127,7 +127,6 @@ const rows = {
     leaveGarden: (m) => m.leaveGarden('garden-a'),
   },
   noteRepository: {
-    downloadNoteImage: (m) => m.downloadNoteImage('garden-a/photo-a'),
     listNotes: (m) => m.listNotes('garden-a', {}),
     stageNoteImage: (m) => m.stageNoteImage('garden-a', 'photo-a', photo()),
     saveNote: (m) => m.saveNote('garden-a', note, null, 'request-a'),

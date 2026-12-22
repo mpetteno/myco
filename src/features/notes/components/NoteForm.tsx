@@ -1,11 +1,11 @@
 import { MAX_NOTE_LENGTH, noteTargetKindLabels } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
-import { downloadNoteImage } from '@/features/notes/api/noteRepository';
 import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
 import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
+import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
@@ -49,7 +49,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
     <PhotoField
       path={note?.imagePath}
       value={photo.value}
-      download={downloadNoteImage}
+      download={downloadPhoto}
       onBlocked={photo.setBlocked}
       disabled={pending}
       cameraFallback={phone}

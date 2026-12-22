@@ -219,9 +219,7 @@ const refuseSaves = (status) => () => {
   if (globalThis.__fixture.calendarSyncRequests.at(-1).action === 'save') throw { message: 'refused', status };
 };
 
-const redFeed = { todo: 'red: the calendar feed says why it was refused (Stage 6)' };
-
-test('a save refused because another device replaced the feed says so and reads the feed again', redFeed, async () => {
+test('a save refused because another device replaced the feed says so and reads the feed again', async () => {
   const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
   await click(box('Completed'));
   await click(button('Save sync settings'));
@@ -233,13 +231,13 @@ test('a save refused because another device replaced the feed says so and reads 
   assert.equal(box('Completed').checked, false);
 });
 
-test('a save refused because the person is no longer the owner says why', redFeed, async () => {
+test('a save refused because the person is no longer the owner says why', async () => {
   await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(403) });
   await click(button('Save sync settings'));
   assert.match(text(), /Only the garden's owner can manage its calendar feed\./);
 });
 
-test('a load with no answer says the connection failed', redFeed, async () => {
+test('a load with no answer says the connection failed', async () => {
   await open({
     calendarSubscription: feed(),
     calendarSyncGate: () => {

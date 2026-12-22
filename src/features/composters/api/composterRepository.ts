@@ -8,6 +8,7 @@
 import { fillLevels } from '@/domain/layout/composter';
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { FillPage, FillReading, RecordedLayout } from '@/features/composters/types/fillReadings';
 import { historyTexts } from '@/features/records/api/historyErrors';
 import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -19,12 +20,6 @@ import { browserTimeZone } from '@/shared/supabase/timeZone';
 import { endOfInspectionDay } from '@/shared/units/days';
 
 import { fillLoadTexts, fillSaveTexts } from './composterErrors';
-
-export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
-
-export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
-
-export type RecordedLayout = { id: string; version: number };
 
 /**
  * The garden whose composters are recorded, and the recorded layout the change is made against;
