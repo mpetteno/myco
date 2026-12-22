@@ -11,6 +11,9 @@ Opening the catalogue keeps the garden editor mounted and preserves its draft.
 There is one catalogue for the whole app. All signed-in users may browse and
 search its families and crops. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
+When the app cannot check the role, the catalogue can still be read: every
+entry opens with **View**, the page says the administrator sections are hidden
+and the catalogue can only be viewed, and **Try again** checks once more.
 A fresh database starts with an empty catalogue: migrations add no entries.
 Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
 or add entries as an administrator.
@@ -378,8 +381,13 @@ The top-right **Menu** contains **Gardens**, **Catalogue**, **Help** and
 the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
 selection and controls. Contextual Back returns to the origin; changing gardens
-continues to use the existing save checks. Catalogue section searches and list
-positions are retained when browsing details or switching sections. Every
+continues to use the existing save checks. Each catalogue section's search
+finds an entry by its name or notes as the page shows them (a crop also by its
+scientific name and family, a product by its category), in either case, and lists the matches by name in the page's language; the reference sections
+without names keep their stored order. Catalogue section searches and list
+positions are retained when browsing details or switching sections. While a
+section is first read it says what it loads; a first read that fails says why,
+with **Try again**. Every
 section shows one shared copy of the catalogue, read once, so an entry
 saved in one section is offered in the others. Failed saves
 keep all form values and prevent the requested navigation.

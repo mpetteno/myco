@@ -491,8 +491,10 @@ without the person knowing.
   has one query for each part (plants, seed mixtures, mulch materials,
   reference data, products, translations) and one for the administrator
   flag; every screen reads those copies through a hook, so a second bed, or
-  Crops opened after Families, asks the server nothing. A read that carries
-  the flag takes it from the flag's query. The mulch materials and the
+  Crops opened after Families, asks the server nothing. No data carries the
+  flag: a section reads it beside its data and shows its list once both are
+  known, and a failed check shows the list as to a reader
+  (`hooks/useCatalogueSection.ts`). The mulch materials and the
   reference data keep only their own rows: a screen reads them with the
   plants query beside them and puts the two together whenever either
   answers (`features/catalogue/hooks/useWithPlants.ts`;
@@ -504,9 +506,9 @@ without the person knowing.
   their own row. Every catalogue save, removal and import marks the whole
   catalogue out of date and waits, with its form still busy, until the parts
   on screen were read again (`readCatalogueAgain` in
-  `features/catalogue/api/queries.ts`); no list is patched by hand. The flag
-  is read again first, so the parts that carry it take it from the store and
-  it is asked for once. The family and crop, mulch material, product and seed
+  `features/catalogue/api/queries.ts`); no list is patched by hand. The
+  reads on screen, the flag among them, are read again together, each once.
+  The family and crop, mulch material, product and seed
   mixture forms save through `features/catalogue/hooks/useCatalogueForm.ts`,
   on `useSave`, and the reference form through
   `reference/hooks/useReferenceSave.ts`, which does the same. A new entry goes
