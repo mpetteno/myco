@@ -1,7 +1,9 @@
 /*
- * The React Compiler keeps every value of a component or a hook, so a `useMemo` or a
- * `useCallback` written by hand needs a reason: a cost, or a value whose identity an effect, a
- * store or a context reads. The reason is the comment just above it, after "Kept by hand:".
+ * The React Compiler keeps most values of a component or a hook, so a `useMemo` or a
+ * `useCallback` written by hand needs a reason: a cost the compiled code would pay again, or a
+ * value whose identity an effect, a store or a context reads. The reason is the comment just
+ * above it, after "Kept by hand:"; a test of what the compiled file keeps (support/kept-on.mjs)
+ * can show it.
  * This test holds the files that keep one, with how many: the list may only get shorter.
  * See docs/code-style.md, "React".
  */
@@ -11,7 +13,7 @@ import { test } from 'node:test';
 
 import { readSource, sourceFiles } from '../support/source-tree.mjs';
 
-const memoCall = /\buse(?:Memo|Callback)\s*\(/;
+const memoCall = /\buse(?:Memo|Callback)\s*[<(]/;
 const comment = /^\s*(?:\/\/|\/\*|\*)/;
 const reason = /^\s*\/\/ Kept by hand: \S.*$/;
 const lineComment = /^\s*\/\//;
@@ -58,9 +60,7 @@ export function handWrittenMemos(paths = sourceFiles(), read = readSource) {
   return found;
 }
 
-const listedMemos = { todo: 'red: a memo written with its type, and the three the review found (Stage 6zm)' };
-
-test('only the listed files keep a hand-written memo, each with its reason', listedMemos, () => {
+test('only the listed files keep a hand-written memo, each with its reason', () => {
   const { files, unexplained } = handWrittenMemos();
   assert.deepEqual(
     unexplained,
@@ -74,9 +74,7 @@ test('only the listed files keep a hand-written memo, each with its reason', lis
   );
 });
 
-const typedMemo = { todo: 'red: a memo written with its type is a memo (Stage 6zm)' };
-
-test('the check counts a memo, and finds one with no reason above it', typedMemo, () => {
+test('the check counts a memo, and finds one with no reason above it', () => {
   const files = {
     'src/features/x/hooks/useX.ts': [
       "import { useCallback, useMemo } from 'react';",

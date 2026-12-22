@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
@@ -65,15 +65,8 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
     showMonth: false,
     bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined,
   });
-  const records = events
-    .filter(
-      (event) =>
-        !event.deleted &&
-        !event.layoutOnly &&
-        event.status !== 'planned' &&
-        (!bedId || !event.bedId || event.bedId === bedId),
-    )
-    .sort(compareEvents);
+  // Kept by hand: it sorts every record of the garden, and compiled without it the list is sorted again on every render.
+  const records = useMemo(() => calendarRecords(events, bedId), [events, bedId]);
   useEffect(() => {
     if (hasForm) scrollPanelTop(content.current);
   }, [hasForm]);
@@ -157,6 +150,19 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
       </div>
     </EditorSidebar>
   );
+}
+
+// The garden's records that the calendar steps through, of the bed when it shows one, in their order.
+function calendarRecords(events: CalendarSource['events'], bedId: CalendarSource['bedId']) {
+  return events
+    .filter(
+      (event) =>
+        !event.deleted &&
+        !event.layoutOnly &&
+        event.status !== 'planned' &&
+        (!bedId || !event.bedId || event.bedId === bedId),
+    )
+    .sort(compareEvents);
 }
 
 // The mark on the day of the first recorded activity.

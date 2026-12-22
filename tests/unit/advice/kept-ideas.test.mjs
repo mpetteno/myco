@@ -10,8 +10,6 @@ import { test } from 'node:test';
 
 import { keptOn } from '../../support/kept-on.mjs';
 
-const keptPlan = { todo: 'red: the crop ideas keep the bed’s plan (Stage 6zm)' };
-
-test('the crop ideas keep the bed’s plan while the bed stays the same', keptPlan, () => {
+test('the crop ideas keep the bed’s plan while the bed stays the same', () => {
   assert.deepEqual(keptOn('src/features/advice/components/BedCropIdeas.tsx', 'areaPlanFromBed'), [['bed']]);
 });

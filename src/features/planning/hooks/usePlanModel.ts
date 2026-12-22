@@ -6,7 +6,7 @@
  * rows sends the whole list at the version it was read at.
  */
 
-import { useMemo, useReducer } from 'react';
+import { useReducer } from 'react';
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
@@ -63,13 +63,8 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
   const { context, seedbedChanges, activityFocus } = model;
   const { source, review, proposals } = context;
   const focusedProposals = activityFocus ? proposals.filter((row) => activityKey(row) === activityFocus) : proposals;
-  // Kept by hand: a Map handed to a function, which the compiler would make again, with the garden after it, on every render.
-  const savedSeedbedLinks = useMemo(() => seedbedLinksByKey(source.garden.seedbed?.links), [source.garden.seedbed]);
-  // Kept by hand: it reads the Map above.
-  const garden = useMemo(
-    () => gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges),
-    [source.garden, savedSeedbedLinks, seedbedChanges],
-  );
+  const savedSeedbedLinks = seedbedLinksByKey(source.garden.seedbed?.links);
+  const garden = gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges);
 
   function workFor(suggestion: Suggestion, current: PlanContext = context) {
     return rowWork(suggestion, current, language);

@@ -18,9 +18,7 @@ test('the outcome keeps the picked area’s plants while the bed and the area st
   ]);
 });
 
-const sortedRecords = { todo: 'red: the calendar keeps its sorted records (Stage 6zm)' };
-
-test('the calendar keeps its sorted records while the records and the bed stay the same', sortedRecords, () => {
+test('the calendar keeps its sorted records while the records and the bed stay the same', () => {
   assert.deepEqual(keptOn('src/features/actual-state/components/GardenCalendar.tsx', 'calendarRecords'), [
     ['bedId', 'events'],
   ]);
