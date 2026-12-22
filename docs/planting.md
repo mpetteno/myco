@@ -103,8 +103,9 @@ minimum places them at x = 50 and 85 cm, with a 35 cm row gap. A smaller area
 must still fit both minimums and the chosen rows. Automatic mode recalculates
 the row count; spacing between individual plants remains the chosen spacing.
 
-Plant-type spacing inherits each missing distance from the family. Missing
-recommendations require a manually entered positive distance. The form shows
+Plant-type spacing inherits each missing distance from the family. A missing
+plant spacing has to be entered by hand as a positive distance; a missing row
+spacing is filled in (see "Placement and overrides"). The form shows
 the saved reference, chosen distances and actual grid spacing. **Use current
 catalogue spacing** explicitly reloads that type's current reference values.
 
@@ -156,8 +157,9 @@ explains why complete plant totals are unavailable.
 - Coordinates are relative to the bed and lie on the 5 cm grid.
 - Positive chosen plant spacing and automatic-row spacing round upward to the next 5 cm.
 - A crop chosen for rows brings its catalogue row spacing. A crop with none keeps
-  the area's own row spacing, and a new area of such a crop starts at 5 cm, so
-  choosing it never leaves the plan unsaved (`rowSpacingFor`).
+  the area's own row spacing when it has one and otherwise starts at 5 cm, so a
+  missing row spacing never has to be typed (`rowSpacingFor`). A missing plant
+  spacing still does.
 - Explicit row counts keep the chosen spacing when it fits, compressing evenly
   on the grid only when needed to preserve its saved minimum border clearance.
 - Area rectangles cannot overlap or leave the bed. Their margins are measured

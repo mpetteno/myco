@@ -6,6 +6,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
+import { queries } from '../../support/ui/dom.mjs';
 import {
   canvasProps,
   act,
@@ -530,4 +531,27 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   assert.doesNotMatch(card().textContent, /Automatic rotation caution/);
   assert.deepEqual(globalThis.__fixture.historyEvents, historical);
   assert.equal(globalThis.__fixture.saves.length, 0);
+});
+
+test('the bed Suggestions show the region note by the date and a mixed area’s pattern note with the advice', async () => {
+  const area = patternArea('alternating', { lengthCm: 100 });
+  area.pattern.entries[1].plantSpacingCm = 0;
+  await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...suggestionOptions(), location: undefined });
+  await click('Suggestions');
+  assert.match(suggestionsPanel().textContent, /Set the garden region in Garden settings/);
+  assert.match(suggestionsPanel().textContent, /Complete the pattern settings before applying a replacement/);
+});
+
+test('the bed Suggestions offer no crop to use while the catalogue is read again', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
+  await click('Suggestions');
+  const disabled = () => [...suggestionsPanel().querySelectorAll('article button')].map((item) => item.disabled);
+  assert.ok(disabled().length);
+  assert.ok(disabled().every((item) => !item));
+  let release;
+  globalThis.__fixture.catalogueLoadWait = () => new Promise((resolve) => (release = resolve));
+  await act(async () => void queries().invalidateQueries({ queryKey: ['catalogue'] }));
+  assert.ok(disabled().every(Boolean), 'nothing is applied while the catalogue is read again');
+  await act(async () => release());
+  assert.ok(disabled().every((item) => !item));
 });

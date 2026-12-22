@@ -124,7 +124,7 @@ holds the list of which feature area imports which. A new pair fails the test
 until it is added with a reason, and a pair that disappears must be deleted, so
 the list only shrinks. Five areas still import each other in a circle, because
 a screen of one shows parts of another; the test names them, counts the pairs
-that lie on a circle (8, a number that may only go down), and
+that lie on a circle (7, a number that may only go down), and
 [follow-ups](follow-ups.md) says what would untie them.
 When shared code has to show something a feature owns, the app passes it in.
 The workspace menu is the example: every screen header draws it, so it lives in

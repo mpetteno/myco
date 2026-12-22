@@ -245,3 +245,23 @@ test('after a save conflict, Upcoming work points to the reload the banner offer
   assert.doesNotMatch(panel, /Retry save/);
   assert.match(panel, /Discard changes and reload saved garden/);
 });
+
+test('garden crop ideas show the region note, a mixed area’s pattern note and the ground with no recorded crop', async () => {
+  const mixed = patternArea('alternating', { id: 'mixed', lengthCm: 100 });
+  mixed.pattern.entries[1].plantSpacingCm = 0;
+  const single = patternArea('single', { id: 'single', yCm: 100, lengthCm: 100 });
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(mixed, single) };
+  const doc = { ...garden, beds: [bed] };
+  await open({ garden: doc, drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences() });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), bed.id);
+  const ideas = () => visible('#garden-advice')[0].textContent;
+  await change(document.getElementById('advice-area'), mixed.id);
+  assert.match(ideas(), /Set the garden region in Garden settings/);
+  assert.match(ideas(), /Complete the pattern settings before applying a replacement/);
+  await change(document.getElementById('advice-area'), single.id);
+  assert.match(ideas(), /Set the garden region in Garden settings/);
+  assert.match(ideas(), /Some of this ground has no recorded/);
+});
