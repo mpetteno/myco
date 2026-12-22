@@ -140,6 +140,47 @@ test('an older custom mulch layer can adopt an updated catalogue default explici
   assert.equal(savedLayer.material.defaultDepthCm, 6);
   assert.equal(savedLayer.material.version, 1);
   assert.equal(savedLayer.depthCm, undefined);
+  assert.equal(button('Use current catalogue settings'), undefined, "once taken, the settings are the catalogue's");
+});
+
+test("a layer whose settings are the catalogue's offers none, and one whose material left the catalogue keeps it", async () => {
+  const layers = [
+    { id: 'current-straw', material: { ...straw, estimateMode: 'bulk', defaultDepthCm: 6 } },
+    { id: 'old-chips', material: chips },
+  ];
+  const savedArea = rows({ mulch: layers });
+  await openBed(
+    { ...bed, areaPlan: areaPlan(savedArea) },
+    { mulchCatalogue: { isAdmin: false, types: [{ ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 }] } },
+  );
+  await selectArea(savedArea.id);
+  assert.equal(button('Use current catalogue settings'), undefined);
+  const material = document.getElementById('mulch-layer-old-chips');
+  assert.equal(material.value, chips.id);
+  assert.deepEqual(
+    [...material.options].map((option) => option.textContent),
+    ['Wood chips (saved reference)', 'Straw'],
+  );
+  assert.deepEqual(
+    [...document.getElementById('mulch-layer-current-straw').options].map((option) => option.textContent),
+    ['Straw'],
+  );
+  await choose('mulch-layer-old-chips', straw.id);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch[1].material.id, straw.id);
+});
+
+test('Add mulch layer waits for a material', async () => {
+  await openBed(undefined, { mulchCatalogue: { isAdmin: false, types: [] } });
+  await click('Add area');
+  assert.equal(button('Add mulch layer').disabled, true);
+});
+
+test('Add mulch layer stops at eight layers', async () => {
+  await openBed();
+  await click('Add area');
+  for (let count = 0; count < 8; count++) await click('Add mulch layer');
+  assert.equal(canvasProps().plan.areas[0].mulch.length, 8);
+  assert.equal(button('Add mulch layer').disabled, true);
 });
 
 test('broadcast areas support mulch, resizing and independent area identities', async () => {

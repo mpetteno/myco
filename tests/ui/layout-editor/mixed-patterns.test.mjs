@@ -53,6 +53,36 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   assert.ok(globalThis.__fixture.saves.every((document) => document.beds[0].areaPlan.version === 6));
 });
 
+test("Reset row spacing takes the widest row spacing of the pattern's crops", async () => {
+  const options = mixedOptions();
+  options.catalogue.plants[1] = { ...options.catalogue.plants[1], rowSpacingCm: 55 };
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
+  await choose('row-pattern', 'alternating');
+  const second = currentArea().pattern.entries[1];
+  await choose(`pattern-${second.id}-crop`, 'type-b');
+  assert.equal(
+    currentArea().rowSpacingCm,
+    55,
+    'a pattern with no row target takes the widest once every entry has a crop',
+  );
+  await type('planting-row-spacing', '30');
+  assert.equal(currentArea().rowSpacingCm, 30);
+  await click('Reset row spacing');
+  assert.equal(currentArea().rowSpacingCm, 55);
+  assert.equal(document.getElementById('planting-row-spacing').value, '55');
+});
+
+test('the in-row hint names the plant gap on the grid once every entry has one', async () => {
+  await makeMixed('in-row');
+  const hint = () => document.body.textContent.match(/largest chosen plant gap[^.]*\./)?.[0];
+  assert.equal(hint(), 'largest chosen plant gap (30 cm on the 5 cm grid).');
+  const [first, second] = currentArea().pattern.entries;
+  await type(`pattern-spacing-${second.id}`, '32');
+  assert.equal(hint(), 'largest chosen plant gap (35 cm on the 5 cm grid).');
+  await type(`pattern-spacing-${first.id}`, '');
+  assert.equal(hint(), 'largest chosen plant gap.');
+});
+
 test('entry controls preserve entry IDs while reordering, and add/remove entries as Undo steps', async () => {
   await makeMixed('in-row');
   const first = currentArea().pattern.entries[0],
