@@ -315,7 +315,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   laid out or checked), or for a value whose identity an effect, a store or
   a context reads. It says which on the line above, after `Kept by hand:`,
   and lists exactly what it reads. A callback that a child's effect lists
-  is read there through an effect event instead of being kept. [lint:
+  is read there through an effect event instead of being kept. What the
+  compiler keeps, and by which values, a test reads from the compiled file
+  (`tests/support/kept-on.mjs`): a list read only to find an item, or a value
+  worked out beside JSX that reads the language, can be made again. [lint:
   `react/preserve-manual-memoization`; `memos.test.mjs` holds the files that
   keep one]
 - Every component and hook compiles. The build and the tests stop on one the
