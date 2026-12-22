@@ -173,6 +173,21 @@ or recenter the canvas. Focused areas keep their camera during edits and resize 
 **Advice** opens Suggestions separately from Areas, Summary and bed Settings.
 Suggestions retain their planning date across panels and apply only when chosen.
 
+The side panel is one reducer (`layout-editor/bed/utils/bedPanel.ts`): its tool
+(Summary, Settings, an area's fields or Advice), whether it is open, closed or
+follows the screen width, and the advice view; `bedPanelView` gives everything
+the page reads from it. Pressing the tool that shows closes the panel. Selecting
+an area on a wide screen opens its fields, but not on a phone or over Advice.
+Every deselection (Escape, Delete, Undo, Redo, removing every area) leaves an
+area's fields for the Summary, so the arrow keys to another area never bring
+them back. The plan, its Undo history (the last 20 steps), the selected area,
+the area showing resize handles and the last action's problem are a second
+reducer (`bedPlanState.ts`), with one event per operation: an added area is
+selected with handles and a pasted one without; selecting another area hides
+the handles; Undo and Redo keep a selection whose area is still there; across a
+resize from Settings each plan keeps its bed size, so Undo and Redo save the
+plan and the size together.
+
 Mulch belongs to the area and has no independent rectangle. Zero to eight layers
 run bottom to top; deleting the final layer is allowed. The top layer renders
 across the area with 5 cm clearance around individual row plants. Broadcast
