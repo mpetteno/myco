@@ -48,6 +48,7 @@ const areas = {
   draftSave: wordedBy(m.draftSaveTexts),
   history: wordedBy(m.historyTexts),
   tasks: wordedBy(m.taskTexts),
+  calendarFeed: wordedBy(m.calendarSyncTexts),
   noteLoad: wordedBy(m.noteLoadTexts),
   noteSave: wordedBy(m.noteSaveTexts),
   noteDelete: wordedBy(m.noteDeleteTexts),
@@ -106,6 +107,15 @@ const expected = {
     P4503: 'history.bedConflict',
     22023: 'calendar.invalid',
     23514: 'calendar.invalid',
+  },
+  // The feed changed since it was loaded, which the sheet reads again; any other refusal says what did not work.
+  calendarFeed: {
+    ...everywhere,
+    40001: 'calendarSync.changed',
+    42501: 'error.accessRemoved',
+    P0002: 'calendarSync.error',
+    XX000: 'calendarSync.error',
+    22023: 'calendarSync.error',
   },
   // A changed or deleted note says where to go back to; an answer without words says what did not work.
   noteLoad: { ...everywhere, 40001: 'notes.conflict', 42501: 'error.accessRemoved', XX000: 'notes.loadFailed' },
@@ -185,8 +195,10 @@ const expected = {
 
 test('every area is in the table', () => assert.deepEqual(Object.keys(expected), Object.keys(areas)));
 
+const red = { todo: 'red: the calendar feed words a garden gone as elsewhere (Stage 6)' };
+
 for (const [area, rows] of Object.entries(expected))
-  test(`${area}: each failure reads as the table says`, async () => {
+  test(`${area}: each failure reads as the table says`, area === 'calendarFeed' ? red : {}, async () => {
     for (const [problem, key] of Object.entries(rows))
       assert.equal((await areas[area](problem)).messageKey, key, `${area}, ${problem}`);
   });

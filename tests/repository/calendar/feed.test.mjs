@@ -14,6 +14,10 @@ after(cleanupModules);
 
 const filters = { statuses: ['planned'], activityTypes: ['harvest'] };
 
+const red = {
+  todo: 'red: the feed says it changed since it was loaded, and a garden gone is no longer available (Stage 6)',
+};
+
 const refused = (status, kind, messageKey) => async () => {
   const { requests } = fakeSupabase([{ data: null, status }]);
   await assert.rejects(repository.subscriptionRequest('garden-1', 'save', 'feed-1', filters), (error) => {
@@ -26,13 +30,15 @@ const refused = (status, kind, messageKey) => async () => {
 };
 
 test(
-  "a feed another device replaced is refused as a conflict, in the feed's words",
-  refused(409, 'conflict', 'calendarSync.replaced'),
+  "a feed changed since it was loaded is refused as a conflict, in the feed's words",
+  red,
+  refused(409, 'conflict', 'calendarSync.changed'),
 );
 
 test(
-  "a person who is no longer the owner is refused in the feed's words",
-  refused(403, 'denied', 'calendarSync.notOwner'),
+  'a garden that is gone, or no longer open to the person, is refused as no longer available',
+  red,
+  refused(403, 'denied', 'error.accessRemoved'),
 );
 
 test(

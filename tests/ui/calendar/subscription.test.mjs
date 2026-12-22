@@ -11,7 +11,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { offline } from '../../support/stand-ins/fixture.ts';
 import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h, queries, render } from '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/calendar/subscription-modules.ts', 'calendar-subscription', {
   plugins: [standInPlugin()],
@@ -219,22 +219,137 @@ const refuseSaves = (status) => () => {
   if (globalThis.__fixture.calendarSyncRequests.at(-1).action === 'save') throw { message: 'refused', status };
 };
 
-test('a save refused because another device replaced the feed says so and reads the feed again', async () => {
-  const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
-  await click(box('Completed'));
+const redRead = { todo: 'red: the sheet reads its feed as the other screens of the app do (Stage 6)' };
+
+test(
+  'a save refused because the feed changed since it was loaded says so and reads the feed again',
+  redRead,
+  async () => {
+    const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
+    await click(box('Completed'));
+    await click(button('Save sync settings'));
+    assert.match(text(), /This feed changed after it was loaded\. It now shows as it is\./);
+    assert.deepEqual(
+      data.calendarSyncRequests.map((request) => request.action),
+      ['load', 'save', 'load'],
+    );
+    assert.equal(box('Completed').checked, false);
+  },
+);
+
+test('a save refused because the garden is gone says it is no longer available', redRead, async () => {
+  await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(403) });
   await click(button('Save sync settings'));
-  assert.match(text(), /This feed was changed on another device\. It now shows as it is\./);
+  assert.match(text(), /This is no longer available, or your access to the garden was removed\./);
+});
+
+test(
+  'a refused save whose read again gets no answer says the connection failed, not that it shows the feed',
+  redRead,
+  async () => {
+    const data = await open({
+      calendarSubscription: feed(),
+      calendarSyncGate: () => {
+        const requests = globalThis.__fixture.calendarSyncRequests;
+        if (requests.at(-1).action === 'save') throw { message: 'refused', status: 409 };
+        if (requests.length > 1) throw offline;
+      },
+    });
+    await click(button('Save sync settings'));
+    assert.deepEqual(
+      data.calendarSyncRequests.map((request) => request.action),
+      ['load', 'save', 'load'],
+    );
+    assert.deepEqual(alerts(), ['Could not connect. Check your connection and try again.Reload sync settings']);
+  },
+);
+
+// Moves the clock on by `ms` while `work` runs: the feed read is then older than the app trusts it.
+async function later(ms, work) {
+  const now = Date.now;
+  const base = now();
+  Date.now = () => base + ms;
+  try {
+    await work();
+  } finally {
+    Date.now = now;
+  }
+}
+
+// The window gets its focus back, as when the person returns from their calendar app.
+async function focus() {
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  await act(tick);
+}
+
+const alerts = () => [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent);
+
+test('a read the app makes on its own that fails keeps the feed on screen and says nothing', redRead, async () => {
+  let failing = false;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      if (failing) throw offline;
+    },
+  });
+  await click(box('Completed'));
+  failing = true;
+  await later(2 * 60_000, focus);
+  assert.equal(data.calendarSyncRequests.length, 2);
+  assert.deepEqual(alerts(), []);
+  assert.equal(box('Completed').checked, true);
+  assert.equal(button('Save sync settings').disabled, false);
+});
+
+test("a change's answer stands over a read that started before it", redRead, async () => {
+  let release;
+  let holding = false;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      if (holding && globalThis.__fixture.calendarSyncRequests.at(-1).action === 'load')
+        return new Promise((resolve) => (release = resolve));
+    },
+  });
+  holding = true;
+  await later(2 * 60_000, async () => {
+    await focus();
+    await click(box('Completed'));
+    await click(button('Save sync settings'));
+    // The read saw the feed as it was before the save, and answers after it.
+    const saved = data.calendarSubscription;
+    data.calendarSubscription = feed();
+    await act(async () => release());
+    await act(tick);
+    data.calendarSubscription = saved;
+  });
+  assert.match(text(), /Sync settings saved\./);
+  assert.equal(box('Completed').checked, true);
+  assert.deepEqual(queries().getQueryData(['garden', 'garden-1', 'calendarFeed']).statuses, ['planned', 'completed']);
+});
+
+test('while Reload reads the feed again, the sheet waits for it', redRead, async () => {
+  let release;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      const requests = globalThis.__fixture.calendarSyncRequests;
+      if (requests.at(-1).action === 'save') throw unavailable;
+      if (requests.length > 2) return new Promise((resolve) => (release = resolve));
+    },
+  });
+  await click(button('Save sync settings'));
+  await click(button('Reload sync settings'));
   assert.deepEqual(
     data.calendarSyncRequests.map((request) => request.action),
     ['load', 'save', 'load'],
   );
-  assert.equal(box('Completed').checked, false);
-});
-
-test('a save refused because the person is no longer the owner says why', async () => {
-  await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(403) });
-  await click(button('Save sync settings'));
-  assert.match(text(), /Only the garden's owner can manage its calendar feed\./);
+  assert.equal(button('Save sync settings').disabled, true);
+  assert.equal(box('Completed').disabled, true);
+  await act(async () => release());
+  await act(tick);
+  assert.equal(button('Save sync settings').disabled, false);
+  assert.deepEqual(alerts(), []);
 });
 
 test('a load with no answer says the connection failed', async () => {
