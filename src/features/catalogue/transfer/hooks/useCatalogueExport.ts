@@ -15,8 +15,10 @@ export type CatalogueExportState = {
   readonly download: () => Promise<string | undefined>;
   /** An export runs. */
   readonly pending: boolean;
-  /** Why the last export failed; gone when the next one starts. */
+  /** Why the last export failed; gone when the next one starts or it is cleared. */
   readonly failure: DataError | undefined;
+  /** Forgets why the last export failed, as something done since speaks for the panel. */
+  readonly clear: () => void;
 };
 
 /** The catalogue's export: see the top of this file. */
@@ -34,5 +36,5 @@ export function useCatalogueExport(): CatalogueExportState {
     setTimeout(() => URL.revokeObjectURL(link.href), 0);
     return file;
   }
-  return { download, pending: exporting.pending, failure: exporting.failure };
+  return { download, pending: exporting.pending, failure: exporting.failure, clear: exporting.clear };
 }

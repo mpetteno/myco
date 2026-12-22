@@ -1,6 +1,7 @@
 /*
- * Saves the reference form: stages a cultivar's new photo, saves the row, a new one under the id
- * useSave keeps for it, and keeps the saved row, so the next save updates it at its new version.
+ * Saves the reference form: stages a cultivar's new photo, saves the row, a new one under an id
+ * this form keeps until it saves (useSave), so a press again after a lost answer writes over what
+ * the first press wrote, and keeps the saved row, so the next save updates it at its new version.
  * The catalogue is then read again; a read that fails leaves the row saved, and the form says so.
  */
 
@@ -58,6 +59,8 @@ export function useReferenceSave({
   const client = useQueryClient();
   const [savedEntry, setSavedEntry] = useState(current);
   const [said, setSaid] = useState<TranslationKey>();
+  // This form's request: a new row keeps its id across the form's presses until it saves.
+  const [request] = useState(() => crypto.randomUUID());
   const write = useSave({
     name: `reference ${table}`,
     save: async ({ payload, saved }: Press, [created]) => {
@@ -67,6 +70,7 @@ export function useReferenceSave({
       return { row, readAgain: await readCatalogueAgain(client) };
     },
     requestIds: ({ saved }) => (saved ? 0 : 1),
+    key: () => request,
   });
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();

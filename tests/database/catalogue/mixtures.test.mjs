@@ -52,28 +52,20 @@ const serverValid = async (plan) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([{ ...bed, areaPlan: plan }])]))
     .rows[0].valid;
 
-const sentAgain = {
-  todo: 'red: a new mixture sent again under its id updates what the first call made, until it changed (Stage 6zg)',
-};
-
-test(
-  'a new mixture is made under the id it is given, and the same id again updates that mixture until it changed',
-  sentAgain,
-  async () => {
-    await db.as(admin);
-    const id = crypto.randomUUID();
-    const first = (await save(id, null, composition(), 'Named mix')).rows[0];
-    assert.equal(first.id, id);
-    assert.equal(first.version, 1);
-    const again = (await save(id, null, [composition()[1], composition()[0]], 'Corrected mix')).rows[0];
-    assert.deepEqual([again.id, again.name, again.version], [id, 'Corrected mix', 2]);
-    const count = async (table, column) =>
-      (await db.query(`select count(*)::integer as n from public.${table} where ${column}=$1`, [id])).rows[0].n;
-    assert.equal(await count('seed_mixtures', 'id'), 1);
-    assert.equal(await count('seed_mixture_components', 'mixture_id'), 2);
-    await rejectsWith(save(id, null, composition(), 'Named mix'), '40001');
-  },
-);
+test('a new mixture is made under the id it is given, and the same id again updates that mixture until it changed', async () => {
+  await db.as(admin);
+  const id = crypto.randomUUID();
+  const first = (await save(id, null, composition(), 'Named mix')).rows[0];
+  assert.equal(first.id, id);
+  assert.equal(first.version, 1);
+  const again = (await save(id, null, [composition()[1], composition()[0]], 'Corrected mix')).rows[0];
+  assert.deepEqual([again.id, again.name, again.version], [id, 'Corrected mix', 2]);
+  const count = async (table, column) =>
+    (await db.query(`select count(*)::integer as n from public.${table} where ${column}=$1`, [id])).rows[0].n;
+  assert.equal(await count('seed_mixtures', 'id'), 1);
+  assert.equal(await count('seed_mixture_components', 'mixture_id'), 2);
+  await rejectsWith(save(id, null, composition(), 'Named mix'), '40001');
+});
 
 test('mixtures save atomically, reject stale revisions, invalid totals, duplicate components and mismatched cultivars', async () => {
   await db.as(admin);

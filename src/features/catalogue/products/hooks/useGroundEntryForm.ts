@@ -48,6 +48,8 @@ export type GroundEntryFormOptions = {
 
 export type GroundEntryForm = {
   readonly fields: GroundFields;
+  /** The entry as saved last, or the newest version of it the form knows; none before a new entry's first save. */
+  readonly entry: GroundEntry | undefined;
   readonly change: (values: Partial<GroundFields>) => void;
   readonly photo: PhotoDraft;
   /** Changes the photo and clears the last message. */
@@ -81,7 +83,7 @@ export function useGroundEntryForm({
   const form = useCatalogueForm({
     name: section === 'products' ? 'product' : 'product category',
     current,
-    initial: () => initialFields(current),
+    initial: initialFields,
     compared: comparedFields,
     details: groundDetails,
     check: (details) => (valid(details, section) ? null : dataError('ground.invalid', { kind: 'invalid' })),
@@ -123,11 +125,14 @@ export function useGroundEntryForm({
   function archive() {
     const product = form.entry && isProduct(form.entry) ? form.entry : undefined;
     if (!product || pending) return;
+    form.clear();
     setArchived({});
     void archiving.run({ product, archived: !product.archived }).then((outcome) => {
       if (outcome.status !== 'saved') return;
-      setArchived({ said: savedKey(outcome.result.readAgain) });
-      onSaved(outcome.result.written, outcome.result.readAgain);
+      const { written, readAgain } = outcome.result;
+      setArchived({ said: savedKey(readAgain) });
+      form.wrote(written, readAgain);
+      onSaved(written, readAgain);
     });
   }
   function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
@@ -138,6 +143,7 @@ export function useGroundEntryForm({
   const words: SaveWords = archived ? saveWords(archiving.failure, archived.said, t) : form;
   return {
     fields: form.fields,
+    entry: form.entry,
     change,
     photo,
     changePhoto,

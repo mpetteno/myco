@@ -37,6 +37,9 @@ type CallOptions = {
   readonly texts?: ErrorTexts;
 };
 
+// The version a row has when it is inserted, which every change raises.
+const FIRST_VERSION = 1;
+
 /** The data of a database answer; a failure, or no answer, is thrown as the app's error. */
 export async function dataOf(query: Answer, texts: ErrorTexts = {}): Promise<unknown> {
   const reply = await answered(query, texts);
@@ -69,7 +72,9 @@ export async function readOne(query: Answer, texts: ErrorTexts = {}): Promise<Ro
  * row is updated where its id and version still match; no row back means it changed, went away
  * or may no longer be edited, which is a `conflict`. Without a loaded row the values are
  * inserted, under `created` when given: an insert refused as a duplicate whose row of that id
- * is there was written by an earlier request with the same id, and that row is the answer.
+ * is there was written by an earlier press of the same form, whose answer was lost. That row
+ * takes the values of this press while it is as the first press wrote it (its first version);
+ * one changed since is a `conflict`.
  */
 export async function saveRow(
   table: string,
@@ -130,8 +135,14 @@ async function insertRow(
     );
   } catch (problem) {
     if (!created || !(problem instanceof DataError) || problem.refusal !== 'duplicate') throw problem;
-    const written = await dataOf(target.select(columns).eq('id', created).maybeSingle(), texts);
+    const updated = await dataOf(
+      target.update(values).eq('id', created).eq('version', FIRST_VERSION).select(columns).maybeSingle(),
+      texts,
+    );
+    if (updated !== null && updated !== undefined) return rowOf(updated);
+    // No row of that id: the name was another entry's. A row changed since the first press: a conflict.
+    const written = await dataOf(target.select('id').eq('id', created).maybeSingle(), texts);
     if (written === null || written === undefined) throw problem;
-    return rowOf(written);
+    throw dataErrorOfKind('conflict', texts);
   }
 }

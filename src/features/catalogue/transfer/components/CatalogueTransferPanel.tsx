@@ -17,7 +17,12 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
   const exporting = useCatalogueExport();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const fileImport = useCatalogueFileImport({ onStatus: setStatus, onError: setError, onImported });
+  // The line says what happened last: what a chosen or imported file says replaces an export's failure.
+  function importSaid(text: string) {
+    exporting.clear();
+    setError(text);
+  }
+  const fileImport = useCatalogueFileImport({ onStatus: setStatus, onError: importSaid, onImported });
   const exportHeading = useId();
   const importHeading = useId();
   async function download() {

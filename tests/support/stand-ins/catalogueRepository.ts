@@ -9,7 +9,7 @@
 
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/api/catalogueRepository';
-import { toDataError } from '@/shared/errors/dataError';
+import { dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { wordedBy } from './failures';
@@ -45,8 +45,9 @@ export const isCatalogueAdmin: typeof Real.isCatalogueAdmin = async () => {
   return flags.length > 0 && flags.every(Boolean);
 };
 
-// A save of a family or a crop: a new one named `created` that an earlier press wrote is answered
-// as written; a name another entry of `entries` has is refused; else it is logged and written.
+// A save of a family or a crop, logged in `writes` whatever it answers: a new one named `created`
+// that an earlier press wrote is written over (createdBefore); a name another entry of `entries`
+// has is refused; else it is written.
 async function save<T extends { readonly id: string; readonly name: string; readonly version: number }>(
   table: string,
   { details, current, created }: { details: { readonly name: string }; current?: T; created?: string },
@@ -54,8 +55,9 @@ async function save<T extends { readonly id: string; readonly name: string; read
 ): Promise<T> {
   const mapError = wordedBy(catalogueTexts);
   await catalogueWrite({ table, details, current, created }, mapError);
-  const written = current ? undefined : createdBefore(entries, { created, name: details.name }, mapError);
-  return written ?? ({ ...details, ...savedRevision(current, created ?? 'new') } as unknown as T);
+  const changed = () => dataErrorOfKind('conflict', catalogueTexts);
+  const base = current ?? createdBefore(entries, { created, name: details.name }, { mapError, changed });
+  return { ...details, ...savedRevision(base, created ?? 'new') } as unknown as T;
 }
 
 export const saveFamily: typeof Real.saveFamily = async (details, current, created?: string) => {

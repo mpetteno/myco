@@ -8,7 +8,7 @@ import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import type * as Real from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import { dataError, toDataError } from '@/shared/errors/dataError';
+import { dataError, dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
@@ -37,11 +37,11 @@ export const saveMulchType: typeof Real.saveMulchType = async (details, current,
   const mapError = wordedBy(mulchTexts);
   await catalogueWrite({ table: 'mulch', details, current, created }, mapError);
   const stored = fixture().mulchCatalogue as Mutable<MulchCatalogue> | undefined;
-  const written = current ? undefined : createdBefore(stored?.types ?? [], { created, name: details.name }, mapError);
-  if (written) return written;
+  const changed = () => dataErrorOfKind('conflict', { ...mulchTexts, conflict: 'catalogue.saveConflict' });
+  const base = current ?? createdBefore(stored?.types ?? [], { created, name: details.name }, { mapError, changed });
   const saved = {
     ...details,
-    ...savedRevision(current, created ?? 'new-mulch'),
+    ...savedRevision(base, created ?? 'new-mulch'),
     name: details.name.trim(),
     notes: details.notes.trim(),
   };

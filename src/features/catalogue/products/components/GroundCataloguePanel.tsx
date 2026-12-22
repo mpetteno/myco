@@ -24,10 +24,11 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const result = useGroundCatalogue();
-  const refresh = useCatalogueRefresh();
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<ProductCategory>();
   const [message, setMessage] = useState('');
+  // A Refresh takes away what the last save or removal said of the lists.
+  const refresh = useCatalogueRefresh(() => setMessage(''));
   const [detail, setDetail] = useState<GroundDetail>();
   const detailScroll = useDetailScroll(!detail && !!result.data);
   const container = useDetailFocus(detail?.key);

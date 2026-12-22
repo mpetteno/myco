@@ -32,7 +32,10 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [removing, setRemoving] = useState<ReferenceRow>();
   const list = useReferenceListState();
-  const { data, error, reload, refresh } = useReferenceCatalogue(() => setRemoving(undefined));
+  const { data, error, reload, refresh } = useReferenceCatalogue(() => {
+    setRemoving(undefined);
+    list.setMessage('');
+  });
   const detailScroll = useDetailScroll(!guidance && !!data);
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
   if (guidance)

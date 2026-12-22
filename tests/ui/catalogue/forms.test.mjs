@@ -205,37 +205,25 @@ test('a product archived after a save, while its list cannot be read again, says
   assert.doesNotMatch(document.querySelector('form').textContent, /Catalogue saved\./);
 });
 
-const correctedOnce = {
-  todo: 'red: a new entry corrected after a lost answer is the one entry, as corrected (Stage 6zg)',
-};
+test('a new family corrected after a lost answer is the one family, under the corrected name', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  globalThis.__fixture.losing('saveCatalogueEntry');
+  await showCatalogueSection('families');
+  await click('Add family');
+  await change('catalogue-entry-name', 'Brasicaceae');
+  await click('Save entry');
+  assert.match(alertText(), /Could not connect/);
+  await change('catalogue-entry-name', 'Brassicaceae');
+  await click('Save entry');
+  assert.equal(alertText(), '');
+  assert.deepEqual(
+    data.catalogue.families.map((family) => family.name),
+    ['Brassicaceae', 'Cucurbitaceae'],
+  );
+});
 
-test(
-  'a new family corrected after a lost answer is the one family, under the corrected name',
-  correctedOnce,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    globalThis.__fixture.losing('saveCatalogueEntry');
-    await showCatalogueSection('families');
-    await click('Add family');
-    await change('catalogue-entry-name', 'Brasicaceae');
-    await click('Save entry');
-    assert.match(alertText(), /Could not connect/);
-    await change('catalogue-entry-name', 'Brassicaceae');
-    await click('Save entry');
-    assert.equal(alertText(), '');
-    assert.deepEqual(
-      data.catalogue.families.map((family) => family.name),
-      ['Brassicaceae', 'Cucurbitaceae'],
-    );
-  },
-);
-
-const changedOnce = {
-  todo: 'red: a new material changed after a lost answer is saved with the change (Stage 6zg)',
-};
-
-test('a new mulch material changed after a lost answer is the one material, with the change', changedOnce, async () => {
+test('a new mulch material changed after a lost answer is the one material, with the change', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   globalThis.__fixture.losing('saveCatalogueEntry');
@@ -256,11 +244,7 @@ test('a new mulch material changed after a lost answer is the one material, with
   );
 });
 
-const photoOnce = {
-  todo: "red: a new product's photo changed after a lost answer is the photo saved (Stage 6zg)",
-};
-
-test("a new product's photo changed after a lost answer is the photo it keeps", photoOnce, async () => {
+test("a new product's photo changed after a lost answer is the photo it keeps", async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('products');
@@ -281,96 +265,68 @@ test("a new product's photo changed after a lost answer is the photo it keeps", 
   );
 });
 
-const newFormNewEntry = {
-  todo: 'red: a new form after a lost answer makes a new entry, not the renamed one (Stage 6zg)',
-};
+test('a material added in a new form, after the one a lost answer wrote was renamed, is a new material', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  globalThis.__fixture.losing('saveCatalogueEntry');
+  await showCatalogueSection('materials');
+  await click('Add mulch type');
+  await change('mulch-type-name', 'Bark');
+  await click('Save mulch type');
+  await click('Back to catalogue');
+  await click('Discard and leave');
+  await click('Refresh catalogue');
+  await click('Edit Bark');
+  await change('mulch-type-name', 'Pine bark');
+  await click('Save mulch type');
+  await click('Back to catalogue');
+  await click('Add mulch type');
+  await change('mulch-type-name', 'Bark');
+  await click('Save mulch type');
+  assert.equal(alertText(), '');
+  assert.deepEqual(
+    data.mulchCatalogue.types.map((type) => `${type.name}@${type.version}`),
+    ['Bark@1', 'Pine bark@2', 'Straw@1'],
+  );
+});
 
-test(
-  'a material added in a new form, after the one a lost answer wrote was renamed, is a new material',
-  newFormNewEntry,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    globalThis.__fixture.losing('saveCatalogueEntry');
-    await showCatalogueSection('materials');
-    await click('Add mulch type');
-    await change('mulch-type-name', 'Bark');
-    await click('Save mulch type');
-    await click('Back to catalogue');
-    await click('Discard and leave');
-    await click('Refresh catalogue');
-    await click('Edit Bark');
-    await change('mulch-type-name', 'Pine bark');
-    await click('Save mulch type');
-    await click('Back to catalogue');
-    await click('Add mulch type');
-    await change('mulch-type-name', 'Bark');
-    await click('Save mulch type');
-    assert.equal(alertText(), '');
-    assert.deepEqual(
-      data.mulchCatalogue.types.map((type) => `${type.name}@${type.version}`),
-      ['Bark@1', 'Pine bark@2', 'Straw@1'],
-    );
-  },
-);
+test('a family saved on its page while the catalogue cannot be read again shows as saved, there and back', async () => {
+  const data = navigationFixture(true);
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('families');
+  await click('Edit Cucurbitaceae');
+  await change('catalogue-entry-name', 'Cucurbits');
+  data.catalogueLoadError = true;
+  await click('Save entry');
+  assert.match(alertText(), /Saved, but the catalogue could not be read again/);
+  assert.equal(document.querySelector('h3').textContent, 'Cucurbits');
+  await click('Next');
+  await click('Previous');
+  assert.equal(document.getElementById('catalogue-entry-name').value, 'Cucurbits');
+  await change('catalogue-entry-notes', 'Melons');
+  data.catalogueLoadError = false;
+  await click('Save entry');
+  assert.deepEqual(
+    data.writes.map((write) => write.current?.version),
+    [1, 2],
+    'the second save starts from the version the first made',
+  );
+});
 
-const detailUnread = {
-  todo: 'red: a family saved on its page while the catalogue cannot be read again stays as saved (Stage 6zg)',
-};
-
-test(
-  'a family saved on its page while the catalogue cannot be read again shows as saved, there and back',
-  detailUnread,
-  async () => {
-    const data = navigationFixture(true);
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('families');
-    await click('Edit Cucurbitaceae');
-    await change('catalogue-entry-name', 'Cucurbits');
-    data.catalogueLoadError = true;
-    await click('Save entry');
-    assert.match(alertText(), /Saved, but the catalogue could not be read again/);
-    assert.equal(document.querySelector('h3').textContent, 'Cucurbits');
-    await click('Next');
-    await click('Previous');
-    assert.equal(document.getElementById('catalogue-entry-name').value, 'Cucurbits');
-    await change('catalogue-entry-notes', 'Melons');
-    data.catalogueLoadError = false;
-    await click('Save entry');
-    assert.deepEqual(
-      data.writes.map((write) => write.current?.version),
-      [1, 2],
-      'the second save starts from the version the first made',
-    );
-  },
-);
-
-const archiveClears = {
-  todo: 'red: a product archived after a failed save leaves no failure behind (Stage 6zg)',
-};
-
-test(
-  'a product archived after a failed save does not bring the failure back on the next change',
-  archiveClears,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('products');
-    await click('Edit Compost tea');
-    data.saveError = '42501';
-    await click('Save entry');
-    assert.match(alertText(), /Only catalogue administrators/);
-    data.saveError = null;
-    await click('Archive');
-    assert.equal(alertText(), '');
-    await change('ground-name', 'Compost brew');
-    assert.equal(alertText(), '');
-  },
-);
-
-const refreshClears = {
-  todo: 'red: a Refresh that reads the catalogue takes away "could not be read again" (Stage 6zg)',
-};
+test('a product archived after a failed save does not bring the failure back on the next change', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('products');
+  await click('Edit Compost tea');
+  data.saveError = '42501';
+  await click('Save entry');
+  assert.match(alertText(), /Only catalogue administrators/);
+  data.saveError = null;
+  await click('Archive');
+  assert.equal(alertText(), '');
+  await change('ground-name', 'Compost brew');
+  assert.equal(alertText(), '');
+});
 
 for (const [section, work] of [
   [
@@ -406,19 +362,15 @@ for (const [section, work] of [
     },
   ],
 ])
-  test(
-    `after ${section} while the catalogue cannot be read again, a Refresh that reads takes the words away`,
-    refreshClears,
-    async () => {
-      const data = fixture();
-      await open(CataloguePage, { onBack() {} }, data);
-      const readable = await work(data);
-      assert.match(statusText(), /could not be read again/);
-      readable();
-      await click('Refresh catalogue');
-      assert.doesNotMatch(statusText(), /could not be read again/);
-    },
-  );
+  test(`after ${section} while the catalogue cannot be read again, a Refresh that reads takes the words away`, async () => {
+    const data = fixture();
+    await open(CataloguePage, { onBack() {} }, data);
+    const readable = await work(data);
+    assert.match(statusText(), /could not be read again/);
+    readable();
+    await click('Refresh catalogue');
+    assert.doesNotMatch(statusText(), /could not be read again/);
+  });
 
 test("a refused field's message follows a language switch", async () => {
   const data = fixture();

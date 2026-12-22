@@ -6,7 +6,7 @@
  * for twice and the plants are the same everywhere. See docs/architecture.md, "Loaded data".
  */
 
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
@@ -40,6 +40,10 @@ const referenceKey = ['catalogue', 'reference'] as const;
 const productsKey = ['catalogue', 'products'] as const;
 
 const translationsKey = ['catalogue', 'translations'] as const;
+
+// The entries forms wrote while the catalogue could not be read again, each kept under the
+// form's save name and the entry's id until the catalogue is read again (writtenEntry).
+const writtenKey = ['catalogue', 'written'] as const;
 
 /**
  * A read made of one query's rows and the plant catalogue, put together each time either answers.
@@ -111,9 +115,28 @@ export async function reloadCatalogue(client: QueryClient): Promise<void> {
   // The flag first: the reads that carry it take it from the store, so it is asked for once.
   await client.refetchQueries({ queryKey: administratorKey, type: 'active' }, { throwOnError: true });
   await client.refetchQueries(
-    { queryKey: catalogueKey, type: 'active', predicate: (query) => query.queryKey[1] !== administratorKey[1] },
+    { queryKey: catalogueKey, type: 'active', predicate: (query) => !isKeptApart(query.queryKey) },
     { throwOnError: true },
   );
+  client.removeQueries({ queryKey: writtenKey });
+}
+
+/**
+ * The entry a form saved under `name` wrote of the entry `id` while the catalogue could not be
+ * read again after it, until the catalogue is read: a form opened on that entry again starts
+ * from it when the lists still show an older version.
+ */
+export function writtenEntry<Entry>(client: QueryClient, name: string, id: string): Entry | undefined {
+  return client.getQueryData<Entry>(writtenEntryKey(name, id));
+}
+
+/** Keeps an entry a form saved under `name` wrote while the catalogue could not be read again; see writtenEntry. */
+export function keepWritten<Entry extends { readonly id: string }>(
+  client: QueryClient,
+  name: string,
+  entry: Entry,
+): void {
+  client.setQueryData(writtenEntryKey(name, entry.id), entry);
 }
 
 /**
@@ -147,3 +170,11 @@ function withAdministrator<Rows extends object>(
     return { ...rows, isAdmin };
   };
 }
+
+// The administrator flag, read first, and the kept entries, which nothing reads from the server.
+function isKeptApart(key: QueryKey): boolean {
+  return key[1] === administratorKey[1] || key[1] === writtenKey[1];
+}
+
+// Where the entry `id` a form saved under `name` is kept; see writtenKey.
+const writtenEntryKey = (name: string, id: string) => ['catalogue', 'written', name, id] as const;

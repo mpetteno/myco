@@ -37,11 +37,11 @@ export function useSeedMixtureForm({
   const form = useCatalogueForm({
     name: 'seed mixture',
     current,
-    initial: (): SeedMixtureDetails => ({
-      name: current?.name ?? '',
-      notes: current?.notes ?? '',
-      components: current
-        ? structuredClone(current.components)
+    initial: (entry): SeedMixtureDetails => ({
+      name: entry?.name ?? '',
+      notes: entry?.notes ?? '',
+      components: entry
+        ? structuredClone(entry.components)
         : [{ cropId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],
     }),
     details: ({ name, notes, components }) => ({ name, notes, components }),

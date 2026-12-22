@@ -21,7 +21,10 @@ export function SeedMixturePanel() {
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [search, setSearch] = useState('');
-  const { data, error, reload, refresh } = useSeedMixtures(() => setRemoving(undefined));
+  const { data, error, reload, refresh } = useSeedMixtures(() => {
+    setRemoving(undefined);
+    setMessage('');
+  });
   if (!data)
     return (
       <div className="space-y-3">

@@ -16,7 +16,7 @@ import { MixtureComponentFields } from './MixtureComponentFields';
 
 export function SeedMixtureForm({
   catalogue,
-  current,
+  current: given,
   onCancel,
   onSaved,
   readOnly = false,
@@ -29,7 +29,9 @@ export function SeedMixtureForm({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const mixture = useSeedMixtureForm({ catalogue, current, readOnly, onSaved, onCancel });
+  const mixture = useSeedMixtureForm({ catalogue, current: given, readOnly, onSaved, onCancel });
+  // The mixture as saved last, which the catalogue may not show yet.
+  const current = mixture.entry;
   const { fields, pending, formRef } = mixture;
   const { name, notes } = fields;
   return (

@@ -55,7 +55,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
         />
       </div>
     );
-  // The form keeps the version it saved when the catalogue cannot be read again.
+  // A family saved while the catalogue could not be read again opens as saved (useCatalogueForm).
   const family = catalogue?.families.find((item) => item.id === target.id);
   return (
     <div ref={container}>

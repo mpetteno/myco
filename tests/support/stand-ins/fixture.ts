@@ -262,21 +262,23 @@ export async function catalogueWrite(write: FixtureWrite, mapError: (problem: un
 }
 
 /**
- * A new catalogue entry as the database takes it, before it is written: the entry `created`
- * names is answered as written when an earlier press wrote it (the insert is refused as a
- * duplicate and the row of that id read); another of the same name, by `sameName`, is refused
- * as a duplicate (23505) through the repository's `mapError`. Undefined: write a new entry.
+ * What a new catalogue entry is written over, as the database takes it: the entry `created`
+ * names when an earlier press of the form wrote it and it is still at its first version (the
+ * insert is refused as a duplicate and this press updates that row); one changed since is
+ * refused with `changed`. A name another entry has, case and spaces aside, is refused as a
+ * duplicate (23505) through the repository's `mapError`. Undefined: write a new entry.
  */
-export function createdBefore<Entry extends { readonly id: string; readonly name: string }>(
+export function createdBefore<Entry extends { readonly id: string; readonly name: string; readonly version: number }>(
   entries: readonly Entry[],
   { created, name }: { readonly created: string | undefined; readonly name: string },
-  mapError: (problem: unknown) => unknown,
+  { mapError, changed }: { readonly mapError: (problem: unknown) => unknown; readonly changed: () => unknown },
 ): Entry | undefined {
   const written = created === undefined ? undefined : entries.find((entry) => entry.id === created);
-  if (written) return written;
+  if (written && written.version !== 1) throw changed();
   const named = (value: string) => value.trim().toLocaleLowerCase();
-  if (entries.some((entry) => named(entry.name) === named(name))) throw mapError(refusal('23505'));
-  return undefined;
+  const others = entries.filter((entry) => entry !== written);
+  if (others.some((entry) => named(entry.name) === named(name))) throw mapError(refusal('23505'));
+  return written;
 }
 
 /** The id and version a save returns: the current entry's, one version on, or `id` for a new one. */

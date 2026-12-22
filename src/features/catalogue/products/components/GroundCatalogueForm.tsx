@@ -22,7 +22,7 @@ import { RateInput } from './RateInput';
 
 export function GroundCatalogueForm({
   section,
-  current,
+  current: given,
   catalogue,
   onBack,
   onSaved,
@@ -33,21 +33,23 @@ export function GroundCatalogueForm({
   current?: GroundEntry;
   catalogue: GroundCatalogue;
   onBack: () => void;
-  onSaved: (entry: GroundEntry) => void;
+  onSaved: (entry: GroundEntry, readAgain: boolean) => void;
   readOnly: boolean;
   navigation?: ReactNode;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const entry = useGroundEntryForm({ section, current, readOnly, onBack, onSaved });
-  const { fields, change, photo, pending, formRef } = entry;
+  const form = useGroundEntryForm({ section, current: given, readOnly, onBack, onSaved });
+  // The entry as saved last, which the catalogue may not show yet.
+  const current = form.entry;
+  const { fields, change, photo, pending, formRef } = form;
   const { name, category, notes, amount, unit } = fields;
   const existingProduct = current && isProduct(current) ? current : undefined;
   const title = entryTitle({ current, section, display, t });
   const nameLabel = t('catalogue.label.name');
   const notesLabel = t('translation.notesOptional');
   return (
-    <form ref={formRef} onSubmit={entry.submit} className="space-y-4">
+    <form ref={formRef} onSubmit={form.submit} className="space-y-4">
       <CatalogueBack onBack={onBack} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {title}
@@ -121,7 +123,7 @@ export function GroundCatalogueForm({
             <PhotoField
               path={existingProduct?.photo_path}
               value={photo.value}
-              onChange={entry.changePhoto}
+              onChange={form.changePhoto}
               onBlocked={photo.setBlocked}
               disabled={pending}
               readOnly={readOnly}
@@ -138,9 +140,9 @@ export function GroundCatalogueForm({
         />
       </fieldset>
       {existingProduct?.archived && <p className="text-sm">{t('ground.archived')}</p>}
-      <ErrorText role="alert">{entry.error}</ErrorText>
+      <ErrorText role="alert">{form.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
-        {entry.message}
+        {form.message}
       </p>
       {!readOnly && (
         <div data-phone-form-actions className="flex flex-wrap gap-2">
@@ -148,7 +150,7 @@ export function GroundCatalogueForm({
             {t(pending ? 'translation.savingEntry' : 'catalogue.save')}
           </Button>
           {existingProduct && (
-            <Button type="button" variant="secondary" disabled={pending || entry.dirty} onClick={entry.archive}>
+            <Button type="button" variant="secondary" disabled={pending || form.dirty} onClick={form.archive}>
               {t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}
             </Button>
           )}

@@ -34,7 +34,7 @@ type PlantEntryFormProps = {
 export function PlantEntryForm({
   kind,
   families,
-  current,
+  current: given,
   onSaved,
   onCancel,
   cancelLabel,
@@ -43,7 +43,9 @@ export function PlantEntryForm({
 }: PlantEntryFormProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const save = usePlantEntryForm({ kind, current, readOnly, onCancel, onSaved });
+  const save = usePlantEntryForm({ kind, current: given, readOnly, onCancel, onSaved });
+  // The entry as saved last, which the catalogue may not show yet.
+  const current = save.entry;
   const { fields, change, pending, formRef } = save;
   const { name, notes, familyId, plant, row, border } = fields;
   const table = kind === 'family' ? 'plant_families' : 'crops';

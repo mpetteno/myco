@@ -27,7 +27,7 @@ type MulchTypeFormProps = {
 
 export function MulchTypeForm({
   catalogue,
-  current,
+  current: given,
   onSaved,
   onCancel,
   readOnly = false,
@@ -37,12 +37,14 @@ export function MulchTypeForm({
   const display = useCatalogueText();
   const categories = catalogue.categories?.filter((category) => category.code !== 'living') ?? [];
   const material = useMulchTypeForm({
-    current,
+    current: given,
     defaultCategoryId: categories[0]?.id ?? '',
     readOnly,
     onSaved,
     onCancel,
   });
+  // The material as saved last, which the catalogue may not show yet.
+  const current = material.entry;
   const { fields, change, pending, formRef } = material;
   const { categoryId, name, notes, estimateMode, depth } = fields;
   return (

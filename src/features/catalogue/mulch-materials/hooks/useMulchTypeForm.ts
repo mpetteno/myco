@@ -42,7 +42,7 @@ export function useMulchTypeForm({
   return useCatalogueForm({
     name: 'mulch material',
     current,
-    initial: () => initialFields(current, defaultCategoryId),
+    initial: (entry) => initialFields(entry, defaultCategoryId),
     compared: comparedFields,
     details: mulchDetails,
     check: refusal,

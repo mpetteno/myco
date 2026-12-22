@@ -1,18 +1,20 @@
 /*
  * One catalogue form while it is open: the fields as edited and as last saved, and the save.
- * The save writes the entry, a new one under the id useSave keeps for it, so a press again after
- * a lost answer is the same request; then it reads the catalogue again while the form stays
- * busy. A read that fails leaves the entry saved: the form keeps what it saved, its next save
- * starts from it, and it says that the catalogue could not be read again. A refusal, a field
- * the form refuses and what the save did are kept as values and worded while rendering.
- * See docs/catalogues.md, "Using the catalogue".
+ * The save writes the entry, a new one under an id this form keeps until it saves (useSave), so
+ * a press again after a lost answer, with the fields changed or not, writes over what the first
+ * press wrote instead of adding a second entry; then it reads the catalogue again while the form
+ * stays busy. A read that fails leaves the entry saved: the form keeps what it saved, and so does
+ * the person's store until the catalogue is read, so the next save starts from it here or in a
+ * form opened on the entry again; and it says that the catalogue could not be read again. A
+ * refusal, a field the form refuses and what the save did are kept as values and worded while
+ * rendering. See docs/catalogues.md, "Using the catalogue".
  */
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
-import { readCatalogueAgain } from '@/features/catalogue/api/queries';
+import { keepWritten, readCatalogueAgain, writtenEntry } from '@/features/catalogue/api/queries';
 import { savedKey, saveWords } from '@/features/catalogue/utils/saveWords';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -21,12 +23,12 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 export type CatalogueFormOptions<Fields, Details, Entry extends Versioned> = {
-  /** Names the save among the person's saves: a new entry's id is kept under it (useSave). */
+  /** Names the save among the person's saves, and the entries kept of it (writtenEntry). */
   readonly name: string;
   /** The entry the form opens on, or as a save of the screen's own left it; none for a new one. */
   readonly current: Entry | undefined;
-  /** The fields as the form opens. */
-  readonly initial: () => Fields;
+  /** The fields as the form opens on `entry`, the newest it knows of `current`. */
+  readonly initial: (entry: Entry | undefined) => Fields;
   /** What tells whether the fields changed; the fields themselves unless given. */
   readonly compared?: (fields: Fields) => unknown;
   /** What a save sends, from the fields and the form's elements. */
@@ -54,7 +56,7 @@ export type CatalogueForm<Fields, Entry> = {
   readonly fields: Fields;
   /** Changes some fields and drops what the last save said. */
   readonly change: (values: Partial<Fields>) => void;
-  /** The entry as last saved; none before a new entry's first save. */
+  /** The entry as last saved, or the newest version of it the form knows; none before a new entry's first save. */
   readonly entry: Entry | undefined;
   readonly dirty: boolean;
   /** A save runs, or the catalogue is being read again after it. */
@@ -66,13 +68,17 @@ export type CatalogueForm<Fields, Entry> = {
   readonly formRef: RefObject<HTMLFormElement | null>;
   /** Saves the form; true once the entry is saved, as the leave prompt asks. */
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
+  /** Drops what the last press said, its failure or its words, as another save of the form does. */
+  readonly clear: () => void;
+  /** Keeps an entry another save of the form wrote, such as a product's archive, for the next save to start from. */
+  readonly wrote: (entry: Entry, readAgain: boolean) => void;
 };
 
 // What a press sends: the details and the entry as last saved, which a new entry has not.
 type Press<Details, Entry> = { readonly details: Details; readonly saved: Entry | undefined };
 
 // An entry the database keeps a version of.
-type Versioned = { readonly version: number };
+type Versioned = { readonly id: string; readonly version: number };
 
 /** A catalogue form: see the top of this file. */
 export function useCatalogueForm<Fields extends object, Details, Entry extends Versioned>(
@@ -82,9 +88,17 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
   const compared = options.compared ?? itself;
   const { t } = useI18n();
   const client = useQueryClient();
-  const [fields, setFields] = useState(options.initial);
+  // What the form opened on: the entry, as a form wrote it while the catalogue could not be read
+  // again when that is newer than the lists that hand it over, and this form's request, under
+  // which a new entry keeps its id across the form's presses until it saves.
+  const [opened] = useState(() => {
+    const id = options.current?.id;
+    const kept = id === undefined ? undefined : writtenEntry<Entry>(client, options.name, id);
+    return { entry: newer(kept, options.current), request: crypto.randomUUID() };
+  });
+  const [fields, setFields] = useState(() => options.initial(opened.entry));
   const [baseline, setBaseline] = useState(fields);
-  const [written, setWritten] = useState(options.current);
+  const [written, setWritten] = useState(opened.entry);
   const [refusal, setRefusal] = useState<DataError>();
   const [said, setSaid] = useState<TranslationKey>();
   const write = useSave({
@@ -94,6 +108,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
       return { written, readAgain: await readCatalogueAgain(client) };
     },
     requestIds: ({ saved }) => (saved ? 0 : 1),
+    key: () => opened.request,
   });
   // The newer of what this form wrote and what the screen hands it, as another save of the
   // screen (a product's archive) may have written the entry since.
@@ -120,12 +135,21 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
     if (outcome.status !== 'saved') return false;
     const { readAgain } = outcome.result;
     const next = options.saved ? options.saved(outcome.result.written, fields) : fields;
-    setWritten(outcome.result.written);
+    wrote(outcome.result.written, readAgain);
     setFields(next);
     setBaseline(next);
     setSaid(savedKey(readAgain));
     options.onSaved?.(outcome.result.written, readAgain);
     return true;
+  }
+  function clear() {
+    setRefusal(undefined);
+    setSaid(undefined);
+    write.clear();
+  }
+  function wrote(entry: Entry, readAgain: boolean) {
+    setWritten(entry);
+    if (!readAgain) keepWritten(client, options.name, entry);
   }
   const { error, message } = saveWords(refusal ?? write.failure, said, t);
   return {
@@ -138,6 +162,8 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
     message,
     formRef,
     submit,
+    clear,
+    wrote,
   };
 }
 

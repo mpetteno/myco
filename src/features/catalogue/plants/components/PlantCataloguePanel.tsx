@@ -38,6 +38,7 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
   const { data, loading, error, reload, refresh } = usePlantCatalogue(() => {
     setEditing(null);
     setRemoving(undefined);
+    setMessage('');
   });
   const detailScroll = useDetailScroll(!detail && !editing && !loading);
   if (loading)

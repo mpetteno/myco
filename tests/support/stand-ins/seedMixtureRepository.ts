@@ -16,6 +16,7 @@ import {
   fixture,
   noteRead,
   offline,
+  refusal,
   savedRevision,
   standsInFor,
 } from './fixture';
@@ -32,13 +33,14 @@ export const saveSeedMixture: typeof Real.saveSeedMixture = async (details, curr
   await catalogueWrite({ table: 'seed_mixtures', details, current, created }, mapError);
   const data = fixture();
   const stored = data.seedMixtures ?? [];
-  const written = current ? undefined : createdBefore(stored, { created, name: details.name }, mapError);
-  if (written) return clone(written);
+  // The database's function refuses a mixture changed since the first press as changed (40001).
+  const changed = () => mapError(refusal('40001'));
+  const base = current ?? createdBefore(stored, { created, name: details.name }, { mapError, changed });
   const row = {
     ...details,
     name: details.name.trim(),
     notes: details.notes.trim(),
-    ...savedRevision(current, created ?? 'new-mix'),
+    ...savedRevision(base, created ?? 'new-mix'),
   };
   data.seedMixtures = [...stored.filter((item) => item.id !== row.id), row];
   data.afterMixtureSave?.();

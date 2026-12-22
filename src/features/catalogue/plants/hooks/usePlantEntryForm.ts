@@ -37,7 +37,7 @@ export function usePlantEntryForm({
   return useCatalogueForm({
     name: kind === 'family' ? 'plant family' : 'crop',
     current,
-    initial: () => initialEntryFields(current),
+    initial: (entry) => initialEntryFields(entry),
     compared: entryFieldsKey,
     details: (fields, form) => entryDetails(kind, fields, form),
     check: (details) =>

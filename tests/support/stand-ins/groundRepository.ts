@@ -7,7 +7,7 @@
 import type { Product, ProductCategory, ProductUnit } from '@/domain/catalogue/productCatalogue';
 import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
 import type * as Real from '@/features/catalogue/products/api/groundRepository';
-import { toDataError } from '@/shared/errors/dataError';
+import { dataErrorOfKind, toDataError } from '@/shared/errors/dataError';
 
 import { wordedBy } from './failures';
 import {
@@ -37,7 +37,8 @@ const rateColumns = (rate: { amount: number; unit: ProductUnit } | null) => ({
 });
 
 // Keeps a saved entry in the fixture's product catalogue, in place of its old version, and
-// answers it; a new one named as another of `section` is refused as the database's names are.
+// answers it; a new one named as another of `section` is refused as the database's names are,
+// and one an earlier press wrote is written over (createdBefore).
 async function keep<Entry extends { readonly id: string; readonly name: string; readonly version: number }>(
   section: 'products' | 'categories',
   {
@@ -57,9 +58,9 @@ async function keep<Entry extends { readonly id: string; readonly name: string; 
   );
   const data = fixture();
   const stored = (data.groundCatalogue?.[section] ?? []) as readonly Entry[];
-  const written = current ? undefined : createdBefore(stored, { created, name: values.name }, mapError);
-  if (written) return written;
-  const saved = { ...current, ...values, ...savedRevision(current, created ?? 'new-product') } as unknown as Entry;
+  const changed = () => dataErrorOfKind('conflict', productSaveTexts);
+  const base = current ?? createdBefore(stored, { created, name: values.name }, { mapError, changed });
+  const saved = { ...base, ...values, ...savedRevision(base, created ?? 'new-product') } as unknown as Entry;
   if (data.groundCatalogue)
     data.groundCatalogue = {
       ...data.groundCatalogue,
