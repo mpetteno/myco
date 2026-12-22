@@ -25,15 +25,15 @@ export function changeRowPattern(
   if (!current || current.kind !== 'rows') return plan;
   const old = current.pattern;
   if (old.kind === kind) return plan;
-  const entries = patternComponents(old);
+  const previous = patternComponents(old);
   let pattern: RowPattern;
   if (kind === 'single') {
-    const entry = entries.find((entry) => entry.id === retainedId) ?? entries[0];
-    pattern = { kind, crop: entry.crop, plantSpacingCm: entry.plantSpacingCm };
+    const kept = previous.find((component) => component.id === retainedId) ?? previous[0];
+    pattern = { kind, crop: kept.crop, plantSpacingCm: kept.plantSpacingCm };
   } else {
-    const mixed = old.kind === 'single' ? [{ ...entries[0], id: crypto.randomUUID() }, blank(entries[0])] : entries;
+    const mixed = old.kind === 'single' ? [{ ...previous[0], id: crypto.randomUUID() }, blank(previous[0])] : previous;
     const components = mixed.map(({ id, crop, plantSpacingCm }) => ({ id, crop, plantSpacingCm }));
-    pattern = kind === 'in-row' ? { kind, sequence: 'repeat', entries: components } : { kind, entries: components };
+    pattern = kind === 'in-row' ? { kind, sequence: 'repeat', components } : { kind, components };
   }
   return replaceArea(plan, {
     ...current,
@@ -43,22 +43,22 @@ export function changeRowPattern(
 }
 
 export function addRowComponent({ pattern }: PatternRowArea): RowPattern {
-  if (pattern.kind === 'single' || pattern.entries.length >= MAX_ROW_COMPONENTS) return pattern;
-  return { ...pattern, entries: [...pattern.entries, blank(pattern.entries[0])] };
+  if (pattern.kind === 'single' || pattern.components.length >= MAX_ROW_COMPONENTS) return pattern;
+  return { ...pattern, components: [...pattern.components, blank(pattern.components[0])] };
 }
 
 export function removeRowComponent({ pattern }: PatternRowArea, index: number): RowPattern {
-  if (pattern.kind === 'single' || pattern.entries.length <= 2) return pattern;
-  return { ...pattern, entries: pattern.entries.filter((_, i) => i !== index) };
+  if (pattern.kind === 'single' || pattern.components.length <= 2) return pattern;
+  return { ...pattern, components: pattern.components.filter((_, i) => i !== index) };
 }
 
 export function reorderRowComponent(pattern: RowPattern, index: number, step: number): RowPattern {
   if (pattern.kind === 'single') return pattern;
-  const entries = [...pattern.entries],
+  const components = [...pattern.components],
     target = index + step;
-  if (target < 0 || target >= entries.length) return pattern;
-  [entries[index], entries[target]] = [entries[target], entries[index]];
-  return { ...pattern, entries };
+  if (target < 0 || target >= components.length) return pattern;
+  [components[index], components[target]] = [components[target], components[index]];
+  return { ...pattern, components };
 }
 
 /**

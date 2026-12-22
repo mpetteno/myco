@@ -99,7 +99,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             {t(sequenceHint(area.rowDirection, pattern.kind))} {t('editor.bedAxes')}
           </Hint>
           <ol className="space-y-3">
-            {pattern.entries.map((entry, index) => (
+            {pattern.components.map((entry, index) => (
               <PatternEntryFields
                 key={entry.id}
                 area={area}
@@ -119,7 +119,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
           </ol>
           <Button
             variant="secondary"
-            disabled={pattern.entries.length >= MAX_ROW_COMPONENTS}
+            disabled={pattern.components.length >= MAX_ROW_COMPONENTS}
             onClick={() => update(addRowComponent(area))}
           >
             {pattern.kind === 'in-row' ? t('editor.addSequenceCrop') : t('editor.addRowEntry')}

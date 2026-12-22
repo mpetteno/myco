@@ -88,7 +88,7 @@ test('a crop repeated within one pattern is accepted', async () => {
   const area = patternArea('alternating', {
     widthCm: 200,
     rowCount: 5,
-    pattern: { kind: 'alternating', entries: [a, duplicate, component('b')] },
+    pattern: { kind: 'alternating', components: [a, duplicate, component('b')] },
   });
   assert.equal(await serverValid({ ...bed, widthCm: 200, areaPlan: patternPlan(area) }), true);
 });
@@ -98,18 +98,18 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     (a) => (a.pattern = null),
     (a) => (a.pattern.kind = 'unknown'),
     (a) => (a.pattern.kind = ['alternating']),
-    (a) => (a.pattern.entries = {}),
-    (a) => (a.pattern.entries = []),
-    (a) => (a.pattern.entries[0] = null),
-    (a) => (a.pattern.entries[1].id = 'a'),
-    (a) => delete a.pattern.entries[1].id,
-    (a) => (a.pattern.entries[0].id = ' ' + 'a'.repeat(128) + ' '),
-    (a) => (a.pattern.entries[1].crop.id = 'crop-a'),
-    (a) => (a.pattern.entries[0].crop.typeVersion = 0),
-    (a) => (a.pattern.entries[0].crop.cultivarId = 'missing-fields'),
-    (a) => (a.pattern.entries[0].plantSpacingCm = '20'),
-    (a) => (a.pattern.entries[0].plantSpacingCm = 0),
-    (a) => (a.pattern.entries[0].extra = 1),
+    (a) => (a.pattern.components = {}),
+    (a) => (a.pattern.components = []),
+    (a) => (a.pattern.components[0] = null),
+    (a) => (a.pattern.components[1].id = 'a'),
+    (a) => delete a.pattern.components[1].id,
+    (a) => (a.pattern.components[0].id = ' ' + 'a'.repeat(128) + ' '),
+    (a) => (a.pattern.components[1].crop.id = 'crop-a'),
+    (a) => (a.pattern.components[0].crop.typeVersion = 0),
+    (a) => (a.pattern.components[0].crop.cultivarId = 'missing-fields'),
+    (a) => (a.pattern.components[0].plantSpacingCm = '20'),
+    (a) => (a.pattern.components[0].plantSpacingCm = 0),
+    (a) => (a.pattern.components[0].extra = 1),
     (a) => (a.rowCount = 1),
     (a) => (a.rowCount = 1.5),
     (a) => delete a.rowCount,
@@ -132,15 +132,15 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
   const retired = patternArea();
   retired.pattern = {
     kind: 'sections',
-    entries: retired.pattern.entries.map((entry) => ({ ...entry, lengthWeight: 1 })),
+    components: retired.pattern.components.map((entry) => ({ ...entry, lengthWeight: 1 })),
   };
   assert.ok(model.validateAreaPlan(patternPlan(retired), bed));
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(retired) }), false);
   const area = patternArea('alternating', { widthCm: 1000, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
-  area.pattern.entries.forEach((e) => (e.plantSpacingCm = 5));
+  area.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
   assert.equal(await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(area) }), false);
   const first = patternArea('alternating', { widthCm: 500, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
-  first.pattern.entries.forEach((e) => (e.plantSpacingCm = 5));
+  first.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
   const second = { ...structuredClone(first), id: 'second', xCm: 500 };
   assert.equal(await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(first) }), true);
   assert.equal(
@@ -176,7 +176,7 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
       for (const rowSpacingCm of [5.1, 33.3, 50]) {
         const area = patternArea(kind, { rowCount: null, rowSpacingCm, clearancesCm: { right: 25, top: 20 } });
         if (kind === 'single') area.pattern.plantSpacingCm = plantSpacingCm;
-        else for (const entry of area.pattern.entries) entry.plantSpacingCm = plantSpacingCm;
+        else for (const entry of area.pattern.components) entry.plantSpacingCm = plantSpacingCm;
         const document = { ...bed, areaPlan: patternPlan(area) },
           error = model.validateAreaPlan(document.areaPlan, bed),
           result = model.previewPlan(document.areaPlan, bed);
@@ -188,8 +188,8 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
         }
       }
   const area = patternArea();
-  area.pattern.entries[1].crop = {
-    ...area.pattern.entries[0].crop,
+  area.pattern.components[1].crop = {
+    ...area.pattern.components[0].crop,
     cultivarId: 'cultivar-b',
     cultivarName: 'Cultivar B',
     cultivarVersion: 1,
@@ -200,7 +200,7 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
   assert.equal(model.validateAreaPlan(patternPlan(area), bed), null);
   for (const lengthCm of [50025, 50030]) {
     const large = patternArea('alternating', { lengthCm });
-    large.pattern.entries.forEach((e) => (e.plantSpacingCm = 5));
+    large.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
     const document = { ...bed, lengthCm, areaPlan: patternPlan(large) };
     assert.equal(await serverValid(document), lengthCm === 50025);
     assert.equal(!model.validateAreaPlan(document.areaPlan, document), lengthCm === 50025);
@@ -214,7 +214,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   assert.equal(first.version, 1);
   assert.deepEqual(first.document.beds, beds);
   const invalid = structuredClone(beds);
-  invalid[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
+  invalid[0].areaPlan.areas[0].pattern.components[0].plantSpacingCm = 0;
   await rejectsWith(save(invalid, 1), '23514');
   await rejectsWith(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '23514');
   assert.equal((await db.query('select version from public.garden_drafts where id=$1', [draftId])).rows[0].version, 1);
@@ -275,7 +275,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   );
   await db.as(editor);
   const badRecord = structuredClone(historical);
-  badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
+  badRecord.beds[0].areaPlan.areas[0].pattern.components[0].plantSpacingCm = 0;
   await rejectsWith(correct(badRecord, corrected.version), '22023');
   assert.deepEqual(
     (await db.query('select document from public.garden_drafts where id=$1', [draftId])).rows[0].document.beds,
@@ -301,8 +301,8 @@ test('within-row sequence schemas, chosen gaps, partial cycles and candidate cou
         for (const lengthCm of [60, 155, 230]) {
           const area = patternArea('in-row', { widthCm: 155, lengthCm, rowCount });
           area.pattern.sequence = sequence;
-          area.pattern.entries.push(component('c'));
-          area.pattern.entries[0].plantSpacingCm = plantSpacingCm;
+          area.pattern.components.push(component('c'));
+          area.pattern.components[0].plantSpacingCm = plantSpacingCm;
           const document = { ...bed, widthCm: 155, lengthCm, areaPlan: patternPlan(area) },
             error = model.validateAreaPlan(document.areaPlan, document);
           assert.equal(
@@ -318,7 +318,7 @@ test('within-row sequence schemas, chosen gaps, partial cycles and candidate cou
     (a) => (a.pattern.sequence = 'unknown'),
     (a) => (a.pattern.sequence = ['repeat']),
     (a) => (a.pattern.extra = true),
-    (a) => (a.pattern.entries[0].extra = 1),
+    (a) => (a.pattern.components[0].extra = 1),
   ]) {
     const area = patternArea('in-row');
     mutation(area);

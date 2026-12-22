@@ -36,14 +36,14 @@ export function replacePatternCrop(
   const before = previewPlan(plan, bed);
   const area = plan.areas.find((area) => area.id === areaId);
   if (!area || area.kind !== 'rows' || area.pattern.kind === 'single') return { issue: 'suggestions.componentMissing' };
-  const current = area.pattern.entries.find((entry) => entry.id === componentId);
+  const current = area.pattern.components.find((entry) => entry.id === componentId);
   if (!current) return { issue: 'suggestions.componentMissing' };
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
   if (sameData(current.crop, plant)) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
   const replace = <T extends RowComponent>(entry: T): T =>
     entry.id === componentId ? { ...entry, crop: plant } : entry;
-  const updatedPattern = { ...pattern, entries: pattern.entries.map(replace) };
+  const updatedPattern = { ...pattern, components: pattern.components.map(replace) };
   const next: BedAreaPlan = {
     ...plan,
     areas: plan.areas.map((candidate) =>

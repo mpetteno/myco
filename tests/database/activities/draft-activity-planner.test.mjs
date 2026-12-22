@@ -1158,7 +1158,7 @@ test('seedbed sowing can store a quantity above the transplant position limit', 
 test('seedbed position completion is atomic and different crops retain distinct positions', async () => {
   const area = { ...cropArea, pattern: { ...patternArea('in-row').pattern, sequence: 'shifted' } };
   const { pattern, ...bounds } = area;
-  const [a, b] = pattern.entries.map((entry) => entry.crop);
+  const [a, b] = pattern.components.map((entry) => entry.crop);
   const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
   const draft = await save(
     garden,
@@ -1235,7 +1235,7 @@ test('a transplant without chosen positions cannot be scheduled or recorded', as
   const { pattern: _pattern, ...bounds } = cropArea;
   const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
   const mixed = { ...cropArea, pattern: patternArea('alternating').pattern };
-  const plants = mixed.pattern.entries.map(({ crop: plant }) => plant);
+  const plants = mixed.pattern.components.map(({ crop: plant }) => plant);
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };
   const links = plants.map(({ id }) => ({ bedId: bed.id, areaId: cropArea.id, cropKey: id, transplantOnly: true }));
   const draft = await save(garden, layout([mixed, neighbour], { seedbed: { links, manual: [] } }));

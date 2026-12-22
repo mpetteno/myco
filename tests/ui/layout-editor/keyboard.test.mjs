@@ -334,10 +334,10 @@ test('mixed areas copy component and mulch snapshots independently and Undo/Redo
   assert.equal(pasted.yCm, 80);
   assert.notEqual(pasted.id, area.id);
   assert.notEqual(pasted.mulch[0].id, area.mulch[0].id);
-  assert.ok(pasted.pattern.entries.every((entry, index) => entry.id !== area.pattern.entries[index].id));
+  assert.ok(pasted.pattern.components.every((entry, index) => entry.id !== area.pattern.components[index].id));
   assert.deepEqual(
-    pasted.pattern.entries.map((entry) => entry.crop),
-    area.pattern.entries.map((entry) => entry.crop),
+    pasted.pattern.components.map((entry) => entry.crop),
+    area.pattern.components.map((entry) => entry.crop),
   );
   await key('z');
   assert.equal(canvasProps().plan.areas.length, 1);
@@ -371,7 +371,7 @@ test('pasting mixed rows into another bed keeps its single-crop row, and Undo an
   assert.equal(plan.areas[0].pattern.kind, 'single');
   assert.equal(plan.areas[1].pattern.kind, 'alternating');
   assert.equal(copied.yCm, 80);
-  assert.notEqual(copied.pattern.entries[0].id, area.pattern.entries[0].id);
+  assert.notEqual(copied.pattern.components[0].id, area.pattern.components[0].id);
   await key('z');
   assert.equal(canvasProps().plan.version, 6);
   assert.equal(canvasProps().plan.areas.length, 1);
@@ -393,7 +393,7 @@ test('mixed split restarts the pattern with fresh IDs and rejects a further spli
     second = plan.areas[1];
   assert.equal(plan.areas.length, 2);
   assert.equal(second.widthCm, 50);
-  assert.ok(second.pattern.entries.every((entry, index) => entry.id !== area.pattern.entries[index].id));
+  assert.ok(second.pattern.components.every((entry, index) => entry.id !== area.pattern.components[index].id));
   const before = globalThis.__fixture.saves.length;
   await click('Split selected area');
   assert.equal(globalThis.__fixture.saves.length, before);

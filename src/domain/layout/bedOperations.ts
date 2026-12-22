@@ -1,6 +1,6 @@
 /*
  * A pasted bed: a copy at the first free position of the garden, under a name no other bed
- * has, in the language it is given, cut so it fits the name limit. Its areas, pattern entries and mulch layers get identifiers
+ * has, in the language it is given, cut so it fits the name limit. Its areas, pattern components and mulch layers get identifiers
  * of their own. Null when the garden has no room for it.
  * See docs/planting.md, "Lay out the garden".
  */

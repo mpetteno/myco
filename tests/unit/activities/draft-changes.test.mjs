@@ -104,7 +104,7 @@ test('removing the first crop of a mixed row keeps the planted positions of the 
   // Row 0 holds crop b, not planted yet; row 1 holds crop a, planted.
   const area = patternArea('alternating', {
     id: 'rows-1',
-    pattern: { kind: 'alternating', entries: [component('b'), component('a')] },
+    pattern: { kind: 'alternating', components: [component('b'), component('a')] },
     occupiedPlantPositions: ['1:1:0', '1:1:1'],
   });
   const document = garden([area], {

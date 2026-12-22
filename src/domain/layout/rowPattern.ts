@@ -1,6 +1,6 @@
 /*
  * The pattern of a row area: one crop, crops alternating row by row, or crops alternating
- * along every row. A mixed pattern holds two to eight entries with at least two different
+ * along every row. A mixed pattern holds two to eight components with at least two different
  * crops, and a planted position is named 'row:entry:column'. The database checks the same.
  * See docs/mixed-crop-planting.md, "Pattern choices".
  */
@@ -29,8 +29,8 @@ export const inRowSequenceLabels = {
 
 export type RowPattern =
   | { readonly kind: 'single'; readonly crop: PlantSnapshot; readonly plantSpacingCm: number }
-  | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
-  | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
+  | { readonly kind: 'alternating'; readonly components: readonly RowComponent[] }
+  | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly components: readonly RowComponent[] };
 
 /** The kinds of pattern, in the order a person chooses among them: every kind, and only those. */
 export const rowPatternKinds = everyValue<RowPattern['kind']>()(['single', 'alternating', 'in-row']);
@@ -43,7 +43,7 @@ export const MAX_ROW_COMPONENTS = 8;
 export const patternComponents = (pattern: RowPattern): readonly RowComponent[] =>
   pattern.kind === 'single'
     ? [{ id: 'single', crop: pattern.crop, plantSpacingCm: pattern.plantSpacingCm }]
-    : pattern.entries;
+    : pattern.components;
 
 /**
  * The widest row spacing the pattern's crops name, once every entry has a crop that names one;
@@ -61,7 +61,7 @@ export function widestRowSpacingCm(pattern: RowPattern): number {
 
 /** The gap between the plants along an in-row pattern's rows: its widest entry's, on the grid; null while an entry has none. */
 export function inRowGapCm(pattern: Extract<RowPattern, { kind: 'in-row' }>): number | null {
-  const spacings = pattern.entries.map((entry) => entry.plantSpacingCm);
+  const spacings = pattern.components.map((entry) => entry.plantSpacingCm);
   return spacings.every((spacing) => spacing > 0) ? ceilToGridCm(Math.max(...spacings)) : null;
 }
 
@@ -77,10 +77,10 @@ export function plantedPatternComponents(pattern: RowPattern, positions?: readon
   return patternComponents(pattern).filter((_, index) => !occupied || occupied.has(index));
 }
 
-export function inRowComponentIndex(sequence: InRowSequence, row: number, column: number, entries: number): number {
-  if (sequence === 'shifted') return (column + row) % entries;
-  if (sequence === 'mirrored' && row % 2) return entries - 1 - (column % entries);
-  return column % entries;
+export function inRowComponentIndex(sequence: InRowSequence, row: number, column: number, components: number): number {
+  if (sequence === 'shifted') return (column + row) % components;
+  if (sequence === 'mirrored' && row % 2) return components - 1 - (column % components);
+  return column % components;
 }
 
 export function validateRowPattern(value: unknown): Message | null {
@@ -99,16 +99,16 @@ export function validateRowPattern(value: unknown): Message | null {
     return { key: 'planting.validation.chooseArrangement' };
   if (
     Object.keys(value).some(
-      (key) => !['kind', 'entries', ...(value.kind === 'in-row' ? ['sequence'] : [])].includes(key),
+      (key) => !['kind', 'components', ...(value.kind === 'in-row' ? ['sequence'] : [])].includes(key),
     ) ||
-    !Array.isArray(value.entries) ||
-    value.entries.length < 2 ||
-    value.entries.length > MAX_ROW_COMPONENTS
+    !Array.isArray(value.components) ||
+    value.components.length < 2 ||
+    value.components.length > MAX_ROW_COMPONENTS
   )
     return { key: 'planting.validation.componentCount' };
   const ids = new Set<string>(),
     crops = new Set<string>();
-  for (const entry of value.entries) {
+  for (const entry of value.components) {
     if (
       !object(entry) ||
       Object.keys(entry).some((key) => !['id', 'crop', 'plantSpacingCm'].includes(key)) ||

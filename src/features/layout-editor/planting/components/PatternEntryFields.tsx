@@ -26,7 +26,7 @@ type Props = {
 export function PatternEntryFields({ area, pattern, entry, index, color, plants, catalogue, onChange }: Props) {
   const { t } = useI18n();
   const withEntry = (change: Partial<RowComponent>) =>
-    pattern.entries.map((item) => (item.id === entry.id ? { ...item, ...change } : item));
+    pattern.components.map((item) => (item.id === entry.id ? { ...item, ...change } : item));
   return (
     <li className={fieldGroup}>
       <p className="flex items-center gap-2 text-sm font-semibold">
@@ -40,10 +40,11 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
         idPrefix={`pattern-${entry.id}`}
         crop={entry.crop.id ? entry.crop : undefined}
         onCrop={(plant) => {
-          const entries = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
+          const components = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
           // A row gap already set stays; otherwise the widest crop's, once every entry has a crop that names one.
-          const rowSpacingCm = area.rowSpacingCm > 0 ? area.rowSpacingCm : widestRowSpacingCm({ ...pattern, entries });
-          onChange({ ...pattern, entries }, { rowSpacingCm });
+          const rowSpacingCm =
+            area.rowSpacingCm > 0 ? area.rowSpacingCm : widestRowSpacingCm({ ...pattern, components });
+          onChange({ ...pattern, components }, { rowSpacingCm });
         }}
       />
       <div className="flex items-end gap-2">
@@ -55,7 +56,7 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
           step="any"
           value={entry.plantSpacingCm || ''}
           onChange={(event) =>
-            onChange({ ...pattern, entries: withEntry({ plantSpacingCm: Number(event.target.value) }) })
+            onChange({ ...pattern, components: withEntry({ plantSpacingCm: Number(event.target.value) }) })
           }
         />
         <Button
@@ -64,7 +65,7 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
           aria-label={t('editor.resetEntrySpacing', { number: index + 1 })}
           onClick={() => {
             const spacing = entry.crop.plantSpacingCm;
-            if (spacing) onChange({ ...pattern, entries: withEntry({ plantSpacingCm: spacing }) });
+            if (spacing) onChange({ ...pattern, components: withEntry({ plantSpacingCm: spacing }) });
           }}
         >
           {t('editor.reset')}
@@ -81,7 +82,7 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
         </Button>
         <Button
           variant="secondary"
-          disabled={index === pattern.entries.length - 1}
+          disabled={index === pattern.components.length - 1}
           aria-label={t('editor.moveEntryLater', { number: index + 1 })}
           onClick={() => onChange(reorderRowComponent(pattern, index, 1))}
         >
@@ -89,7 +90,7 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
         </Button>
         <Button
           variant="danger"
-          disabled={pattern.entries.length <= 2}
+          disabled={pattern.components.length <= 2}
           aria-label={t('editor.removeEntry', { number: index + 1 })}
           onClick={() => onChange(removeRowComponent(area, index))}
         >

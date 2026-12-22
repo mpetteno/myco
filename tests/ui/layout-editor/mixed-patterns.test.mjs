@@ -23,7 +23,7 @@ import {
 async function makeMixed(kind = 'alternating') {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   await choose('row-pattern', kind);
-  const second = currentArea().pattern.entries[1];
+  const second = currentArea().pattern.components[1];
   await choose(`pattern-${second.id}-crop`, 'type-b');
 }
 
@@ -36,11 +36,11 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   await click('Back to garden');
   assert.ok(button('Keep editing'));
   await click('Keep editing');
-  const second = currentArea().pattern.entries[1];
+  const second = currentArea().pattern.components[1];
   await choose(`pattern-${second.id}-crop`, 'type-b');
   const saved = structuredClone(latestPlan());
   assert.equal(saved.version, 6);
-  assert.equal(saved.areas[0].pattern.entries[1].crop.id, 'type-b');
+  assert.equal(saved.areas[0].pattern.components[1].crop.id, 'type-b');
   assert.ok(document.querySelector('h1').parentElement.textContent.includes('15'));
   await click('Undo');
   assert.equal(globalThis.__fixture.saves.length, 1, 'incomplete pattern is not saved');
@@ -58,7 +58,7 @@ test("Reset row spacing takes the widest row spacing of the pattern's crops", as
   options.catalogue.plants[1] = { ...options.catalogue.plants[1], rowSpacingCm: 55 };
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
   await choose('row-pattern', 'alternating');
-  const second = currentArea().pattern.entries[1];
+  const second = currentArea().pattern.components[1];
   await choose(`pattern-${second.id}-crop`, 'type-b');
   assert.equal(
     currentArea().rowSpacingCm,
@@ -76,7 +76,7 @@ test('Reset row spacing leaves the field for a value while an entry has no crop'
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   await choose('row-pattern', 'alternating');
   await type('planting-row-spacing', '30');
-  assert.equal(currentArea().pattern.entries[1].crop.id, '');
+  assert.equal(currentArea().pattern.components[1].crop.id, '');
   await click('Reset row spacing');
   assert.equal(currentArea().rowSpacingCm, 0);
   assert.equal(document.getElementById('planting-row-spacing').value, '');
@@ -86,31 +86,31 @@ test('the in-row hint names the plant gap on the grid once every entry has one',
   await makeMixed('in-row');
   const hint = () => document.body.textContent.match(/largest chosen plant gap[^.]*\./)?.[0];
   assert.equal(hint(), 'largest chosen plant gap (30 cm on the 5 cm grid).');
-  const [first, second] = currentArea().pattern.entries;
+  const [first, second] = currentArea().pattern.components;
   await type(`pattern-spacing-${second.id}`, '32');
   assert.equal(hint(), 'largest chosen plant gap (35 cm on the 5 cm grid).');
   await type(`pattern-spacing-${first.id}`, '');
   assert.equal(hint(), 'largest chosen plant gap.');
 });
 
-test('entry controls preserve entry IDs while reordering, and add/remove entries as Undo steps', async () => {
+test('entry controls preserve entry IDs while reordering, and add/remove components as Undo steps', async () => {
   await makeMixed('in-row');
-  const first = currentArea().pattern.entries[0],
-    second = currentArea().pattern.entries[1];
+  const first = currentArea().pattern.components[0],
+    second = currentArea().pattern.components[1];
   await click('Move entry 1 later');
   assert.deepEqual(
-    currentArea().pattern.entries.map((entry) => entry.id),
+    currentArea().pattern.components.map((entry) => entry.id),
     [second.id, first.id],
   );
   await click('Add crop to sequence');
-  const added = currentArea().pattern.entries[2];
-  assert.equal(latestPlan().areas[0].pattern.entries.length, 2, 'unset crop stays a draft');
+  const added = currentArea().pattern.components[2];
+  assert.equal(latestPlan().areas[0].pattern.components.length, 2, 'unset crop stays a draft');
   await choose(`pattern-${added.id}-crop`, 'type-b');
-  assert.equal(latestPlan().areas[0].pattern.entries.length, 3);
+  assert.equal(latestPlan().areas[0].pattern.components.length, 3);
   await click('Remove entry 3');
-  assert.equal(currentArea().pattern.entries.length, 2);
+  assert.equal(currentArea().pattern.components.length, 2);
   await click('Undo');
-  assert.equal(currentArea().pattern.entries[2].id, added.id);
+  assert.equal(currentArea().pattern.components[2].id, added.id);
 });
 
 test('mixed pattern conversion reviews the retained crop, cancels safely and restores the arrangement with Undo', async () => {
@@ -121,7 +121,7 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
   await click('Keep mixed pattern');
   assert.deepEqual(latestPlan(), saved);
   await choose('row-pattern', 'single');
-  await choose('pattern-retained-crop', currentArea().pattern.entries[1].id);
+  await choose('pattern-retained-crop', currentArea().pattern.components[1].id);
   await click('Use selected crop');
   assert.equal(currentArea().pattern.kind, 'single');
   assert.equal(currentArea().pattern.crop.id, 'type-b');
@@ -130,7 +130,7 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
   assert.deepEqual(latestPlan(), saved);
   await choose('area-kind', 'broadcast');
   assert.ok(document.querySelector('dialog[open]'));
-  await choose('conversion-retained-crop', currentArea().pattern.entries[1].id);
+  await choose('conversion-retained-crop', currentArea().pattern.components[1].id);
   await click('Change planting method');
   assert.equal(currentArea().kind, 'broadcast');
   assert.equal(currentArea().sowing.crop.id, 'type-b');
@@ -165,10 +165,10 @@ test('area Copy/Paste controls work without keyboard shortcuts and preserve mixe
   const saved = structuredClone(latestPlan());
   assert.equal(saved.areas.length, 2);
   assert.notEqual(saved.areas[1].id, area.id);
-  assert.notEqual(saved.areas[1].pattern.entries[0].id, area.pattern.entries[0].id);
+  assert.notEqual(saved.areas[1].pattern.components[0].id, area.pattern.components[0].id);
   assert.deepEqual(
-    saved.areas[1].pattern.entries.map((entry) => entry.crop),
-    area.pattern.entries.map((entry) => entry.crop),
+    saved.areas[1].pattern.components.map((entry) => entry.crop),
+    area.pattern.components.map((entry) => entry.crop),
   );
   await click('Undo');
   assert.equal(latestPlan().areas.length, 1);
@@ -210,11 +210,11 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   await choose('row-pattern', 'in-row');
   assert.equal(document.getElementById('in-row-sequence').value, 'repeat');
   beforePattern();
-  let entries = currentArea().pattern.entries;
-  await choose(`pattern-${entries[1].id}-crop`, 'type-b');
+  let components = currentArea().pattern.components;
+  await choose(`pattern-${components[1].id}-crop`, 'type-b');
   await click('Add crop to sequence');
-  entries = currentArea().pattern.entries;
-  await choose(`pattern-${entries[2].id}-crop`, 'type-c');
+  components = currentArea().pattern.components;
+  await choose(`pattern-${components[2].id}-crop`, 'type-c');
   await type('planting-row-count', '1');
   assert.equal(latestPlan().areas[0].rowCount, 1, 'three crops may use a single row');
   const repeated = structuredClone(latestPlan());
@@ -222,7 +222,7 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   assert.equal(latestPlan().areas[0].pattern.sequence, 'shifted');
   await choose('in-row-sequence', 'mirrored');
   const mirrored = structuredClone(latestPlan());
-  assert.deepEqual(mirrored.areas[0].pattern.entries, repeated.areas[0].pattern.entries);
+  assert.deepEqual(mirrored.areas[0].pattern.components, repeated.areas[0].pattern.components);
   await click('Undo');
   assert.equal(latestPlan().areas[0].pattern.sequence, 'shifted');
   await click('Undo');
@@ -232,8 +232,8 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   assert.deepEqual(latestPlan(), mirrored);
   await click('Move entry 1 later');
   assert.deepEqual(
-    currentArea().pattern.entries.map((entry) => entry.id),
-    [entries[1].id, entries[0].id, entries[2].id],
+    currentArea().pattern.components.map((entry) => entry.id),
+    [components[1].id, components[0].id, components[2].id],
   );
   assert.equal(currentArea().pattern.sequence, 'mirrored');
 });
@@ -243,7 +243,7 @@ test('mixed editor crop swatches match the sequence legend and stay attached to 
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
   const swatches = () =>
     Object.fromEntries(
-      currentArea().pattern.entries.map((entry) => [
+      currentArea().pattern.components.map((entry) => [
         entry.crop.id,
         document.getElementById(`pattern-${entry.id}-crop`).closest('li').querySelector('p > span').style
           .backgroundColor,
@@ -264,13 +264,13 @@ test('mixed editor crop swatches match the sequence legend and stay attached to 
   await click('Undo');
   await click('Undo');
   assert.deepEqual(swatches(), before);
-  assert.ok(latestPlan().areas[0].pattern.entries.every((entry) => !('cropColorIndex' in entry)));
+  assert.ok(latestPlan().areas[0].pattern.components.every((entry) => !('cropColorIndex' in entry)));
 });
 
 test('all garden beds share one distinct crop palette in single and mixed editor controls', async () => {
   const mixed = replacementArea('alternating');
   Object.assign(mixed, { widthCm: 300, rowCount: 8 });
-  mixed.pattern.entries = Array.from({ length: 8 }, (_, index) => ({
+  mixed.pattern.components = Array.from({ length: 8 }, (_, index) => ({
     id: `entry-${index}`,
     crop: {
       ...snapshot,
@@ -298,7 +298,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   await act(async () => canvasProps('garden').selection.onSelect('other-bed', { activate: false }));
   await click('Edit bed');
   await selectArea();
-  const colors = mixed.pattern.entries.map(
+  const colors = mixed.pattern.components.map(
     (entry) =>
       document.getElementById(`pattern-${entry.id}-crop`).closest('li').querySelector('p > span').style.backgroundColor,
   );

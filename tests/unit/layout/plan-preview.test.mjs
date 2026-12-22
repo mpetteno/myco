@@ -141,7 +141,7 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
     rowCount: 3,
     pattern: {
       kind: 'alternating',
-      entries: [component('a'), component('b'), component('c', { crop: component('a').crop })],
+      components: [component('a'), component('b'), component('c', { crop: component('a').crop })],
     },
   });
   assert.deepEqual(

@@ -48,7 +48,7 @@ create function private.transplant_positions(area jsonb) returns table(position_
 language plpgsql immutable set search_path = '' as $$
 declare
   pattern jsonb := area->'pattern'; kind text := pattern->>'kind';
-  entries jsonb := private.pattern_entries(area); n integer := jsonb_array_length(entries);
+  components jsonb := private.pattern_components(area); n integer := jsonb_array_length(components);
   counts integer[]; rows integer; row_no integer; column_no integer; component integer;
 begin
   if coalesce(private.pattern_row_candidates(area),0) not between 1 and 20000 then return; end if;
@@ -59,13 +59,13 @@ begin
         component := case when pattern->>'sequence'='shifted' then (column_no+row_no)%n
           when pattern->>'sequence'='mirrored' and row_no%2=1 then n-1-column_no%n else column_no%n end;
         position_id := concat(row_no,':',component,':',column_no);
-        crop_key := private.seedbed_crop_key(entries->component->'crop');
+        crop_key := private.seedbed_crop_key(components->component->'crop');
         return next;
       end loop;
     else
       for i in 1..n loop
         if kind='alternating' and row_no%n<>i-1 then continue; end if;
-        crop_key := private.seedbed_crop_key((entries->(i-1))->'crop');
+        crop_key := private.seedbed_crop_key((components->(i-1))->'crop');
         for column_no in 0..counts[i]-1 loop
           position_id := concat(row_no,':',i-1,':',column_no);
           return next;

@@ -196,8 +196,8 @@ test('Use this crop preserves a single-row pattern', async () => {
 test('Italian care guidance groups advice for all crops in a mixed area before the crop suggestions', async () => {
   const options = suggestionOptions();
   const area = patternArea('alternating', { lengthCm: 100, rowCount: 2 });
-  area.pattern.entries[0].crop = { ...snapshot, id: 'type-a', name: 'Type A' };
-  area.pattern.entries[1].crop = { ...snapshot, id: 'type-b', name: 'Type B' };
+  area.pattern.components[0].crop = { ...snapshot, id: 'type-a', name: 'Type A' };
+  area.pattern.components[1].crop = { ...snapshot, id: 'type-b', name: 'Type B' };
   options.references.plant_guidance = [
     {
       id: 'care-a',
@@ -579,7 +579,7 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
 
 test('the bed Suggestions show the region note by the date and a mixed area’s pattern note with the advice', async () => {
   const area = patternArea('alternating', { lengthCm: 100 });
-  area.pattern.entries[1].plantSpacingCm = 0;
+  area.pattern.components[1].plantSpacingCm = 0;
   await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...suggestionOptions(), location: undefined });
   await click('Suggestions');
   assert.match(suggestionsPanel().textContent, /Set the garden region in Garden settings/);

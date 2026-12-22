@@ -131,7 +131,7 @@ test('a row gap in an alternating pattern with a crop not planted is judged by t
   const planned = rows({
     rowCount: 3,
     rowSpacingCm: 20,
-    pattern: { kind: 'alternating', entries: [entry('a', 30), entry('b', 60)] },
+    pattern: { kind: 'alternating', components: [entry('a', 30), entry('b', 60)] },
   });
   const planted = model
     .previewPlan(areaPlan(planned), bed)
@@ -161,7 +161,7 @@ test('the clearances shown for a row are its planned layout, whatever is planted
   assert.deepEqual(shown(areaPlan(cleared), cleared), planned);
   // Another row area that cannot be laid out leaves every row without values, one crop or several.
   const entry = (id) => ({ id, crop: { ...snapshot, id: `type-${id}` }, plantSpacingCm: 30 });
-  const mixed = row({ rowCount: 2, pattern: { kind: 'alternating', entries: [entry('a'), entry('b')] } });
+  const mixed = row({ rowCount: 2, pattern: { kind: 'alternating', components: [entry('a'), entry('b')] } });
   const broken = row({ id: 'broken', xCm: 100, rowCount: 40 });
   const wide = { ...bed, widthCm: 200 };
   for (const area of [single, mixed])

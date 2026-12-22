@@ -343,7 +343,7 @@ begin
     if weight is not null and (p_outcome = 'dead' or weight <> trunc(weight) or weight not between 1 and 1000000000) then
       raise exception 'Check the harvest weight' using errcode = '22023';
     end if;
-    select item->'crop' into plant from jsonb_array_elements(private.pattern_entries(area)) item
+    select item->'crop' into plant from jsonb_array_elements(private.pattern_components(area)) item
       where private.seedbed_crop_key(item->'crop') = crop_key limit 1;
     if plant is null then raise exception 'Choose a recorded crop' using errcode = '22023'; end if;
     seen := array_append(seen, crop_key);

@@ -73,14 +73,14 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
     await choose('in-row-sequence', sequence);
     const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
     assert.equal(saved.areas[0].pattern.sequence, sequence);
-    assert.deepEqual(saved.areas[0].pattern.entries, original.areas[0].pattern.entries);
+    assert.deepEqual(saved.areas[0].pattern.components, original.areas[0].pattern.components);
   }
   await click('Annulla');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.sequence, 'shifted');
   await click('Ripeti');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.sequence, 'mirrored');
   const savedCount = globalThis.__fixture.saves.length;
-  const spacingId = `pattern-spacing-${original.areas[0].pattern.entries[0].id}`;
+  const spacingId = `pattern-spacing-${original.areas[0].pattern.components[0].id}`;
   await type(spacingId, '');
   assert.match(document.body.textContent, /Voce dello schema non valida/);
   await renderEditorLocale('en');
@@ -164,7 +164,7 @@ test('Italian garden action dialogs translate permissions and preserve user name
 
 test('catalogue language updates change mixed crop labels without autosaving or rewriting saved snapshots', async () => {
   const original = patternPlan(patternArea('in-row'));
-  const translations = original.areas[0].pattern.entries.map((entry, index) => ({
+  const translations = original.areas[0].pattern.components.map((entry, index) => ({
     entity: 'crops',
     entry_id: entry.crop.id,
     locale: 'it',
@@ -193,7 +193,7 @@ test('catalogue language updates change mixed crop labels without autosaving or 
   await choose('in-row-sequence', 'shifted');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.areas[0].pattern.sequence, 'shifted');
-  assert.deepEqual(saved.areas[0].pattern.entries, original.areas[0].pattern.entries);
+  assert.deepEqual(saved.areas[0].pattern.components, original.areas[0].pattern.components);
 });
 
 test('a refused bed resize is told in the reader language, the failure it holds too, and again after a switch', async () => {

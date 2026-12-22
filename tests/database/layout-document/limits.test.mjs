@@ -87,7 +87,7 @@ const cases = [
       patternArea('alternating', {
         rowCount: n,
         widthCm: 600,
-        pattern: { kind: 'alternating', entries: list(n, (i) => component(`c${i}`)) },
+        pattern: { kind: 'alternating', components: list(n, (i) => component(`c${i}`)) },
       }),
     ],
   ],

@@ -111,19 +111,19 @@ function areaAfterRemoval(bed: Bed, targets: ReadonlyMap<string, ReadonlySet<str
 
 function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>, bed: Bed): PlanArea {
   const { pattern } = area;
-  const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.crop)));
-  if (!entries.length) {
+  const components = patternComponents(pattern).filter((component) => !crops.has(plantSelectionKey(component.crop)));
+  if (!components.length) {
     const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = area;
     return { id, name, xCm, yCm, widthCm, lengthCm, mulch, kind: 'unplanted', purpose: 'crop', prepared: true };
   }
   // Only mixed rows can have both removed and retained crops.
   if (pattern.kind === 'single') return area;
-  const [first] = entries;
+  const [first] = components;
   let next: RowPattern;
-  if (new Set(entries.map((entry) => plantSelectionKey(entry.crop))).size === 1) {
+  if (new Set(components.map((component) => plantSelectionKey(component.crop))).size === 1) {
     next = { kind: 'single', crop: first.crop, plantSpacingCm: first.plantSpacingCm };
   } else {
-    next = { ...pattern, entries };
+    next = { ...pattern, components };
   }
   return keptPlanting(area, { ...area, pattern: next }, bed, crops);
 }

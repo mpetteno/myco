@@ -51,7 +51,7 @@ export function useCropIdeas({ bed, plan, area, date, location, gardenId }: Crop
   const [componentId, setComponentId] = useState<string>();
   const catalogues = useIdeaCatalogues();
   const pattern = mixedPattern(area);
-  const component = pattern?.entries.find((entry) => entry.id === componentId) ?? pattern?.entries[0];
+  const component = pattern?.components.find((entry) => entry.id === componentId) ?? pattern?.components[0];
   const advice = useBedSuggestions(
     { gardenId, enabled: !!gardenId, location, initialDate: date },
     {

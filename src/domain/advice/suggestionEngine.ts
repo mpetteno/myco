@@ -106,7 +106,7 @@ function suggestionScope(input: SuggestionInput): SuggestionScope {
   const selected = plan.areas.find((area) => area.id === input.selectedId);
   const mixedPattern = selected?.kind === 'rows' && selected.pattern.kind !== 'single' ? selected.pattern : undefined;
   const mixed = !!mixedPattern;
-  const component = mixedPattern ? patternComponent(mixedPattern.entries, input.componentId) : undefined;
+  const component = mixedPattern ? patternComponent(mixedPattern.components, input.componentId) : undefined;
   const patternPreview = mixed ? previewPlan(plan, bed) : undefined;
   const target = mixed
     ? componentRegions(bed, patternPreview, { areaId: selected?.id, componentId: component?.id })

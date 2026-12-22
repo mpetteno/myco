@@ -182,44 +182,46 @@ export function planCorpus() {
   );
 
   // Several crops.
-  const entries = (count) =>
+  const components = (count) =>
     'abcdefghi'
       .slice(0, count)
       .split('')
       .map((id) => component(id));
   for (const kind of ['alternating', 'in-row']) {
     each(kind, 'crops', [1, 2, 3, 8, 9], (count) =>
-      patternPlan(withPattern(kind, { entries: entries(count) }, { rowCount: null, rowSpacingCm: 20 })),
+      patternPlan(withPattern(kind, { components: components(count) }, { rowCount: null, rowSpacingCm: 20 })),
     );
-    each(kind, 'entries', [null, undefined, 'entries', {}, []], (value) =>
-      patternPlan(withPattern(kind, { entries: value })),
+    each(kind, 'components', [null, undefined, 'components', {}, []], (value) =>
+      patternPlan(withPattern(kind, { components: value })),
     );
     each(kind, 'entry', [null, 'entry', {}], (entry) =>
-      patternPlan(withPattern(kind, { entries: [component('a'), entry] })),
+      patternPlan(withPattern(kind, { components: [component('a'), entry] })),
     );
     each(kind, 'entry id', ['', ' ', 'a', 'e'.repeat(128), 'e'.repeat(129), 7], (id) =>
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { id })] })),
+      patternPlan(withPattern(kind, { components: [component('a'), component('b', { id })] })),
     );
     each(kind, 'entry spacing', [0, -5, 5, 12.5, 100, 500, Number.NaN, LARGEST - 5, LARGEST - 4, '30'], (spacing) =>
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { plantSpacingCm: spacing })] })),
+      patternPlan(withPattern(kind, { components: [component('a'), component('b', { plantSpacingCm: spacing })] })),
     );
     add(
       `${kind}/entry extra field`,
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { lengthWeight: 1 })] })),
+      patternPlan(withPattern(kind, { components: [component('a'), component('b', { lengthWeight: 1 })] })),
     );
     add(
       `${kind}/entry crop invalid`,
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { crop: { ...snapshot, id: '' } })] })),
+      patternPlan(
+        withPattern(kind, { components: [component('a'), component('b', { crop: { ...snapshot, id: '' } })] }),
+      ),
     );
     add(
       `${kind}/same crop twice`,
-      patternPlan(withPattern(kind, { entries: [component('a'), component('b', { crop: component('a').crop })] })),
+      patternPlan(withPattern(kind, { components: [component('a'), component('b', { crop: component('a').crop })] })),
     );
     add(
       `${kind}/crop repeated among three`,
       patternPlan(
         withPattern(kind, {
-          entries: [component('a'), component('b'), component('c', { crop: component('a').crop })],
+          components: [component('a'), component('b'), component('c', { crop: component('a').crop })],
         }),
       ),
     );
@@ -227,7 +229,7 @@ export function planCorpus() {
       `${kind}/same type, two cultivars`,
       patternPlan(
         withPattern(kind, {
-          entries: [
+          components: [
             component('a', { crop: { ...snapshot, ...cultivar } }),
             component('b', { crop: { ...snapshot, ...cultivar, cultivarId: 'cultivar-b', cultivarName: 'B' } }),
           ],
@@ -238,7 +240,7 @@ export function planCorpus() {
       `${kind}/crops with different border distances`,
       patternPlan(
         withPattern(kind, {
-          entries: [
+          components: [
             component('a', { crop: { ...component('a').crop, borderDistanceCm: 5 } }),
             component('b', { crop: { ...component('b').crop, borderDistanceCm: 30 } }),
           ],
@@ -249,7 +251,7 @@ export function planCorpus() {
       `${kind}/crops without catalogue spacing`,
       patternPlan(
         withPattern(kind, {
-          entries: [
+          components: [
             component('a', { crop: { ...component('a').crop, plantSpacingCm: null, rowSpacingCm: null } }),
             component('b'),
           ],
@@ -266,7 +268,7 @@ export function planCorpus() {
     );
   }
   each('in-row', 'sequence', ['repeat', 'shifted', 'mirrored', 'other', undefined, 1], (sequence) =>
-    patternPlan(withPattern('in-row', { sequence, entries: entries(3) }, { rowCount: 4, rowSpacingCm: 20 })),
+    patternPlan(withPattern('in-row', { sequence, components: components(3) }, { rowCount: 4, rowSpacingCm: 20 })),
   );
   add('alternating/sequence given', patternPlan(withPattern('alternating', { sequence: 'repeat' })));
   add('pattern/on a sown area', patternPlan(broadcast({ pattern: patternArea('single').pattern })));
@@ -580,7 +582,7 @@ export function planCorpus() {
                 ? { ...area.pattern, crop: bordered(area.pattern.crop) }
                 : {
                     ...area.pattern,
-                    entries: area.pattern.entries.map((entry) => ({ ...entry, crop: bordered(entry.crop) })),
+                    components: area.pattern.components.map((entry) => ({ ...entry, crop: bordered(entry.crop) })),
                   },
           }),
         );

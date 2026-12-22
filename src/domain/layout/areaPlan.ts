@@ -183,6 +183,6 @@ export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
 
 function withNewComponentIds(area: PlanArea): PlanArea {
   if (area.kind !== 'rows' || area.pattern.kind === 'single') return area;
-  const entries = area.pattern.entries.map((entry) => ({ ...entry, id: crypto.randomUUID() }));
-  return { ...area, pattern: { ...area.pattern, entries } };
+  const components = area.pattern.components.map((component) => ({ ...component, id: crypto.randomUUID() }));
+  return { ...area, pattern: { ...area.pattern, components } };
 }

@@ -29,7 +29,7 @@ export function AreaIdeas({
   const [open, setOpen] = useState(false);
   const [componentId, setComponentId] = useState<string>();
   const pattern = mixedPattern(area);
-  const component = pattern?.entries.find((entry) => entry.id === componentId) ?? pattern?.entries[0];
+  const component = pattern?.components.find((entry) => entry.id === componentId) ?? pattern?.components[0];
   // Kept by hand: it works out the crop ideas of the area.
   const result = useMemo(
     () => (open ? forArea(area.id, component?.id) : null),

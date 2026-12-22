@@ -46,7 +46,7 @@ row plan. Applying a replacement uses normal autosave and Undo/Redo. Stale
 target or layout actions are rejected. See [Advice](suggestions.md#replacing-one-crop-in-a-mixed-pattern).
 
 A within-row pattern is stored as
-`{ kind: 'in-row', sequence: 'repeat' | 'shifted' | 'mirrored', entries }`.
+`{ kind: 'in-row', sequence: 'repeat' | 'shifted' | 'mirrored', components }`.
 
 ## Scope
 
@@ -66,18 +66,18 @@ unless a mixed-pattern rule below explicitly extends them.
 | Pattern | Crop assignment | Editable arrangement |
 | --- | --- | --- |
 | Single crop | One crop or cultivar for every plant | Existing row controls |
-| Alternating rows | Repeat an ordered sequence across the area | Two to eight sequence entries |
-| Alternating plants within rows | Repeat two to eight entries inside every row | Repeat, Shifted or Mirrored; Repeat by default |
+| Alternating rows | Repeat an ordered sequence across the area | Two to eight sequence components |
+| Alternating plants within rows | Repeat two to eight components inside every row | Repeat, Shifted or Mirrored; Repeat by default |
 
-Within-row entries repeat along the same axis as the plants. Their first row
+Within-row components repeat along the same axis as the plants. Their first row
 starts at the top for lengthwise rows or the left for widthwise rows. Each row
 must fit every entry once, but its final cycle can be partial. One row with three
 crops is valid. Camera rotation never changes assignment.
 
-Sequence entries have stable IDs. Repeated crop selections are
+Sequence components have stable IDs. Repeated crop selections are
 allowed, including A → A → B for a two-to-one row ratio. A mixed pattern must
 contain at least two distinct crop/cultivar selections. Counts aggregate repeated
-selections, while editing retains their separate entries.
+selections, while editing retains their separate components.
 
 An alternating sequence starts at the left of the original bed when rows run
 along its length, or at the top when rows run along its width. Camera rotation
@@ -86,7 +86,7 @@ does not draw a direction arrow.
 
 Alternating rows repeat the sequence until the chosen or automatic row count is
 reached. A final partial repetition is allowed. There must be at least as many
-rows as sequence entries, so every entry is represented.
+rows as sequence components, so every component is represented.
 
 Crop/cultivar colours are assigned once across the whole garden, covering all
 beds and row patterns. Repeated selections use the same colour, including when a

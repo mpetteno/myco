@@ -49,7 +49,7 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
     notes: '',
   };
   const mixed = patternArea();
-  mixed.pattern.entries[1].crop = late;
+  mixed.pattern.components[1].crop = late;
   const beds = [
     { ...bed, id: 'mixed', name: 'Mixed', areaPlan: patternPlan(mixed) },
     {

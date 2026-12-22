@@ -343,7 +343,7 @@ test('replacing one amendment suggestion preserves manual work and repeated appl
 
 test('amendment targets include a scheduled transplant once, without counting cleared crop positions', () => {
   const mixed = patternArea();
-  const [cleared] = mixed.pattern.entries.map((entry) => entry.crop);
+  const [cleared] = mixed.pattern.components.map((entry) => entry.crop);
   const area = { ...mixed, occupiedPlantPositions: [] };
   const targetBed = { ...bed, areaPlan: patternPlan(area) };
   const scope = model.preparationAmendmentScope(

@@ -122,9 +122,9 @@ test('seedbed advice uses only regional seedbed sowing windows and respects cult
 
 test('linked areas sum their row counts by cultivar, and a manual sowing is kept or removed on its own', () => {
   const mixed = patternArea('in-row');
-  const [first, second] = mixed.pattern.entries;
+  const [first, second] = mixed.pattern.components;
   second.crop = { ...first.crop, cultivarId: 'cultivar', cultivarName: 'Cultivar', cultivarVersion: 1 };
-  mixed.pattern.entries.push({ ...first, id: 'repeated-crop' });
+  mixed.pattern.components.push({ ...first, id: 'repeated-crop' });
   const { pattern: _rows, ...ground } = area();
   const broadcast = {
     ...ground,

@@ -17,7 +17,7 @@ type Props = {
 export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const components = pattern.entries;
+  const components = pattern.components;
   const gap = inRowGapCm(pattern);
   return (
     <>

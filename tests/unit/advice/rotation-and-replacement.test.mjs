@@ -485,7 +485,7 @@ test('mixed suggestions target one stable entry and retain all configuration and
   for (const kind of ['alternating', 'in-row']) {
     const options = mixedInput(kind),
       selected = options.plan.areas[0],
-      component = selected.pattern.entries[1];
+      component = selected.pattern.components[1];
     options.componentId = component.id;
     const original = structuredClone(options.plan),
       suggestion = suggest(options).candidates.find((candidate) => candidate.id === 'new');
@@ -498,13 +498,13 @@ test('mixed suggestions target one stable entry and retain all configuration and
     });
     assert.equal(result.issue, undefined);
     const expected = structuredClone(original);
-    expected.areas[0].pattern.entries[1].crop = suggestion.plants[0];
+    expected.areas[0].pattern.components[1].crop = suggestion.plants[0];
     assert.deepEqual(result.plan, expected);
     assert.deepEqual(options.plan, original);
     const coordinates = (preview) =>
       preview.points.map(({ xCm, yCm, rowIndex, componentId }) => ({ xCm, yCm, rowIndex, componentId }));
     assert.deepEqual(coordinates(result.preview), coordinates(previewPlan(original, options.bed)));
-    assert.equal(result.plan.areas[0].pattern.entries[1].plantSpacingCm, component.plantSpacingCm);
+    assert.equal(result.plan.areas[0].pattern.components[1].plantSpacingCm, component.plantSpacingCm);
   }
 });
 
@@ -512,7 +512,7 @@ test('mixed replacements use recorded companions outside the selected entry as d
   const options = mixedInput();
   options.componentId = 'b';
   const recordedPlan = structuredClone(options.plan);
-  const recordedNeighbor = recordedPlan.areas[0].pattern.entries[0].crop;
+  const recordedNeighbor = recordedPlan.areas[0].pattern.components[0].crop;
   options.catalogue.rules = [
     {
       id: 'recorded-neighbor',
@@ -531,7 +531,7 @@ test('mixed replacements use recorded companions outside the selected entry as d
 
   const before = suggest({ ...options, history });
   const editedPlan = structuredClone(options.plan);
-  editedPlan.areas[0].pattern.entries[0].crop = plant('draft-only', recordedNeighbor.familyId);
+  editedPlan.areas[0].pattern.components[0].crop = plant('draft-only', recordedNeighbor.familyId);
   const after = suggest({ ...options, history, plan: editedPlan });
   for (const result of [before, after]) {
     assert.equal(result.candidates[0].action.componentId, 'b');
@@ -579,14 +579,14 @@ test('rotation advice and evidence percentages use only the ground of the select
   }
 });
 
-test('repeated alternating entries use disjoint strips and affect only the selected occurrence', () => {
+test('repeated alternating components use disjoint strips and affect only the selected occurrence', () => {
   const options = mixedInput('alternating'),
     area = options.plan.areas[0];
   area.rowCount = 3;
-  area.pattern.entries = [
-    area.pattern.entries[0],
-    { ...structuredClone(area.pattern.entries[0]), id: 'second-a' },
-    area.pattern.entries[1],
+  area.pattern.components = [
+    area.pattern.components[0],
+    { ...structuredClone(area.pattern.components[0]), id: 'second-a' },
+    area.pattern.components[1],
   ];
   options.componentId = 'second-a';
   const regions = regionsOf(previewPlan(options.plan, options.bed));
@@ -612,12 +612,12 @@ test('repeated alternating entries use disjoint strips and affect only the selec
     componentId: 'second-a',
     crop: suggestion.plants[0],
   });
-  assert.equal(result.plan.areas[0].pattern.entries[0].crop.id, 'crop-a');
-  assert.equal(result.plan.areas[0].pattern.entries[1].crop.id, 'new');
+  assert.equal(result.plan.areas[0].pattern.components[0].crop.id, 'crop-a');
+  assert.equal(result.plan.areas[0].pattern.components[1].crop.id, 'new');
   // Five rows of a and b: a's three strips are 0-25, 42.5-60 and 77.5-100 cm across.
   options.plan = withFirstArea(options.plan, {
     rowCount: 5,
-    pattern: { ...area.pattern, entries: [area.pattern.entries[0], area.pattern.entries[2]] },
+    pattern: { ...area.pattern, components: [area.pattern.components[0], area.pattern.components[2]] },
   });
   options.componentId = 'a';
   const grown = (widthCm) => ({
@@ -689,7 +689,7 @@ test('replacement fit uses retained chosen spacing and exposes advisory gaps and
 
 test('equivalent saved crop references are a no-op regardless of JSON property order', () => {
   const options = mixedInput(),
-    entry = options.plan.areas[0].pattern.entries[0];
+    entry = options.plan.areas[0].pattern.components[0];
   const reordered = Object.fromEntries(Object.entries(entry.crop).reverse());
   const result = replacePatternCrop(options.plan, options.bed, {
     areaId: 'area',
@@ -720,7 +720,7 @@ test('all within-row arrangements allow targeted replacement without moving or r
     });
     assert.equal(replaced.issue, undefined);
     assert.equal(replaced.plan.areas[0].pattern.sequence, sequence);
-    assert.deepEqual(replaced.plan.areas[0].pattern.entries[0], original.areas[0].pattern.entries[0]);
+    assert.deepEqual(replaced.plan.areas[0].pattern.components[0], original.areas[0].pattern.components[0]);
     assert.deepEqual(
       replaced.preview.points.map(({ crop: plant, ...point }) => point),
       before.points.map(({ crop: plant, ...point }) => point),

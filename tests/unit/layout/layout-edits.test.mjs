@@ -15,7 +15,7 @@ test('a single crop changed to alternating rows keeps the crop and adds a blank 
   const { pattern } = areaOf(edits.changeRowPattern(patternPlan(single), single.id, 'alternating'));
   assert.equal(pattern.kind, 'alternating');
   assert.deepEqual(
-    pattern.entries.map((entry) => entry.crop.id),
+    pattern.components.map((entry) => entry.crop.id),
     [single.pattern.crop.id, ''],
   );
 });
@@ -49,7 +49,7 @@ test('changing rows to the kind they already are changes nothing', () => {
 test('moving an entry down swaps it with the next one', () => {
   const { pattern } = patternArea('alternating');
   assert.deepEqual(
-    edits.reorderRowComponent(pattern, 0, 1).entries.map((entry) => entry.id),
+    edits.reorderRowComponent(pattern, 0, 1).components.map((entry) => entry.id),
     ['b', 'a'],
   );
 });

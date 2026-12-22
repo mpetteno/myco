@@ -191,8 +191,8 @@ test('a mixed row fits when one grid position does, whatever the first crop spac
   for (const kind of ['alternating', 'in-row']) {
     // 30 cm along the rows less 15 cm each end: no room to spare, and a spacing that rounds to 0.
     const area = patternArea(kind, { widthCm: 30, rowDirection: 'width', rowCount: null, clearancesCm: {} });
-    const [first, second] = area.pattern.entries;
-    const pattern = { ...area.pattern, entries: [{ ...first, plantSpacingCm: 5e-324 }, second] };
+    const [first, second] = area.pattern.components;
+    const pattern = { ...area.pattern, components: [{ ...first, plantSpacingCm: 5e-324 }, second] };
     const { error } = model.layoutRowAreas([{ ...area, pattern }]);
     assert.deepEqual(error, { key: 'planting.validation.componentFit' }, kind);
   }

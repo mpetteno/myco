@@ -333,10 +333,10 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
   assert.equal(canvasProps().plan.areas[0].sowing.crop.cultivarId, cultivar.id);
   await choose('area-kind', 'rows');
   await choose('row-pattern', 'alternating');
-  const component = canvasProps().plan.areas[0].pattern.entries[1];
+  const component = canvasProps().plan.areas[0].pattern.components[1];
   await type(`pattern-${component.id}-search`, 'emeraude');
   await click('Émeraude · Chard');
-  assert.equal(canvasProps().plan.areas[0].pattern.entries[1].crop.cultivarId, cultivar.id);
+  assert.equal(canvasProps().plan.areas[0].pattern.components[1].crop.cultivarId, cultivar.id);
 });
 
 test('family filtering narrows crop choices without editing planting and works in focused row and broadcast editors', async () => {

@@ -654,7 +654,7 @@ test('the draft lists each cultivar’s sowing immediately after its transplant 
   const bed = { ...fixture.bed, areaPlan: patternPlan(area) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
-  fixture.drafts[0].document.seedbed.links = area.pattern.entries.map(({ crop: plant }) => ({
+  fixture.drafts[0].document.seedbed.links = area.pattern.components.map(({ crop: plant }) => ({
     bedId: bed.id,
     areaId: area.id,
     cropKey: plant.id,
@@ -761,7 +761,7 @@ test('transplants for one mixed area have independent dates, actions and seedbed
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('alternating', { lengthCm: 100 });
-  const plants = area.pattern.entries.map(({ crop: plant }) => plant);
+  const plants = area.pattern.components.map(({ crop: plant }) => plant);
   const bed = { ...fixture.bed, areaPlan: patternPlan(area) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];

@@ -75,7 +75,7 @@ test('two areas of the same crop give no companion advice, with or without a mix
     id: 'area-c',
     xCm: 60,
     widthCm: 40,
-    pattern: { kind: 'alternating', entries: [other('c', 'family-c'), other('d', 'family-d')] },
+    pattern: { kind: 'alternating', components: [other('c', 'family-c'), other('d', 'family-d')] },
   });
   const catalogue = {
     families: [],
