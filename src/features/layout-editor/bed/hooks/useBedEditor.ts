@@ -6,7 +6,7 @@
  * makes Back and closing the tab ask first. See docs/areas.md, "Editor".
  */
 
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 
 import { planAdvice } from '@/domain/advice/plantingAdvice';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
@@ -32,7 +32,7 @@ import {
   startBedPlan,
   steppedPlan,
 } from '@/features/layout-editor/bed/utils/bedPlanState';
-import type { BedPlanEvent, HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
+import type { BedPlanEvent, BedPlanState, HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { errorText } from '@/shared/errors/dataError';
 import { messageText } from '@/shared/i18n/i18n';
@@ -136,19 +136,33 @@ export function useBedEditor({
   const [state, dispatch] = useReducer(bedPlanReducer, bed, (opened) =>
     startBedPlan(areaPlanFromBed(opened), initialAreaId),
   );
+  // The state after the events run since this render, so that a second change in one action
+  // starts from the first.
+  const ran = useRef<{ readonly from: BedPlanState; readonly to: BedPlanState } | null>(null);
   const { history, selectedId, resizingId, error } = state;
   const plan = history.present;
   const dirty = planUnsaved(state);
+  // A problem shown and the resize handles change no plan, so they need not start from the
+  // events before; a selection does, since Remove takes the selected area.
   const showError = (text: string) => dispatch({ type: 'errorShown', error: text });
+  function latest(): BedPlanState {
+    return ran.current?.from === state ? ran.current.to : state;
+  }
+  function run(event: BedPlanEvent): BedPlanState {
+    const to = bedPlanReducer(latest(), event);
+    ran.current = { from: state, to };
+    dispatch(event);
+    return to;
+  }
   // Runs one event; a new plan it makes that is not saved goes to the garden when it fits the
   // bed, at `size` when it is restored across a resize, and the garden's answer is shown.
   function send(event: BedPlanEvent, size?: GardenDimensions) {
-    const next = bedPlanReducer(state, event);
-    dispatch(event);
+    const before = latest().history.present;
+    const next = run(event);
     const made = next.history.present;
-    if (made === plan || !planUnsaved(next) || validateAreaPlan(made, size ? { ...bed, ...size } : bed)) return;
+    if (made === before || !planUnsaved(next) || validateAreaPlan(made, size ? { ...bed, ...size } : bed)) return;
     const problem = onSavePlan({ areaPlan: made }, size);
-    dispatch(problem ? { type: 'errorShown', error: problem } : { type: 'saved' });
+    run(problem ? { type: 'errorShown', error: problem } : { type: 'saved' });
   }
   const references = useEditorReferences();
   const { catalogue, mixtures, mulchCatalogue, loading, referenceError } = references;
@@ -195,9 +209,10 @@ export function useBedEditor({
     send({ type: 'resized', plan: value, before, after: { widthCm: next.widthCm, lengthCm: next.lengthCm } });
   }
   function restore(direction: HistoryDirection) {
-    const next = steppedPlan(state, direction);
+    const now = latest();
+    const next = steppedPlan(now, direction);
     if (!next) return;
-    const size = state.sizes.get(next);
+    const size = now.sizes.get(next);
     const resized = size && (size.widthCm !== bed.widthCm || size.lengthCm !== bed.lengthCm);
     send({ type: 'restored', direction }, resized ? size : undefined);
   }
@@ -209,7 +224,7 @@ export function useBedEditor({
       plan,
       selected,
       selectedId,
-      selectArea: (id: string | null) => dispatch({ type: 'selected', id }),
+      selectArea: (id: string | null) => void run({ type: 'selected', id }),
       pasteArea: (area: PlanArea) => send({ type: 'areaPasted', area }),
       catalogue,
       mixtures,

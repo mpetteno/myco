@@ -4,9 +4,10 @@
  * action was refused, and the bed size on each side of a resize. Each operation is one event and
  * makes the resets it needs: selecting another area hides the handles, Undo and Redo keep a
  * selection whose area is still there, replacing the plan from the bed forgets its history. A
- * plan with the same JSON text as the present one adds no step. Undo and Redo move the history's
- * own plans, so the present plan is unsaved exactly when it is not the one saved. An event that
- * changes nothing gives the same state back.
+ * plan with the same JSON text as the present one adds no step, and one with the saved plan's
+ * text is the saved plan itself; Undo and Redo move the history's own plans, so the present plan
+ * is unsaved exactly when it is not the one saved. An event that changes nothing gives the same
+ * state back.
  * See docs/areas.md, "Editor".
  */
 
@@ -150,9 +151,11 @@ function cleared(state: BedPlanState): BedPlanState {
     : { ...state, selectedId: null, resizingId: null, error: '' };
 }
 
-// The state with the plan as one more step, or the same state when the plan is no change.
+// The state with the plan as one more step, or the same state when the plan is no change. A plan
+// with the saved plan's JSON text is the saved plan itself, so it is not unsaved.
 function withPlan(state: BedPlanState, plan: BedAreaPlan): BedPlanState {
-  const history = recorded(state.history, plan);
+  const saved = JSON.stringify(plan) === JSON.stringify(state.saved);
+  const history = recorded(state.history, saved ? state.saved : plan);
   return history ? { ...state, history } : state;
 }
 
