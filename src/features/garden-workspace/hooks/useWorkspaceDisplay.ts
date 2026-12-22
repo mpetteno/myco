@@ -19,7 +19,7 @@ import { latestRecorded, sameRecord } from '@/domain/records/records';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
-import { addressOf, shown } from '@/features/garden-workspace/utils/workspaceModel';
+import { addressParts, shown } from '@/features/garden-workspace/utils/workspaceModel';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
@@ -39,7 +39,7 @@ type Parts = Pick<
   | 'draftError'
   | 'error'
   | 'records'
-  | 'fullOpen'
+  | 'fullCalendarOpen'
   | 'gardenView'
   | 'shownState'
   | 'notes'
@@ -57,7 +57,7 @@ type Parts = Pick<
   | 'workLoaded'
 >;
 
-export type WorkspaceScreens = WorkspaceShown & {
+export type WorkspaceDisplay = WorkspaceShown & {
   /** What shows, as one value. */
   shown: WorkspaceShown;
   closableDraftIds: ReadonlySet<string>;
@@ -72,30 +72,31 @@ export type WorkspaceScreens = WorkspaceShown & {
   latestRecordShown: RecordWithScene | undefined;
   locationsUnavailable: boolean;
   draftPlanHeading: RefObject<HTMLHeadingElement | null>;
-  feedbackMessage: string | false | null;
+  bannerError: string | false | null;
   viewingCurrentLayout: boolean;
 };
 
 /** What each screen shows. */
-export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
+export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
   const { t } = useI18n();
   const display = useCatalogueText();
   const draftPlanHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
-  const { props, phoneLayout, page, draft, correction, restoreDraftId } = ws;
-  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullOpen } = ws;
-  const { actualGarden, actualRecord } = ws;
+  const { props, phoneLayout, page, draft, correction, restoreDraftId } = workspace;
+  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullCalendarOpen } =
+    workspace;
+  const { actualGarden, actualRecord } = workspace;
   const around = {
     phoneLayout,
     active: props.active !== false,
     notes: !!notes,
-    fullOpen,
-    busy: ws.busy,
+    fullCalendarOpen,
+    busy: workspace.busy,
     draftId: draft?.id,
     correcting: !!correction,
   };
-  const screen = shown(ws, around);
-  const address = addressOf(ws, around);
+  const screen = shown(workspace, around);
+  const address = addressParts(workspace, around);
 
   const pendingDraftIds = new Set(
     activities.filter((activity) => activity.status === 'planned').map((activity) => activity.sourceDraftId),
@@ -133,14 +134,18 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     shownState.kind === 'recorded' && sameRecord(shownState.record, currentRecord) ? shownState.record : undefined;
 
   const locationsUnavailable =
-    !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentRecord && !currentRecap);
+    !workLoaded ||
+    workError ||
+    workspace.actualReadError ||
+    workspace.seedbedError ||
+    (!!currentRecord && !currentRecap);
   const { draftPlanVisible } = screen;
   // The address of this garden follows the page, the open draft and the view of Actual state,
   // in the same history entry. It waits while the draft the address names is still being opened,
   // until the person opens the list of drafts or another page.
   const onGarden = place.screen === 'garden' && place.gardenId === props.garden.id;
   const { view, draftId } = address;
-  const waiting = page === 'drafts' && !ws.draftListOpen && restoreDraftId !== undefined;
+  const waiting = page === 'drafts' && !workspace.draftListOpen && restoreDraftId !== undefined;
   useEffect(() => {
     if (!onGarden || waiting) return;
     navigate({ screen: 'garden', gardenId: props.garden.id, page, view, draftId }, 'replace');
@@ -162,8 +167,10 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     draftPlanHeading,
     shown: screen,
     ...screen,
-    feedbackMessage:
-      ws.error || ws.workFailure || (!screen.editorActive && ws.draftError && errorText(ws.draftError, t)),
+    bannerError:
+      workspace.error ||
+      workspace.workFailure ||
+      (!screen.editorActive && workspace.draftError && errorText(workspace.draftError, t)),
     viewingCurrentLayout:
       page === 'actualState' &&
       shownState.kind === 'recorded' &&

@@ -43,10 +43,10 @@ export function ShownBedPanel({ bed, scene, state }: Props) {
       {showingArea && details ? (
         <>
           <RecordedAreaDetails {...details} />
-          {records.plantStatistics?.(bed.id, area.id)}
+          {records.renderPlantStatistics?.(bed.id, area.id)}
         </>
       ) : (
-        <GardenRecap scope="bed" garden={recap} afterCrops={records.plantStatistics?.(bed.id)} />
+        <GardenRecap scope="bed" garden={recap} afterCrops={records.renderPlantStatistics?.(bed.id)} />
       )}
     </RecordedBedPanel>
   );

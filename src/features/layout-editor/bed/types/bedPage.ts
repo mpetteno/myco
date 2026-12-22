@@ -49,7 +49,7 @@ export type BedPageSession = {
   /** Defaults to false. */
   workflowBusy?: boolean;
   workflowActions?: ReactNode;
-  historyRevision?: string;
+  recordsRevision?: string;
   /** Whether the garden shows a version from its history; defaults to false. */
   historyDraft?: boolean;
   /** Whether Back returns to the bed's recap on a phone. */

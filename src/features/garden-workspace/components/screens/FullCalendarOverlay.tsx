@@ -2,8 +2,11 @@ import type { ReactNode } from 'react';
 
 import { RecordPreview } from '@/features/actual-state/components/RecordPreview';
 import { VersionActions } from '@/features/actual-state/components/VersionActions';
-import { PhoneFullSelection } from '@/features/garden-workspace/components/phone/PhoneFullSelection';
-import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
+import { PhoneCalendarSelection } from '@/features/garden-workspace/components/phone/PhoneCalendarSelection';
+import type {
+  FullCalendarScreen,
+  FullCalendarSelectionScreen,
+} from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -11,17 +14,17 @@ import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
-type Props = FullCalendarScreen & { fullSelection: FullSelectionScreen; form: ReactNode };
+type Props = FullCalendarScreen & { fullCalendarSelection: FullCalendarSelectionScreen; form: ReactNode };
 
 const selectionPanel =
   'max-h-[55%] min-h-0 shrink-0 overflow-y-auto border-t border-stone-200 p-4 lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800';
 
 /** What the full calendar shows over itself: a selected activity, or a dialog opened from it. */
-export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, form }: Props) {
+export function FullCalendarOverlay({ shown, data, commands, fullCalendarSelection, form }: Props) {
   const { t } = useI18n();
   const { selection } = data;
-  const { gardenId, busy, seedbedEvents } = fullSelection.data;
-  const inline = shown.inline === 'fullCalendar';
+  const { gardenId, busy, seedbedEvents } = fullCalendarSelection.data;
+  const formInline = shown.inlineDialogSurface === 'fullCalendar';
   return (
     <EditorScreen
       toolbar={null}
@@ -37,7 +40,9 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
       {shown.phoneLayout ? (
         <div data-page-scroll className="phone-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="phone-content space-y-6">
-            {inline ? form : selection && <PhoneFullSelection {...fullSelection} selection={selection} />}
+            {formInline
+              ? form
+              : selection && <PhoneCalendarSelection {...fullCalendarSelection} selection={selection} />}
           </div>
         </div>
       ) : (
@@ -50,7 +55,7 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
           )}
           <div className={selection ? selectionPanel : 'min-h-0 flex-1 overflow-y-auto p-4'}>
             <div className="mx-auto max-w-xl">
-              {inline
+              {formInline
                 ? form
                 : selection && (
                     <VersionActions
@@ -58,7 +63,7 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
                       variant="calendar"
                       busy={busy}
                       canEditLayout={selection.garden.id === gardenId}
-                      onAction={(kind, value) => fullSelection.commands.act(kind, value, selection.garden)}
+                      onAction={(kind, value) => fullCalendarSelection.commands.act(kind, value, selection.garden)}
                     />
                   )}
             </div>

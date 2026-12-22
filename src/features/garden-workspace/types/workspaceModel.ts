@@ -123,7 +123,7 @@ export type WorkspaceAround = {
   /** No other screen covers the workspace. */
   readonly active: boolean;
   readonly notes: boolean;
-  readonly fullOpen: boolean;
+  readonly fullCalendarOpen: boolean;
   readonly busy: boolean;
   /** The id of the draft open in the editor. */
   readonly draftId: string | undefined;
@@ -139,7 +139,7 @@ export type WorkspaceShown = {
   /** The drafts show their list, not a draft: the list of drafts is open or no draft is, and no record is corrected. */
   readonly draftListShown: boolean;
   /** Where a dialog shows inside a screen instead of on its own. */
-  readonly inline: WorkspaceAction['surface'];
+  readonly inlineDialogSurface: WorkspaceAction['surface'];
   readonly editorActive: boolean;
   readonly editorHidden: boolean;
   /** An editor is the screen underneath: Back from the calendar or the catalogue returns to it. */

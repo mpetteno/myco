@@ -12,13 +12,13 @@ import { PhoneBedAreas } from './PhoneBedAreas';
 type Props = {
   bed: SavedGarden['beds'][number];
   garden: SavedGarden;
-  plantStatistics: PhoneWork['plantStatistics'];
+  renderPlantStatistics: PhoneWork['renderPlantStatistics'];
   onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
   onEditBed: () => void;
   onMap: () => void;
 };
 
-export function PhoneBedDetail({ bed, garden, plantStatistics, onNotes, onEditBed, onMap }: Props) {
+export function PhoneBedDetail({ bed, garden, renderPlantStatistics, onNotes, onEditBed, onMap }: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -29,12 +29,12 @@ export function PhoneBedDetail({ bed, garden, plantStatistics, onNotes, onEditBe
         phoneLayout
         afterCrops={
           <>
-            {plantStatistics?.(bed.id)}
+            {renderPlantStatistics?.(bed.id)}
             <PhoneBedAreas
               key={bed.id}
               bed={bed}
               onNotes={onNotes}
-              areaStatistics={(areaId) => plantStatistics?.(bed.id, areaId)}
+              areaStatistics={(areaId) => renderPlantStatistics?.(bed.id, areaId)}
             />
           </>
         }

@@ -24,7 +24,7 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  'action' | 'leaveFullCalendar' | 'metadata' | 'otherWorkChanged' | 'selectedDraft' | 'send' | 'sendChange'
+  'action' | 'leaveFullCalendar' | 'garden' | 'otherWorkChanged' | 'savedDraft' | 'send' | 'sendChange'
 > &
   Pick<WorkspaceSteps, 'leave'>;
 
@@ -39,7 +39,7 @@ export type ActionSubmit = {
   ) => void;
 };
 
-type Saves = {
+type SubmitSteps = {
   drafts: DraftSubmits;
   records: RecordSubmits;
   choice: DraftChoice;
@@ -48,21 +48,24 @@ type Saves = {
 };
 
 /** Opens and saves the dialogs. */
-export function useActionSubmit(ws: Parts, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
-  const { action, metadata, send } = ws;
+export function useActionSubmit(
+  workspace: Parts,
+  { drafts, records, choice, correction, refresh }: SubmitSteps,
+): ActionSubmit {
+  const { action, send } = workspace;
 
   async function submit({ details, recordDetails, actual }: ChangeSubmission) {
     if (!action) return;
-    const input = { action, current: action.garden, selected: ws.selectedDraft(), details, recordDetails, actual };
+    const input = { action, current: action.garden, selected: workspace.savedDraft(), details, recordDetails, actual };
     const opened: { draft?: GardenDraft } = {};
     const change = dialogChange(input, (draft) => {
       opened.draft = draft;
     });
-    const sent = change && (await ws.sendChange(change));
+    const sent = change && (await workspace.sendChange(change));
     // The dialog shows why it was not saved.
     if (sent?.status === 'busy') throw dataError('workspace.busy');
     if (sent?.status === 'failed') throw sent.failure;
-    if (action.surface === 'fullCalendar') ws.otherWorkChanged();
+    if (action.surface === 'fullCalendar') workspace.otherWorkChanged();
     send({ type: 'dialogClosed' });
     if (opened.draft) choice.reviewRequestedPlan(opened.draft);
     // A save from the full calendar shows its result there alone: Actual state behind it reads its day again.
@@ -96,15 +99,15 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     kind: SelectionAction,
     selection: ShownState,
     surface?: WorkspaceAction['surface'],
-    garden = metadata,
+    garden = workspace.garden,
   ) {
     if (kind === 'copy' || kind === 'startCorrection') {
       // The garden's pages take the full calendar's place once the step has started, so a Stay or a
       // failure keeps it open.
-      const onStart = surface === 'fullCalendar' ? ws.leaveFullCalendar : undefined;
+      const onStart = surface === 'fullCalendar' ? workspace.leaveFullCalendar : undefined;
       const begin = () =>
         kind === 'copy' ? choice.beginCopy(selection, { onStart }) : correction.startCorrection(selection, onStart);
-      ws.leave('newDraft', begin);
+      workspace.leave('newDraft', begin);
       return;
     }
     const activity = selection.kind === 'planned' ? selection.activity : undefined;

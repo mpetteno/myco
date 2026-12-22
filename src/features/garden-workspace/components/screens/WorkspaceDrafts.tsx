@@ -59,7 +59,7 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
               closableIds: data.closableIds,
             }}
             busy={data.pending}
-            form={shown.inline === 'draftList' ? form : undefined}
+            form={shown.inlineDialogSurface === 'draftList' ? form : undefined}
             actions={{
               onSetClosed: commands.setClosed,
               onChoose: commands.choose,

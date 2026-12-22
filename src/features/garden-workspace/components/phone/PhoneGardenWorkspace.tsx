@@ -45,7 +45,7 @@ type RecentWorkProps = {
 
 export function PhoneGardenWorkspace({ display, place, status, work, actions }: Props) {
   const { t } = useI18n();
-  const nav = usePhoneNavigation(display);
+  const navigation = usePhoneNavigation(display);
   const [completed, setCompleted] = useState(false);
   const [notesEditing, setNotesEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -59,7 +59,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
     onClose: closeSettings,
   });
   const { entries } = work;
-  const { tab, detail, noteView, refs } = nav;
+  const { tab, detail, noteView, refs } = navigation;
   const mainVisible = visible && !detail && !noteView;
   const notesVisible = mainVisible && tab === 'notes';
   const subject = detailSubject(detail, garden, entries);
@@ -67,33 +67,33 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const retryWork = status.workError && (
     <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />
   );
-  const savedNotice = nav.noteSaved && <PhoneNoteSaved />;
+  const savedNotice = navigation.noteSaved && <PhoneNoteSaved />;
   const recentWork = showsWork(status, entries) && (
     <PhoneRecentWork
       entries={entries}
-      onOpen={(item) => nav.openDetail({ activityId: item.id })}
+      onOpen={(item) => navigation.openDetail({ activityId: item.id })}
       onShowCompleted={showCompleted}
     />
   );
 
   function showCompleted() {
     setCompleted(true);
-    nav.chooseTab('activities');
+    navigation.chooseTab('activities');
   }
 
   function showMap(view: GardenWorkspaceView, bedId?: string) {
-    nav.returnFocusTo();
+    navigation.returnFocusTo();
     actions.onMap(view, bedId);
   }
 
   function noteSaved() {
-    nav.setNoteSaved(true);
-    nav.closeNotes();
+    navigation.setNoteSaved(true);
+    navigation.closeNotes();
   }
 
   function openComposter(id: string, button: HTMLElement) {
-    nav.returnFocusTo(button);
-    nav.saveRecapScroll();
+    navigation.returnFocusTo(button);
+    navigation.saveRecapScroll();
     actions.onComposter(id);
   }
 
@@ -110,7 +110,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
             gardenName={gardenName}
             headingRef={refs.heading}
             onChooseGarden={actions.onChooseGarden}
-            onRecap={() => nav.chooseTab('recap')}
+            onRecap={() => navigation.chooseTab('recap')}
           />
         </div>
       )}
@@ -119,11 +119,11 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
         scrollRef={refs.recapScroll}
         place={place}
         status={status}
-        plantStatistics={work.plantStatistics}
+        renderPlantStatistics={work.renderPlantStatistics}
         notices={{ saved: savedNotice, retry: retryWork, recent: recentWork }}
-        onNotes={nav.openNotes}
-        handlers={{
-          onBed: (bedId) => nav.openDetail({ bedId }),
+        onNotes={navigation.openNotes}
+        recapActions={{
+          onBed: (bedId) => navigation.openDetail({ bedId }),
           onComposter: openComposter,
           onMap: showMap,
           onGardenActions: () => setGardenActionsOpen(true),
@@ -137,22 +137,22 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
         entries={entries}
         filter={{ completed, onFilter: setCompleted }}
         retry={retryWork}
-        onOpen={(item) => nav.openDetail({ activityId: item.id })}
+        onOpen={(item) => navigation.openDetail({ activityId: item.id })}
         onRefresh={actions.onRefresh}
       />
-      {nav.notesVisited && (
+      {navigation.notesVisited && (
         <PhoneNotesTab
           shown={notesVisible}
           notes={noteProps}
           active={active}
           onScreenChange={setNotesEditing}
-          onClose={() => nav.chooseTab('recap')}
+          onClose={() => navigation.chooseTab('recap')}
         />
       )}
-      {mainVisible && !notesEditing && <PhoneTabBar tab={tab} onTab={nav.chooseTab} />}
+      {mainVisible && !notesEditing && <PhoneTabBar tab={tab} onTab={navigation.chooseTab} />}
       {detail && (
         <PhoneDetailScreen
-          nav={nav}
+          navigation={navigation}
           subject={subject}
           place={place}
           status={status}
@@ -168,7 +168,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
           notes={noteProps}
           active={active && visible}
           backLabel={notesBackLabel(subject.bed, detail, t)}
-          onClose={nav.closeNotes}
+          onClose={navigation.closeNotes}
           onSaved={noteSaved}
         />
       )}

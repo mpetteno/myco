@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
 
 import { CalendarPage } from '@/features/calendar/components/CalendarPage';
-import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
+import type {
+  FullCalendarScreen,
+  FullCalendarSelectionScreen,
+} from '@/features/garden-workspace/types/workspaceScreens';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
-import { WorkspaceFullOverlay } from './WorkspaceFullOverlay';
+import { FullCalendarOverlay } from './FullCalendarOverlay';
 
-type Props = FullCalendarScreen & { fullSelection: FullSelectionScreen; form: ReactNode };
+type Props = FullCalendarScreen & { fullCalendarSelection: FullCalendarSelectionScreen; form: ReactNode };
 
 /** The calendar of all gardens, opened from the workspace. It stays mounted once opened. */
-export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, form }: Props) {
+export function WorkspaceFullCalendar({ shown, data, commands, fullCalendarSelection, form }: Props) {
   const visible = data.open && !shown.draftPlanVisible;
   return (
     <KeptScreen
@@ -27,12 +30,12 @@ export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, fo
           initialDay: data.initialDay,
           onEntry: commands.openEntry,
           onPlan: commands.plan,
-          overlay: (data.selection || shown.inline === 'fullCalendar') && (
-            <WorkspaceFullOverlay
+          overlay: (data.selection || shown.inlineDialogSurface === 'fullCalendar') && (
+            <FullCalendarOverlay
               shown={shown}
               data={data}
               commands={commands}
-              fullSelection={fullSelection}
+              fullCalendarSelection={fullCalendarSelection}
               form={form}
             />
           ),

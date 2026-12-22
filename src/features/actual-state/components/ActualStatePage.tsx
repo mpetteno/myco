@@ -81,7 +81,7 @@ export function ActualStatePage(props: Props) {
               <GardenSummaryPanel
                 garden={shown.scene ?? emptyGarden(screen.garden)}
                 bed={shown.selectedBed}
-                afterCrops={records.plantStatistics?.(shown.selectedBed?.id)}
+                afterCrops={records.renderPlantStatistics?.(shown.selectedBed?.id)}
                 onClose={commands.closePanel}
               />
             )}

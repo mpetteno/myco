@@ -262,10 +262,10 @@ export function shown(
   around: WorkspaceAround,
 ): WorkspaceShown {
   const { page, action, draftListOpen, discard } = model;
-  const { notes, fullOpen, correcting } = around;
+  const { notes, fullCalendarOpen, correcting } = around;
   const draftPlanVisible =
-    action?.kind === 'plan' && !!around.draftId && (action.surface !== 'fullCalendar' || fullOpen);
-  const covered = notes || fullOpen || draftPlanVisible;
+    action?.kind === 'plan' && !!around.draftId && (action.surface !== 'fullCalendar' || fullCalendarOpen);
+  const covered = notes || fullCalendarOpen || draftPlanVisible;
   const phoneVisible = around.phoneLayout && !model.phoneFocus && page === 'actualState' && !covered;
   const overEditor = !!action || !!discard || draftListOpen;
   return {
@@ -274,10 +274,10 @@ export function shown(
     actualStateVisible: page === 'actualState' && !phoneVisible && !covered,
     draftVisible: page === 'drafts' && !covered,
     draftListShown: !around.correcting && (draftListOpen || !around.draftId),
-    inline: action?.surface && inlineKinds.has(action.kind) ? action.surface : undefined,
+    inlineDialogSurface: action?.surface && inlineKinds.has(action.kind) ? action.surface : undefined,
     editorActive:
-      around.active && !notes && !fullOpen && !around.busy && page === 'drafts' && !correcting && !overEditor,
-    editorHidden: notes || fullOpen || overEditor,
+      around.active && !notes && !fullCalendarOpen && !around.busy && page === 'drafts' && !correcting && !overEditor,
+    editorHidden: notes || fullCalendarOpen || overEditor,
     editorUnderneath:
       page === 'drafts' && model.gardenView === 'layout' && !draftListOpen && (!!around.draftId || correcting),
   };
@@ -287,7 +287,7 @@ export function shown(
  * What the address says of the workspace: the page, Actual state's view (on a phone the seedbed
  * only while its screen is open: the recap has no view) and the draft open in the editor.
  */
-export function addressOf(
+export function addressParts(
   model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'draftListOpen' | 'phoneFocus'>,
   around: Pick<WorkspaceAround, 'phoneLayout' | 'draftId' | 'correcting'>,
 ): Required<Pick<StartingView, 'page' | 'view'>> & Pick<StartingView, 'draftId'> {

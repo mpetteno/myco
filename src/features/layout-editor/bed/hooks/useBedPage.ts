@@ -56,7 +56,7 @@ export type BedInspectorPanel = {
   readonly selectArea: (id: string | null) => void;
   /** The advice session whose work the bed can plan, and the garden version its work reads. */
   readonly planning: BedAdvicePlanning | undefined;
-  readonly historyRevision: string | undefined;
+  readonly recordsRevision: string | undefined;
 };
 
 /** The bed's own settings: saving, placing, copying and deleting it. */
@@ -181,7 +181,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
       showAdviceView: tools.showAdviceView,
       selectArea: tools.selectPanelArea,
       planning: session.planning,
-      historyRevision: session.historyRevision,
+      recordsRevision: session.recordsRevision,
     },
     settings: {
       saveDetails: (details) =>

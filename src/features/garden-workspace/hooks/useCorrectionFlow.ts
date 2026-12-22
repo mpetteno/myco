@@ -18,49 +18,58 @@ type Parts = Pick<
   | 'correctionOpened'
   | 'correctionRef'
   | 'correctionUnsaved'
-  | 'corrector'
+  | 'correctionEditor'
   | 'draftListed'
-  | 'editor'
-  | 'fail'
-  | 'metadata'
+  | 'draftEditor'
+  | 'showFailure'
+  | 'garden'
   | 'openDraftGone'
-  | 'run'
-  | 'selectedDraft'
+  | 'runExclusive'
+  | 'savedDraft'
   | 'send'
 > &
-  Pick<WorkspaceSteps, 'adoptDraft' | 'browserLeave' | 'guarded' | 'leave' | 'request'>;
+  Pick<WorkspaceSteps, 'adoptDraft' | 'browserLeave' | 'saveDraftThen' | 'leave' | 'whenLeaveAllowed'>;
 
 export type CorrectionFlow = {
   /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
   startCorrection: (selection: ShownState, onStart?: () => void) => void;
   reviewCorrection: () => void;
   /** Loads the corrected record, or the open draft, again. */
-  reloadDraft: () => Promise<void>;
+  reloadEditor: () => Promise<void>;
 };
 
 /** Corrects recorded layouts. */
-export function useCorrectionFlow(ws: Parts): CorrectionFlow {
-  const { metadata, correctionRef, corrector, editor, request, run, guarded, correctionUnsaved } = ws;
-  const { correctionOpened, send } = ws;
+export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
+  const {
+    garden,
+    correctionRef,
+    correctionEditor,
+    draftEditor,
+    whenLeaveAllowed,
+    runExclusive,
+    saveDraftThen,
+    correctionUnsaved,
+  } = workspace;
+  const { correctionOpened, send } = workspace;
 
   useWorkspaceBeforeSignOut(async () => {
     if (correctionRef.current) {
-      const problem = await corrector.current?.beforeLeaving();
+      const problem = await correctionEditor.current?.beforeLeaving();
       if (problem) return problem;
       if (correctionUnsaved()) return dataError('timeline.discardHelp');
     }
-    return (await editor.current?.beforeLeaving()) ?? null;
+    return (await draftEditor.current?.beforeLeaving()) ?? null;
   });
 
   // The browser's move to this garden's calendar waits while a changed correction is asked about.
   useWorkspaceLeaveCheck((to, go) => {
-    if (to.screen !== 'calendar' || to.gardenId !== metadata.id || !correctionRef.current) return true;
-    return ws.browserLeave('browserCalendar', go);
+    if (to.screen !== 'calendar' || to.gardenId !== garden.id || !correctionRef.current) return true;
+    return workspace.browserLeave('browserCalendar', go);
   });
 
   // Runs `next` once a correction with changes has been given up, or at once when there is none.
   function leaveCorrection(next: () => void) {
-    request(() => {
+    whenLeaveAllowed(() => {
       if (correctionRef.current && correctionUnsaved()) send({ type: 'discardAsked', run: next });
       else next();
     });
@@ -68,7 +77,7 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
 
   function startCorrection(selection: ShownState, onStart?: () => void) {
     if (selection.kind !== 'recorded') return;
-    guarded(async () => {
+    saveDraftThen(async () => {
       const { record } = selection;
       onStart?.();
       correctionOpened(record);
@@ -77,13 +86,13 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
   }
 
   function reviewCorrection() {
-    request(
+    whenLeaveAllowed(
       () =>
-        void run(async () => {
-          const problem = await corrector.current?.beforeLeaving();
+        void runExclusive(async () => {
+          const problem = await correctionEditor.current?.beforeLeaving();
           if (problem) throw problem;
           const record = correctionRef.current?.record;
-          const current = corrector.current?.getCurrent();
+          const current = correctionEditor.current?.getCurrent();
           if (record && current)
             send({
               type: 'dialogOpened',
@@ -93,32 +102,32 @@ export function useCorrectionFlow(ws: Parts): CorrectionFlow {
     );
   }
 
-  async function reloadDraft() {
+  async function reloadEditor() {
     if (correctionRef.current) {
       leaveCorrection(() => {
         const old = correctionRef.current;
         if (!old) return;
-        void run(async () => {
-          const record = await loadRecord(metadata.id, old.record.id);
+        void runExclusive(async () => {
+          const record = await loadRecord(garden.id, old.record.id);
           correctionOpened(record);
         });
       });
       return;
     }
-    const draft = ws.selectedDraft();
+    const draft = workspace.savedDraft();
     if (draft)
-      await run(async () => {
+      await runExclusive(async () => {
         const value = await loadDraft(draft.id);
         if (!value.closedAt) {
-          ws.adoptDraft(value);
+          workspace.adoptDraft(value);
           return;
         }
-        ws.openDraftGone();
+        workspace.openDraftGone();
         send({ type: 'draftClosedElsewhere' });
-        ws.draftListed(value);
-        ws.fail(dataError('workspace.draftReopenRequired'));
+        workspace.draftListed(value);
+        workspace.showFailure(dataError('workspace.draftReopenRequired'));
       });
   }
 
-  return { startCorrection, reviewCorrection, reloadDraft };
+  return { startCorrection, reviewCorrection, reloadEditor };
 }

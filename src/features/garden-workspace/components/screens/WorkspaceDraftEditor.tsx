@@ -30,7 +30,7 @@ export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: P
       ),
     },
     busy: data.busy,
-    historyRevision: data.historyRevision,
+    recordsRevision: data.recordsRevision,
     save: commands.save,
     onSaveError: commands.onSaveError,
     bedToOpen: data.bedToOpen,

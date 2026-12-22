@@ -22,8 +22,8 @@ type Parts = Pick<
   | 'recordRemoved'
   | 'recordSaved'
   | 'recordsNow'
-  | 'fullSelectionClosed'
-  | 'metadata'
+  | 'fullCalendarSelectionClosed'
+  | 'garden'
   | 'activityChanged'
 >;
 
@@ -35,8 +35,8 @@ export type RecordSubmits = {
 };
 
 /** Saves the dialogs on activities and records. */
-export function useRecordSubmits(ws: Parts, { showResult, showDate }: ActualStateMoves): RecordSubmits {
-  const { metadata, activityChanged } = ws;
+export function useRecordSubmits(workspace: Parts, { showResult, showDate }: ActualStateMoves): RecordSubmits {
+  const { garden, activityChanged } = workspace;
 
   function complete({ action, recordDetails, actual }: SubmitInput): WorkspaceChange {
     const { activity } = action;
@@ -59,18 +59,18 @@ export function useRecordSubmits(ws: Parts, { showResult, showDate }: ActualStat
   }
 
   function correct({ current, recordDetails }: SubmitInput): WorkspaceChange {
-    const old = ws.correctionRef.current?.record;
+    const old = workspace.correctionRef.current?.record;
     const scene = documentOf(current);
     return {
       key: JSON.stringify(['correct', old?.id, old?.version, scene, recordDetails]),
       send: async ([requestId]) => {
         if (!old) return;
-        const recorded = await saveRecord(metadata.id, old, { scene, details: recordDetails }, requestId);
-        ws.clearCorrection();
+        const recorded = await saveRecord(garden.id, old, { scene, details: recordDetails }, requestId);
+        workspace.clearCorrection();
         showResult({ kind: 'recorded', date: recorded.date, record: recorded });
         // The work on screen takes the new version at once, so it stays the latest record meanwhile.
-        const listed = ws.recordsNow().find((item) => item.id === old.id);
-        ws.recordSaved({ ...recorded, deleted: false, bedName: listed?.bedName });
+        const listed = workspace.recordsNow().find((item) => item.id === old.id);
+        workspace.recordSaved({ ...recorded, deleted: false, bedName: listed?.bedName });
       },
     };
   }
@@ -96,10 +96,10 @@ export function useRecordSubmits(ws: Parts, { showResult, showDate }: ActualStat
       send: async ([requestId]) => {
         if (!record) return;
         await deleteRecord(current.id, record.id, record.version, requestId);
-        if (action.surface === 'fullCalendar') ws.fullSelectionClosed();
+        if (action.surface === 'fullCalendar') workspace.fullCalendarSelectionClosed();
         // A refresh may have landed during the delete: start from the records stored now, not those of the submit.
-        ws.recordRemoved(record.id);
-        if (action.surface !== 'fullCalendar') showDate(action.date, ws.recordsNow());
+        workspace.recordRemoved(record.id);
+        if (action.surface !== 'fullCalendar') showDate(action.date, workspace.recordsNow());
       },
     };
   }

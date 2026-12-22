@@ -93,7 +93,7 @@ export function useDraftSelection(): WorkspaceDraft {
   const [editorRevision, setEditorRevision] = useState(0);
   // The open draft at once, for the reads after an await: the state shows from the next render.
   const latest = useRef<OpenDraft>(undefined);
-  const editor = useRef<EditorBridge>(null);
+  const draftEditor = useRef<EditorBridge>(null);
 
   function hold(value: OpenDraft | undefined) {
     latest.current = value;
@@ -104,8 +104,8 @@ export function useDraftSelection(): WorkspaceDraft {
     draft: open?.opened,
     bedToOpen,
     editorRevision,
-    editor,
-    selectedDraft: () => latest.current?.saved,
+    draftEditor,
+    savedDraft: () => latest.current?.saved,
     draftOpened: (value, bedId) => {
       hold({ opened: value, saved: value });
       setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);
@@ -130,23 +130,23 @@ export function useDraftSelection(): WorkspaceDraft {
 export function useCorrection(): WorkspaceCorrection {
   const [correction, setCorrection] = useState<GardenCorrection>();
   const correctionRef = useLatest(correction);
-  const corrector = useRef<EditorBridge>(null);
+  const correctionEditor = useRef<EditorBridge>(null);
   const correctionDirty = useRef(false);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       // A bed open in the correction's editor may show a plan the garden has not taken.
-      if (correctionRef.current && (correctionDirty.current || corrector.current?.bedUnsaved?.())) {
+      if (correctionRef.current && (correctionDirty.current || correctionEditor.current?.bedUnsaved?.())) {
         event.preventDefault();
         event.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [correctionRef, corrector]);
+  }, [correctionRef, correctionEditor]);
 
   function correctionUnsaved() {
-    return correctionDirty.current || !!corrector.current?.bedUnsaved?.();
+    return correctionDirty.current || !!correctionEditor.current?.bedUnsaved?.();
   }
   function isCorrectionDirty() {
     return correctionDirty.current;
@@ -169,7 +169,7 @@ export function useCorrection(): WorkspaceCorrection {
     correction,
     correctionOpened,
     correctionRef,
-    corrector,
+    correctionEditor,
     correctionUnsaved,
     isCorrectionDirty,
     clearCorrection,

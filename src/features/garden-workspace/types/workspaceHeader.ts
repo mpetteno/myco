@@ -41,7 +41,7 @@ export type HeaderData = {
 /** What the header's controls and its way back do. */
 export type HeaderCommands = {
   /** Runs `operation` once unsaved work has been saved or given up. */
-  readonly request: (operation: () => void) => void;
+  readonly whenLeaveAllowed: (operation: () => void) => void;
   readonly chooseGardens: () => void;
   readonly changePage: (next: WorkspacePage, bed?: BedFocus) => void;
   readonly changeGardenView: (next: GardenWorkspaceView) => void;

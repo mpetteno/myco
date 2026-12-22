@@ -13,11 +13,11 @@ import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { ListedRecord } from '@/domain/records/records';
 import type {
-  FullSelection,
+  FullCalendarSelection,
   WorkspaceChange,
-  WorkspaceFull,
+  FullCalendarState,
   WorkspaceHistory,
-  WorkspaceNavigation,
+  WorkspacePosition,
   WorkspaceProps,
   WorkspaceRequests,
 } from '@/features/garden-workspace/types/workspaceTypes';
@@ -31,8 +31,8 @@ import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
-type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
-  Pick<WorkspaceNavigation, 'send'> & { phoneLayout: boolean; metadata: SavedGarden };
+type FullCalendarNeeds = Pick<WorkspaceRequests, 'isAlive'> &
+  Pick<WorkspacePosition, 'send'> & { phoneLayout: boolean; garden: SavedGarden };
 
 /** The requests of the workspace of one garden: the page is keyed by its garden (GardensWorkspace). */
 export function useWorkspaceRequests(): WorkspaceRequests {
@@ -59,96 +59,97 @@ export function useWorkspaceRequests(): WorkspaceRequests {
     };
   }, []);
 
-  function fail(problem: unknown) {
+  function showFailure(problem: unknown) {
     setFailure(toDataError(problem));
   }
 
-  async function run(operation: () => Promise<void>) {
+  async function runExclusive(operation: () => Promise<void>) {
     const outcome = await changes.run({ send: operation });
     if (!alive.current) return;
-    if (outcome.status === 'failed') fail(outcome.failure);
+    if (outcome.status === 'failed') showFailure(outcome.failure);
     // A step asked for while another change is saved does not run: as a Back held for the open draft's save.
-    if (outcome.status === 'busy') fail(dataError('workspace.busy'));
+    if (outcome.status === 'busy') showFailure(dataError('workspace.busy'));
   }
 
   return {
     busy: changes.pending,
     error: failure ? errorText(failure, t) : '',
-    fail,
+    showFailure,
     clearError: () => setFailure(undefined),
     isAlive: () => alive.current,
     sendChange: changes.run,
-    run,
+    runExclusive,
   };
 }
 
 /** The full calendar, which the app opens and closes. */
 export function useFullCalendar(
   props: WorkspaceProps,
-  { phoneLayout, metadata, isAlive, send }: FullUse,
-): WorkspaceFull {
+  { phoneLayout, garden, isAlive, send }: FullCalendarNeeds,
+): FullCalendarState {
   const navigation = useWorkspaceNavigation();
-  const [fullVisit, setFullVisit] = useState(false);
-  const [fullSelection, setFullSelection] = useState<FullSelection>();
-  const fullOpen = props.fullCalendar.active;
-  const fullOpenRef = useLatest(fullOpen);
-  const fullGeneration = useRef(0);
+  const [fullCalendarVisited, setFullCalendarVisited] = useState(false);
+  const [fullCalendarSelection, setFullCalendarSelection] = useState<FullCalendarSelection>();
+  const fullCalendarOpen = props.fullCalendar.active;
+  const fullCalendarOpenRef = useLatest(fullCalendarOpen);
+  const latestEntryRead = useRef(0);
 
-  if (useChanged([fullOpen]) && !fullOpen) {
+  if (useChanged([fullCalendarOpen]) && !fullCalendarOpen) {
     send({ type: 'fullCalendarClosed' });
-    setFullSelection(undefined);
+    setFullCalendarSelection(undefined);
   }
   // Leaving the workspace drops the full calendar's late answers. The page is keyed by its garden
   // (GardensWorkspace), so it never sees another one.
   useEffect(
     () => () => {
-      fullGeneration.current++;
+      latestEntryRead.current++;
     },
     [],
   );
 
   function openFullCalendar() {
-    setFullVisit(true);
+    setFullCalendarVisited(true);
     navigation.navigate('calendar');
   }
 
   function closeFullCalendar() {
-    fullGeneration.current++;
-    setFullSelection(undefined);
+    latestEntryRead.current++;
+    setFullCalendarSelection(undefined);
     props.fullCalendar.onBack();
   }
 
   function leaveFullCalendar() {
-    fullGeneration.current++;
-    setFullSelection(undefined);
+    latestEntryRead.current++;
+    setFullCalendarSelection(undefined);
     props.fullCalendar.onShowGarden();
   }
 
-  async function openFullEntry(entry: CalendarEntry) {
-    const id = ++fullGeneration.current;
-    const [value, garden] = await Promise.all([
+  async function openFullCalendarEntry(entry: CalendarEntry) {
+    const id = ++latestEntryRead.current;
+    const [value, entryGarden] = await Promise.all([
       phoneLayout ? readPhoneActivity(entry) : readEntry(entry),
-      entry.gardenId === metadata.id ? Promise.resolve(metadata) : loadGarden(entry.gardenId),
+      entry.gardenId === garden.id ? Promise.resolve(garden) : loadGarden(entry.gardenId),
     ]);
-    if (isAlive() && fullOpenRef.current && id === fullGeneration.current) setFullSelection({ garden, value, entry });
+    if (isAlive() && fullCalendarOpenRef.current && id === latestEntryRead.current)
+      setFullCalendarSelection({ garden: entryGarden, value, entry });
   }
 
-  if (fullOpen && !fullVisit) setFullVisit(true);
+  if (fullCalendarOpen && !fullCalendarVisited) setFullCalendarVisited(true);
   useEffect(() => {
     // An entry still being read must not be selected in a calendar that has been closed.
-    if (!fullOpen) fullGeneration.current++;
-  }, [fullOpen]);
+    if (!fullCalendarOpen) latestEntryRead.current++;
+  }, [fullCalendarOpen]);
 
   return {
-    fullOpen,
-    fullVisit,
-    fullSelection,
-    fullSelectionShows: (value) => setFullSelection((current) => current && { ...current, value }),
-    fullSelectionClosed: () => setFullSelection(undefined),
+    fullCalendarOpen,
+    fullCalendarVisited,
+    fullCalendarSelection,
+    fullCalendarSelectionShows: (value) => setFullCalendarSelection((current) => current && { ...current, value }),
+    fullCalendarSelectionClosed: () => setFullCalendarSelection(undefined),
     openFullCalendar,
     closeFullCalendar,
     leaveFullCalendar,
-    openFullEntry,
+    openFullCalendarEntry,
   };
 }
 
@@ -157,7 +158,7 @@ export function useWorkspaceHistory(records: readonly ListedRecord[]): Workspace
   const [draftError, setDraftError] = useState<DataError | null>(null);
   // The upcoming work reads its review itself, again when the records change (until it moves onto
   // a query); the History panel reads the records, which the workspace marks (useWorkspaceData.ts).
-  const historyRevision = JSON.stringify(records.map((record) => [record.id, record.version, record.deleted]));
+  const recordsRevision = JSON.stringify(records.map((record) => [record.id, record.version, record.deleted]));
   const onSaveError = (failure: DataError | null) => setDraftError(failure);
-  return { historyRevision, draftError, onSaveError };
+  return { recordsRevision, draftError, onSaveError };
 }

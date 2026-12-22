@@ -58,7 +58,7 @@ const rawDisclosures = [
   'src/features/catalogue/seasonal-guidance/components/CalendarProfileSummary.tsx',
   'src/features/catalogue/seasonal-guidance/components/SeasonalGuidance.tsx',
   'src/features/garden-workspace/components/phone/PhoneBedAreas.tsx',
-  'src/features/garden-workspace/components/phone/PhoneFullSelection.tsx',
+  'src/features/garden-workspace/components/phone/PhoneCalendarSelection.tsx',
   'src/features/layout-editor/area/components/AreaMulchLayers.tsx',
   'src/features/layout-editor/bed/components/inspector/BedAreaControls.tsx',
   'src/features/layout-editor/garden/components/GardenRecap.tsx',

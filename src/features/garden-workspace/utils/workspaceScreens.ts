@@ -39,14 +39,14 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
     model: parts.model,
     shown,
     data: {
-      garden: parts.metadata,
+      garden: parts.garden,
       draft: parts.draft,
       correction: parts.correction,
       notes: parts.notes,
       notesGarden: notesGarden(parts, shown),
       phoneVisited: parts.phoneVisited,
-      fullOpen: parts.fullOpen,
-      fullVisit: parts.fullVisit,
+      fullCalendarOpen: parts.fullCalendarOpen,
+      fullCalendarVisited: parts.fullCalendarVisited,
     },
     commands: {
       discard: () => {
@@ -64,14 +64,14 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
 
 /** The page the headers read: where the workspace stands, the ways out of it and its notices. */
 export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPage {
-  const { send, request } = parts;
+  const { send, whenLeaveAllowed } = parts;
   return {
     data: {
       phoneLayout: shown.phoneLayout,
       today: parts.today,
       page: parts.page,
       gardenView: parts.gardenView,
-      gardenName: parts.metadata.name,
+      gardenName: parts.garden.name,
       shownState: parts.shownState,
       phoneFocus: parts.phoneFocus,
       phoneBedEdit: parts.phoneBedEdit,
@@ -86,19 +86,19 @@ export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPag
       workError: parts.workError,
     },
     commands: {
-      request,
+      whenLeaveAllowed,
       chooseGardens: parts.chooseGardens,
       changePage: parts.changePage,
       changeGardenView: parts.changeGardenView,
       backFromPhoneDraft: parts.backFromPhoneDraft,
-      beginPlan: (bedId) => parts.beginDraft('plan', { bedId }),
+      beginPlan: (bedId) => parts.openDraftDialog('plan', { bedId }),
       openDraftList: (bedId) => send({ type: 'draftListOpened', bedId }),
       openDraftActions: () => send({ type: 'draftActionsOpened' }),
-      closePhoneFocus: () => request(() => send({ type: 'phoneFocusClosed' })),
+      closePhoneFocus: () => whenLeaveAllowed(() => send({ type: 'phoneFocusClosed' })),
       openNotes: parts.openNotes,
     },
     notices: {
-      error: parts.feedbackMessage || undefined,
+      error: parts.bannerError || undefined,
       refreshing: parts.refreshing,
       retry: () => {
         parts.clearError();
@@ -112,12 +112,12 @@ export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPag
 
 /** The values of the screens of the workspace. */
 export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenValues {
-  const { metadata, busy, action, seedbedEvents, handleSelection } = parts;
+  const { garden, busy, action, seedbedEvents, handleSelection } = parts;
   return {
     actualState: { model: parts.model, shown, data: actualStateData(parts), commands: actualStateCommands(parts) },
     phoneRecap: phoneRecap(parts, shown),
-    fullSelection: {
-      data: { gardenId: metadata.id, busy, recordPending: busy || !!action, seedbedEvents },
+    fullCalendarSelection: {
+      data: { gardenId: garden.id, busy, recordPending: busy || !!action, seedbedEvents },
       commands: { act: (kind, selection, garden) => handleSelection(kind, selection, 'fullCalendar', garden) },
     },
     drafts: draftsScreen(parts, shown),
@@ -129,7 +129,7 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
       shown,
       data: { busy },
       commands: {
-        close: () => parts.request(() => parts.send({ type: 'dialogClosed' })),
+        close: () => parts.whenLeaveAllowed(() => parts.send({ type: 'dialogClosed' })),
       },
       heading: parts.draftPlanHeading,
     },
@@ -141,8 +141,8 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
 // read are offered to be read again.
 function notesGarden(parts: WorkspaceParts, shown: ScreenShown): NotesGarden {
   return {
-    id: parts.metadata.id,
-    name: parts.metadata.name,
+    id: parts.garden.id,
+    name: parts.garden.name,
     targets: parts.targets,
     locationsUnavailable: shown.phoneLayout && parts.locationsUnavailable,
     onRetryLocations: parts.refreshPhone,
@@ -152,7 +152,7 @@ function notesGarden(parts: WorkspaceParts, shown: ScreenShown): NotesGarden {
 function actualStateData(parts: WorkspaceParts): WorkspaceActualStateData {
   const { workLoaded, workError, seedbedError } = parts;
   return {
-    garden: parts.metadata,
+    garden: parts.garden,
     entries: parts.entries,
     records: parts.records,
     seedbedEvents: parts.seedbedEvents,
@@ -210,7 +210,7 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
     data: {
       place: {
         garden: parts.actualGarden,
-        name: parts.metadata.name,
+        name: parts.garden.name,
         recordedDate: currentRecap || workError ? actualRecord?.date : undefined,
         settings: parts.settings,
         notes: notesGarden(parts, shown),
@@ -243,24 +243,24 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
 }
 
 function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarScreen {
-  const { send, fullSelection } = parts;
+  const { send, fullCalendarSelection } = parts;
   return {
     shown,
     data: {
-      open: parts.fullOpen,
+      open: parts.fullCalendarOpen,
       garden: parts.actualGarden,
-      gardenName: parts.metadata.name,
+      gardenName: parts.garden.name,
       backLabel: parts.props.fullCalendar.backLabel,
       initialDay: parts.shownState.date,
-      selection: fullSelection,
+      selection: fullCalendarSelection,
     },
     commands: {
       close: parts.closeFullCalendar,
-      openEntry: parts.openFullEntry,
-      plan: parts.planFromFull,
+      openEntry: parts.openFullCalendarEntry,
+      plan: parts.planFromFullCalendar,
       back: () => {
-        if (shown.inline === 'fullCalendar') parts.request(() => send({ type: 'dialogClosed' }));
-        else parts.fullSelectionClosed();
+        if (shown.inlineDialogSurface === 'fullCalendar') parts.whenLeaveAllowed(() => send({ type: 'dialogClosed' }));
+        else parts.fullCalendarSelectionClosed();
       },
     },
   };

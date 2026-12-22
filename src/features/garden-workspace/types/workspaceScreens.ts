@@ -32,7 +32,7 @@ import type {
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import type { WorkspaceModel, WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
-import type { FullSelection, NotesLocation } from '@/features/garden-workspace/types/workspaceTypes';
+import type { FullCalendarSelection, NotesLocation } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
@@ -127,7 +127,7 @@ export type PhoneRecapScreen = {
 };
 
 /** On a phone, the activity selected in the full calendar. */
-export type FullSelectionScreen = {
+export type FullCalendarSelectionScreen = {
   readonly data: {
     readonly gardenId: string;
     /** A change is being sent. */
@@ -154,7 +154,7 @@ export type FullCalendarData = {
   /** The day it opens on: the day Actual state shows. */
   readonly initialDay: string;
   /** The activity selected in it. */
-  readonly selection: FullSelection | undefined;
+  readonly selection: FullCalendarSelection | undefined;
 };
 
 /** What the calendar of all gardens does. */
@@ -232,9 +232,9 @@ export type PageData = {
   readonly notesGarden: NotesGarden;
   /** The phone recap was shown once: it stays mounted from then on. */
   readonly phoneVisited: boolean;
-  readonly fullOpen: boolean;
+  readonly fullCalendarOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
-  readonly fullVisit: boolean;
+  readonly fullCalendarVisited: boolean;
 };
 
 /** What the workspace page does itself. */
@@ -261,7 +261,7 @@ export type PageScreen = {
 export type ScreenValues = {
   readonly actualState: WorkspaceActualStateParts;
   readonly phoneRecap: PhoneRecapScreen;
-  readonly fullSelection: FullSelectionScreen;
+  readonly fullCalendarSelection: FullCalendarSelectionScreen;
   readonly drafts: DraftsScreen;
   readonly draftEditor: DraftEditorScreen;
   readonly correctionEditor: CorrectionEditorScreen;

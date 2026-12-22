@@ -24,22 +24,22 @@ import { useCorrectionFlow } from './useCorrectionFlow';
 import type { CorrectionFlow } from './useCorrectionFlow';
 import { useDraftChoice } from './useDraftChoice';
 import type { DraftChoice } from './useDraftChoice';
-import { useCorrection, useDraftList, useDraftSelection } from './useDraftState';
 import { useDraftSubmits } from './useDraftSubmits';
 import { useEditorReturn } from './useEditorReturn';
 import { useRecordSubmits } from './useRecordSubmits';
 import { useWorkspaceData } from './useWorkspaceData';
+import { useWorkspaceDisplay } from './useWorkspaceDisplay';
+import type { WorkspaceDisplay } from './useWorkspaceDisplay';
+import { useCorrection, useDraftList, useDraftSelection } from './useWorkspaceDrafts';
 import { useWorkspaceModel } from './useWorkspaceModel';
 import { useWorkspaceMoves } from './useWorkspaceMoves';
 import type { WorkspaceMoves } from './useWorkspaceMoves';
+import { useWorkspaceNotes } from './useWorkspaceNotes';
 import { useWorkspaceRefresh } from './useWorkspaceRefresh';
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 import { useFullCalendar, useWorkspaceHistory, useWorkspaceRequests } from './useWorkspaceRequests';
 import { useWorkspaceSaves } from './useWorkspaceSaves';
 import type { WorkspaceSaves } from './useWorkspaceSaves';
-import { useWorkspaceScreens } from './useWorkspaceScreens';
-import type { WorkspaceScreens } from './useWorkspaceScreens';
-import { useWorkspaceNotes } from './useWorkspaceState';
 import { useWorkspaceSteps } from './useWorkspaceSteps';
 
 /** The parts of the garden workspace, put together. */
@@ -52,7 +52,7 @@ export type WorkspaceParts = WorkspaceState &
   WorkspaceMoves &
   ActionSubmit &
   WorkspaceSaves &
-  WorkspaceScreens & {
+  WorkspaceDisplay & {
     settings: GardenSettingsOptions;
     /** How the draft and correction editors say whether they show the garden or a bed. */
     reportEditorContext: (context: EditorContext) => void;
@@ -88,52 +88,52 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
     ...requests,
     ...useFullCalendar(props, {
       phoneLayout,
-      metadata: data.metadata,
+      garden: data.garden,
       isAlive: requests.isAlive,
       send: navigation.send,
     }),
     ...useWorkspaceHistory(data.records),
   };
   // One value of the state and the steps: each hook below reads the parts its type names.
-  const ws = { ...state, ...useWorkspaceSteps(state) };
+  const workspace = { ...state, ...useWorkspaceSteps(state) };
 
-  const actualStateMoves = useActualStateMoves(ws);
-  const refresh = useWorkspaceRefresh(ws, actualStateMoves);
-  const choice = useDraftChoice(ws, refresh);
-  const correction = useCorrectionFlow(ws);
-  const moves = useWorkspaceMoves(ws, { actualState: actualStateMoves, choice });
-  const drafts = useDraftSubmits(ws, actualStateMoves);
-  const records = useRecordSubmits(ws, actualStateMoves);
-  const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });
-  const saves = useWorkspaceSaves(ws, actualStateMoves, refresh);
-  const screens = useWorkspaceScreens(ws);
+  const actualStateMoves = useActualStateMoves(workspace);
+  const refresh = useWorkspaceRefresh(workspace, actualStateMoves);
+  const choice = useDraftChoice(workspace, refresh);
+  const correction = useCorrectionFlow(workspace);
+  const moves = useWorkspaceMoves(workspace, { actualState: actualStateMoves, choice });
+  const drafts = useDraftSubmits(workspace, actualStateMoves);
+  const records = useRecordSubmits(workspace, actualStateMoves);
+  const submit = useActionSubmit(workspace, { drafts, records, choice, correction, refresh });
+  const saves = useWorkspaceSaves(workspace, actualStateMoves, refresh);
+  const screens = useWorkspaceDisplay(workspace);
   const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.shell.onEditorContextChange);
 
   const settings: GardenSettingsOptions = {
-    garden: ws.metadata,
+    garden: workspace.garden,
     onSaved: (value) => {
-      ws.settingsSaved(value);
+      workspace.settingsSaved(value);
       props.shell.onSaved(value);
     },
     onDelete: async (value) => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
-      await ws.flushDraft();
+      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('timeline.discardHelp');
+      await workspace.flushDraft();
       await props.shell.onDeleteGarden(value);
     },
     onLeave: async (value) => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
-      await ws.flushDraft();
+      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('timeline.discardHelp');
+      await workspace.flushDraft();
       await props.shell.onLeaveGarden(value);
     },
     onReload: async () => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw dataError('timeline.discardHelp');
-      await ws.flushDraft();
+      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('timeline.discardHelp');
+      await workspace.flushDraft();
       await props.shell.onReload();
     },
   };
 
   const parts: WorkspaceParts = {
-    ...ws,
+    ...workspace,
     ...actualStateMoves,
     ...refresh,
     ...choice,

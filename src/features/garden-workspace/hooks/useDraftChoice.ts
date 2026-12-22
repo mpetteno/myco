@@ -26,17 +26,17 @@ type Parts = Pick<
   | 'bedOpened'
   | 'draftListed'
   | 'drafts'
-  | 'editor'
+  | 'draftEditor'
   | 'records'
-  | 'metadata'
+  | 'garden'
   | 'openDraftGone'
   | 'phoneBedEdit'
   | 'bedForNextDraft'
   | 'requestedPlan'
-  | 'selectedDraft'
+  | 'savedDraft'
   | 'send'
 > &
-  Pick<WorkspaceSteps, 'adoptDraft' | 'guarded'>;
+  Pick<WorkspaceSteps, 'adoptDraft' | 'saveDraftThen'>;
 
 /** Where a dialog on the open draft starts: its day (today by default), bed, title and focus. */
 export type DraftStart = {
@@ -59,21 +59,21 @@ export type DraftChoice = {
    */
   beginCopy: (selection?: ShownState, options?: { duplicate?: boolean; onStart?: () => void }) => void;
   /** Opens a dialog on the open draft, once it is saved. */
-  beginDraft: (kind: ChangeAction, start?: DraftStart) => void;
+  openDraftDialog: (kind: ChangeAction, start?: DraftStart) => void;
 };
 
 /** Chooses and starts drafts. */
-export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
+export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
-  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, bedForNextDraft, send } = ws;
+  const { garden, drafts, draftEditor, phoneBedEdit, requestedPlan, saveDraftThen, bedForNextDraft, send } = workspace;
 
   // The plan asked for before a draft was chosen, opened in `value`.
   function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
     if (!requestedPlan) return undefined;
     return {
       kind: 'plan',
-      garden: { ...metadata, ...value.document, version: value.version },
+      garden: { ...garden, ...value.document, version: value.version },
       title: requestedPlan.title ?? value.title,
       manualTitle: requestedPlan.title,
       manualDate: requestedPlan.date,
@@ -93,23 +93,27 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
   function chooseDraft(id: string) {
     if (!id) return;
     if (drafts.some((value) => value.id === id && value.closedAt)) return;
-    const selected = ws.selectedDraft();
+    const selected = workspace.savedDraft();
     if (id === selected?.id) {
       const bedId = bedForNextDraft();
       if (bedId) {
-        const document = editor.current?.getCurrent() ?? selected.document;
-        if (document.beds.some((bed) => bed.id === bedId)) ws.bedOpened(bedId);
+        const document = draftEditor.current?.getCurrent() ?? selected.document;
+        if (document.beds.some((bed) => bed.id === bedId)) workspace.bedOpened(bedId);
         else if (phoneBedEdit?.id === bedId) return missingBed('phone.draftMissingBed', phoneBedEdit.name);
       }
       send({ type: 'draftChosen' });
       if (requestedPlan)
-        beginDraft('plan', { date: requestedPlan.date, title: requestedPlan.title, manualDate: requestedPlan.date });
+        openDraftDialog('plan', {
+          date: requestedPlan.date,
+          title: requestedPlan.title,
+          manualDate: requestedPlan.date,
+        });
       return;
     }
-    guarded(async () => {
+    saveDraftThen(async () => {
       const value = await loadDraft(id);
       if (value.closedAt) {
-        ws.draftListed(value);
+        workspace.draftListed(value);
         throw dataError('workspace.draftReopenRequired');
       }
       if (
@@ -118,36 +122,36 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
         !value.document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
         return missingBed('phone.draftMissingBed', phoneBedEdit.name);
-      ws.adoptDraft(value, bedForNextDraft());
+      workspace.adoptDraft(value, bedForNextDraft());
       send({ type: 'draftChosen', plan: requestedPlanIn(value) });
     });
   }
 
   function changeDraftClosed(target: DraftListItem, closed: boolean) {
-    guarded(async () => {
-      const selected = ws.selectedDraft();
+    saveDraftThen(async () => {
+      const selected = workspace.savedDraft();
       const current = closed && selected?.id === target.id ? selected : target;
       const updated = await setDraftClosed(current, closed);
-      if (closed && ws.selectedDraft()?.id === updated.id) {
-        ws.openDraftGone();
+      if (closed && workspace.savedDraft()?.id === updated.id) {
+        workspace.openDraftGone();
       }
-      ws.draftListed(updated);
+      workspace.draftListed(updated);
       void refresh('keepDay');
     });
   }
 
   async function initialDocument(): Promise<GardenDocument> {
-    const current = latestRecorded(ws.records, localDay());
+    const current = latestRecorded(workspace.records, localDay());
     return current
-      ? (await loadRecord(metadata.id, current.id)).scene
-      : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };
+      ? (await loadRecord(garden.id, current.id)).scene
+      : { name: garden.name, dimensions: garden.dimensions, beds: [] };
   }
 
   function beginCopy(
     selection?: ShownState,
     { duplicate = false, onStart }: { duplicate?: boolean; onStart?: () => void } = {},
   ) {
-    guarded(async () => {
+    saveDraftThen(async () => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
       if (!document) throw dataError('workspace.noState');
       if (
@@ -160,8 +164,8 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
       const action: WorkspaceAction = {
         kind: 'copy',
         surface: duplicate ? undefined : 'draftList',
-        garden: { ...metadata, ...documentOf(document) },
-        title: duplicate ? (ws.selectedDraft()?.title ?? metadata.name) : metadata.name,
+        garden: { ...garden, ...documentOf(document) },
+        title: duplicate ? (workspace.savedDraft()?.title ?? garden.name) : garden.name,
         date: selection?.date ?? localDay(),
       };
       send({ type: 'copyStarted', action, inDraftList: !duplicate });
@@ -170,22 +174,22 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
 
   // The layout shown, or else the open draft.
   function shownDocument(selection: ShownState | undefined) {
-    return selection ? shownScene(selection) : editor.current?.getCurrent();
+    return selection ? shownScene(selection) : draftEditor.current?.getCurrent();
   }
 
-  function beginDraft(
+  function openDraftDialog(
     kind: ChangeAction,
     { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
   ) {
-    guarded(async () => {
-      const current = editor.current?.getCurrent();
-      const selected = ws.selectedDraft();
+    saveDraftThen(async () => {
+      const current = draftEditor.current?.getCurrent();
+      const selected = workspace.savedDraft();
       if (!current || !selected) return;
       send({
         type: 'dialogOpened',
         action: {
           kind,
-          garden: { ...current, location: metadata.location },
+          garden: { ...current, location: garden.location },
           title: title ?? selected.title,
           date,
           bedId,
@@ -198,5 +202,5 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
     });
   }
 
-  return { reviewRequestedPlan, chooseDraft, changeDraftClosed, beginCopy, beginDraft };
+  return { reviewRequestedPlan, chooseDraft, changeDraftClosed, beginCopy, openDraftDialog };
 }

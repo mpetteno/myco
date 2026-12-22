@@ -22,8 +22,8 @@ type Parts = Pick<
   WorkspaceState,
   | 'draftListed'
   | 'draftUnlisted'
-  | 'editor'
-  | 'metadata'
+  | 'draftEditor'
+  | 'garden'
   | 'openDraftGone'
   | 'openDraftSaved'
   | 'bedForNextDraft'
@@ -54,23 +54,23 @@ export type DraftSubmits = {
 };
 
 /** Saves the dialogs on drafts. */
-export function useDraftSubmits(ws: Parts, { showResult }: ActualStateMoves): DraftSubmits {
-  const { metadata } = ws;
+export function useDraftSubmits(workspace: Parts, { showResult }: ActualStateMoves): DraftSubmits {
+  const { garden } = workspace;
 
   function copy({ current, details }: SubmitInput, opened: (draft: GardenDraft) => void): WorkspaceChange {
     const document = documentOf(current);
     return {
-      key: JSON.stringify(['copy', metadata.id, details.title, document]),
+      key: JSON.stringify(['copy', garden.id, details.title, document]),
       // The new draft's id, then the request's.
       ids: 2,
       send: async ([draftId, requestId]) => {
         const value = await saveDraft(
-          metadata.id,
+          garden.id,
           { id: draftId, currentVersion: undefined, title: details.title, document },
           requestId,
         );
-        ws.adoptDraft(value, ws.bedForNextDraft());
-        ws.send({ type: 'draftCopied' });
+        workspace.adoptDraft(value, workspace.bedForNextDraft());
+        workspace.send({ type: 'draftCopied' });
         opened(value);
       },
     };
@@ -83,13 +83,13 @@ export function useDraftSubmits(ws: Parts, { showResult }: ActualStateMoves): Dr
       send: async ([requestId]) => {
         if (!selected) return;
         const value = await saveDraft(
-          metadata.id,
+          garden.id,
           { id: selected.id, currentVersion: current.version, title: details.title, document },
           requestId,
         );
-        ws.openDraftSaved(value);
-        ws.draftListed(value);
-        ws.editor.current?.adopt?.({ ...current, version: value.version });
+        workspace.openDraftSaved(value);
+        workspace.draftListed(value);
+        workspace.draftEditor.current?.adopt?.({ ...current, version: value.version });
       },
     };
   }
@@ -119,8 +119,8 @@ export function useDraftSubmits(ws: Parts, { showResult }: ActualStateMoves): Dr
       send: async () => {
         if (!selected) return;
         await deleteDraft({ ...selected, version: current.version });
-        ws.openDraftGone();
-        ws.draftUnlisted(selected.id);
+        workspace.openDraftGone();
+        workspace.draftUnlisted(selected.id);
       },
     };
   }

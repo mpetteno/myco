@@ -42,7 +42,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
         {correction.secondaryAction}
       </>
     ) : undefined,
-    historyRevision: draft?.historyRevision,
+    recordsRevision: draft?.recordsRevision,
     historyDraft: !!correction,
     returnToBedRecap: fromRecap,
   };

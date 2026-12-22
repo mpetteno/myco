@@ -43,7 +43,7 @@ export function WorkspaceActualState({ model, shown, data, commands, header, for
           panel: model.actualStateCalendar && (!phoneLayout || actualStateVisible) && (
             <WorkspaceActualStateCalendar model={model} shown={shown} data={data} commands={commands} form={form} />
           ),
-          reviewing: shown.inline === 'actualState',
+          reviewing: shown.inlineDialogSurface === 'actualState',
           onToggle: commands.toggleCalendar,
           onClose: commands.closeCalendar,
         }}
@@ -59,7 +59,7 @@ export function WorkspaceActualState({ model, shown, data, commands, header, for
             workLoaded && !workError && latestRecordShown
               ? (bedId, details) => commands.savePlantOutcome(latestRecordShown, bedId, details)
               : undefined,
-          plantStatistics: renderPlantStatistics(data.statistics),
+          renderPlantStatistics: renderPlantStatistics(data.statistics),
           onReloadPlants: () => void commands.refreshToday(),
         }}
         composters={{

@@ -408,7 +408,7 @@ const around = {
   phoneLayout: false,
   active: true,
   notes: false,
-  fullOpen: false,
+  fullCalendarOpen: false,
   busy: false,
   draftId: 'd1',
   correcting: false,
@@ -422,7 +422,7 @@ test("on a phone the recap shows on Actual state's page until a bed, the seedbed
   const map = { ...at, phoneFocus: { bedId: 'b1' } };
   assert.deepEqual([model.shown(map, phone).phoneVisible, model.shown(map, phone).actualStateVisible], [false, true]);
   assert.equal(model.shown(at, { ...phone, notes: true }).phoneVisible, false);
-  assert.equal(model.shown(at, { ...phone, fullOpen: true }).phoneVisible, false);
+  assert.equal(model.shown(at, { ...phone, fullCalendarOpen: true }).phoneVisible, false);
   assert.equal(model.shown(at, around).phoneVisible, false);
   assert.equal(model.shown(at, around).actualStateVisible, true);
 });
@@ -431,14 +431,14 @@ test('the notes and the full calendar cover the pages; the planner alone covers 
   const { model, at } = await start({ page: 'drafts' });
   assert.equal(model.shown(at, around).draftVisible, true);
   assert.equal(model.shown(at, { ...around, notes: true }).draftVisible, false);
-  assert.equal(model.shown(at, { ...around, fullOpen: true }).draftVisible, false);
+  assert.equal(model.shown(at, { ...around, fullCalendarOpen: true }).draftVisible, false);
   const planning = { ...at, action: action('plan') };
   assert.equal(model.shown(planning, around).draftPlanVisible, true);
   assert.equal(model.shown(planning, around).draftVisible, false);
   assert.equal(model.shown(planning, { ...around, draftId: undefined }).draftPlanVisible, false);
   const fromFull = { ...at, action: action('plan', 'fullCalendar') };
   assert.equal(model.shown(fromFull, around).draftPlanVisible, false);
-  assert.equal(model.shown(fromFull, { ...around, fullOpen: true }).draftPlanVisible, true);
+  assert.equal(model.shown(fromFull, { ...around, fullCalendarOpen: true }).draftPlanVisible, true);
 });
 
 test('the editor is active on the drafts page with nothing over it, and hidden under a dialog', async () => {
@@ -449,7 +449,13 @@ test('the editor is active on the drafts page with nothing over it, and hidden u
     assert.equal(model.shown({ ...at, ...covered }, around).editorActive, false);
     assert.equal(model.shown({ ...at, ...covered }, around).editorHidden, true);
   }
-  for (const outside of [{ busy: true }, { correcting: true }, { active: false }, { notes: true }, { fullOpen: true }])
+  for (const outside of [
+    { busy: true },
+    { correcting: true },
+    { active: false },
+    { notes: true },
+    { fullCalendarOpen: true },
+  ])
     assert.equal(model.shown(at, { ...around, ...outside }).editorActive, false);
   assert.equal(model.shown({ ...at, page: 'actualState' }, around).editorActive, false);
 });
@@ -481,12 +487,12 @@ test('the drafts show their list while the list of drafts is open or no draft is
 
 test("the address names the page, Actual state's view and the open draft", async () => {
   const { model, at } = await start({ gardenView: 'seedbed' });
-  assert.deepEqual(model.addressOf(at, around), { page: 'actualState', view: 'seedbed', draftId: undefined });
+  assert.deepEqual(model.addressParts(at, around), { page: 'actualState', view: 'seedbed', draftId: undefined });
   const phone = { ...around, phoneLayout: true };
-  assert.deepEqual(model.addressOf(at, phone), { page: 'actualState', view: 'layout', draftId: undefined });
-  assert.equal(model.addressOf({ ...at, phoneFocus: {} }, phone).view, 'seedbed');
+  assert.deepEqual(model.addressParts(at, phone), { page: 'actualState', view: 'layout', draftId: undefined });
+  assert.equal(model.addressParts({ ...at, phoneFocus: {} }, phone).view, 'seedbed');
   const drafts = { ...at, page: 'drafts' };
-  assert.deepEqual(model.addressOf(drafts, around), { page: 'drafts', view: 'layout', draftId: 'd1' });
-  assert.equal(model.addressOf({ ...drafts, draftListOpen: true }, around).draftId, undefined);
-  assert.equal(model.addressOf(drafts, { ...around, correcting: true }).draftId, undefined);
+  assert.deepEqual(model.addressParts(drafts, around), { page: 'drafts', view: 'layout', draftId: 'd1' });
+  assert.equal(model.addressParts({ ...drafts, draftListOpen: true }, around).draftId, undefined);
+  assert.equal(model.addressParts(drafts, { ...around, correcting: true }).draftId, undefined);
 });

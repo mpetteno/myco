@@ -27,18 +27,18 @@ type Parts = Pick<
   | 'actualRecord'
   | 'clearError'
   | 'records'
-  | 'fail'
-  | 'fullSelectionShows'
+  | 'showFailure'
+  | 'fullCalendarSelectionShows'
   | 'gardenView'
   | 'shownState'
   | 'actualStateCalendar'
   | 'isAlive'
-  | 'metadata'
+  | 'garden'
   | 'page'
   | 'send'
   | 'today'
 > &
-  Pick<WorkspaceSteps, 'request'>;
+  Pick<WorkspaceSteps, 'whenLeaveAllowed'>;
 
 export type ActualStateMoves = {
   /** The read of the day shown: whether it runs, and whether another started since a mark. */
@@ -64,20 +64,20 @@ export type ActualStateMoves = {
 };
 
 /** Moves within Actual state. */
-export function useActualStateMoves(ws: Parts): ActualStateMoves {
-  const { metadata, records, shownState, gardenView, activityReturn, action, request, send } = ws;
-  const { clearError } = ws;
-  const { run, replace, ...dayRead } = useDayRead(metadata.id, ws.isAlive);
+export function useActualStateMoves(workspace: Parts): ActualStateMoves {
+  const { garden, records, shownState, gardenView, activityReturn, action, whenLeaveAllowed, send } = workspace;
+  const { clearError } = workspace;
+  const { run, replace, ...dayRead } = useDayRead(garden.id, workspace.isAlive);
 
   function inspect(operation: () => Promise<ShownState>, shownAs = stateShown) {
     clearError();
-    return run(operation, (next) => send(shownAs(next)), ws.fail);
+    return run(operation, (next) => send(shownAs(next)), workspace.showFailure);
   }
 
   function showDate(date: string, values = records) {
     if (parseDay(date))
       void inspect(
-        () => readDate(metadata.id, date, values),
+        () => readDate(garden.id, date, values),
         (next) => ({ type: 'dayShown', shownState: next }),
       );
   }
@@ -100,14 +100,14 @@ export function useActualStateMoves(ws: Parts): ActualStateMoves {
   function returnToCalendarDay(date: string) {
     if (!activityReturn) return showDate(date);
     void inspect(
-      () => readDate(metadata.id, date, records),
+      () => readDate(garden.id, date, records),
       (next) => ({ type: 'calendarDayReturned', shownState: next }),
     );
   }
 
   function showCalendarRecord(record: ListedRecord) {
     void inspect(
-      async () => ({ kind: 'recorded', date: record.date, record: await loadRecord(metadata.id, record.id) }),
+      async () => ({ kind: 'recorded', date: record.date, record: await loadRecord(garden.id, record.id) }),
       (next) => ({ type: 'calendarRecordShown', shownState: next }),
     );
   }
@@ -115,7 +115,7 @@ export function useActualStateMoves(ws: Parts): ActualStateMoves {
   function showResult(selection: ShownState, surface?: WorkspaceAction['surface']) {
     if (surface === 'phone') return;
     if (surface === 'fullCalendar') {
-      ws.fullSelectionShows(selection);
+      workspace.fullCalendarSelectionShows(selection);
     } else {
       replace();
       send({ type: 'resultShown', shownState: selection });
@@ -124,37 +124,37 @@ export function useActualStateMoves(ws: Parts): ActualStateMoves {
 
   function changeGardenView(next: GardenWorkspaceView) {
     if (next === gardenView) return;
-    request(() => {
+    whenLeaveAllowed(() => {
       send({ type: 'viewChanged', view: next });
-      if (ws.page === 'actualState' && next === 'layout' && viewForShownState(shownState) === 'seedbed')
+      if (workspace.page === 'actualState' && next === 'layout' && viewForShownState(shownState) === 'seedbed')
         showDate(shownState.date);
     });
   }
 
   function openPhoneMap(view: GardenWorkspaceView, bedId?: string) {
-    send({ type: 'phoneMapOpened', view, bedId, bed: ws.actualGarden.beds.find((bed) => bed.id === bedId) });
-    showDate(ws.today);
+    send({ type: 'phoneMapOpened', view, bedId, bed: workspace.actualGarden.beds.find((bed) => bed.id === bedId) });
+    showDate(workspace.today);
   }
 
   function openPhoneComposter(id: string) {
-    const { actualRecord } = ws;
+    const { actualRecord } = workspace;
     if (!actualRecord?.scene.composters?.some((bin) => bin.id === id)) return;
     replace();
     clearError();
     send({
       type: 'phoneComposterOpened',
       composterId: id,
-      shownState: { kind: 'recorded', date: ws.today, record: actualRecord, latestOfDay: true },
+      shownState: { kind: 'recorded', date: workspace.today, record: actualRecord, latestOfDay: true },
     });
   }
 
   function closeActualStateCalendar() {
-    if (action?.surface === 'actualState') request(() => send({ type: 'actualStateCalendarClosed' }));
+    if (action?.surface === 'actualState') whenLeaveAllowed(() => send({ type: 'actualStateCalendarClosed' }));
     else send({ type: 'actualStateCalendarClosed' });
   }
 
   function toggleActualStateCalendar() {
-    if (ws.actualStateCalendar || action?.surface === 'actualState') closeActualStateCalendar();
+    if (workspace.actualStateCalendar || action?.surface === 'actualState') closeActualStateCalendar();
     else send({ type: 'actualStateCalendarOpened' });
   }
 

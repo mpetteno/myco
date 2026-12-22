@@ -60,8 +60,12 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
           correctionEditor={screens.correctionEditor}
           form={form}
         />
-        {(data.fullOpen || data.fullVisit) && (
-          <WorkspaceFullCalendar {...screens.fullCalendar} fullSelection={screens.fullSelection} form={form} />
+        {(data.fullCalendarOpen || data.fullCalendarVisited) && (
+          <WorkspaceFullCalendar
+            {...screens.fullCalendar}
+            fullCalendarSelection={screens.fullCalendarSelection}
+            form={form}
+          />
         )}
         {shown.draftVisible && !data.correction && draft && model.draftActionsOpen && (
           <DraftActionsSheet {...screens.draftActions} draft={draft} />
@@ -75,7 +79,7 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
             notices={header.notices}
           />
         ) : (
-          action && !shown.inline && form
+          action && !shown.inlineDialogSurface && form
         )}
         {discard && <DiscardSheet onDiscard={commands.discard} onStay={commands.stay} />}
       </div>

@@ -104,7 +104,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     bedControlsOpen: tool.open,
     summaryActive: !!bed && !calendarOpen && tool.tool === 'summary' && (tool.open ?? wide),
     gardenSummaryOpen:
-      inGarden && !showingSeedbed && (!!scene || !!records.plantStatistics) && panels.panel === 'summary',
+      inGarden && !showingSeedbed && (!!scene || !!records.renderPlantStatistics) && panels.panel === 'summary',
     settingsOpen,
     settingsPending: settingsSave.pending,
   };

@@ -25,11 +25,11 @@ type Parts = Pick<
   WorkspaceState,
   | 'answered'
   | 'drafts'
-  | 'fail'
+  | 'showFailure'
   | 'shownState'
   | 'shownStateRef'
   | 'isAlive'
-  | 'metadata'
+  | 'garden'
   | 'pendingAt'
   | 'pendingRecords'
   | 'phoneLayout'
@@ -39,7 +39,7 @@ type Parts = Pick<
   | 'reportUnopenedDraft'
   | 'restoreDone'
   | 'restoreDraftId'
-  | 'selectedDraft'
+  | 'savedDraft'
   | 'send'
   | 'showStoredWork'
 > &
@@ -63,12 +63,12 @@ export type WorkspaceRefresh = {
 
 /** Reads the workspace's data when the garden opens, and on request. */
 export function useWorkspaceRefresh(
-  ws: Parts,
+  workspace: Parts,
   { showState: inspect, showDate, dayRead }: ActualStateMoves,
 ): WorkspaceRefresh {
-  const { props, metadata, phoneLayout, pendingRecords, pendingAt, shownState, isAlive, fail } = ws;
+  const { props, garden, phoneLayout, pendingRecords, pendingAt, shownState, isAlive, showFailure } = workspace;
   const { reading } = dayRead;
-  const { answered, restoreDraftId } = ws;
+  const { answered, restoreDraftId } = workspace;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
   const refreshGeneration = useRef(0);
@@ -80,18 +80,18 @@ export function useWorkspaceRefresh(
   // load, Try again, a refresh, or the store on a focus. A failed read is no answer, and a draft
   // the person opens meanwhile wins; the list says why the remembered one did not open.
   async function restoreDraft(summaries: readonly DraftListItem[], draftId: string) {
-    const restored = ws.selectedDraft()
+    const restored = workspace.savedDraft()
       ? undefined
-      : await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
+      : await rememberedDraft(summaries, { draftId, gardenId: garden.id });
     if (!isAlive()) return;
-    if (!ws.selectedDraft() && typeof restored === 'object') ws.adoptDraft(restored);
-    else if (!ws.selectedDraft() && typeof restored === 'string') ws.reportUnopenedDraft(restored);
+    if (!workspace.savedDraft() && typeof restored === 'object') workspace.adoptDraft(restored);
+    else if (!workspace.savedDraft() && typeof restored === 'string') workspace.reportUnopenedDraft(restored);
     // Only the first answer restores: a later one must not open it over the person's choice.
-    ws.restoreDone();
+    workspace.restoreDone();
   }
   // Runs once an answer comes: the draft to open stays the same until the restore ends it.
   const restoreOnAnswer = useEffectEvent(() => {
-    if (ws.restoreDraftId !== undefined) void restoreDraft(ws.drafts, ws.restoreDraftId);
+    if (workspace.restoreDraftId !== undefined) void restoreDraft(workspace.drafts, workspace.restoreDraftId);
   });
   useEffect(() => {
     if (answered && restoreDraftId !== undefined) restoreOnAnswer();
@@ -101,22 +101,22 @@ export function useWorkspaceRefresh(
   async function read(mode: RefreshMode | 'first') {
     const id = ++refreshGeneration.current;
     const day = dayRead.mark();
-    void ws.readDrafts(mode === 'first');
+    void workspace.readDrafts(mode === 'first');
     asked.current++;
-    const records = await ws.reads.readWork(mode === 'first');
+    const records = await workspace.reads.readWork(mode === 'first');
     asked.current--;
     if (!isAlive() || id !== refreshGeneration.current) return;
     setRefreshing(false);
     if (!records) return;
-    ws.showStoredWork();
+    workspace.showStoredWork();
     // Every read of the work reads the recorded garden again, so a failed read is retried by any of them.
-    void ws.reads.readLatestRecord(records, mode === 'first').then((problem) => {
-      if (problem && isAlive() && !phoneLayout) fail(problem);
+    void workspace.reads.readLatestRecord(records, mode === 'first').then((problem) => {
+      if (problem && isAlive() && !phoneLayout) showFailure(problem);
     });
     if (mode === 'keepDay' || dayRead.movedSince(day)) return;
-    if (mode === 'todaysGarden') return inspect(() => readDate(metadata.id, localDay(), records));
-    const selected = ws.shownStateRef.current;
-    const again = mode === 'first' ? undefined : readAgain(metadata.id, selected, records);
+    if (mode === 'todaysGarden') return inspect(() => readDate(garden.id, localDay(), records));
+    const selected = workspace.shownStateRef.current;
+    const again = mode === 'first' ? undefined : readAgain(garden.id, selected, records);
     if (again) void inspect(again);
     else showDate(selected.date, records);
   }
@@ -132,22 +132,22 @@ export function useWorkspaceRefresh(
   function followWork(stored: readonly ListedRecord[]) {
     const id = ++followGeneration.current;
     if (asked.current > 0 || refreshing || reading) return;
-    const selected = ws.shownStateRef.current;
+    const selected = workspace.shownStateRef.current;
     const mark = dayRead.mark();
-    const day = readFollowing(metadata.id, selected, stored)();
-    void Promise.all([day, ws.reads.fetchLatestRecord(stored)]).then(
+    const day = readFollowing(garden.id, selected, stored)();
+    void Promise.all([day, workspace.reads.fetchLatestRecord(stored)]).then(
       ([next]) => {
         if (!isAlive() || id !== followGeneration.current) return;
-        if (dayRead.movedSince(mark) || selected !== ws.shownStateRef.current) return;
-        ws.send({ type: 'stateShown', shownState: next });
-        ws.showStoredWork();
+        if (dayRead.movedSince(mark) || selected !== workspace.shownStateRef.current) return;
+        workspace.send({ type: 'stateShown', shownState: next });
+        workspace.showStoredWork();
       },
       () => {},
     );
   }
 
   const follow = useEffectEvent(() => {
-    if (ws.pendingRecords) followWork(ws.pendingRecords);
+    if (workspace.pendingRecords) followWork(workspace.pendingRecords);
   });
   // Held work follows when the store reads it, and again once a refresh, a read of the day or
   // another state shown has ended.
@@ -170,7 +170,7 @@ export function useWorkspaceRefresh(
     refresh,
     refreshing,
     refreshDraftList: async () => {
-      await ws.readDrafts(false);
+      await workspace.readDrafts(false);
     },
     refreshPhone: () => void refresh(),
   };

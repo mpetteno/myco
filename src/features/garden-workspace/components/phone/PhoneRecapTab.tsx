@@ -20,11 +20,11 @@ type Props = {
   scrollRef: RefObject<HTMLDivElement | null>;
   place: PhonePlace;
   status: PhoneStatus;
-  plantStatistics: PhoneWork['plantStatistics'];
+  renderPlantStatistics: PhoneWork['renderPlantStatistics'];
   /** The saved-note notice, the work retry and the recent work, each when there is one. */
   notices: { saved: ReactNode; retry: ReactNode; recent: ReactNode };
   onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
-  handlers: {
+  recapActions: {
     onBed: (id: string) => void;
     onComposter: (id: string, button: HTMLElement) => void;
     onMap: (view: GardenWorkspaceView) => void;
@@ -33,7 +33,16 @@ type Props = {
   };
 };
 
-export function PhoneRecapTab({ shown, scrollRef, place, status, plantStatistics, notices, onNotes, handlers }: Props) {
+export function PhoneRecapTab({
+  shown,
+  scrollRef,
+  place,
+  status,
+  renderPlantStatistics,
+  notices,
+  onNotes,
+  recapActions,
+}: Props) {
   const { t, locale } = useI18n();
   const { garden, recordedDate } = place;
   const { recapLoading, recapError, workLoaded, workError, refreshing } = status;
@@ -49,7 +58,7 @@ export function PhoneRecapTab({ shown, scrollRef, place, status, plantStatistics
           </p>
         )}
         {recapError && (
-          <PhoneRetry message="phone.loadRecapFailed" disabled={refreshing} onRetry={handlers.onRefresh} />
+          <PhoneRetry message="phone.loadRecapFailed" disabled={refreshing} onRetry={recapActions.onRefresh} />
         )}
         {recordedDate ? (
           <>
@@ -59,7 +68,7 @@ export function PhoneRecapTab({ shown, scrollRef, place, status, plantStatistics
               phoneLayout
               afterCrops={
                 <>
-                  {plantStatistics?.()}
+                  {renderPlantStatistics?.()}
                   {notices.recent}
                 </>
               }
@@ -70,24 +79,26 @@ export function PhoneRecapTab({ shown, scrollRef, place, status, plantStatistics
             {workLoaded && !workError && !recapLoading && !recapError && (
               <p className="text-sm">{t('phone.noRecordedGarden')}</p>
             )}
-            {plantStatistics?.()}
+            {renderPlantStatistics?.()}
             {notices.recent}
           </>
         )}
-        {recordedDate && <PhoneRecapPlaces garden={garden} onBed={handlers.onBed} onComposter={handlers.onComposter} />}
+        {recordedDate && (
+          <PhoneRecapPlaces garden={garden} onBed={recapActions.onBed} onComposter={recapActions.onComposter} />
+        )}
         <div className="grid gap-2 min-[380px]:grid-cols-2">
           {(recordedDate || (workLoaded && !workError && !recapLoading)) && (
-            <Button variant="secondary" onClick={() => handlers.onMap('layout')}>
+            <Button variant="secondary" onClick={() => recapActions.onMap('layout')}>
               {t('phone.viewMap')}
             </Button>
           )}
-          <Button variant="secondary" onClick={() => handlers.onMap('seedbed')}>
+          <Button variant="secondary" onClick={() => recapActions.onMap('seedbed')}>
             {t('seedbed.title')}
           </Button>
-          <Button variant="secondary" aria-haspopup="dialog" onClick={handlers.onGardenActions}>
+          <Button variant="secondary" aria-haspopup="dialog" onClick={recapActions.onGardenActions}>
             {t('phone.gardenActions')}
           </Button>
-          <Button variant="secondary" disabled={refreshing} onClick={handlers.onRefresh}>
+          <Button variant="secondary" disabled={refreshing} onClick={recapActions.onRefresh}>
             {t('phone.refresh')}
           </Button>
         </div>

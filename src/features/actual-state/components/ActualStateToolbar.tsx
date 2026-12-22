@@ -50,7 +50,7 @@ export function ActualStateToolbar() {
             <GardenSummaryButton
               bedSelected={!!selectedBed}
               open={shown.gardenSummaryOpen}
-              disabled={(!shown.scene && !records.plantStatistics) || calendar.reviewing}
+              disabled={(!shown.scene && !records.renderPlantStatistics) || calendar.reviewing}
               onToggle={actions.showSummary}
             />
           ))}

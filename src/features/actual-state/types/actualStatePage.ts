@@ -76,7 +76,7 @@ export type ActualStateRecords = {
   /** The record of the garden as it is now; only it takes new outcomes and composter fills. */
   readonly currentLayout?: RecordVersion;
   readonly onPlantOutcome?: SavePlantOutcome;
-  readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
+  readonly renderPlantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
   readonly onReloadPlants?: () => void;
 };
 

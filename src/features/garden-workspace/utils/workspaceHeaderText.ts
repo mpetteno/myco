@@ -46,7 +46,7 @@ export function headerSubtitle(
 }
 
 /** On a phone's drafts page, the back button says where it returns: the draft, the bed's recap or the recap. */
-export function phoneBackLabel(data: HeaderData, t: Translator): string | undefined {
+export function draftsBackLabel(data: HeaderData, t: Translator): string | undefined {
   if (!data.phoneLayout || data.page !== 'drafts') return undefined;
   if (data.acting) return t('workspace.backDraft');
   return t(data.phoneBedEdit ? 'phone.backToBedRecap' : 'phone.backToRecap');
@@ -57,7 +57,7 @@ export function headerBack({ data, commands }: HeaderPage, back: (() => void) | 
   if (back)
     return () => {
       if (data.page === 'actualState') back();
-      else commands.request(back);
+      else commands.whenLeaveAllowed(back);
     };
   return data.phoneLayout && data.page === 'drafts' ? commands.backFromPhoneDraft : commands.chooseGardens;
 }

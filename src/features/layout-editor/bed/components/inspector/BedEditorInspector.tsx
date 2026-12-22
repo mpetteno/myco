@@ -89,7 +89,7 @@ export function BedEditorInspector({
               onSelect={panel.selectArea}
             />
             {planning && panel.adviceView === 'upcoming' ? (
-              <UpcomingWork {...planning} revision={panel.historyRevision ?? ''} scope={scope} />
+              <UpcomingWork {...planning} revision={panel.recordsRevision ?? ''} scope={scope} />
             ) : (
               <BedSuggestions advice={suggestions} />
             )}

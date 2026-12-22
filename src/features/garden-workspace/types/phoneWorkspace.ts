@@ -53,7 +53,7 @@ export type PhoneStatus = {
 export type PhoneWork = {
   readonly entries: readonly CalendarEntry[];
   readonly seedbedEvents?: readonly SeedbedEvent[];
-  readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
+  readonly renderPlantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
   readonly loadActivity: (entry: CalendarEntry) => Promise<ShownState>;
 };
 

@@ -9,7 +9,7 @@
 import { useReducer, useState } from 'react';
 
 import type { WorkspaceEvent, WorkspaceModel } from '@/features/garden-workspace/types/workspaceModel';
-import type { WorkspaceNavigation } from '@/features/garden-workspace/types/workspaceTypes';
+import type { WorkspacePosition } from '@/features/garden-workspace/types/workspaceTypes';
 import { startingModel, startingView, workspaceReducer } from '@/features/garden-workspace/utils/workspaceModel';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useAddress } from '@/shared/navigation/AddressProvider';
@@ -18,7 +18,7 @@ import { localDay } from '@/shared/units/days';
 const reduce: (model: WorkspaceModel, event: WorkspaceEvent) => WorkspaceModel = workspaceReducer;
 
 /** Where the workspace of one garden stands, and how to move it. */
-export function useWorkspaceModel(gardenId: string, phoneLayout: boolean): WorkspaceNavigation {
+export function useWorkspaceModel(gardenId: string, phoneLayout: boolean): WorkspacePosition {
   const { place, previous } = useAddress();
   const [initialView] = useState(() => startingView(place, previous, gardenId));
   const [model, send] = useReducer(reduce, initialView, (view) =>

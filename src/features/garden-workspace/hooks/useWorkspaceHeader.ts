@@ -13,7 +13,7 @@ import {
   headerControls,
   headerSubtitle,
   headerTitle,
-  phoneBackLabel,
+  draftsBackLabel,
 } from '@/features/garden-workspace/utils/workspaceHeaderText';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -62,7 +62,7 @@ export function useWorkspaceHeader(
     status: context.status,
     focusKey: context.focusKey,
     back: {
-      label: context.backLabel ?? phoneBackLabel(data, t) ?? t('editor.backGarden'),
+      label: context.backLabel ?? draftsBackLabel(data, t) ?? t('editor.backGarden'),
       go: headerBack(page, context.back),
     },
     stateBesideTitle: data.page === 'drafts' && !correction,

@@ -47,7 +47,7 @@ export function WorkspaceActualStateCalendar({ model, shown, data, commands, for
           onAction={commands.act}
         />
       }
-      form={shown.inline === 'actualState' ? form : undefined}
+      form={shown.inlineDialogSurface === 'actualState' ? form : undefined}
     />
   );
 }

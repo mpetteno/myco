@@ -52,12 +52,12 @@ type Asked = {
 };
 
 /** The workspace's data for `garden` on `today`, and the reads it asks for. */
-export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceData {
+export function useWorkspaceData(openedGarden: SavedGarden, today: string): WorkspaceData {
   const { t } = useI18n();
   const shown = use(ScreenShownScope);
   const client = useQueryClient();
-  const gardenId = garden.id;
-  const [metadata, setMetadata] = useState(garden);
+  const gardenId = openedGarden.id;
+  const [garden, setGarden] = useState(openedGarden);
   const [asked, setAsked] = useState<Asked>({});
   const work = useQuery({ ...workQuery(gardenId), enabled: shown });
   const seedbed = useQuery({ ...seedbedQuery(gardenId), enabled: shown });
@@ -148,11 +148,9 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
   }
 
   return {
-    metadata,
-    settingsSaved: (value) => setMetadata(value),
-    actualGarden: actualRecord
-      ? { ...metadata, ...actualRecord.scene, name: metadata.name }
-      : { ...metadata, beds: [] },
+    garden,
+    settingsSaved: (value) => setGarden(value),
+    actualGarden: actualRecord ? { ...garden, ...actualRecord.scene, name: garden.name } : { ...garden, beds: [] },
     actualRecord,
     actualReadError: !!latest && !!shownFailure(record, recordAsked),
     activities: onScreen.data?.activities ?? NO_ACTIVITIES,

@@ -63,7 +63,7 @@ export type WorkspaceNotes = {
 };
 
 /** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
-export type WorkspaceNavigation = WorkspaceModel & {
+export type WorkspacePosition = WorkspaceModel & {
   /** The model as it stands, for a screen that reads it whole. */
   model: WorkspaceModel;
   /** Where the workspace starts, as the address says, read once when it opens. */
@@ -80,7 +80,7 @@ export type WorkspaceNavigation = WorkspaceModel & {
 
 export type WorkspaceActual = {
   /** The garden as its settings were last saved. */
-  metadata: SavedGarden;
+  garden: SavedGarden;
   /** Keeps the garden's settings as their dialog saved them. */
   settingsSaved: (value: SavedGarden) => void;
   /** The garden as last recorded. */
@@ -179,9 +179,9 @@ export type WorkspaceDraft = {
   bedToOpen: { id: string } | undefined;
   /** Counts the drafts opened: the editor starts again on each. */
   editorRevision: number;
-  editor: RefObject<EditorBridge | null>;
+  draftEditor: RefObject<EditorBridge | null>;
   /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
-  selectedDraft: () => GardenDraft | undefined;
+  savedDraft: () => GardenDraft | undefined;
   /** `value` opens in a new editor, on the bed `bedId` when the draft has it. */
   draftOpened: (value: GardenDraft, bedId?: string) => void;
   /** The open draft was saved as `value`; a save of another draft changes nothing. */
@@ -198,7 +198,7 @@ export type WorkspaceCorrection = {
   correctionOpened: (record: GardenCorrection['record']) => void;
   /** The correction of the last render, emptied at once when the correction ends. */
   correctionRef: RefObject<GardenCorrection | undefined>;
-  corrector: RefObject<EditorBridge | null>;
+  correctionEditor: RefObject<EditorBridge | null>;
   /** The correction has changes, or a field that is not valid: leaving it asks first. */
   correctionUnsaved: () => boolean;
   isCorrectionDirty: () => boolean;
@@ -224,35 +224,35 @@ export type WorkspaceRequests = {
   /** Why the last step or read failed, in the language shown; empty when nothing failed. */
   error: string;
   /** Shows why a step or a read failed. */
-  fail: (problem: unknown) => void;
+  showFailure: (problem: unknown) => void;
   clearError: () => void;
   /** The workspace is still on screen for the garden it was opened for. */
   isAlive: () => boolean;
   /** Sends one change at a time, with its kept request ids; answers "busy" while another is sent. Never rejects. */
   sendChange: (change: WorkspaceChange) => Promise<SaveOutcome<void>>;
   /** Runs one step at a time, and shows its failure. */
-  run: (operation: () => Promise<void>) => Promise<void>;
+  runExclusive: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export type FullSelection = { garden: SavedGarden; value: ShownState; entry: CalendarEntry };
+export type FullCalendarSelection = { garden: SavedGarden; value: ShownState; entry: CalendarEntry };
 
-export type WorkspaceFull = {
-  fullOpen: boolean;
+export type FullCalendarState = {
+  fullCalendarOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
-  fullVisit: boolean;
-  fullSelection: FullSelection | undefined;
+  fullCalendarVisited: boolean;
+  fullCalendarSelection: FullCalendarSelection | undefined;
   /** The selected activity shows `value`, what a dialog saved, when one is selected. */
-  fullSelectionShows: (value: ShownState) => void;
-  fullSelectionClosed: () => void;
+  fullCalendarSelectionShows: (value: ShownState) => void;
+  fullCalendarSelectionClosed: () => void;
   openFullCalendar: () => void;
   closeFullCalendar: () => void;
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
   leaveFullCalendar: () => void;
-  openFullEntry: (entry: CalendarEntry) => Promise<void>;
+  openFullCalendarEntry: (entry: CalendarEntry) => Promise<void>;
 };
 
 export type WorkspaceHistory = {
-  historyRevision: string;
+  recordsRevision: string;
   /** The failure of the draft's save, which the workspace words while the editor is not shown. */
   draftError: DataError | null;
   onSaveError: (failure: DataError | null) => void;
@@ -264,22 +264,22 @@ export type WorkspaceState = {
   /** The signed-in user's id, read from the session. */
   userId: string;
 } & WorkspaceNotes &
-  WorkspaceNavigation &
+  WorkspacePosition &
   WorkspaceActual &
   WorkspaceWork &
   WorkspaceDraftList &
   WorkspaceDraft &
   WorkspaceCorrection &
   WorkspaceRequests &
-  WorkspaceFull &
+  FullCalendarState &
   WorkspaceHistory;
 
 /** The steps every action of the workspace is made of. */
 export type WorkspaceSteps = {
   /** Runs `operation` once unsaved work has been saved or given up. */
-  request: (operation: () => void) => void;
-  /** Like `request`, and saves the open draft first, as one request. */
-  guarded: (operation: () => Promise<void>) => void;
+  whenLeaveAllowed: (operation: () => void) => void;
+  /** Like `whenLeaveAllowed`, and saves the open draft first, as one request. */
+  saveDraftThen: (operation: () => Promise<void>) => void;
   /**
    * Makes a move that leaves something once the steps of its row in `leaveSteps` are done (see
    * utils/workspaceModel.ts): `then` is the move, run at once, after a question, or inside the

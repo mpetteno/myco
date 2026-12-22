@@ -32,13 +32,13 @@ type Parts = Pick<
   WorkspaceState,
   | 'draftListed'
   | 'recordSaved'
-  | 'fail'
+  | 'showFailure'
   | 'shownState'
   | 'isAlive'
-  | 'metadata'
+  | 'garden'
   | 'openDraftSaved'
   | 'phoneFocus'
-  | 'selectedDraft'
+  | 'savedDraft'
   | 'send'
   | 'sendChange'
   | 'activitiesSaved'
@@ -58,12 +58,12 @@ type DraftWrite = { readonly gardenId: string; readonly draft: DraftChange };
 
 /** Saves records and the open draft. */
 export function useWorkspaceSaves(
-  ws: Parts,
+  workspace: Parts,
   { showResult, dayRead }: ActualStateMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
   const { t, locale } = useI18n();
-  const { metadata, shownState, sendChange, isAlive, activitiesSaved, recordSaved } = ws;
+  const { garden, shownState, sendChange, isAlive, activitiesSaved, recordSaved } = workspace;
   // The editor's autosave runs inside a step that saves the open draft first, so it is not a
   // change of the workspace: it has a save of its own, one at a time in the editor's queue.
   const drafts = useSave<DraftWrite, GardenDraft>({
@@ -75,9 +75,9 @@ export function useWorkspaceSaves(
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (details) => {
     const dayMark = dayRead.mark();
     const sent = await sendChange({
-      key: JSON.stringify(['seedbed adjustment', metadata.id, details]),
+      key: JSON.stringify(['seedbed adjustment', garden.id, details]),
       send: async ([requestId]) => {
-        const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
+        const completed = await recordSeedbedAdjustment(garden.id, requestId, details);
         // The same checks as the other record saves: the workspace is still open, and on the same state shown.
         if (!isAlive()) return;
         activitiesSaved([completed]);
@@ -109,7 +109,7 @@ export function useWorkspaceSaves(
         if (!isAlive()) return;
         const stillOnTheDay = !dayRead.movedSince(dayMark);
         if (stillOnTheDay)
-          ws.send({ type: 'outcomeRecorded', shownState: { kind: 'recorded', date: record.date, record } });
+          workspace.send({ type: 'outcomeRecorded', shownState: { kind: 'recorded', date: record.date, record } });
         recordSaved({ ...record, deleted: false, bedName: record.scene.beds.find((bed) => bed.id === bedId)?.name });
         void refresh(stillOnTheDay ? 'todaysGarden' : 'keepDay');
       },
@@ -126,16 +126,16 @@ export function useWorkspaceSaves(
     const details = { date, ...describeComposterChange(change, t, locale) };
     const dayMark = dayRead.mark();
     const sent = await sendChange({
-      key: JSON.stringify(['composters', metadata.id, layout, details, composters]),
+      key: JSON.stringify(['composters', garden.id, layout, details, composters]),
       send: async ([requestId]) => {
-        const target = { gardenId: metadata.id, gardenVersion: metadata.version, layout };
+        const target = { gardenId: garden.id, gardenVersion: garden.version, layout };
         const record = await saveComposters(target, requestId, details, composters);
         if (!isAlive()) return;
         if (!dayRead.movedSince(dayMark)) {
           showResult({ kind: 'recorded', date, record });
-          const { phoneFocus } = ws;
+          const { phoneFocus } = workspace;
           if (phoneFocus?.composterId && !composters.some((bin) => bin.id === phoneFocus.composterId))
-            ws.send({ type: 'phoneFocusClosed' });
+            workspace.send({ type: 'phoneFocusClosed' });
         }
         recordSaved({ ...record, deleted: false });
         void refresh('keepDay');
@@ -144,29 +144,29 @@ export function useWorkspaceSaves(
     if (sent.status === 'saved') return null;
     if (sent.status === 'busy') return dataError('workspace.busy');
     // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
-    if (inBanner) ws.fail(sent.failure);
+    if (inBanner) workspace.showFailure(sent.failure);
     return sent.failure;
   };
 
   const draftSave: GardenSession['save'] = async (current, document) => {
-    const selected = ws.selectedDraft();
+    const selected = workspace.savedDraft();
     if (!selected) throw dataError('workspace.noDrafts');
     const snapshot = documentOf(document);
     const saved = await drafts.run({
-      gardenId: metadata.id,
+      gardenId: garden.id,
       draft: { id: selected.id, currentVersion: current.version, title: selected.title, document: snapshot },
     });
     if (saved.status === 'busy') throw dataError('workspace.busy');
     if (saved.status === 'failed') throw saved.failure;
     const value = saved.result;
-    ws.openDraftSaved(value);
-    ws.draftListed(value);
+    workspace.openDraftSaved(value);
+    workspace.draftListed(value);
     return { ...current, ...value.document, version: value.version };
   };
 
   function draftSaved(current: SavedGarden) {
-    const selected = ws.selectedDraft();
-    if (selected) ws.openDraftSaved({ ...selected, document: documentOf(current), version: current.version });
+    const selected = workspace.savedDraft();
+    if (selected) workspace.openDraftSaved({ ...selected, document: documentOf(current), version: current.version });
   }
 
   return { saveSeedbedAdjustment, savePlantOutcome, saveComposters: sendComposters, draftSave, draftSaved };

@@ -38,7 +38,7 @@ export type DraftGardenSession = SessionBase & {
       onSelectArea?: (id: string | null) => void,
     ) => ReactNode;
   };
-  readonly historyRevision?: string;
+  readonly recordsRevision?: string;
   /** Hears the failure of the draft's save, or null once it saves again or the editor goes. */
   readonly onSaveError?: (failure: DataError | null) => void;
   readonly bedToOpen?: { readonly id: string };

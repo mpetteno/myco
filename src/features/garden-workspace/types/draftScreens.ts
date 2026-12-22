@@ -70,7 +70,7 @@ export type DraftEditorData = {
   readonly refreshing: boolean;
   /** A change is being sent. */
   readonly busy: boolean;
-  readonly historyRevision: string;
+  readonly recordsRevision: string;
   /** Counts the drafts opened: the editor starts again on each. */
   readonly editorRevision: number;
   readonly bedToOpen: { id: string } | undefined;

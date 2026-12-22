@@ -27,7 +27,7 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.adviceOpen && advicePlanning && (
         <GardenAdvice
           garden={{ ...layout, location: garden.location }}
-          scope={{ gardenId: garden.id, revision: draft?.historyRevision ?? '' }}
+          scope={{ gardenId: garden.id, revision: draft?.recordsRevision ?? '' }}
           selectedBedId={view.selectedId}
           selection={view.adviceSelection}
           draft={advicePlanning}

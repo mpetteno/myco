@@ -8,7 +8,7 @@ import { PhoneGardenWorkspace } from './PhoneGardenWorkspace';
 export function WorkspacePhoneRecap({ shown, data, commands }: PhoneRecapScreen) {
   const work = {
     ...data.work,
-    plantStatistics: renderPlantStatistics(data.statistics),
+    renderPlantStatistics: renderPlantStatistics(data.statistics),
     loadActivity: readPhoneActivity,
   };
   const display = { visible: shown.phoneVisible, active: shown.active };
