@@ -5,6 +5,7 @@ import { dataError, errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { isShown } from '@/shared/ui/focusIfShown';
 import { Sheet } from '@/shared/ui/Sheet';
 import { StatusText } from '@/shared/ui/StatusText';
 
@@ -97,7 +98,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
     if (previous.current === destination) return;
     previous.current = destination;
     const heading = [...document.querySelectorAll<HTMLElement>(`[data-workspace-screen="${destination}"] h1`)].find(
-      (element) => !element.closest('[hidden], [inert]'),
+      isShown,
     );
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });

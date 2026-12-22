@@ -1,6 +1,5 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import { HeaderChevron } from './HeaderChevron';
+import { Chevron } from '@/shared/ui/Chevron';
 
 type Props = {
   title: string;
@@ -51,7 +50,7 @@ export function WorkspaceTitle({ title, subtitle, disabled, onName }: Props) {
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <path d="M8 8v8m4-8v8m4-8v8" />
       </svg>
-      <HeaderChevron />
+      <Chevron size={12} />
     </button>
   );
 }

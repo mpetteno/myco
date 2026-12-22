@@ -6,6 +6,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { focusIfShown } from '@/shared/ui/focusIfShown';
+
 import { useLatest } from './useLatest';
 
 /** The dialog, its title and the part of it that scrolls. */
@@ -37,8 +39,7 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
       element.close();
       const id = returnId();
       const target = id ? document.getElementById(id) : previous;
-      const next = target?.isConnected && !target.closest('[hidden],[inert]') ? target : previous;
-      if (next?.isConnected && !next.closest('[hidden],[inert]')) next.focus({ preventScroll: true });
+      if (!focusIfShown(target)) focusIfShown(previous);
     };
   }, [returnTarget]);
   useLayoutEffect(() => {

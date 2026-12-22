@@ -46,7 +46,7 @@ export function InspectionBody({ inspection, work, document, bed, garden, missin
         <SeedbedPlanPreview lines={work.sowingPlan.seedbedPlan ?? []} type="seedbed_sowing" />
       </div>
     );
-  const { task, transplantPlan } = work;
+  const { focusTask: task, transplantPlan } = work;
   // The compiler keeps it while the plan, the garden and the task stay the same.
   const layout = transplantPlan && document && task ? transplantArea(document, task) : undefined;
   const drawn = bed || garden;

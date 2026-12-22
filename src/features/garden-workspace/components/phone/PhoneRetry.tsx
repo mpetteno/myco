@@ -4,11 +4,12 @@ import { Button } from '@/shared/ui/Button';
 
 type Props = {
   message: TranslationKey;
-  disabled: boolean;
+  disabled?: boolean;
   onRetry: () => void;
 };
 
-export function PhoneRetry({ message, disabled, onRetry }: Props) {
+/** What failed to load on a phone screen, with Try again. */
+export function PhoneRetry({ message, disabled = false, onRetry }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-2">

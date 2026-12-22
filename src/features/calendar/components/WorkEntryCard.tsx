@@ -1,6 +1,7 @@
 import { activityTypeLabels, workStatusLabels } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
 import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { faintText, warningText } from '@/shared/ui/classNames';
@@ -32,8 +33,7 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: 
       </p>
       <p className="break-words">
         {gardenName(entry.gardenId)} ·{' '}
-        {entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
-        {entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}
+        {activityPlaceLabel({ bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.task?.areaNumber }, t)}
       </p>
       {entry.status === 'completed' && entry.plannedDate && (
         <p className={faintText}>{t('calendar.plannedFor', { date: entry.plannedDate })}</p>

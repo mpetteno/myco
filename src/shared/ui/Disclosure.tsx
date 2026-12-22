@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 
+import { Chevron } from './Chevron';
+
 type Props = Omit<ComponentProps<'details'>, 'title'> & {
   title: ReactNode;
   /** A second, smaller line under the title. */
@@ -23,20 +25,7 @@ export function Disclosure({ title, description, inline, children, className = '
             <span className="block text-xs font-normal text-stone-600 dark:text-stone-400">{description}</span>
           )}
         </span>
-        <svg
-          aria-hidden="true"
-          className="shrink-0 text-stone-500 dark:text-stone-400"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m4 6 4 4 4-4" />
-        </svg>
+        <Chevron className="text-stone-500 dark:text-stone-400" />
       </summary>
       {children && (
         <div className={inline ? 'pb-2' : 'space-y-3 border-t border-stone-200 p-3 dark:border-stone-700'}>

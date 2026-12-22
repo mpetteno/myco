@@ -28,6 +28,7 @@ type Props = {
 export function TimelinePreview({ inspection, bedId, seedbedEvents }: Props) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
+  // Any inspection's task, a seedbed record's or a work's too; the focus's task is only a planned or recorded one's.
   const activity = inspection.kind === 'empty' ? undefined : inspection.task;
   const outcome = inspection.kind === 'recorded' ? inspection.event.plantOutcome : undefined;
   const scopedBedId = bedId ?? previewBedId(inspection, activity);

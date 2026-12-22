@@ -8,12 +8,15 @@ import { TimelinePreview } from '@/features/actual-state/components/TimelinePrev
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { formatDay } from '@/shared/units/days';
+
+import { PhoneRetry } from './PhoneRetry';
 
 type LoadState = 'removed' | 'reading' | 'failed' | 'ready';
 
@@ -79,8 +82,10 @@ export function PhoneActivityDetail({
         </h2>
         <p className="text-sm break-words text-stone-700 dark:text-stone-300">
           {formatDay(inspection?.date ?? entry.date, locale)} ·{' '}
-          {work?.bedName ?? entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
-          {work?.areaNumber && ` · ${t('editor.areaNumber', { number: work.areaNumber })}`}
+          {activityPlaceLabel(
+            { bedName: work?.bedName ?? entry.bedName, bedId: entry.bedId, areaNumber: work?.areaNumber },
+            t,
+          )}
         </p>
       </div>
       {outcome ? (
@@ -170,14 +175,5 @@ function DetailLoadState({ state, onRetry }: { state: LoadState; onRetry: () => 
       </p>
     );
   if (state === 'ready') return null;
-  return (
-    <div className="space-y-2">
-      <p role="alert" className="text-sm">
-        {t('phone.loadActivityFailed')}
-      </p>
-      <Button type="button" variant="secondary" onClick={onRetry}>
-        {t('translation.retry')}
-      </Button>
-    </div>
-  );
+  return <PhoneRetry message="phone.loadActivityFailed" onRetry={onRetry} />;
 }

@@ -7,6 +7,7 @@ import { RecordedAreaDetails } from '@/features/actual-state/components/Recorded
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Chevron } from '@/shared/ui/Chevron';
 import { mutedText } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 
@@ -42,20 +43,7 @@ export function PhoneBedAreas({
                       <span className={`block text-xs ${mutedText}`}>{number}</span>
                       <strong className="block font-semibold">{name}</strong>
                     </span>
-                    <svg
-                      aria-hidden="true"
-                      className="shrink-0 group-open:rotate-180"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m4 6 4 4 4-4" />
-                    </svg>
+                    <Chevron className="group-open:rotate-180" />
                   </summary>
                   <div className="space-y-3 border-t border-stone-200 p-3 dark:border-stone-700">
                     <PhoneNoteActions
