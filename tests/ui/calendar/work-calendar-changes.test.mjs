@@ -113,6 +113,23 @@ test("a garden deleted in the app is no longer covered by another garden's calen
   assert.match(agendaText(), /Water here/);
 });
 
+const openGarden = { todo: "red: the open garden is never gone from the calendar's list (Stage 6zj)" };
+
+test(
+  "the open garden's calendar shows its work from a list read before the garden was there",
+  openGarden,
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
+    await open({ garden, gardens: [garden, orchard], tasks: [task('orchard', orchard.id, 'Water orchard')] });
+    await pickGarden('Garden', 'Orchard');
+    // The list as a read before Orchard was made or shared would have answered.
+    await act(async () => queries().setQueryData(['garden', 'list'], [garden]));
+    await openCalendar();
+    assert.equal(alerts(), '');
+    assert.match(agendaText(), /Water orchard/);
+  },
+);
+
 test('an entry that cannot be opened says why, and a second press while it opens does nothing', async (t) => {
   await openTwoGardens(t);
   let fail;
