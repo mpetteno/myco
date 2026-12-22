@@ -134,3 +134,37 @@ test('only a format 2 catalogue export is converted', async () => {
   await assert.rejects(convert({ ...beforeRename(exported), formatVersion: 3 }), /format 2/);
   await assert.rejects(convert({ format: 'myco-garden', formatVersion: 2, tables: {} }), /format 2/);
 });
+
+test(
+  'a companion rule names its crop first, whatever the format it comes from',
+  { todo: 'red: the converter still orders a pair by the old word for a crop (Stage 7)' },
+  async () => {
+    const sides = { family_a_id: null, cultivar_a_id: null, family_b_id: null, cultivar_b_id: null };
+    const pairs = [
+      { id: 'family-crop', ...sides, family_a_id: 'f', crop_a_id: null, crop_b_id: 'c' },
+      { id: 'cultivar-crop', ...sides, cultivar_a_id: 'v', crop_a_id: null, crop_b_id: 'c' },
+      { id: 'cultivar-family', ...sides, cultivar_a_id: 'v', family_b_id: 'f', crop_a_id: null, crop_b_id: null },
+      { id: 'crop-crop', ...sides, crop_a_id: 'c', crop_b_id: 'd' },
+    ];
+    const oldNames = ({ crop_a_id: a, crop_b_id: b, ...rest }) => ({
+      ...rest,
+      plant_type_a_id: a,
+      plant_type_b_id: b,
+    });
+    const file = (formatVersion, rows) => ({
+      format: 'myco-catalogue',
+      formatVersion,
+      tables: { companion_rules: rows },
+    });
+    for (const old of [file(2, pairs.map(oldNames)), file(3, pairs)]) {
+      const { data } = await convert(old);
+      assert.equal(data.formatVersion, 1);
+      assert.deepEqual(data.tables.companion_rules, [
+        { id: 'family-crop', ...sides, crop_a_id: 'c', family_b_id: 'f', crop_b_id: null },
+        { id: 'cultivar-crop', ...sides, crop_a_id: 'c', cultivar_b_id: 'v', crop_b_id: null },
+        pairs[2],
+        pairs[3],
+      ]);
+    }
+  },
+);
