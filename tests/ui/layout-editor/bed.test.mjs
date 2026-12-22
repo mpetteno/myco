@@ -23,7 +23,9 @@ import {
   setRoot,
   type,
   useBedEditor,
+  WorkspaceNavigation,
 } from '../../support/ui/layout-editor.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 test('Edit bed opens a dedicated non-modal screen and its controls keep the drawing mounted', async () => {
   await openBed();
@@ -398,7 +400,10 @@ test('with a save conflict, every bed edit waits for Reload while the camera sti
 
 test('the bed form follows a bed read again, name included, and its name stops at 100 characters', async () => {
   setRoot(createRoot(document.getElementById('root')));
-  const show = (shown) => act(async () => root.render(createElement(BedForm, { bed: shown, onSave: () => null })));
+  const show = (shown) =>
+    act(async () =>
+      root.render(inWorkspace({ WorkspaceNavigation }, createElement(BedForm, { bed: shown, onSave: () => null }))),
+    );
   await show(bed);
   const name = document.getElementById('bed-name');
   await show({ ...bed, name: 'Renamed elsewhere', widthCm: bed.widthCm + 10 });

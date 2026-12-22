@@ -21,8 +21,7 @@ export function MulchTypeDetail({ data, detail, readOnly, onOpen, onCancel, onSa
   const { previous, next } = entriesBeside(detail, data.types);
   function open(item: MulchType) {
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
-    if (navigation) navigation.request(action);
-    else action();
+    navigation.request(action);
   }
   return (
     <MulchTypeForm

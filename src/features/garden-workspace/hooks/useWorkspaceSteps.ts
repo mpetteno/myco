@@ -41,8 +41,7 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   }
 
   function request(operation: () => void) {
-    if (navigation) navigation.request(operation);
-    else operation();
+    navigation.request(operation);
   }
 
   function guarded(operation: () => Promise<void>) {

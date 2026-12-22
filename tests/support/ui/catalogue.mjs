@@ -41,6 +41,7 @@ for (const [name, source] of Object.entries(fixtures)) {
 }
 
 import { act, createElement, createRoot as createReactRoot, root, setRoot, travel, unmount } from './dom.mjs';
+import { inWorkspace } from './navigation.mjs';
 
 export { act, createElement, root, travel, unmount };
 
@@ -65,7 +66,10 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-export const { GardensWorkspace, GrowingCalendar, I18nProvider } = built;
+export const { GardensWorkspace, I18nProvider } = built;
+
+/** The seasonal guidance as the catalogue shows it, inside the app's navigation. */
+export const GrowingCalendar = (props) => inWorkspace(built, createElement(built.GrowingCalendar, props), 'catalogue');
 
 /** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
 export const CataloguePage = (props) =>

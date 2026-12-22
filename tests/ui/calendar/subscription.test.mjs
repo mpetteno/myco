@@ -12,6 +12,7 @@ import { offline } from '../../support/stand-ins/fixture.ts';
 import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement as h, queries, render } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/calendar/subscription-modules.ts', 'calendar-subscription', {
   plugins: [standInPlugin()],
@@ -45,7 +46,11 @@ async function open(values = {}) {
   const data = workspaceFixture({ calendarSyncRequests: [], ...values });
   globalThis.__fixture = data;
   await render(
-    h(m.I18nProvider, { locale: 'en' }, h(m.CalendarSync, { gardenId: 'garden-1', gardenName: 'Home', onClose() {} })),
+    h(
+      m.I18nProvider,
+      { locale: 'en' },
+      inWorkspace(m, h(m.CalendarSync, { gardenId: 'garden-1', gardenName: 'Home', onClose() {} })),
+    ),
   );
   await act(tick);
   return data;

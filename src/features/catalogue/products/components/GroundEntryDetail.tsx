@@ -24,8 +24,7 @@ export function GroundEntryDetail({ section, catalogue, detail, readOnly, onOpen
   const { previous, next } = entriesBeside(detail, entries);
   function open(item: GroundEntry) {
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
-    if (navigation) navigation.request(action);
-    else action();
+    navigation.request(action);
   }
   return (
     <GroundCatalogueForm

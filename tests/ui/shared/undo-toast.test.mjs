@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const external = { external: ['react', 'react-dom', 'react/jsx-runtime'] };
 
@@ -27,7 +28,9 @@ const undoButton = () => [...toast().querySelectorAll('button')].find((item) => 
 
 // A screen with a bed that can be removed and restored, under the host; with `sheet`, a sheet is open over it.
 async function mount({ sheet = false } = {}) {
-  const { Sheet, UndoToastHost, useUndoMessage } = await kit();
+  const modules = await kit();
+  const { Sheet, UndoToastHost, useUndoMessage } = modules;
+  const render = renderInWorkspace(modules);
   const seen = { undone: [] };
   function Screen() {
     seen.message = useUndoMessage();
@@ -119,8 +122,8 @@ test('the screen takes its message away, and the message goes with its screen', 
   assert.equal(toast(), null);
 
   await screen.remove();
-  const { UndoToastHost } = await kit();
-  await render(h(UndoToastHost, null));
+  const modules = await kit();
+  await renderInWorkspace(modules)(h(modules.UndoToastHost, null));
   assert.equal(toast(), null);
 });
 

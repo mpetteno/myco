@@ -5,14 +5,15 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, root, setRoot } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const loadPanel = () =>
-  loadModule('src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx', 'panel', {
+  loadModule('tests/ui/catalogue/mulch-materials-modules.ts', 'panel', {
     plugins: [standInPlugin()],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
 
-const { MulchCataloguePanel } = await loadPanel();
+const panel = await loadPanel();
 after(cleanupModules);
 
 const button = (label) =>
@@ -49,7 +50,7 @@ async function open({ isAdmin = false, ...data }, loadError = false, plants = []
     removals: [],
   });
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(createElement(MulchCataloguePanel)));
+  await act(async () => root.render(inWorkspace(panel, createElement(panel.MulchCataloguePanel))));
 }
 
 test('readers can search names and notes without seeing editing controls', async () => {
@@ -116,7 +117,9 @@ test('load retry and refreshed administrator revocation remove editing controls'
   await click('Save mulch type');
   assert.match(document.body.textContent, /Only catalogue administrators/);
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw revised');
+  // The changed form asks before it is left, as everywhere in the workspace.
   await click('Back to catalogue');
+  await click('Discard and leave');
   globalThis.__fixture.catalogueAdmin = false;
   await click('Refresh catalogue');
   assert.equal(button('Add mulch type'), undefined);

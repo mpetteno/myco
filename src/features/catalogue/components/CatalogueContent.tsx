@@ -32,7 +32,7 @@ export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
 export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
-  const navigation = useWorkspaceNavigation()!;
+  const navigation = useWorkspaceNavigation();
   const [section, setSection] = useState<CatalogueSectionId>('families');
   const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
   const screenShown = use(ScreenShownScope);

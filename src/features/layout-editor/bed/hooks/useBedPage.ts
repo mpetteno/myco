@@ -132,7 +132,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
   });
   // Leaving holds the bed too; the camera keeps working.
   const canEdit = garden.canEdit && !leave.leaving;
-  const destination = navigation?.destination;
+  const destination = navigation.destination;
   const shortcuts = useBedShortcuts({
     bed,
     plan,
@@ -142,13 +142,14 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
     enabled:
       active &&
       !help?.open &&
-      (!navigation || (navigation.destination === 'gardens' && !navigation.suspended)) &&
+      navigation.destination === 'gardens' &&
+      !navigation.suspended &&
       !leave.leaving &&
       !leave.asking,
     canEdit,
     canRemove: !recapOpen,
   });
-  const covered = !active || recapOpen || (destination !== undefined && destination !== 'gardens');
+  const covered = !active || recapOpen || destination !== 'gardens';
   if (useChanged([active, recapOpen, destination]) && covered) act.setResizing(false);
   useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
   return {

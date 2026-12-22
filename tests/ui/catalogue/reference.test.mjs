@@ -6,6 +6,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, readAgain, root, setRoot, unmount } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const {
   ReferenceCataloguePanel,
@@ -15,6 +16,7 @@ const {
   I18nProvider,
   gardenErrors,
   toDataError,
+  WorkspaceNavigation,
 } = await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
   plugins: [standInPlugin()],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -86,7 +88,7 @@ function referenceFixture({ isAdmin = false, crops = [], plant_families = [], pl
 async function open(Component, props, data) {
   globalThis.__fixture = referenceFixture(data);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(createElement(Component, props)));
+  await act(async () => root.render(inWorkspace({ WorkspaceNavigation }, createElement(Component, props))));
 }
 
 test('readers browse cultivar guidance without management controls; admin errors preserve overrides', async () => {
@@ -372,7 +374,11 @@ test('changing the session language updates cultivar details, inherited guidance
   const render = (locale, Component = ReferenceCataloguePanel, key = 'catalogue') =>
     act(async () =>
       root.render(
-        createElement(I18nProvider, { locale }, createElement(Component, { key, section: 'plant_cultivars' })),
+        createElement(
+          I18nProvider,
+          { locale },
+          inWorkspace({ WorkspaceNavigation }, createElement(Component, { key, section: 'plant_cultivars' })),
+        ),
       ),
     );
   await render('it');

@@ -40,8 +40,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
       setTarget(next);
       setSiblings(sequence);
     };
-    if (navigation) navigation.request(action);
-    else action();
+    navigation.request(action);
   }
   const links = (data: Catalogue) => <PlantDetailLinks data={data} target={target} siblings={siblings} onOpen={open} />;
   const key = `${target.kind}:${target.id}`;

@@ -51,7 +51,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const bedPage = useRef<BedPageHandle>(null);
   const bedUnsaved = () => !!bedPage.current?.unsaved();
   // On another page or screen the editor is kept, hidden: its Undo message is not.
-  const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
+  const elsewhere = !active || navigation.destination !== 'gardens';
   const undoMessage = useUndoMessage(!elsewhere);
   const canvasId = useScopedId(gardenCanvasId);
   const { layout, persistence } = useGardenDocument(garden, {
@@ -89,7 +89,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   // A pending settings save holds the layout too; the camera still moves.
   const canEdit = persistence.canEdit && !settingsPending;
 
-  if (useChanged([active, navigation?.destination]) && elsewhere) send({ type: 'hidden' });
+  if (useChanged([active, navigation.destination]) && elsewhere) send({ type: 'hidden' });
   const shortcutsEnabled =
     active && !help?.open && !editingBed && canEdit && (view.panel === null || flags.summaryOpen);
   const clipboard = useBedClipboard({

@@ -16,6 +16,7 @@ import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
 import { act, createElement, createRoot as createReactRoot, disclosureNote, queries, root, setRoot } from './dom.mjs';
+import { inWorkspace } from './navigation.mjs';
 
 export { act, cameraMoves, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
@@ -124,7 +125,6 @@ export async function openBed(currentBed = bed, options = {}) {
     otherBeds,
     location,
     onReload,
-    onOpenCalendar,
     translationData,
     locale,
     selectArea: selectFirst,
@@ -165,25 +165,27 @@ export async function openBed(currentBed = bed, options = {}) {
   // The stand-ins hand out copies, so a test changes the catalogue before the editor reads it.
   prepare?.(globalThis.__fixture);
   setRoot(createRoot(document.getElementById('root')));
-  const editorPage = createElement(GardenPage, {
-    garden: {
-      id: 'garden-a',
-      ownerId: 'owner-a',
-      name: 'Garden',
-      dimensions: { widthCm: 500, lengthCm: 500 },
-      beds: [currentBed, ...(otherBeds ?? [])],
-      ...(seedbed ? { seedbed } : {}),
-      version: 1,
-      updatedAt: '2026-01-01',
-      location,
-    },
-    actions: {
-      onSaved: () => {},
-      onReload: onReload ?? (async () => {}),
-      onDiscardChanges: () => {},
-      onOpenCalendar,
-    },
-  });
+  const editorPage = inWorkspace(
+    { WorkspaceNavigation },
+    createElement(GardenPage, {
+      garden: {
+        id: 'garden-a',
+        ownerId: 'owner-a',
+        name: 'Garden',
+        dimensions: { widthCm: 500, lengthCm: 500 },
+        beds: [currentBed, ...(otherBeds ?? [])],
+        ...(seedbed ? { seedbed } : {}),
+        version: 1,
+        updatedAt: '2026-01-01',
+        location,
+      },
+      actions: {
+        onSaved: () => {},
+        onReload: onReload ?? (async () => {}),
+        onDiscardChanges: () => {},
+      },
+    }),
+  );
   renderEditorLocale = async (shownLocale) =>
     act(async () => root.render(createElement(I18nProvider, { locale: shownLocale }, editorPage)));
   await renderEditorLocale(locale ?? 'en');

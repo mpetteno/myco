@@ -4,7 +4,6 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { PageBackAction } from '@/shared/navigation/pageBackContext';
-import { WorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -30,7 +29,7 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
   // A phone always shows Back: one that cannot be pressed where there is nowhere to go back to.
   const phoneBack = back ?? { label: t('phone.back'), disabled: true, onClick: () => {} };
 
-  const screen = (
+  return (
     <main
       style={viewportStyle}
       className="fixed top-(--auth-top) left-0 flex h-(--auth-height) w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
@@ -61,5 +60,4 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
       </div>
     </main>
   );
-  return phone && !actions ? <WorkspaceHelp>{screen}</WorkspaceHelp> : screen;
 }

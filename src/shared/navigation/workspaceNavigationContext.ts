@@ -17,7 +17,8 @@ export type Destination = 'gardens' | 'catalogue' | 'calendar';
 
 /** Where the person is among gardens, catalogue and calendar, and the guards asked before leaving. */
 export type Navigation = {
-  destination: Destination;
+  /** Null on the pages before the workspace (sign-in, the session check, the password change), which go nowhere. */
+  destination: Destination | null;
   calendarAvailable: boolean;
   navigate: (destination: Destination, leaveScreen?: () => void) => void;
   /**
@@ -57,12 +58,17 @@ export type FormLeave = {
   help?: string;
 };
 
-export const useWorkspaceNavigation = (): Navigation | null => useContext(WorkspaceNavigationContext);
+/** The navigation of the workspace, or of the pages before it. A screen with neither above it fails at once. */
+export function useWorkspaceNavigation(): Navigation {
+  const navigation = useContext(WorkspaceNavigationContext);
+  if (!navigation) throw new Error('A screen is drawn outside WorkspaceNavigation');
+  return navigation;
+}
 
 export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
-  const register = useWorkspaceNavigation()?.registerBeforeSignOut;
+  const register = useWorkspaceNavigation().registerBeforeSignOut;
   const latest = useLatest(check);
-  useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
+  useLayoutEffect(() => register(() => latest.current()), [register, latest]);
 }
 
 /**
@@ -71,13 +77,13 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
  * is asked in its place then, and may hold the move.
  */
 export function useWorkspaceLeaveCheck(check: ScreenLeaveCheck, behind?: ScreenLeaveCheck): void {
-  const register = useWorkspaceNavigation()?.registerLeaveCheck;
+  const register = useWorkspaceNavigation().registerLeaveCheck;
   const shown = useContext(ScreenShownScope);
   const latest = useLatest({ check, behind });
   const asksBehind = behind !== undefined;
   useLayoutEffect(() => {
-    if (shown) return register?.((to, go) => latest.current.check(to, go));
-    return asksBehind ? register?.((to, go) => latest.current.behind?.(to, go) ?? true) : undefined;
+    if (shown) return register((to, go) => latest.current.check(to, go));
+    return asksBehind ? register((to, go) => latest.current.behind?.(to, go) ?? true) : undefined;
   }, [register, latest, shown, asksBehind]);
 }
 
@@ -90,13 +96,12 @@ export function useFormLeave({
   saveUnavailable,
   help,
 }: FormLeave): RefObject<HTMLFormElement | null> {
-  const navigation = useWorkspaceNavigation();
+  const { register } = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
   const key = useId();
   const latest = useLatest({ submit, discard, pending });
-  const register = navigation?.register;
   useLayoutEffect(() => {
-    if (!register || !dirty) return;
+    if (!dirty) return;
     return register({
       key,
       pending,
@@ -123,8 +128,7 @@ export function useFormLeave({
 
 /**
  * For a sheet, or a form's own Close inside one: `close` closes it, after the leave prompt when a
- * form inside `within` has changes, and `guarded` says whether one has. Outside the workspace
- * there is no prompt, and `close` closes at once.
+ * form inside `within` has changes, and `guarded` says whether one has.
  */
 export function useGuardedClose(
   within: RefObject<Element | null>,
@@ -132,12 +136,12 @@ export function useGuardedClose(
 ): { close: () => void; guarded: () => boolean } {
   const navigation = useWorkspaceNavigation();
   return {
-    guarded: () => !!navigation?.changedWithin(within.current),
-    close: () => (navigation ? navigation.request(onClose, within.current) : onClose()),
+    guarded: () => navigation.changedWithin(within.current),
+    close: () => navigation.request(onClose, within.current),
   };
 }
 
 export function useGuardedBack(onBack: () => void): () => void {
   const navigation = useWorkspaceNavigation();
-  return () => (navigation ? navigation.request(onBack) : onBack());
+  return () => navigation.request(onBack);
 }

@@ -26,7 +26,6 @@ export type ShellActions = GardenEditorActions & {
   readonly onDeleteGarden: (current: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden. */
   readonly onLeaveGarden: (current: SavedGarden) => Promise<void>;
-  readonly onOpenCalendar: () => void;
 };
 
 /**

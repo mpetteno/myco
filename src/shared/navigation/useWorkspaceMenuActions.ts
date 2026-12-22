@@ -27,7 +27,7 @@ export type WorkspaceMenuOptions = {
 
 /** The menu's navigation and help, and one action per entry. */
 export type WorkspaceMenuActions = {
-  readonly navigation: Navigation | null;
+  readonly navigation: Navigation;
   readonly help: HelpControls | null;
   /** The entry the sheet around the menu is, if it is one of the menu's own. */
   readonly currentPanel: SheetPanel | undefined;
@@ -47,30 +47,23 @@ export function useWorkspaceMenuActions(
   const screen = useContext(ScreenNavigationScope);
   const currentPanel = useContext(SheetPanelScope);
   const onOpenCalendar = useContext(CalendarOpenerScope);
+  // Every entry asks the screen, then leaves it after the leave prompt and makes its move. With no
+  // move, the person is where the entry goes already, and only a sheet that fills the phone closes.
+  function choose(move?: () => void) {
+    if ((!move && !screen) || beforeNavigate?.() === false) return;
+    navigation.request(() => {
+      screen?.leave();
+      move?.();
+    });
+  }
   function goTo(destination: 'gardens' | 'catalogue') {
-    if (!navigation) return;
-    if (navigation.destination !== destination) {
-      if (beforeNavigate?.() !== false) navigation.navigate(destination, screen?.leave);
-    } else if (phoneMenu && destination === 'gardens' && onChooseGardens && beforeNavigate?.() !== false) {
-      navigation.request(() => {
-        screen?.leave();
-        onChooseGardens();
-      });
-    } else if (screen) navigation.request(screen.leave);
+    if (navigation.destination !== destination) choose(() => navigation.navigate(destination));
+    // On a phone, Gardens on the gardens screen opens the garden picker.
+    else choose(phoneMenu && destination === 'gardens' ? onChooseGardens : undefined);
   }
   function openCalendar() {
-    if (beforeNavigate?.() === false) return;
-    if (navigation?.destination === 'calendar') {
-      if (screen) navigation.request(screen.leave);
-      return;
-    }
-    if (!onOpenCalendar) navigation?.navigate('calendar', screen?.leave);
-    else if (navigation)
-      navigation.request(() => {
-        screen?.leave();
-        onOpenCalendar();
-      });
-    else onOpenCalendar();
+    if (navigation.destination === 'calendar') choose();
+    else choose(onOpenCalendar ?? (() => navigation.navigate('calendar')));
   }
   function openHelp() {
     if (menu.current && currentPanel !== 'help') help?.openFrom(menu.current, screen);
@@ -79,7 +72,7 @@ export function useWorkspaceMenuActions(
     navigation,
     help,
     currentPanel,
-    calendarOffered: !!onOpenCalendar || !!navigation?.calendarAvailable,
+    calendarOffered: !!onOpenCalendar || navigation.calendarAvailable,
     goTo,
     openCalendar,
     openHelp,

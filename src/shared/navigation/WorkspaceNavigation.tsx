@@ -18,19 +18,20 @@ import {
   WorkspaceNavigationContext,
 } from './workspaceNavigationContext';
 
+// Where the person is and how they move; or, before the workspace, nowhere.
+type Places =
+  | { destination: Destination; onNavigate: (next: Destination) => void }
+  | { destination: null; onNavigate?: undefined };
+
+type Props = Places & { children: ReactNode; calendarAvailable?: boolean };
+
 const noneAnswered: ReadonlySet<string> = new Set();
 
-export function WorkspaceNavigation({
-  destination,
-  onNavigate,
-  children,
-  calendarAvailable = false,
-}: {
-  destination: Destination;
-  onNavigate: (next: Destination) => void;
-  children: ReactNode;
-  calendarAvailable?: boolean;
-}) {
+/**
+ * The navigation of the workspace, with the leave prompt. The pages before the workspace provide
+ * one too, with no destination: their sheets and Help work as the workspace's, and they go nowhere.
+ */
+export function WorkspaceNavigation({ destination, onNavigate, children, calendarAvailable = false }: Props) {
   const { t } = useI18n();
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
@@ -142,7 +143,7 @@ export function WorkspaceNavigation({
     navigate: (next, leaveScreen) =>
       request(() => {
         leaveScreen?.();
-        onNavigate(next);
+        onNavigate?.(next);
       }),
     request,
     changedWithin: (within) => !!within && askedGuards(guards.list(), within).length > 0,

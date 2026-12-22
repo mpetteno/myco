@@ -17,9 +17,7 @@ after(cleanupModules);
 
 afterEach(() => render(null));
 
-const noProvider = { todo: 'red: a screen with no navigation above fails at once (Stage 6zl)' };
-
-test('a screen mounted with no workspace navigation above fails at once, naming the provider', noProvider, async () => {
+test('a screen mounted with no workspace navigation above fails at once, naming the provider', async () => {
   let thrown = null;
   function Screen() {
     try {

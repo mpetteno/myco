@@ -64,7 +64,7 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, phone }: 
 
   // Back to the menu leaves the form of a section, so in a sheet it asks as closing the sheet does.
   function back() {
-    if (sheet && navigation) navigation.request(showMenu, forms.current);
+    if (sheet) navigation.request(showMenu, forms.current);
     else showMenu();
   }
 

@@ -28,6 +28,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
   Pick<WorkspaceNavigation, 'send'> & { phone: boolean; metadata: SavedGarden };
@@ -82,6 +83,7 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
 
 /** The full calendar, which the app opens and closes. */
 export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAlive, send }: FullUse): WorkspaceFull {
+  const navigation = useWorkspaceNavigation();
   const [fullVisit, setFullVisit] = useState(false);
   const [fullSelection, setFullSelection] = useState<FullSelection>();
   const fullOpen = props.fullCalendar.active;
@@ -101,7 +103,7 @@ export function useFullCalendar(props: WorkspaceProps, { phone, metadata, isAliv
 
   function openFullCalendar() {
     setFullVisit(true);
-    props.shell.onOpenCalendar();
+    navigation.navigate('calendar');
   }
 
   function closeFullCalendar() {

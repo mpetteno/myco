@@ -9,7 +9,6 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
-import { emulatePhone } from '../../support/ui/workspace.mjs';
 
 // The sign-up confirmation link leads back to the start of the app on this host.
 dom.reconfigure({ url: 'http://localhost:5173/' });
@@ -177,23 +176,4 @@ test('a refused new password keeps the account on the password screen', async ()
   assert.equal(document.getElementById('who'), null);
   await click('Sign out');
   assert.ok(document.getElementById('auth-email'), 'signing out from the password screen works');
-});
-
-test('on a phone, the sign-in and password pages offer Help alone in their menu', async (t) => {
-  t.after(emulatePhone());
-  const fake = fakeAuth({ mustChangePassword: true });
-  await render(fake);
-  const menuEntries = async () => {
-    await act(async () => document.querySelector('button[aria-label="More"]').click());
-    const dialog = document.querySelector('dialog[open]');
-    const entries = [...dialog.querySelectorAll('nav button')].map((item) => item.textContent.trim());
-    await act(async () => dialog.querySelector('button[aria-label="Close"]').click());
-    return entries;
-  };
-  assert.deepEqual(await menuEntries(), ['Help']);
-  await type('auth-email', account.email);
-  await type('auth-password', 'garden-password');
-  await submit();
-  assert.ok(document.getElementById('auth-new-password'), 'the password page');
-  assert.deepEqual(await menuEntries(), ['Help']);
 });

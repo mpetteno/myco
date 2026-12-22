@@ -22,7 +22,9 @@ import {
   selectArea,
   setRoot,
   type,
+  WorkspaceNavigation,
 } from '../../support/ui/layout-editor.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 test('Italian editor controls preserve unsaved bed fields, names and saved crop references across locale changes', async () => {
   await openBed();
@@ -128,15 +130,18 @@ test('Italian garden action dialogs translate permissions and preserve user name
       createElement(
         I18nProvider,
         { locale: 'it-IT' },
-        createElement(DeleteGardenDialog, {
-          name,
-          // What the gardens repository throws when someone who is not the owner deletes.
-          onDelete: async () => {
-            throw dataError('editor.deleteOwner', { kind: 'denied' });
-          },
-          onCancel: () => {},
-        }),
-        createElement(GardenSharingPanel, { gardenId: 'garden-a', isOwner: false }),
+        inWorkspace({ WorkspaceNavigation }, [
+          createElement(DeleteGardenDialog, {
+            key: 'delete',
+            name,
+            // What the gardens repository throws when someone who is not the owner deletes.
+            onDelete: async () => {
+              throw dataError('editor.deleteOwner', { kind: 'denied' });
+            },
+            onCancel: () => {},
+          }),
+          createElement(GardenSharingPanel, { key: 'sharing', gardenId: 'garden-a', isOwner: false }),
+        ]),
       ),
     ),
   );

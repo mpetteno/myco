@@ -11,7 +11,9 @@ import {
   root,
   setRoot,
   type,
+  WorkspaceNavigation,
 } from '../../support/ui/layout-editor.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const families = [{ id: 'family-a', name: 'Family' }];
 
@@ -26,7 +28,11 @@ const saved = () => globalThis.__fixture.writes.map((write) => write.details);
 
 // Renders the entry form of one kind.
 const render = (kind) =>
-  act(async () => root.render(createElement(PlantEntryForm, { key: kind, kind, families, onCancel() {} })));
+  act(async () =>
+    root.render(
+      inWorkspace({ WorkspaceNavigation }, createElement(PlantEntryForm, { key: kind, kind, families, onCancel() {} })),
+    ),
+  );
 
 test('a border distance off the 5 cm grid shows the app message', async () => {
   await render('plant');
