@@ -303,9 +303,11 @@ can…"), what to check, or where to go back to. The few that differ on purpose:
   connection, and that the edits are still on screen.
 - A catalogue save that no row answers says `catalogue.saveConflict`: the
   entry changed, or the person may no longer edit it.
-- Notes and fill levels name what did not work ("Could not save the note")
-  for a failure without other words: their tables start with
-  `otherwise(key)`.
+- Notes, fill levels and the calendar feed name what did not work ("Could
+  not save the note") for a failure without other words: their tables start
+  with `otherwise(key)`. The calendar feed also says its own words for a
+  conflict, that the feed changed after it was loaded, because the sheet
+  reads it again first.
 
 `tests/repository/shared/error-codes.test.mjs` holds one table of what every
 area says for each failure. When a migration

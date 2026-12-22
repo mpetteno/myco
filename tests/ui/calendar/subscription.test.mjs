@@ -219,50 +219,40 @@ const refuseSaves = (status) => () => {
   if (globalThis.__fixture.calendarSyncRequests.at(-1).action === 'save') throw { message: 'refused', status };
 };
 
-const redRead = { todo: 'red: the sheet reads its feed as the other screens of the app do (Stage 6)' };
+test('a save refused because the feed changed since it was loaded says so and reads the feed again', async () => {
+  const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
+  await click(box('Completed'));
+  await click(button('Save sync settings'));
+  assert.match(text(), /This feed changed after it was loaded\. It now shows as it is\./);
+  assert.deepEqual(
+    data.calendarSyncRequests.map((request) => request.action),
+    ['load', 'save', 'load'],
+  );
+  assert.equal(box('Completed').checked, false);
+});
 
-test(
-  'a save refused because the feed changed since it was loaded says so and reads the feed again',
-  redRead,
-  async () => {
-    const data = await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(409) });
-    await click(box('Completed'));
-    await click(button('Save sync settings'));
-    assert.match(text(), /This feed changed after it was loaded\. It now shows as it is\./);
-    assert.deepEqual(
-      data.calendarSyncRequests.map((request) => request.action),
-      ['load', 'save', 'load'],
-    );
-    assert.equal(box('Completed').checked, false);
-  },
-);
-
-test('a save refused because the garden is gone says it is no longer available', redRead, async () => {
+test('a save refused because the garden is gone says it is no longer available', async () => {
   await open({ calendarSubscription: feed(), calendarSyncGate: refuseSaves(403) });
   await click(button('Save sync settings'));
   assert.match(text(), /This is no longer available, or your access to the garden was removed\./);
 });
 
-test(
-  'a refused save whose read again gets no answer says the connection failed, not that it shows the feed',
-  redRead,
-  async () => {
-    const data = await open({
-      calendarSubscription: feed(),
-      calendarSyncGate: () => {
-        const requests = globalThis.__fixture.calendarSyncRequests;
-        if (requests.at(-1).action === 'save') throw { message: 'refused', status: 409 };
-        if (requests.length > 1) throw offline;
-      },
-    });
-    await click(button('Save sync settings'));
-    assert.deepEqual(
-      data.calendarSyncRequests.map((request) => request.action),
-      ['load', 'save', 'load'],
-    );
-    assert.deepEqual(alerts(), ['Could not connect. Check your connection and try again.Reload sync settings']);
-  },
-);
+test('a refused save whose read again gets no answer says the connection failed, not that it shows the feed', async () => {
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      const requests = globalThis.__fixture.calendarSyncRequests;
+      if (requests.at(-1).action === 'save') throw { message: 'refused', status: 409 };
+      if (requests.length > 1) throw offline;
+    },
+  });
+  await click(button('Save sync settings'));
+  assert.deepEqual(
+    data.calendarSyncRequests.map((request) => request.action),
+    ['load', 'save', 'load'],
+  );
+  assert.deepEqual(alerts(), ['Could not connect. Check your connection and try again.Reload sync settings']);
+});
 
 // Moves the clock on by `ms` while `work` runs: the feed read is then older than the app trusts it.
 async function later(ms, work) {
@@ -284,7 +274,7 @@ async function focus() {
 
 const alerts = () => [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent);
 
-test('a read the app makes on its own that fails keeps the feed on screen and says nothing', redRead, async () => {
+test('a read the app makes on its own that fails keeps the feed on screen and says nothing', async () => {
   let failing = false;
   const data = await open({
     calendarSubscription: feed(),
@@ -301,7 +291,7 @@ test('a read the app makes on its own that fails keeps the feed on screen and sa
   assert.equal(button('Save sync settings').disabled, false);
 });
 
-test("a change's answer stands over a read that started before it", redRead, async () => {
+test("a change's answer stands over a read that started before it", async () => {
   let release;
   let holding = false;
   const data = await open({
@@ -328,7 +318,7 @@ test("a change's answer stands over a read that started before it", redRead, asy
   assert.deepEqual(queries().getQueryData(['garden', 'garden-1', 'calendarFeed']).statuses, ['planned', 'completed']);
 });
 
-test('while Reload reads the feed again, the sheet waits for it', redRead, async () => {
+test('while Reload reads the feed again, the sheet waits for it', async () => {
   let release;
   const data = await open({
     calendarSubscription: feed(),
@@ -345,7 +335,8 @@ test('while Reload reads the feed again, the sheet waits for it', redRead, async
     ['load', 'save', 'load'],
   );
   assert.equal(button('Save sync settings').disabled, true);
-  assert.equal(box('Completed').disabled, true);
+  // The box is held by its fieldset.
+  assert.equal(box('Completed').matches(':disabled'), true);
   await act(async () => release());
   await act(tick);
   assert.equal(button('Save sync settings').disabled, false);

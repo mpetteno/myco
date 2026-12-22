@@ -379,8 +379,7 @@ export const calendarSyncMessages = {
     'In Apple Calendar, choose Add Subscription Calendar on iPhone or iPad, or File → New Calendar Subscription on Mac, and paste the link. Choose iCloud to see it across your devices.',
   'calendarSync.error': 'Could not load or update this subscription. Reload the settings to check the current status.',
   'calendarSync.reload': 'Reload sync settings',
-  'calendarSync.replaced': 'This feed was changed on another device. It now shows as it is.',
-  'calendarSync.notOwner': "Only the garden's owner can manage its calendar feed.",
+  'calendarSync.changed': 'This feed changed after it was loaded. It now shows as it is.',
 } as const;
 
 export const italianCalendarSyncMessages: Record<keyof typeof calendarSyncMessages, string> = {
@@ -411,6 +410,5 @@ export const italianCalendarSyncMessages: Record<keyof typeof calendarSyncMessag
   'calendarSync.error':
     'Impossibile caricare o aggiornare questa iscrizione. Ricarica le impostazioni per controllare lo stato attuale.',
   'calendarSync.reload': 'Ricarica impostazioni',
-  'calendarSync.replaced': 'Questa iscrizione è stata cambiata su un altro dispositivo. Ora è mostrata com’è.',
-  'calendarSync.notOwner': 'Solo il proprietario dell’orto può gestire la sincronizzazione del calendario.',
+  'calendarSync.changed': 'Questa iscrizione è cambiata dopo essere stata caricata. Ora è mostrata com’è.',
 };

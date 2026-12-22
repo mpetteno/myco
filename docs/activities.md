@@ -237,12 +237,15 @@ and dates. **Reset link** replaces the URL, and **Disable sync** revokes it.
 Calendar apps may retain events they already downloaded. See
 [deployment](deployment.md#calendar-sync) for backend setup.
 
-A failed request says what went wrong and offers **Reload sync settings**. A
-save or **Disable sync** made after another device reset the link is refused:
-the sheet says the feed was changed on another device and shows it as it now
-is, dropping filters that were not saved. A person who is no longer the
-garden's owner is told that only the owner can manage the feed, and a lost
-connection says to check it.
+A failed request says what went wrong and offers **Reload sync settings**,
+which holds the sheet until the feed is read again. A save or **Disable sync**
+made after the feed changed is refused: another device reset the link, or an
+earlier press went through and its answer was lost. The sheet reads the feed
+again, drops filters that were not saved, and then says the feed changed after
+it was loaded; when that read fails, it says why instead. A garden deleted
+meanwhile reads as no longer available, and a lost connection says to check
+it. The feed is read again when the window gets its focus back, as the
+garden's other data is; that read fails quietly once the sheet has loaded.
 
 ## Storage
 

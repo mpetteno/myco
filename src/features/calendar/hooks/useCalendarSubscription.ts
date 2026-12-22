@@ -1,9 +1,12 @@
 /*
  * The calendar feed of one garden: its subscription read as a query, the filters being edited,
- * and a save, reset or disable sent through useSave. A change answers the new feed, which is
- * kept as the one read. A change refused because another device replaced the feed drops the
- * edit and reads the feed again, so the sheet shows it as it is. A failure is kept as a value
- * for the sheet to word. See docs/activities.md, "Calendar sync".
+ * and a save, reset or disable sent through useSave. A change answers the new feed, which
+ * replaces the one read; a read that started before it answered gives way. A change refused
+ * because the feed changed since it was loaded reads the feed again before the sheet says so,
+ * and drops the edit. The reads the person asks for, Reload and that one, hold the sheet while
+ * they run and say why they failed; a read the app makes on its own, on a focus or a reconnect,
+ * fails quietly once the sheet has loaded. See docs/activities.md,
+ * "Calendar sync", and docs/architecture.md, "Loaded data".
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,11 +41,11 @@ export type CalendarSubscription = {
   readonly toggleType: (type: ActivityType) => void;
   /** Ticks every type, or none when every one is ticked. */
   readonly toggleAllTypes: () => void;
-  /** A change runs, or the first load has not answered. */
+  /** A change or a read the person asked for runs, or the first load has not answered. */
   readonly pending: boolean;
-  /** Why the last load or change failed. */
+  /** Why the last change, or a read with nothing to show or that the person asked for, failed. */
   readonly failure: DataError | undefined;
-  /** Drops the edit and the failure, and reads the feed again. */
+  /** Drops the edit and the failure of a change, and reads the feed again. */
   readonly reload: () => void;
   /** Sends the change; `onDone` runs with the new state when it succeeds. Rejects with the failure when it fails. */
   readonly request: (action: Change, onDone: () => void) => Promise<void>;
@@ -52,11 +55,34 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
   const client = useQueryClient();
   const feed = useQuery(calendarFeedQuery(gardenId));
   const [draft, setDraft] = useState<Draft>();
+  // Reads the feed again, failing as the read fails.
+  const readAgain = () =>
+    client.refetchQueries({ queryKey: calendarFeedKey(gardenId), exact: true }, { throwOnError: true });
+  const reading = useSave<void, void>({ name: 'calendarFeedRead', save: readAgain });
   const saving = useSave<Sent, Subscription | null>({
     name: 'calendarFeed',
-    save: ({ action, expectedFeedId, filters }) => subscriptionRequest(gardenId, action, expectedFeedId, filters),
+    save: async ({ action, expectedFeedId, filters }) => {
+      const result = await subscriptionRequest(gardenId, action, expectedFeedId, filters).catch(
+        async (problem: unknown) => {
+          const failure = toDataError(problem);
+          // The sheet says the feed changed once it shows the feed as it is; a failed read says why instead.
+          if (failure.kind === 'conflict') await readAgain();
+          throw failure;
+        },
+      );
+      // A read that started before the change answered may hold the feed as it was.
+      await client.cancelQueries({ queryKey: calendarFeedKey(gardenId), exact: true });
+      client.setQueryData(calendarFeedKey(gardenId), result);
+      return result;
+    },
   });
   const subscription = feed.data;
+  // A read the person asked for says why it failed until a read answers; one the app made on its
+  // own, only while the sheet has nothing to show.
+  const readFailure =
+    feed.isError && !reading.pending && (subscription === undefined || reading.failure)
+      ? toDataError(feed.error)
+      : undefined;
   const filters = shown(draft, subscription);
 
   // From the draft as it is when the change applies: two presses in one tick both count.
@@ -68,10 +94,11 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
   function reload() {
     setDraft(undefined);
     saving.clear();
-    void feed.refetch();
+    void reading.run();
   }
 
   async function request(action: Change, onDone: () => void) {
+    reading.clear();
     const outcome = await saving.run({
       action,
       expectedFeedId: subscription?.feedId,
@@ -79,13 +106,9 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
     });
     if (outcome.status === 'busy') return;
     if (outcome.status === 'failed') {
-      if (outcome.failure.kind === 'conflict') {
-        setDraft(undefined);
-        void client.invalidateQueries({ queryKey: calendarFeedKey(gardenId) });
-      }
+      if (outcome.failure.kind === 'conflict') setDraft(undefined);
       throw outcome.failure;
     }
-    client.setQueryData(calendarFeedKey(gardenId), outcome.result);
     setDraft(undefined);
     onDone();
   }
@@ -101,8 +124,8 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
         ...current,
         activityTypes: current.activityTypes.length === activityTypes.length ? [] : [...activityTypes],
       })),
-    pending: saving.pending || (feed.isFetching && subscription === undefined),
-    failure: saving.failure ?? (feed.error ? toDataError(feed.error) : undefined),
+    pending: saving.pending || reading.pending || (feed.isFetching && subscription === undefined),
+    failure: saving.failure ?? readFailure,
     reload,
     request,
   };

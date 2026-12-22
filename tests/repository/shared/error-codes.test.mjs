@@ -195,10 +195,8 @@ const expected = {
 
 test('every area is in the table', () => assert.deepEqual(Object.keys(expected), Object.keys(areas)));
 
-const red = { todo: 'red: the calendar feed words a garden gone as elsewhere (Stage 6)' };
-
 for (const [area, rows] of Object.entries(expected))
-  test(`${area}: each failure reads as the table says`, area === 'calendarFeed' ? red : {}, async () => {
+  test(`${area}: each failure reads as the table says`, async () => {
     for (const [problem, key] of Object.entries(rows))
       assert.equal((await areas[area](problem)).messageKey, key, `${area}, ${problem}`);
   });

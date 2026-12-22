@@ -415,10 +415,12 @@ without the person knowing.
 - **The calendar feed** is a query of its garden, `calendarFeedQuery` in
   `features/calendar/api/queries.ts`, read while the Calendar sync sheet is
   open (`useCalendarSubscription`). A save, a reset or a disable puts the
-  feed it answered in the copy. The filters being edited are held with the
-  feed they were edited from, so a read that brings another feed drops
-  them, and a change refused because another device replaced the feed
-  reads it again.
+  feed it answered in the copy, and a read that started before it answered
+  gives way. The filters being edited are held with the feed they were
+  edited from, so a read that brings another feed drops them. Reload, and
+  the read again after a change refused because the feed changed, hold the
+  sheet while they run and say why they failed; a read the store makes on
+  its own fails quietly once the sheet has something to show.
 - **The catalogue** is read once per person. `features/catalogue/api/queries.ts`
   has one query for each part (plants, seed mixtures, mulch materials,
   reference data, products, translations) and one for the administrator
